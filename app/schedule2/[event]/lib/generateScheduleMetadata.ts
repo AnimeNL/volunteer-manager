@@ -4,11 +4,12 @@
 import type { Metadata } from 'next';
 import { cacheLife, cacheTag } from 'next/cache';
 
+import { getEvent } from '@lib/cache';
 import { parseVendorTeam } from './vendorMetadata';
-import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tContentCategories, tEvents,
-    tTeams } from '@lib/database';
+import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tContentCategories, tTeams }
+    from '@lib/database';
 
-import { kVendorMetadata } from './vendorMetadata';
+import { kVendorTitles } from './vendorMetadata';
 
 /**
  * Fallback application title appended when an event short name cannot be resolved.
@@ -16,9 +17,10 @@ import { kVendorMetadata } from './vendorMetadata';
 const kFallbackEventName = 'AnimeCon';
 
 /**
- * Parses a numeric entity identifier from a route parameter, returning `undefined` if invalid.
+ * Parses a positive integer entity identifier from a route parameter, returning `undefined` when
+ * the value is missing, non-integer, or non-positive.
  */
-function parsePositiveId(value: string): number | undefined {
+export function parsePositiveId(value: string): number | undefined {
     const id = Number(value);
     return Number.isInteger(id) && id > 0 ? id : undefined;
 }
@@ -29,15 +31,12 @@ function parsePositiveId(value: string): number | undefined {
 async function resolveEventName(slug: string): Promise<string | null> {
     'use cache';
     cacheLife('minutes');
-    cacheTag('schedule-metadata', `schedule-metadata:event:${slug}`);
+    cacheTag(`schedule-metadata:event:${slug}`);
 
     if (process.env.NEXT_PHASE === 'phase-production-build')
         return null;
 
-    return await db.selectFrom(tEvents)
-        .where(tEvents.eventSlug.equals(slug))
-        .selectOneColumn(tEvents.eventShortName)
-        .executeSelectNoneOrOne();
+    return (await getEvent(slug))?.shortName ?? null;
 }
 
 /**
@@ -46,7 +45,7 @@ async function resolveEventName(slug: string): Promise<string | null> {
 async function resolveAreaName(value: string): Promise<string | null> {
     'use cache';
     cacheLife('minutes');
-    cacheTag('schedule-program', `schedule-metadata:area:${value}`);
+    cacheTag('schedule-program');
 
     const areaId = parsePositiveId(value);
     if (!areaId || process.env.NEXT_PHASE === 'phase-production-build')
@@ -65,7 +64,7 @@ async function resolveAreaName(value: string): Promise<string | null> {
 async function resolveLocationName(value: string): Promise<string | null> {
     'use cache';
     cacheLife('minutes');
-    cacheTag('schedule-program', `schedule-metadata:location:${value}`);
+    cacheTag('schedule-program');
 
     const locationId = parsePositiveId(value);
     if (!locationId || process.env.NEXT_PHASE === 'phase-production-build')
@@ -86,7 +85,7 @@ async function resolveLocationName(value: string): Promise<string | null> {
 async function resolveActivityTitle(value: string): Promise<string | null> {
     'use cache';
     cacheLife('minutes');
-    cacheTag('schedule-program', `schedule-metadata:activity:${value}`);
+    cacheTag('schedule-program');
 
     const activityId = parsePositiveId(value);
     if (!activityId || process.env.NEXT_PHASE === 'phase-production-build')
@@ -105,7 +104,7 @@ async function resolveActivityTitle(value: string): Promise<string | null> {
 async function resolveCategoryTitle(value: string): Promise<string | null> {
     'use cache';
     cacheLife('minutes');
-    cacheTag('schedule-knowledge', `schedule-metadata:category:${value}`);
+    cacheTag('schedule-metadata:categories', `schedule-metadata:category:${value}`);
 
     const categoryId = parsePositiveId(value);
     if (!categoryId || process.env.NEXT_PHASE === 'phase-production-build')
@@ -124,7 +123,7 @@ async function resolveCategoryTitle(value: string): Promise<string | null> {
 async function resolveTeamName(slug: string): Promise<string | null> {
     'use cache';
     cacheLife('minutes');
-    cacheTag('schedule-duty-book-teams', `schedule-metadata:team:${slug}`);
+    cacheTag('schedule-metadata:teams', `schedule-metadata:team:${slug}`);
 
     if (process.env.NEXT_PHASE === 'phase-production-build')
         return null;
@@ -141,7 +140,7 @@ async function resolveTeamName(slug: string): Promise<string | null> {
  */
 async function resolveVendorTitle(team: string): Promise<string | null> {
     const vendorTeam = parseVendorTeam(team);
-    return vendorTeam ? kVendorMetadata[vendorTeam].title : null;
+    return vendorTeam ? kVendorTitles[vendorTeam] : null;
 }
 
 /**
@@ -174,40 +173,44 @@ export function createScheduleMetadataFn(...path: PathValue[]) {
     return (props: PageProps<any>) => generateScheduleMetadata(props, path);
 }
 
+async function resolvePathComponent(
+    component: PathValue,
+    params: Record<string, string | string[] | undefined> | undefined): Promise<string | undefined>
+{
+    if (typeof component === 'string')
+        return component;
+
+    for (const [ key, resolver ] of Object.entries(kEntityResolvers)) {
+        const typedKey = key as EntityType;
+        if (!(typedKey in component))
+            continue;
+
+        const paramName = (component as Record<EntityType, string>)[typedKey];
+        const rawValue = params?.[paramName];
+        const paramValue = typeof rawValue === 'string' ? rawValue : undefined;
+        if (!paramValue)
+            return undefined;
+
+        const resolved = await resolver(paramValue);
+        if (resolved)
+            return resolved;
+
+        return typedKey === 'event' ? kFallbackEventName : undefined;
+    }
+
+    return undefined;
+}
+
 async function generateScheduleMetadata(
     props: PageProps<any>, path: PathValue[]): Promise<Metadata>
 {
-    let params: Record<string, string | string[] | undefined> | undefined;
+    const needsParams = path.some(component => typeof component !== 'string');
+    const params = needsParams ? await props.params : undefined;
 
-    const resolvedPath: string[] = [];
-    for (const component of path) {
-        if (typeof component === 'string') {
-            resolvedPath.push(component);
-            continue;
-        }
+    const segments = await Promise.all(
+        path.map(component => resolvePathComponent(component, params)));
 
-        params ??= await props.params;
-
-        for (const [ key, resolver ] of Object.entries(kEntityResolvers)) {
-            const typedKey = key as EntityType;
-            if (!(typedKey in component))
-                continue;
-
-            const paramName = (component as Record<EntityType, string>)[typedKey];
-            const rawValue = params?.[paramName];
-            const paramValue = typeof rawValue === 'string' ? rawValue : undefined;
-            if (!paramValue)
-                break;
-
-            const resolved = await resolver(paramValue);
-            if (resolved)
-                resolvedPath.push(resolved);
-            else if (typedKey === 'event')
-                resolvedPath.push(kFallbackEventName);
-
-            break;
-        }
-    }
+    const resolvedPath = segments.filter((segment): segment is string => !!segment);
 
     return {
         title: resolvedPath.join(' | ') || kFallbackEventName,

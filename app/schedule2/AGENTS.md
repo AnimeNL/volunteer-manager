@@ -12,8 +12,11 @@ React View Transitions.
 * Client hooks that read dynamic URL state (`usePathname`, `useParams`, `useSearchParams`,
   `useSelectedLayoutSegment`, `useSelectedLayoutSegments`) suspend during prerendering on dynamic
   segments. Push them down into small leaf Client Components wrapped in `<Suspense>`.
-* Cache reusable server reads with `'use cache'`, `cacheLife()`, and `cacheTag()`. Stream live or
-  per-user data behind granular `<Suspense>` boundaries with meaningful fallbacks.
+* Prefer `@lib/cache` (`CacheDescriptors.ts`, invalidated via `invalidateCache()`) for reusable
+  server data. Reserve `'use cache'`, `cacheLife()`, and `cacheTag()` strictly for prerendered App
+  Shell / Instant Navigation reads (`layout.tsx`, `generateScheduleMetadata.ts`,
+  `readCachedSetting`) where Next.js's rendering model requires it. Stream live or per-user data
+  behind granular `<Suspense>` boundaries with meaningful fallbacks.
 * Keep `<Suspense>` loading skeletons roughly in sync with the actual page content (matching
   structure, typography variants, row counts, and approximate dimensions) and keep static `<Card>`
   surfaces outside `<SuspenseReveal>` so card frames do not flash during reveals.

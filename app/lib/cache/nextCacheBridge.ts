@@ -52,6 +52,8 @@ export function invalidateNextCacheTags(
                 if (context.contentType === 'FAQ' || context.contentType === undefined) {
                     if (context.categoryId !== undefined)
                         tags.add(`schedule-metadata:category:${context.categoryId}`);
+                    else
+                        tags.add('schedule-metadata:categories');
                 }
                 break;
 
@@ -59,11 +61,11 @@ export function invalidateNextCacheTags(
                 if (context.teamSlug)
                     tags.add(`schedule-metadata:team:${context.teamSlug}`);
                 else
-                    tags.add('schedule-duty-book-teams');
+                    tags.add('schedule-metadata:teams');
                 break;
 
             case 'team.visibility':
-                tags.add('schedule-duty-book-teams');
+                tags.add('schedule-metadata:teams');
                 break;
 
             default:

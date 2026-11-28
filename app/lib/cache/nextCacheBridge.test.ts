@@ -37,12 +37,16 @@ describe('nextCacheBridge', () => {
         expect(updateTag).toHaveBeenCalledTimes(1);
 
         vi.mocked(updateTag).mockClear();
+        invalidateCache('event.content', { eventId: 42, type: 'FAQ' });
+        expect(updateTag).toHaveBeenCalledWith('schedule-metadata:categories');
+
+        vi.mocked(updateTag).mockClear();
         invalidateCache('event.content', { eventId: 42, type: 'Page' });
         expect(updateTag).not.toHaveBeenCalled();
 
         vi.mocked(updateTag).mockClear();
         invalidateCache('team.visibility', { teamId: 7 });
-        expect(updateTag).toHaveBeenCalledWith('schedule-duty-book-teams');
+        expect(updateTag).toHaveBeenCalledWith('schedule-metadata:teams');
         expect(updateTag).toHaveBeenCalledWith('schedule-metadata:team:crew');
     });
 

@@ -1,11 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { SvgIconComponent } from '@mui/icons-material';
-import LocalHospitalOutlinedIcon from '@mui/icons-material/LocalHospitalOutlined';
-import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
-
-import type { IconBadgeTone } from '../components/IconBadge';
 import type { VendorTeam } from '@lib/database/Types';
 
 import { kVendorTeam } from '@lib/database/Types';
@@ -17,26 +12,11 @@ import { kVendorTeam } from '@lib/database/Types';
 export const kVendorCalendarHeightPx = 1225;
 
 /**
- * Display and route metadata for each supported vendor team.
+ * Human-readable titles for each supported vendor team.
  */
-export const kVendorMetadata: Record<VendorTeam, {
-    description: string;
-    icon: SvgIconComponent;
-    title: string;
-    tone: IconBadgeTone;
-}> = {
-    [kVendorTeam.FirstAid]: {
-        description: 'On-site schedule for First Aid personnel.',
-        icon: LocalHospitalOutlinedIcon,
-        title: 'First Aid',
-        tone: 'error',
-    },
-    [kVendorTeam.Security]: {
-        description: 'On-site schedule for Security personnel.',
-        icon: ShieldOutlinedIcon,
-        title: 'Security',
-        tone: 'info',
-    },
+export const kVendorTitles: Record<VendorTeam, string> = {
+    [kVendorTeam.FirstAid]: 'First Aid',
+    [kVendorTeam.Security]: 'Security',
 };
 
 /**

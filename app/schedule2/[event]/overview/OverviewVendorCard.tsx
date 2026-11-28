@@ -17,7 +17,7 @@ import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { getSchedulePath } from '../lib/navigationTypes';
 
-import { kVendorMetadata } from '../lib/vendorMetadata';
+import { kVendorPresentation } from '../vendors/vendorPresentation';
 
 /**
  * List formatter joining on-site vendor names as English prose (e.g. "A, B and C").
@@ -83,7 +83,7 @@ export function OverviewVendorCard(props: OverviewVendorCardProps) {
     return (
         <Card>
             { entries.map((entry, index) => {
-                const { icon: Icon, title, tone } = kVendorMetadata[entry.team];
+                const { icon: Icon, title, tone } = kVendorPresentation[entry.team];
                 const isEmpty = !entry.names.length;
 
                 const content = (

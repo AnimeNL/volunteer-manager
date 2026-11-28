@@ -17,7 +17,8 @@ import { parseVendorTeam } from '../../lib/vendorMetadata';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 
 import { kAnyTeam } from '@lib/auth/access';
-import { kVendorCalendarHeightPx, kVendorMetadata } from '../../lib/vendorMetadata';
+import { kVendorCalendarHeightPx } from '../../lib/vendorMetadata';
+import { kVendorPresentation } from '../vendorPresentation';
 
 /**
  * Authenticates the request behind `<Suspense>`, validates the vendor team parameter,
@@ -82,7 +83,7 @@ export default function ScheduleVendorTeamPage(
                             resolve={async () => {
                                 const team = parseVendorTeam((await props.params).team);
                                 return team
-                                    ? kVendorMetadata[team].description
+                                    ? kVendorPresentation[team].description
                                     : 'On-site vendor schedule.';
                             }}
                             width={220} />
@@ -91,7 +92,9 @@ export default function ScheduleVendorTeamPage(
                         <HeaderAsyncSlot
                             resolve={async () => {
                                 const team = parseVendorTeam((await props.params).team);
-                                const Icon = team ? kVendorMetadata[team].icon : ShieldOutlinedIcon;
+                                const Icon = team
+                                    ? kVendorPresentation[team].icon
+                                    : ShieldOutlinedIcon;
                                 return <Icon />;
                             }} />
                     }
@@ -99,7 +102,7 @@ export default function ScheduleVendorTeamPage(
                         <HeaderTextSlot
                             resolve={async () => {
                                 const team = parseVendorTeam((await props.params).team);
-                                return team ? kVendorMetadata[team].title : 'Vendors';
+                                return team ? kVendorPresentation[team].title : 'Vendors';
                             }}
                             width={110} />
                     } />
