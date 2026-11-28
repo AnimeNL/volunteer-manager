@@ -1,67 +1,60 @@
 # Event State (`app/lib/event`)
 
-This component maintains a permanent, time-agnostic, permission-neutral in-memory snapshot of an
-event's operational state — program (areas, locations, activities, timeslots), teams and roles,
-participating volunteers (with availability preferences and exceptions), shifts, and scheduled
-assignments — accessed via `getEventState()` from `@lib/event`. It powers synchronous point-in-time
-and lateral lookups without re-querying the database or baking viewer permissions or clock offsets
-into the cache.
+This component maintains a permanent, permission-neutral, time-independent operational model of
+each event: its public and internal program, participating teams and roles, active volunteers and
+their availability preferences, shift definitions, and scheduled shift assignments. Live schedule
+views, rosters, and shift lookups read from this shared model synchronously without repeating
+database queries across requests or duplicating cached state per viewer or clock offset.
 
-## Caching & Invalidation
+## Caching & Freshness
 
-### Five-slice cache architecture
-Each event lives permanently in `@lib/cache` (`EventState`), coordinated by `EventStateStore` over
-`EventStateCacheEntry` instances and an injectable `EventStateDataSource` (`EventStateLoader` in
-production). State is split into five reloadable slices aligned with database write boundaries:
-`program` (`activities`, `activities_areas`, `activities_locations`, `activities_timeslots`),
-`teams` (`events_teams`, `teams`, `roles`, `teams_visibility`), `volunteers` (`users_events`,
-`users`, `storage`, `users_events_preferences_availability`), `shifts` (`shifts`,
-`shifts_categories`), and `schedule` (`schedule`). Derived indexes form a DAG: `program` and
-`teams` are roots; `volunteers` depends on `teams`; `shifts` depends on `program` and `teams` (for
-location/area resolution); `schedule` depends on `shifts` and `volunteers`; and each volunteer's
-`AvailabilityTimeline` depends on event boundary settings, preferences/exceptions, and scheduled
-shifts.
+### Domain-partitioned caching
+Each event's operational state is held permanently in server memory and partitioned into five
+independent slices matching natural write boundaries: festival program (areas, locations,
+activities, and timeslots), teams and roles (including standing team-visibility rules), volunteers
+(participations, profiles, and availability preferences), shifts (definitions and categories), and
+the shift schedule. Dependencies flow in one direction — from program and teams into volunteers,
+shifts, and scheduled assignments, and finally into each volunteer's compiled availability timeline
+— so updates propagate consistently without rebuilding unaffected data.
 
-### Lazy partial invalidation & rebuild coalescing
-Mutations invalidate through `invalidateCache()` from `@lib/cache` (`event.program`, `event.teams`,
-`event.volunteer`, `event.shifts`, `event.schedule`, `settings`, etc.). Narrow scopes mark only the
-affected slice(s), single volunteer ID, or boundary-hour settings dirty on `EventStateCacheEntry`
-without issuing database queries; broad scopes (`event`, `event.identity`) evict the entry. On the
-next `getEventState()` read, `ensureFresh()` reloads only dirty slices, coalesces concurrent
-reloads onto a single in-flight promise to prevent stampedes, and rebuilds only affected indexes.
+### Lazy, targeted invalidation
+Administrative and scheduling mutations notify the central cache invalidation layer, which marks
+only the affected slice — or a single volunteer's record, or event-wide viewing-window settings —
+as stale without immediately querying the database. On the next read, only stale slices are
+reloaded, concurrent requests share a single in-flight refresh to prevent database spikes, and only
+affected downstream indexes are rebuilt. Broad changes to an event's identity (such as dates or
+timezone) evict the cached event outright.
 
-### Facets & half-open interval semantics
-`EventState` exposes immutable domain facets — `program` (`ProgramIndex`), `shifts` (`ShiftIndex`,
-including next-shift and handover/relief lookups), and `volunteers` (`VolunteerIndex`, including
-compiled timelines and rosters) — plus `at(time)` (`EventStateAtTime`), which binds a
-`Temporal.ZonedDateTime` or `Temporal.Instant` once per request for ergonomic point-in-time and
-lateral queries. All intervals use half-open `[startMs, endMs)` semantics so back-to-back shifts or
-timeslots never double-match at their shared boundary.
+### Point-in-time queries & boundary precision
+Static event topology is separated from time-bound evaluation so a single cached snapshot serves
+any requested instant, including simulated or offset clocks, for both current status and lateral
+lookups (such as who relieves a volunteer next). All time intervals are treated as half-open
+(inclusive of start, exclusive of end), guaranteeing that back-to-back shifts or program timeslots
+never overlap or double-match at their shared boundary.
 
 ## Volunteer Availability Model
 
-### Five-layer timeline compilation
-`AvailabilityTimeline` compiles each volunteer's availability into contiguous, non-overlapping
-segments by layering five sources from lowest to highest precedence:
+### Layered precedence
+Each volunteer's availability is compiled into a continuous, non-overlapping timeline by applying
+five layers from lowest to highest precedence:
 
-1. **Event boundary window**: `[event.startTime - startHours, event.endTime + endHours]` from
-   `schedule-event-view-{start,end}-hours` — `available` inside, `unavailable` (`event-boundary`)
-   outside.
-2. **Daily preference window**: `availabilityTimingStart`–`availabilityTimingEnd` expanded per day
-   in the event's timezone (handling overnight wrap-around such as `10:00`–`02:00` and DST
-   transitions) — `unavailable` (`preference-window`) outside, with an optional 1-hour `avoid`
-   buffer around window edges and before festival opening (`includePreferenceBuffer: true`).
-3. **Requested program events** *(opt-in via `includeRequestedEvents: true`)*: downgrades
-   `available` intervals overlapping selected `availabilityTimeslots` to `avoid`
-   (`requested-event`) without upgrading `unavailable` intervals.
-4. **Availability exceptions**: explicit `available`, `avoid`, and `unavailable` entries split
-   layers 1–3 (`available` punches through event boundaries and daily windows; `unavailable` carves
-   out temporary absences).
-5. **Scheduled shifts** *(optional)*: active `schedule` assignments override all availability
-   layers so an actively working volunteer is never reported as unavailable.
+1. **Event viewing window**: The configured margin before event start and after event end defines
+   the baseline — available inside the window, unavailable outside it.
+2. **Daily preference window**: The volunteer's stated start and end hours are expanded per day in
+   the event's local timezone (handling overnight spans such as 10:00–02:00 and daylight-saving
+   transitions), marking time outside the window unavailable. Registration previews may optionally
+   add a one-hour "prefer to avoid" buffer around window edges and before festival opening.
+3. **Requested program events** *(opt-in)*: When enabled for scheduling and registration previews,
+   program timeslots the volunteer asked to attend downgrade available time to "prefer to avoid"
+   without overriding existing unavailability.
+4. **Explicit exceptions**: Individual available, "prefer to avoid", and unavailable overrides split
+   the lower layers — an available exception punches through event boundaries and daily windows,
+   while an unavailable exception carves out temporary absences.
+5. **Scheduled shifts** *(live views)*: Active shift assignments override all availability layers
+   so an actively working volunteer is never reported as unavailable.
 
 ### Live operational status
-In live roster views, segments map to three statuses: `shift` → `on-shift` (distinguished into
-regular vs. backup), `available` or `avoid` → `available` (`avoid` is advisory, not an absence),
-and `unavailable` → `unavailable` with `availableAgainAtMs` pointing to the next non-`unavailable`
-segment (or `undefined` when none remains).
+In live operational views such as the volunteer roster, each volunteer's current segment maps to
+one of three statuses: **on shift** (distinguishing regular and backup assignments), **available**
+(including "prefer to avoid" periods, which are advisory for coordinators rather than absences), or
+**unavailable** — accompanied by the next time they are expected to become available, if any.

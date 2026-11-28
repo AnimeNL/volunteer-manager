@@ -1,73 +1,72 @@
 # Volunteer Access (`app/schedule2/[event]/lib/access`)
 
-This component is the single deciding unit governing volunteer, team, and shift visibility in the
-volunteer schedule portal (`schedule2`). Because portal routes load independently across React
-Server Components and Server Actions rather than shipping one client payload, every entry point
-consults one pure, unit-tested `VolunteerAccess` instance (projected from the permanent `@lib/event`
-`EventState` cache and memoized per request via `React.cache`) so directory views, profiles,
-schedules, search, and Server Actions enforce identical rules and direct URLs cannot bypass
-filtering.
+This component is the single authoritative access-control boundary governing which teams,
+volunteers, shifts, and personal details a signed-in user may view or edit in the volunteer
+schedule portal. Because portal pages and actions load independently rather than shipping one
+monolithic client payload, every entry point evaluates the same per-request policy against shared
+event state so directories, profiles, schedules, search, and direct URLs enforce identical rules
+and never leak hidden participation.
 
-## Visibility Model
+## Visibility Policy
 
-### Team visibility & isolation
-A viewer's `visibleTeams` set is the union of enabled event teams where they hold (1) an accepted
-registration (`memberTeams`, preserving multi-team memberships), (2) standing 1-hop directional
-visibility from any team in `memberTeams` (configured in `/admin/organisation/structure/`), or (3)
-team-scoped `volunteers.participation:read` or `volunteers.schedules:read` permissions. Unrelated
-teams are isolated by default. When a volunteer belongs to both a visible team and a hidden team,
-viewers see them only under the visible team and cannot see shifts owned by their hidden team
-(unless shared or handing off); a volunteer with no hidden-team membership borrowed onto a
-cross-team shift (e.g., a shared briefing) keeps that shift visible on their schedule. Self-access
-always reveals the viewer's own profile, all own shifts regardless of owning team, favourites, and
-avatar controls.
+### Team visibility & default isolation
+Volunteers are isolated to their own teams by default. A viewer can see an enabled event team only
+when they hold an accepted registration in that team, when one of their own teams has been granted
+standing visibility into it, or when they hold team-scoped participation or scheduling read
+permissions for that team. Standing visibility is directional and strictly one-hop: allowing Team A
+to see Team B does not expose Team A to Team B, nor does it transitively expose teams visible to
+Team B.
 
-### Shared shifts & exact-touching handoffs
-For each shift `s` assigned to the viewer, `SharedShiftIndex` matches any other accepted
-volunteer's shift `t` when both share the same `shiftId` or the same non-null `activityId`
-(internal shifts without an `activityId` match only by `shiftId`) and satisfy
-`t.startMs <= s.endMs && s.startMs <= t.endMs`. Matches classify relative to `s` as `outgoing`
-(`t.endMs === s.startMs && t.startMs < s.startMs`), `overlapping`
-(`t.startMs < s.endMs && s.startMs < t.endMs`, including zero-duration overlaps), or `incoming`
-(`t.startMs === s.endMs && t.endMs > s.endMs`).
+### Self-access & multi-team isolation
+A volunteer can always see their own profile, all of their own shifts regardless of owning team,
+their own favourites, and their own avatar controls. When another volunteer participates in both a
+team visible to the viewer and a hidden team, the viewer sees them only under the visible team and
+cannot see shifts owned by their hidden team (unless shared or handing off). When a volunteer with
+no hidden-team membership is borrowed onto a cross-team shift such as a shared briefing, that shift
+remains visible on their schedule.
 
-### Volunteer visibility tiers
-`VolunteerAccess.queryVolunteer(targetUserId)` resolves every target to a discriminated tier
-(`requireVolunteer()` throws `404 Not Found` on `undefined` so participation cannot be
-enumerated):
+### Shared shifts & shift handoffs
+Volunteers scheduled on the same shift, or on different shifts attached to the same program
+activity, can see one another whenever their assignments overlap or meet back-to-back (for example,
+an outgoing shift ending at 15:00 and an incoming shift starting at 15:00). Internal shifts not
+linked to a program activity match only within the same shift. Matched shifts are classified as
+outgoing handoffs, overlapping shifts, or incoming handoffs.
 
-| Tier | Condition | Directory & search | Profile (`/volunteers/[id]`) | Visible shifts |
-|---|---|---|---|---|
-| `undefined` | No accepted visible team and no shared shift | Hidden | `404 Not Found` | None |
-| `'shared-shift'` | Matched shared/handoff shift only | Hidden | Restricted (identity, team/role, leader phone) | Matched shared/handoff shifts only |
-| `'full'` | Self or accepted in `visibleTeams` | Visible under visible team(s) | Full (schedule, availability, scoped notes, phone) | Visible-team, borrowed, and shared shifts |
+### Volunteer visibility tiers & non-enumeration
+Every volunteer resolves to one of three access tiers for a given viewer:
 
-### Field-level access
-Visibility does not imply access to private fields. Phone numbers (and WhatsApp links) are exposed
-for `isSelf`, when the viewer holds `volunteers.participation:read` on at least one of the target's
-visible teams, or when the target holds a team-leader role (`rolePermissionGrant !== null`) in a
-visible team (for `'full'`) or any accepted team (for `'shared-shift'`). Registration notes compute
-`readableNoteTeamIds` and `editableNoteTeamIds` per visible team via
-`volunteers.participation:{read,update}`. Avatar management requires `isSelf` or
-`organisation.avatars`.
+* **None**: Hidden from directories, search, and shift lists; direct profile URLs return "not
+  found" so event participation cannot be enumerated.
+* **Shared shift**: Visible only through a matched shared or handoff shift. Hidden from directories
+  and search; direct profile links show a restricted view limited to identity, team/role, leader
+  contact details (if applicable), and the matched shifts — omitting their full schedule,
+  availability status, and notes.
+* **Full**: Granted for oneself and for volunteers accepted in at least one visible team. Visible
+  in directories and search under visible teams, with access to their full profile, schedule,
+  availability, and visible-team, borrowed, and shared shifts.
+
+### Private fields & administrative edits
+Seeing a volunteer does not grant access to private details. Phone numbers and WhatsApp links are
+shown only for oneself, to staff with participation read permission for at least one of the
+volunteer's visible teams, or for team leaders — whose contact details are intentionally open to
+anyone who can see them, including collaborating teams and shared shifts. Registration notes are
+readable and editable strictly per visible team based on team-scoped participation permissions.
+Managing another volunteer's avatar requires the dedicated avatar-management permission.
 
 ## Design Tradeoffs
 
 ### Directional, non-transitive team visibility
-Storing directional edges (`team_id -> visible_team_id`) supports both symmetric partnerships
-(Crew ↔ Crew Care) and asymmetric support teams (a support team seeing everyone without exposing
-its internal roster) while keeping evaluation strictly 1-hop to prevent accidental transitive leaks
-through hub teams.
+One-way visibility rules support both mutual partnerships (such as Crew and Crew Care) and
+asymmetric support teams (seeing all rosters without exposing their own internal roster) while
+preventing unintended transitive exposure through hub teams.
 
-### Zero-tolerance exact-touching handoffs
-Matching `t.startMs <= s.endMs && s.startMs <= t.endMs` with zero tolerance handles back-to-back
-transitions (e.g., `12:00`–`15:00` → `15:00`–`18:00`) symmetrically for outgoing and incoming
-volunteers without leaking unrelated shifts separated by breaks; a tolerance constant can be added
-in one place if schedules later introduce transition gaps.
+### Exact-touching handoffs without a grace window
+Matching overlapping or zero-gap back-to-back shifts handles shift transitions symmetrically for
+both outgoing and incoming volunteers without exposing unrelated shifts separated by breaks. If
+schedules later rely on transition gaps, a single tolerance window can be introduced centrally.
 
-### Capability object over per-route functional guards
-Mirroring `AccessControl` in `app/lib/auth/access/`, exposing a synchronous `VolunteerAccess`
-capability object (with `VolunteerAccess.fromEventState()`, `VolunteerAccess.empty()`, and an
-internal `SharedShiftIndex`) keeps access policy decoupled from UI projection, trivial to unit-test
-without database mocks, and type-safe via the `'shared-shift' | 'full'` discriminated union so
-callers cannot accidentally read schedule or note fields on restricted profiles.
+### Centralized policy evaluation over per-route checks
+Evaluating all visibility rules once per request in a dedicated policy layer — mirroring the
+system's core permission engine — keeps access policy decoupled from page rendering, prevents
+policy drift between directories and direct URLs, and ensures restricted profiles cannot
+accidentally expose schedule or note fields.
