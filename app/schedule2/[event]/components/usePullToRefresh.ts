@@ -65,7 +65,6 @@ function computePullDistance(deltaY: number): number {
 export function usePullToRefresh() {
     const router = useRouter();
     const routerRef = useRef(router);
-    routerRef.current = router;
 
     const [ isPending, startTransition ] = useTransition();
 
@@ -76,7 +75,11 @@ export function usePullToRefresh() {
 
     const refreshing = isPending || minDisplayActive;
     const refreshingRef = useRef<boolean>(refreshing);
-    refreshingRef.current = refreshing;
+
+    useEffect(() => {
+        routerRef.current = router;
+        refreshingRef.current = refreshing;
+    }, [ refreshing, router ]);
 
     useEffect(() => {
         const container = indicatorRef.current?.parentElement;

@@ -114,6 +114,108 @@ function trackSupportsTorch(track: MediaStreamTrack | undefined): boolean {
 }
 
 /**
+ * Acquires a video-only camera stream and initializes the QR detector in parallel.
+ */
+async function acquireCameraAndDetector(
+    deviceId: string | undefined): Promise<{ detector: QrDetector; stream: MediaStream }>
+{
+    const videoConstraints: MediaTrackConstraints = deviceId
+        ? { deviceId: { exact: deviceId } }
+        : { facingMode: { ideal: 'environment' } };
+
+    const [ stream, detector ] = await Promise.all([
+        navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints }),
+        getQrDetector(),
+    ]);
+
+    return { detector, stream };
+}
+
+/**
+ * Attaches `stream` to `video` and starts playback, tolerating autoplay interruptions.
+ */
+async function attachStreamToVideo(video: HTMLVideoElement | null, stream: MediaStream) {
+    if (!video)
+        return;
+
+    video.srcObject = stream;
+    try {
+        await video.play();
+    } catch {
+        // Autoplay may already be active or briefly interrupted during route changes.
+    }
+}
+
+/**
+ * Enumerates available video input devices after camera permission has been granted.
+ */
+async function listVideoInputs(): Promise<MediaDeviceInfo[]> {
+    if (typeof navigator.mediaDevices.enumerateDevices !== 'function')
+        return [];
+
+    try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        return devices.filter(device => device.kind === 'videoinput');
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * Polls `videoRef` on a fixed interval for QR codes, suppressing duplicate hits during the
+ * cooldown window. Returns a cleanup callback that halts polling.
+ */
+function startFramePolling(options: {
+    detector: QrDetector;
+    lastScanRef: React.RefObject<{ barcode: string; timestamp: number }>;
+    onDetect: (barcode: string) => void;
+    videoRef: React.RefObject<HTMLVideoElement | null>;
+}): () => void {
+    const { detector, lastScanRef, onDetect, videoRef } = options;
+
+    let stopped = false;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+
+    async function pollFrame() {
+        if (stopped)
+            return;
+
+        const video = videoRef.current;
+        if (video &&
+                video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA &&
+                video.videoWidth > 0)
+        {
+            try {
+                const rawValue = await detector.detect(video);
+                if (!stopped && rawValue) {
+                    const now = Date.now();
+                    const previous = lastScanRef.current;
+                    if (rawValue !== previous.barcode ||
+                            now - previous.timestamp >= kDuplicateCooldownMs)
+                    {
+                        lastScanRef.current = { barcode: rawValue, timestamp: now };
+                        onDetect(rawValue);
+                    }
+                }
+            } catch {
+                // Ignore transient per-frame decode errors and continue polling.
+            }
+        }
+
+        if (!stopped)
+            timerId = setTimeout(pollFrame, kScanIntervalMs);
+    }
+
+    timerId = setTimeout(pollFrame, kScanIntervalMs);
+
+    return () => {
+        stopped = true;
+        if (timerId !== undefined)
+            clearTimeout(timerId);
+    };
+}
+
+/**
  * Manages camera acquisition, QR code detection polling, torch/camera controls, and clean teardown
  * across mobile (Android/iOS) and desktop browsers.
  */
@@ -121,7 +223,10 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
     const onScanRef = useRef(options.onScan);
-    onScanRef.current = options.onScan;
+
+    useEffect(() => {
+        onScanRef.current = options.onScan;
+    }, [ options.onScan ]);
 
     const lastScanRef = useRef<{ barcode: string; timestamp: number }>({
         barcode: '',
@@ -154,7 +259,7 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
 
         const { deviceId } = session;
         let cancelled = false;
-        let timerId: ReturnType<typeof setTimeout> | undefined;
+        let stopPolling: (() => void) | undefined;
 
         async function startScanner() {
             setStatus('initializing');
@@ -173,14 +278,7 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
             let stream: MediaStream;
             let detector: QrDetector;
             try {
-                const videoConstraints: MediaTrackConstraints = deviceId
-                    ? { deviceId: { exact: deviceId } }
-                    : { facingMode: { ideal: 'environment' } };
-
-                [ stream, detector ] = await Promise.all([
-                    navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints }),
-                    getQrDetector(),
-                ]);
+                ({ detector, stream } = await acquireCameraAndDetector(deviceId));
             } catch (error) {
                 if (cancelled)
                     return;
@@ -197,20 +295,9 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
             }
 
             streamRef.current = stream;
+            setHasTorch(trackSupportsTorch(stream.getVideoTracks()[0]));
 
-            const videoTrack = stream.getVideoTracks()[0];
-            setHasTorch(trackSupportsTorch(videoTrack));
-
-            const video = videoRef.current;
-            if (video) {
-                video.srcObject = stream;
-                try {
-                    await video.play();
-                } catch {
-                    // Autoplay may already be active or briefly interrupted during route changes.
-                }
-            }
-
+            await attachStreamToVideo(videoRef.current, stream);
             if (cancelled) {
                 stopMediaStream(stream, videoRef.current);
                 streamRef.current = null;
@@ -219,56 +306,24 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
 
             setStatus('scanning');
 
-            // Enumerate video inputs after permission is granted so labels and IDs are populated.
-            if (typeof navigator.mediaDevices.enumerateDevices === 'function') {
-                navigator.mediaDevices.enumerateDevices()
-                    .then(devices => {
-                        if (!cancelled)
-                            setVideoDevices(devices.filter(device => device.kind === 'videoinput'));
-                    })
-                    .catch(() => { /* ignore enumeration errors */ });
-            }
+            void listVideoInputs().then(devices => {
+                if (!cancelled && devices.length > 0)
+                    setVideoDevices(devices);
+            });
 
-            async function pollFrame() {
-                if (cancelled)
-                    return;
-
-                const currentVideo = videoRef.current;
-                if (currentVideo &&
-                        currentVideo.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA &&
-                        currentVideo.videoWidth > 0)
-                {
-                    try {
-                        const rawValue = await detector.detect(currentVideo);
-                        if (!cancelled && rawValue) {
-                            const now = Date.now();
-                            const previous = lastScanRef.current;
-                            if (rawValue !== previous.barcode ||
-                                    now - previous.timestamp >= kDuplicateCooldownMs)
-                            {
-                                lastScanRef.current = { barcode: rawValue, timestamp: now };
-                                onScanRef.current(rawValue);
-                            }
-                        }
-                    } catch {
-                        // Ignore transient per-frame decode errors and continue polling.
-                    }
-                }
-
-                if (!cancelled)
-                    timerId = setTimeout(pollFrame, kScanIntervalMs);
-            }
-
-            timerId = setTimeout(pollFrame, kScanIntervalMs);
+            stopPolling = startFramePolling({
+                detector,
+                lastScanRef,
+                onDetect: barcode => onScanRef.current(barcode),
+                videoRef,
+            });
         }
 
         void startScanner();
 
         return () => {
             cancelled = true;
-            if (timerId !== undefined)
-                clearTimeout(timerId);
-
+            stopPolling?.();
             stopMediaStream(streamRef.current, videoRef.current);
             streamRef.current = null;
             setHasTorch(false);
