@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { Suspense } from 'react';
+import { Suspense, cache } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -23,6 +23,26 @@ interface EventBannerProps {
      */
     params: Promise<{ event: string }>;
 }
+
+/**
+ * Visual configuration for each event banner surface variant.
+ */
+const kBannerVariants = {
+    mobile: {
+        headingVariant: 'h6' as const,
+        px: 2,
+        py: 1.5,
+        subtitleVariant: 'body2' as const,
+        surface: 'sheet' as const,
+    },
+    sidebar: {
+        headingVariant: 'subtitle2' as const,
+        px: 1.5,
+        py: 1.25,
+        subtitleVariant: 'caption' as const,
+        surface: 'dark' as const,
+    },
+};
 
 /**
  * Formats an event's start and end dates into a compact range in the event's local timezone
@@ -49,7 +69,7 @@ function formatEventDateRange(
 /**
  * Resolves the banner image URL, title, and date/venue subtitle for the `[event]` segment.
  */
-async function loadEventBanner(params: Promise<{ event: string }>) {
+const loadEventBanner = cache(async (params: Promise<{ event: string }>) => {
     const { event: eventSlug } = await params;
     const event = await getEvent(eventSlug);
     const imageUrl = event?.imageUrl ?? '/images/admin/event-header.jpg';
@@ -69,73 +89,37 @@ async function loadEventBanner(params: Promise<{ event: string }>) {
         subtitle: subtitleParts.join(' · '),
         title,
     };
-}
+});
 
 /**
- * Renders the cover-fitted event banner image inside its `<Card>` container.
+ * Streams event banner metadata behind `<Suspense>` for either the sidebar or mobile overview.
  */
-function BannerImage(props: { alt: string; src: string }) {
-    return (
-        <Box component="img" alt={props.alt} src={props.src}
-             sx={{ display: 'block', height: '100%', objectFit: 'cover', width: '100%' }} />
-    );
-}
-
-/**
- * Streams sidebar event banner metadata behind `<Suspense>` with a dark bottom gradient scrim.
- */
-async function SidebarEventBannerContent(props: EventBannerProps) {
+async function EventBannerContent(
+    props: EventBannerProps & { variant: keyof typeof kBannerVariants })
+{
     const { imageUrl, subtitle, title } = await loadEventBanner(props.params);
+    const config = kBannerVariants[props.variant];
 
     return (
         <>
-            <BannerImage alt={title} src={imageUrl} />
-            <BannerScrim aria-hidden="true" surface="dark" />
+            <Box component="img" alt={title} src={imageUrl}
+                 sx={{ display: 'block', height: '100%', objectFit: 'cover', width: '100%' }} />
+            <BannerScrim aria-hidden="true" surface={config.surface} />
             <Stack spacing={0.25} sx={{
                 bottom: 0,
                 left: 0,
                 pointerEvents: 'none',
                 position: 'absolute',
-                px: 1.5,
-                py: 1.25,
+                px: config.px,
+                py: config.py,
                 right: 0,
             }}>
-                <BannerHeading noWrap surface="dark" variant="subtitle2">
+                <BannerHeading noWrap surface={config.surface} variant={config.headingVariant}>
                     {title}
                 </BannerHeading>
                 { !!subtitle &&
-                    <BannerSubtitle noWrap surface="dark" variant="caption">
-                        {subtitle}
-                    </BannerSubtitle> }
-            </Stack>
-        </>
-    );
-}
-
-/**
- * Streams mobile overview banner metadata behind `<Suspense>`, fading into the `m3.sheet` surface.
- */
-async function MobileEventBannerContent(props: EventBannerProps) {
-    const { imageUrl, subtitle, title } = await loadEventBanner(props.params);
-
-    return (
-        <>
-            <BannerImage alt={title} src={imageUrl} />
-            <BannerScrim aria-hidden="true" surface="sheet" />
-            <Stack spacing={0.25} sx={{
-                bottom: 0,
-                left: 0,
-                pointerEvents: 'none',
-                position: 'absolute',
-                px: 2,
-                py: 1.5,
-                right: 0,
-            }}>
-                <BannerHeading noWrap surface="sheet" variant="h6">
-                    {title}
-                </BannerHeading>
-                { !!subtitle &&
-                    <BannerSubtitle noWrap surface="sheet" variant="body2">
+                    <BannerSubtitle noWrap surface={config.surface}
+                                    variant={config.subtitleVariant}>
                         {subtitle}
                     </BannerSubtitle> }
             </Stack>
@@ -152,7 +136,7 @@ export function SidebarEventBanner(props: EventBannerProps) {
         <Card sx={{ height: 112, position: 'relative' }}>
             <Suspense
                 fallback={ <Skeleton variant="rectangular" width="100%" height="100%" /> }>
-                <SidebarEventBannerContent params={props.params} />
+                <EventBannerContent params={props.params} variant="sidebar" />
             </Suspense>
         </Card>
     );
@@ -173,7 +157,7 @@ export function MobileEventBanner(props: EventBannerProps) {
         }}>
             <Suspense
                 fallback={ <Skeleton variant="rectangular" width="100%" height="100%" /> }>
-                <MobileEventBannerContent params={props.params} />
+                <EventBannerContent params={props.params} variant="mobile" />
             </Suspense>
         </Card>
     );

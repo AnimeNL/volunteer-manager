@@ -134,29 +134,9 @@ export function MobileFloatingPill(props: MobileFloatingPillProps) {
             <FloatingPill component="nav" aria-label="Primary navigation" elevation={0}>
                 { tabs.map(tab => {
                     const active = activeTab === tab.id;
-                    const content = (
-                        <>
-                            {tab.icon}
-                            { active &&
-                                <Typography variant="caption">
-                                    {tab.label}
-                                </Typography> }
-                        </>
-                    );
-
-                    if (tab.segment !== undefined && eventSlug) {
-                        return (
-                            <NavPillButton
-                                key={tab.id}
-                                active={active}
-                                aria-current={active ? 'page' : undefined}
-                                aria-label={tab.ariaLabel ?? tab.label}
-                                component={Link}
-                                href={getSchedulePath(eventSlug, tab.segment)}>
-                                {content}
-                            </NavPillButton>
-                        );
-                    }
+                    const href = tab.segment !== undefined && eventSlug
+                        ? getSchedulePath(eventSlug, tab.segment)
+                        : undefined;
 
                     return (
                         <NavPillButton
@@ -164,8 +144,14 @@ export function MobileFloatingPill(props: MobileFloatingPillProps) {
                             active={active}
                             aria-current={active ? 'page' : undefined}
                             aria-label={tab.ariaLabel ?? tab.label}
-                            onClick={tab.id === 'more' ? onOpenMore : undefined}>
-                            {content}
+                            {...(href
+                                ? { component: Link, href }
+                                : { onClick: tab.id === 'more' ? onOpenMore : undefined })}>
+                            {tab.icon}
+                            { active &&
+                                <Typography variant="caption">
+                                    {tab.label}
+                                </Typography> }
                         </NavPillButton>
                     );
                 }) }

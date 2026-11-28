@@ -94,50 +94,47 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
     }
 
     const initials = userName?.trim() ? determineInitials(userName) : '';
-    const installSection = canInstall ? (
-        <>
-            <MenuItem onClick={handleInstall}>
-                <ListItemIcon>
-                    <InstallMobileIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText primary="Install app…" />
-            </MenuItem>
-            <Divider sx={{ my: 1 }} />
-        </>
-    ) : null;
 
-    const personalItems = [
-        hasHotelRoom && {
+    interface EventMenuItem {
+        icon: React.ReactNode;
+        label: string;
+        prefetch?: boolean;
+        segment: string;
+    }
+
+    const personalItems: EventMenuItem[] = [];
+    if (hasHotelRoom) {
+        personalItems.push({
             icon: <HotelOutlinedIcon fontSize="small" />,
             label: 'Hotel room',
             prefetch: true,
             segment: '/hotel',
-        },
-        hasTicket && {
+        });
+    }
+    if (hasTicket) {
+        personalItems.push({
             icon: <ConfirmationNumberOutlinedIcon fontSize="small" />,
             label: 'Your ticket',
             prefetch: true,
             segment: '/ticket',
-        },
-    ].filter((item): item is Exclude<typeof item, false | undefined> => !!item);
+        });
+    }
 
-    const portalItems = [
-        hasDevelopment && {
+    const portalItems: EventMenuItem[] = [];
+    if (hasDevelopment) {
+        portalItems.push({
             icon: <CodeIcon fontSize="small" />,
             label: 'Development',
             segment: '/settings',
-        },
-        {
-            icon: <FeedbackOutlinedIcon fontSize="small" />,
-            label: 'Feedback',
-            segment: '/feedback',
-        },
-    ].filter((item): item is Exclude<typeof item, false | undefined> => !!item);
+        });
+    }
+    portalItems.push({
+        icon: <FeedbackOutlinedIcon fontSize="small" />,
+        label: 'Feedback',
+        segment: '/feedback',
+    });
 
-    function renderEventMenuItem(
-        slug: string,
-        item: { icon: React.ReactNode; label: string; prefetch?: boolean; segment: string })
-    {
+    function renderEventMenuItem(slug: string, item: EventMenuItem) {
         return (
             <MenuItem
                 key={item.segment}
@@ -174,18 +171,24 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                   slotProps={{ list: { dense: true }, paper: { sx: { minWidth: 175 } } }}>
                 <ColorSchemeToggle />
                 <Divider sx={{ my: 1 }} />
-                { !!eventSlug ? (
+                { !!eventSlug && personalItems.length > 0 && (
                     <>
-                        { personalItems.length > 0 && (
-                            <>
-                                { personalItems.map(item => renderEventMenuItem(eventSlug, item)) }
-                                <Divider sx={{ my: 1 }} />
-                            </>
-                        ) }
-                        { installSection }
-                        { portalItems.map(item => renderEventMenuItem(eventSlug, item)) }
+                        { personalItems.map(item => renderEventMenuItem(eventSlug, item)) }
+                        <Divider sx={{ my: 1 }} />
                     </>
-                ) : installSection }
+                ) }
+                { canInstall && (
+                    <>
+                        <MenuItem onClick={handleInstall}>
+                            <ListItemIcon>
+                                <InstallMobileIcon fontSize="small" />
+                            </ListItemIcon>
+                            <ListItemText primary="Install app…" />
+                        </MenuItem>
+                        <Divider sx={{ my: 1 }} />
+                    </>
+                ) }
+                { !!eventSlug && portalItems.map(item => renderEventMenuItem(eventSlug, item)) }
                 <MenuItem onClick={handleSignOut}>
                     <ListItemIcon>
                         <LogoutIcon fontSize="small" />

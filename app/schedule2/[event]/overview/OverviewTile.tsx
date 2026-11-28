@@ -104,23 +104,22 @@ function OverviewTileFrame(props: OverviewTileFrameProps) {
     const rippleKey = useActivityRippleKey();
 
     return (
-        <Box sx={{ height: '100%', position: 'relative' }}>
-            <TileSurface key={rippleKey} accent={accent} component={Link} href={href}
+        <TileFrameRoot accent={accent}>
+            <TileSurface key={rippleKey} component={Link} href={href}
                          prefetch={prefetch ? true : undefined}>
-                <TileWatermark aria-hidden accent={accent}>
+                <TileWatermark aria-hidden>
                     <Icon sx={{ fontSize: 'inherit' }} />
                 </TileWatermark>
                 {children}
             </TileSurface>
             { onDismiss &&
                 <DismissButton
-                    accent={accent}
                     aria-label={`Dismiss ${label}`}
                     onClick={onDismiss}
                     size="small">
                     <CloseIcon fontSize="small" />
                 </DismissButton> }
-        </Box>
+        </TileFrameRoot>
     );
 }
 
@@ -128,15 +127,10 @@ function OverviewTileFrame(props: OverviewTileFrameProps) {
  * Horizontal hero tile rendered inside `<OverviewTiles>` with an optional subtitle.
  */
 export function OverviewHeroTile(props: OverviewHeroTileProps) {
-    const { accent, icon: Icon, label, onDismiss, subtitle, ...frameProps } = props;
+    const { icon: Icon, label, onDismiss, subtitle, ...frameProps } = props;
 
     return (
-        <OverviewTileFrame
-            {...frameProps}
-            accent={accent}
-            icon={Icon}
-            label={label}
-            onDismiss={onDismiss}>
+        <OverviewTileFrame {...frameProps} icon={Icon} label={label} onDismiss={onDismiss}>
             <Stack direction="row" spacing={1.5} sx={{
                 alignItems: 'center',
                 height: '100%',
@@ -145,7 +139,7 @@ export function OverviewHeroTile(props: OverviewHeroTileProps) {
                 width: '100%',
                 zIndex: 1,
             }}>
-                <TileBadge accent={accent}>
+                <TileBadge>
                     <Icon fontSize="small" />
                 </TileBadge>
                 <Box sx={{ maxWidth: '100%', minWidth: 0, pr: onDismiss ? 4 : 0 }}>
@@ -171,10 +165,10 @@ export function OverviewHeroTile(props: OverviewHeroTileProps) {
  * Compact vertical supporting action tile rendered inside `<OverviewTiles>`.
  */
 export function OverviewActionTile(props: OverviewTileBaseProps) {
-    const { accent, icon: Icon, label, ...frameProps } = props;
+    const { icon: Icon, label, ...frameProps } = props;
 
     return (
-        <OverviewTileFrame {...frameProps} accent={accent} icon={Icon} label={label}>
+        <OverviewTileFrame {...frameProps} icon={Icon} label={label}>
             <Stack spacing={1.25} sx={{
                 alignItems: 'flex-start',
                 height: '100%',
@@ -184,7 +178,7 @@ export function OverviewActionTile(props: OverviewTileBaseProps) {
                 width: '100%',
                 zIndex: 1,
             }}>
-                <TileBadge accent={accent}>
+                <TileBadge>
                     <Icon fontSize="small" />
                 </TileBadge>
                 <Box sx={{ maxWidth: '100%', minWidth: 0 }}>
@@ -202,12 +196,28 @@ export function OverviewActionTile(props: OverviewTileBaseProps) {
 }
 
 /**
+ * Positioning container that exposes the resolved tile tone as CSS variables for all descendants.
+ */
+const TileFrameRoot = styled(Box, {
+    shouldForwardProp: prop => prop !== 'accent',
+})<{ accent?: TileAccentKey }>(({ accent, theme }) => {
+    const tone = resolveTileTone(theme, accent);
+
+    return {
+        '--tile-bg': tone.background,
+        '--tile-icon': tone.icon,
+        '--tile-icon-bg': tone.iconBackground,
+        '--tile-text': tone.text,
+        height: '100%',
+        position: 'relative',
+    };
+});
+
+/**
  * Top-right dismiss icon button inheriting the tile's tonal foreground colour.
  */
-const DismissButton = styled(IconButton, {
-    shouldForwardProp: prop => prop !== 'accent',
-})<{ accent?: TileAccentKey }>(({ accent, theme }) => ({
-    color: resolveTileTone(theme, accent).text,
+const DismissButton = styled(IconButton)(({ theme }) => ({
+    color: 'var(--tile-text)',
     opacity: 0.65,
     padding: theme.spacing(0.5),
     position: 'absolute',
@@ -224,32 +234,24 @@ const DismissButton = styled(IconButton, {
 /**
  * Tonal squircle icon badge inside an overview tile.
  */
-const TileBadge = styled(Box, {
-    shouldForwardProp: prop => prop !== 'accent',
-})<{ accent?: TileAccentKey }>(({ accent, theme }) => {
-    const tone = resolveTileTone(theme, accent);
-
-    return {
-        alignItems: 'center',
-        backgroundColor: tone.iconBackground,
-        borderRadius: 10,
-        color: tone.icon,
-        display: 'flex',
-        flexShrink: 0,
-        height: theme.spacing(4),
-        justifyContent: 'center',
-        width: theme.spacing(4),
-    };
-});
+const TileBadge = styled(Box)(({ theme }) => ({
+    alignItems: 'center',
+    backgroundColor: 'var(--tile-icon-bg)',
+    borderRadius: 10,
+    color: 'var(--tile-icon)',
+    display: 'flex',
+    flexShrink: 0,
+    height: theme.spacing(4),
+    justifyContent: 'center',
+    width: theme.spacing(4),
+}));
 
 /**
  * Decorative corner watermark icon animated via CSS variables controlled by `<TileSurface>`.
  */
-const TileWatermark = styled(Box, {
-    shouldForwardProp: prop => prop !== 'accent',
-})<{ accent?: TileAccentKey }>(({ accent, theme }) => ({
+const TileWatermark = styled(Box)(({ theme }) => ({
     bottom: -14,
-    color: resolveTileTone(theme, accent).icon,
+    color: 'var(--tile-icon)',
     display: 'flex',
     fontSize: '4.5rem',
     opacity: 'var(--tile-watermark-opacity, 0.1)',
@@ -279,16 +281,13 @@ const TileArrow = styled(ArrowForwardIcon)(({ theme }) => ({
 /**
  * Interactive flat tonal tile surface owning the hover tint and CSS variable transitions.
  */
-const TileSurface = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'accent',
-})<{ accent?: TileAccentKey }>(({ accent, theme }) => {
+const TileSurface = styled(ButtonBase)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
-    const tone = resolveTileTone(theme, accent);
 
     return {
-        backgroundColor: tone.background,
+        backgroundColor: 'var(--tile-bg)',
         borderRadius: theme.shape.borderRadius,
-        color: tone.text,
+        color: 'var(--tile-text)',
         height: '100%',
         minHeight: 80,
         overflow: 'hidden',
@@ -327,4 +326,4 @@ const TileSurface = styled(ButtonBase, {
             },
         },
     };
-}) as ExtendButtonBase<ButtonBaseTypeMap<{ accent?: TileAccentKey }>>;
+}) as ExtendButtonBase<ButtonBaseTypeMap>;

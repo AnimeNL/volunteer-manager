@@ -99,6 +99,34 @@ interface ScheduleListRowProps {
 }
 
 /**
+ * Compact tooltipped status icon rendered beside a schedule row's trailing metadata.
+ */
+function RowStatusIcon(props: {
+    color: string;
+    icon: React.ReactNode;
+    opacity?: number;
+    title: string;
+}) {
+    return (
+        <Tooltip title={props.title}>
+            <Box
+                component="span"
+                aria-label={props.title}
+                sx={{
+                    alignItems: 'center',
+                    color: props.color,
+                    display: 'inline-flex',
+                    flexShrink: 0,
+                    opacity: props.opacity,
+                    typography: 'body2',
+                }}>
+                {props.icon}
+            </Box>
+        </Tooltip>
+    );
+}
+
+/**
  * Dense, reusable schedule row supporting active live highlights with hairline progress tracks,
  * finished strikethrough states, hidden-item indicators, and optional link navigation.
  */
@@ -127,6 +155,13 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
             ? Math.min(100, Math.max(0, progress))
             : undefined;
 
+    const titleColor = state === 'active'
+        ? 'secondary.contrastText'
+        : (isPast ? 'text.disabled' : 'text.primary');
+    const ticketedColor = state === 'active'
+        ? 'primary.main'
+        : (isPast ? 'text.disabled' : 'text.secondary');
+
     const inner = (
         <Box sx={{ minWidth: 0, width: '100%' }}>
             <Stack direction="row" spacing={1.5} sx={{
@@ -144,12 +179,9 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
                         spacing={0.75}
                         sx={{ alignItems: 'center', minWidth: 0 }}>
                         <Typography
-                            color={state === 'active'
-                                ? undefined
-                                : (isPast ? 'textDisabled' : 'textPrimary')}
                             noWrap
                             sx={{
-                                color: state === 'active' ? 'secondary.contrastText' : undefined,
+                                color: titleColor,
                                 fontWeight: state === 'active' ? 600 : undefined,
                                 lineHeight: subtitle ? 1.25 : 1.35,
                                 textDecoration: isPast ? 'line-through' : undefined,
@@ -175,38 +207,16 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
                         spacing={0.75}
                         sx={{ alignItems: 'center', flexShrink: 0 }}>
                         { favourite &&
-                            <Tooltip title="Favourited event">
-                                <Box
-                                    component="span"
-                                    aria-label="Favourited event"
-                                    sx={{
-                                        alignItems: 'center',
-                                        color: isPast ? 'text.disabled' : 'primary.main',
-                                        display: 'inline-flex',
-                                        flexShrink: 0,
-                                        typography: 'body2',
-                                    }}>
-                                    <StarIcon fontSize="inherit" />
-                                </Box>
-                            </Tooltip> }
+                            <RowStatusIcon
+                                color={isPast ? 'text.disabled' : 'primary.main'}
+                                icon={ <StarIcon fontSize="inherit" /> }
+                                title="Favourited event" /> }
                         { ticketed &&
-                            <Tooltip title="Ticketed event">
-                                <Box
-                                    component="span"
-                                    aria-label="Ticketed event"
-                                    sx={{
-                                        alignItems: 'center',
-                                        color: state === 'active'
-                                            ? 'primary.main'
-                                            : (isPast ? 'text.disabled' : 'text.secondary'),
-                                        display: 'inline-flex',
-                                        flexShrink: 0,
-                                        opacity: state === 'default' ? 0.85 : 1,
-                                        typography: 'body2',
-                                    }}>
-                                    <ConfirmationNumberOutlinedIcon fontSize="inherit" />
-                                </Box>
-                            </Tooltip> }
+                            <RowStatusIcon
+                                color={ticketedColor}
+                                icon={ <ConfirmationNumberOutlinedIcon fontSize="inherit" /> }
+                                opacity={state === 'default' ? 0.85 : undefined}
+                                title="Ticketed event" /> }
                         { !!trailing &&
                             <Typography
                                 color={state === 'active'
@@ -234,29 +244,24 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
         </Box>
     );
 
+    const surfaceProps = {
+        'data-active': state === 'active' || undefined,
+        hasSubtitle: !!subtitle,
+        isHidden: hidden,
+        rowState: state,
+        segmented,
+    };
+
     if (href) {
         return (
-            <RowButton
-                key={rippleKey}
-                component={Link}
-                data-active={state === 'active' || undefined}
-                hasSubtitle={!!subtitle}
-                href={href}
-                isHidden={hidden}
-                rowState={state}
-                segmented={segmented}>
+            <RowButton {...surfaceProps} key={rippleKey} component={Link} href={href}>
                 {inner}
             </RowButton>
         );
     }
 
     return (
-        <RowStatic
-            data-active={state === 'active' || undefined}
-            hasSubtitle={!!subtitle}
-            isHidden={hidden}
-            rowState={state}
-            segmented={segmented}>
+        <RowStatic {...surfaceProps}>
             {inner}
         </RowStatic>
     );

@@ -42,10 +42,10 @@ export function PullToRefresh() {
             ) : (
                 <CircularProgress
                     size={20}
-                    sx={{
-                        color: armed ? 'primary.main' : 'text.secondary',
+                    style={{
                         transform: `rotate(${Math.round(progress * 270 - 90)}deg)`,
                     }}
+                    sx={{ color: armed ? 'primary.main' : 'text.secondary' }}
                     thickness={4.5}
                     value={Math.max(12, Math.round(progress * 88))}
                     variant="determinate" />

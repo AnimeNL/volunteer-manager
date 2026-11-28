@@ -48,6 +48,10 @@ export function VolunteerNavigationItems(props: { data: NavigationData }) {
         createNavigationSubItem(
             eventSlug, relativePathname, `/areas/${area.id}`, area.id, area.name));
 
+    const isEventsActive = areaItems.length > 0
+        ? relativePathname === '/areas'
+        : isNavigationPathActive(relativePathname, '/areas');
+
     return (
         <>
             <NavigationLink
@@ -65,7 +69,7 @@ export function VolunteerNavigationItems(props: { data: NavigationData }) {
                 items={areaItems}
                 label="Events"
                 sectionId="events"
-                selected={relativePathname === '/areas'} />
+                selected={isEventsActive} />
 
             <SecondaryNavigationItems data={props.data} relativePathname={relativePathname} />
         </>
