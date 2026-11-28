@@ -3,9 +3,6 @@
 
 import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
-import Typography from '@mui/material/Typography';
-
-import { PillBadge } from './PillBadge';
 
 /**
  * Props accepted by the `<RestrictedBadge>` component.
@@ -27,37 +24,16 @@ interface RestrictedBadgeProps {
     mx?: number;
 
     /**
-     * Optional label turning the badge into a warm-amber rounded pill with icon and text.
-     */
-    pillLabel?: string;
-
-    /**
      * Tooltip text and accessible label describing the restriction.
      */
     title: string;
 }
 
 /**
- * Warm-amber restriction indicator rendered either as a subtle inline icon or as a rounded pill
- * with a caption label, wrapped in a MUI `<Tooltip>`.
+ * Warm-amber restriction indicator rendered as a subtle inline icon wrapped in a MUI `<Tooltip>`.
  */
 export function RestrictedBadge(props: RestrictedBadgeProps) {
-    const { icon, muted = false, mx, pillLabel, title } = props;
-
-    if (pillLabel) {
-        return (
-            <PillBadge
-                icon={icon}
-                label={
-                    <Typography component="span" variant="caption" sx={{ fontWeight: 500 }}>
-                        {pillLabel}
-                    </Typography>
-                }
-                mx={mx}
-                title={title}
-                tone="warning" />
-        );
-    }
+    const { icon, muted = false, mx, title } = props;
 
     return (
         <Tooltip title={title}>

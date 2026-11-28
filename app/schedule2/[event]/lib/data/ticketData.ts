@@ -13,7 +13,6 @@ import { formatTicketProductName } from '../format';
  * Individual ticket holder entry for a program event's ticket product.
  */
 interface EventTicketHolder {
-    barcode?: string;
     id: string;
     name: string;
     orderNumber: string;
@@ -106,7 +105,6 @@ const loadEventTicketHolders = cache(
         const holders = tickets
             .filter(ticket => !ticket.cancelled)
             .map(ticket => ({
-                barcode: ticket.barcode,
                 id: `${ticket.id}`,
                 name: ticket.holder?.trim() || 'Unknown holder',
                 orderNumber: service.formatPurchaseId(ticket.purchaseId),

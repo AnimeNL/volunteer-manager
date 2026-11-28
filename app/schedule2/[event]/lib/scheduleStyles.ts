@@ -11,13 +11,6 @@ export function mixColor(color: string, percent: number, base = 'transparent'): 
 }
 
 /**
- * Returns the subtle hairline divider colour shared by conjoined schedule lists and category cards.
- */
-export function subtleDividerBorder(theme: Theme): string {
-    return `1px solid ${mixColor((theme.vars || theme).palette.divider, 65)}`;
-}
-
-/**
  * Returns the recessed surface colour for past schedule rows and muted list containers.
  */
 export function mutedRowSurface(theme: Theme): string {
@@ -37,19 +30,21 @@ export function cardHoverSurface(theme: Theme): string {
  * Returns light and dark elevation shadows for floating M3 Expressive navigation and refresh pills.
  */
 export function floatingPillShadow(theme: Theme, variant: 'indicator' | 'nav') {
+    const palette = (theme.vars || theme).palette;
+    const offsetY = variant === 'nav' ? 6 : 4;
     const lightBlur = variant === 'nav' ? '20px' : '14px';
-    const lightAlpha = variant === 'nav' ? 0.14 : 0.18;
+    const lightPercent = variant === 'nav' ? 14 : 18;
     const darkBlur = variant === 'nav' ? '20px' : '16px';
-    const darkBorderAlpha = variant === 'nav' ? 0.07 : 0.08;
+    const darkBorderPercent = variant === 'nav' ? 7 : 8;
 
     return {
         boxShadow:
-            `0 ${variant === 'nav' ? 6 : 4}px ${lightBlur} ` +
-            `rgba(24, 29, 21, ${lightAlpha}), inset 0 0 0 1px rgba(0, 0, 0, 0.05)`,
+            `0 ${offsetY}px ${lightBlur} ${mixColor(palette.text.primary, lightPercent)}, ` +
+            `inset 0 0 0 1px ${mixColor(palette.common.black, 5)}`,
         ...theme.applyStyles('dark', {
             boxShadow:
-                `0 ${variant === 'nav' ? 6 : 4}px ${darkBlur} rgba(0, 0, 0, 0.48), ` +
-                `inset 0 0 0 1px rgba(255, 255, 255, ${darkBorderAlpha})`,
+                `0 ${offsetY}px ${darkBlur} ${mixColor(palette.common.black, 48)}, ` +
+                `inset 0 0 0 1px ${mixColor(palette.common.white, darkBorderPercent)}`,
         }),
     };
 }

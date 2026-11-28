@@ -6,10 +6,12 @@
 import Avatar from '@mui/material/Avatar';
 import { styled } from '@mui/material/styles';
 
+import { mixColor } from '../lib/scheduleStyles';
+
 /**
  * Supported dimensions and corner treatments for `<IconBadge>`.
  */
-type IconBadgeSize = 'sm' | 'md' | 'lg' | 'xl';
+type IconBadgeSize = 'sm' | 'lg' | 'xl';
 
 /**
  * Supported colour treatments for `<IconBadge>`.
@@ -21,9 +23,9 @@ export type IconBadgeTone = 'error' | 'info' | 'muted' | 'secondary';
  */
 interface IconBadgeProps {
     /**
-     * Size preset controlling dimensions and border radius. Defaults to `'md'`.
+     * Size preset controlling dimensions and border radius.
      */
-    size?: IconBadgeSize;
+    size: IconBadgeSize;
 
     /**
      * Tonal surface and icon colour preset. Defaults to `'secondary'`.
@@ -36,7 +38,7 @@ interface IconBadgeProps {
  * empty/blocked states.
  */
 export function IconBadge(props: React.PropsWithChildren<IconBadgeProps>) {
-    const { children, size = 'md', tone = 'secondary' } = props;
+    const { children, size, tone = 'secondary' } = props;
 
     return (
         <StyledIconBadge
@@ -60,10 +62,6 @@ const StyledIconBadge = styled(Avatar, {
             {
                 props: { badgeSize: 'sm' },
                 style: { borderRadius: 10, height: 32, width: 32 },
-            },
-            {
-                props: { badgeSize: 'md' },
-                style: { borderRadius: 10, height: 40, width: 40 },
             },
             {
                 props: { badgeSize: 'lg' },
@@ -90,14 +88,14 @@ const StyledIconBadge = styled(Avatar, {
             {
                 props: { tone: 'error' },
                 style: {
-                    backgroundColor: `color-mix(in srgb, ${palette.error.main} 14%, transparent)`,
+                    backgroundColor: mixColor(palette.error.main, 14),
                     color: palette.error.main,
                 },
             },
             {
                 props: { tone: 'info' },
                 style: {
-                    backgroundColor: `color-mix(in srgb, ${palette.info.main} 14%, transparent)`,
+                    backgroundColor: mixColor(palette.info.main, 14),
                     color: palette.info.main,
                 },
             },

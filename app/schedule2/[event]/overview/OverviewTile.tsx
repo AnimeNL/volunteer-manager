@@ -18,6 +18,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
+import { mixColor } from '../lib/scheduleStyles';
 import { useActivityRippleKey } from '../components/InteractiveSurface';
 
 /**
@@ -35,10 +36,10 @@ function resolveTileTone(theme: Theme, accent?: TileAccentKey) {
         return palette.m3[accent];
 
     return {
-        background: palette.m3.primary,
-        icon: palette.m3.onPrimary,
-        iconBackground: `color-mix(in srgb, ${palette.m3.onPrimary} 18%, transparent)`,
-        text: palette.m3.onPrimary,
+        background: palette.primary.main,
+        icon: palette.primary.contrastText,
+        iconBackground: mixColor(palette.primary.contrastText, 18),
+        text: palette.primary.contrastText,
     };
 }
 

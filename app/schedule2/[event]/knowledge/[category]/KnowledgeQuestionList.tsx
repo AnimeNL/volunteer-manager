@@ -12,6 +12,8 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
+import { mixColor } from '../../lib/scheduleStyles';
+
 /**
  * Props accepted by the <KnowledgeQuestionItem> component.
  */
@@ -51,9 +53,9 @@ export function KnowledgeQuestionItem(
                 aria-expanded={expanded}
                 onClick={() => setExpanded(current => !current)}>
                 <Typography
+                    color="textPrimary"
                     variant="body2"
                     sx={{
-                        color: 'text.primary',
                         flex: '1 1 auto',
                         fontWeight: expanded ? 600 : 500,
                         lineHeight: 1.45,
@@ -91,9 +93,7 @@ const QuestionItemRoot = styled(Box, {
             {
                 props: { expanded: true },
                 style: {
-                    backgroundColor:
-                        `color-mix(in srgb, ${palette.secondary.main} 42%, ` +
-                        `${palette.background.paper})`,
+                    backgroundColor: mixColor(palette.secondary.main, 42, palette.background.paper),
                 },
             },
         ],

@@ -4,7 +4,7 @@
 /**
  * Program area summary rendered in schedule navigation menus.
  */
-export interface NavigationArea {
+interface NavigationArea {
     id: number;
     name: string;
 }

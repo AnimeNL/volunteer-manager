@@ -15,12 +15,31 @@ import { type M3ColorScheme, type M3TonalPalette, computeM3ColorScheme } from '.
 
 import { kCardBorderRadiusPx, kPillBorderRadius, kSheetBorderRadiusPx } from './Constants';
 
+/**
+ * Subset of M3 tonal tokens exposed on `theme.palette.m3` (tokens without standard MUI palette
+ * equivalents).
+ */
+type ScheduleM3Palette = Pick<
+    M3TonalPalette,
+    | 'ambientGlow'
+    | 'ambientGlowSoft'
+    | 'dock'
+    | 'dockActive'
+    | 'floatingNav'
+    | 'sheet'
+    | 'tileAccentA'
+    | 'tileAccentB'
+    | 'tileAccentC'
+    | 'tileAccentD'
+    | 'treeLine'
+>;
+
 declare module '@mui/material/styles' {
     interface Palette {
-        m3: M3TonalPalette;
+        m3: ScheduleM3Palette;
     }
     interface PaletteOptions {
-        m3?: M3TonalPalette;
+        m3?: ScheduleM3Palette;
     }
 }
 
@@ -119,7 +138,19 @@ function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOpt
         info: {
             main: dark ? '#94c0f7' : '#1565c0',
         },
-        m3: palette,
+        m3: {
+            ambientGlow: palette.ambientGlow,
+            ambientGlowSoft: palette.ambientGlowSoft,
+            dock: palette.dock,
+            dockActive: palette.dockActive,
+            floatingNav: palette.floatingNav,
+            sheet: palette.sheet,
+            tileAccentA: palette.tileAccentA,
+            tileAccentB: palette.tileAccentB,
+            tileAccentC: palette.tileAccentC,
+            tileAccentD: palette.tileAccentD,
+            treeLine: palette.treeLine,
+        },
         primary: {
             contrastText: palette.onPrimary,
             main: palette.primary,

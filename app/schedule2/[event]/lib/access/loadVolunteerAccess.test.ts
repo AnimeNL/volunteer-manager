@@ -3,7 +3,6 @@
 
 import type { CachedEvent } from '@lib/cache';
 import { AccessControl } from '@lib/auth/access';
-import { Cache } from '@lib/cache';
 import { EventState } from '@lib/event/EventState';
 import { ProgramIndex } from '@lib/event/ProgramIndex';
 import { ShiftIndex } from '@lib/event/ShiftIndex';
@@ -170,7 +169,6 @@ function buildMockEventState(event: CachedEvent): EventState {
 describe('loadVolunteerAccess', () => {
     beforeEach(() => {
         mockGetEventState.mockReset();
-        Cache.getInstance('EventState').clear();
     });
 
     it('builds VolunteerAccess from EventState with visibility edges and handoffs', async () => {
