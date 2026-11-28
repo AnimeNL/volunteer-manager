@@ -43,6 +43,8 @@ export function TimeOffsetForm(props: TimeOffsetFormProps) {
                 router.refresh();
             else
                 setError(response.error ?? 'Unable to update the simulated date.');
+        } catch {
+            setError('Unable to update the simulated date.');
         } finally {
             setPending(false);
         }

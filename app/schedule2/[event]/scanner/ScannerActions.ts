@@ -6,7 +6,7 @@
 import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
-import { readCachedSetting } from '@lib/Settings';
+import { readSetting } from '@lib/Settings';
 import { requireVolunteerAuthenticationWithEvent } from '@lib/auth';
 
 /**
@@ -14,7 +14,7 @@ import { requireVolunteerAuthenticationWithEvent } from '@lib/auth';
  */
 const kRecordScannedBarcodeData = z.object({
     barcode: z.string().trim().min(1).max(1024),
-    event: z.string().min(1),
+    event: z.string().nonempty(),
 });
 
 /**
@@ -27,7 +27,7 @@ export async function recordScannedBarcode(event: string, barcode: string) {
         const { event } = await requireVolunteerAuthenticationWithEvent(
             props.authenticationContext, data.event);
 
-        const scannerEnabled = await readCachedSetting('schedule-enable-scanner', false);
+        const scannerEnabled = await readSetting('schedule-enable-scanner');
         if (!scannerEnabled)
             return { success: false, error: 'The scanner is currently disabled.' };
 

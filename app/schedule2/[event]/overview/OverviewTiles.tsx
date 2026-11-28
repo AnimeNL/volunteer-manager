@@ -3,6 +3,7 @@
 
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import type { SvgIconComponent } from '@mui/icons-material';
@@ -104,18 +105,28 @@ interface OverviewTilesProps {
  */
 export function OverviewTiles(props: OverviewTilesProps) {
     const { eventSlug } = props;
+    const router = useRouter();
     const [ dismissed, setDismissed ] = useState<ReadonlySet<OverviewTileId>>(() => new Set());
+
+    function restoreTile(tileId: DismissibleOverviewActionTileId) {
+        setDismissed(current => {
+            const next = new Set(current);
+            next.delete(tileId);
+            return next;
+        });
+    }
 
     async function handleDismiss(tileId: DismissibleOverviewActionTileId) {
         setDismissed(current => new Set([ ...current, tileId ]));
 
-        const response = await dismissOverviewActionTile(tileId);
-        if (!response.success) {
-            setDismissed(current => {
-                const next = new Set(current);
-                next.delete(tileId);
-                return next;
-            });
+        try {
+            const response = await dismissOverviewActionTile(tileId);
+            if (response.success)
+                router.refresh();
+            else
+                restoreTile(tileId);
+        } catch {
+            restoreTile(tileId);
         }
     }
 

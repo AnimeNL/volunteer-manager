@@ -209,8 +209,6 @@ export type Setting = keyof Settings;
  */
 const kCacheTaggedSettings = [
     'schedule-check-in-rate-seconds',
-    'schedule-enable-scanner',
-    'schedule-show-sales-information',
     'theme-color',
     'web-vitals-reporting',
 ] as const satisfies readonly Setting[];

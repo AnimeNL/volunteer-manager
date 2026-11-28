@@ -165,12 +165,19 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
 
     const expandAriaLabel = `${expanded ? 'Collapse' : 'Expand'} ${props.expandLabel}`;
 
-    function handleToggleExpanded() {
+    async function handleToggleExpanded() {
         const nextExpanded = !expanded;
         setExpanded(nextExpanded);
 
-        updateNavigationSectionExpanded(props.sectionId, nextExpanded).catch(error =>
-            console.warn(`Unable to store navigation state (${props.sectionId}): ${error}`));
+        try {
+            const response = await updateNavigationSectionExpanded(props.sectionId, nextExpanded);
+            if (!response.success) {
+                console.warn(
+                    `Unable to store navigation state (${props.sectionId}): ${response.error}`);
+            }
+        } catch (error) {
+            console.warn(`Unable to store navigation state (${props.sectionId}): ${error}`);
+        }
     }
 
     return (

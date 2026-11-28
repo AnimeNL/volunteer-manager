@@ -6,8 +6,11 @@
 import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
+import { getEventState } from '@lib/event';
 import { requireVolunteerAuthenticationWithEvent } from '@lib/auth';
 import db, { tUsersEventsFavourites } from '@lib/database';
+
+import { kActivityType } from '@lib/database/Types';
 
 /**
  * Zod schema describing the data accepted by `updateEventFavourite`.
@@ -31,6 +34,11 @@ export async function updateEventFavourite(
             props.authenticationContext, data.event);
 
         if (data.favourited) {
+            const eventState = await getEventState(event);
+            const activity = eventState?.program.getActivity(data.activityId);
+            if (!activity || activity.type !== kActivityType.Program)
+                return { success: false, error: 'This event could not be found.' };
+
             await db.insertInto(tUsersEventsFavourites)
                 .set({
                     activityId: data.activityId,
