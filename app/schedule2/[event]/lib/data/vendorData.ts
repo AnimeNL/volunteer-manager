@@ -41,7 +41,7 @@ interface VendorScheduleData {
  */
 const loadVendorShifts = cache(
     async (eventId: number): Promise<CachedVendorShift[]> => {
-        const shifts = await Cache.getInstance('VolunteerPortal').getOrInsert(
+        const shifts = await Cache.getInstance('VolunteerPortal').getOrInsert<CachedVendorShift[]>(
             { eventId, type: 'vendors' },
             async () =>
                 await db.selectFrom(tVendorsSchedule)

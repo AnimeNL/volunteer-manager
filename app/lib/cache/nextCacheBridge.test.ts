@@ -33,8 +33,8 @@ describe('nextCacheBridge', () => {
 
         vi.mocked(updateTag).mockClear();
         invalidateCache('event.content', { eventId: 42, type: 'FAQ', categoryId: 5 });
-        expect(updateTag).toHaveBeenCalledWith('schedule-knowledge:42');
         expect(updateTag).toHaveBeenCalledWith('schedule-metadata:category:5');
+        expect(updateTag).toHaveBeenCalledTimes(1);
 
         vi.mocked(updateTag).mockClear();
         invalidateCache('event.content', { eventId: 42, type: 'Page' });

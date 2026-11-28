@@ -3,7 +3,7 @@
 
 import type { PaletteMode } from '@mui/material/styles';
 
-import type { CachedEvent, CachedTeam, CachedVendorShift } from './Types';
+import type { CachedEvent, CachedTeam } from './Types';
 import type { EnvironmentPurpose } from '../database/Types';
 import type { EventStateCacheEntry } from '@lib/event/EventStateCacheEntry';
 import type { InvalidationScope, ResolvedInvalidationContext } from './InvalidationScopes';
@@ -180,9 +180,9 @@ interface CacheDescriptorMap {
     VolunteerPortal: {
         Parameters: {
             eventId: number;
-            type: 'vendors';
+            type: 'knowledge' | 'vendors';
         };
-        Contents: CachedVendorShift[];
+        Contents: any;  // portal-specific
     };
 
     // ---------------------------------------------------------------------------------------------
@@ -684,6 +684,10 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
         description: 'Event-scoped data cached for the volunteer schedule portal.',
         type: 'permanent',
         invalidation: {
+            'event.content': (cache, { contentType, eventId }) => {
+                if (eventId !== undefined && (contentType === 'FAQ' || contentType === undefined))
+                    cache.delete({ eventId, type: 'knowledge' });
+            },
             'event.vendors': (cache, { eventId }) => {
                 if (eventId !== undefined)
                     cache.delete({ eventId, type: 'vendors' });

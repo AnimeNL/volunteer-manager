@@ -23,12 +23,11 @@ export const getNavigationData = cache(
 
         const { access, event, events, user } = scheduleContext;
         const memberTeams = events.get(event.slug);
-        const hasUnrestrictedKnowledge = access.can('event.knowledge', { event: event.slug });
 
         const [ eventState, hasKnowledgeBase, userSettings, volunteerAccess ] =
             await Promise.all([
                 getEventState(event),
-                hasKnowledgeBaseAccess(event.id, user.id, hasUnrestrictedKnowledge),
+                hasKnowledgeBaseAccess(scheduleContext),
                 readUserSettings(user.id, [
                     'user-schedule-expand-duty-book',
                     'user-schedule-expand-events',

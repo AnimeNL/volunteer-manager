@@ -24,10 +24,9 @@ import { requireScheduleAccess } from '../../lib/getScheduleAccess';
  */
 async function resolveCategory(paramsPromise: Promise<{ category: string; event: string }>) {
     const { category: categoryParam, event: eventSlug } = await paramsPromise;
-    const { access, event, user } = await requireScheduleAccess(eventSlug);
+    const context = await requireScheduleAccess(eventSlug);
 
-    const hasUnrestrictedAccess = access.can('event.knowledge', { event: event.slug });
-    return await getKnowledgeBaseCategory(event.id, categoryParam, user.id, hasUnrestrictedAccess);
+    return await getKnowledgeBaseCategory(context, categoryParam);
 }
 
 /**

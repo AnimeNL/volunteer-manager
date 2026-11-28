@@ -50,8 +50,6 @@ export function invalidateNextCacheTags(
 
             case 'event.content':
                 if (context.contentType === 'FAQ' || context.contentType === undefined) {
-                    if (context.eventId !== undefined)
-                        tags.add(`schedule-knowledge:${context.eventId}`);
                     if (context.categoryId !== undefined)
                         tags.add(`schedule-metadata:category:${context.categoryId}`);
                 }

@@ -19,10 +19,9 @@ import { requireScheduleAccess } from '../lib/getScheduleAccess';
  */
 async function KnowledgeCategoriesContent(props: { params: Promise<{ event: string }> }) {
     const { event: eventSlug } = await props.params;
-    const { access, event, user } = await requireScheduleAccess(eventSlug);
+    const context = await requireScheduleAccess(eventSlug);
 
-    const hasUnrestrictedAccess = access.can('event.knowledge', { event: event.slug });
-    const categories = await getKnowledgeBaseCategories(event.id, user.id, hasUnrestrictedAccess);
+    const categories = await getKnowledgeBaseCategories(context);
 
     if (!categories.length) {
         return (
@@ -31,7 +30,7 @@ async function KnowledgeCategoriesContent(props: { params: Promise<{ event: stri
         );
     }
 
-    return <KnowledgeCategoryGrid categories={categories} eventSlug={event.slug} />;
+    return <KnowledgeCategoryGrid categories={categories} eventSlug={context.event.slug} />;
 }
 
 /**
