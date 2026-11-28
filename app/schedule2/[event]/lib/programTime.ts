@@ -60,3 +60,10 @@ export function formatTimeRange(
     const startFormat = options?.includeDay ? 'ddd, HH:mm' : 'HH:mm';
     return `${formatDate(start, startFormat)}–${formatDate(end, 'HH:mm')}`;
 }
+
+/**
+ * Converts an epoch millisecond timestamp to a `Temporal.ZonedDateTime` in `timeZone`.
+ */
+export function toEventTime(epochMs: number, timeZone: string): Temporal.ZonedDateTime {
+    return Temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timeZone);
+}

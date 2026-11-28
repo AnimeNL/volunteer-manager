@@ -12,7 +12,7 @@ import { Header } from '../components/Header';
 import { Page, SuspenseReveal } from '../components/Page';
 import { QrScanner } from './QrScanner';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
-import { readCachedSetting } from '@lib/Settings';
+import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/getScheduleAccess';
 
 /**
@@ -23,7 +23,7 @@ async function ScannerContent(props: { params: Promise<{ event: string }> }) {
     const { event: eventSlug } = await props.params;
     const [ { event }, scannerEnabled ] = await Promise.all([
         requireScheduleAccess(eventSlug),
-        readCachedSetting('schedule-enable-scanner', false),
+        readSetting('schedule-enable-scanner'),
     ]);
 
     if (!scannerEnabled)

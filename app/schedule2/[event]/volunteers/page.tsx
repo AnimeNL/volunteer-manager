@@ -88,22 +88,18 @@ async function VolunteersHubContent(props: { params: Promise<{ event: string }> 
     const { event } = scheduleContext;
 
     const teams = await getVolunteerTeams(scheduleContext);
-    if (!teams.length) {
+    const singleTeam = teams.length === 1
+        ? await getVolunteerTeamDetail(scheduleContext, teams[0].slug)
+        : undefined;
+
+    if (!teams.length || (teams.length === 1 && !singleTeam)) {
         return (
             <EmptyStateCard
                 description={`No volunteers have been assigned to ${event.shortName} yet.`} />
         );
     }
 
-    if (teams.length === 1) {
-        const singleTeam = await getVolunteerTeamDetail(scheduleContext, teams[0].slug);
-        if (!singleTeam) {
-            return (
-                <EmptyStateCard
-                    description={`No volunteers have been assigned to ${event.shortName} yet.`} />
-            );
-        }
-
+    if (singleTeam) {
         return (
             <VolunteerTeamRoster
                 eventSlug={event.slug}

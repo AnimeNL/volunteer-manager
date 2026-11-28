@@ -18,7 +18,7 @@ import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { getActiveVendors, hasVendorSchedule } from './lib/data/vendorData';
 import { getVolunteerHotelBookings } from './lib/data/hotelData';
 import { getVolunteerTicket } from './lib/data/ticketData';
-import { readCachedSetting, readSettings } from '@lib/Settings';
+import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from './lib/getScheduleAccess';
 
@@ -35,7 +35,7 @@ async function OverviewActions(props: { params: Promise<{ event: string }> }) {
 
     const [ hotelBookings, scannerEnabled, ticket, userSettings ] = await Promise.all([
         getVolunteerHotelBookings(event, user.id),
-        readCachedSetting('schedule-enable-scanner', false),
+        readSetting('schedule-enable-scanner'),
         getVolunteerTicket(event, user.id),
         readUserSettings(user.id, [
             'user-schedule-hide-feedback-tile',

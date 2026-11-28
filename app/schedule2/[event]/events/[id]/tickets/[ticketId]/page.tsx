@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { cache } from 'react';
 import { forbidden, notFound } from 'next/navigation';
 
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
@@ -11,7 +12,8 @@ import { Page, SuspenseReveal } from '../../../../components/Page';
 import { ScheduleListRow } from '../../../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../../../components/ScheduleSection';
-import { createScheduleMetadataFn } from '../../../../lib/generateScheduleMetadata';
+import { createScheduleMetadataFn,
+    parsePositiveId } from '../../../../lib/generateScheduleMetadata';
 import { getEventState } from '@lib/event';
 import { getEventTicketHolders } from '../../../../lib/data/ticketData';
 import { pluralize } from '../../../../lib/format';
@@ -22,34 +24,34 @@ import { kActivityType } from '@lib/database/Types';
 /**
  * Resolves access, permission, event summary, and ticket holders for the current route params.
  */
-async function resolveEventTicketHolders(
-    params: Promise<{ event: string; id: string; ticketId: string }>)
-{
-    const { event: eventSlug, id, ticketId: ticketIdParam } = await params;
-    const { access, event } = await requireScheduleAccess(eventSlug);
-    if (!access.can('event.tickets', 'read', { event: event.slug }))
-        forbidden();
+const resolveEventTicketHolders = cache(
+    async (params: Promise<{ event: string; id: string; ticketId: string }>) => {
+        const { event: eventSlug, id, ticketId: ticketIdParam } = await params;
+        const { access, event } = await requireScheduleAccess(eventSlug);
+        if (!access.can('event.tickets', 'read', { event: event.slug }))
+            forbidden();
 
-    const activityId = Number(id);
-    const eventTicketId = Number(ticketIdParam);
-    if (!Number.isInteger(activityId) || activityId <= 0 || !Number.isInteger(eventTicketId))
-        return undefined;
+        const activityId = parsePositiveId(id);
+        const eventTicketId = parsePositiveId(ticketIdParam);
+        if (!activityId || !eventTicketId)
+            return undefined;
 
-    const eventState = await getEventState(event);
-    const activity = eventState?.program.getActivity(activityId);
-    if (!activity || activity.type !== kActivityType.Program)
-        return undefined;
+        const eventState = await getEventState(event);
+        const activity = eventState?.program.getActivity(activityId);
+        if (!activity || activity.type !== kActivityType.Program)
+            return undefined;
 
-    const ticketHolders = await getEventTicketHolders(
-        event, activity.id, activity.title, eventTicketId);
-    if (!ticketHolders)
-        return undefined;
+        const ticketHolders = await getEventTicketHolders(
+            event, activity.id, activity.title, eventTicketId);
+        if (!ticketHolders)
+            return undefined;
 
-    return {
-        ...ticketHolders,
-        eventTitle: activity.title,
-    };
-}
+        return {
+            ...ticketHolders,
+            eventTitle: activity.title,
+        };
+    },
+);
 
 /**
  * Authenticates the request behind `<Suspense>` and renders the flat list of ticket holders.

@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
@@ -11,9 +12,10 @@ import { Page, SuspenseReveal } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
+import { createScheduleMetadataFn, parsePositiveId } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
-import { formatTimeRange, getLogicalDate, getTimeslotTiming } from '../../lib/programTime';
+import { formatTimeRange, getLogicalDate, getTimeslotTiming,
+    toEventTime } from '../../lib/programTime';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
@@ -23,15 +25,15 @@ import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 
 /**
- * Loads the resolved program area metadata for the requested route parameters.
+ * Loads the resolved program area and its locations for the requested route parameters.
  */
-async function loadAreaHeader(params: Promise<{ area: string; event: string }>) {
+const loadAreaDetail = cache(async (params: Promise<{ area: string; event: string }>) => {
     const { area, event: eventSlug } = await params;
-    const areaId = Number(area);
-    if (!Number.isInteger(areaId) || areaId <= 0)
+    const areaId = parsePositiveId(area);
+    if (!areaId)
         return undefined;
 
-    const { event } = await requireScheduleAccess(eventSlug);
+    const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
     const eventState = await getEventState(event);
     const areaRecord = eventState?.program.getArea(areaId);
     if (!eventState || !areaRecord)
@@ -42,36 +44,29 @@ async function loadAreaHeader(params: Promise<{ area: string; event: string }>) 
         return undefined;
 
     return {
-        locationCount: locations.length,
+        currentTime,
+        event,
+        eventState,
+        locations,
         name: areaRecord.name,
+        user,
     };
-}
+});
 
 /**
  * Authenticates the request behind `<Suspense>` and renders each location's conjoined event list.
  */
 async function AreaLocationsContent(props: { params: Promise<{ area: string; event: string }> }) {
-    const { area, event: eventSlug } = await props.params;
-    const areaId = Number(area);
-    if (!Number.isInteger(areaId) || areaId <= 0)
+    const data = await loadAreaDetail(props.params);
+    if (!data)
         notFound();
 
-    const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
-
-    const [ eventState, favouritedActivityIds, listLimit, ticketedActivityIds ] = await Promise.all([
-        getEventState(event),
+    const { currentTime, event, eventState, locations: programLocations, user } = data;
+    const [ favouritedActivityIds, listLimit, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
         readSetting('schedule-activity-list-limit'),
         getTicketedActivityIds(event),
     ]);
-
-    const areaRecord = eventState?.program.getArea(areaId);
-    const programLocations = areaRecord
-        ? eventState!.program.getLocations(areaId, { programOnly: true })
-        : [];
-
-    if (!eventState || !areaRecord || !programLocations.length)
-        notFound();
 
     const maxEvents = listLimit ?? 5;
     const nowMs = currentTime.epochMilliseconds;
@@ -119,10 +114,8 @@ async function AreaLocationsContent(props: { params: Promise<{ area: string; eve
                             if (!activity)
                                 return null;
 
-                            const start = Temporal.Instant.fromEpochMilliseconds(slot.startMs)
-                                .toZonedDateTimeISO(event.timeZone);
-                            const end = Temporal.Instant.fromEpochMilliseconds(slot.endMs)
-                                .toZonedDateTimeISO(event.timeZone);
+                            const start = toEventTime(slot.startMs, event.timeZone);
+                            const end = toEventTime(slot.endMs, event.timeZone);
                             const timing = getTimeslotTiming(slot.startMs, slot.endMs, nowMs);
 
                             const sameDay = today.equals(getLogicalDate(start));
@@ -162,9 +155,9 @@ export default function ScheduleAreaPage(props: PageProps<'/schedule2/[event]/ar
                     description={
                         <HeaderTextSlot
                             resolve={async () => {
-                                const data = await loadAreaHeader(props.params);
+                                const data = await loadAreaDetail(props.params);
                                 return data
-                                    ? `${pluralize(data.locationCount, 'location')} in this area`
+                                    ? `${pluralize(data.locations.length, 'location')} in this area`
                                     : null;
                             }}
                             width={140} />
@@ -172,7 +165,7 @@ export default function ScheduleAreaPage(props: PageProps<'/schedule2/[event]/ar
                     icon={ <EventNoteOutlinedIcon /> }
                     title={
                         <HeaderTextSlot
-                            resolve={async () => (await loadAreaHeader(props.params))?.name ?? null}
+                            resolve={async () => (await loadAreaDetail(props.params))?.name ?? null}
                             width={120} />
                     } />
             }>

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { compareTimeslots, formatTimeRange, getLogicalDate,
-    getTimeslotTiming } from './programTime';
+    getTimeslotTiming, toEventTime } from './programTime';
 
 describe('programTime', () => {
     describe('getLogicalDate', () => {
@@ -122,6 +122,15 @@ describe('programTime', () => {
 
             expect(formatTimeRange(start, end)).toEqual('14:00–16:30');
             expect(formatTimeRange(start, end, { includeDay: true })).toEqual('Sat, 14:00–16:30');
+        });
+    });
+
+    describe('toEventTime', () => {
+        it('converts epoch milliseconds into a ZonedDateTime in the requested time zone', () => {
+            const epochMs = Temporal.Instant.from('2026-06-06T12:00:00Z').epochMilliseconds;
+            const zoned = toEventTime(epochMs, 'Europe/Amsterdam');
+
+            expect(zoned.toString()).toEqual('2026-06-06T14:00:00+02:00[Europe/Amsterdam]');
         });
     });
 });

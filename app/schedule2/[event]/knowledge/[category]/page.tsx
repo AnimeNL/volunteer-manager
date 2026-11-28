@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -22,12 +23,14 @@ import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 /**
  * Resolves the authenticated volunteer's access to the requested Knowledge Base category.
  */
-async function resolveCategory(paramsPromise: Promise<{ category: string; event: string }>) {
-    const { category: categoryParam, event: eventSlug } = await paramsPromise;
-    const context = await requireScheduleAccess(eventSlug);
+const resolveCategory = cache(
+    async (paramsPromise: Promise<{ category: string; event: string }>) => {
+        const { category: categoryParam, event: eventSlug } = await paramsPromise;
+        const context = await requireScheduleAccess(eventSlug);
 
-    return await getKnowledgeBaseCategory(context, categoryParam);
-}
+        return await getKnowledgeBaseCategory(context, categoryParam);
+    },
+);
 
 /**
  * Authenticates the request behind `<Suspense>` and renders all questions in the category.

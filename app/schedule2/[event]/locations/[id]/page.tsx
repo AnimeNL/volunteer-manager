@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { Fragment } from 'react';
+import { Fragment, cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 
 import Divider from '@mui/material/Divider';
@@ -13,9 +13,9 @@ import { Page, SuspenseReveal } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { compareTimeslots, formatTimeRange, getLogicalDate,
-    getTimeslotTiming } from '../../lib/programTime';
-import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
+import { compareTimeslots, formatTimeRange, getLogicalDate, getTimeslotTiming,
+    toEventTime } from '../../lib/programTime';
+import { createScheduleMetadataFn, parsePositiveId } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
@@ -24,15 +24,15 @@ import { getTicketedActivityIds } from '../../lib/data/ticketData';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 
 /**
- * Loads the resolved program location header metadata for the requested route parameters.
+ * Loads the resolved program location and its timeslots for the requested route parameters.
  */
-async function loadLocationHeader(params: Promise<{ event: string; id: string }>) {
+const loadLocationDetail = cache(async (params: Promise<{ event: string; id: string }>) => {
     const { event: eventSlug, id } = await params;
-    const locationId = Number(id);
-    if (!Number.isInteger(locationId) || locationId <= 0)
+    const locationId = parsePositiveId(id);
+    if (!locationId)
         return undefined;
 
-    const { event } = await requireScheduleAccess(eventSlug);
+    const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
     const eventState = await getEventState(event);
     const location = eventState?.program.getLocation(locationId);
     const area = location ? eventState?.program.getArea(location.areaId) : undefined;
@@ -46,37 +46,33 @@ async function loadLocationHeader(params: Promise<{ event: string; id: string }>
 
     return {
         areaName: area.name,
+        currentTime,
+        event,
+        eventState,
         name: location.name,
+        timeslots,
+        user,
     };
-}
+});
 
 /**
  * Authenticates the request behind `<Suspense>` and renders day-grouped events for the location.
  * Redirects directly to the event page when the location only hosts a single event.
  */
 async function LocationScheduleContent(props: { params: Promise<{ event: string; id: string }> }) {
-    const { event: eventSlug, id } = await props.params;
-    const locationId = Number(id);
-    if (!Number.isInteger(locationId) || locationId <= 0)
+    const data = await loadLocationDetail(props.params);
+    if (!data)
         notFound();
 
-    const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
-    const [ eventState, favouritedActivityIds, ticketedActivityIds ] = await Promise.all([
-        getEventState(event),
-        getFavouritedActivityIds(event.id, user.id),
-        getTicketedActivityIds(event),
-    ]);
-
-    const location = eventState?.program.getLocation(locationId);
-    const timeslots = location
-        ? eventState!.program.getTimeslotsForLocation(locationId, { programOnly: true })
-        : [];
-    if (!eventState || !location || !timeslots.length)
-        notFound();
-
+    const { currentTime, event, eventState, timeslots, user } = data;
     const [ firstSlot ] = timeslots;
     if (firstSlot && timeslots.every(slot => slot.activityId === firstSlot.activityId))
         redirect(getSchedulePath(event.slug, `/events/${firstSlot.activityId}`));
+
+    const [ favouritedActivityIds, ticketedActivityIds ] = await Promise.all([
+        getFavouritedActivityIds(event.id, user.id),
+        getTicketedActivityIds(event),
+    ]);
 
     const nowMs = currentTime.epochMilliseconds;
     const dayMap = new Map<string, {
@@ -101,10 +97,8 @@ async function LocationScheduleContent(props: { params: Promise<{ event: string;
         if (!activity)
             continue;
 
-        const start = Temporal.Instant.fromEpochMilliseconds(slot.startMs)
-            .toZonedDateTimeISO(event.timeZone);
-        const end = Temporal.Instant.fromEpochMilliseconds(slot.endMs)
-            .toZonedDateTimeISO(event.timeZone);
+        const start = toEventTime(slot.startMs, event.timeZone);
+        const end = toEventTime(slot.endMs, event.timeZone);
         const { isPast, progress, state } = getTimeslotTiming(slot.startMs, slot.endMs, nowMs);
 
         const logicalDate = getLogicalDate(start);
@@ -178,14 +172,14 @@ export default function ScheduleLocationPage(
                     description={
                         <HeaderTextSlot
                             resolve={async () =>
-                                (await loadLocationHeader(props.params))?.areaName ?? null}
+                                (await loadLocationDetail(props.params))?.areaName ?? null}
                             width={96} />
                     }
                     icon={ <PlaceOutlinedIcon /> }
                     title={
                         <HeaderTextSlot
                             resolve={async () =>
-                                (await loadLocationHeader(props.params))?.name ?? null}
+                                (await loadLocationDetail(props.params))?.name ?? null}
                             width={136} />
                     } />
             }>

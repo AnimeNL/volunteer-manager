@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
@@ -9,18 +10,19 @@ import Stack from '@mui/material/Stack';
 
 import { EventFavouriteButton } from './EventFavouriteButton';
 import { EventTicketSalesSection } from './EventTicketSalesSection';
-import { Header, HeaderAsyncSlot, HeaderTextSlot } from '../../components/Header';
+import { Header, HeaderTextSlot } from '../../components/Header';
 import { Page, SuspenseReveal } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { compareTimeslots, formatTimeRange, getTimeslotTiming } from '../../lib/programTime';
-import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
+import { compareTimeslots, formatTimeRange, getTimeslotTiming,
+    toEventTime } from '../../lib/programTime';
+import { createScheduleMetadataFn, parsePositiveId } from '../../lib/generateScheduleMetadata';
 import { getEventState } from '@lib/event';
 import { getEventTicketSales } from '../../lib/data/ticketData';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { readCachedSetting } from '@lib/Settings';
+import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 
 import { kActivityType } from '@lib/database/Types';
@@ -28,10 +30,10 @@ import { kActivityType } from '@lib/database/Types';
 /**
  * Resolves a program activity and its scheduled timeslots from `EventState`.
  */
-async function loadEventDetail(params: Promise<{ event: string; id: string }>) {
+const loadEventDetail = cache(async (params: Promise<{ event: string; id: string }>) => {
     const { event: eventSlug, id } = await params;
-    const activityId = Number(id);
-    if (!Number.isInteger(activityId) || activityId <= 0)
+    const activityId = parsePositiveId(id);
+    if (!activityId)
         return undefined;
 
     const { event } = await requireScheduleAccess(eventSlug);
@@ -69,7 +71,7 @@ async function loadEventDetail(params: Promise<{ event: string; id: string }>) {
         timeslots,
         title: activity.title,
     };
-}
+});
 
 /**
  * Streams the volunteer's favourite toggle button into the page `<Header>` actions.
@@ -102,7 +104,7 @@ async function EventContent(props: { params: Promise<{ event: string; id: string
     const [ { access, currentTime, event }, data, showSales ] = await Promise.all([
         requireScheduleAccess(eventSlug),
         loadEventDetail(props.params),
-        readCachedSetting('schedule-show-sales-information', /* fallback= */ false),
+        readSetting('schedule-show-sales-information'),
     ]);
 
     if (!data)
@@ -116,10 +118,8 @@ async function EventContent(props: { params: Promise<{ event: string; id: string
     const nowMs = currentTime.epochMilliseconds;
     const timeslots = data.timeslots
         .map(row => {
-            const start = Temporal.Instant.fromEpochMilliseconds(row.startMs)
-                .toZonedDateTimeISO(event.timeZone);
-            const end = Temporal.Instant.fromEpochMilliseconds(row.endMs)
-                .toZonedDateTimeISO(event.timeZone);
+            const start = toEventTime(row.startMs, event.timeZone);
+            const end = toEventTime(row.endMs, event.timeZone);
             const { isPast, progress, state } = getTimeslotTiming(row.startMs, row.endMs, nowMs);
 
             return {
@@ -170,9 +170,10 @@ export default function ScheduleEventPage(props: PageProps<'/schedule2/[event]/e
             header={
                 <Header
                     actions={
-                        <HeaderAsyncSlot
-                            fallback={ <Skeleton variant="circular" width={40} height={40} /> }
-                            resolve={() => EventFavouriteAction({ params: props.params })} />
+                        <SuspenseReveal
+                            fallback={ <Skeleton variant="circular" width={40} height={40} /> }>
+                            <EventFavouriteAction params={props.params} />
+                        </SuspenseReveal>
                     }
                     description={
                         <HeaderTextSlot

@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
@@ -17,29 +18,29 @@ import { requireScheduleAccess } from '../../../lib/getScheduleAccess';
 /**
  * Loads the authenticated volunteer team detail for the requested route parameters.
  */
-async function loadTeamDetail(params: Promise<{ event: string; team: string }>) {
+const loadTeamDetail = cache(async (params: Promise<{ event: string; team: string }>) => {
     const { event: eventSlug, team: teamSlug } = await params;
     const scheduleContext = await requireScheduleAccess(eventSlug);
-    return await getVolunteerTeamDetail(scheduleContext, teamSlug);
-}
+    const team = await getVolunteerTeamDetail(scheduleContext, teamSlug);
+    if (!team)
+        return undefined;
+
+    return { event: scheduleContext.event, team };
+});
 
 /**
  * Authenticates the request behind `<Suspense>` and renders the team's Backup-First roster.
  */
 async function TeamRosterContent(props: { params: Promise<{ event: string; team: string }> }) {
-    const { event: eventSlug, team: teamSlug } = await props.params;
-    const scheduleContext = await requireScheduleAccess(eventSlug);
-    const { event } = scheduleContext;
-
-    const team = await getVolunteerTeamDetail(scheduleContext, teamSlug);
-    if (!team)
+    const data = await loadTeamDetail(props.params);
+    if (!data)
         notFound();
 
     return (
         <VolunteerTeamRoster
-            eventSlug={event.slug}
-            teamName={team.name}
-            volunteers={team.volunteers} />
+            eventSlug={data.event.slug}
+            teamName={data.team.name}
+            volunteers={data.team.volunteers} />
     );
 }
 
@@ -56,13 +57,13 @@ export default function ScheduleVolunteerTeamPage(
                     description={
                         <HeaderTextSlot
                             resolve={async () => {
-                                const team = await loadTeamDetail(props.params);
-                                if (!team)
+                                const data = await loadTeamDetail(props.params);
+                                if (!data)
                                     return null;
 
-                                const total = pluralize(team.totalCount, 'volunteer');
-                                return team.activeCount > 0
-                                    ? `${team.activeCount} on shift · ${total}`
+                                const total = pluralize(data.team.totalCount, 'volunteer');
+                                return data.team.activeCount > 0
+                                    ? `${data.team.activeCount} on shift · ${total}`
                                     : total;
                             }}
                             width={160} />
@@ -70,7 +71,8 @@ export default function ScheduleVolunteerTeamPage(
                     icon={ <GroupOutlinedIcon /> }
                     title={
                         <HeaderTextSlot
-                            resolve={async () => (await loadTeamDetail(props.params))?.name ?? null}
+                            resolve={async () =>
+                                (await loadTeamDetail(props.params))?.team.name ?? null}
                             width={110} />
                     } />
             }>
@@ -104,6 +106,7 @@ export default function ScheduleVolunteerTeamPage(
     );
 }
 
-export const generateMetadata = createScheduleMetadataFn('Volunteers', { event: 'event' });
+export const generateMetadata =
+    createScheduleMetadataFn({ team: 'team' }, 'Volunteers', { event: 'event' });
 export const instant = true;
 export const prefetch = 'partial';

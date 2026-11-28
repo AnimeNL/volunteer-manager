@@ -11,6 +11,7 @@ import type { VolunteerAccess, VolunteerAccessContext } from '../access';
 import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
 import { getVolunteerAccess } from '../access';
+import { toEventTime } from '../programTime';
 
 /**
  * Individual volunteer entry displayed in a team roster.
@@ -123,8 +124,7 @@ function formatUnavailableUntil(
     if (availableAgainAtMs === undefined)
         return 'indefinite';
 
-    const returnTime = Temporal.Instant.fromEpochMilliseconds(availableAgainAtMs)
-        .toZonedDateTimeISO(timeZone);
+    const returnTime = toEventTime(availableAgainAtMs, timeZone);
 
     const sameDay = returnTime.year === currentTime.year &&
         returnTime.month === currentTime.month &&

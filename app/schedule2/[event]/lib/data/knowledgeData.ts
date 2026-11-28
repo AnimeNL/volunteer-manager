@@ -8,6 +8,7 @@ import type { EventVolunteerParticipation } from '@lib/event';
 import type { VolunteerAccessContext } from '../access';
 import { Cache } from '@lib/cache';
 import { getEventState } from '@lib/event';
+import { parsePositiveId } from '../generateScheduleMetadata';
 import db, { tContent, tContentCategories } from '@lib/database';
 
 import { kContentType } from '@lib/database/Types';
@@ -204,8 +205,8 @@ export async function getKnowledgeBaseCategory(
     context: VolunteerAccessContext,
     categoryParam: string): Promise<KnowledgeBaseCategoryDetail | undefined>
 {
-    const categoryId = Number(categoryParam);
-    if (!Number.isInteger(categoryId) || categoryId <= 0)
+    const categoryId = parsePositiveId(categoryParam);
+    if (!categoryId)
         return undefined;
 
     const categories = await loadKnowledgeBase(context.event.id);
