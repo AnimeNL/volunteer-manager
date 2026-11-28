@@ -7,13 +7,11 @@ import { forbidden, notFound, unauthorized } from 'next/navigation';
 
 import type { CachedEvent } from '@lib/cache';
 import type { UserAuthenticationContext } from '@lib/auth';
+import { Cache, getEvent } from '@lib/cache';
 import { determineAvailabilityStatus } from '@lib/EnvironmentContext';
 import { getAuthenticationContext } from '@lib/auth';
-import { getEvent } from '@lib/cache';
 import { readUserSettings } from '@lib/UserSettings';
-import db, { tEnvironmentsEvents, tEventsTeams, tTeams, tUsersEvents } from '@lib/database';
-
-import { kRegistrationStatus } from '@lib/database/Types';
+import db, { tEnvironmentsEvents, tEventsTeams, tTeams } from '@lib/database';
 
 /**
  * Resolved authentication, event metadata, and effective portal clock for the schedule portal.
@@ -31,39 +29,65 @@ type ScheduleAccessResult =
     | { status: 'forbidden' | 'not-found' | 'unauthorized' };
 
 /**
- * Verifies that `userId` has at least one accepted team participation in `eventId` whose portal
- * publication window is currently open.
+ * Portal publication window for a single enabled team participating in an event.
+ */
+interface PortalAvailabilityWindow {
+    end?: Temporal.ZonedDateTime;
+    start?: Temporal.ZonedDateTime;
+    teamSlug: string;
+}
+
+/**
+ * Loads portal publication windows for all enabled teams in `eventId`, backed by the permanent
+ * `VolunteerPortal` cache and deduplicated per request via `React.cache`.
+ */
+const loadPortalAvailabilityWindows = cache(
+    async (eventId: number): Promise<PortalAvailabilityWindow[]> => {
+        const windows =
+            await Cache.getInstance('VolunteerPortal').getOrInsert<PortalAvailabilityWindow[]>(
+                { eventId, type: 'portal-windows' },
+                async () => {
+                    const environmentsEventsJoin = tEnvironmentsEvents.forUseInLeftJoin();
+
+                    return await db.selectFrom(tEventsTeams)
+                        .innerJoin(tTeams)
+                            .on(tTeams.teamId.equals(tEventsTeams.teamId))
+                                .and(tTeams.teamDeleted.isNull())
+                        .leftJoin(environmentsEventsJoin)
+                            .on(environmentsEventsJoin.environmentId.equals(
+                                tTeams.teamEnvironmentId))
+                                .and(environmentsEventsJoin.eventId.equals(eventId))
+                        .where(tEventsTeams.eventId.equals(eventId))
+                            .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
+                        .select({
+                            end: environmentsEventsJoin.environmentPublishPortalEnd,
+                            start: environmentsEventsJoin.environmentPublishPortalStart,
+                            teamSlug: tTeams.teamSlug,
+                        })
+                        .executeSelectMany();
+                });
+
+        return windows ?? [];
+    });
+
+/**
+ * Verifies that at least one team in `memberTeams` is enabled for `eventId` and has an active
+ * portal publication window at `now`.
  */
 async function hasOpenPortalAvailabilityWindow(
     eventId: number,
     eventEndTime: Temporal.ZonedDateTime,
-    userId: number,
+    memberTeams: ReadonlySet<string>,
     now: Temporal.ZonedDateTime): Promise<boolean>
 {
-    const environmentsEventsJoin = tEnvironmentsEvents.forUseInLeftJoin();
-
-    const windows = await db.selectFrom(tUsersEvents)
-        .innerJoin(tEventsTeams)
-            .on(tEventsTeams.teamId.equals(tUsersEvents.teamId))
-                .and(tEventsTeams.eventId.equals(tUsersEvents.eventId))
-                .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
-        .innerJoin(tTeams)
-            .on(tTeams.teamId.equals(tUsersEvents.teamId))
-        .leftJoin(environmentsEventsJoin)
-            .on(environmentsEventsJoin.environmentId.equals(tTeams.teamEnvironmentId))
-                .and(environmentsEventsJoin.eventId.equals(eventId))
-        .where(tUsersEvents.userId.equals(userId))
-            .and(tUsersEvents.eventId.equals(eventId))
-            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-        .select({
-            start: environmentsEventsJoin.environmentPublishPortalStart,
-            end: environmentsEventsJoin.environmentPublishPortalEnd,
-        })
-        .executeSelectMany();
-
-    return windows.some(({ start, end }) =>
-        determineAvailabilityStatus(now, eventEndTime, { start, end, override: false }) ===
-        'active');
+    const windows = await loadPortalAvailabilityWindows(eventId);
+    return windows.some(window =>
+        memberTeams.has(window.teamSlug) &&
+        determineAvailabilityStatus(now, eventEndTime, {
+            start: window.start,
+            end: window.end,
+            override: false,
+        }) === 'active');
 }
 
 /**
@@ -84,11 +108,12 @@ const resolveScheduleAccess = cache(
         const wallClockNow = Temporal.Now.zonedDateTimeISO();
 
         if (!access.can('event.schedule.access', { event: event.slug })) {
-            if (!authenticationContext.events.has(event.slug))
+            const memberTeams = authenticationContext.events.get(event.slug);
+            if (!memberTeams?.size)
                 return { status: 'forbidden' };
 
             const hasOpenWindow = await hasOpenPortalAvailabilityWindow(
-                event.id, event.endTime, user.id, wallClockNow);
+                event.id, event.endTime, memberTeams, wallClockNow);
             if (!hasOpenWindow)
                 return { status: 'forbidden' };
         }

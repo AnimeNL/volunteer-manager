@@ -180,7 +180,7 @@ interface CacheDescriptorMap {
     VolunteerPortal: {
         Parameters: {
             eventId: number;
-            type: 'knowledge' | 'vendors';
+            type: 'knowledge' | 'portal-windows' | 'vendors';
         };
         Contents: any;  // portal-specific
     };
@@ -684,13 +684,23 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
         description: 'Event-scoped data cached for the volunteer schedule portal.',
         type: 'permanent',
         invalidation: {
+            'environment': (cache) => {
+                cache.delete({ type: 'portal-windows' });
+            },
             'event.content': (cache, { contentType, eventId }) => {
                 if (eventId !== undefined && (contentType === 'FAQ' || contentType === undefined))
                     cache.delete({ eventId, type: 'knowledge' });
             },
+            'event.teams': (cache, { eventId }) => {
+                if (eventId !== undefined)
+                    cache.delete({ eventId, type: 'portal-windows' });
+            },
             'event.vendors': (cache, { eventId }) => {
                 if (eventId !== undefined)
                     cache.delete({ eventId, type: 'vendors' });
+            },
+            'team': (cache) => {
+                cache.delete({ type: 'portal-windows' });
             },
         },
     },

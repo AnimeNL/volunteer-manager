@@ -229,21 +229,27 @@ describe('invalidateCache', () => {
             content: 'Body',
         });
         portalCache.set({ eventId: 42, type: 'knowledge' }, []);
+        portalCache.set({ eventId: 42, type: 'portal-windows' }, []);
         portalCache.set({ eventId: 42, type: 'vendors' }, []);
         ticketCache.set('2026/weeztix', { events: [] });
         ticketCache.set('2026/weeztix/ticketTypes', { ticketTypes: [] });
         metadataCache.set({ type: 'emailAccount', id: '5' }, 'info@animecon.nl');
         metadataCache.set({ type: 'environment', id: 'animecon.team' }, 'Team');
 
-        // Team visibility clears TeamCache, UrlSlugs, Environments, MenuCache, and Auth.
+        // Team visibility clears TeamCache, UrlSlugs, Environments, MenuCache, Auth, and windows.
         invalidateCache('team.visibility', { teamId: 3 });
         expect(teamCache.has('crew')).toBe(false);
         expect(slugCache.has({ team: 3 })).toBe(false);
         expect(envCache.has()).toBe(false);
         expect(menuCache.has('2026')).toBe(false);
         expect(authCache.has(10)).toBe(false);
+        expect(portalCache.has({ eventId: 42, type: 'portal-windows' })).toBe(false);
 
-        // Content, vendors, and tickets target only their matching entries.
+        // Content, portal windows, vendors, and tickets target only their matching entries.
+        portalCache.set({ eventId: 42, type: 'portal-windows' }, []);
+        invalidateCache('event.teams', { eventId: 42 });
+        expect(portalCache.has({ eventId: 42, type: 'portal-windows' })).toBe(false);
+
         invalidateCache('event.content', { eventId: 42, type: 'Page' });
         expect(contentCache.has({ environment: 'team', eventId: 42, path: 'faq' })).toBe(false);
         expect(portalCache.has({ eventId: 42, type: 'knowledge' })).toBe(true);

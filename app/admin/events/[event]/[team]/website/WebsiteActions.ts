@@ -8,6 +8,7 @@ import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
+import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tEnvironments, tEnvironmentsEvents, tEvents } from '@lib/database';
 
@@ -97,6 +98,8 @@ export async function updateSettings(eventSlug: string, teamSlug: string, formDa
                 environmentPublishPortalEnd: data.publishPortalEnd,
             })
             .executeInsert();
+
+        invalidateCache('event.teams', { eventId, eventSlug: event.slug });
 
         LogBuilder.for('UpdateWebsiteSettings')
             .withInitiatorUser(props.user)
