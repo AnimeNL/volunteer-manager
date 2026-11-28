@@ -7,7 +7,7 @@ import { cache } from 'react';
 import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
 import type { EventState, EventTeam, VolunteerStateAtTime } from '@lib/event';
-import type { VolunteerAccess } from '../access';
+import type { VolunteerAccess, VolunteerAccessContext } from '../access';
 import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
 import { getVolunteerAccess } from '../access';
@@ -108,11 +108,8 @@ interface VolunteerTeamDetail extends VolunteerTeamSummary {
 /**
  * Viewer and event context required to evaluate team and volunteer visibility.
  */
-interface VolunteerViewerContext {
-    access: AccessControl;
+interface VolunteerViewerContext extends VolunteerAccessContext {
     currentTime: Temporal.ZonedDateTime;
-    event: CachedEvent;
-    user: { id: number };
 }
 
 /**
@@ -217,7 +214,8 @@ function buildTeamSummary(
 }
 
 /**
- * Builds a `VolunteerTeamDetail` for `team` at `currentTime`.
+ * Builds a `VolunteerTeamDetail` for `team` at `currentTime` in a single pass, relying on
+ * `VolunteerIndex`'s alphabetical volunteer ordering.
  */
 function buildTeamDetail(
     eventState: EventState,
@@ -226,13 +224,30 @@ function buildTeamDetail(
     currentTime: Temporal.ZonedDateTime): VolunteerTeamDetail
 {
     const states = eventState.at(currentTime).volunteers({ teamId: team.id });
-    const volunteers = states
-        .map(volunteerState =>
-            buildVolunteerSummary(eventState, volunteerAccess, team, volunteerState, currentTime))
-        .sort((lhs, rhs) => lhs.name.localeCompare(rhs.name));
+    const activeFirstNames: string[] = [];
+    const volunteers: VolunteerSummary[] = [];
 
-    const summary = buildTeamSummary(eventState, volunteerAccess, team, currentTime);
-    return { ...summary, volunteers };
+    for (const volunteerState of states) {
+        const summary =
+            buildVolunteerSummary(eventState, volunteerAccess, team, volunteerState, currentTime);
+        volunteers.push(summary);
+
+        if (summary.activeShift !== undefined)
+            activeFirstNames.push(volunteerState.volunteer.firstName);
+    }
+
+    activeFirstNames.sort((lhs, rhs) => lhs.localeCompare(rhs));
+
+    return {
+        activeCount: activeFirstNames.length,
+        activeFirstNames,
+        colour: team.colourLight,
+        isUserTeam: volunteerAccess.isMemberTeam(team.id),
+        name: team.name,
+        slug: team.slug,
+        totalCount: states.length,
+        volunteers,
+    };
 }
 
 /**

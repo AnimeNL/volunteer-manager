@@ -7,7 +7,7 @@ import { cache } from 'react';
 import type { NavigationData } from './navigationTypes';
 import { getEventState } from '@lib/event';
 import { getScheduleAccess } from './getScheduleAccess';
-import { getVolunteerTeams } from './data/volunteerData';
+import { getVolunteerAccess } from './access';
 import { hasKnowledgeBaseAccess } from './data/knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
 
@@ -25,7 +25,7 @@ export const getNavigationData = cache(
         const memberTeams = events.get(event.slug);
         const hasUnrestrictedKnowledge = access.can('event.knowledge', { event: event.slug });
 
-        const [ eventState, hasKnowledgeBase, userSettings, visibleVolunteerTeams ] =
+        const [ eventState, hasKnowledgeBase, userSettings, volunteerAccess ] =
             await Promise.all([
                 getEventState(event),
                 hasKnowledgeBaseAccess(event.id, user.id, hasUnrestrictedKnowledge),
@@ -34,7 +34,7 @@ export const getNavigationData = cache(
                     'user-schedule-expand-events',
                     'user-schedule-expand-volunteers',
                 ], /* disableFallback= */ true),
-                getVolunteerTeams(scheduleContext),
+                getVolunteerAccess(scheduleContext),
             ]);
 
         const areas = (eventState?.program.getAreas({ programOnly: true }) ?? []).map(area => ({
@@ -42,17 +42,20 @@ export const getNavigationData = cache(
             name: area.name,
         }));
 
-        const dutyBooks = (eventState?.volunteers.getTeams() ?? [])
+        const allTeams = eventState?.volunteers.getTeams() ?? [];
+
+        const dutyBooks = allTeams
             .filter(team =>
                 team.enableDutyBook && (
                     memberTeams?.has(team.slug) ||
                     access.can('event.duty-book', 'read', { event: event.slug, team: team.slug })))
             .map(team => ({ name: team.name, team: team.slug }));
 
-        const volunteerTeams = visibleVolunteerTeams.map(team => ({
-            name: team.name,
-            slug: team.slug,
-        }));
+        const volunteerTeams = allTeams
+            .filter(team =>
+                volunteerAccess.canSeeTeam(team.id) &&
+                eventState!.volunteers.getVolunteers({ teamId: team.id }).length > 0)
+            .map(team => ({ name: team.name, slug: team.slug }));
 
         const hasHelpRequests = access.can('event.help-requests', { event: event.slug });
 
