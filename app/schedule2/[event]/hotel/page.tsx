@@ -2,7 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { cacheLife } from 'next/cache';
-import { Suspense } from 'react';
 
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -151,8 +150,8 @@ async function CachedAdditionalHotelBookings(props: { eventSlug: string }) {
 
     return (
         <>
-            { bookings.slice(1).map((booking, index) =>
-                <Card key={index}>
+            { bookings.slice(1).map(booking =>
+                <Card key={`${booking.hotelName}:${booking.roomName}:${booking.checkIn.toString()}`}>
                     <HotelBookingDetails booking={booking} />
                 </Card> ) }
         </>
@@ -222,9 +221,9 @@ export default function ScheduleHotelPage(props: PageProps<'/schedule2/[event]/h
                     <PrimaryHotelBooking params={props.params} />
                 </SuspenseReveal>
             </Card>
-            <Suspense fallback={null}>
+            <SuspenseReveal fallback={null}>
                 <AdditionalHotelBookings params={props.params} />
-            </Suspense>
+            </SuspenseReveal>
         </Page>
     );
 }

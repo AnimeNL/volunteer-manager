@@ -13,7 +13,7 @@ import type { EventVolunteerShift } from './eventVolunteers';
 import { EventFavouriteButton } from './EventFavouriteButton';
 import { EventTicketSalesSection } from './EventTicketSalesSection';
 import { EventVolunteersSection } from './EventVolunteersSection';
-import { Header, HeaderTextSlot } from '../../components/Header';
+import { Header, HeaderAsyncSlot, HeaderTextSlot } from '../../components/Header';
 import { Page, SuspenseReveal } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
@@ -237,10 +237,10 @@ export default function ScheduleEventPage(props: PageProps<'/schedule2/[event]/e
             header={
                 <Header
                     actions={
-                        <SuspenseReveal
-                            fallback={ <Skeleton variant="circular" width={40} height={40} /> }>
-                            <EventFavouriteAction params={props.params} />
-                        </SuspenseReveal>
+                        <HeaderAsyncSlot
+                            fallback={ <Skeleton variant="circular" width={40} height={40} /> }
+                            resolve={async () =>
+                                <EventFavouriteAction params={props.params} />} />
                     }
                     description={
                         <HeaderTextSlot

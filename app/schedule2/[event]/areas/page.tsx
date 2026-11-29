@@ -84,9 +84,9 @@ export default function ScheduleAreasPage(props: PageProps<'/schedule2/[event]/a
                     <SegmentedListSkeleton
                         chevron
                         rows={[
-                            { subtitleWidth: 210, titleWidth: 96 },
+                            { subtitleWidth: 210, titleWidth: 96, trailingWidth: 22 },
                             { subtitleWidth: 175, titleWidth: 112 },
-                            { subtitleWidth: 155, titleWidth: 120 },
+                            { subtitleWidth: 155, titleWidth: 120, trailingWidth: 22 },
                             { subtitleWidth: 190, titleWidth: 88 },
                         ]} />
                 }>

@@ -130,8 +130,8 @@ export default function ScheduleVolunteersPage(props: PageProps<'/schedule2/[eve
                         chevron
                         leading="dot"
                         rows={[
-                            { subtitleWidth: 195, titleWidth: 92 },
-                            { subtitleWidth: 170, titleWidth: 118 },
+                            { subtitleWidth: 195, titleWidth: 92, trailingWidth: 22 },
+                            { subtitleWidth: 170, titleWidth: 118, trailingWidth: 22 },
                             { subtitleWidth: 160, titleWidth: 84 },
                             { subtitleWidth: 185, titleWidth: 108 },
                         ]} />

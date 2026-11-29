@@ -18,7 +18,7 @@ type SkeletonLeadingVariant = 'avatar' | 'dot';
  */
 function renderSkeletonLeading(leading?: SkeletonLeadingVariant): React.ReactNode {
     if (leading === 'avatar')
-        return <Skeleton variant="circular" width={36} height={36} />;
+        return <Skeleton variant="circular" width={40} height={40} />;
     if (leading === 'dot')
         return <Skeleton variant="circular" width={10} height={10} />;
 
@@ -97,7 +97,7 @@ export function ScheduleListSkeleton(props: ScheduleListSkeletonProps) {
 interface SegmentedListSkeletonProps {
     chevron?: boolean;
     leading?: SkeletonLeadingVariant;
-    rows: { subtitleWidth?: number; titleWidth: number }[];
+    rows: { subtitleWidth?: number; titleWidth: number; trailingWidth?: number }[];
 }
 
 /**
@@ -106,7 +106,7 @@ interface SegmentedListSkeletonProps {
 export function SegmentedListSkeleton(props: SegmentedListSkeletonProps) {
     return (
         <ScheduleList variant="segmented">
-            { props.rows.map(({ subtitleWidth, titleWidth }, index) =>
+            { props.rows.map(({ subtitleWidth, titleWidth, trailingWidth }, index) =>
                 <ScheduleListRow
                     key={index}
                     chevron={props.chevron}
@@ -114,7 +114,10 @@ export function SegmentedListSkeleton(props: SegmentedListSkeletonProps) {
                     subtitle={subtitleWidth !== undefined
                         ? <Skeleton variant="text" width={subtitleWidth} />
                         : undefined}
-                    title={ <Skeleton variant="text" width={titleWidth} /> } /> ) }
+                    title={ <Skeleton variant="text" width={titleWidth} /> }
+                    trailing={trailingWidth !== undefined
+                        ? <Skeleton variant="rounded" width={trailingWidth} height={22} />
+                        : undefined} /> ) }
         </ScheduleList>
     );
 }
