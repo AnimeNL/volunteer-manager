@@ -123,7 +123,7 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
     return (
         <ShiftCardRoot>
             { active && (
-                <ActiveShiftRow href={`${scheduleBasePath}#shift-${active.id}`}>
+                <ActiveShiftRow href={`${scheduleBasePath}?shift=${active.id}`}>
                     <ShiftHeroRow
                         label="On shift"
                         leading={ <ProgressRing progress={active.progress} /> }
@@ -134,7 +134,7 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
             ) }
             { upcoming && (
                 <UpcomingShiftRow
-                    href={`${scheduleBasePath}#shift-${upcoming.id}`}
+                    href={`${scheduleBasePath}?shift=${upcoming.id}`}
                     solo={!active}>
                     { active ? (
                         <Stack direction="row" spacing={1.5}

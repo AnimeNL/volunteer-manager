@@ -5,6 +5,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { parseAsString, useQueryState } from 'nuqs';
+
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Collapse from '@mui/material/Collapse';
@@ -23,12 +25,6 @@ import { cardHoverSurface, mixColor, mutedRowSurface } from '../lib/scheduleStyl
  */
 interface ExpandableScheduleRowProps {
     /**
-     * Optional DOM anchor ID. When the page URL hash matches `#<id>`, the row automatically
-     * expands and scrolls into view.
-     */
-    id?: string;
-
-    /**
      * Optional leading adornment rendered before the title.
      */
     leading?: React.ReactNode;
@@ -38,6 +34,18 @@ interface ExpandableScheduleRowProps {
      * non-past rows.
      */
     progress?: number;
+
+    /**
+     * Optional URL query parameter name managed via Nuqs. When paired with `queryValue`, the row's
+     * expanded state is synced with `?<queryParam>=<queryValue>` and navigating to a matching URL
+     * automatically expands and scrolls the row into view.
+     */
+    queryParam?: string;
+
+    /**
+     * Optional URL query parameter value identifying this row when `queryParam` is set.
+     */
+    queryValue?: string;
 
     /**
      * Visual state of the row: `'default'`, `'active'` (live), or `'past'` (finished).
@@ -60,43 +68,106 @@ interface ExpandableScheduleRowProps {
  * when expanded inside a segmented `<ScheduleList>`, while keeping a consistent single-line header.
  */
 export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableScheduleRowProps>) {
+    if (props.queryParam && props.queryValue) {
+        return (
+            <QuerySyncedExpandableScheduleRow
+                {...props}
+                queryParam={props.queryParam}
+                queryValue={props.queryValue} />
+        );
+    }
+
+    return <LocalExpandableScheduleRow {...props} />;
+}
+
+/**
+ * `<ExpandableScheduleRow>` variant whose expanded state is synchronised with a URL query
+ * parameter via Nuqs.
+ */
+function QuerySyncedExpandableScheduleRow(
+    props: React.PropsWithChildren<ExpandableScheduleRowProps & {
+        queryParam: string;
+        queryValue: string;
+    }>)
+{
+    const { queryParam, queryValue, ...viewProps } = props;
+
+    const rootRef = useRef<HTMLDivElement>(null);
+    const toggledByUserRef = useRef(false);
+    const [ activeValue, setActiveValue ] = useQueryState(queryParam, parseAsString);
+
+    const expanded = activeValue === queryValue;
+
+    useEffect(() => {
+        if (!expanded)
+            return;
+
+        if (toggledByUserRef.current) {
+            toggledByUserRef.current = false;
+            return;
+        }
+
+        const frameId = window.requestAnimationFrame(() => {
+            rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        return () => window.cancelAnimationFrame(frameId);
+    }, [ expanded ]);
+
+    const handleToggle = () => {
+        if (!expanded)
+            toggledByUserRef.current = true;
+
+        void setActiveValue(expanded ? null : queryValue);
+    };
+
+    return (
+        <ExpandableScheduleRowView
+            {...viewProps}
+            expanded={expanded}
+            onToggle={handleToggle}
+            rootRef={rootRef} />
+    );
+}
+
+/**
+ * `<ExpandableScheduleRow>` variant backed by local component state when no query parameter is
+ * configured.
+ */
+function LocalExpandableScheduleRow(props: React.PropsWithChildren<ExpandableScheduleRowProps>) {
+    const [ expanded, setExpanded ] = useState(false);
+
+    return (
+        <ExpandableScheduleRowView
+            {...props}
+            expanded={expanded}
+            onToggle={() => setExpanded(prev => !prev)} />
+    );
+}
+
+interface ExpandableScheduleRowViewProps extends ExpandableScheduleRowProps {
+    expanded: boolean;
+    onToggle: () => void;
+    rootRef?: React.RefObject<HTMLDivElement | null>;
+}
+
+/**
+ * Shared presentation layer for `<ExpandableScheduleRow>`.
+ */
+function ExpandableScheduleRowView(props: React.PropsWithChildren<ExpandableScheduleRowViewProps>) {
     const {
         children,
-        id,
+        expanded,
         leading,
+        onToggle,
         progress,
+        rootRef,
         state = 'default',
         title,
         trailing,
     } = props;
 
-    const rootRef = useRef<HTMLDivElement>(null);
-    const [ expanded, setExpanded ] = useState(false);
     const segmented = useScheduleListVariant() === 'segmented';
-
-    useEffect(() => {
-        if (!id)
-            return;
-
-        let frameId: number | undefined;
-        const syncHash = () => {
-            if (window.location.hash !== `#${id}`)
-                return;
-
-            setExpanded(true);
-            frameId = window.requestAnimationFrame(() => {
-                rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            });
-        };
-
-        syncHash();
-        window.addEventListener('hashchange', syncHash);
-        return () => {
-            window.removeEventListener('hashchange', syncHash);
-            if (frameId !== undefined)
-                window.cancelAnimationFrame(frameId);
-        };
-    }, [ id ]);
 
     const isPast = state === 'past';
     const isHighlighted = expanded || state === 'active';
@@ -112,14 +183,13 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
         <ExpandableRoot
             data-active={state === 'active' || undefined}
             expanded={expanded}
-            id={id}
             ref={rootRef}
             rowState={state}
             segmented={segmented}>
             <HeaderButton
                 aria-expanded={expanded}
                 expanded={expanded}
-                onClick={() => setExpanded(prev => !prev)}
+                onClick={onToggle}
                 rowState={state}
                 segmented={segmented}>
                 <Box sx={{ minWidth: 0, width: '100%' }}>

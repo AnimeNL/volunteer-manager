@@ -111,16 +111,17 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                         { day.entries.map(entry => {
                             const leading = showTypeIcons ? renderEntryIcon(entry) : undefined;
                             if (entry.type === 'shift' && entry.shiftDetails) {
-                                const anchorId = entry.id.startsWith('s/')
-                                    ? `shift-${entry.id.slice(2)}`
+                                const shiftId = entry.id.startsWith('s/')
+                                    ? entry.id.slice(2)
                                     : undefined;
 
                                 return (
                                     <ExpandableScheduleRow
-                                        id={anchorId}
                                         key={entry.id}
                                         leading={leading}
                                         progress={entry.progress}
+                                        queryParam={shiftId ? 'shift' : undefined}
+                                        queryValue={shiftId}
                                         state={entry.state}
                                         title={entry.title}
                                         trailing={entry.time}>

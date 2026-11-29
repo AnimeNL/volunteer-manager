@@ -3,6 +3,7 @@
 
 import './view-transitions.css';
 import type { Viewport } from 'next';
+import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { Suspense } from 'react';
 
 import Box from '@mui/material/Box';
@@ -105,52 +106,54 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[eve
 
     return (
         <ScheduleTheme themeColor={themeColor}>
-            <MuiLicense />
-            <ScheduleAutoRefresh intervalSeconds={configuredCheckInRateSeconds} />
-            <Stack direction="row" sx={{
-                flex: '1 1 auto',
-                gap: { md: 1.5 },
-                marginX: 'auto',
-                maxWidth: { md: kDesktopMaxWidthPx },
-                minHeight: { xs: 0, md: 'auto' },
-                padding: { xs: 0, md: 1.5 },
-                width: '100%',
-            }}>
-                <Box sx={{
-                    display: { xs: 'none', md: 'block' },
-                    flexShrink: 0,
-                    width: kDesktopMenuWidthPx,
-                }}>
-                    <DesktopNavigation params={props.params} />
-                </Box>
-
-                <Stack direction="column" spacing={1.5} sx={{
+            <NuqsAdapter>
+                <MuiLicense />
+                <ScheduleAutoRefresh intervalSeconds={configuredCheckInRateSeconds} />
+                <Stack direction="row" sx={{
                     flex: '1 1 auto',
+                    gap: { md: 1.5 },
+                    marginX: 'auto',
+                    maxWidth: { md: kDesktopMaxWidthPx },
                     minHeight: { xs: 0, md: 'auto' },
-                    minWidth: 0,
+                    padding: { xs: 0, md: 1.5 },
+                    width: '100%',
                 }}>
-                    <ApplicationBar
-                        accountMenu={
-                            <Suspense fallback={ <AccountMenuButton /> }>
-                                <AuthenticatedAccountMenu params={props.params} />
-                            </Suspense>
-                        } />
-                    <Stack component="main" spacing={1.5} useFlexGap sx={{
-                        bgcolor: { xs: 'transparent', md: 'm3.sheet' },
-                        borderRadius: { md: `${kSheetBorderRadiusPx}px` },
+                    <Box sx={{
+                        display: { xs: 'none', md: 'block' },
+                        flexShrink: 0,
+                        width: kDesktopMenuWidthPx,
+                    }}>
+                        <DesktopNavigation params={props.params} />
+                    </Box>
+
+                    <Stack direction="column" spacing={1.5} sx={{
                         flex: '1 1 auto',
                         minHeight: { xs: 0, md: 'auto' },
                         minWidth: 0,
-                        p: { xs: 0, md: 1.5 },
                     }}>
-                        {props.children}
+                        <ApplicationBar
+                            accountMenu={
+                                <Suspense fallback={ <AccountMenuButton /> }>
+                                    <AuthenticatedAccountMenu params={props.params} />
+                                </Suspense>
+                            } />
+                        <Stack component="main" spacing={1.5} useFlexGap sx={{
+                            bgcolor: { xs: 'transparent', md: 'm3.sheet' },
+                            borderRadius: { md: `${kSheetBorderRadiusPx}px` },
+                            flex: '1 1 auto',
+                            minHeight: { xs: 0, md: 'auto' },
+                            minWidth: 0,
+                            p: { xs: 0, md: 1.5 },
+                        }}>
+                            {props.children}
+                        </Stack>
                     </Stack>
                 </Stack>
-            </Stack>
 
-            <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-                <MobileNavigation params={props.params} />
-            </Box>
+                <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+                    <MobileNavigation params={props.params} />
+                </Box>
+            </NuqsAdapter>
         </ScheduleTheme>
     );
 }
