@@ -1,8 +1,8 @@
 # Agent Guidelines (`app/schedule2`)
 
 `app/schedule2/` is a ground-up re-implementation of the volunteer schedule portal built around
-Next.js Instant Navigation (Cache Components + Partial Prefetching), streaming `<Suspense>`, and
-React View Transitions.
+Next.js Instant Navigation (Cache Components + Partial Prefetching), streaming `<Suspense>`,
+React View Transitions, and a **Material Design 3 (Material You)** visual language.
 
 ## Instant Navigation & App Shell
 * Every layout and page segment in `app/schedule2/` must opt into Instant Navigation validation
@@ -55,6 +55,15 @@ React View Transitions.
 * Use MUI CSS variables (`colorSchemes` + `cssVariables: { colorSchemeSelector: 'class' }`) backed
   by the root `<InitColorSchemeScript />` so the App Shell prerenders cleanly on the server without
   client-only gating (`if (!isClient) return null`).
+
+## Design Language (Material Design 3 / Material You)
+* The portal's visual design follows **Material Design 3 (Material You)** — dynamic tonal colour
+  roles derived from the event/environment seed colour (`m3ColorScheme.ts`), surface-tone
+  elevation over drop shadows, tonal containers (`m3.sheet`, `secondary.main` mixes), generous
+  rounded corners and pill shapes (`kPillBorderRadius`), and Material Fade Through transitions.
+* New components and interactions should look and feel native to Material Design 3 / Material You
+  in both light and dark colour schemes (avoid legacy M2 styling such as harsh outlines, heavy
+  drop shadows, or unadapted high-contrast badges).
 
 ## Component Factoring & MUI Styling
 * Default to plain React function components as Server Components. Only extract a component for a
