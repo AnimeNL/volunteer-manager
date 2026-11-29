@@ -9,6 +9,7 @@ import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumb
 import { EmptyStateCard } from '../../../../components/EmptyStateCard';
 import { Header, HeaderTextSlot } from '../../../../components/Header';
 import { Page, SuspenseReveal } from '../../../../components/Page';
+import { PillBadge } from '../../../../components/PillBadge';
 import { ScheduleListRow } from '../../../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../../../components/ScheduleSection';
@@ -74,6 +75,16 @@ async function EventTicketsContent(
             { data.holders.map(holder =>
                 <ScheduleListRow
                     key={holder.id}
+                    badge={
+                        holder.count > 1 ? (
+                            <PillBadge
+                                color="primary"
+                                icon={ <ConfirmationNumberOutlinedIcon fontSize="inherit" /> }
+                                label={`${holder.count}×`}
+                                size="small"
+                                title={pluralize(holder.count, 'ticket')} />
+                        ) : undefined
+                    }
                     title={holder.name}
                     trailing={holder.orderNumber} /> ) }
         </ScheduleSection>
@@ -96,7 +107,7 @@ export default function ScheduleEventTicketHoldersPage(
                                 const data = await resolveEventTicketHolders(props.params);
                                 return data
                                     ? `${data.productName} · ` +
-                                      `${pluralize(data.holders.length, 'ticket')}`
+                                      `${pluralize(data.totalTickets, 'ticket')}`
                                     : null;
                             }}
                             width={160} />

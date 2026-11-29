@@ -30,6 +30,12 @@ import { useActivityRippleKey } from './InteractiveSurface';
  */
 interface ScheduleListRowProps {
     /**
+     * Optional inline badge rendered immediately after the title without being clipped on narrow
+     * viewports (e.g. a multi-ticket count pill).
+     */
+    badge?: React.ReactNode;
+
+    /**
      * Whether to display a trailing navigation chevron beside the right-aligned metadata.
      */
     chevron?: boolean;
@@ -128,6 +134,7 @@ function RowStatusIcon(props: {
  */
 export function ScheduleListRow(props: ScheduleListRowProps) {
     const {
+        badge,
         chevron = false,
         favourite = false,
         hidden = false,
@@ -183,6 +190,7 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
                             variant={subtitle ? 'subtitle2' : 'body2'}>
                             {title}
                         </Typography>
+                        {badge}
                         { hidden &&
                             <RestrictedBadge
                                 icon={ <VisibilityOffOutlinedIcon fontSize="inherit" /> }

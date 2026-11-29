@@ -10,9 +10,11 @@ import { createTicketService, isTicketServiceConfigured } from '@lib/tickets';
 import { formatTicketProductName } from '../format';
 
 /**
- * Individual ticket holder entry for a program event's ticket product.
+ * Aggregated ticket holder entry for a program event's ticket product, merging tickets that share
+ * the same holder name and order number.
  */
 interface EventTicketHolder {
+    count: number;
     id: string;
     name: string;
     orderNumber: string;
@@ -24,6 +26,7 @@ interface EventTicketHolder {
 interface EventTicketHoldersResult {
     holders: EventTicketHolder[];
     productName: string;
+    totalTickets: number;
 }
 
 /**
@@ -102,21 +105,40 @@ const loadEventTicketHolders = cache(
             return undefined;
 
         const tickets = await service.listTicketsForType(config.ticketTypeId);
-        const holders = tickets
-            .filter(ticket => !ticket.cancelled)
-            .map(ticket => ({
-                id: `${ticket.id}`,
-                name: ticket.holder?.trim() || 'Unknown holder',
-                orderNumber: service.formatPurchaseId(ticket.purchaseId),
-            }))
-            .sort((lhs, rhs) =>
-                lhs.name.localeCompare(rhs.name) ||
-                lhs.orderNumber.localeCompare(rhs.orderNumber) ||
-                lhs.id.localeCompare(rhs.id));
+        const groupedHolders = new Map<string, EventTicketHolder>();
+        let totalTickets = 0;
+
+        for (const ticket of tickets) {
+            if (ticket.cancelled)
+                continue;
+
+            totalTickets++;
+
+            const name = ticket.holder?.trim() || 'Unknown holder';
+            const orderNumber = service.formatPurchaseId(ticket.purchaseId);
+            const key = `${orderNumber}\0${name}`;
+            const existing = groupedHolders.get(key);
+            if (existing) {
+                existing.count++;
+            } else {
+                groupedHolders.set(key, {
+                    count: 1,
+                    id: `${ticket.id}`,
+                    name,
+                    orderNumber,
+                });
+            }
+        }
+
+        const holders = [ ...groupedHolders.values() ].sort((lhs, rhs) =>
+            lhs.name.localeCompare(rhs.name) ||
+            lhs.orderNumber.localeCompare(rhs.orderNumber) ||
+            lhs.id.localeCompare(rhs.id));
 
         return {
             holders,
             productName: formatTicketProductName(config.name, activityTitle),
+            totalTickets,
         };
     });
 

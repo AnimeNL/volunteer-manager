@@ -12,7 +12,10 @@ import { kPillBorderRadius } from '../Constants';
  * Props accepted by the `<PillBadge>` component.
  */
 interface PillBadgeProps {
+    color?: 'primary' | 'secondary';
+    icon?: React.ReactNode;
     label: React.ReactNode;
+    size?: 'small' | 'medium';
     title: string;
 }
 
@@ -21,7 +24,10 @@ interface PillBadgeProps {
  * so `<Tooltip>` clones its direct child on the client side of the RSC boundary.
  */
 export function PillBadge(props: PillBadgeProps) {
-    const { label, title } = props;
+    const { color = 'secondary', icon, label, size = 'medium', title } = props;
+
+    const isPrimary = color === 'primary';
+    const isSmall = size === 'small';
 
     return (
         <Tooltip title={title}>
@@ -31,18 +37,23 @@ export function PillBadge(props: PillBadgeProps) {
                 role="status"
                 sx={{
                     alignItems: 'center',
-                    bgcolor: 'secondary.main',
+                    bgcolor: isPrimary ? 'primary.main' : 'secondary.main',
                     borderRadius: kPillBorderRadius,
-                    color: 'secondary.contrastText',
+                    color: isPrimary ? 'primary.contrastText' : 'secondary.contrastText',
                     display: 'inline-flex',
                     flexShrink: 0,
-                    fontWeight: 600,
-                    height: 22,
+                    fontVariantNumeric: 'tabular-nums',
+                    fontWeight: isPrimary ? 700 : 600,
+                    gap: icon ? 0.375 : undefined,
+                    height: isSmall ? 19 : 22,
                     justifyContent: 'center',
-                    minWidth: 22,
-                    px: 0.75,
+                    lineHeight: 1,
+                    minWidth: isSmall ? 20 : 22,
+                    pl: icon ? (isSmall ? 0.5 : 0.625) : (isSmall ? 0.625 : 0.75),
+                    pr: isSmall ? 0.625 : 0.75,
                 }}
                 variant="caption">
+                {icon}
                 {label}
             </Typography>
         </Tooltip>
