@@ -42,6 +42,7 @@ export function VolunteerNotesCard(props: VolunteerNotesCardProps) {
         return null;
 
     const showTeamHeaders = notes.length > 1;
+    const hasTeamSections = populatedNotes.length > 0 && showTeamHeaders;
 
     return (
         <Stack
@@ -57,7 +58,7 @@ export function VolunteerNotesCard(props: VolunteerNotesCardProps) {
             <IconBadge size="sm" tone="secondary">
                 <NotesOutlinedIcon fontSize="small" />
             </IconBadge>
-            <Stack spacing={1} sx={{ flex: '1 1 auto', minWidth: 0 }}>
+            <Stack spacing={hasTeamSections ? 1 : 0} sx={{ flex: '1 1 auto', minWidth: 0 }}>
                 <Stack direction="row" spacing={1} sx={{
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -69,12 +70,12 @@ export function VolunteerNotesCard(props: VolunteerNotesCardProps) {
                     {action}
                 </Stack>
                 { !populatedNotes.length &&
-                    <Typography color="textSecondary" variant="body2">
-                        No notes yet.
+                    <Typography color="textSecondary" variant="body2" sx={{ fontStyle: 'italic' }}>
+                        No notes have been written yet
                     </Typography> }
                 { populatedNotes.length > 0 && !showTeamHeaders &&
                     <Markdown content={populatedNotes[0].notes!} variant="body2" /> }
-                { populatedNotes.length > 0 && showTeamHeaders &&
+                { hasTeamSections &&
                     populatedNotes.map((entry, index) => (
                         <Fragment key={entry.teamId}>
                             { index > 0 && <Divider /> }
