@@ -16,6 +16,7 @@ import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleListSkeleton } from '../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../components/ScheduleSection';
+import { VolunteerNotesCard } from './VolunteerNotesCard';
 import { VolunteerShiftDetails } from './VolunteerShiftDetails';
 import { getSchedulePath } from '../lib/navigationTypes';
 
@@ -74,23 +75,27 @@ function renderEntryTitle(entry: VolunteerScheduleEntry): React.ReactNode {
  */
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
     const { eventSlug, schedule } = props;
-    const { accessLevel, days, hasFavourites, hasShifts, isSelf, name } = schedule;
+    const { accessLevel, days, hasFavourites, hasShifts, isSelf, name, notes } = schedule;
 
     const hasMixedEntries = hasShifts && hasFavourites;
 
     if (!days.length) {
         return (
-            <EmptyStateCard
-                description={
-                    isSelf
-                        ? 'Your shifts haven’t been scheduled yet.'
-                        : `${name} hasn’t been assigned any shifts yet.`
-                } />
+            <Stack spacing={2} useFlexGap>
+                <VolunteerNotesCard notes={notes} />
+                <EmptyStateCard
+                    description={
+                        isSelf
+                            ? 'Your shifts haven’t been scheduled yet.'
+                            : `${name} hasn’t been assigned any shifts yet.`
+                    } />
+            </Stack>
         );
     }
 
     return (
         <Stack spacing={2} useFlexGap>
+            <VolunteerNotesCard notes={notes} />
             { accessLevel === 'shared-shift' &&
                 <Alert severity="info" title="Shared shift view">
                     Only shifts you share or hand off with {name} are shown here.
