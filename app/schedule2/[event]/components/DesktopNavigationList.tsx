@@ -12,13 +12,17 @@ import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import HomeIcon from '@mui/icons-material/Home';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import List from '@mui/material/List';
+import Tooltip from '@mui/material/Tooltip';
+import { styled } from '@mui/material/styles';
 
-import type { NavigationData } from '../lib/navigationTypes';
+import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTypes';
 import { ExpandableNavigationSection, NavigationLink,
     createNavigationSubItem } from './NavigationItem';
 import { SecondaryNavigationItems } from './NavigationList';
 import { getRelativeNavigationPath, getSchedulePath,
     isNavigationPathActive } from '../lib/navigationTypes';
+import { mixColor } from '../lib/scheduleStyles';
+import { pluralize } from '../lib/format';
 
 /**
  * Route-aware desktop sidebar list. Renders Overview immediately in the static App Shell, and
@@ -39,14 +43,19 @@ export function DesktopNavigationList(props: React.PropsWithChildren) {
  * Renders volunteer-specific desktop sidebar entries streamed in behind `<Suspense>`.
  */
 export function VolunteerNavigationItems(props: { data: NavigationData }) {
-    const { areas, eventSlug, expandEvents } = props.data;
+    const { areas, eventSlug, expandEvents, shiftStatus } = props.data;
 
     const pathname = usePathname();
     const relativePathname = getRelativeNavigationPath(pathname, eventSlug);
 
-    const areaItems = areas.map(area =>
-        createNavigationSubItem(
-            eventSlug, relativePathname, `/areas/${area.id}`, area.id, area.name));
+    const areaItems = areas.map(area => {
+        const trailing = area.activeActivities > 0
+            ? <AreaActivityBadge count={area.activeActivities} />
+            : undefined;
+
+        return createNavigationSubItem(
+            eventSlug, relativePathname, `/areas/${area.id}`, area.id, area.name, trailing);
+    });
 
     const isEventsActive = areaItems.length > 0
         ? relativePathname === '/areas'
@@ -58,7 +67,8 @@ export function VolunteerNavigationItems(props: { data: NavigationData }) {
                 href={getSchedulePath(eventSlug, '/schedule')}
                 icon={ <AccessTimeIcon fontSize="small" /> }
                 label="Your schedule"
-                selected={isNavigationPathActive(relativePathname, '/schedule')} />
+                selected={isNavigationPathActive(relativePathname, '/schedule')}
+                trailing={ shiftStatus ? <ShiftStatusBadge status={shiftStatus} /> : undefined } />
 
             <ExpandableNavigationSection
                 activeIcon={ <EventNoteIcon fontSize="small" /> }
@@ -107,3 +117,77 @@ function RouteAwareOverviewItem() {
 
     return <OverviewItem eventSlug={eventSlug} relativePathname={relativePathname} />;
 }
+
+/**
+ * Minimalist semantic status dot indicating an active (green) or upcoming (orange) shift on the
+ * "Your schedule" desktop navigation item.
+ */
+function ShiftStatusBadge(props: { status: NavigationShiftStatus }) {
+    const label = props.status === 'active'
+        ? 'Active shift'
+        : 'Upcoming shift within 30 minutes';
+
+    return (
+        <Tooltip title={label}>
+            <ShiftStatusDot aria-label={label} status={props.status} />
+        </Tooltip>
+    );
+}
+
+/**
+ * Bare tabular numeral displaying the number of active events in a program area.
+ */
+function AreaActivityBadge(props: { count: number }) {
+    const label = pluralize(props.count, 'active event');
+
+    return (
+        <Tooltip title={label}>
+            <AreaActivityCount aria-label={label}>
+                {props.count}
+            </AreaActivityCount>
+        </Tooltip>
+    );
+}
+
+const ShiftStatusDot = styled('span', {
+    shouldForwardProp: prop => prop !== 'status',
+})<{ status: NavigationShiftStatus }>(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        borderRadius: '50%',
+        display: 'inline-block',
+        flexShrink: 0,
+        height: 8,
+        marginLeft: theme.spacing(1),
+        marginRight: theme.spacing(0.25),
+        width: 8,
+        variants: [
+            {
+                props: { status: 'active' },
+                style: {
+                    backgroundColor: palette.success.main,
+                    boxShadow: `0 0 0 3px ${mixColor(palette.success.main, 22)}`,
+                },
+            },
+            {
+                props: { status: 'upcoming' },
+                style: {
+                    backgroundColor: palette.warning.main,
+                    boxShadow: `0 0 0 3px ${mixColor(palette.warning.main, 22)}`,
+                },
+            },
+        ],
+    };
+});
+
+const AreaActivityCount = styled('span')(({ theme }) => ({
+    color: 'inherit',
+    flexShrink: 0,
+    fontSize: theme.typography.caption.fontSize,
+    fontVariantNumeric: 'tabular-nums',
+    fontWeight: 600,
+    lineHeight: theme.typography.caption.lineHeight,
+    marginLeft: theme.spacing(1),
+    opacity: 0.85,
+}));

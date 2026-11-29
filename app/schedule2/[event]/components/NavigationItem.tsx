@@ -83,6 +83,11 @@ interface NavigationLinkProps {
      * Whether this navigation item corresponds to the active route.
      */
     selected?: boolean;
+
+    /**
+     * Optional trailing indicator rendered at the right edge of the navigation pill.
+     */
+    trailing?: React.ReactNode;
 }
 
 /**
@@ -99,6 +104,7 @@ export function NavigationLink(props: NavigationLinkProps) {
                 { props.selected && props.activeIcon ? props.activeIcon : props.icon }
             </ListItemIcon>
             <ListItemText primary={props.label} slotProps={{ primary: { variant: 'body2' } }} />
+            { props.trailing }
         </NavigationPill>
     );
 }
@@ -111,20 +117,26 @@ export interface NavigationSubItem {
     key: string | number;
     label: string;
     selected: boolean;
+    trailing?: React.ReactNode;
 }
 
 /**
  * Builds a `NavigationSubItem` with a schedule-scoped `href` and active-path check.
  */
 export function createNavigationSubItem(
-    eventSlug: string, relativePathname: string, path: string, key: string | number, label: string)
-    : NavigationSubItem
+    eventSlug: string,
+    relativePathname: string,
+    path: string,
+    key: string | number,
+    label: string,
+    trailing?: React.ReactNode): NavigationSubItem
 {
     return {
         href: getSchedulePath(eventSlug, path),
         key,
         label,
         selected: isNavigationPathActive(relativePathname, path),
+        trailing,
     };
 }
 
@@ -222,6 +234,7 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                             <ListItemText
                                 primary={item.label}
                                 slotProps={{ primary: { noWrap: true, variant: 'body2' } }} />
+                            { item.trailing }
                         </NavigationPill>
                     )) }
                 </List>
