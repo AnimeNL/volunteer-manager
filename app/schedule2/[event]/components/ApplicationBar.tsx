@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import CloseIcon from '@mui/icons-material/Close';
@@ -34,21 +34,6 @@ interface ApplicationBarProps {
 export function ApplicationBar(props: ApplicationBarProps) {
     const inputRef = useRef<HTMLInputElement>(null);
     const [ query, setQuery ] = useState<string>('');
-
-    useEffect(() => {
-        function handleWindowKeyDown(event: KeyboardEvent) {
-            if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey &&
-                event.key.toLowerCase() === 'f')
-            {
-                event.preventDefault();
-                inputRef.current?.focus();
-                inputRef.current?.select();
-            }
-        }
-
-        window.addEventListener('keydown', handleWindowKeyDown);
-        return () => window.removeEventListener('keydown', handleWindowKeyDown);
-    }, []);
 
     function handleClear(event: React.MouseEvent) {
         event.stopPropagation();

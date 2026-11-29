@@ -53,8 +53,12 @@ const loadEventDetail = cache(async (params: Promise<{ event: string; id: string
         if (locationName)
             locationNames.add(locationName);
 
+        const locationTimeslots = program.getTimeslotsForLocation(slot.locationId);
+        const linkToLocation = !locationTimeslots.every(entry => entry.activityId === activityId);
+
         return {
             endMs: slot.endMs,
+            linkToLocation,
             locationId: slot.locationId,
             locationName,
             startMs: slot.startMs,
@@ -62,9 +66,9 @@ const loadEventDetail = cache(async (params: Promise<{ event: string; id: string
         };
     });
 
-    const location = locationNames.size === 1
-        ? [ ...locationNames ][0]
-        : 'Multiple locations…';
+    const location = locationNames.size === 0
+        ? ''
+        : (locationNames.size === 1 ? [ ...locationNames ][0] : 'Multiple locations…');
 
     return {
         activityId,
@@ -91,6 +95,7 @@ async function EventFavouriteAction(props: { params: Promise<{ event: string; id
 
     return (
         <EventFavouriteButton
+            key={data.activityId}
             activityId={data.activityId}
             eventSlug={event.slug}
             initialFavourited={favouritedActivityIds.has(data.activityId)} />
@@ -127,6 +132,7 @@ async function EventContent(props: { params: Promise<{ event: string; id: string
             return {
                 endMs: row.endMs,
                 isPast,
+                linkToLocation: row.linkToLocation,
                 locationId: row.locationId,
                 locationName: row.locationName,
                 progress,
@@ -148,7 +154,9 @@ async function EventContent(props: { params: Promise<{ event: string; id: string
                 { timeslots.map(timeslot =>
                     <ScheduleListRow
                         key={timeslot.timeslotId}
-                        href={getSchedulePath(event.slug, `/locations/${timeslot.locationId}`)}
+                        href={timeslot.linkToLocation
+                            ? getSchedulePath(event.slug, `/locations/${timeslot.locationId}`)
+                            : undefined}
                         progress={timeslot.progress}
                         state={timeslot.state}
                         title={timeslot.locationName}
