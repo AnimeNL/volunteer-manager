@@ -11,11 +11,14 @@ import Stack from '@mui/material/Stack';
 import type { OverviewTileId } from './overview/OverviewTiles';
 import type { OverviewVendorEntry } from './overview/OverviewVendorCard';
 import { MobileEventBanner } from './components/EventBanner';
+import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
 import { Page, SuspenseReveal } from './components/Page';
 import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { getActiveVendors, hasVendorSchedule } from './lib/data/vendorData';
+import { getNardoAdvice } from './lib/data/adviceData';
+import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerHotelBookings } from './lib/data/hotelData';
 import { getVolunteerTicket } from './lib/data/ticketData';
 import { readSetting, readSettings } from '@lib/Settings';
@@ -162,6 +165,45 @@ function OverviewVendorsSkeleton() {
 }
 
 /**
+ * Authenticates the overview request behind `<Suspense>` and renders the rotating Del a Rie Advies
+ * banner card when enabled in portal settings.
+ */
+async function OverviewAdvice(props: { params: Promise<{ event: string }> }) {
+    const { event: eventSlug } = await props.params;
+    const { event } = await requireScheduleAccess(eventSlug);
+
+    const settings = await readSettings([
+        'schedule-del-a-rie-advies',
+        'schedule-del-a-rie-advies-genai',
+        'schedule-del-a-rie-advies-time-limit',
+    ]);
+
+    if (!settings['schedule-del-a-rie-advies'])
+        return null;
+
+    const advice = await getNardoAdvice(settings['schedule-del-a-rie-advies-time-limit'] ?? 5);
+    if (!advice)
+        return null;
+
+    const href = settings['schedule-del-a-rie-advies-genai']
+        ? getSchedulePath(event.slug, '/advice')
+        : undefined;
+
+    return (
+        <NardoAdvice href={href}>
+            {advice}
+        </NardoAdvice>
+    );
+}
+
+/**
+ * Skeleton placeholder matching the full-bleed Del a Rie Advies banner card while data streams.
+ */
+function OverviewAdviceSkeleton() {
+    return <Skeleton variant="rounded" sx={{ height: { xs: 148, md: 168 } }} />;
+}
+
+/**
  * Overview landing page for the event schedule portal.
  */
 export default function ScheduleLandingPage(props: PageProps<'/schedule2/[event]'>) {
@@ -172,6 +214,9 @@ export default function ScheduleLandingPage(props: PageProps<'/schedule2/[event]
             </SuspenseReveal>
             <SuspenseReveal fallback={ <OverviewVendorsSkeleton /> }>
                 <OverviewVendors params={props.params} />
+            </SuspenseReveal>
+            <SuspenseReveal fallback={ <OverviewAdviceSkeleton /> }>
+                <OverviewAdvice params={props.params} />
             </SuspenseReveal>
         </Page>
     );
