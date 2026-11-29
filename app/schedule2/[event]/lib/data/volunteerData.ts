@@ -164,6 +164,18 @@ export interface VolunteerScheduleDay {
 }
 
 /**
+ * Team-scoped participation notes visible or editable for a volunteer on their schedule page.
+ */
+export interface VolunteerTeamNote {
+    canEdit: boolean;
+    notes?: string;
+    teamColour: string;
+    teamId: number;
+    teamName: string;
+    teamSlug: string;
+}
+
+/**
  * Base profile and day-grouped schedule for an individual volunteer.
  */
 export interface VolunteerScheduleData {
@@ -176,6 +188,7 @@ export interface VolunteerScheduleData {
     id?: number;
     isSelf: boolean;
     name: string;
+    notes: VolunteerTeamNote[];
     phoneNumber?: string;
     subtitle: string;
 }
@@ -691,6 +704,44 @@ function collectFavouriteEntries(
 }
 
 /**
+ * Collects team-scoped volunteer notes that the viewer is permitted to read or edit, ordered
+ * alphabetically by team name.
+ */
+function collectVisibleVolunteerNotes(
+    eventState: EventState,
+    volunteer: EventVolunteer,
+    accessResult: VolunteerAccessResult): VolunteerTeamNote[]
+{
+    if (accessResult.level !== 'full')
+        return [];
+
+    const notes: VolunteerTeamNote[] = [];
+    for (const participation of volunteer.participations) {
+        const canRead = accessResult.readableNoteTeamIds.has(participation.teamId);
+        const canEdit = accessResult.editableNoteTeamIds.has(participation.teamId);
+        if (!canRead && !canEdit)
+            continue;
+
+        const team = eventState.volunteers.getTeam(participation.teamId);
+        if (!team)
+            continue;
+
+        const trimmedNotes = canRead ? participation.notes?.trim() : undefined;
+        notes.push({
+            canEdit,
+            notes: trimmedNotes || undefined,
+            teamColour: team.colourLight,
+            teamId: team.id,
+            teamName: team.name,
+            teamSlug: team.slug,
+        });
+    }
+
+    notes.sort((lhs, rhs) => lhs.teamName.localeCompare(rhs.teamName));
+    return notes;
+}
+
+/**
  * Request-cached loader for an individual volunteer's profile and day-grouped schedule.
  */
 const resolveVolunteerSchedule = cache(
@@ -732,6 +783,7 @@ const resolveVolunteerSchedule = cache(
                 hasShifts: false,
                 isSelf: true,
                 name: 'Your schedule',
+                notes: [],
                 subtitle: event.shortName,
             };
         }
@@ -758,6 +810,7 @@ const resolveVolunteerSchedule = cache(
             id: volunteer.id,
             isSelf,
             name: volunteer.name,
+            notes: collectVisibleVolunteerNotes(eventState, volunteer, accessResult),
             phoneNumber: accessResult.canViewPhoneNumber ? volunteer.phoneNumber : undefined,
             subtitle: formatVolunteerSubtitle(eventState, volunteer, accessResult, sharedTeamIds),
         };

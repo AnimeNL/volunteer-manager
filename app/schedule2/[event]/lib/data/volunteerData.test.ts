@@ -947,4 +947,58 @@ describe('volunteerData', () => {
         });
         expect(afterAll).toBeUndefined();
     });
+
+    it('projects team-scoped volunteer notes based on read and update permissions', async () => {
+        const event = buildMockEvent();
+        const eventState = buildMockEventState(event);
+
+        // Attach notes to Alice (multi-team: Crew + Stewards).
+        const alice = eventState.volunteers.getVolunteer(20)!;
+        (alice.participations[0] as { notes?: string }).notes = '  Has venue keys  ';
+        (alice.participations[1] as { notes?: string }).notes = 'BHV certified';
+
+        mockGetEventState.mockResolvedValue(eventState);
+        mockGetFavouritedActivityIds.mockResolvedValue(new Set());
+
+        // Regular volunteer without participation permissions sees no notes.
+        const regularView = await getVolunteerSchedule({
+            access: new AccessControl({}),
+            currentTime,
+            event,
+            user: { id: 10 },
+        }, 20);
+        expect(regularView?.notes).toEqual([]);
+
+        // Viewer with Crew read+update and Stewards read-only sees both, ordered alphabetically.
+        const mixedView = await getVolunteerSchedule({
+            access: new AccessControl({
+                grants: [
+                    { permission: 'volunteers.participation:read', event: '2026', team: 'crew' },
+                    { permission: 'volunteers.participation:update', event: '2026', team: 'crew' },
+                    { permission: 'volunteers.participation:read', event: '2026', team: 'stewards' },
+                ],
+            }),
+            currentTime,
+            event,
+            user: { id: 999 },
+        }, 20);
+        expect(mixedView?.notes).toEqual([
+            {
+                canEdit: true,
+                notes: 'Has venue keys',
+                teamColour: '#f57c00',
+                teamId: 1,
+                teamName: 'Crew',
+                teamSlug: 'crew',
+            },
+            {
+                canEdit: false,
+                notes: 'BHV certified',
+                teamColour: '#689f38',
+                teamId: 3,
+                teamName: 'Stewards',
+                teamSlug: 'stewards',
+            },
+        ]);
+    });
 });
