@@ -37,17 +37,11 @@ const resolveCategory = cache(
  */
 async function CategoryQuestionsContent(props: {
     params: Promise<{ category: string; event: string }>;
-    searchParams: Promise<{ q?: string }>;
 }) {
-    const [ category, searchParams ] = await Promise.all([
-        resolveCategory(props.params),
-        props.searchParams,
-    ]);
-
+    const category = await resolveCategory(props.params);
     if (!category)
         notFound();
 
-    const selectedQuestion = typeof searchParams.q === 'string' ? searchParams.q : undefined;
     const countLabel = pluralize(category.questions.length, 'question');
 
     return (
@@ -55,7 +49,6 @@ async function CategoryQuestionsContent(props: {
             { category.questions.map(({ answer, id, question }) =>
                 <KnowledgeQuestionItem
                     key={id}
-                    defaultExpanded={selectedQuestion === id}
                     id={id}
                     question={question}>
                     <Markdown content={answer} variant="body2" />
@@ -119,9 +112,7 @@ export default function ScheduleKnowledgeCategoryPage(
                             { rows: [ 240, 190, 260, 210 ], titleWidth: 76 },
                         ]} />
                 }>
-                <CategoryQuestionsContent
-                    params={props.params}
-                    searchParams={props.searchParams} />
+                <CategoryQuestionsContent params={props.params} />
             </SuspenseReveal>
         </Page>
     );

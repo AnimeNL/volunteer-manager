@@ -3,7 +3,9 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
+
+import { parseAsString, useQueryState } from 'nuqs';
 
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -19,12 +21,7 @@ import { mixColor } from '../../lib/scheduleStyles';
  */
 interface KnowledgeQuestionItemProps {
     /**
-     * Whether this question should be expanded on initial render (e.g. from `?q=<id>`).
-     */
-    defaultExpanded?: boolean;
-
-    /**
-     * Stable anchor identifier (`contentPath`) for the question.
+     * Stable anchor identifier (`contentPath`) for the question, synced with `?q=<id>`.
      */
     id: string;
 
@@ -36,22 +33,50 @@ interface KnowledgeQuestionItemProps {
 
 /**
  * Expandable Knowledge Base Q&A row rendered inside `<ScheduleList>`. Highlights the expanded
- * answer with a subtle tonal tint and a primary-coloured left accent bar.
+ * answer with a subtle tonal tint and a primary-coloured left accent bar, and syncs `?q=<id>`
+ * via Nuqs (must be rendered inside a `<Suspense>` boundary).
  */
 export function KnowledgeQuestionItem(
     props: React.PropsWithChildren<KnowledgeQuestionItemProps>)
 {
-    const { children, defaultExpanded = false, id, question } = props;
-    const [ expanded, setExpanded ] = useState<boolean>(defaultExpanded);
+    const { children, id, question } = props;
 
+    const rootRef = useRef<HTMLDivElement>(null);
+    const toggledByUserRef = useRef(false);
+    const [ activeQuestion, setActiveQuestion ] = useQueryState('q', parseAsString);
+
+    const expanded = activeQuestion === id;
     const panelId = `kb-panel-${id}`;
 
+    useEffect(() => {
+        if (!expanded)
+            return;
+
+        if (toggledByUserRef.current) {
+            toggledByUserRef.current = false;
+            return;
+        }
+
+        const frameId = window.requestAnimationFrame(() => {
+            rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        return () => window.cancelAnimationFrame(frameId);
+    }, [ expanded ]);
+
+    function handleToggle() {
+        if (!expanded)
+            toggledByUserRef.current = true;
+
+        void setActiveQuestion(expanded ? null : id);
+    }
+
     return (
-        <QuestionItemRoot expanded={expanded} id={id}>
+        <QuestionItemRoot expanded={expanded} id={id} ref={rootRef}>
             <QuestionSummaryButton
                 aria-controls={panelId}
                 aria-expanded={expanded}
-                onClick={() => setExpanded(current => !current)}>
+                onClick={handleToggle}>
                 <Typography
                     color="textPrimary"
                     variant="body2"
