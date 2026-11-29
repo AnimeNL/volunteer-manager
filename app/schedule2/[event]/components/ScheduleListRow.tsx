@@ -300,7 +300,7 @@ function rowSurfaceStyles(theme: Theme) {
 
     return {
         display: 'flex',
-        padding: theme.spacing(1.125, 1.75),
+        padding: theme.spacing(1.125, 1.5),
         textAlign: 'left' as const,
         textDecoration: 'none',
         width: '100%',
@@ -308,7 +308,7 @@ function rowSurfaceStyles(theme: Theme) {
             {
                 props: { hasSubtitle: true },
                 style: {
-                    padding: theme.spacing(1.25, 2),
+                    padding: theme.spacing(1.25, 1.5),
                 },
             },
             {

@@ -67,7 +67,7 @@ export function KnowledgeQuestionItem(
             </QuestionSummaryButton>
 
             <Collapse in={expanded}>
-                <Box id={panelId} sx={{ pb: 1.75, pt: 0.25, px: 2 }}>
+                <Box id={panelId} sx={{ pb: 1.75, pt: 0.25, px: 1.5 }}>
                     <Box sx={{ borderLeft: 2, borderColor: 'primary.main', pl: 1.5 }}>
                         {children}
                     </Box>
@@ -108,7 +108,7 @@ const QuestionSummaryButton = styled(ButtonBase)(({ theme }) => ({
     display: 'flex',
     gap: theme.spacing(1.5),
     justifyContent: 'space-between',
-    padding: theme.spacing(1.5, 2),
+    padding: theme.spacing(1.5),
     textAlign: 'left',
     transition: theme.transitions.create('background-color', {
         duration: theme.transitions.duration.shorter,

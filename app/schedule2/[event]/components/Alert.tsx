@@ -82,7 +82,7 @@ const AlertRoot = styled(Stack, {
     return {
         alignItems: 'center',
         borderRadius: theme.shape.borderRadius,
-        padding: theme.spacing(1.5, 1.75),
+        padding: theme.spacing(1.5),
 
         variants: [
             {

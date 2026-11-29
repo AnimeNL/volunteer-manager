@@ -346,7 +346,7 @@ const HeaderButton = styled(ButtonBase, {
 
     return {
         display: 'flex',
-        padding: theme.spacing(1.125, 1.75),
+        padding: theme.spacing(1.125, 1.5),
         textAlign: 'left',
         transition: theme.transitions.create('background-color', {
             duration: theme.transitions.duration.shorter,

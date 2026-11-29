@@ -187,9 +187,9 @@ function createScheduleTheme(scheme: M3ColorScheme) {
         MuiCardContent: {
             styleOverrides: {
                 root: ({ theme }) => ({
-                    padding: theme.spacing(2),
+                    padding: theme.spacing(1.5),
                     '&:last-child': {
-                        paddingBottom: theme.spacing(2),
+                        paddingBottom: theme.spacing(1.5),
                     },
                 }),
             },
