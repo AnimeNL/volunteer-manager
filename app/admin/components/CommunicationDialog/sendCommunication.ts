@@ -38,9 +38,9 @@ interface SendCommunicationParams {
      */
     metadata: {
         /**
-         * Unique ID of the event the communication is in scope of.
+         * Unique ID of the event the communication is in scope of, when applicable.
          */
-        eventId: number;
+        eventId?: number;
 
         /**
          * Unique ID of the team the communication is in scope of, when applicable.
@@ -112,7 +112,7 @@ export async function sendCommunication(params: SendCommunicationParams): Promis
     const senderNameSuffix = await readSetting('communication-name-suffix');
 
     let communicationId: number | undefined;
-    if (!!recipientUserId && !!params.metadata.teamId) {
+    if (!!recipientUserId && !!params.metadata.eventId && !!params.metadata.teamId) {
         communicationId = await dbInstance.insertInto(tUsersCommunication)
             .values({
                 userId: recipientUserId,

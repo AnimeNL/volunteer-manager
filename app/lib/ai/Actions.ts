@@ -16,6 +16,7 @@ import { markdownToJsx } from '@components/Markdown';
 import { queryActivityContext } from './prompts/context/ActivityContextParameters';
 import { queryAuthorContext } from './prompts/context/AuthorContextParameters';
 import { queryEventContext } from './prompts/context/EventContextParameters';
+import { queryFeedbackContext } from './prompts/context/FeedbackContextParameters';
 import { queryHotelBookingContext } from './prompts/context/HotelBookingContextParameters';
 import { queryActivityRecipientContext, queryRecipientContext, queryRecipientOtherTeams } from './prompts/context/RecipientContextParameters';
 import { queryTeamContext } from './prompts/context/TeamContextParameters';
@@ -43,6 +44,7 @@ const kCommunicationPromptData = {
     'event-dates-announced': z.object({ eventId: z.number(), teamId: z.number() }),
     'event-hotels-announced': z.object({ eventId: z.number(), teamId: z.number() }),
     'event-trainings-announced': z.object({ eventId: z.number(), teamId: z.number() }),
+    'feedback-response': z.object({ feedbackId: z.number() }),
     'hotel-confirmation': z.object({
         bookingId: z.number(),
         eventId: z.number(),
@@ -108,17 +110,23 @@ export async function executeCommunicationPrompt(
         notFound();
 
     return executeServerAction(params, kCommunicationPromptData[id], async (inputData, props) => {
-        const event = await getEvent(inputData.eventId);
-        if (!event)
-            notFound();
+        if ('eventId' in inputData) {
+            const event = await getEvent(inputData.eventId);
+            if (!event)
+                notFound();
 
-        await requireAuthentication(props.authenticationContext, {
-            permission: 'event.visible',
-            scope: {
-                event: event.slug,
-                team: kAnyTeam,
-            },
-        });
+            await requireAuthentication(props.authenticationContext, {
+                permission: 'event.visible',
+                scope: {
+                    event: event.slug,
+                    team: kAnyTeam,
+                },
+            });
+        } else if (id === 'feedback-response') {
+            await requireAuthentication(props.authenticationContext, 'organisation.feedback');
+        } else {
+            notFound();
+        }
 
         const dbInstance = db;
 
@@ -164,6 +172,17 @@ export async function executeCommunicationPrompt(
                     },
                     team: await queryTeamContext(dbInstance, data.eventId, data.teamId),
                 } satisfies GetPromptParameters<prompts.ParticipationCancelledPrompt>;
+
+                break;
+            }
+
+            case 'feedback-response': {
+                const data = inputData as TypedPromptData<'feedback-response'>;
+                parameters = {
+                    author,
+                    feedback: await queryFeedbackContext(dbInstance, data.feedbackId),
+                    recipient,
+                } satisfies GetPromptParameters<prompts.FeedbackResponsePrompt>;
 
                 break;
             }

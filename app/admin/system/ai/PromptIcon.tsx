@@ -8,6 +8,7 @@ import ChangeCircleOutlinedIcon from '@mui/icons-material/ChangeCircleOutlined';
 import DrawIcon from '@mui/icons-material/Draw';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import EventNoteIcon from '@mui/icons-material/EventNote';
+import FeedbackOutlinedIcon from '@mui/icons-material/FeedbackOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import GroupsIcon from '@mui/icons-material/Groups';
 import HelpIcon from '@mui/icons-material/Help';
@@ -47,6 +48,9 @@ export function PromptIcon(props: { id: PromptIdByType<any> }) {
 
         case 'event-trainings-announced':
             return <HistoryEduIcon color="primary" />;
+
+        case 'feedback-response':
+            return <FeedbackOutlinedIcon color="primary" />;
 
         case 'hotel-confirmation':
             return <BedIcon color="primary" />;

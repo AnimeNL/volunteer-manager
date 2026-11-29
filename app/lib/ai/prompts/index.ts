@@ -7,6 +7,7 @@ export { DutyBookSummaryPrompt } from './DutyBookSummaryPrompt';
 export { EventDatesAnnouncedPrompt } from './EventDatesAnnouncedPrompt';
 export { EventHotelsAnnouncedPrompt } from './EventHotelsAnnouncedPrompt';
 export { EventTrainingsAnnouncedPrompt } from './EventTrainingsAnnouncedPrompt';
+export { FeedbackResponsePrompt } from './FeedbackResponsePrompt';
 export { HotelConfirmationPrompt } from './HotelConfirmationPrompt';
 export { HotelPaymentReminderPrompt } from './HotelPaymentReminderPrompt';
 export { IncidentSummaryPrompt } from './IncidentSummaryPrompt';
