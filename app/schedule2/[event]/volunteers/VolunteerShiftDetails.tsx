@@ -153,7 +153,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     const hasAfter = after.length > 0;
 
     return (
-        <Stack spacing={1.25} sx={{ px: 1.75, pb: 1.75, pt: 0.25 }} useFlexGap>
+        <Stack spacing={1.5} sx={{ px: 1.5, pb: 1.5, pt: 0.25 }} useFlexGap>
             {/* Location line + optional Option-C no-relief pill (when solo) + high-contrast CTA */}
             <Stack direction="row" spacing={1} sx={{
                 alignItems: 'center',
@@ -207,9 +207,9 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
             { (hasColleagues || hasAfter) &&
                 <Box sx={{
                     display: 'grid',
-                    gap: 1,
+                    gap: 1.5,
                     gridTemplateColumns: hasColleagues && hasAfter
-                        ? { xs: '1fr', sm: '1fr 1fr' }
+                        ? { xs: '1fr', md: '1fr 1fr' }
                         : '1fr',
                 }}>
                     { hasColleagues &&
