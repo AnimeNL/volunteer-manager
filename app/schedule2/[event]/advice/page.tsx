@@ -92,11 +92,12 @@ async function AdviceContent(props: { params: Promise<{ event: string }> }) {
     const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
 
     const settings = await readSettings([
+        'schedule-del-a-rie-advies',
         'schedule-del-a-rie-advies-genai',
         'schedule-del-a-rie-advies-time-limit',
     ]);
 
-    if (!settings['schedule-del-a-rie-advies-genai'])
+    if (!settings['schedule-del-a-rie-advies'] || !settings['schedule-del-a-rie-advies-genai'])
         forbidden();
 
     const result = await getPersonalisedAdvice({

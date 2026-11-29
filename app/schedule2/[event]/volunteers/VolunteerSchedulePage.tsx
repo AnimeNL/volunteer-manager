@@ -30,6 +30,7 @@ interface VolunteerScheduleParams {
  */
 const loadVolunteerSchedule = cache(async (params: Promise<VolunteerScheduleParams>) => {
     const { event: eventSlug, id } = await params;
+    const scheduleContext = await requireScheduleAccess(eventSlug);
 
     let volunteerId: number | undefined;
     if (id !== undefined) {
@@ -38,7 +39,6 @@ const loadVolunteerSchedule = cache(async (params: Promise<VolunteerSchedulePara
             return undefined;
     }
 
-    const scheduleContext = await requireScheduleAccess(eventSlug);
     const targetUserId = volunteerId ?? scheduleContext.user.id;
     const schedule = await getVolunteerSchedule(scheduleContext, targetUserId);
     if (!schedule)
@@ -72,7 +72,7 @@ export function VolunteerSchedulePage(props: { params: Promise<VolunteerSchedule
                             resolve={async () => {
                                 const data = await loadVolunteerSchedule(props.params);
                                 const phoneNumber = data?.schedule.phoneNumber;
-                                if (!data || !phoneNumber)
+                                if (!data || data.schedule.isSelf || !phoneNumber)
                                     return null;
 
                                 return (

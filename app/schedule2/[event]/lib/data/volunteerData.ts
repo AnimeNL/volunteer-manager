@@ -414,11 +414,15 @@ const resolveVolunteerTeamDetail = cache(
 function formatVolunteerSubtitle(
     eventState: EventState,
     volunteer: EventVolunteer,
-    accessResult: VolunteerAccessResult): string
+    accessResult: VolunteerAccessResult,
+    sharedTeamIds?: ReadonlySet<number>): string
 {
-    const visibleParticipations = accessResult.level === 'full'
-        ? volunteer.participations.filter(p => accessResult.visibleTeamIds.has(p.teamId))
-        : volunteer.participations;
+    const visibleTeamIds = accessResult.level === 'full'
+        ? accessResult.visibleTeamIds
+        : sharedTeamIds;
+    const visibleParticipations = visibleTeamIds
+        ? volunteer.participations.filter(p => visibleTeamIds.has(p.teamId))
+        : [];
 
     const entries: { role: string; team: string }[] = [];
     for (const participation of visibleParticipations) {
@@ -762,6 +766,12 @@ const resolveVolunteerSchedule = cache(
             ? collectFavouriteEntries(eventState, scheduleProgram, favouritedActivityIds, nowMs)
             : [];
 
+        const sharedTeamIds = accessResult.level === 'shared-shift'
+            ? new Set(eventState.shifts.getAssignmentsForVolunteer(targetUserId)
+                .filter(assignment => volunteerAccess.canSeeShift(assignment.id))
+                .map(assignment => assignment.teamId))
+            : undefined;
+
         return {
             accessLevel: accessResult.level,
             avatar: volunteer.avatar,
@@ -771,7 +781,7 @@ const resolveVolunteerSchedule = cache(
             isSelf,
             name: volunteer.name,
             phoneNumber: accessResult.canViewPhoneNumber ? volunteer.phoneNumber : undefined,
-            subtitle: formatVolunteerSubtitle(eventState, volunteer, accessResult),
+            subtitle: formatVolunteerSubtitle(eventState, volunteer, accessResult, sharedTeamIds),
         };
     });
 

@@ -24,19 +24,24 @@ interface VolunteerContactActionsProps {
  */
 export function VolunteerContactActions(props: VolunteerContactActionsProps) {
     const { name, phoneNumber } = props;
+    const telNumber = phoneNumber.replace(/[^\d+]/g, '');
     const whatsAppDigits = phoneNumber.replace(/[^\d]/g, '');
+
+    if (!telNumber && !whatsAppDigits)
+        return null;
 
     return (
         <Stack direction="row" spacing={0.25}>
-            <Tooltip title="Give them a call">
-                <IconButton
-                    aria-label={`Call ${name}`}
-                    color="primary"
-                    component="a"
-                    href={`tel:${phoneNumber}`}>
-                    <PhoneIcon />
-                </IconButton>
-            </Tooltip>
+            { !!telNumber &&
+                <Tooltip title="Give them a call">
+                    <IconButton
+                        aria-label={`Call ${name}`}
+                        color="primary"
+                        component="a"
+                        href={`tel:${telNumber}`}>
+                        <PhoneIcon />
+                    </IconButton>
+                </Tooltip> }
             { !!whatsAppDigits &&
                 <Tooltip title="Send them a WhatsApp message">
                     <IconButton
