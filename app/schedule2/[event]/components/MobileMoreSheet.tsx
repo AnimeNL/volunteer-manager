@@ -3,14 +3,10 @@
 
 'use client';
 
-import Box from '@mui/material/Box';
-import Drawer from '@mui/material/Drawer';
-
 import type { NavigationData } from '../lib/navigationTypes';
+import { BottomSheet } from './BottomSheet';
 import { NavigationSheetList } from './NavigationItem';
 import { SecondaryNavigationItems } from './NavigationList';
-
-import { kPillBorderRadius } from '../Constants';
 
 /**
  * Props accepted by the <MobileMoreSheet> component.
@@ -47,27 +43,13 @@ export function MobileMoreSheet(props: MobileMoreSheetProps) {
         return null;
 
     return (
-        <Drawer anchor="bottom" onClose={onClose} open={open}>
-            <Box sx={{
-                p: 1.5,
-                pb: 'calc(12px + env(safe-area-inset-bottom, 0px))',
-            }}>
-                <Box sx={{
-                    bgcolor: 'divider',
-                    borderRadius: kPillBorderRadius,
-                    height: 4,
-                    mb: 1.5,
-                    mx: 'auto',
-                    width: 36,
-                }} />
-
-                <NavigationSheetList>
-                    <SecondaryNavigationItems
-                        data={data}
-                        onNavigate={onClose}
-                        relativePathname={relativePathname} />
-                </NavigationSheetList>
-            </Box>
-        </Drawer>
+        <BottomSheet onClose={onClose} open={open}>
+            <NavigationSheetList>
+                <SecondaryNavigationItems
+                    data={data}
+                    onNavigate={onClose}
+                    relativePathname={relativePathname} />
+            </NavigationSheetList>
+        </BottomSheet>
     );
 }

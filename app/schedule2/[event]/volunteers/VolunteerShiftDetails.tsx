@@ -19,6 +19,7 @@ import { styled } from '@mui/material/styles';
 import type { VolunteerShiftDetails as VolunteerShiftDetailsData,
     VolunteerShiftPerson } from '../lib/data/volunteerData';
 import { OverflowPillButton } from '../components/OverflowPillButton';
+import { TeamDot } from '../components/TeamDot';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
@@ -62,15 +63,7 @@ function ShiftPersonRow(props: {
             minWidth: 0,
         }}>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-                <Box
-                    component="span"
-                    sx={{
-                        bgcolor: person.teamColour ?? 'primary.main',
-                        borderRadius: '50%',
-                        flexShrink: 0,
-                        height: 8,
-                        width: 8,
-                    }} />
+                <TeamDot color={person.teamColour} />
                 <MuiLink
                     component={Link}
                     color="textPrimary"

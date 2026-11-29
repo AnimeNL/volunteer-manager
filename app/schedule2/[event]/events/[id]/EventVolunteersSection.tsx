@@ -7,12 +7,12 @@ import { useMemo, useState } from 'react';
 
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import type { EventVolunteerShift } from './eventVolunteers';
 import { OverflowPillButton } from '../../components/OverflowPillButton';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
+import { TeamDot } from '../../components/TeamDot';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { selectEventVolunteerWindow } from './eventVolunteers';
 
@@ -71,10 +71,8 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
                             : undefined}
                         leading={
                             <TeamDot
-                                muted={shift.state === 'past'}
-                                style={shift.teamColour
-                                    ? { backgroundColor: shift.teamColour }
-                                    : undefined} />
+                                color={shift.teamColour}
+                                muted={shift.state === 'past'} />
                         }
                         progress={shift.progress}
                         state={shift.state}
@@ -103,25 +101,3 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
         </Stack>
     );
 }
-
-/**
- * Compact 8px circular team colour indicator rendered in the leading slot of volunteer rows.
- */
-const TeamDot = styled('span', {
-    shouldForwardProp: prop => prop !== 'muted',
-})<{ muted: boolean }>(({ theme }) => ({
-    backgroundColor: (theme.vars || theme).palette.primary.main,
-    borderRadius: '50%',
-    flexShrink: 0,
-    height: 8,
-    width: 8,
-
-    variants: [
-        {
-            props: { muted: true },
-            style: {
-                opacity: 0.45,
-            },
-        },
-    ],
-}));

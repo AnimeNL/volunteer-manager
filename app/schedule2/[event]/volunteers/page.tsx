@@ -1,7 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Box from '@mui/material/Box';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import Stack from '@mui/material/Stack';
 
@@ -13,6 +12,7 @@ import { PillBadge } from '../components/PillBadge';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { SegmentedListSkeleton } from '../components/ScheduleListSkeleton';
+import { TeamDot } from '../components/TeamDot';
 import { VolunteerTeamRoster } from './VolunteerTeamRoster';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -56,14 +56,7 @@ function renderTeamGroup(
                         key={team.slug}
                         chevron
                         href={getSchedulePath(eventSlug, `/volunteers/teams/${team.slug}`)}
-                        leading={
-                            <Box sx={{
-                                bgcolor: team.colour,
-                                borderRadius: '50%',
-                                height: 10,
-                                width: 10,
-                            }} />
-                        }
+                        leading={ <TeamDot color={team.colour} size={10} /> }
                         subtitle={formatTeamSubtitle(team)}
                         title={team.name}
                         trailing={team.activeCount > 0 ? (

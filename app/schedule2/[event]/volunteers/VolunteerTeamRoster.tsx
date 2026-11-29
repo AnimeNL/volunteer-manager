@@ -10,6 +10,7 @@ import { Avatar } from '@components/Avatar';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
+import { TeamDot } from '../components/TeamDot';
 import { getSchedulePath } from '../lib/navigationTypes';
 
 /**
@@ -80,15 +81,7 @@ function renderVolunteerSubtitle(
                 direction="row"
                 spacing={0.75}
                 sx={{ alignItems: 'center', display: 'inline-flex', maxWidth: '100%' }}>
-                <Box
-                    component="span"
-                    sx={{
-                        bgcolor: 'primary.main',
-                        borderRadius: '50%',
-                        flexShrink: 0,
-                        height: 6,
-                        width: 6,
-                    }} />
+                <TeamDot size={6} />
                 <Box
                     component="span"
                     sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

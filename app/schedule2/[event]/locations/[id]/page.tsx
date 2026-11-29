@@ -1,10 +1,9 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { Fragment, cache } from 'react';
+import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 
-import Divider from '@mui/material/Divider';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Stack from '@mui/material/Stack';
 
@@ -106,23 +105,24 @@ async function LocationScheduleContent(props: { params: Promise<{ event: string;
     return (
         <Stack spacing={2} useFlexGap>
             { days.map((day, index) => (
-                <Fragment key={day.dateKey}>
-                    { index > 0 && day.isPast && !days[index - 1].isPast && <Divider /> }
-                    <ScheduleSection muted={day.isPast} title={day.label}>
-                        { day.entries.map(programEvent =>
-                            <ScheduleListRow
-                                key={programEvent.timeslotId}
-                                favourite={favouritedActivityIds.has(programEvent.activityId)}
-                                hidden={programEvent.hidden}
-                                href={getSchedulePath(
-                                    event.slug, `/events/${programEvent.activityId}`)}
-                                progress={programEvent.progress}
-                                state={programEvent.state}
-                                ticketed={ticketedActivityIds.has(programEvent.activityId)}
-                                title={programEvent.title}
-                                trailing={programEvent.time} /> ) }
-                    </ScheduleSection>
-                </Fragment>
+                <ScheduleSection
+                    key={day.dateKey}
+                    muted={day.isPast}
+                    showPastDivider={index > 0 && day.isPast && !days[index - 1].isPast}
+                    title={day.label}>
+                    { day.entries.map(programEvent =>
+                        <ScheduleListRow
+                            key={programEvent.timeslotId}
+                            favourite={favouritedActivityIds.has(programEvent.activityId)}
+                            hidden={programEvent.hidden}
+                            href={getSchedulePath(
+                                event.slug, `/events/${programEvent.activityId}`)}
+                            progress={programEvent.progress}
+                            state={programEvent.state}
+                            ticketed={ticketedActivityIds.has(programEvent.activityId)}
+                            title={programEvent.title}
+                            trailing={programEvent.time} /> ) }
+                </ScheduleSection>
             )) }
         </Stack>
     );

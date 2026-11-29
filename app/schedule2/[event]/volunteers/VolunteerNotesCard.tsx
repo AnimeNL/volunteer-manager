@@ -3,7 +3,6 @@
 
 import { Fragment } from 'react';
 
-import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
 import Stack from '@mui/material/Stack';
@@ -12,6 +11,7 @@ import Typography from '@mui/material/Typography';
 import type { VolunteerTeamNote } from '../lib/data/volunteerData';
 import { IconBadge } from '../components/IconBadge';
 import { Markdown } from '@components/Markdown';
+import { TeamDot } from '../components/TeamDot';
 import { mixColor } from '../lib/scheduleStyles';
 
 /**
@@ -81,15 +81,7 @@ export function VolunteerNotesCard(props: VolunteerNotesCardProps) {
                             { index > 0 && <Divider /> }
                             <Stack spacing={0.5}>
                                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                                    <Box
-                                        component="span"
-                                        sx={{
-                                            bgcolor: entry.teamColour,
-                                            borderRadius: '50%',
-                                            flexShrink: 0,
-                                            height: 8,
-                                            width: 8,
-                                        }} />
+                                    <TeamDot color={entry.teamColour} />
                                     <Typography
                                         color="textSecondary"
                                         sx={{ lineHeight: 1.4 }}

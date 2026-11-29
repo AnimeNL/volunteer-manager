@@ -7,28 +7,24 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { Theme } from '@mui/material/styles';
-import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import ButtonBase from '@mui/material/ButtonBase';
 import Collapse from '@mui/material/Collapse';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import Drawer from '@mui/material/Drawer';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
 import type { VolunteerTeamNote } from '../lib/data/volunteerData';
 import { Alert } from '../components/Alert';
-import { mixColor } from '../lib/scheduleStyles';
-
-import { kPillBorderRadius } from '../Constants';
+import { BottomSheet } from '../components/BottomSheet';
+import { OverflowPillButton } from '../components/OverflowPillButton';
+import { TeamDot } from '../components/TeamDot';
 
 import { updateVolunteerNotesAction } from './VolunteerNotesActions';
 
@@ -76,15 +72,7 @@ function NotesFormFields(props: {
             { editableNotes.map(entry => (
                 <Stack key={entry.teamId} spacing={0.75}>
                     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                        <Box
-                            component="span"
-                            sx={{
-                                bgcolor: entry.teamColour,
-                                borderRadius: '50%',
-                                flexShrink: 0,
-                                height: 8,
-                                width: 8,
-                            }} />
+                        <TeamDot color={entry.teamColour} />
                         <Typography color="textSecondary" sx={{ lineHeight: 1.4 }} variant="overline">
                             {entry.teamName}
                         </Typography>
@@ -202,10 +190,13 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
 
     return (
         <>
-            <EditPillButton onClick={handleOpen} type="button">
+            <OverflowPillButton
+                onClick={handleOpen}
+                sx={{ flexShrink: 0, gap: 0.5, py: 0.25 }}
+                type="button">
                 <EditOutlinedIcon fontSize="inherit" />
                 <span>{effectiveHasExistingNotes ? 'Edit' : 'Add'}</span>
-            </EditPillButton>
+            </OverflowPillButton>
 
             { !isMobile &&
                 <Dialog fullWidth maxWidth="sm" onClose={handleClose} open={open}>
@@ -226,73 +217,35 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
                 </Dialog> }
 
             { isMobile &&
-                <Drawer anchor="bottom" onClose={handleClose} open={open}>
-                    <Box sx={{
-                        p: 2,
-                        pb: 'calc(16px + env(safe-area-inset-bottom, 0px))',
-                    }}>
-                        <Box sx={{
-                            bgcolor: 'divider',
-                            borderRadius: kPillBorderRadius,
-                            height: 4,
-                            mb: 1.5,
-                            mx: 'auto',
-                            width: 36,
-                        }} />
-                        <Stack spacing={2}>
-                            <Typography variant="h6">
-                                Notes for {volunteerName}
-                            </Typography>
-                            {formFields}
-                            <Grid container spacing={1.5}>
-                                <Grid size={6}>
-                                    <Button
-                                        color="inherit"
-                                        disabled={saving}
-                                        fullWidth
-                                        onClick={handleClose}
-                                        variant="outlined">
-                                        Cancel
-                                    </Button>
-                                </Grid>
-                                <Grid size={6}>
-                                    <Button
-                                        fullWidth
-                                        loading={saving}
-                                        onClick={handleSave}
-                                        variant="contained">
-                                        Save
-                                    </Button>
-                                </Grid>
+                <BottomSheet onClose={handleClose} open={open} padding={2}>
+                    <Stack spacing={2}>
+                        <Typography variant="h6">
+                            Notes for {volunteerName}
+                        </Typography>
+                        {formFields}
+                        <Grid container spacing={1.5}>
+                            <Grid size={6}>
+                                <Button
+                                    color="inherit"
+                                    disabled={saving}
+                                    fullWidth
+                                    onClick={handleClose}
+                                    variant="outlined">
+                                    Cancel
+                                </Button>
                             </Grid>
-                        </Stack>
-                    </Box>
-                </Drawer> }
+                            <Grid size={6}>
+                                <Button
+                                    fullWidth
+                                    loading={saving}
+                                    onClick={handleSave}
+                                    variant="contained">
+                                    Save
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Stack>
+                </BottomSheet> }
         </>
     );
 }
-
-const EditPillButton = styled(ButtonBase)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: mixColor(palette.primary.main, 14),
-        borderRadius: kPillBorderRadius,
-        color: palette.primary.main,
-        display: 'inline-flex',
-        flexShrink: 0,
-        fontSize: theme.typography.caption.fontSize,
-        fontWeight: 600,
-        gap: theme.spacing(0.5),
-        lineHeight: theme.typography.caption.lineHeight,
-        padding: theme.spacing(0.25, 1.25),
-        transition: theme.transitions.create('background-color', {
-            duration: theme.transitions.duration.shorter,
-        }),
-
-        '&:hover': {
-            backgroundColor: mixColor(palette.primary.main, 22),
-        },
-    };
-});
