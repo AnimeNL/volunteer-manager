@@ -5,8 +5,7 @@ import { EventState } from '@lib/event/EventState';
 import { ProgramIndex, type ProgramSlice } from '@lib/event/ProgramIndex';
 import { ShiftIndex, type ScheduleSlice, type ShiftsSlice } from '@lib/event/ShiftIndex';
 import { VolunteerIndex } from '@lib/event/VolunteerIndex';
-import { getScheduleProgram, isSyntheticShiftActivityId,
-    kInternalActivityOffset } from './scheduleProgram';
+import { getScheduleProgram, kInternalActivityOffset } from './scheduleProgram';
 
 import { kActivityType } from '@lib/database/Types';
 
@@ -108,8 +107,8 @@ describe('getScheduleProgram', () => {
         const scheduleProgram = getScheduleProgram(state);
         const syntheticId = kInternalActivityOffset + 42;
 
-        expect(isSyntheticShiftActivityId(syntheticId)).toBe(true);
-        expect(isSyntheticShiftActivityId(500)).toBe(false);
+        expect(scheduleProgram.isSyntheticActivity(syntheticId)).toBe(true);
+        expect(scheduleProgram.isSyntheticActivity(500)).toBe(false);
 
         // Backstage is included because Info Desk is scheduled there; Unused Internal is omitted.
         expect(scheduleProgram.getAreas().map(area => area.name)).toEqual([

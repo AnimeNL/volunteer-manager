@@ -59,10 +59,16 @@ function mergeIntervals(intervals: readonly TimeInterval[]): TimeInterval[] {
 export class ScheduleProgram {
     readonly #index: ProgramIndex;
     readonly #shiftActivityIds: ReadonlyMap<number, number>;
+    readonly #syntheticActivityIds: ReadonlySet<number>;
 
-    constructor(index: ProgramIndex, shiftActivityIds: ReadonlyMap<number, number>) {
+    constructor(
+        index: ProgramIndex,
+        shiftActivityIds: ReadonlyMap<number, number>,
+        syntheticActivityIds: ReadonlySet<number>)
+    {
         this.#index = index;
         this.#shiftActivityIds = shiftActivityIds;
+        this.#syntheticActivityIds = syntheticActivityIds;
     }
 
     getArea(areaId: number): EventArea | undefined {
@@ -107,14 +113,13 @@ export class ScheduleProgram {
     getActivityIdForShift(shiftId: number): number | undefined {
         return this.#shiftActivityIds.get(shiftId);
     }
-}
-
-/**
- * Returns whether `activityId` is a synthetic activity ID generated for a shift without an AnPlan
- * activity reference.
- */
-export function isSyntheticShiftActivityId(activityId: number): boolean {
-    return activityId >= kInternalActivityOffset;
+    /**
+     * Returns whether `activityId` was synthesised from scheduled shifts rather than sourced from
+     * a public AnPlan program activity (covers both unlinked shifts and promoted internal ones).
+     */
+    isSyntheticActivity(activityId: number): boolean {
+        return this.#syntheticActivityIds.has(activityId);
+    }
 }
 
 interface SyntheticActivityEntry {
@@ -258,7 +263,8 @@ export function getScheduleProgram(eventState: EventState): ScheduleProgram {
         timeslots,
     });
 
-    const scheduleProgram = new ScheduleProgram(index, shiftActivityIds);
+    const scheduleProgram = new ScheduleProgram(
+        index, shiftActivityIds, new Set(syntheticActivities.keys()));
     kScheduleProgramCache.set(eventState.shifts, scheduleProgram);
     return scheduleProgram;
 }

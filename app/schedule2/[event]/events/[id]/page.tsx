@@ -22,7 +22,7 @@ import { getEventState } from '@lib/event';
 import { getEventTicketSales } from '../../lib/data/ticketData';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { getScheduleProgram, isSyntheticShiftActivityId } from '../../lib/data/scheduleProgram';
+import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 
@@ -67,6 +67,7 @@ const loadEventDetail = cache(async (params: Promise<{ event: string; id: string
 
     return {
         activityId,
+        isSynthetic: program.isSyntheticActivity(activityId),
         location,
         timeslots,
         title: activity.title,
@@ -110,7 +111,7 @@ async function EventContent(props: { params: Promise<{ event: string; id: string
     if (!data)
         notFound();
 
-    const sales = showSales && !isSyntheticShiftActivityId(data.activityId)
+    const sales = showSales && !data.isSynthetic
         ? await getEventTicketSales(event, data.activityId, data.title)
         : [];
     const canViewTickets = access.can('event.tickets', 'read', { event: event.slug });
