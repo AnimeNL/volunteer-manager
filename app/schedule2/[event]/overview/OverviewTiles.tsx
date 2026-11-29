@@ -8,6 +8,7 @@ import { useState } from 'react';
 
 import type { SvgIconComponent } from '@mui/icons-material';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import BookIcon from '@mui/icons-material/Book';
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 import FeedbackOutlinedIcon from '@mui/icons-material/FeedbackOutlined';
@@ -34,6 +35,7 @@ export type OverviewTileId =
  */
 interface OverviewTileMetadata {
     accent?: TileAccentKey;
+    activeIcon?: SvgIconComponent;
     icon: SvgIconComponent;
     label: string;
     prefetch?: boolean;
@@ -56,6 +58,7 @@ function isDismissibleTile(tileId: OverviewTileId): tileId is DismissibleOvervie
 const kOverviewTiles: Record<OverviewTileId, OverviewTileMetadata> = {
     'duty-book': {
         accent: 'tileAccentD',
+        activeIcon: BookIcon,
         icon: BookOutlinedIcon,
         label: 'Duty book',
         segment: '/duty-book',
@@ -105,10 +108,25 @@ const kOverviewTiles: Record<OverviewTileId, OverviewTileMetadata> = {
  */
 interface OverviewTilesProps {
     /**
+     * Renders supporting tiles in a compact horizontal layout for secondary resource rows.
+     */
+    compact?: boolean;
+
+    /**
      * Route segment for the Duty book tile (for example `/duty-book/stewards` when scoped to a
      * single team). Defaults to `/duty-book`.
      */
     dutyBookSegment?: string;
+
+    /**
+     * Optional recency subtitle shown on the Duty book tile when unread entries exist.
+     */
+    dutyBookSubtitle?: string;
+
+    /**
+     * Number of unread Duty book entries for the volunteer; values above 0 activate the tile badge.
+     */
+    dutyBookUnread?: number;
 
     /**
      * Slug of the active event used to build schedule destination URLs.
@@ -162,6 +180,8 @@ export function OverviewTiles(props: OverviewTilesProps) {
 
     function getTileProps(tileId: OverviewTileId) {
         const tile = kOverviewTiles[tileId];
+        const isDutyBookActive =
+            tileId === 'duty-book' && !!props.dutyBookUnread && props.dutyBookUnread > 0;
         const segment = tileId === 'duty-book' && props.dutyBookSegment
             ? props.dutyBookSegment
             : tile.segment;
@@ -169,7 +189,7 @@ export function OverviewTiles(props: OverviewTilesProps) {
         return {
             accent: tile.accent,
             href: getSchedulePath(eventSlug, segment),
-            icon: tile.icon,
+            icon: isDutyBookActive && tile.activeIcon ? tile.activeIcon : tile.icon,
             label: tile.label,
             onDismiss: isDismissibleTile(tileId) ? () => handleDismiss(tileId) : undefined,
             prefetch: tile.prefetch,
@@ -187,11 +207,22 @@ export function OverviewTiles(props: OverviewTilesProps) {
 
             { supportingIds.length > 0 &&
                 <Grid container spacing={1.25} size={showTicket ? { xs: 12, md: 7 } : 12}>
-                    { supportingIds.map(tileId => (
-                        <Grid key={tileId} size={supportingGridSize}>
-                            <OverviewActionTile {...getTileProps(tileId)} />
-                        </Grid>
-                    )) }
+                    { supportingIds.map(tileId => {
+                        const isDutyBookActive = tileId === 'duty-book' &&
+                            !!props.dutyBookUnread && props.dutyBookUnread > 0;
+
+                        return (
+                            <Grid key={tileId} size={supportingGridSize}>
+                                <OverviewActionTile
+                                    {...getTileProps(tileId)}
+                                    badge={isDutyBookActive ? props.dutyBookUnread : undefined}
+                                    compact={props.compact}
+                                    subtitle={
+                                        isDutyBookActive ? props.dutyBookSubtitle : undefined
+                                    } />
+                            </Grid>
+                        );
+                    }) }
                 </Grid> }
         </Grid>
     );

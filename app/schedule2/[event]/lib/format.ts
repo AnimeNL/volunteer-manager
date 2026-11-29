@@ -69,3 +69,24 @@ export function pluralize(
 {
     return count === 1 ? `1 ${singular}` : `${count} ${plural}`;
 }
+
+/**
+ * Formats the elapsed time between `fromMs` and `nowMs` as a compact relative phrase suitable for
+ * narrow tile captions (e.g. `just now`, `2m ago`, `3h ago`, `2d ago`).
+ */
+export function formatShortRelativeTime(fromMs: number, nowMs: number): string {
+    const elapsedSeconds = Math.max(0, Math.floor((nowMs - fromMs) / 1000));
+    if (elapsedSeconds < 60)
+        return 'just now';
+
+    const elapsedMinutes = Math.floor(elapsedSeconds / 60);
+    if (elapsedMinutes < 60)
+        return `${elapsedMinutes}m ago`;
+
+    const elapsedHours = Math.floor(elapsedMinutes / 60);
+    if (elapsedHours < 24)
+        return `${elapsedHours}h ago`;
+
+    const elapsedDays = Math.floor(elapsedHours / 24);
+    return `${elapsedDays}d ago`;
+}

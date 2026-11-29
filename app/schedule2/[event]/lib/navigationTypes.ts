@@ -19,6 +19,7 @@ interface NavigationArea {
  * Team-scoped Duty Book summary rendered in schedule navigation menus.
  */
 interface NavigationDutyBook {
+    id: number;
     name: string;
     team: string;
 }

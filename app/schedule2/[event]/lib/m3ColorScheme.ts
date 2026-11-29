@@ -133,25 +133,27 @@ function hclToRgba(hue: number, chroma: number, luminance: number, alpha: number
 }
 
 /**
- * Computes a light or dark analogous action tile tone by rotating the seed `hue` in HCL space.
+ * Computes a light or dark tonal action tile palette by rotating the seed `hue` in HCL space.
+ * Passing `calm: true` lowers chroma and softens surface luminance for secondary resource tiles.
  */
 function computeTileTone(
-    hue: number, chroma: number, dark: boolean): M3ActionTileTone
+    hue: number, chroma: number, dark: boolean, calm = false): M3ActionTileTone
 {
+    const effectiveChroma = calm ? chroma * 0.6 : chroma;
     if (dark) {
         return {
-            background: hclToHex(hue, chroma * 0.9, 27),
-            icon: hclToHex(hue, chroma * 1.1, 86),
-            iconBackground: hclToHex(hue, chroma * 1.05, 36),
-            text: hclToHex(hue, chroma * 0.7, 92),
+            background: hclToHex(hue, effectiveChroma * 0.9, calm ? 21 : 27),
+            icon: hclToHex(hue, effectiveChroma * 1.1, calm ? 82 : 86),
+            iconBackground: hclToHex(hue, effectiveChroma * 1.05, calm ? 29 : 36),
+            text: hclToHex(hue, effectiveChroma * 0.7, calm ? 88 : 92),
         };
     }
 
     return {
-        background: hclToHex(hue, chroma * 0.95, 86),
-        icon: hclToHex(hue, chroma * 1.3, 32),
-        iconBackground: hclToHex(hue, chroma * 1.15, 77),
-        text: hclToHex(hue, chroma * 1.0, 20),
+        background: hclToHex(hue, effectiveChroma * 0.95, calm ? 90 : 86),
+        icon: hclToHex(hue, effectiveChroma * 1.3, 32),
+        iconBackground: hclToHex(hue, effectiveChroma * 1.15, calm ? 83 : 77),
+        text: hclToHex(hue, effectiveChroma * 1.0, 20),
     };
 }
 
@@ -192,12 +194,12 @@ export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
         outlineVariant: hclToHex(hue, neutralVariantChroma, 28),
         ambientGlow: hclToRgba(hue, secondaryChroma * 0.85, 48, 0.2),
         ambientGlowSoft: hclToRgba(hue, secondaryChroma * 0.65, 34, 0.08),
-        tileAccentA: computeTileTone(hue + 10, tileChroma, /* dark= */ true),
-        tileAccentB: computeTileTone(hue + 62, tileChroma, /* dark= */ true),
-        tileAccentC: computeTileTone(hue + 115, tileChroma, /* dark= */ true),
-        tileAccentD: computeTileTone(hue + 172, tileChroma, /* dark= */ true),
-        tileAccentE: computeTileTone(hue - 115, tileChroma, /* dark= */ true),
-        tileAccentF: computeTileTone(hue - 55, tileChroma, /* dark= */ true),
+        tileAccentA: computeTileTone(hue + 10, tileChroma, /* dark= */ true, /* calm= */ true),
+        tileAccentB: computeTileTone(hue + 52, tileChroma, /* dark= */ true),
+        tileAccentC: computeTileTone(hue + 108, tileChroma, /* dark= */ true),
+        tileAccentD: computeTileTone(hue + 165, tileChroma, /* dark= */ true),
+        tileAccentE: computeTileTone(hue - 75, tileChroma, /* dark= */ true, /* calm= */ true),
+        tileAccentF: computeTileTone(hue - 50, tileChroma, /* dark= */ true),
     };
 
     const light: M3TonalPalette = {
@@ -217,12 +219,12 @@ export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
         outlineVariant: hclToHex(hue, neutralVariantChroma, 84),
         ambientGlow: hclToRgba(hue, secondaryChroma * 0.85, 58, 0.14),
         ambientGlowSoft: hclToRgba(hue, secondaryChroma * 0.65, 70, 0.06),
-        tileAccentA: computeTileTone(hue + 10, tileChroma, /* dark= */ false),
-        tileAccentB: computeTileTone(hue + 62, tileChroma, /* dark= */ false),
-        tileAccentC: computeTileTone(hue + 115, tileChroma, /* dark= */ false),
-        tileAccentD: computeTileTone(hue + 172, tileChroma, /* dark= */ false),
-        tileAccentE: computeTileTone(hue - 115, tileChroma, /* dark= */ false),
-        tileAccentF: computeTileTone(hue - 55, tileChroma, /* dark= */ false),
+        tileAccentA: computeTileTone(hue + 10, tileChroma, /* dark= */ false, /* calm= */ true),
+        tileAccentB: computeTileTone(hue + 52, tileChroma, /* dark= */ false),
+        tileAccentC: computeTileTone(hue + 108, tileChroma, /* dark= */ false),
+        tileAccentD: computeTileTone(hue + 165, tileChroma, /* dark= */ false),
+        tileAccentE: computeTileTone(hue - 75, tileChroma, /* dark= */ false, /* calm= */ true),
+        tileAccentF: computeTileTone(hue - 50, tileChroma, /* dark= */ false),
     };
 
     return { dark, light };

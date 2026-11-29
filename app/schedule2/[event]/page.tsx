@@ -17,7 +17,9 @@ import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
 import { Page, SuspenseReveal } from './components/Page';
 import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
+import { formatShortRelativeTime } from './lib/format';
 import { getActiveVendors, hasVendorSchedule } from './lib/data/vendorData';
+import { getDutyBookUnreadSummary } from './lib/data/dutyBookData';
 import { getNardoAdvice } from './lib/data/adviceData';
 import { getNavigationData } from './lib/scheduleData';
 import { getOverviewShifts } from './lib/data/volunteerData';
@@ -38,7 +40,7 @@ import { kVendorTeam } from '@lib/database/Types';
  */
 async function OverviewActions(props: { params: Promise<{ event: string }> }) {
     const { event: eventSlug } = await props.params;
-    const { event, user } = await requireScheduleAccess(eventSlug);
+    const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
 
     const [ hotelBookings, navigationData, scannerEnabled, ticket, userSettings ] =
         await Promise.all([
@@ -57,6 +59,16 @@ async function OverviewActions(props: { params: Promise<{ event: string }> }) {
         ? `/duty-book/${dutyBooks[0].team}`
         : '/duty-book';
 
+    const dutyBookSummary = dutyBooks.length > 0
+        ? await getDutyBookUnreadSummary(event.id, dutyBooks.map(entry => entry.id), user.id)
+        : undefined;
+    const dutyBookUnread = dutyBookSummary?.unreadCount ?? 0;
+    const dutyBookSubtitle =
+        dutyBookUnread > 0 && dutyBookSummary?.latestUpdatedMs !== undefined
+            ? `Updated ${formatShortRelativeTime(
+                dutyBookSummary.latestUpdatedMs, currentTime.epochMilliseconds)}`
+            : undefined;
+
     const tiles: OverviewTileId[] = [];
     if (!!ticket && !userSettings['user-schedule-hide-ticket-tile'])
         tiles.push('ticket');
@@ -73,6 +85,8 @@ async function OverviewActions(props: { params: Promise<{ event: string }> }) {
         <OverviewTiles
             key={tiles.join(',')}
             dutyBookSegment={dutyBookSegment}
+            dutyBookSubtitle={dutyBookSubtitle}
+            dutyBookUnread={dutyBookUnread}
             eventSlug={event.slug}
             tiles={tiles} />
     );
@@ -230,6 +244,7 @@ async function OverviewResources(props: { params: Promise<{ event: string }> }) 
     return (
         <OverviewTiles
             key={tiles.join(',')}
+            compact
             eventSlug={scheduleContext.event.slug}
             tiles={tiles} />
     );
@@ -242,10 +257,10 @@ function OverviewResourcesSkeleton() {
     return (
         <Grid container spacing={1.25}>
             <Grid size="grow">
-                <Skeleton variant="rounded" height={80} />
+                <Skeleton variant="rounded" height={54} />
             </Grid>
             <Grid size="grow">
-                <Skeleton variant="rounded" height={80} />
+                <Skeleton variant="rounded" height={54} />
             </Grid>
         </Grid>
     );

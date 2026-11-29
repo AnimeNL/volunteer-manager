@@ -1,7 +1,9 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { formatEuroPrice, formatTicketProductName, pluralize } from './format';
+import {
+    formatEuroPrice, formatShortRelativeTime, formatTicketProductName, pluralize,
+} from './format';
 
 describe('format', () => {
     describe('formatEuroPrice', () => {
@@ -60,6 +62,26 @@ describe('format', () => {
             expect(pluralize(1, 'ticket')).toEqual('1 ticket');
             expect(pluralize(2, 'ticket')).toEqual('2 tickets');
             expect(pluralize(3, 'category', 'categories')).toEqual('3 categories');
+        });
+    });
+
+    describe('formatShortRelativeTime', () => {
+        const kNow = Date.UTC(2027, 3, 17, 14, 0, 0);
+        const kMinute = 60 * 1000;
+        const kHour = 60 * kMinute;
+        const kDay = 24 * kHour;
+
+        it('formats sub-minute and future timestamps as just now', () => {
+            expect(formatShortRelativeTime(kNow, kNow)).toEqual('just now');
+            expect(formatShortRelativeTime(kNow - 45 * 1000, kNow)).toEqual('just now');
+            expect(formatShortRelativeTime(kNow + 5 * kMinute, kNow)).toEqual('just now');
+        });
+
+        it('formats minutes, hours, and days compactly', () => {
+            expect(formatShortRelativeTime(kNow - 2 * kMinute, kNow)).toEqual('2m ago');
+            expect(formatShortRelativeTime(kNow - 59 * kMinute, kNow)).toEqual('59m ago');
+            expect(formatShortRelativeTime(kNow - 3 * kHour, kNow)).toEqual('3h ago');
+            expect(formatShortRelativeTime(kNow - 2 * kDay, kNow)).toEqual('2d ago');
         });
     });
 });

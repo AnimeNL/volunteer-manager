@@ -93,7 +93,7 @@ export const getNavigationData = cache(
                 team.enableDutyBook && (
                     volunteerAccess.isMemberTeam(team.id) ||
                     access.can('event.duty-book', 'read', { event: event.slug, team: team.slug })))
-            .map(team => ({ name: team.name, team: team.slug }));
+            .map(team => ({ id: team.id, name: team.name, team: team.slug }));
 
         const volunteerTeams = allTeams
             .filter(team =>
