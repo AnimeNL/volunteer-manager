@@ -4,6 +4,7 @@
 import 'server-only';
 import { cache } from 'react';
 
+import type { AccessControl } from '@lib/auth/access';
 import db, { tDutyBook, tDutyBookViewers } from '@lib/database';
 
 /**
@@ -22,20 +23,45 @@ interface DutyBookUnreadSummary {
 }
 
 /**
+ * Splits a sorted comma-separated string of team IDs into numeric IDs, returning empty if blank.
+ */
+function parseTeamIdsKey(key: string): number[] {
+    return key ? key.split(',').map(Number) : [];
+}
+
+/**
  * Request-cached query loading the unread Duty Book count and latest update timestamp for `userId`
- * across the comma-separated `teamIdsKey` in `eventId`.
+ * across `restrictedTeamIdsKey` (excluding hidden entries not authored by `userId`) and
+ * `unrestrictedTeamIdsKey` (including hidden entries) in `eventId`.
  */
 const loadDutyBookUnreadSummary = cache(
-    async (eventId: number, userId: number, teamIdsKey: string): Promise<DutyBookUnreadSummary> => {
-        const teamIds = teamIdsKey.split(',').map(Number);
+    async (
+        eventId: number,
+        userId: number,
+        restrictedTeamIdsKey: string,
+        unrestrictedTeamIdsKey: string): Promise<DutyBookUnreadSummary> =>
+    {
+        const restrictedIds = parseTeamIdsKey(restrictedTeamIdsKey);
+        const unrestrictedIds = parseTeamIdsKey(unrestrictedTeamIdsKey);
         const dutyBookViewersJoin = tDutyBookViewers.forUseInLeftJoin();
+
+        const visibilityFilter = restrictedIds.length && unrestrictedIds.length
+            ? tDutyBook.dutyBookTeamId.in(unrestrictedIds).or(
+                tDutyBook.dutyBookTeamId.in(restrictedIds).and(
+                    tDutyBook.dutyBookHidden.isNull().or(
+                        tDutyBook.dutyBookUserId.equals(userId))))
+            : (unrestrictedIds.length
+                ? tDutyBook.dutyBookTeamId.in(unrestrictedIds)
+                : tDutyBook.dutyBookTeamId.in(restrictedIds).and(
+                    tDutyBook.dutyBookHidden.isNull().or(
+                        tDutyBook.dutyBookUserId.equals(userId))));
 
         const row = await db.selectFrom(tDutyBook)
             .leftJoin(dutyBookViewersJoin)
                 .on(dutyBookViewersJoin.dutyBookId.equals(tDutyBook.dutyBookId))
                     .and(dutyBookViewersJoin.dutyBookViewerUserId.equals(userId))
             .where(tDutyBook.dutyBookEventId.equals(eventId))
-                .and(tDutyBook.dutyBookTeamId.in(teamIds))
+                .and(visibilityFilter)
                 .and(tDutyBook.dutyBookDeleted.isNull())
                 .and(dutyBookViewersJoin.dutyBookId.isNull())
             .select({
@@ -54,15 +80,33 @@ const loadDutyBookUnreadSummary = cache(
     });
 
 /**
- * Returns the unread Duty Book count and latest update timestamp for `userId` across `teamIds` in
- * `eventId`. Returns `{ unreadCount: 0 }` when `teamIds` is empty.
+ * Returns the unread Duty Book count and latest update timestamp for `userId` across `dutyBooks`
+ * in `eventSlug`, excluding hidden incidents unless authored by `userId` or granted
+ * `event.duty-book` read access. Returns `{ unreadCount: 0 }` when `dutyBooks` is empty.
  */
 export async function getDutyBookUnreadSummary(
-    eventId: number, teamIds: readonly number[], userId: number): Promise<DutyBookUnreadSummary>
+    eventId: number,
+    eventSlug: string,
+    dutyBooks: readonly { id: number; team: string }[],
+    userId: number,
+    access: AccessControl): Promise<DutyBookUnreadSummary>
 {
-    if (!teamIds.length)
+    if (!dutyBooks.length)
         return { unreadCount: 0 };
 
-    const teamIdsKey = [ ...teamIds ].sort((lhs, rhs) => lhs - rhs).join(',');
-    return loadDutyBookUnreadSummary(eventId, userId, teamIdsKey);
+    const restrictedIds: number[] = [];
+    const unrestrictedIds: number[] = [];
+
+    for (const entry of dutyBooks) {
+        if (access.can('event.duty-book', 'read', { event: eventSlug, team: entry.team }))
+            unrestrictedIds.push(entry.id);
+        else
+            restrictedIds.push(entry.id);
+    }
+
+    restrictedIds.sort((lhs, rhs) => lhs - rhs);
+    unrestrictedIds.sort((lhs, rhs) => lhs - rhs);
+
+    return loadDutyBookUnreadSummary(
+        eventId, userId, restrictedIds.join(','), unrestrictedIds.join(','));
 }

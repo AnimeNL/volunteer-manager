@@ -40,7 +40,7 @@ import { kVendorTeam } from '@lib/database/Types';
  */
 async function OverviewActions(props: { params: Promise<{ event: string }> }) {
     const { event: eventSlug } = await props.params;
-    const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
+    const { access, currentTime, event, user } = await requireScheduleAccess(eventSlug);
 
     const [ hotelBookings, navigationData, scannerEnabled, ticket, userSettings ] =
         await Promise.all([
@@ -60,7 +60,7 @@ async function OverviewActions(props: { params: Promise<{ event: string }> }) {
         : '/duty-book';
 
     const dutyBookSummary = dutyBooks.length > 0
-        ? await getDutyBookUnreadSummary(event.id, dutyBooks.map(entry => entry.id), user.id)
+        ? await getDutyBookUnreadSummary(event.id, event.slug, dutyBooks, user.id, access)
         : undefined;
     const dutyBookUnread = dutyBookSummary?.unreadCount ?? 0;
     const dutyBookSubtitle =

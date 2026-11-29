@@ -14,7 +14,7 @@ import { PromptFactory } from '@lib/ai/PromptFactory';
 import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
 import { toEventTime } from '../programTime';
-import db, { tNardo, tNardoPersonalised, tUsers, tUsersEvents } from '@lib/database';
+import db, { tNardo, tNardoPersonalised, tUsersEvents } from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database/Types';
 
@@ -54,7 +54,8 @@ const loadNardoAdvice = cache(
  * Computes the deterministic rotation seed for `currentTime` in `timeLimitMinutes`-minute buckets.
  */
 function computeAdviceSeed(timeLimitMinutes: number, currentTime: Temporal.ZonedDateTime): number {
-    const timeLimitSeconds = Math.max(1, timeLimitMinutes) * 60;
+    const clampedMinutes = Number.isFinite(timeLimitMinutes) ? Math.max(1, timeLimitMinutes) : 5;
+    const timeLimitSeconds = Math.round(clampedMinutes * 60);
     const seedBase = Math.floor(currentTime.epochMilliseconds / 1000);
     return Math.floor(seedBase / timeLimitSeconds) * timeLimitSeconds;
 }
@@ -158,24 +159,14 @@ export async function getPersonalisedAdvice(params: {
     if (cached)
         return { advice: cached, success: true };
 
-    const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
-    const [ eventState, userContext ] = await Promise.all([
+    const [ eventState, tenure ] = await Promise.all([
         getEventState(event),
-        db.selectFrom(tUsers)
-            .leftJoin(usersEventsJoin)
-                .on(usersEventsJoin.userId.equals(tUsers.userId))
-                    .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .where(tUsers.userId.equals(user.id))
-            .select({
-                events: db.countDistinct(usersEventsJoin.eventId),
-                name: tUsers.firstName,
-            })
-            .groupBy(tUsers.userId)
-            .executeSelectNoneOrOne(),
+        db.selectFrom(tUsersEvents)
+            .where(tUsersEvents.userId.equals(user.id))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .selectOneColumn(db.countDistinct(tUsersEvents.eventId))
+            .executeSelectOne(),
     ]);
-
-    if (!userContext)
-        return { error: 'Could not resolve your volunteer profile.', success: false };
 
     const currentLocalDate = formatDate(
         currentTime.withTimeZone(event.timeZone), 'dddd, MMMM Do, YYYY [at] HH:mm');
@@ -192,8 +183,8 @@ export async function getPersonalisedAdvice(params: {
             eventState, event.timeZone, user.id, currentTime),
         advice: entry.advice,
         audience: {
-            name: userContext.name,
-            tenure: userContext.events,
+            name: user.firstName,
+            tenure,
         },
         date: currentLocalDate,
         event: {
