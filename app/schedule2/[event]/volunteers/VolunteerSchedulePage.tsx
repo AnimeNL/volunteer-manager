@@ -9,6 +9,7 @@ import Skeleton from '@mui/material/Skeleton';
 import { Avatar } from '@components/Avatar';
 import { Header, HeaderAsyncSlot, HeaderTextSlot } from '../components/Header';
 import { Page, SuspenseReveal } from '../components/Page';
+import { VolunteerAvatar } from './VolunteerAvatar';
 import { VolunteerContactActions } from './VolunteerContactActions';
 import { VolunteerSchedule, VolunteerScheduleSkeleton } from './VolunteerSchedule';
 import { getVolunteerSchedule } from '../lib/data/volunteerData';
@@ -96,6 +97,15 @@ export function VolunteerSchedulePage(props: { params: Promise<VolunteerSchedule
                                 const data = await loadVolunteerSchedule(props.params);
                                 if (!data)
                                     return null;
+
+                                if (data.schedule.canEditAvatar && data.schedule.id !== undefined) {
+                                    return (
+                                        <VolunteerAvatar
+                                            avatar={data.schedule.avatar}
+                                            name={data.schedule.name}
+                                            userId={data.schedule.id} />
+                                    );
+                                }
 
                                 return (
                                     <Avatar src={data.schedule.avatar}>

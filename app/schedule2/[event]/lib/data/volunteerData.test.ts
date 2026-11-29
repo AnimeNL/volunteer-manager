@@ -486,6 +486,8 @@ describe('volunteerData', () => {
         }, 10);
 
         expect(schedule).toBeDefined();
+        expect(schedule?.canEditAvatar).toBe(true);
+        expect(schedule?.id).toBe(10);
         expect(schedule?.isSelf).toBe(true);
         expect(schedule?.hasShifts).toBe(true);
         expect(schedule?.hasFavourites).toBe(true);
@@ -558,6 +560,7 @@ describe('volunteerData', () => {
         // Bob Multi (Crew + Stewards): visible via Crew, but his hidden Stewards shift is omitted.
         const bobSchedule = await getVolunteerSchedule(context, 21);
         expect(bobSchedule?.accessLevel).toBe('full');
+        expect(bobSchedule?.canEditAvatar).toBe(false);
         expect(bobSchedule?.isSelf).toBe(false);
         expect(bobSchedule?.hasShifts).toBe(false);
         expect(bobSchedule?.subtitle).toBe('Volunteer · Crew');

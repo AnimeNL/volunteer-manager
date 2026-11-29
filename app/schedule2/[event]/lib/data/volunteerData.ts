@@ -169,9 +169,11 @@ export interface VolunteerScheduleDay {
 export interface VolunteerScheduleData {
     accessLevel: 'full' | 'shared-shift';
     avatar?: string;
+    canEditAvatar: boolean;
     days: VolunteerScheduleDay[];
     hasFavourites: boolean;
     hasShifts: boolean;
+    id?: number;
     isSelf: boolean;
     name: string;
     phoneNumber?: string;
@@ -724,6 +726,7 @@ const resolveVolunteerSchedule = cache(
 
             return {
                 accessLevel: 'full',
+                canEditAvatar: false,
                 days: groupEntriesByDay(favouriteEntries, eventState.timeZone),
                 hasFavourites: favouriteEntries.length > 0,
                 hasShifts: false,
@@ -748,9 +751,11 @@ const resolveVolunteerSchedule = cache(
         return {
             accessLevel: accessResult.level,
             avatar: volunteer.avatar,
+            canEditAvatar: accessResult.canEditAvatar,
             days: groupEntriesByDay([ ...shiftEntries, ...favouriteEntries ], eventState.timeZone),
             hasFavourites: favouriteEntries.length > 0,
             hasShifts: shiftEntries.length > 0,
+            id: volunteer.id,
             isSelf,
             name: volunteer.name,
             phoneNumber: accessResult.canViewPhoneNumber ? volunteer.phoneNumber : undefined,
