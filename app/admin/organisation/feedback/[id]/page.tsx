@@ -97,6 +97,17 @@ export default async function FeedbackDetailPage(
     const responseAction = recordResponse.bind(null, feedback.id, feedback.user?.id);
     const author = feedback.name || feedback.user?.firstName;
 
+    const receivedAt = Temporal.ZonedDateTime.from(feedback.date);
+    const resolvedAt = feedback.responseDate
+        ? Temporal.ZonedDateTime.from(feedback.responseDate)
+        : Temporal.Now.zonedDateTimeISO(receivedAt.timeZoneId);
+
+    const responseDays = Math.max(0, resolvedAt.since(receivedAt, { largestUnit: 'days' }).days);
+    const responseTimeColor =
+        responseDays > 300 ? 'error.main'
+            : responseDays >= 100 ? 'warning.main'
+            : 'success.main';
+
     const assigneeOptions = [
         ...eligibleUsers.map(user => ({ id: user.id, label: user.name })),
     ];
@@ -149,7 +160,16 @@ export default async function FeedbackDetailPage(
                         key: 'Received on',
                         value: feedback.date,
                         valueTemplate: 'localDateTime',
-                    }
+                    },
+                    {
+                        key: 'Response time',
+                        value: (
+                            <Typography variant="body2" sx={{ color: responseTimeColor }}>
+                                {responseDays} { responseDays === 1 ? 'day' : 'days' }
+                            </Typography>
+                        ),
+                        valueTemplate: 'component',
+                    },
                 ]} />
                 <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
                     {feedback.feedback}
