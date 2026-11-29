@@ -17,6 +17,7 @@ export default function ScheduleEventTicketsPage(
             crudPermission="event.tickets"
             description="Ticket holders and check-in for this program event."
             icon={ <ConfirmationNumberOutlinedIcon /> }
+            numericParam="id"
             params={props.params}
             title="Event tickets" />
     );

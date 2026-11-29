@@ -59,14 +59,16 @@ const loadAreaDetail = cache(async (params: Promise<{ area: string; event: strin
  * Authenticates the request behind `<Suspense>` and renders each location's conjoined event list.
  */
 async function AreaLocationsContent(props: { params: Promise<{ area: string; event: string }> }) {
-    const data = await loadAreaDetail(props.params);
+    const [ data, listLimit ] = await Promise.all([
+        loadAreaDetail(props.params),
+        readSetting('schedule-activity-list-limit'),
+    ]);
     if (!data)
         notFound();
 
     const { currentTime, event, locations: programLocations, program, user } = data;
-    const [ favouritedActivityIds, listLimit, ticketedActivityIds ] = await Promise.all([
+    const [ favouritedActivityIds, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
-        readSetting('schedule-activity-list-limit'),
         getTicketedActivityIds(event),
     ]);
 
@@ -77,6 +79,12 @@ async function AreaLocationsContent(props: { params: Promise<{ area: string; eve
     const locations = programLocations
         .map(location => {
             const timeslots = program.getTimeslotsForLocation(location.id);
+            const firstSlot = timeslots[0];
+            const href = !firstSlot
+                ? undefined
+                : (timeslots.every(slot => slot.activityId === firstSlot.activityId)
+                    ? getSchedulePath(event.slug, `/events/${firstSlot.activityId}`)
+                    : getSchedulePath(event.slug, `/locations/${location.id}`));
 
             const active = timeslots
                 .filter(slot => slot.startMs <= nowMs && slot.endMs > nowMs)
@@ -88,6 +96,7 @@ async function AreaLocationsContent(props: { params: Promise<{ area: string; eve
             const remainingSlots = Math.max(0, maxEvents - active.length);
             return {
                 events: [ ...active, ...upcoming.slice(0, remainingSlots) ],
+                href,
                 id: location.id,
                 name: location.name,
             };
@@ -104,8 +113,8 @@ async function AreaLocationsContent(props: { params: Promise<{ area: string; eve
                 return (
                     <ScheduleSection
                         key={location.id}
-                        actionLabel="Full schedule"
-                        href={getSchedulePath(event.slug, `/locations/${location.id}`)}
+                        actionLabel={location.href ? 'Full schedule' : undefined}
+                        href={location.href}
                         muted={isEmpty}
                         title={location.name}>
                         { isEmpty &&
