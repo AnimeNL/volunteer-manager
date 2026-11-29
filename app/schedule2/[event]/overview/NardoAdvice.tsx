@@ -179,7 +179,7 @@ const BannerButton = styled(ButtonBase)(({ theme }) => ({
     width: '100%',
 
     [theme.breakpoints.up('md')]: {
-        minHeight: 168,
+        minHeight: 200,
     },
 
     '&:hover img': {
@@ -205,6 +205,6 @@ const StaticBannerCard = styled(Card)(({ theme }) => ({
     position: 'relative',
 
     [theme.breakpoints.up('md')]: {
-        minHeight: 168,
+        minHeight: 200,
     },
 }));

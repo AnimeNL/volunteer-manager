@@ -200,7 +200,7 @@ async function OverviewAdvice(props: { params: Promise<{ event: string }> }) {
  * Skeleton placeholder matching the full-bleed Del a Rie Advies banner card while data streams.
  */
 function OverviewAdviceSkeleton() {
-    return <Skeleton variant="rounded" sx={{ height: { xs: 148, md: 168 } }} />;
+    return <Skeleton variant="rounded" sx={{ height: { xs: 148, md: 200 } }} />;
 }
 
 /**
