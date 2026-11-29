@@ -5,11 +5,14 @@ import type { MetadataRoute } from 'next';
 import { notFound } from 'next/navigation';
 
 import { Cache } from '@lib/cache';
+import { computeM3ColorScheme } from './schedule2/[event]/lib/m3ColorScheme';
 import { determineEnvironment } from '@lib/Environment';
 import { getAuthenticationContext } from '@lib/auth';
+import { readCachedSetting } from '@lib/Settings';
 import db, { tEvents } from '@lib/database';
 
 import { kAnyEvent, kAnyTeam } from '@lib/auth/access';
+import { kDefaultThemeColor } from './schedule2/[event]/Constants';
 
 /**
  * Generates the Web App Manifest file for the Volunteer Manager. We'll consider both the site's
@@ -33,6 +36,10 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
             .limit(1)
             .executeSelectNoneOrOne();
     });
+
+    const configuredThemeColor = await readCachedSetting('theme-color', kDefaultThemeColor);
+    const scheme = computeM3ColorScheme(
+        /^#[0-9a-fA-F]{6}$/.test(configuredThemeColor) ? configuredThemeColor : kDefaultThemeColor);
 
     const administrationShortcut: MetadataRoute.Manifest['shortcuts'] = [];
     if (authenticationContext.access.can('event.visible', { event: kAnyEvent, team: kAnyTeam })) {
@@ -60,8 +67,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
         launch_handler: {
             client_mode: [ 'focus-existing', 'auto' ],
         },
-        background_color: '#ffffff',
-        theme_color: environment.colours.light || '#303f9f',
+        background_color: scheme.dark.shell,
+        theme_color: scheme.dark.sheet,
         icons: [
             {
                 src: `/images/${environment.domain}/launchericon-512.png`,
