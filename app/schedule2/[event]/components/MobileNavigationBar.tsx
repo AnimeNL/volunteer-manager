@@ -50,18 +50,19 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
     const slug = data?.eventSlug ?? (typeof params.event === 'string' ? params.event : undefined);
     const relativePathname = getRelativeNavigationPath(pathname, slug);
     const activeTab = getActiveMobileTab(relativePathname);
+    const hasMoreSheet = Boolean(data);
 
     return (
         <>
             <MobileFloatingPill
-                activeTab={moreOpen ? 'more' : activeTab}
+                activeTab={hasMoreSheet && moreOpen ? 'more' : activeTab}
                 eventSlug={slug}
-                onOpenMore={() => setMoreOpen(true)} />
+                onOpenMore={hasMoreSheet ? () => setMoreOpen(true) : undefined} />
 
             <MobileMoreSheet
                 data={data}
                 onClose={() => setMoreOpen(false)}
-                open={moreOpen}
+                open={hasMoreSheet && moreOpen}
                 relativePathname={relativePathname} />
         </>
     );
@@ -137,6 +138,7 @@ export function MobileFloatingPill(props: MobileFloatingPillProps) {
                     const href = tab.segment !== undefined && eventSlug
                         ? getSchedulePath(eventSlug, tab.segment)
                         : undefined;
+                    const handleMore = tab.id === 'more' ? onOpenMore : undefined;
 
                     return (
                         <NavPillButton
@@ -144,9 +146,10 @@ export function MobileFloatingPill(props: MobileFloatingPillProps) {
                             active={active}
                             aria-current={active ? 'page' : undefined}
                             aria-label={tab.ariaLabel ?? tab.label}
+                            disabled={!href && !handleMore}
                             {...(href
                                 ? { component: Link, href }
-                                : { onClick: tab.id === 'more' ? onOpenMore : undefined })}>
+                                : { onClick: handleMore })}>
                             {tab.icon}
                             { active &&
                                 <Typography variant="caption">
