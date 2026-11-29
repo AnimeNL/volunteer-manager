@@ -40,78 +40,69 @@ interface OverviewShiftCardProps {
 }
 
 /**
- * Shared overline, title, and optional location stack used by both the active shift row and the
- * standalone upcoming shift card.
+ * Shared hero row layout used by both the active shift row and the standalone upcoming shift card.
  */
-function ShiftHeroDetails(props: {
+function ShiftHeroRow(props: {
     label: string;
+    leading: React.ReactNode;
     location?: string;
     timing: string;
     title: string;
 }) {
-    const { label, location, timing, title } = props;
+    const { label, leading, location, timing, title } = props;
 
     return (
-        <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+        <Stack direction="row" spacing={1.75}
+               sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
+            {leading}
+            <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                    <Typography
+                        color="primary"
+                        component="span"
+                        sx={{ fontWeight: 600, lineHeight: 1.3 }}
+                        variant="overline">
+                        {label}
+                    </Typography>
+                    <Typography
+                        color="textSecondary"
+                        component="span"
+                        sx={{ fontWeight: 600, lineHeight: 1.3 }}
+                        variant="caption">
+                        ·
+                    </Typography>
+                    <Typography
+                        color="textSecondary"
+                        component="span"
+                        sx={{
+                            fontVariantNumeric: 'tabular-nums',
+                            fontWeight: 600,
+                            lineHeight: 1.3,
+                        }}
+                        variant="caption">
+                        {timing}
+                    </Typography>
+                </Stack>
                 <Typography
-                    component="span"
-                    sx={{
-                        color: 'primary.main',
-                        fontSize: '0.6875rem',
-                        fontWeight: 600,
-                        letterSpacing: '0.04em',
-                        lineHeight: 1.3,
-                        textTransform: 'uppercase',
-                    }}>
-                    {label}
-                </Typography>
-                <Typography
-                    component="span"
-                    sx={{
-                        color: 'text.secondary',
-                        fontSize: '0.6875rem',
-                        fontWeight: 600,
-                        lineHeight: 1.3,
-                    }}>
-                    ·
-                </Typography>
-                <Typography
-                    component="span"
-                    sx={{
-                        color: 'text.secondary',
-                        fontSize: '0.6875rem',
-                        fontVariantNumeric: 'tabular-nums',
-                        fontWeight: 600,
-                        lineHeight: 1.3,
-                    }}>
-                    {timing}
-                </Typography>
-            </Stack>
-            <Typography
-                noWrap
-                sx={{
-                    color: 'text.primary',
-                    fontSize: '0.9375rem',
-                    fontWeight: 600,
-                    lineHeight: 1.35,
-                    mt: 0.25,
-                }}>
-                {title}
-            </Typography>
-            { location && (
-                <Typography
+                    color="textPrimary"
                     noWrap
-                    sx={{
-                        color: 'text.secondary',
-                        fontSize: '0.75rem',
-                        lineHeight: 1.35,
-                        mt: 0.125,
-                    }}>
-                    {location}
+                    sx={{ fontWeight: 600, mt: 0.25 }}
+                    variant="subtitle2">
+                    {title}
                 </Typography>
-            ) }
-        </Box>
+                { location && (
+                    <Typography
+                        color="textSecondary"
+                        component="div"
+                        noWrap
+                        sx={{ mt: 0.125 }}
+                        variant="caption">
+                        {location}
+                    </Typography>
+                ) }
+            </Box>
+            <ChevronRightIcon fontSize="small" sx={{ color: 'primary.main', flexShrink: 0 }} />
+        </Stack>
     );
 }
 
@@ -133,17 +124,12 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
         <ShiftCardRoot>
             { active && (
                 <ActiveShiftRow href={`${scheduleBasePath}#shift-${active.id}`}>
-                    <Stack direction="row" spacing={1.75}
-                           sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
-                        <ProgressRing progress={active.progress} />
-                        <ShiftHeroDetails
-                            label="On shift"
-                            location={active.location}
-                            timing={`until ${active.until}`}
-                            title={active.title} />
-                        <ChevronRightIcon fontSize="small"
-                                          sx={{ color: 'primary.main', flexShrink: 0 }} />
-                    </Stack>
+                    <ShiftHeroRow
+                        label="On shift"
+                        leading={ <ProgressRing progress={active.progress} /> }
+                        location={active.location}
+                        timing={`until ${active.until}`}
+                        title={active.title} />
                 </ActiveShiftRow>
             ) }
             { upcoming && (
@@ -164,25 +150,19 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                                 <ArrowForwardIcon fontSize="small" />
                             </Box>
                             <Typography
+                                color="textPrimary"
                                 noWrap
-                                sx={{
-                                    color: 'text.primary',
-                                    flex: '1 1 auto',
-                                    fontWeight: 600,
-                                    lineHeight: 1.35,
-                                    minWidth: 0,
-                                }}
+                                sx={{ flex: '1 1 auto', fontWeight: 600, minWidth: 0 }}
                                 variant="subtitle2">
                                 {upcoming.title}
                             </Typography>
                             <Stack direction="row" spacing={0.75}
                                    sx={{ alignItems: 'center', flexShrink: 0 }}>
                                 <Typography
+                                    color="textSecondary"
                                     sx={{
-                                        color: 'text.secondary',
                                         fontVariantNumeric: 'tabular-nums',
                                         fontWeight: 500,
-                                        lineHeight: 1.35,
                                         whiteSpace: 'nowrap',
                                     }}
                                     variant="caption">
@@ -193,19 +173,16 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                             </Stack>
                         </Stack>
                     ) : (
-                        <Stack direction="row" spacing={1.75}
-                               sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
-                            <UpcomingIconBadge>
-                                <ArrowForwardIcon fontSize="small" />
-                            </UpcomingIconBadge>
-                            <ShiftHeroDetails
-                                label="Next shift"
-                                location={upcoming.location}
-                                timing={upcoming.startLabel}
-                                title={upcoming.title} />
-                            <ChevronRightIcon fontSize="small"
-                                              sx={{ color: 'primary.main', flexShrink: 0 }} />
-                        </Stack>
+                        <ShiftHeroRow
+                            label="Next shift"
+                            leading={
+                                <UpcomingIconBadge>
+                                    <ArrowForwardIcon fontSize="small" />
+                                </UpcomingIconBadge>
+                            }
+                            location={upcoming.location}
+                            timing={upcoming.startLabel}
+                            title={upcoming.title} />
                     ) }
                 </UpcomingShiftRow>
             ) }
@@ -221,7 +198,17 @@ function ProgressRing(props: { progress: number }) {
     const dashOffset = kRingCircumference * (1 - clamped / 100);
 
     return (
-        <RingContainer aria-hidden="true">
+        <Box
+            aria-hidden="true"
+            sx={{
+                alignItems: 'center',
+                display: 'flex',
+                flexShrink: 0,
+                height: kRingSizePx,
+                justifyContent: 'center',
+                position: 'relative',
+                width: kRingSizePx,
+            }}>
             <Box
                 component="svg"
                 viewBox="0 0 36 36"
@@ -238,7 +225,7 @@ function ProgressRing(props: { progress: number }) {
                     strokeWidth="2.75" />
             </Box>
             <LiveDot />
-        </RingContainer>
+        </Box>
     );
 }
 
@@ -258,26 +245,26 @@ const ShiftCardRoot = styled(Card)(({ theme }) => {
 
 const ActiveShiftRow = styled(InteractiveSurface)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
-    const darkStart = mixColor(palette.primary.main, 24, palette.background.paper);
-    const darkEnd = mixColor(palette.primary.main, 14, palette.background.paper);
     const lightStart = mixColor(palette.primary.main, 22, palette.background.paper);
     const lightEnd = mixColor(palette.primary.main, 12, palette.background.paper);
+    const darkStart = mixColor(palette.primary.main, 24, palette.background.paper);
+    const darkEnd = mixColor(palette.primary.main, 14, palette.background.paper);
 
     return {
-        backgroundImage: `linear-gradient(135deg, ${darkStart} 0%, ${darkEnd} 100%)`,
+        backgroundImage: `linear-gradient(135deg, ${lightStart} 0%, ${lightEnd} 100%)`,
         padding: theme.spacing(1.75, 2),
 
         '&:hover': {
             backgroundColor: 'transparent',
-            filter: 'brightness(1.05)',
+            filter: 'brightness(0.97)',
         },
 
-        ...theme.applyStyles('light', {
-            backgroundImage: `linear-gradient(135deg, ${lightStart} 0%, ${lightEnd} 100%)`,
+        ...theme.applyStyles('dark', {
+            backgroundImage: `linear-gradient(135deg, ${darkStart} 0%, ${darkEnd} 100%)`,
 
             '&:hover': {
                 backgroundColor: 'transparent',
-                filter: 'brightness(0.97)',
+                filter: 'brightness(1.05)',
             },
         }),
     };
@@ -285,20 +272,27 @@ const ActiveShiftRow = styled(InteractiveSurface)(({ theme }) => {
 
 const UpcomingShiftRow = styled(InteractiveSurface, {
     shouldForwardProp: prop => prop !== 'solo',
-})<{ solo: boolean }>(({ solo, theme }) => {
+})<{ solo: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
     const soloStart = mixColor(palette.secondary.main, 65, palette.background.paper);
     const soloEnd = mixColor(palette.secondary.main, 40, palette.background.paper);
 
     return {
-        backgroundImage: solo
-            ? `linear-gradient(135deg, ${soloStart} 0%, ${soloEnd} 100%)`
-            : undefined,
-        padding: theme.spacing(solo ? 1.5 : 1.25, 2),
+        padding: theme.spacing(1.25, 2),
 
         '&:hover': {
             backgroundColor: mixColor(palette.primary.main, 8),
         },
+
+        variants: [
+            {
+                props: { solo: true },
+                style: {
+                    backgroundImage: `linear-gradient(135deg, ${soloStart} 0%, ${soloEnd} 100%)`,
+                    padding: theme.spacing(1.5, 2),
+                },
+            },
+        ],
     };
 });
 
@@ -316,16 +310,6 @@ const UpcomingIconBadge = styled(Box)(({ theme }) => {
         justifyContent: 'center',
         width: kRingSizePx,
     };
-});
-
-const RingContainer = styled(Box)({
-    alignItems: 'center',
-    display: 'flex',
-    flexShrink: 0,
-    height: kRingSizePx,
-    justifyContent: 'center',
-    position: 'relative',
-    width: kRingSizePx,
 });
 
 const RingTrack = styled('circle')(({ theme }) => ({
