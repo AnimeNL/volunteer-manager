@@ -8,13 +8,17 @@ import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 
+import type { EventState } from '@lib/event';
+import type { EventVolunteerShift } from './eventVolunteers';
 import { EventFavouriteButton } from './EventFavouriteButton';
 import { EventTicketSalesSection } from './EventTicketSalesSection';
+import { EventVolunteersSection } from './EventVolunteersSection';
 import { Header, HeaderTextSlot } from '../../components/Header';
 import { Page, SuspenseReveal } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../components/ScheduleSection';
+import { VolunteerAccess } from '../../lib/access';
 import { compareTimeslots, formatTimeRange, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
@@ -26,6 +30,7 @@ import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
+import { sortEventVolunteerShifts } from './eventVolunteers';
 
 /**
  * Resolves a program activity and its scheduled timeslots from `ScheduleProgram`.
@@ -40,7 +45,7 @@ const loadEventDetail = cache(async (params: Promise<{ event: string; id: string
     const eventState = await getEventState(event);
     const program = eventState ? getScheduleProgram(eventState) : undefined;
     const activity = program?.getActivity(activityId);
-    if (!program || !activity)
+    if (!eventState || !program || !activity)
         return undefined;
 
     const rawTimeslots = program.getTimeslotsForActivity(activityId);
@@ -72,12 +77,56 @@ const loadEventDetail = cache(async (params: Promise<{ event: string; id: string
 
     return {
         activityId,
+        eventState,
         isSynthetic: program.isSyntheticActivity(activityId),
         location,
         timeslots,
         title: activity.title,
     };
 });
+
+/**
+ * Resolves visible volunteer shift assignments for `activityId`, sorted chronologically.
+ */
+function resolveEventVolunteerShifts(
+    eventState: EventState,
+    volunteerAccess: VolunteerAccess,
+    activityId: number,
+    timeZone: string,
+    nowMs: number): EventVolunteerShift[]
+{
+    const shifts: EventVolunteerShift[] = [];
+
+    for (const assignment of eventState.shifts.getAssignmentsForActivity(activityId)) {
+        if (!volunteerAccess.canSeeShift(assignment.id))
+            continue;
+
+        const volunteer = eventState.volunteers.getVolunteer(assignment.userId);
+        if (!volunteer)
+            continue;
+
+        const start = toEventTime(assignment.startMs, timeZone);
+        const end = toEventTime(assignment.endMs, timeZone);
+        const { progress, state } = getTimeslotTiming(assignment.startMs, assignment.endMs, nowMs);
+        const team = eventState.volunteers.getTeam(assignment.teamId);
+
+        shifts.push({
+            canViewVolunteer: volunteerAccess.queryVolunteer(assignment.userId) !== undefined,
+            endMs: assignment.endMs,
+            id: assignment.id,
+            isOwnTeam: volunteerAccess.isMemberTeam(assignment.teamId),
+            name: volunteer.name,
+            progress,
+            startMs: assignment.startMs,
+            state,
+            teamColour: team?.colourLight,
+            time: formatTimeRange(start, end, { includeDay: true }),
+            userId: assignment.userId,
+        });
+    }
+
+    return sortEventVolunteerShifts(shifts);
+}
 
 /**
  * Streams the volunteer's favourite toggle button into the page `<Header>` actions.
@@ -108,7 +157,7 @@ async function EventFavouriteAction(props: { params: Promise<{ event: string; id
  */
 async function EventContent(props: { params: Promise<{ event: string; id: string }> }) {
     const { event: eventSlug } = await props.params;
-    const [ { access, currentTime, event }, data, showSales ] = await Promise.all([
+    const [ { access, currentTime, event, user }, data, showSales ] = await Promise.all([
         requireScheduleAccess(eventSlug),
         loadEventDetail(props.params),
         readSetting('schedule-show-sales-information'),
@@ -123,6 +172,9 @@ async function EventContent(props: { params: Promise<{ event: string; id: string
     const canViewTickets = access.can('event.tickets', 'read', { event: event.slug });
 
     const nowMs = currentTime.epochMilliseconds;
+    const volunteerAccess = VolunteerAccess.fromEventState(data.eventState, user.id, access);
+    const volunteerShifts = resolveEventVolunteerShifts(
+        data.eventState, volunteerAccess, data.activityId, event.timeZone, nowMs);
     const timeslots = data.timeslots
         .map(row => {
             const start = toEventTime(row.startMs, event.timeZone);
@@ -162,6 +214,9 @@ async function EventContent(props: { params: Promise<{ event: string; id: string
                         title={timeslot.locationName}
                         trailing={timeslot.time} /> ) }
             </ScheduleSection>
+            <EventVolunteersSection
+                eventSlug={event.slug}
+                shifts={volunteerShifts} />
             <EventTicketSalesSection
                 activityId={data.activityId}
                 canViewTickets={canViewTickets}
@@ -204,6 +259,7 @@ export default function ScheduleEventPage(props: PageProps<'/schedule2/[event]/e
                     <ScheduleListSkeleton
                         groups={[
                             { rows: [ 140, 120 ], titleWidth: 68, trailingWidth: 96 },
+                            { rows: [ 124, 148, 132 ], titleWidth: 84, trailingWidth: 108 },
                         ]} />
                 }>
                 <EventContent params={props.params} />
