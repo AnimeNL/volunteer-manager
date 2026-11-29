@@ -29,7 +29,7 @@ interface NardoAdviceEntry {
 /**
  * Result returned by `getPersonalisedAdvice()`.
  */
-export type PersonalisedAdviceResult =
+type PersonalisedAdviceResult =
     | { advice: string; success: true }
     | { error: string; success: false };
 

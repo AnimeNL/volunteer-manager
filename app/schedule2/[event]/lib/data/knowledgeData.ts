@@ -200,8 +200,20 @@ export async function getKnowledgeBaseCategories(
 export async function hasKnowledgeBaseAccess(
     context: VolunteerAccessContext): Promise<boolean>
 {
-    const categories = await getKnowledgeBaseCategories(context);
-    return categories.length > 0;
+    const categories = await loadKnowledgeBase(context.event.id);
+    if (!categories.length)
+        return false;
+
+    const hasUnrestrictedCategory = categories.some(
+        category => !category.roles.length && !category.teams.length);
+    if (hasUnrestrictedCategory)
+        return true;
+
+    const { hasUnrestrictedAccess, participations } =
+        await resolveKnowledgeBaseAccess(context, /* needsParticipationCheck= */ true);
+
+    return categories.some(
+        category => canAccessCategory(category, hasUnrestrictedAccess, participations));
 }
 
 /**

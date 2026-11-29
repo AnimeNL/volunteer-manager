@@ -72,7 +72,7 @@ export function toEventTime(epochMs: number, timeZone: string): Temporal.ZonedDa
 /**
  * Entries grouped under a single logical festival day.
  */
-export interface GroupedScheduleDay<T> {
+interface GroupedScheduleDay<T> {
     dateKey: string;
     entries: T[];
     isPast: boolean;

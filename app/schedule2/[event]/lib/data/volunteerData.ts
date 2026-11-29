@@ -156,7 +156,7 @@ export interface VolunteerScheduleEntry {
 /**
  * Logical festival day grouping shifts and favourited events on a volunteer's schedule.
  */
-export interface VolunteerScheduleDay {
+interface VolunteerScheduleDay {
     dateKey: string;
     entries: VolunteerScheduleEntry[];
     isPast: boolean;
@@ -230,6 +230,22 @@ interface VolunteerViewerContext extends VolunteerAccessContext {
 }
 
 /**
+ * Converts `epochMs` to `timeZone` and returns both the zoned time and whether it falls on the same
+ * logical festival day as `referenceTime`.
+ */
+function resolveTimeWithLogicalDay(
+    epochMs: number,
+    referenceLogicalDate: Temporal.PlainDate,
+    timeZone: string): { sameLogicalDay: boolean; time: Temporal.ZonedDateTime }
+{
+    const time = toEventTime(epochMs, timeZone);
+    return {
+        sameLogicalDay: getLogicalDate(time).equals(referenceLogicalDate),
+        time,
+    };
+}
+
+/**
  * Formats an unavailability return timestamp relative to `currentTime` in `timeZone`.
  */
 function formatUnavailableUntil(
@@ -240,9 +256,9 @@ function formatUnavailableUntil(
     if (availableAgainAtMs === undefined)
         return 'indefinite';
 
-    const returnTime = toEventTime(availableAgainAtMs, timeZone);
-    const localCurrentTime = toEventTime(currentTime.epochMilliseconds, timeZone);
-    const sameLogicalDay = getLogicalDate(returnTime).equals(getLogicalDate(localCurrentTime));
+    const localCurrentDate = getLogicalDate(toEventTime(currentTime.epochMilliseconds, timeZone));
+    const { sameLogicalDay, time: returnTime } = resolveTimeWithLogicalDay(
+        availableAgainAtMs, localCurrentDate, timeZone);
 
     return formatDate(returnTime, sameLogicalDay ? 'HH:mm' : 'ddd HH:mm');
 }
@@ -644,6 +660,7 @@ function collectVisibleShiftEntries(
 {
     const entries: VolunteerScheduleEntry[] = [];
     const assignments = eventState.shifts.getAssignmentsForVolunteer(targetUserId);
+    const locationCache = new Map<number, VolunteerShiftDetails['location']>();
 
     for (const assignment of assignments) {
         if (!volunteerAccess.canSeeShift(assignment.id))
@@ -654,6 +671,15 @@ function collectVisibleShiftEntries(
             continue;
 
         const linkableActivityId = scheduleProgram.getActivityIdForShift(shift.id);
+
+        let location: VolunteerShiftDetails['location'];
+        if (shift.locationId !== undefined) {
+            if (!locationCache.has(shift.locationId)) {
+                locationCache.set(
+                    shift.locationId, resolveShiftLocation(eventState, scheduleProgram, shift));
+            }
+            location = locationCache.get(shift.locationId);
+        }
 
         const start = toEventTime(assignment.startMs, eventState.timeZone);
         const end = toEventTime(assignment.endMs, eventState.timeZone);
@@ -671,7 +697,7 @@ function collectVisibleShiftEntries(
             shiftDetails: {
                 after,
                 colleagues,
-                location: resolveShiftLocation(eventState, scheduleProgram, shift),
+                location,
             },
             startMs: assignment.startMs,
             state,
@@ -903,8 +929,8 @@ const resolveOverviewShifts = cache(
                     };
                 }
             } else if (!upcoming) {
-                const start = toEventTime(assignment.startMs, eventState.timeZone);
-                const sameLogicalDay = getLogicalDate(start).equals(nowLogicalDate);
+                const { sameLogicalDay, time: start } = resolveTimeWithLogicalDay(
+                    assignment.startMs, nowLogicalDate, eventState.timeZone);
                 const startLabel = sameLogicalDay
                     ? `at ${formatDate(start, 'HH:mm')}`
                     : `${formatDate(start, 'ddd')} at ${formatDate(start, 'HH:mm')}`;
