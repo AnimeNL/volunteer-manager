@@ -113,6 +113,15 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
         ? colleagues.slice(0, kMaxVisibleColleagues)
         : colleagues;
 
+    const primaryLink = activityId !== undefined
+        ? { href: getSchedulePath(eventSlug, `/events/${activityId}`), label: 'View event' }
+        : location?.id !== undefined
+            ? {
+                href: getSchedulePath(eventSlug, `/locations/${location.id}`),
+                label: 'View location',
+              }
+            : undefined;
+
     return (
         <Stack spacing={1.25} sx={{ px: 1.75, pb: 1.75, pt: 0.25 }} useFlexGap>
             {/* Location line + optional Option-C no-relief pill (when solo) + high-contrast CTA */}
@@ -154,11 +163,9 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                             <OutlinedFlagIcon sx={{ fontSize: 14 }} />
                             <span>No relief after {endTime}</span>
                         </NoReliefPill> }
-                    { activityId !== undefined &&
-                        <EventCtaPill
-                            component={Link}
-                            href={getSchedulePath(eventSlug, `/events/${activityId}`)}>
-                            <span>View event</span>
+                    { !!primaryLink &&
+                        <EventCtaPill component={Link} href={primaryLink.href}>
+                            <span>{primaryLink.label}</span>
                             <ChevronRightIcon sx={{ fontSize: 16, mr: -0.5 }} />
                         </EventCtaPill> }
                 </Stack>
