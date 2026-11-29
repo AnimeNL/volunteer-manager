@@ -265,6 +265,7 @@ const kUpdatePromptData = z.object({
     id: z.string().nonempty(),
     prompt: z.string().nonempty(),
     complexity: z.enum([ 'low', 'medium', 'high' ]).optional(),
+    systemPrompt: z.string().nullish(),
 });
 
 /**
@@ -294,6 +295,10 @@ export async function updatePrompt(formData: unknown) {
         await writeSetting(prompt.metadata.settings.prompt, data.prompt);
         if (!!data.complexity && !!prompt.metadata.settings.complexity)
             await writeSetting(prompt.metadata.settings.complexity, data.complexity);
+        if (!!prompt.metadata.settings.systemPrompt && data.systemPrompt !== undefined) {
+            await writeSetting(
+                prompt.metadata.settings.systemPrompt, data.systemPrompt?.trim() || undefined);
+        }
 
         return { success: true };
     });

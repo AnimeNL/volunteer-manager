@@ -7,6 +7,7 @@ import { TextareaAutosizeElement } from '@components/proxy/react-hook-form-mui';
 
 import Grid from '@mui/material/Grid';
 
+import type { Prompt } from '@lib/ai/Prompt';
 import { Example } from './Example';
 import { FormGrid } from '@app/admin/components/FormGrid';
 import { HiddenInput } from '@components/HiddenInput';
@@ -38,13 +39,17 @@ export default async function CommunicationPromptAiPage(
     if (!prompt || 'hidden' in prompt.metadata || prompt.metadata.type !== 'Communication')
         notFound();
 
+    const promptSettings: Prompt<any>['metadata']['settings'] = prompt.metadata.settings;
+    const { prompt: promptSetting, systemPrompt: systemPromptSetting } = promptSettings;
     const settings = await readSettings([
-        prompt.metadata.settings.prompt,
+        promptSetting,
+        ...(systemPromptSetting ? [ systemPromptSetting ] : []),
     ]);
 
     const defaultValues = {
         id: prompt.metadata.id,
-        prompt: settings[prompt.metadata.settings.prompt],
+        prompt: settings[promptSetting],
+        systemPrompt: systemPromptSetting ? settings[systemPromptSetting] : undefined,
     };
 
     return (
@@ -66,6 +71,12 @@ export default async function CommunicationPromptAiPage(
                     <Grid size={{ xs: 12 }}>
                         <TokenOverviewAlert prompt={prompt} />
                     </Grid>
+                    { !!systemPromptSetting &&
+                        <Grid size={{ xs: 12 }}>
+                            <TextareaAutosizeElement name="systemPrompt"
+                                                     label="Additional system prompt"
+                                                     size="small" fullWidth />
+                        </Grid> }
                     <Grid size={{ xs: 12 }}>
                         <HiddenInput name="id" />
                         <TextareaAutosizeElement name="prompt" label="Prompt template" size="small"
