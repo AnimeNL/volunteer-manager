@@ -6,10 +6,10 @@ import { cacheLife, cacheTag } from 'next/cache';
 
 import { getEvent } from '@lib/cache';
 import { parseVendorTeam } from './vendorMetadata';
-import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tContentCategories, tShifts,
-    tTeams } from '@lib/database';
+import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tContentCategories }
+    from '@lib/database';
 
-import { kInternalActivityOffset } from './data/scheduleProgram';
+import { kActivityType } from '@lib/database/Types';
 import { kVendorTitles } from './vendorMetadata';
 
 /**
@@ -54,6 +54,7 @@ async function resolveAreaName(value: string): Promise<string | null> {
 
     return await db.selectFrom(tActivitiesAreas)
         .where(tActivitiesAreas.areaId.equals(areaId))
+            .and(tActivitiesAreas.areaType.equals(kActivityType.Program))
             .and(tActivitiesAreas.areaDeleted.isNull())
         .selectOneColumn(tActivitiesAreas.areaDisplayName.valueWhenNull(tActivitiesAreas.areaName))
         .executeSelectNoneOrOne();
@@ -73,6 +74,7 @@ async function resolveLocationName(value: string): Promise<string | null> {
 
     return await db.selectFrom(tActivitiesLocations)
         .where(tActivitiesLocations.locationId.equals(locationId))
+            .and(tActivitiesLocations.locationType.equals(kActivityType.Program))
             .and(tActivitiesLocations.locationDeleted.isNull())
         .selectOneColumn(
             tActivitiesLocations.locationDisplayName.valueWhenNull(
@@ -81,7 +83,7 @@ async function resolveLocationName(value: string): Promise<string | null> {
 }
 
 /**
- * Loads the cached title for a program activity identified by `value`.
+ * Loads the cached title for a public program activity identified by `value`.
  */
 async function resolveActivityTitle(value: string): Promise<string | null> {
     'use cache';
@@ -92,23 +94,17 @@ async function resolveActivityTitle(value: string): Promise<string | null> {
     if (!activityId || process.env.NEXT_PHASE === 'phase-production-build')
         return null;
 
-    if (activityId >= kInternalActivityOffset) {
-        return await db.selectFrom(tShifts)
-            .where(tShifts.shiftId.equals(activityId - kInternalActivityOffset))
-                .and(tShifts.shiftDeleted.isNull())
-            .selectOneColumn(tShifts.shiftName)
-            .executeSelectNoneOrOne();
-    }
-
     return await db.selectFrom(tActivities)
         .where(tActivities.activityId.equals(activityId))
+            .and(tActivities.activityType.equals(kActivityType.Program))
+            .and(tActivities.activityVisible.equals(/* true= */ 1))
             .and(tActivities.activityDeleted.isNull())
         .selectOneColumn(tActivities.activityTitle)
         .executeSelectNoneOrOne();
 }
 
 /**
- * Loads the cached title for a Knowledge Base category identified by `value`.
+ * Loads the cached title for an unrestricted Knowledge Base category identified by `value`.
  */
 async function resolveCategoryTitle(value: string): Promise<string | null> {
     'use cache';
@@ -121,26 +117,10 @@ async function resolveCategoryTitle(value: string): Promise<string | null> {
 
     return await db.selectFrom(tContentCategories)
         .where(tContentCategories.categoryId.equals(categoryId))
+            .and(tContentCategories.categoryRoles.equals(''))
+            .and(tContentCategories.categoryTeams.equals(''))
             .and(tContentCategories.categoryDeleted.isNull())
         .selectOneColumn(tContentCategories.categoryTitle)
-        .executeSelectNoneOrOne();
-}
-
-/**
- * Loads the cached display name for a team identified by `slug`.
- */
-async function resolveTeamName(slug: string): Promise<string | null> {
-    'use cache';
-    cacheLife('minutes');
-    cacheTag('schedule-metadata:teams', `schedule-metadata:team:${slug}`);
-
-    if (process.env.NEXT_PHASE === 'phase-production-build')
-        return null;
-
-    return await db.selectFrom(tTeams)
-        .where(tTeams.teamSlug.equals(slug))
-            .and(tTeams.teamDeleted.isNull())
-        .selectOneColumn(tTeams.teamName)
         .executeSelectNoneOrOne();
 }
 
@@ -161,7 +141,6 @@ const kEntityResolvers = {
     category: resolveCategoryTitle,
     event: resolveEventName,
     location: resolveLocationName,
-    team: resolveTeamName,
     vendor: resolveVendorTitle,
 } as const;
 
