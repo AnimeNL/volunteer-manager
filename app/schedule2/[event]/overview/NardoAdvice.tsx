@@ -4,19 +4,16 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from '@app/LinkProxy';
 
-import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
-import ButtonBase from '@mui/material/ButtonBase';
 import Card from '@mui/material/Card';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import { BannerHeading, BannerSubtitle } from '../components/EventBannerChrome';
+import { BannerHeading, BannerScrim, BannerSubtitle } from '../components/EventBannerChrome';
+import { InteractiveSurface } from '../components/InteractiveSurface';
 import { mixColor } from '../lib/scheduleStyles';
-import { useActivityRippleKey } from '../components/InteractiveSurface';
 
 import { kPillBorderRadius } from '../Constants';
 
@@ -42,7 +39,6 @@ interface NardoAdviceProps {
  */
 export function NardoAdvice(props: NardoAdviceProps) {
     const { children, href } = props;
-    const rippleKey = useActivityRippleKey();
 
     const content = (
         <>
@@ -50,11 +46,22 @@ export function NardoAdvice(props: NardoAdviceProps) {
                 alt=""
                 aria-hidden="true"
                 src="/images/theme/del-a-rie-advies.jpg" />
-            <AdviceScrim aria-hidden="true" />
+            <BannerScrim aria-hidden="true" surface="dark" />
             <AdBadge variant="caption">
                 Ad
             </AdBadge>
-            <BannerContentRow direction="row" spacing={1.5}>
+            <Stack
+                direction="row"
+                spacing={1.5}
+                sx={{
+                    alignItems: 'flex-end',
+                    pb: 1.5,
+                    pointerEvents: 'none',
+                    position: 'relative',
+                    pt: 6,
+                    px: 2,
+                    width: '100%',
+                }}>
                 <Stack spacing={0.25} sx={{ flex: '1 1 auto', minWidth: 0 }}>
                     <BannerHeading surface="dark" variant="body2" sx={{ fontWeight: 500 }}>
                         {children}
@@ -65,16 +72,16 @@ export function NardoAdvice(props: NardoAdviceProps) {
                 </Stack>
                 { !!href &&
                     <BannerChevron aria-hidden="true" fontSize="small" /> }
-            </BannerContentRow>
+            </Stack>
         </>
     );
 
     if (href) {
         return (
             <Card>
-                <BannerButton key={rippleKey} component={Link} href={href}>
+                <BannerSurface href={href}>
                     {content}
-                </BannerButton>
+                </BannerSurface>
             </Card>
         );
     }
@@ -102,25 +109,6 @@ const BannerArtwork = styled('img')(({ theme }) => ({
     },
 }));
 
-const AdviceScrim = styled('div')(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        background:
-            `linear-gradient(180deg, transparent 30%, ` +
-            `${mixColor(palette.common.black, 42)} 66%, ` +
-            `${mixColor(palette.common.black, 72)} 100%)`,
-        borderRadius: theme.shape.borderRadius,
-        inset: 0,
-        pointerEvents: 'none',
-        position: 'absolute',
-
-        ...theme.applyStyles('dark', {
-            boxShadow: `inset 0 0 0 1px ${mixColor(palette.common.white, 10)}`,
-        }),
-    };
-});
-
 const AdBadge = styled(Typography)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -142,17 +130,6 @@ const AdBadge = styled(Typography)(({ theme }) => {
     };
 });
 
-const BannerContentRow = styled(Stack)(({ theme }) => ({
-    alignItems: 'flex-end',
-    paddingBottom: theme.spacing(1.5),
-    paddingLeft: theme.spacing(2),
-    paddingRight: theme.spacing(2),
-    paddingTop: theme.spacing(6),
-    pointerEvents: 'none',
-    position: 'relative',
-    width: '100%',
-}));
-
 const BannerChevron = styled(ChevronRightIcon)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -168,7 +145,7 @@ const BannerChevron = styled(ChevronRightIcon)(({ theme }) => {
     };
 });
 
-const BannerButton = styled(ButtonBase)(({ theme }) => ({
+const BannerSurface = styled(InteractiveSurface)(({ theme }) => ({
     alignItems: 'flex-end',
     display: 'flex',
     minHeight: 148,
@@ -195,7 +172,7 @@ const BannerButton = styled(ButtonBase)(({ theme }) => ({
             transform: 'none',
         },
     },
-})) as ExtendButtonBase<ButtonBaseTypeMap>;
+}));
 
 const StaticBannerCard = styled(Card)(({ theme }) => ({
     alignItems: 'flex-end',

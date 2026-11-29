@@ -10,8 +10,8 @@ import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
 import { Page, SuspenseReveal } from '../components/Page';
 import { PillBadge } from '../components/PillBadge';
-import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
-import { SectionHeader } from '../components/SectionHeader';
+import { ScheduleListRow } from '../components/ScheduleList';
+import { ScheduleSection } from '../components/ScheduleSection';
 import { SegmentedListSkeleton } from '../components/ScheduleListSkeleton';
 import { VolunteerTeamRoster } from './VolunteerTeamRoster';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
@@ -47,34 +47,31 @@ function renderTeamGroup(
         return null;
 
     return (
-        <Stack spacing={0.75} useFlexGap>
-            <SectionHeader title={title} />
-            <ScheduleList variant="segmented">
-                { teams.map(team => {
-                    const activeLabel = pluralize(team.activeCount, 'active volunteer');
+        <ScheduleSection title={title} variant="segmented">
+            { teams.map(team => {
+                const activeLabel = pluralize(team.activeCount, 'active volunteer');
 
-                    return (
-                        <ScheduleListRow
-                            key={team.slug}
-                            chevron
-                            href={getSchedulePath(eventSlug, `/volunteers/teams/${team.slug}`)}
-                            leading={
-                                <Box sx={{
-                                    bgcolor: team.colour,
-                                    borderRadius: '50%',
-                                    height: 10,
-                                    width: 10,
-                                }} />
-                            }
-                            subtitle={formatTeamSubtitle(team)}
-                            title={team.name}
-                            trailing={team.activeCount > 0 ? (
-                                <PillBadge label={team.activeCount} title={activeLabel} />
-                            ) : undefined} />
-                    );
-                }) }
-            </ScheduleList>
-        </Stack>
+                return (
+                    <ScheduleListRow
+                        key={team.slug}
+                        chevron
+                        href={getSchedulePath(eventSlug, `/volunteers/teams/${team.slug}`)}
+                        leading={
+                            <Box sx={{
+                                bgcolor: team.colour,
+                                borderRadius: '50%',
+                                height: 10,
+                                width: 10,
+                            }} />
+                        }
+                        subtitle={formatTeamSubtitle(team)}
+                        title={team.name}
+                        trailing={team.activeCount > 0 ? (
+                            <PillBadge label={team.activeCount} title={activeLabel} />
+                        ) : undefined} />
+                );
+            }) }
+        </ScheduleSection>
     );
 }
 

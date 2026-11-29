@@ -107,7 +107,7 @@ function OverviewTileFrame(props: OverviewTileFrameProps) {
         <TileFrameRoot accent={accent}>
             <TileSurface key={rippleKey} component={Link} href={href}
                          prefetch={prefetch ? true : undefined}>
-                <TileWatermark aria-hidden>
+                <TileWatermark aria-hidden="true">
                     <Icon sx={{ fontSize: 'inherit' }} />
                 </TileWatermark>
                 {children}
@@ -219,10 +219,10 @@ const TileFrameRoot = styled(Box, {
 const DismissButton = styled(IconButton)(({ theme }) => ({
     color: 'var(--tile-text)',
     opacity: 0.65,
-    padding: theme.spacing(0.5),
+    padding: theme.spacing(0.75),
     position: 'absolute',
-    right: theme.spacing(1),
-    top: theme.spacing(1),
+    right: theme.spacing(0.75),
+    top: theme.spacing(0.75),
     zIndex: 1,
 
     '&:hover': {
