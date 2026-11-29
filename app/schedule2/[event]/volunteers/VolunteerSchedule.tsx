@@ -129,6 +129,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                             return (
                                 <ScheduleListRow
                                     key={entry.id}
+                                    chevron={entry.activityId !== undefined}
                                     href={entry.activityId !== undefined
                                         ? getSchedulePath(eventSlug, `/events/${entry.activityId}`)
                                         : undefined}
