@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
@@ -38,7 +38,8 @@ interface ExpandableScheduleRowProps {
     /**
      * Optional URL query parameter name managed via Nuqs. When paired with `queryValue`, the row's
      * expanded state is synced with `?<queryParam>=<queryValue>` and navigating to a matching URL
-     * automatically expands and scrolls the row into view.
+     * automatically expands and scrolls the row into view. Must only be used inside a `<Suspense>`
+     * boundary so Instant Navigation prerendering does not suspend on search params.
      */
     queryParam?: string;
 
@@ -167,6 +168,7 @@ function ExpandableScheduleRowView(props: React.PropsWithChildren<ExpandableSche
         trailing,
     } = props;
 
+    const panelId = useId();
     const segmented = useScheduleListVariant() === 'segmented';
 
     const isPast = state === 'past';
@@ -187,6 +189,7 @@ function ExpandableScheduleRowView(props: React.PropsWithChildren<ExpandableSche
             rowState={state}
             segmented={segmented}>
             <HeaderButton
+                aria-controls={panelId}
                 aria-expanded={expanded}
                 expanded={expanded}
                 onClick={onToggle}
@@ -239,14 +242,18 @@ function ExpandableScheduleRowView(props: React.PropsWithChildren<ExpandableSche
                                     variant="caption">
                                     {trailing}
                                 </Typography> }
-                            <ExpandChevron expanded={expanded} fontSize="small" isPast={isPast} />
+                            <ExpandChevron
+                                expanded={expanded}
+                                fontSize="small"
+                                isActive={state === 'active'}
+                                isPast={isPast} />
                         </Stack>
                     </Stack>
                     { clampedProgress !== undefined &&
                         <ScheduleRowProgress value={clampedProgress} variant="determinate" /> }
                 </Box>
             </HeaderButton>
-            <Collapse in={expanded} timeout={220} unmountOnExit>
+            <Collapse id={panelId} in={expanded} timeout={220} unmountOnExit>
                 {children}
             </Collapse>
         </ExpandableRoot>
@@ -263,8 +270,8 @@ const isStyleProp = (prop: PropertyKey) =>
     prop !== 'expanded' && prop !== 'rowState' && prop !== 'segmented';
 
 const ExpandChevron = styled(KeyboardArrowDownIcon, {
-    shouldForwardProp: prop => prop !== 'expanded' && prop !== 'isPast',
-})<{ expanded: boolean; isPast: boolean }>(({ theme }) => {
+    shouldForwardProp: prop => prop !== 'expanded' && prop !== 'isActive' && prop !== 'isPast',
+})<{ expanded: boolean; isActive: boolean; isPast: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -274,6 +281,12 @@ const ExpandChevron = styled(KeyboardArrowDownIcon, {
             duration: theme.transitions.duration.short,
         }),
         variants: [
+            {
+                props: { isActive: true },
+                style: {
+                    color: palette.primary.main,
+                },
+            },
             {
                 props: { expanded: true },
                 style: {
