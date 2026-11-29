@@ -185,6 +185,15 @@ interface CacheDescriptorMap {
         Contents: any;  // portal-specific
     };
 
+    NardoPersonalisedAdvice: {
+        Parameters: {
+            eventId: number;
+            nardoId: number;
+            userId: number;
+        };
+        Contents: string;
+    };
+
     // ---------------------------------------------------------------------------------------------
     // Caches used for test cases
     // ---------------------------------------------------------------------------------------------
@@ -703,6 +712,15 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
                 cache.delete({ type: 'portal-windows' });
             },
         },
+    },
+
+    NardoPersonalisedAdvice: {
+        name: 'NardoPersonalisedAdvice',
+        description: 'AI-generated personalised Del a Rie Advies responses per volunteer.',
+        type: 'ttl',
+        ttl: 300,  // 5 minutes
+        maxSize: 500,
+        invalidation: 'ttl-only',
     },
 
     // ---------------------------------------------------------------------------------------------
