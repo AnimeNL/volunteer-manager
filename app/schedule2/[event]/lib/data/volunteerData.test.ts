@@ -7,14 +7,19 @@ import { EventState } from '@lib/event/EventState';
 import { ProgramIndex } from '@lib/event/ProgramIndex';
 import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerIndex } from '@lib/event/VolunteerIndex';
-import { getVolunteerTeamDetail, getVolunteerTeams } from './volunteerData';
+import { getVolunteerSchedule, getVolunteerTeamDetail, getVolunteerTeams } from './volunteerData';
 
 import { kActivityType } from '@lib/database/Types';
 
 const mockGetEventState = vi.fn();
+const mockGetFavouritedActivityIds = vi.fn();
 
 vi.mock('@lib/event', () => ({
     getEventState: (...args: unknown[]) => mockGetEventState(...args),
+}));
+
+vi.mock('./programData', () => ({
+    getFavouritedActivityIds: (...args: unknown[]) => mockGetFavouritedActivityIds(...args),
 }));
 
 function buildMockEvent(): CachedEvent {
@@ -334,5 +339,204 @@ describe('volunteerData', () => {
 
         const stewards = await getVolunteerTeamDetail(context, 'stewards');
         expect(stewards?.volunteers.map(v => v.id)).toEqual([ 20, 21, 30 ]);
+    });
+
+    it('returns self schedule with shifts and favourited program events grouped by day', async () => {
+        const event = buildMockEvent();
+        const fri14 = Temporal.ZonedDateTime.from('2026-06-05T14:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const fri16 = Temporal.ZonedDateTime.from('2026-06-05T16:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const sat12 = Temporal.ZonedDateTime.from('2026-06-06T12:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const sat15 = Temporal.ZonedDateTime.from('2026-06-06T15:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const sat16 = Temporal.ZonedDateTime.from('2026-06-06T16:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const sat17 = Temporal.ZonedDateTime.from('2026-06-06T17:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+
+        const program = new ProgramIndex({
+            areas: [ { id: 1, name: 'Main Building', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            activities: [
+                {
+                    id: 500,
+                    title: 'Opening Ceremony',
+                    type: kActivityType.Program,
+                    visible: true,
+                },
+                {
+                    id: 501,
+                    title: 'Internal Briefing',
+                    type: kActivityType.Internal,
+                    visible: false,
+                },
+            ],
+            timeslots: [
+                { id: 900, activityId: 500, locationId: 10, startMs: sat16, endMs: sat17 },
+            ],
+        });
+
+        const shifts = new ShiftIndex(
+            {
+                shifts: [
+                    {
+                        id: 50,
+                        teamId: 2,
+                        categoryId: 1,
+                        categoryName: 'General',
+                        countsContribution: true,
+                        name: 'Opening Crowd Control',
+                        excitement: 0.5,
+                        activityId: 500,
+                    },
+                    {
+                        id: 51,
+                        teamId: 2,
+                        categoryId: 1,
+                        categoryName: 'General',
+                        countsContribution: true,
+                        name: 'Crew Briefing',
+                        excitement: 0.5,
+                        activityId: 501,
+                    },
+                ],
+            },
+            {
+                assignments: [
+                    { id: 100, shiftId: 50, userId: 10, startMs: fri14, endMs: fri16 },
+                    { id: 101, shiftId: 51, userId: 10, startMs: sat12, endMs: sat15 },
+                ],
+            },
+            program);
+
+        const volunteers = new VolunteerIndex(
+            {
+                teams: [
+                    {
+                        id: 2,
+                        slug: 'crew-care',
+                        name: 'Crew Care',
+                        title: 'Crew Care',
+                        colourLight: '#c2185b',
+                        colourDark: '#c2185b',
+                        enableDutyBook: true,
+                        enableScheduling: true,
+                    },
+                ],
+                roles: [ { id: 1, name: 'Volunteer', order: 1, isLeader: false } ],
+            },
+            {
+                volunteers: [
+                    {
+                        id: 10,
+                        name: 'John Viewer',
+                        firstName: 'John',
+                        participations: [ { teamId: 2, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                ],
+            },
+            {
+                startTime: event.startTime,
+                endTime: event.endTime,
+                timeZone: event.timeZone,
+                boundaryHours: { beforeStart: 2, afterEnd: 2 },
+            },
+            program,
+            shifts);
+
+        mockGetEventState.mockResolvedValue(new EventState({
+            eventId: event.id,
+            eventSlug: event.slug,
+            startTime: event.startTime,
+            endTime: event.endTime,
+            timeZone: event.timeZone,
+            program,
+            shifts,
+            volunteers,
+        }));
+        mockGetFavouritedActivityIds.mockResolvedValue(new Set([ 500, 501 ]));
+
+        const schedule = await getVolunteerSchedule({
+            access: new AccessControl({}),
+            currentTime,
+            event,
+            user: { id: 10 },
+        }, 10);
+
+        expect(schedule).toBeDefined();
+        expect(schedule?.isSelf).toBe(true);
+        expect(schedule?.hasShifts).toBe(true);
+        expect(schedule?.hasFavourites).toBe(true);
+        expect(schedule?.subtitle).toBe('Volunteer · Crew Care');
+
+        // Saturday (active/upcoming) is sorted before Friday (past).
+        expect(schedule?.days.map(day => ({
+            isPast: day.isPast,
+            label: day.label,
+            entries: day.entries.map(entry => ({
+                activityId: entry.activityId,
+                state: entry.state,
+                title: entry.title,
+                type: entry.type,
+            })),
+        }))).toEqual([
+            {
+                isPast: false,
+                label: 'Saturday',
+                entries: [
+                    {
+                        // Internal activity is not linkable.
+                        activityId: undefined,
+                        state: 'active',
+                        title: 'Crew Briefing',
+                        type: 'shift',
+                    },
+                    {
+                        activityId: 500,
+                        state: 'default',
+                        title: 'Opening Ceremony',
+                        type: 'favourite',
+                    },
+                ],
+            },
+            {
+                isPast: true,
+                label: 'Friday',
+                entries: [
+                    {
+                        activityId: 500,
+                        state: 'past',
+                        title: 'Opening Crowd Control',
+                        type: 'shift',
+                    },
+                ],
+            },
+        ]);
+    });
+
+    it('enforces visibility and multi-team shift isolation on volunteer schedules', async () => {
+        const event = buildMockEvent();
+        mockGetEventState.mockResolvedValue(buildMockEventState(event));
+        mockGetFavouritedActivityIds.mockResolvedValue(new Set());
+
+        const context = {
+            access: new AccessControl({}),
+            currentTime,
+            event,
+            user: { id: 10 },
+        };
+
+        // Bob Multi (Crew + Stewards): visible via Crew, but his hidden Stewards shift is omitted.
+        const bobSchedule = await getVolunteerSchedule(context, 21);
+        expect(bobSchedule?.accessLevel).toBe('full');
+        expect(bobSchedule?.isSelf).toBe(false);
+        expect(bobSchedule?.hasShifts).toBe(false);
+        expect(bobSchedule?.subtitle).toBe('Volunteer · Crew');
+
+        // Hidden Stewards-only volunteer returns undefined (non-enumeration).
+        expect(await getVolunteerSchedule(context, 30)).toBeUndefined();
     });
 });

@@ -6,12 +6,16 @@ import { cache } from 'react';
 
 import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
-import type { EventState, EventTeam, VolunteerStateAtTime } from '@lib/event';
-import type { VolunteerAccess, VolunteerAccessContext } from '../access';
+import type { EventState, EventTeam, EventVolunteer, VolunteerStateAtTime } from '@lib/event';
+import type { VolunteerAccess, VolunteerAccessContext, VolunteerAccessResult } from '../access';
+import { compareTimeslots, formatTimeRange, getLogicalDate, getTimeslotTiming,
+    toEventTime } from '../programTime';
 import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
+import { getFavouritedActivityIds } from './programData';
 import { getVolunteerAccess } from '../access';
-import { toEventTime } from '../programTime';
+
+import { kActivityType } from '@lib/database/Types';
 
 /**
  * Individual volunteer entry displayed in a team roster.
@@ -104,6 +108,46 @@ export interface VolunteerTeamSummary {
  */
 interface VolunteerTeamDetail extends VolunteerTeamSummary {
     volunteers: VolunteerSummary[];
+}
+
+/**
+ * Single shift or favourited program entry displayed on a volunteer's schedule.
+ */
+export interface VolunteerScheduleEntry {
+    activityId?: number;
+    endMs: number;
+    id: string;
+    isPast: boolean;
+    progress: number | undefined;
+    startMs: number;
+    state: 'active' | 'default' | 'past';
+    time: string;
+    title: string;
+    type: 'favourite' | 'shift';
+}
+
+/**
+ * Logical festival day grouping shifts and favourited events on a volunteer's schedule.
+ */
+export interface VolunteerScheduleDay {
+    dateKey: string;
+    entries: VolunteerScheduleEntry[];
+    isPast: boolean;
+    label: string;
+}
+
+/**
+ * Base profile and day-grouped schedule for an individual volunteer.
+ */
+export interface VolunteerScheduleData {
+    accessLevel: 'full' | 'shared-shift';
+    avatar?: string;
+    days: VolunteerScheduleDay[];
+    hasFavourites: boolean;
+    hasShifts: boolean;
+    isSelf: boolean;
+    name: string;
+    subtitle: string;
 }
 
 /**
@@ -308,6 +352,231 @@ const resolveVolunteerTeamDetail = cache(
     });
 
 /**
+ * Formats the volunteer's role and team subtitle based on their visible participations.
+ */
+function formatVolunteerSubtitle(
+    eventState: EventState,
+    volunteer: EventVolunteer,
+    accessResult: VolunteerAccessResult): string
+{
+    const visibleParticipations = accessResult.level === 'full'
+        ? volunteer.participations.filter(p => accessResult.visibleTeamIds.has(p.teamId))
+        : volunteer.participations;
+
+    const entries: { role: string; team: string }[] = [];
+    for (const participation of visibleParticipations) {
+        const team = eventState.volunteers.getTeam(participation.teamId);
+        if (!team)
+            continue;
+
+        const role = eventState.volunteers.getRole(participation.roleId)?.name ?? team.title;
+        entries.push({ role, team: team.name });
+    }
+
+    if (!entries.length)
+        return '';
+
+    if (entries.length === 1) {
+        const { role, team } = entries[0];
+        return role === team ? role : `${role} · ${team}`;
+    }
+
+    const uniqueRoles = new Set(entries.map(entry => entry.role));
+    const teamNames = entries.map(entry => entry.team).join(', ');
+    if (uniqueRoles.size === 1)
+        return `${entries[0].role} · ${teamNames}`;
+
+    return teamNames;
+}
+
+/**
+ * Collects visible shift entries for `targetUserId`, resolving program links only for public
+ * program activities.
+ */
+function collectVisibleShiftEntries(
+    eventState: EventState,
+    volunteerAccess: VolunteerAccess,
+    targetUserId: number,
+    nowMs: number): VolunteerScheduleEntry[]
+{
+    const entries: VolunteerScheduleEntry[] = [];
+    const assignments = eventState.shifts.getAssignmentsForVolunteer(targetUserId);
+
+    for (const assignment of assignments) {
+        if (!volunteerAccess.canSeeShift(assignment.id))
+            continue;
+
+        const shift = eventState.shifts.getShift(assignment.shiftId);
+        if (!shift)
+            continue;
+
+        const activity = shift.activityId !== undefined
+            ? eventState.program.getActivity(shift.activityId)
+            : undefined;
+        const linkableActivityId = activity?.type === kActivityType.Program
+            ? activity.id
+            : undefined;
+
+        const start = toEventTime(assignment.startMs, eventState.timeZone);
+        const end = toEventTime(assignment.endMs, eventState.timeZone);
+        const { isPast, progress, state } = getTimeslotTiming(
+            assignment.startMs, assignment.endMs, nowMs);
+
+        entries.push({
+            activityId: linkableActivityId,
+            endMs: assignment.endMs,
+            id: `s/${assignment.id}`,
+            isPast,
+            progress,
+            startMs: assignment.startMs,
+            state,
+            time: formatTimeRange(start, end),
+            title: shift.name,
+            type: 'shift',
+        });
+    }
+
+    return entries;
+}
+
+/**
+ * Collects favourited program timeslot entries for `favouritedActivityIds`.
+ */
+function collectFavouriteEntries(
+    eventState: EventState,
+    favouritedActivityIds: ReadonlySet<number>,
+    nowMs: number): VolunteerScheduleEntry[]
+{
+    const entries: VolunteerScheduleEntry[] = [];
+
+    for (const activityId of favouritedActivityIds) {
+        const activity = eventState.program.getActivity(activityId);
+        if (!activity || activity.type !== kActivityType.Program)
+            continue;
+
+        for (const slot of eventState.program.getTimeslotsForActivity(activityId)) {
+            const start = toEventTime(slot.startMs, eventState.timeZone);
+            const end = toEventTime(slot.endMs, eventState.timeZone);
+            const { isPast, progress, state } = getTimeslotTiming(
+                slot.startMs, slot.endMs, nowMs);
+
+            entries.push({
+                activityId: activity.id,
+                endMs: slot.endMs,
+                id: `f/${slot.id}`,
+                isPast,
+                progress,
+                startMs: slot.startMs,
+                state,
+                time: formatTimeRange(start, end),
+                title: activity.title,
+                type: 'favourite',
+            });
+        }
+    }
+
+    return entries;
+}
+
+/**
+ * Groups schedule entries by logical festival day, sorting active/upcoming days before past days.
+ */
+function groupEntriesByDay(
+    entries: readonly VolunteerScheduleEntry[],
+    timeZone: string): VolunteerScheduleDay[]
+{
+    const dayMap = new Map<string, {
+        dateKey: string;
+        entries: VolunteerScheduleEntry[];
+        label: string;
+    }>();
+
+    for (const entry of entries) {
+        const logicalDate = getLogicalDate(toEventTime(entry.startMs, timeZone));
+        const dateKey = logicalDate.toString();
+
+        let day = dayMap.get(dateKey);
+        if (!day) {
+            day = { dateKey, entries: [], label: formatDate(logicalDate, 'dddd') };
+            dayMap.set(dateKey, day);
+        }
+
+        day.entries.push(entry);
+    }
+
+    return [ ...dayMap.values() ]
+        .map(day => {
+            day.entries.sort(compareTimeslots);
+            return { ...day, isPast: day.entries.every(entry => entry.isPast) };
+        })
+        .sort((lhs, rhs) =>
+            Number(lhs.isPast) - Number(rhs.isPast) ||
+            lhs.dateKey.localeCompare(rhs.dateKey));
+}
+
+/**
+ * Request-cached loader for an individual volunteer's profile and day-grouped schedule.
+ */
+const resolveVolunteerSchedule = cache(
+    async (
+        event: CachedEvent,
+        viewerUserId: number,
+        access: AccessControl,
+        currentTime: Temporal.ZonedDateTime,
+        targetUserId: number): Promise<VolunteerScheduleData | undefined> =>
+    {
+        const isSelf = targetUserId === viewerUserId;
+        const [ eventState, volunteerAccess, favouritedActivityIds ] = await Promise.all([
+            getEventState(event),
+            getVolunteerAccess({ access, event, user: { id: viewerUserId } }),
+            isSelf ? getFavouritedActivityIds(event.id, targetUserId) : Promise.resolve(undefined),
+        ]);
+
+        if (!eventState)
+            return undefined;
+
+        const nowMs = currentTime.epochMilliseconds;
+        const accessResult = volunteerAccess.queryVolunteer(targetUserId);
+        const volunteer = eventState.volunteers.getVolunteer(targetUserId);
+
+        if (!accessResult || !volunteer) {
+            if (!isSelf)
+                return undefined;
+
+            const favouriteEntries = favouritedActivityIds
+                ? collectFavouriteEntries(eventState, favouritedActivityIds, nowMs)
+                : [];
+
+            return {
+                accessLevel: 'full',
+                days: groupEntriesByDay(favouriteEntries, eventState.timeZone),
+                hasFavourites: favouriteEntries.length > 0,
+                hasShifts: false,
+                isSelf: true,
+                name: 'Your schedule',
+                subtitle: event.shortName,
+            };
+        }
+
+        const shiftEntries = collectVisibleShiftEntries(
+            eventState, volunteerAccess, targetUserId, nowMs);
+        const favouriteEntries = isSelf && favouritedActivityIds
+            ? collectFavouriteEntries(eventState, favouritedActivityIds, nowMs)
+            : [];
+
+        return {
+            accessLevel: accessResult.level,
+            avatar: volunteer.avatar,
+            days: groupEntriesByDay([ ...shiftEntries, ...favouriteEntries ], eventState.timeZone),
+            hasFavourites: favouriteEntries.length > 0,
+            hasShifts: shiftEntries.length > 0,
+            isSelf,
+            name: volunteer.name,
+            subtitle: formatVolunteerSubtitle(eventState, volunteer, accessResult),
+        };
+    });
+
+/**
  * Returns visible volunteer team summaries for the signed-in viewer, ordered alphabetically by
  * team name. Excludes teams with no accepted volunteers.
  */
@@ -328,4 +597,16 @@ export async function getVolunteerTeamDetail(
 {
     return await resolveVolunteerTeamDetail(
         context.event, context.user.id, context.access, context.currentTime, teamSlug);
+}
+
+/**
+ * Returns a volunteer's base profile and day-grouped schedule (shifts plus favourited events when
+ * viewing oneself), enforcing `VolunteerAccess` visibility tiers.
+ */
+export async function getVolunteerSchedule(
+    context: VolunteerViewerContext,
+    targetUserId: number): Promise<VolunteerScheduleData | undefined>
+{
+    return await resolveVolunteerSchedule(
+        context.event, context.user.id, context.access, context.currentTime, targetUserId);
 }
