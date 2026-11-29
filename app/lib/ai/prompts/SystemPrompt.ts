@@ -7,6 +7,7 @@ import { Prompt } from '../Prompt';
  * Parameters accepted by this prompt.
  */
 type SystemPromptParameters = {
+    additionalPrompt?: string;
     date: string;
     language: string;
     personalityPrompt: string;
@@ -31,6 +32,7 @@ export class SystemPrompt extends Prompt<SystemPromptParameters> {
 
     override get exampleParameters() {
         return {
+            additionalPrompt: 'Keep the response concise and structured as bullet points.',
             date: Temporal.Now.plainDateISO().toString(),
             language: 'English',
             personalityPrompt: 'Warm, professional language to appeal to volunteers.',

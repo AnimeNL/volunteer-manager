@@ -45,12 +45,15 @@ export class PromptExecutor<T extends Prompt<any>> {
      * @param parameters (Partial) parameters made available to the system prompt.
      */
     async addSystemPrompt(userId: number, parameters: Partial<GetPromptParameters<SystemPrompt>>) {
+        await this.#prompt.template;
+
         const personalityPrompt =
             parameters.personalityPrompt ??
                 await readUserSetting(userId, 'ai-communication-personality-prompt');
 
         const systemPrompt = new SystemPrompt();
         this.#systemPrompt = await systemPrompt.evaluate({
+            additionalPrompt: this.#prompt.systemPrompt,
             date: Temporal.Now.plainDateISO().toString(),
             language: 'English',
             personalityPrompt: personalityPrompt!,
@@ -77,15 +80,12 @@ export class PromptExecutor<T extends Prompt<any>> {
             throw new Error('Communication prompts must have a system propt set up.');
 
         const prompt = await this.#prompt.evaluate(parameters);
-        const systemPrompt = [ this.#systemPrompt, this.#prompt.systemPrompt ]
-            .filter(Boolean)
-            .join('\n\n') || undefined;
 
         const client = await createAiClient();
         return await client.safeGenerateText({
             complexity: this.#prompt.complexity,
             prompt,
-            systemPrompt,
+            systemPrompt: this.#systemPrompt,
         });
     }
 

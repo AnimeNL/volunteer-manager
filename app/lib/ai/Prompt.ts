@@ -54,8 +54,8 @@ type Metadata = {
         prompt: TypedSettings<Settings, string>;
 
         /**
-         * When given, the setting containing an additional system prompt to append when executing
-         * this prompt.
+         * When given, the setting containing an additional system prompt made available to the
+         * base system prompt when executing this prompt.
          */
         systemPrompt?: TypedSettings<Settings, string>;
     };
