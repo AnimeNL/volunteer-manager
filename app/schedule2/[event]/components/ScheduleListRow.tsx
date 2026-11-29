@@ -151,9 +151,6 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
             ? clampProgress(progress)
             : undefined;
 
-    const titleColor = state === 'active'
-        ? 'secondary.contrastText'
-        : (isPast ? 'text.disabled' : 'text.primary');
     const ticketedColor = state === 'active'
         ? 'primary.main'
         : (isPast ? 'text.disabled' : 'text.secondary');
@@ -175,9 +172,10 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
                         spacing={0.75}
                         sx={{ alignItems: 'center', minWidth: 0 }}>
                         <Typography
+                            color={isPast ? 'textDisabled' : 'textPrimary'}
                             noWrap
                             sx={{
-                                color: titleColor,
+                                color: state === 'active' ? 'secondary.contrastText' : undefined,
                                 fontWeight: state === 'active' ? 600 : undefined,
                                 lineHeight: subtitle ? 1.25 : 1.35,
                                 textDecoration: isPast ? 'line-through' : undefined,

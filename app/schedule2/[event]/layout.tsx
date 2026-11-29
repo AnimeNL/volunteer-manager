@@ -22,7 +22,7 @@ import { getVolunteerHotelBookings } from './lib/data/hotelData';
 import { getVolunteerTicket } from './lib/data/ticketData';
 import { readCachedSetting } from '@lib/Settings';
 
-import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMenuWidthPx,
+import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx, kDesktopMenuWidthPx,
     kSheetBorderRadiusPx } from './Constants';
 
 /**
@@ -111,7 +111,7 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[eve
                 flex: '1 1 auto',
                 gap: { md: 1.5 },
                 marginX: 'auto',
-                maxWidth: { md: 1280 },
+                maxWidth: { md: kDesktopMaxWidthPx },
                 minHeight: { xs: 0, md: 'auto' },
                 padding: { xs: 0, md: 1.5 },
                 width: '100%',

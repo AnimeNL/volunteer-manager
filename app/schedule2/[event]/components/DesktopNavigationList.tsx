@@ -13,6 +13,7 @@ import HomeIcon from '@mui/icons-material/Home';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import List from '@mui/material/List';
 import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTypes';
@@ -129,7 +130,7 @@ function ShiftStatusBadge(props: { status: NavigationShiftStatus }) {
 
     return (
         <Tooltip title={label}>
-            <ShiftStatusDot aria-label={label} status={props.status} />
+            <ShiftStatusDot aria-label={label} role="img" status={props.status} />
         </Tooltip>
     );
 }
@@ -142,9 +143,21 @@ function AreaActivityBadge(props: { count: number }) {
 
     return (
         <Tooltip title={label}>
-            <AreaActivityCount aria-label={label}>
+            <Typography
+                aria-label={label}
+                color="inherit"
+                component="span"
+                role="status"
+                sx={{
+                    flexShrink: 0,
+                    fontVariantNumeric: 'tabular-nums',
+                    fontWeight: 600,
+                    ml: 1,
+                    opacity: 0.85,
+                }}
+                variant="caption">
                 {props.count}
-            </AreaActivityCount>
+            </Typography>
         </Tooltip>
     );
 }
@@ -180,14 +193,3 @@ const ShiftStatusDot = styled('span', {
         ],
     };
 });
-
-const AreaActivityCount = styled('span')(({ theme }) => ({
-    color: 'inherit',
-    flexShrink: 0,
-    fontSize: theme.typography.caption.fontSize,
-    fontVariantNumeric: 'tabular-nums',
-    fontWeight: 600,
-    lineHeight: theme.typography.caption.lineHeight,
-    marginLeft: theme.spacing(1),
-    opacity: 0.85,
-}));

@@ -48,9 +48,9 @@ export function KnowledgeCategoryGrid(props: KnowledgeCategoryGridProps) {
                     <CategoryTile
                         href={getSchedulePath(eventSlug, `/knowledge/${category.id}`)}
                         surface="card">
-                        <Box aria-hidden data-watermark="">
+                        <Box aria-hidden="true" data-watermark="">
                             <KnowledgeBaseIcon
-                                sx={{ fontSize: 'inherit' }}
+                                fontSize="inherit"
                                 variant={category.icon} />
                         </Box>
                         <Stack spacing={1.25} sx={{

@@ -28,6 +28,11 @@ export const kMaxCheckInRateSeconds = 900;
 export const kDesktopMenuWidthPx = 236;
 
 /**
+ * Maximum total width, in pixels, of the desktop schedule portal shell.
+ */
+export const kDesktopMaxWidthPx = 1280;
+
+/**
  * Outer content sheet corner radius, in pixels, optically concentric with the 12px inner cards.
  */
 export const kSheetBorderRadiusPx = 18;
