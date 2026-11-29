@@ -12,6 +12,7 @@ import { SegmentedListSkeleton } from '../components/ScheduleListSkeleton';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getEventState } from '@lib/event';
 import { getSchedulePath } from '../lib/navigationTypes';
+import { getScheduleProgram } from '../lib/data/scheduleProgram';
 import { pluralize } from '../lib/format';
 import { requireScheduleAccess } from '../lib/getScheduleAccess';
 
@@ -23,29 +24,29 @@ async function AreasListContent(props: { params: Promise<{ event: string }> }) {
     const { currentTime, event } = await requireScheduleAccess(eventSlug);
 
     const eventState = await getEventState(event);
-    const areas = eventState?.program.getAreas({ programOnly: true }) ?? [];
-    if (!eventState || !areas.length) {
+    const program = eventState ? getScheduleProgram(eventState) : undefined;
+    const areas = program?.getAreas() ?? [];
+    if (!program || !areas.length) {
         return (
             <EmptyStateCard
                 description={`No program areas have been announced for ${event.shortName} yet.`} />
         );
     }
 
-    const snapshot = eventState.at(currentTime);
+    const nowMs = currentTime.epochMilliseconds;
 
     return (
         <ScheduleList variant="segmented">
             { areas.map(area => {
-                const locations = eventState.program
-                    .getLocations(area.id, { programOnly: true })
+                const locations = program
+                    .getLocations(area.id)
                     .map(location => location.name);
                 const subtitle = locations.length > 2
                     ? `${locations.slice(0, 2).join(', ')} and ${locations.length - 2} more…`
                     : locations.join(', ');
 
-                const activeCount = snapshot.activeTimeslots({
+                const activeCount = program.getActiveTimeslotsAt(nowMs, {
                     areaId: area.id,
-                    programOnly: true,
                 }).length;
 
                 const activeLabel = pluralize(activeCount, 'active event');

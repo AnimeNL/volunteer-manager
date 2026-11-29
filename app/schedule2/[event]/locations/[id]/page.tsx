@@ -20,6 +20,7 @@ import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
+import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { getTicketedActivityIds } from '../../lib/data/ticketData';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 
@@ -34,13 +35,13 @@ const loadLocationDetail = cache(async (params: Promise<{ event: string; id: str
 
     const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
     const eventState = await getEventState(event);
-    const location = eventState?.program.getLocation(locationId);
-    const area = location ? eventState?.program.getArea(location.areaId) : undefined;
-    if (!eventState || !location || !area)
+    const program = eventState ? getScheduleProgram(eventState) : undefined;
+    const location = program?.getLocation(locationId);
+    const area = location ? program?.getArea(location.areaId) : undefined;
+    if (!program || !location || !area)
         return undefined;
 
-    const timeslots = eventState.program.getTimeslotsForLocation(
-        locationId, { programOnly: true });
+    const timeslots = program.getTimeslotsForLocation(locationId);
     if (!timeslots.length)
         return undefined;
 
@@ -48,8 +49,8 @@ const loadLocationDetail = cache(async (params: Promise<{ event: string; id: str
         areaName: area.name,
         currentTime,
         event,
-        eventState,
         name: location.name,
+        program,
         timeslots,
         user,
     };
@@ -64,7 +65,7 @@ async function LocationScheduleContent(props: { params: Promise<{ event: string;
     if (!data)
         notFound();
 
-    const { currentTime, event, eventState, timeslots, user } = data;
+    const { currentTime, event, program, timeslots, user } = data;
     const [ firstSlot ] = timeslots;
     if (firstSlot && timeslots.every(slot => slot.activityId === firstSlot.activityId))
         redirect(getSchedulePath(event.slug, `/events/${firstSlot.activityId}`));
@@ -93,7 +94,7 @@ async function LocationScheduleContent(props: { params: Promise<{ event: string;
     }>();
 
     for (const slot of timeslots) {
-        const activity = eventState.program.getActivity(slot.activityId);
+        const activity = program.getActivity(slot.activityId);
         if (!activity)
             continue;
 

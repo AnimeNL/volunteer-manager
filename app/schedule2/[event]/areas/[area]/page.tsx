@@ -19,6 +19,7 @@ import { formatTimeRange, getLogicalDate, getTimeslotTiming,
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
+import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { getTicketedActivityIds } from '../../lib/data/ticketData';
 import { pluralize } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
@@ -35,20 +36,21 @@ const loadAreaDetail = cache(async (params: Promise<{ area: string; event: strin
 
     const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
     const eventState = await getEventState(event);
-    const areaRecord = eventState?.program.getArea(areaId);
-    if (!eventState || !areaRecord)
+    const program = eventState ? getScheduleProgram(eventState) : undefined;
+    const areaRecord = program?.getArea(areaId);
+    if (!program || !areaRecord)
         return undefined;
 
-    const locations = eventState.program.getLocations(areaId, { programOnly: true });
+    const locations = program.getLocations(areaId);
     if (!locations.length)
         return undefined;
 
     return {
         currentTime,
         event,
-        eventState,
         locations,
         name: areaRecord.name,
+        program,
         user,
     };
 });
@@ -61,7 +63,7 @@ async function AreaLocationsContent(props: { params: Promise<{ area: string; eve
     if (!data)
         notFound();
 
-    const { currentTime, event, eventState, locations: programLocations, user } = data;
+    const { currentTime, event, locations: programLocations, program, user } = data;
     const [ favouritedActivityIds, listLimit, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
         readSetting('schedule-activity-list-limit'),
@@ -74,8 +76,7 @@ async function AreaLocationsContent(props: { params: Promise<{ area: string; eve
 
     const locations = programLocations
         .map(location => {
-            const timeslots = eventState.program.getTimeslotsForLocation(
-                location.id, { programOnly: true });
+            const timeslots = program.getTimeslotsForLocation(location.id);
 
             const active = timeslots
                 .filter(slot => slot.startMs <= nowMs && slot.endMs > nowMs)
@@ -110,7 +111,7 @@ async function AreaLocationsContent(props: { params: Promise<{ area: string; eve
                         { isEmpty &&
                             <ScheduleListRow title="No upcoming events" /> }
                         { location.events.map(slot => {
-                            const activity = eventState.program.getActivity(slot.activityId);
+                            const activity = program.getActivity(slot.activityId);
                             if (!activity)
                                 return null;
 

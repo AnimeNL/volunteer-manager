@@ -10,6 +10,7 @@ import { VolunteerIndex } from '@lib/event/VolunteerIndex';
 import { getVolunteerSchedule, getVolunteerTeamDetail, getVolunteerTeams } from './volunteerData';
 
 import { kActivityType } from '@lib/database/Types';
+import { kInternalActivityOffset } from './scheduleProgram';
 
 const mockGetEventState = vi.fn();
 const mockGetFavouritedActivityIds = vi.fn();
@@ -372,6 +373,12 @@ describe('volunteerData', () => {
                     type: kActivityType.Internal,
                     visible: false,
                 },
+                {
+                    id: 502,
+                    title: 'Unscheduled Internal',
+                    type: kActivityType.Internal,
+                    visible: false,
+                },
             ],
             timeslots: [
                 { id: 900, activityId: 500, locationId: 10, startMs: sat16, endMs: sat17 },
@@ -401,12 +408,23 @@ describe('volunteerData', () => {
                         excitement: 0.5,
                         activityId: 501,
                     },
+                    {
+                        id: 52,
+                        teamId: 2,
+                        categoryId: 1,
+                        categoryName: 'General',
+                        countsContribution: true,
+                        name: 'Info Desk',
+                        excitement: 0.5,
+                        locationId: 10,
+                    },
                 ],
             },
             {
                 assignments: [
                     { id: 100, shiftId: 50, userId: 10, startMs: fri14, endMs: fri16 },
                     { id: 101, shiftId: 51, userId: 10, startMs: sat12, endMs: sat15 },
+                    { id: 102, shiftId: 52, userId: 10, startMs: sat15, endMs: sat16 },
                 ],
             },
             program);
@@ -457,7 +475,7 @@ describe('volunteerData', () => {
             shifts,
             volunteers,
         }));
-        mockGetFavouritedActivityIds.mockResolvedValue(new Set([ 500, 501 ]));
+        mockGetFavouritedActivityIds.mockResolvedValue(new Set([ 500, 502 ]));
 
         const schedule = await getVolunteerSchedule({
             access: new AccessControl({}),
@@ -488,10 +506,17 @@ describe('volunteerData', () => {
                 label: 'Saturday',
                 entries: [
                     {
-                        // Internal activity is not linkable.
-                        activityId: undefined,
+                        // Scheduled internal activity is surfaced on the program and linkable.
+                        activityId: 501,
                         state: 'active',
                         title: 'Crew Briefing',
+                        type: 'shift',
+                    },
+                    {
+                        // Unlinked shift synthesises a deterministic program activity ID.
+                        activityId: kInternalActivityOffset + 52,
+                        state: 'default',
+                        title: 'Info Desk',
                         type: 'shift',
                     },
                     {

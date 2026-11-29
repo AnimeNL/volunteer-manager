@@ -8,15 +8,15 @@ import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
 import type { EventShift, EventShiftAssignment, EventState, EventTeam, EventVolunteer,
     VolunteerStateAtTime } from '@lib/event';
+import type { ScheduleProgram } from './scheduleProgram';
 import type { VolunteerAccess, VolunteerAccessContext, VolunteerAccessResult } from '../access';
 import { compareTimeslots, formatTimeRange, getLogicalDate, getTimeslotTiming,
     toEventTime } from '../programTime';
 import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from './programData';
+import { getScheduleProgram } from './scheduleProgram';
 import { getVolunteerAccess } from '../access';
-
-import { kActivityType } from '@lib/database/Types';
 
 /**
  * Individual volunteer entry displayed in a team roster.
@@ -422,6 +422,7 @@ function formatVolunteerSubtitle(
  */
 function resolveShiftLocation(
     eventState: EventState,
+    scheduleProgram: ScheduleProgram,
     shift: EventShift): VolunteerShiftDetails['location']
 {
     if (shift.locationId === undefined)
@@ -436,8 +437,8 @@ function resolveShiftLocation(
         ? `${area.name} · ${location.name}`
         : location.name;
 
-    const hasProgramTimeslots = location.type === kActivityType.Program &&
-        eventState.program.getTimeslotsForLocation(location.id, { programOnly: true }).length > 0;
+    const hasProgramTimeslots =
+        scheduleProgram.getTimeslotsForLocation(location.id).length > 0;
 
     return {
         id: hasProgramTimeslots ? location.id : undefined,
@@ -540,11 +541,12 @@ function collectShiftColleaguesAndRelief(
 }
 
 /**
- * Collects visible shift entries for `targetUserId`, resolving program links only for public
- * program activities.
+ * Collects visible shift entries for `targetUserId`, resolving program links for shifts
+ * represented on `scheduleProgram`.
  */
 function collectVisibleShiftEntries(
     eventState: EventState,
+    scheduleProgram: ScheduleProgram,
     volunteerAccess: VolunteerAccess,
     targetUserId: number,
     nowMs: number): VolunteerScheduleEntry[]
@@ -560,12 +562,7 @@ function collectVisibleShiftEntries(
         if (!shift)
             continue;
 
-        const activity = shift.activityId !== undefined
-            ? eventState.program.getActivity(shift.activityId)
-            : undefined;
-        const linkableActivityId = activity?.type === kActivityType.Program
-            ? activity.id
-            : undefined;
+        const linkableActivityId = scheduleProgram.getActivityIdForShift(shift.id);
 
         const start = toEventTime(assignment.startMs, eventState.timeZone);
         const end = toEventTime(assignment.endMs, eventState.timeZone);
@@ -583,7 +580,7 @@ function collectVisibleShiftEntries(
             shiftDetails: {
                 after,
                 colleagues,
-                location: resolveShiftLocation(eventState, shift),
+                location: resolveShiftLocation(eventState, scheduleProgram, shift),
             },
             startMs: assignment.startMs,
             state,
@@ -601,17 +598,18 @@ function collectVisibleShiftEntries(
  */
 function collectFavouriteEntries(
     eventState: EventState,
+    scheduleProgram: ScheduleProgram,
     favouritedActivityIds: ReadonlySet<number>,
     nowMs: number): VolunteerScheduleEntry[]
 {
     const entries: VolunteerScheduleEntry[] = [];
 
     for (const activityId of favouritedActivityIds) {
-        const activity = eventState.program.getActivity(activityId);
-        if (!activity || activity.type !== kActivityType.Program)
+        const activity = scheduleProgram.getActivity(activityId);
+        if (!activity)
             continue;
 
-        for (const slot of eventState.program.getTimeslotsForActivity(activityId)) {
+        for (const slot of scheduleProgram.getTimeslotsForActivity(activityId)) {
             const start = toEventTime(slot.startMs, eventState.timeZone);
             const end = toEventTime(slot.endMs, eventState.timeZone);
             const { isPast, progress, state } = getTimeslotTiming(
@@ -693,6 +691,7 @@ const resolveVolunteerSchedule = cache(
             return undefined;
 
         const nowMs = currentTime.epochMilliseconds;
+        const scheduleProgram = getScheduleProgram(eventState);
         const accessResult = volunteerAccess.queryVolunteer(targetUserId);
         const volunteer = eventState.volunteers.getVolunteer(targetUserId);
 
@@ -701,7 +700,7 @@ const resolveVolunteerSchedule = cache(
                 return undefined;
 
             const favouriteEntries = favouritedActivityIds
-                ? collectFavouriteEntries(eventState, favouritedActivityIds, nowMs)
+                ? collectFavouriteEntries(eventState, scheduleProgram, favouritedActivityIds, nowMs)
                 : [];
 
             return {
@@ -716,9 +715,9 @@ const resolveVolunteerSchedule = cache(
         }
 
         const shiftEntries = collectVisibleShiftEntries(
-            eventState, volunteerAccess, targetUserId, nowMs);
+            eventState, scheduleProgram, volunteerAccess, targetUserId, nowMs);
         const favouriteEntries = isSelf && favouritedActivityIds
-            ? collectFavouriteEntries(eventState, favouritedActivityIds, nowMs)
+            ? collectFavouriteEntries(eventState, scheduleProgram, favouritedActivityIds, nowMs)
             : [];
 
         return {

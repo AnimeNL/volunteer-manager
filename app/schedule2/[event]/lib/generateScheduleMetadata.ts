@@ -6,9 +6,10 @@ import { cacheLife, cacheTag } from 'next/cache';
 
 import { getEvent } from '@lib/cache';
 import { parseVendorTeam } from './vendorMetadata';
-import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tContentCategories, tTeams }
-    from '@lib/database';
+import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tContentCategories, tShifts,
+    tTeams } from '@lib/database';
 
+import { kInternalActivityOffset } from './data/scheduleProgram';
 import { kVendorTitles } from './vendorMetadata';
 
 /**
@@ -90,6 +91,14 @@ async function resolveActivityTitle(value: string): Promise<string | null> {
     const activityId = parsePositiveId(value);
     if (!activityId || process.env.NEXT_PHASE === 'phase-production-build')
         return null;
+
+    if (activityId >= kInternalActivityOffset) {
+        return await db.selectFrom(tShifts)
+            .where(tShifts.shiftId.equals(activityId - kInternalActivityOffset))
+                .and(tShifts.shiftDeleted.isNull())
+            .selectOneColumn(tShifts.shiftName)
+            .executeSelectNoneOrOne();
+    }
 
     return await db.selectFrom(tActivities)
         .where(tActivities.activityId.equals(activityId))

@@ -22,13 +22,12 @@ import { getEventState } from '@lib/event';
 import { getEventTicketSales } from '../../lib/data/ticketData';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
+import { getScheduleProgram, isSyntheticShiftActivityId } from '../../lib/data/scheduleProgram';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 
-import { kActivityType } from '@lib/database/Types';
-
 /**
- * Resolves a program activity and its scheduled timeslots from `EventState`.
+ * Resolves a program activity and its scheduled timeslots from `ScheduleProgram`.
  */
 const loadEventDetail = cache(async (params: Promise<{ event: string; id: string }>) => {
     const { event: eventSlug, id } = await params;
@@ -38,17 +37,18 @@ const loadEventDetail = cache(async (params: Promise<{ event: string; id: string
 
     const { event } = await requireScheduleAccess(eventSlug);
     const eventState = await getEventState(event);
-    const activity = eventState?.program.getActivity(activityId);
-    if (!eventState || !activity || activity.type !== kActivityType.Program)
+    const program = eventState ? getScheduleProgram(eventState) : undefined;
+    const activity = program?.getActivity(activityId);
+    if (!program || !activity)
         return undefined;
 
-    const rawTimeslots = eventState.program.getTimeslotsForActivity(activityId);
+    const rawTimeslots = program.getTimeslotsForActivity(activityId);
     if (!rawTimeslots.length)
         return undefined;
 
     const locationNames = new Set<string>();
     const timeslots = rawTimeslots.map(slot => {
-        const locationName = eventState.program.getLocation(slot.locationId)?.name ?? '';
+        const locationName = program.getLocation(slot.locationId)?.name ?? '';
         if (locationName)
             locationNames.add(locationName);
 
@@ -110,7 +110,7 @@ async function EventContent(props: { params: Promise<{ event: string; id: string
     if (!data)
         notFound();
 
-    const sales = showSales
+    const sales = showSales && !isSyntheticShiftActivityId(data.activityId)
         ? await getEventTicketSales(event, data.activityId, data.title)
         : [];
     const canViewTickets = access.can('event.tickets', 'read', { event: event.slug });

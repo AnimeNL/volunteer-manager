@@ -7,6 +7,7 @@ import { cache } from 'react';
 import type { NavigationData } from './navigationTypes';
 import { getEventState } from '@lib/event';
 import { getScheduleAccess } from './getScheduleAccess';
+import { getScheduleProgram } from './data/scheduleProgram';
 import { getVolunteerAccess } from './access';
 import { hasKnowledgeBaseAccess } from './data/knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
@@ -36,7 +37,7 @@ export const getNavigationData = cache(
                 getVolunteerAccess(scheduleContext),
             ]);
 
-        const areas = (eventState?.program.getAreas({ programOnly: true }) ?? []).map(area => ({
+        const areas = (eventState ? getScheduleProgram(eventState).getAreas() : []).map(area => ({
             id: area.id,
             name: area.name,
         }));

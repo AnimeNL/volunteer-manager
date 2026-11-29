@@ -1,0 +1,264 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import type { EventActivity, EventArea, EventLocation, EventState, EventTimeslot,
+    ProgramTimeslotFilter, ShiftIndex, TimeInterval } from '@lib/event';
+import { ProgramIndex, type ProgramSlice } from '@lib/event/ProgramIndex';
+
+import { kActivityType } from '@lib/database/Types';
+
+/**
+ * Deterministic offset for activity IDs synthesised from shifts that are not associated with an
+ * AnPlan activity. Matches `app/api/event/schedule/getSchedule.ts`.
+ */
+export const kInternalActivityOffset = 15_000_000;
+
+/**
+ * Deterministic offset for timeslot IDs synthesised from scheduled shift assignments.
+ */
+const kInternalTimeslotOffset = 20_000_000;
+
+/**
+ * Per-`ShiftIndex` cache of derived `ScheduleProgram` instances. `ShiftIndex` is rebuilt whenever
+ * the `program`, `shifts`, or `schedule` slices change (and reused when only `teams` or
+ * `volunteers` change), so keying on it keeps cache invalidation exact with zero memory retention.
+ */
+const kScheduleProgramCache = new WeakMap<ShiftIndex, ScheduleProgram>();
+
+/**
+ * Merges overlapping or contiguous `[startMs, endMs)` intervals into minimal sorted windows.
+ */
+function mergeIntervals(intervals: readonly TimeInterval[]): TimeInterval[] {
+    if (intervals.length <= 1)
+        return intervals.map(interval => ({ startMs: interval.startMs, endMs: interval.endMs }));
+
+    const sorted = [ ...intervals ].sort(
+        (lhs, rhs) => lhs.startMs - rhs.startMs || lhs.endMs - rhs.endMs);
+
+    const merged: { startMs: number; endMs: number }[] = [
+        { startMs: sorted[0].startMs, endMs: sorted[0].endMs },
+    ];
+
+    for (let index = 1; index < sorted.length; ++index) {
+        const current = merged[merged.length - 1];
+        const next = sorted[index];
+        if (next.startMs <= current.endMs)
+            current.endMs = Math.max(current.endMs, next.endMs);
+        else
+            merged.push({ startMs: next.startMs, endMs: next.endMs });
+    }
+
+    return merged;
+}
+
+/**
+ * Schedule-facing view of an event's festival program that augments public AnPlan program
+ * activities with synthetic activities for scheduled shifts that are not linked to a public
+ * program activity (either unlinked shifts or shifts linked to internal/unscheduled activities).
+ */
+export class ScheduleProgram {
+    readonly #index: ProgramIndex;
+    readonly #shiftActivityIds: ReadonlyMap<number, number>;
+
+    constructor(index: ProgramIndex, shiftActivityIds: ReadonlyMap<number, number>) {
+        this.#index = index;
+        this.#shiftActivityIds = shiftActivityIds;
+    }
+
+    getArea(areaId: number): EventArea | undefined {
+        return this.#index.getArea(areaId);
+    }
+
+    getAreas(): readonly EventArea[] {
+        return this.#index.getAreas({ programOnly: true });
+    }
+
+    getLocation(locationId: number): EventLocation | undefined {
+        return this.#index.getLocation(locationId);
+    }
+
+    getLocations(areaId?: number): readonly EventLocation[] {
+        return this.#index.getLocations(areaId, { programOnly: true });
+    }
+
+    getActivity(activityId: number): EventActivity | undefined {
+        return this.#index.getActivity(activityId);
+    }
+
+    getTimeslotsForLocation(locationId: number): readonly EventTimeslot[] {
+        return this.#index.getTimeslotsForLocation(locationId, { programOnly: true });
+    }
+
+    getTimeslotsForActivity(activityId: number): readonly EventTimeslot[] {
+        return this.#index.getTimeslotsForActivity(activityId);
+    }
+
+    getActiveTimeslotsAt(
+        timeMs: number,
+        filter?: Omit<ProgramTimeslotFilter, 'programOnly'>): EventTimeslot[]
+    {
+        return this.#index.getActiveTimeslotsAt(timeMs, { ...filter, programOnly: true });
+    }
+
+    /**
+     * Returns the program activity ID (real or synthetic) associated with `shiftId`, or `undefined`
+     * when the shift is not represented on the program.
+     */
+    getActivityIdForShift(shiftId: number): number | undefined {
+        return this.#shiftActivityIds.get(shiftId);
+    }
+}
+
+/**
+ * Returns whether `activityId` is a synthetic activity ID generated for a shift without an AnPlan
+ * activity reference.
+ */
+export function isSyntheticShiftActivityId(activityId: number): boolean {
+    return activityId >= kInternalActivityOffset;
+}
+
+interface SyntheticActivityEntry {
+    title: string;
+    intervalsByLocation: Map<number, TimeInterval[]>;
+}
+
+/**
+ * Collects shift-backed activities for scheduled shifts that are not already covered by a public
+ * AnPlan program activity, returning both the shift->activity mapping and the grouped intervals.
+ */
+function collectSyntheticActivities(
+    eventState: EventState,
+    existingProgramActivityIds: ReadonlySet<number>): {
+    shiftActivityIds: Map<number, number>;
+    syntheticActivities: Map<number, SyntheticActivityEntry>;
+} {
+    const { program, shifts } = eventState;
+    const fallbackLocationId =
+        program.getLocations(undefined, { programOnly: true })[0]?.id ??
+        program.getLocations()[0]?.id;
+
+    const shiftActivityIds = new Map<number, number>();
+    const syntheticActivities = new Map<number, SyntheticActivityEntry>();
+
+    for (const shift of shifts.getShifts()) {
+        if (shift.activityId !== undefined && existingProgramActivityIds.has(shift.activityId)) {
+            shiftActivityIds.set(shift.id, shift.activityId);
+            continue;
+        }
+
+        const assignments = shifts.getAssignmentsForShift(shift.id);
+        if (!assignments.length)
+            continue;
+
+        const locationId = shift.locationId !== undefined && program.getLocation(shift.locationId)
+            ? shift.locationId
+            : fallbackLocationId;
+        if (locationId === undefined)
+            continue;
+
+        const activityId = shift.activityId ?? (kInternalActivityOffset + shift.id);
+        shiftActivityIds.set(shift.id, activityId);
+
+        let entry = syntheticActivities.get(activityId);
+        if (!entry) {
+            const existingActivity = shift.activityId !== undefined
+                ? program.getActivity(shift.activityId)
+                : undefined;
+
+            entry = {
+                title: existingActivity?.title ?? shift.name,
+                intervalsByLocation: new Map(),
+            };
+            syntheticActivities.set(activityId, entry);
+        }
+
+        let locationIntervals = entry.intervalsByLocation.get(locationId);
+        if (!locationIntervals) {
+            locationIntervals = [];
+            entry.intervalsByLocation.set(locationId, locationIntervals);
+        }
+
+        for (const assignment of assignments)
+            locationIntervals.push({ startMs: assignment.startMs, endMs: assignment.endMs });
+    }
+
+    return { shiftActivityIds, syntheticActivities };
+}
+
+/**
+ * Builds or retrieves the cached `ScheduleProgram` for `eventState`.
+ */
+export function getScheduleProgram(eventState: EventState): ScheduleProgram {
+    const cached = kScheduleProgramCache.get(eventState.shifts);
+    if (cached)
+        return cached;
+
+    const { program } = eventState;
+
+    const existingProgramActivityIds = new Set<number>();
+    const activities: ProgramSlice['activities'][number][] = [];
+    const timeslots: ProgramSlice['timeslots'][number][] = [];
+
+    for (const activity of program.getActivities({ programOnly: true })) {
+        const activityTimeslots = program.getTimeslotsForActivity(activity.id);
+        if (!activityTimeslots.length)
+            continue;
+
+        existingProgramActivityIds.add(activity.id);
+        activities.push({
+            id: activity.id,
+            title: activity.title,
+            type: kActivityType.Program,
+            visible: activity.visible,
+        });
+
+        for (const slot of activityTimeslots) {
+            timeslots.push({
+                id: slot.id,
+                activityId: slot.activityId,
+                locationId: slot.locationId,
+                startMs: slot.startMs,
+                endMs: slot.endMs,
+            });
+        }
+    }
+
+    const { shiftActivityIds, syntheticActivities } =
+        collectSyntheticActivities(eventState, existingProgramActivityIds);
+
+    for (const [ activityId, entry ] of syntheticActivities) {
+        activities.push({
+            id: activityId,
+            title: entry.title,
+            type: kActivityType.Program,
+            visible: false,
+        });
+
+        let timeslotId = kInternalTimeslotOffset + activityId * 10_000;
+        const sortedLocations = [ ...entry.intervalsByLocation.entries() ]
+            .sort(([ lhs ], [ rhs ]) => lhs - rhs);
+
+        for (const [ locationId, intervals ] of sortedLocations) {
+            for (const merged of mergeIntervals(intervals)) {
+                timeslots.push({
+                    id: timeslotId++,
+                    activityId,
+                    locationId,
+                    startMs: merged.startMs,
+                    endMs: merged.endMs,
+                });
+            }
+        }
+    }
+
+    const index = new ProgramIndex({
+        areas: program.getAreas(),
+        locations: program.getLocations(),
+        activities,
+        timeslots,
+    });
+
+    const scheduleProgram = new ScheduleProgram(index, shiftActivityIds);
+    kScheduleProgramCache.set(eventState.shifts, scheduleProgram);
+    return scheduleProgram;
+}
