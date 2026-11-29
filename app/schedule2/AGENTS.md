@@ -110,7 +110,7 @@ React View Transitions, and a **Material Design 3 (Material You)** visual langua
   use the `<Typography>` colour presets (`textPrimary`, `textSecondary`, `textDisabled`, `primary`,
   `error`, `inherit`) rather than dot-path strings; reserve `m3.*` strictly for M3-specific
   surfaces/accents MUI does not model (`sheet`, `dock`, `dockActive`, `floatingNav`, `treeLine`,
-  `ambientGlow*`, `tileAccentA–D`). Never hardcode hex/rgba colours outside `ScheduleTheme.tsx` and
+  `ambientGlow*`, `tileAccentA–F`). Never hardcode hex/rgba colours outside `ScheduleTheme.tsx` and
   `m3ColorScheme.ts`.
 * Reuse the shared primitives in `components/` (`Alert`, `EmptyStateCard`, `Header`, `IconBadge`,
   `InteractiveSurface` / `useActivityRippleKey`, `Page` / `SuspenseReveal`, `PillBadge`,

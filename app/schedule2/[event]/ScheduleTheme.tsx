@@ -32,6 +32,8 @@ type ScheduleM3Palette = Pick<
     | 'tileAccentB'
     | 'tileAccentC'
     | 'tileAccentD'
+    | 'tileAccentE'
+    | 'tileAccentF'
     | 'treeLine'
 >;
 
@@ -162,6 +164,8 @@ function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOpt
             tileAccentB: palette.tileAccentB,
             tileAccentC: palette.tileAccentC,
             tileAccentD: palette.tileAccentD,
+            tileAccentE: palette.tileAccentE,
+            tileAccentF: palette.tileAccentF,
             treeLine: palette.treeLine,
         },
         primary: {

@@ -98,13 +98,15 @@ export interface M3TonalPalette {
     ambientGlowSoft: string;
 
     /**
-     * Analogous tonal palettes shifted in HCL hue space from the seed colour for overview action
-     * tiles (seafoam, sage, warm honey, and sky when seeded with green).
+     * Tonal palettes distributed evenly around HCL hue space from the seed colour for overview
+     * action tiles (green, seafoam, blue, plum, terracotta, and warm honey when seeded with green).
      */
     tileAccentA: M3ActionTileTone;
     tileAccentB: M3ActionTileTone;
     tileAccentC: M3ActionTileTone;
     tileAccentD: M3ActionTileTone;
+    tileAccentE: M3ActionTileTone;
+    tileAccentF: M3ActionTileTone;
 }
 
 /**
@@ -190,10 +192,12 @@ export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
         outlineVariant: hclToHex(hue, neutralVariantChroma, 28),
         ambientGlow: hclToRgba(hue, secondaryChroma * 0.85, 48, 0.2),
         ambientGlowSoft: hclToRgba(hue, secondaryChroma * 0.65, 34, 0.08),
-        tileAccentA: computeTileTone(hue + 50, tileChroma, /* dark= */ true),
-        tileAccentB: computeTileTone(hue - 18, tileChroma, /* dark= */ true),
-        tileAccentC: computeTileTone(hue - 55, tileChroma, /* dark= */ true),
-        tileAccentD: computeTileTone(hue + 100, tileChroma, /* dark= */ true),
+        tileAccentA: computeTileTone(hue + 10, tileChroma, /* dark= */ true),
+        tileAccentB: computeTileTone(hue + 62, tileChroma, /* dark= */ true),
+        tileAccentC: computeTileTone(hue + 115, tileChroma, /* dark= */ true),
+        tileAccentD: computeTileTone(hue + 172, tileChroma, /* dark= */ true),
+        tileAccentE: computeTileTone(hue - 115, tileChroma, /* dark= */ true),
+        tileAccentF: computeTileTone(hue - 55, tileChroma, /* dark= */ true),
     };
 
     const light: M3TonalPalette = {
@@ -213,10 +217,12 @@ export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
         outlineVariant: hclToHex(hue, neutralVariantChroma, 84),
         ambientGlow: hclToRgba(hue, secondaryChroma * 0.85, 58, 0.14),
         ambientGlowSoft: hclToRgba(hue, secondaryChroma * 0.65, 70, 0.06),
-        tileAccentA: computeTileTone(hue + 50, tileChroma, /* dark= */ false),
-        tileAccentB: computeTileTone(hue - 18, tileChroma, /* dark= */ false),
-        tileAccentC: computeTileTone(hue - 55, tileChroma, /* dark= */ false),
-        tileAccentD: computeTileTone(hue + 100, tileChroma, /* dark= */ false),
+        tileAccentA: computeTileTone(hue + 10, tileChroma, /* dark= */ false),
+        tileAccentB: computeTileTone(hue + 62, tileChroma, /* dark= */ false),
+        tileAccentC: computeTileTone(hue + 115, tileChroma, /* dark= */ false),
+        tileAccentD: computeTileTone(hue + 172, tileChroma, /* dark= */ false),
+        tileAccentE: computeTileTone(hue - 115, tileChroma, /* dark= */ false),
+        tileAccentF: computeTileTone(hue - 55, tileChroma, /* dark= */ false),
     };
 
     return { dark, light };

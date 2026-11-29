@@ -24,7 +24,8 @@ import { useActivityRippleKey } from '../components/InteractiveSurface';
 /**
  * Accent slot key identifying which analogous palette tone a supporting tile uses.
  */
-export type TileAccentKey = 'tileAccentA' | 'tileAccentB' | 'tileAccentC' | 'tileAccentD';
+export type TileAccentKey =
+    'tileAccentA' | 'tileAccentB' | 'tileAccentC' | 'tileAccentD' | 'tileAccentE' | 'tileAccentF';
 
 /**
  * Resolves the tonal surface and foreground tokens for a tile from the M3 palette, falling back

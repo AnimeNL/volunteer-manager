@@ -55,38 +55,38 @@ function isDismissibleTile(tileId: OverviewTileId): tileId is DismissibleOvervie
  */
 const kOverviewTiles: Record<OverviewTileId, OverviewTileMetadata> = {
     'duty-book': {
-        accent: 'tileAccentC',
+        accent: 'tileAccentD',
         icon: BookOutlinedIcon,
         label: 'Duty book',
         segment: '/duty-book',
     },
     feedback: {
-        accent: 'tileAccentC',
+        accent: 'tileAccentE',
         icon: FeedbackOutlinedIcon,
         label: 'Feedback',
         segment: '/feedback',
     },
     hotel: {
-        accent: 'tileAccentA',
+        accent: 'tileAccentB',
         icon: HotelOutlinedIcon,
         label: 'Hotel',
         prefetch: true,
         segment: '/hotel',
     },
     knowledge: {
-        accent: 'tileAccentD',
+        accent: 'tileAccentA',
         icon: InfoOutlinedIcon,
         label: 'Knowledge base',
         segment: '/knowledge',
     },
     scanner: {
-        accent: 'tileAccentD',
+        accent: 'tileAccentC',
         icon: QrCodeScannerIcon,
         label: 'Scanner',
         segment: '/scanner',
     },
     schedule: {
-        accent: 'tileAccentB',
+        accent: 'tileAccentF',
         icon: AccessTimeIcon,
         label: 'Schedule',
         segment: '/schedule',
