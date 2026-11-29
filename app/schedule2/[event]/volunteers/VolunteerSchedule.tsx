@@ -28,7 +28,8 @@ interface VolunteerScheduleProps {
 }
 
 /**
- * Builds the leading icon for a schedule row when shifts and favourited events appear together.
+ * Builds the leading icon for a schedule row (star for favourited events, calendar note for shifts
+ * when shifts and favourited events appear together).
  */
 function renderEntryIcon(entry: VolunteerScheduleEntry): React.ReactNode {
     if (entry.type === 'favourite') {
@@ -75,7 +76,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
     const { eventSlug, schedule } = props;
     const { accessLevel, days, hasFavourites, hasShifts, isSelf, name } = schedule;
 
-    const showTypeIcons = hasShifts && hasFavourites;
+    const hasMixedEntries = hasShifts && hasFavourites;
 
     if (!days.length) {
         return (
@@ -99,7 +100,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     Your shifts haven’t been scheduled yet. Only your favourited events are shown
                     below.
                 </Alert> }
-            { showTypeIcons &&
+            { hasMixedEntries &&
                 <Alert severity="warning" title="Shifts & favourites mixed">
                     Your schedule contains both assigned shifts and favourited events — take care
                     not to confuse them.
@@ -109,7 +110,9 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     { index > 0 && day.isPast && !days[index - 1].isPast && <Divider /> }
                     <ScheduleSection muted={day.isPast} title={day.label} variant="segmented">
                         { day.entries.map(entry => {
-                            const leading = showTypeIcons ? renderEntryIcon(entry) : undefined;
+                            const leading = hasMixedEntries || entry.type === 'favourite'
+                                ? renderEntryIcon(entry)
+                                : undefined;
                             if (entry.type === 'shift' && entry.shiftDetails) {
                                 const shiftId = entry.id.startsWith('s/')
                                     ? entry.id.slice(2)
