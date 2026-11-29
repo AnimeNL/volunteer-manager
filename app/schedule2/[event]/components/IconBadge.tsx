@@ -16,7 +16,7 @@ type IconBadgeSize = 'sm' | 'lg' | 'xl';
 /**
  * Supported colour treatments for `<IconBadge>`.
  */
-export type IconBadgeTone = 'error' | 'info' | 'muted' | 'secondary';
+export type IconBadgeTone = 'error' | 'info' | 'muted' | 'secondary' | 'success' | 'warning';
 
 /**
  * Props accepted by the `<IconBadge>` component.
@@ -70,7 +70,7 @@ const StyledIconBadge = styled(Avatar, {
                     height: 46,
                     width: 46,
                     [theme.breakpoints.up('md')]: {
-                        borderRadius: Number(theme.shape.borderRadius) / 2,
+                        borderRadius: theme.spacing(0.75),
                     },
                 },
             },
@@ -97,6 +97,20 @@ const StyledIconBadge = styled(Avatar, {
                 style: {
                     backgroundColor: mixColor(palette.info.main, 14),
                     color: palette.info.main,
+                },
+            },
+            {
+                props: { tone: 'success' },
+                style: {
+                    backgroundColor: mixColor(palette.success.main, 16),
+                    color: palette.success.main,
+                },
+            },
+            {
+                props: { tone: 'warning' },
+                style: {
+                    backgroundColor: mixColor(palette.warning.main, 16),
+                    color: palette.warning.main,
                 },
             },
             {

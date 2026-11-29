@@ -3,7 +3,6 @@
 
 'use client';
 
-import Box from '@mui/material/Box';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -12,6 +11,7 @@ import Typography from '@mui/material/Typography';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { styled } from '@mui/material/styles';
 
+import { IconBadge } from './IconBadge';
 import { mixColor } from '../lib/scheduleStyles';
 
 /**
@@ -38,10 +38,10 @@ interface AlertProps {
  * Leading icon rendered for each `<Alert>` severity level.
  */
 const kSeverityIcons: Record<AlertSeverity, React.ReactNode> = {
-    error: <ErrorOutlineOutlinedIcon fontSize="inherit" />,
-    info: <InfoOutlinedIcon fontSize="inherit" />,
-    success: <CheckCircleOutlinedIcon fontSize="inherit" />,
-    warning: <WarningAmberOutlinedIcon fontSize="inherit" />,
+    error: <ErrorOutlineOutlinedIcon fontSize="small" />,
+    info: <InfoOutlinedIcon fontSize="small" />,
+    success: <CheckCircleOutlinedIcon fontSize="small" />,
+    warning: <WarningAmberOutlinedIcon fontSize="small" />,
 };
 
 /**
@@ -52,18 +52,17 @@ export function Alert(props: React.PropsWithChildren<AlertProps>) {
 
     return (
         <AlertRoot
+            direction="row"
             hasTitle={!!title}
             role={severity === 'error' || severity === 'warning' ? 'alert' : 'status'}
-            severity={severity}>
-            <AlertIconBadge aria-hidden="true" severity={severity}>
+            severity={severity}
+            spacing={1.5}>
+            <IconBadge size="sm" tone={severity}>
                 {kSeverityIcons[severity]}
-            </AlertIconBadge>
+            </IconBadge>
             <Stack spacing={0.25} sx={{ flex: '1 1 auto', minWidth: 0 }}>
                 { !!title &&
-                    <Typography
-                        component="div"
-                        variant="subtitle2"
-                        sx={{ color: `${severity}.main` }}>
+                    <Typography component="div" variant="subtitle2" color={severity}>
                         {title}
                     </Typography> }
                 <Typography component="div" variant="body2" color="textPrimary">
@@ -74,47 +73,31 @@ export function Alert(props: React.PropsWithChildren<AlertProps>) {
     );
 }
 
-const AlertRoot = styled(Box, {
+const AlertRoot = styled(Stack, {
     shouldForwardProp: prop => prop !== 'hasTitle' && prop !== 'severity',
-})<{ hasTitle: boolean; severity: AlertSeverity }>(({ hasTitle, severity, theme }) => {
+})<{ hasTitle: boolean; severity: AlertSeverity }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
-    const accent = palette[severity].main;
-
-    return {
-        alignItems: hasTitle ? 'flex-start' : 'center',
-        backgroundColor: mixColor(accent, 22, palette.m3.sheet),
-        borderRadius: theme.shape.borderRadius,
-        display: 'flex',
-        gap: theme.spacing(1.5),
-        padding: theme.spacing(1.5, 1.75),
-
-        ...theme.applyStyles('dark', {
-            backgroundColor: mixColor(accent, 24, palette.m3.sheet),
-        }),
-    };
-});
-
-const AlertIconBadge = styled(Box, {
-    shouldForwardProp: prop => prop !== 'severity',
-})<{ severity: AlertSeverity }>(({ severity, theme }) => {
-    const palette = (theme.vars || theme).palette;
-    const accent = palette[severity].main;
+    const severities: AlertSeverity[] = [ 'error', 'info', 'success', 'warning' ];
 
     return {
         alignItems: 'center',
-        backgroundColor: mixColor(accent, 16),
-        borderRadius: 10,
-        color: accent,
-        display: 'inline-flex',
-        flexShrink: 0,
-        fontSize: '1.125rem',
-        height: 32,
-        justifyContent: 'center',
-        marginTop: 2,
-        width: 32,
+        borderRadius: theme.shape.borderRadius,
+        padding: theme.spacing(1.5, 1.75),
 
-        ...theme.applyStyles('dark', {
-            backgroundColor: mixColor(accent, 20),
-        }),
+        variants: [
+            {
+                props: { hasTitle: true },
+                style: { alignItems: 'flex-start' },
+            },
+            ...severities.map(severity => ({
+                props: { severity },
+                style: {
+                    backgroundColor: mixColor(palette[severity].main, 22, palette.m3.sheet),
+                    ...theme.applyStyles('dark', {
+                        backgroundColor: mixColor(palette[severity].main, 24, palette.m3.sheet),
+                    }),
+                },
+            })),
+        ],
     };
 });

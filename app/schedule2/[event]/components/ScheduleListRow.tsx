@@ -107,13 +107,14 @@ function RowStatusIcon(props: {
             <Box
                 component="span"
                 aria-label={props.title}
+                role="img"
                 sx={{
                     alignItems: 'center',
                     color: props.color,
                     display: 'inline-flex',
                     flexShrink: 0,
                     opacity: props.opacity,
-                    typography: 'body2',
+                    typography: 'caption',
                 }}>
                 {props.icon}
             </Box>

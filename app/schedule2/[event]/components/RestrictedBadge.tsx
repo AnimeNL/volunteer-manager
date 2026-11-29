@@ -42,6 +42,7 @@ export function RestrictedBadge(props: RestrictedBadgeProps) {
             <Box
                 component="span"
                 aria-label={title}
+                role="img"
                 sx={{
                     alignItems: 'center',
                     color: 'warning.main',
