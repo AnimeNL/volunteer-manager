@@ -156,7 +156,8 @@ export default async function FeedbackDetailPage(
                 </Typography>
             </Section>
             <FormGridSection action={assignAction} defaultValues={assignDefaultValues}
-                             icon={ <AssignmentIndOutlinedIcon /> } title="Assign feedback">
+                             icon={ <AssignmentIndOutlinedIcon /> } title="Assign feedback"
+                             warning={!feedback.assignedUser?.id && !feedback.response}>
                 <Grid size={{ xs: 12 }}>
                     <SectionIntroduction>
                         Assign this feedback to a volunteer to follow up on. Assigned feedback

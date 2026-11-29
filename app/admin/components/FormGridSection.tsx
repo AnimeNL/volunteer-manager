@@ -13,6 +13,7 @@ type FormGridSectionProps =
     FormGridProps & (Omit<SectionHeaderProps, 'sx'> | { noHeader: true }) & {
         back?: boolean | string;
         tabs?: boolean;
+        warning?: boolean;
     };
 
 /**
@@ -33,7 +34,7 @@ export function FormGridSection(props: React.PropsWithChildren<FormGridSectionPr
 
     if ('noHeader' in props) {
         return (
-            <Section noHeader back={props.back} tabs={props.tabs}>
+            <Section noHeader back={props.back} tabs={props.tabs} warning={props.warning}>
                 <FormGrid {...formGridProps}>{props.children}</FormGrid>
             </Section>
         );
@@ -47,7 +48,8 @@ export function FormGridSection(props: React.PropsWithChildren<FormGridSectionPr
     };
 
     return (
-        <Section {...sectionHeaderProps} back={props.back} tabs={props.tabs}>
+        <Section {...sectionHeaderProps} back={props.back} tabs={props.tabs}
+                 warning={props.warning}>
             <FormGrid {...formGridProps}>
                 {props.children}
             </FormGrid>
