@@ -180,10 +180,6 @@ const ExpandableRoot = styled(Box, {
     shouldForwardProp: isStyleProp,
 })<ExpandableStyleProps>(({ expanded, rowState, segmented, theme }) => {
     const palette = (theme.vars || theme).palette;
-    const transition =
-        'background-color 220ms cubic-bezier(0.2, 0, 0, 1), ' +
-        'border-radius 220ms cubic-bezier(0.2, 0, 0, 1), ' +
-        'margin 220ms cubic-bezier(0.2, 0, 0, 1)';
 
     let backgroundColor = segmented ? palette.background.paper : 'transparent';
     if (rowState === 'past')
@@ -199,18 +195,9 @@ const ExpandableRoot = styled(Box, {
 
     return {
         backgroundColor,
-        borderRadius: segmented ? (expanded ? theme.shape.borderRadius : 4) : 0,
-        marginBottom: segmented && expanded ? 5 : 0,
-        marginTop: segmented && expanded ? 5 : 0,
+        borderRadius: segmented ? 4 : 0,
         overflow: 'hidden',
-        transition,
-
-        '&:first-child': {
-            marginTop: 0,
-        },
-        '&:last-child': {
-            marginBottom: 0,
-        },
+        transition: 'background-color 220ms cubic-bezier(0.2, 0, 0, 1)',
     };
 });
 
