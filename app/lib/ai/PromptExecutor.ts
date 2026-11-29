@@ -77,12 +77,15 @@ export class PromptExecutor<T extends Prompt<any>> {
             throw new Error('Communication prompts must have a system propt set up.');
 
         const prompt = await this.#prompt.evaluate(parameters);
+        const systemPrompt = [ this.#systemPrompt, this.#prompt.systemPrompt ]
+            .filter(Boolean)
+            .join('\n\n') || undefined;
 
         const client = await createAiClient();
         return await client.safeGenerateText({
             complexity: this.#prompt.complexity,
             prompt,
-            systemPrompt: this.#systemPrompt,
+            systemPrompt,
         });
     }
 
