@@ -6,8 +6,8 @@ import { cache } from 'react';
 
 import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
-import type { EventShift, EventShiftAssignment, EventState, EventTeam, EventVolunteer,
-    VolunteerStateAtTime } from '@lib/event';
+import type { EventShift, EventShiftAssignment, EventState, EventStateAtTime, EventTeam,
+    EventVolunteer, VolunteerStateAtTime } from '@lib/event';
 import type { ScheduleProgram } from './scheduleProgram';
 import type { VolunteerAccess, VolunteerAccessContext, VolunteerAccessResult } from '../access';
 import { compareTimeslots, formatTimeRange, getLogicalDate, getTimeslotTiming,
@@ -283,24 +283,14 @@ function buildVolunteerSummary(
 }
 
 /**
- * Builds a `VolunteerTeamSummary` for `team` at `currentTime` without allocating full roster rows.
+ * Finalizes a `VolunteerTeamSummary` from sorted `activeFirstNames` and total volunteer count.
  */
-function buildTeamSummary(
-    eventState: EventState,
+function finalizeTeamSummary(
     volunteerAccess: VolunteerAccess,
     team: EventTeam,
-    currentTime: Temporal.ZonedDateTime): VolunteerTeamSummary
+    activeFirstNames: string[],
+    totalCount: number): VolunteerTeamSummary
 {
-    const states = eventState.at(currentTime).volunteers({ teamId: team.id });
-    const activeFirstNames: string[] = [];
-
-    for (const volunteerState of states) {
-        const hasVisibleActiveShift = volunteerState.activeAssignments.some(
-            assignment => volunteerAccess.canSeeShift(assignment.id));
-        if (hasVisibleActiveShift)
-            activeFirstNames.push(volunteerState.volunteer.firstName);
-    }
-
     activeFirstNames.sort((lhs, rhs) => lhs.localeCompare(rhs));
 
     return {
@@ -310,8 +300,29 @@ function buildTeamSummary(
         isUserTeam: volunteerAccess.isMemberTeam(team.id),
         name: team.name,
         slug: team.slug,
-        totalCount: states.length,
+        totalCount,
     };
+}
+
+/**
+ * Builds a `VolunteerTeamSummary` for `team` from `stateAtTime` without allocating full roster rows.
+ */
+function buildTeamSummary(
+    stateAtTime: EventStateAtTime,
+    volunteerAccess: VolunteerAccess,
+    team: EventTeam): VolunteerTeamSummary
+{
+    const states = stateAtTime.volunteers({ teamId: team.id });
+    const activeFirstNames: string[] = [];
+
+    for (const volunteerState of states) {
+        const hasVisibleActiveShift = volunteerState.activeAssignments.some(
+            assignment => volunteerAccess.canSeeShift(assignment.id));
+        if (hasVisibleActiveShift)
+            activeFirstNames.push(volunteerState.volunteer.firstName);
+    }
+
+    return finalizeTeamSummary(volunteerAccess, team, activeFirstNames, states.length);
 }
 
 /**
@@ -337,16 +348,8 @@ function buildTeamDetail(
             activeFirstNames.push(volunteerState.volunteer.firstName);
     }
 
-    activeFirstNames.sort((lhs, rhs) => lhs.localeCompare(rhs));
-
     return {
-        activeCount: activeFirstNames.length,
-        activeFirstNames,
-        colour: team.colourLight,
-        isUserTeam: volunteerAccess.isMemberTeam(team.id),
-        name: team.name,
-        slug: team.slug,
-        totalCount: states.length,
+        ...finalizeTeamSummary(volunteerAccess, team, activeFirstNames, states.length),
         volunteers,
     };
 }
@@ -368,13 +371,14 @@ const resolveVolunteerTeams = cache(
         if (!eventState)
             return [];
 
+        const stateAtTime = eventState.at(currentTime);
         const summaries: VolunteerTeamSummary[] = [];
 
         for (const team of eventState.volunteers.getTeams()) {
             if (!volunteerAccess.canSeeTeam(team.id))
                 continue;
 
-            const summary = buildTeamSummary(eventState, volunteerAccess, team, currentTime);
+            const summary = buildTeamSummary(stateAtTime, volunteerAccess, team);
             if (summary.totalCount > 0)
                 summaries.push(summary);
         }
@@ -533,13 +537,20 @@ function collectShiftColleaguesAndRelief(
     after: VolunteerShiftPerson[];
     colleagues: VolunteerShiftPerson[];
 } {
+    const queryEndMs = assignment.endMs + 1;
     const candidates = new Map<number, EventShiftAssignment>();
-    for (const candidate of eventState.shifts.getAssignmentsForShift(assignment.shiftId))
+    for (const candidate of eventState.shifts.getOverlappingAssignments(
+        assignment.startMs, queryEndMs, { shiftId: assignment.shiftId }))
+    {
         candidates.set(candidate.id, candidate);
+    }
 
     if (assignment.activityId !== undefined) {
-        for (const candidate of eventState.shifts.getAssignmentsForActivity(assignment.activityId))
+        for (const candidate of eventState.shifts.getOverlappingAssignments(
+            assignment.startMs, queryEndMs, { activityId: assignment.activityId }))
+        {
             candidates.set(candidate.id, candidate);
+        }
     }
 
     const colleagueByUser = new Map<number, EventShiftAssignment>();
@@ -816,30 +827,22 @@ const resolveOverviewShifts = cache(
     async (
         event: CachedEvent,
         viewerUserId: number,
-        access: AccessControl,
         currentTime: Temporal.ZonedDateTime): Promise<OverviewShifts | undefined> =>
     {
-        const [ eventState, volunteerAccess ] = await Promise.all([
-            getEventState(event),
-            getVolunteerAccess({ access, event, user: { id: viewerUserId } }),
-        ]);
-
+        const eventState = await getEventState(event);
         if (!eventState)
             return undefined;
 
         const nowMs = currentTime.epochMilliseconds;
         const nowLogicalDate = getLogicalDate(toEventTime(nowMs, eventState.timeZone));
 
-        const visibleAssignments = eventState.shifts
-            .getAssignmentsForVolunteer(viewerUserId)
-            .filter(assignment =>
-                assignment.endMs > nowMs && volunteerAccess.canSeeShift(assignment.id))
-            .sort((lhs, rhs) => lhs.startMs - rhs.startMs || lhs.endMs - rhs.endMs);
-
         let active: OverviewActiveShift | undefined;
         let upcoming: OverviewUpcomingShift | undefined;
 
-        for (const assignment of visibleAssignments) {
+        for (const assignment of eventState.shifts.getAssignmentsForVolunteer(viewerUserId)) {
+            if (assignment.endMs <= nowMs)
+                continue;
+
             const shift = eventState.shifts.getShift(assignment.shiftId);
             if (!shift)
                 continue;
@@ -890,8 +893,7 @@ const resolveOverviewShifts = cache(
 export async function getOverviewShifts(
     context: VolunteerViewerContext): Promise<OverviewShifts | undefined>
 {
-    return await resolveOverviewShifts(
-        context.event, context.user.id, context.access, context.currentTime);
+    return await resolveOverviewShifts(context.event, context.user.id, context.currentTime);
 }
 
 /**

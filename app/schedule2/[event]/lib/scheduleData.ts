@@ -23,8 +23,7 @@ export const kUpcomingShiftWindowMs = /* 30 minutes= */ 30 * 60 * 1000;
  * `nowMs` or an upcoming shift starting within `kUpcomingShiftWindowMs`. Active takes precedence.
  */
 export function computeNavigationShiftStatus(
-    assignments: readonly Pick<EventShiftAssignment, 'endMs' | 'id' | 'startMs'>[],
-    canSeeShift: (assignmentId: number) => boolean,
+    assignments: readonly Pick<EventShiftAssignment, 'endMs' | 'startMs'>[],
     nowMs: number): NavigationShiftStatus | undefined
 {
     const upcomingCutoffMs = nowMs + kUpcomingShiftWindowMs;
@@ -32,7 +31,7 @@ export function computeNavigationShiftStatus(
     for (const assignment of assignments) {
         if (assignment.startMs > upcomingCutoffMs)
             break;
-        if (assignment.endMs <= nowMs || !canSeeShift(assignment.id))
+        if (assignment.endMs <= nowMs)
             continue;
 
         return assignment.startMs <= nowMs ? 'active' : 'upcoming';
@@ -84,9 +83,7 @@ export const getNavigationData = cache(
 
         const shiftStatus = eventState
             ? computeNavigationShiftStatus(
-                eventState.shifts.getAssignmentsForVolunteer(user.id),
-                assignmentId => volunteerAccess.canSeeShift(assignmentId),
-                nowMs)
+                eventState.shifts.getAssignmentsForVolunteer(user.id), nowMs)
             : undefined;
 
         const allTeams = eventState?.volunteers.getTeams() ?? [];
