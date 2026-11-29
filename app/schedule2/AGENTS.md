@@ -98,7 +98,8 @@ React View Transitions.
   surfaces/accents MUI does not model (`sheet`, `dock`, `dockActive`, `floatingNav`, `treeLine`,
   `ambientGlow*`, `tileAccentA–D`). Never hardcode hex/rgba colours outside `ScheduleTheme.tsx` and
   `m3ColorScheme.ts`.
-* Reuse the shared primitives in `components/` (`InteractiveSurface` / `useActivityRippleKey`,
-  `IconBadge`, `RestrictedBadge`, `EmptyStateCard`, `ScheduleList` / `ScheduleListRow`,
+* Reuse the shared primitives in `components/` (`Alert`, `EmptyStateCard`, `Header`, `IconBadge`,
+  `InteractiveSurface` / `useActivityRippleKey`, `Page` / `SuspenseReveal`, `PillBadge`,
+  `RestrictedBadge`, `ScheduleList` / `ScheduleListRow` / `ScheduleSection`, `SectionHeader`,
   `ScheduleListSkeleton` / `SegmentedListSkeleton`) and co-locate route-specific components next to
-  their route (like `overview/`, `knowledge/`, `scanner/`, `settings/`, `vendors/`).
+  their route (like `overview/`, `knowledge/`, `scanner/`, `settings/`, `vendors/`, `volunteers/`).

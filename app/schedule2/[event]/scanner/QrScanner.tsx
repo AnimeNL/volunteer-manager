@@ -46,6 +46,7 @@ export function QrScanner(props: QrScannerProps) {
     const { eventSlug } = props;
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const flashTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const scanSequenceRef = useRef<number>(0);
 
     const [ feedback, setFeedback ] = useState<ScanFeedback | undefined>();
     const [ flashActive, setFlashActive ] = useState<boolean>(false);
@@ -53,6 +54,8 @@ export function QrScanner(props: QrScannerProps) {
     useEffect(() => () => clearTimeout(flashTimerRef.current), []);
 
     const handleScan = useCallback(async (barcode: string) => {
+        const sequence = ++scanSequenceRef.current;
+
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function')
             navigator.vibrate(50);
 
@@ -64,6 +67,9 @@ export function QrScanner(props: QrScannerProps) {
 
         try {
             const response = await recordScannedBarcode(eventSlug, barcode);
+            if (sequence !== scanSequenceRef.current)
+                return;
+
             if (response.success) {
                 setFeedback({ barcode });
             } else {
@@ -73,6 +79,9 @@ export function QrScanner(props: QrScannerProps) {
                 });
             }
         } catch {
+            if (sequence !== scanSequenceRef.current)
+                return;
+
             setFeedback({ barcode, error: 'Unable to record the scanned code.' });
         }
     }, [ eventSlug ]);

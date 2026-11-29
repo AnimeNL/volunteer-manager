@@ -83,7 +83,7 @@ async function EventTicketsContent(
 /**
  * Ticket holders page for a specific program event ticket product.
  */
-export default function ScheduleEventTicketsPage(
+export default function ScheduleEventTicketHoldersPage(
     props: PageProps<'/schedule2/[event]/events/[id]/tickets/[ticketId]'>)
 {
     return (

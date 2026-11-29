@@ -123,12 +123,22 @@ async function acquireCameraAndDetector(
         ? { deviceId: { exact: deviceId } }
         : { facingMode: { ideal: 'environment' } };
 
-    const [ stream, detector ] = await Promise.all([
+    const [ streamResult, detectorResult ] = await Promise.allSettled([
         navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints }),
         getQrDetector(),
     ]);
 
-    return { detector, stream };
+    if (streamResult.status === 'rejected')
+        throw streamResult.reason;
+
+    if (detectorResult.status === 'rejected') {
+        for (const track of streamResult.value.getTracks())
+            track.stop();
+
+        throw detectorResult.reason;
+    }
+
+    return { detector: detectorResult.value, stream: streamResult.value };
 }
 
 /**
