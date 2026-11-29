@@ -596,5 +596,44 @@ describe('VolunteerAccess', () => {
                 editableNoteTeamIds: new Set(),
             });
         });
+
+        it('does not expose phone number from a hidden leader role on shared shifts', () => {
+            const policy = createPolicy({
+                viewerUserId: 1,
+                participations: [
+                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
+                    // User 2 is only in hidden teams: regular in Hosts (shared shift), leader in Stewards
+                    { userId: 2, teamId: kTeamHosts.id, isLeader: false },
+                    { userId: 2, teamId: kTeamStewards.id, isLeader: true },
+                ],
+                shifts: [
+                    {
+                        scheduleId: 100,
+                        userId: 1,
+                        shiftId: 50,
+                        shiftTeamId: kTeamCrew.id,
+                        activityId: 500,
+                        startMs: hour(10),
+                        endMs: hour(12),
+                    },
+                    {
+                        scheduleId: 201,
+                        userId: 2,
+                        shiftId: 51,
+                        shiftTeamId: kTeamHosts.id,
+                        activityId: 500,
+                        startMs: hour(10),
+                        endMs: hour(12),
+                    },
+                ],
+            });
+
+            expect(policy.queryVolunteer(2)).toEqual({
+                level: 'shared-shift',
+                isSelf: false,
+                canEditAvatar: false,
+                canViewPhoneNumber: false,
+            });
+        });
     });
 });

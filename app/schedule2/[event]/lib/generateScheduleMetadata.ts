@@ -19,7 +19,7 @@ import { kVendorTitles } from './vendorMetadata';
 const kFallbackEventName = 'AnimeCon';
 
 /**
- * Loads the cached short name for an event identified by `slug`.
+ * Loads the cached short name for a published event identified by `slug`.
  */
 async function resolveEventName(slug: string): Promise<string | null> {
     'use cache';
@@ -29,19 +29,19 @@ async function resolveEventName(slug: string): Promise<string | null> {
     if (process.env.NEXT_PHASE === 'phase-production-build')
         return null;
 
-    return (await getEvent(slug))?.shortName ?? null;
+    const event = await getEvent(slug);
+    return event?.published ? event.shortName : null;
 }
 
 /**
- * Loads the cached display name for a program area identified by `value`.
+ * Loads the cached display name for a program area identified by canonical numeric `areaId`.
  */
-async function resolveAreaName(value: string): Promise<string | null> {
+async function resolveCachedAreaName(areaId: number): Promise<string | null> {
     'use cache';
     cacheLife('minutes');
     cacheTag('schedule-program');
 
-    const areaId = parsePositiveId(value);
-    if (!areaId || process.env.NEXT_PHASE === 'phase-production-build')
+    if (process.env.NEXT_PHASE === 'phase-production-build')
         return null;
 
     return await db.selectFrom(tActivitiesAreas)
@@ -52,16 +52,20 @@ async function resolveAreaName(value: string): Promise<string | null> {
         .executeSelectNoneOrOne();
 }
 
+async function resolveAreaName(value: string): Promise<string | null> {
+    const areaId = parsePositiveId(value);
+    return areaId ? resolveCachedAreaName(areaId) : null;
+}
+
 /**
- * Loads the cached display name for a program location identified by `value`.
+ * Loads the cached display name for a program location identified by canonical numeric `locationId`.
  */
-async function resolveLocationName(value: string): Promise<string | null> {
+async function resolveCachedLocationName(locationId: number): Promise<string | null> {
     'use cache';
     cacheLife('minutes');
     cacheTag('schedule-program');
 
-    const locationId = parsePositiveId(value);
-    if (!locationId || process.env.NEXT_PHASE === 'phase-production-build')
+    if (process.env.NEXT_PHASE === 'phase-production-build')
         return null;
 
     return await db.selectFrom(tActivitiesLocations)
@@ -74,16 +78,20 @@ async function resolveLocationName(value: string): Promise<string | null> {
         .executeSelectNoneOrOne();
 }
 
+async function resolveLocationName(value: string): Promise<string | null> {
+    const locationId = parsePositiveId(value);
+    return locationId ? resolveCachedLocationName(locationId) : null;
+}
+
 /**
- * Loads the cached title for a public program activity identified by `value`.
+ * Loads the cached title for a public program activity identified by canonical `activityId`.
  */
-async function resolveActivityTitle(value: string): Promise<string | null> {
+async function resolveCachedActivityTitle(activityId: number): Promise<string | null> {
     'use cache';
     cacheLife('minutes');
     cacheTag('schedule-program');
 
-    const activityId = parsePositiveId(value);
-    if (!activityId || process.env.NEXT_PHASE === 'phase-production-build')
+    if (process.env.NEXT_PHASE === 'phase-production-build')
         return null;
 
     return await db.selectFrom(tActivities)
@@ -95,16 +103,20 @@ async function resolveActivityTitle(value: string): Promise<string | null> {
         .executeSelectNoneOrOne();
 }
 
+async function resolveActivityTitle(value: string): Promise<string | null> {
+    const activityId = parsePositiveId(value);
+    return activityId ? resolveCachedActivityTitle(activityId) : null;
+}
+
 /**
- * Loads the cached title for an unrestricted Knowledge Base category identified by `value`.
+ * Loads the cached title for an unrestricted Knowledge Base category identified by `categoryId`.
  */
-async function resolveCategoryTitle(value: string): Promise<string | null> {
+async function resolveCachedCategoryTitle(categoryId: number): Promise<string | null> {
     'use cache';
     cacheLife('minutes');
-    cacheTag('schedule-metadata:categories', `schedule-metadata:category:${value}`);
+    cacheTag('schedule-metadata:categories', `schedule-metadata:category:${categoryId}`);
 
-    const categoryId = parsePositiveId(value);
-    if (!categoryId || process.env.NEXT_PHASE === 'phase-production-build')
+    if (process.env.NEXT_PHASE === 'phase-production-build')
         return null;
 
     return await db.selectFrom(tContentCategories)
@@ -114,6 +126,11 @@ async function resolveCategoryTitle(value: string): Promise<string | null> {
             .and(tContentCategories.categoryDeleted.isNull())
         .selectOneColumn(tContentCategories.categoryTitle)
         .executeSelectNoneOrOne();
+}
+
+async function resolveCategoryTitle(value: string): Promise<string | null> {
+    const categoryId = parsePositiveId(value);
+    return categoryId ? resolveCachedCategoryTitle(categoryId) : null;
 }
 
 /**

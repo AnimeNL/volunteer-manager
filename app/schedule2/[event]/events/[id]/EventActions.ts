@@ -8,7 +8,7 @@ import { z } from 'zod/v4';
 import { executeServerAction } from '@lib/serverAction';
 import { getEventState } from '@lib/event';
 import { getScheduleProgram } from '../../lib/data/scheduleProgram';
-import { requireVolunteerAuthenticationWithEvent } from '@lib/auth';
+import { requireScheduleActionAccess } from '../../lib/getScheduleAccess';
 import db, { tUsersEventsFavourites } from '@lib/database';
 
 /**
@@ -29,7 +29,7 @@ export async function updateEventFavourite(
     return executeServerAction(
         { activityId, event, favourited }, kUpdateEventFavouriteData, async (data, props) =>
     {
-        const { event } = await requireVolunteerAuthenticationWithEvent(
+        const { event } = await requireScheduleActionAccess(
             props.authenticationContext, data.event);
 
         if (data.favourited) {

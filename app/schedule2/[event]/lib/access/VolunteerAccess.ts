@@ -268,11 +268,13 @@ export class VolunteerAccess {
             return this.#buildFullAccessResult(isSelf, participations, visibleTeamIds);
 
         if (this.#sharedShifts.hasColleague(targetUserId)) {
+            const sharedTeamIds = this.#sharedShifts.getColleagueTeamIds(targetUserId);
             return {
                 level: 'shared-shift',
                 isSelf: false,
                 canEditAvatar: this.#canManageAvatars,
-                canViewPhoneNumber: participations.some(participation => participation.isLeader),
+                canViewPhoneNumber: participations.some(participation =>
+                    participation.isLeader && sharedTeamIds.has(participation.teamId)),
             };
         }
 

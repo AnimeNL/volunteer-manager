@@ -5,11 +5,11 @@ import 'server-only';
 import { cache } from 'react';
 import { forbidden, notFound, unauthorized } from 'next/navigation';
 
+import type { AuthenticationContext, UserAuthenticationContext } from '@lib/auth';
 import type { CachedEvent } from '@lib/cache';
-import type { UserAuthenticationContext } from '@lib/auth';
 import { Cache, getEvent } from '@lib/cache';
 import { determineAvailabilityStatus } from '@lib/EnvironmentContext';
-import { getAuthenticationContext } from '@lib/auth';
+import { getAuthenticationContext, requireVolunteerAuthenticationWithEvent } from '@lib/auth';
 import { readUserSettings } from '@lib/UserSettings';
 import db, { tEnvironmentsEvents, tEventsTeams, tTeams } from '@lib/database';
 
@@ -91,6 +91,26 @@ async function hasOpenPortalAvailabilityWindow(
 }
 
 /**
+ * Returns whether the visitor identified by `authenticationContext` can access the schedule portal
+ * for `event` at `wallClockNow`, either via `event.schedule.access` or an open team portal window.
+ */
+async function canAccessSchedulePortal(
+    authenticationContext: Pick<UserAuthenticationContext, 'access' | 'events'>,
+    event: CachedEvent,
+    wallClockNow: Temporal.ZonedDateTime): Promise<boolean>
+{
+    if (authenticationContext.access.can('event.schedule.access', { event: event.slug }))
+        return true;
+
+    const memberTeams = authenticationContext.events.get(event.slug);
+    if (!memberTeams?.size)
+        return false;
+
+    return await hasOpenPortalAvailabilityWindow(
+        event.id, event.endTime, memberTeams, wallClockNow);
+}
+
+/**
  * Request-cached resolver shared by `getScheduleAccess()` and `requireScheduleAccess()` so layout
  * chrome and page content never duplicate auth or database lookups in the same render.
  */
@@ -107,16 +127,8 @@ const resolveScheduleAccess = cache(
         const { access, user } = authenticationContext;
         const wallClockNow = Temporal.Now.zonedDateTimeISO();
 
-        if (!access.can('event.schedule.access', { event: event.slug })) {
-            const memberTeams = authenticationContext.events.get(event.slug);
-            if (!memberTeams?.size)
-                return { status: 'forbidden' };
-
-            const hasOpenWindow = await hasOpenPortalAvailabilityWindow(
-                event.id, event.endTime, memberTeams, wallClockNow);
-            if (!hasOpenWindow)
-                return { status: 'forbidden' };
-        }
+        if (!await canAccessSchedulePortal(authenticationContext, event, wallClockNow))
+            return { status: 'forbidden' };
 
         const timeOffsetSeconds = access.can('event.settings', { event: event.slug })
             ? (await readUserSettings(
@@ -164,4 +176,21 @@ export async function requireScheduleAccess(slug: string): Promise<ScheduleAcces
         case 'forbidden':
             forbidden();
     }
+}
+
+/**
+ * Authenticates a schedule Server Action caller for `eventSlug`, enforcing both volunteer event
+ * membership and an active portal availability window (unless `event.schedule.access` is granted).
+ */
+export async function requireScheduleActionAccess(
+    authenticationContext: AuthenticationContext,
+    eventSlug: string): Promise<UserAuthenticationContext & { event: CachedEvent }>
+{
+    const result = await requireVolunteerAuthenticationWithEvent(authenticationContext, eventSlug);
+    const hasPortalAccess = await canAccessSchedulePortal(
+        result, result.event, Temporal.Now.zonedDateTimeISO());
+    if (!hasPortalAccess)
+        forbidden();
+
+    return result;
 }

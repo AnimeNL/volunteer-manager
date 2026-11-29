@@ -7,7 +7,7 @@ import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
 import { readSetting } from '@lib/Settings';
-import { requireVolunteerAuthenticationWithEvent } from '@lib/auth';
+import { requireScheduleActionAccess } from '../lib/getScheduleAccess';
 
 /**
  * Zod schema describing the data accepted by `recordScannedBarcode`.
@@ -24,7 +24,7 @@ export async function recordScannedBarcode(event: string, barcode: string) {
     return executeServerAction(
         { barcode, event }, kRecordScannedBarcodeData, async (data, props) =>
     {
-        const { event } = await requireVolunteerAuthenticationWithEvent(
+        const { event } = await requireScheduleActionAccess(
             props.authenticationContext, data.event);
 
         const scannerEnabled = await readSetting('schedule-enable-scanner');

@@ -451,8 +451,16 @@ function formatVolunteerSubtitle(
         entries.push({ role, team: team.name });
     }
 
-    if (!entries.length)
+    if (!entries.length) {
+        if (accessResult.level === 'shared-shift' && sharedTeamIds?.size) {
+            return [ ...sharedTeamIds ]
+                .map(teamId => eventState.volunteers.getTeam(teamId)?.name)
+                .filter((name): name is string => !!name)
+                .join(', ');
+        }
+
         return '';
+    }
 
     if (entries.length === 1) {
         const { role, team } = entries[0];

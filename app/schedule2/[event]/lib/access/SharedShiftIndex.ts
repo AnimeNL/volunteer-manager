@@ -43,6 +43,8 @@ const kEmptyShiftColleagues: ShiftColleagues = {
     incoming: [],
 };
 
+const kEmptyColleagueTeams: ReadonlySet<number> = new Set();
+
 /**
  * Precomputed index of scheduled shifts and shared-shift/handoff colleagues relative to a single
  * viewer. This class is an internal implementation detail of `VolunteerAccess`.
@@ -50,6 +52,7 @@ const kEmptyShiftColleagues: ShiftColleagues = {
 export class SharedShiftIndex {
     readonly #shiftsById = new Map<number, VolunteerAccessShift>();
     readonly #coShiftUsers = new Set<number>();
+    readonly #coShiftTeamIdsByUser = new Map<number, Set<number>>();
     readonly #coShiftScheduleIds = new Set<number>();
     readonly #shiftColleagues = new Map<number, ShiftColleagues>();
 
@@ -83,6 +86,13 @@ export class SharedShiftIndex {
                 this.#coShiftUsers.add(otherShift.userId);
                 this.#coShiftScheduleIds.add(otherShift.scheduleId);
 
+                let colleagueTeams = this.#coShiftTeamIdsByUser.get(otherShift.userId);
+                if (!colleagueTeams) {
+                    colleagueTeams = new Set();
+                    this.#coShiftTeamIdsByUser.set(otherShift.userId, colleagueTeams);
+                }
+                colleagueTeams.add(otherShift.shiftTeamId);
+
                 if (relation === 'outgoing')
                     outgoing.push(otherShift.scheduleId);
                 else if (relation === 'incoming')
@@ -110,6 +120,13 @@ export class SharedShiftIndex {
      */
     hasColleague(userId: number): boolean {
         return this.#coShiftUsers.has(userId);
+    }
+
+    /**
+     * Returns the shift-owning team IDs for all shared or handoff shifts involving `userId`.
+     */
+    getColleagueTeamIds(userId: number): ReadonlySet<number> {
+        return this.#coShiftTeamIdsByUser.get(userId) ?? kEmptyColleagueTeams;
     }
 
     /**

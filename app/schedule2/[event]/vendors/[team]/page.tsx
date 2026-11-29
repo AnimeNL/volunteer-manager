@@ -21,9 +21,30 @@ import { kAnyTeam } from '@lib/auth/access';
 import { kVendorCalendarHeightPx } from '../../lib/vendorMetadata';
 import { kVendorPresentation } from '../vendorPresentation';
 
-const resolveVendorTeam = cache(
-    async (params: Promise<{ event: string; team: string }>) =>
-        parseVendorTeam((await params).team));
+const loadVendorSchedulePage = cache(
+    async (params: Promise<{ event: string; team: string }>) => {
+        const { event: eventSlug, team: rawTeam } = await params;
+        const { access, event } = await requireScheduleAccess(eventSlug);
+
+        const team = parseVendorTeam(rawTeam);
+        if (!team)
+            return { status: 'not-found' as const };
+
+        if (!access.can('volunteers.vendor-teams', 'read', { event: event.slug, team: kAnyTeam }))
+            return { status: 'forbidden' as const };
+
+        const { shifts, vendors } = await getVendorSchedule(event, team);
+        if (!shifts.length)
+            return { status: 'not-found' as const };
+
+        return {
+            event,
+            shifts,
+            status: 'ok' as const,
+            team,
+            vendors,
+        };
+    });
 
 /**
  * Authenticates the request behind `<Suspense>`, validates the vendor team parameter,
@@ -33,26 +54,18 @@ const resolveVendorTeam = cache(
 async function VendorScheduleContent(
     props: { params: Promise<{ event: string; team: string }> })
 {
-    const { event: eventSlug, team: rawTeam } = await props.params;
-    const { access, event } = await requireScheduleAccess(eventSlug);
-
-    const team = parseVendorTeam(rawTeam);
-    if (!team)
-        notFound();
-
-    if (!access.can('volunteers.vendor-teams', 'read', { event: event.slug, team: kAnyTeam }))
+    const result = await loadVendorSchedulePage(props.params);
+    if (result.status === 'forbidden')
         forbidden();
-
-    const { shifts, vendors } = await getVendorSchedule(event, team);
-    if (!shifts.length)
+    if (result.status === 'not-found')
         notFound();
 
     return (
         <VendorScheduleCalendar
-            shifts={shifts}
-            startDate={event.startTime.toInstant().toString()}
-            timeZone={event.timeZone}
-            vendors={vendors} />
+            shifts={result.shifts}
+            startDate={result.event.startTime.toInstant().toString()}
+            timeZone={result.event.timeZone}
+            vendors={result.vendors} />
     );
 }
 
@@ -86,19 +99,20 @@ export default function ScheduleVendorTeamPage(
                     description={
                         <HeaderTextSlot
                             resolve={async () => {
-                                const team = await resolveVendorTeam(props.params);
-                                return team
-                                    ? kVendorPresentation[team].description
-                                    : 'On-site vendor schedule.';
+                                const result = await loadVendorSchedulePage(props.params);
+                                return result.status === 'ok'
+                                    ? kVendorPresentation[result.team].description
+                                    : null;
                             }}
                             width={220} />
                     }
                     icon={
                         <HeaderAsyncSlot
+                            fallback={ <ShieldOutlinedIcon /> }
                             resolve={async () => {
-                                const team = await resolveVendorTeam(props.params);
-                                const Icon = team
-                                    ? kVendorPresentation[team].icon
+                                const result = await loadVendorSchedulePage(props.params);
+                                const Icon = result.status === 'ok'
+                                    ? kVendorPresentation[result.team].icon
                                     : ShieldOutlinedIcon;
                                 return <Icon />;
                             }} />
@@ -106,8 +120,10 @@ export default function ScheduleVendorTeamPage(
                     title={
                         <HeaderTextSlot
                             resolve={async () => {
-                                const team = await resolveVendorTeam(props.params);
-                                return team ? kVendorPresentation[team].title : 'Vendors';
+                                const result = await loadVendorSchedulePage(props.params);
+                                return result.status === 'ok'
+                                    ? kVendorPresentation[result.team].title
+                                    : null;
                             }}
                             width={110} />
                     } />

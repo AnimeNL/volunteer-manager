@@ -53,12 +53,15 @@ export function formatTicketProductName(productName: string, activityTitle: stri
 }
 
 /**
- * Parses a positive integer entity identifier from a route parameter, returning `undefined` when
- * the value is missing, non-integer, or non-positive.
+ * Parses a canonical positive integer entity identifier from a route parameter, returning
+ * `undefined` when the value is missing, non-numeric, or non-positive.
  */
 export function parsePositiveId(value: string): number | undefined {
+    if (!/^[1-9]\d*$/.test(value))
+        return undefined;
+
     const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : undefined;
+    return Number.isSafeInteger(id) ? id : undefined;
 }
 
 /**
