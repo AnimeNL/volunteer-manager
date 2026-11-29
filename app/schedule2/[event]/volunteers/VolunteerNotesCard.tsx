@@ -70,8 +70,8 @@ export function VolunteerNotesCard(props: VolunteerNotesCardProps) {
                     {action}
                 </Stack>
                 { !populatedNotes.length &&
-                    <Typography color="textSecondary" variant="body2" sx={{ fontStyle: 'italic' }}>
-                        No notes have been written yet
+                    <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
+                        No notes have been written yet.
                     </Typography> }
                 { populatedNotes.length > 0 && !showTeamHeaders &&
                     <Markdown content={populatedNotes[0].notes!} variant="body2" /> }

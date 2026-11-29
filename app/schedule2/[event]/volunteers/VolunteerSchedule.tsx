@@ -115,9 +115,8 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     Only shifts you share or hand off with {name} are shown here.
                 </Alert> }
             { isSelf && !hasShifts && hasFavourites &&
-                <Alert severity="warning">
-                    Your shifts haven’t been scheduled yet. Only your favourited events are shown
-                    below.
+                <Alert severity="warning" title="No shifts scheduled yet">
+                    Only your favourited events are shown below.
                 </Alert> }
             { hasMixedEntries &&
                 <Alert severity="warning" title="Shifts & favourites mixed">
