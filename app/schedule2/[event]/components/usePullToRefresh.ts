@@ -69,9 +69,11 @@ export function usePullToRefresh() {
     const [ isPending, startTransition ] = useTransition();
 
     const indicatorRef = useRef<HTMLDivElement>(null);
+    const dialRef = useRef<HTMLSpanElement>(null);
+    const [ active, setActive ] = useState<boolean>(false);
+    const [ armed, setArmed ] = useState<boolean>(false);
     const [ dragging, setDragging ] = useState<boolean>(false);
     const [ minDisplayActive, setMinDisplayActive ] = useState<boolean>(false);
-    const [ pullDistance, setPullDistance ] = useState<number>(0);
 
     const refreshing = isPending || minDisplayActive;
     const refreshingRef = useRef<boolean>(refreshing);
@@ -80,6 +82,20 @@ export function usePullToRefresh() {
         routerRef.current = router;
         refreshingRef.current = refreshing;
     }, [ refreshing, router ]);
+
+    useEffect(() => {
+        const indicator = indicatorRef.current;
+        if (!indicator)
+            return;
+
+        if (refreshing) {
+            indicator.style.setProperty('--ptr-opacity', '1');
+            indicator.style.setProperty('--ptr-translate-y', `${kRefreshingOffsetPx - 44}px`);
+        } else if (!dragging) {
+            indicator.style.removeProperty('--ptr-opacity');
+            indicator.style.removeProperty('--ptr-translate-y');
+        }
+    }, [ dragging, refreshing ]);
 
     useEffect(() => {
         const container = indicatorRef.current?.parentElement;
@@ -92,11 +108,29 @@ export function usePullToRefresh() {
         let currentPull = 0;
         let minDisplayTimer: ReturnType<typeof setTimeout> | undefined;
 
+        const applyDragStyles = (pull: number) => {
+            const indicator = indicatorRef.current;
+            if (indicator) {
+                const progress = Math.min(1, pull / kActivationThresholdPx);
+                indicator.style.setProperty(
+                    '--ptr-opacity', `${pull > 0 ? Math.min(1, progress * 1.35) : 0}`);
+                indicator.style.setProperty('--ptr-translate-y', `${pull - 44}px`);
+
+                if (dialRef.current) {
+                    dialRef.current.style.transform =
+                        `rotate(${Math.round(progress * 270 - 90)}deg)`;
+                }
+            }
+
+            setActive(pull > 0);
+            setArmed(pull >= kActivationThresholdPx);
+        };
+
         const resetGesture = () => {
             gestureState = 'idle';
             currentPull = 0;
             setDragging(false);
-            setPullDistance(0);
+            applyDragStyles(0);
         };
 
         const triggerRefresh = () => {
@@ -154,18 +188,15 @@ export function usePullToRefresh() {
                 setDragging(true);
             }
 
-            if (deltaY <= 0) {
-                currentPull = 0;
-                setPullDistance(0);
-                return;
-            }
-
             event.preventDefault();
-            currentPull = computePullDistance(deltaY);
-            setPullDistance(currentPull);
+            currentPull = deltaY <= 0 ? 0 : computePullDistance(deltaY);
+            applyDragStyles(currentPull);
         };
 
-        const handleTouchEnd = () => {
+        const handleTouchEnd = (event: TouchEvent) => {
+            if (event.touches.length > 0)
+                return;
+
             if (gestureState !== 'pulling') {
                 gestureState = 'idle';
                 return;
@@ -192,10 +223,12 @@ export function usePullToRefresh() {
         };
     }, []);
 
-    const progress = Math.min(1, pullDistance / kActivationThresholdPx);
-    const armed = progress >= 1;
-    const active = refreshing || pullDistance > 0;
-    const translateY = refreshing ? kRefreshingOffsetPx : pullDistance;
-
-    return { active, armed, dragging, indicatorRef, progress, refreshing, translateY };
+    return {
+        active: refreshing || active,
+        armed,
+        dialRef,
+        dragging,
+        indicatorRef,
+        refreshing,
+    };
 }

@@ -21,34 +21,31 @@ export function PullToRefresh() {
     const {
         active,
         armed,
+        dialRef,
         dragging,
         indicatorRef,
-        progress,
         refreshing,
-        translateY,
     } = usePullToRefresh();
 
     return (
         <IndicatorHost
+            active={active}
             aria-hidden={!active}
+            aria-label={refreshing ? 'Refreshing schedule' : undefined}
             dragging={dragging}
             ref={indicatorRef}
-            style={{
-                opacity: refreshing ? 1 : Math.min(1, progress * 1.35),
-                transform: `translate(-50%, ${translateY - 44}px) scale(${active ? 1 : 0.75})`,
-            }}>
+            role={refreshing ? 'status' : undefined}>
             { refreshing ? (
                 <CircularProgress color="primary" size={20} thickness={4.5} />
             ) : (
-                <CircularProgress
-                    size={20}
-                    style={{
-                        transform: `rotate(${Math.round(progress * 270 - 90)}deg)`,
-                    }}
-                    sx={{ color: armed ? 'primary.main' : 'text.secondary' }}
-                    thickness={4.5}
-                    value={Math.max(12, Math.round(progress * 88))}
-                    variant="determinate" />
+                <Box component="span" ref={dialRef} sx={{ display: 'inline-flex' }}>
+                    <CircularProgress
+                        size={20}
+                        sx={{ color: armed ? 'primary.main' : 'text.secondary' }}
+                        thickness={4.5}
+                        value={armed ? 88 : 60}
+                        variant="determinate" />
+                </Box>
             ) }
         </IndicatorHost>
     );
@@ -58,8 +55,8 @@ export function PullToRefresh() {
  * Elevated M3 Expressive circular indicator pill anchored at the top centre of the mobile sheet.
  */
 const IndicatorHost = styled(Box, {
-    shouldForwardProp: prop => prop !== 'dragging',
-})<{ dragging: boolean }>(({ theme }) => {
+    shouldForwardProp: prop => prop !== 'active' && prop !== 'dragging',
+})<{ active: boolean; dragging: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -70,9 +67,11 @@ const IndicatorHost = styled(Box, {
         height: 40,
         justifyContent: 'center',
         left: '50%',
+        opacity: 'var(--ptr-opacity, 0)',
         pointerEvents: 'none',
         position: 'absolute',
         top: 0,
+        transform: 'translate(-50%, var(--ptr-translate-y, -44px)) scale(0.75)',
         transition: theme.transitions.create([ 'opacity', 'transform' ], {
             duration: theme.transitions.duration.short,
         }),
@@ -86,6 +85,12 @@ const IndicatorHost = styled(Box, {
         },
 
         variants: [
+            {
+                props: { active: true },
+                style: {
+                    transform: 'translate(-50%, var(--ptr-translate-y, -44px)) scale(1)',
+                },
+            },
             {
                 props: { dragging: true },
                 style: {

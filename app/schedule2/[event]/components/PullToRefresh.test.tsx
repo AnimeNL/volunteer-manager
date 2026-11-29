@@ -62,6 +62,7 @@ function dispatchTouch(
     const event = new Event(type, { bubbles: true, cancelable: true });
     Object.defineProperty(event, 'touches', { value: points });
     element.dispatchEvent(event);
+    return event;
 }
 
 describe('PullToRefresh', () => {
@@ -147,5 +148,29 @@ describe('PullToRefresh', () => {
         });
 
         expect(mockRefresh).not.toHaveBeenCalled();
+    });
+
+    it('keeps preventing default when pulling back above startY and waits for all fingers to lift', () => {
+        const { sheet } = renderInsideSheet('auto');
+
+        let moveBackEvent: Event | undefined;
+        act(() => {
+            dispatchTouch(sheet, 'touchstart', [ { clientX: 100, clientY: 100 } ]);
+            dispatchTouch(sheet, 'touchmove', [ { clientX: 100, clientY: 300 } ]);
+            moveBackEvent = dispatchTouch(sheet, 'touchmove', [ { clientX: 100, clientY: 80 } ]);
+            dispatchTouch(sheet, 'touchmove', [ { clientX: 100, clientY: 320 } ]);
+            // Lifting one finger while a second remains should not refresh yet.
+            dispatchTouch(sheet, 'touchend', [ { clientX: 120, clientY: 320 } ]);
+        });
+
+        expect(moveBackEvent?.defaultPrevented).toBe(true);
+        expect(mockRefresh).not.toHaveBeenCalled();
+
+        act(() => {
+            dispatchTouch(sheet, 'touchend', []);
+            vi.runAllTimers();
+        });
+
+        expect(mockRefresh).toHaveBeenCalledTimes(1);
     });
 });
