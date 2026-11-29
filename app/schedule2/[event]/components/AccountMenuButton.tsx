@@ -75,6 +75,16 @@ interface AccountMenuButtonProps {
     hasTicket?: boolean;
 
     /**
+     * Whether the account menu is waiting for session metadata to stream in.
+     */
+    loading?: boolean;
+
+    /**
+     * Whether a user session is currently signed in.
+     */
+    signedIn?: boolean;
+
+    /**
      * Display name of the signed-in user for alt text and initials fallback.
      */
     userName?: string;
@@ -86,7 +96,8 @@ interface AccountMenuButtonProps {
  */
 export function AccountMenuButton(props: AccountMenuButtonProps) {
     const {
-        avatarUrl, eventSlug, hasDevelopment, hasDismissedTiles, hasHotelRoom, hasTicket, userName,
+        avatarUrl, eventSlug, hasDevelopment, hasDismissedTiles, hasHotelRoom, hasTicket,
+        loading = false, signedIn = false, userName,
     } = props;
 
     const { canInstall, install } = useInstallPrompt();
@@ -125,9 +136,15 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
     async function handleSignOut() {
         setAnchorEl(null);
 
-        const response = await signOutAction();
-        if (response.success)
-            window.location.href = response.returnUrl ?? '/';
+        try {
+            const response = await signOutAction();
+            if (response.success)
+                window.location.href = response.returnUrl ?? '/';
+            else
+                setFeedback('Unable to sign out.');
+        } catch {
+            setFeedback('Unable to sign out.');
+        }
     }
 
     const initials = userName?.trim() ? determineInitials(userName) : '';
@@ -191,6 +208,7 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
     return (
         <>
             <IconButton aria-label="Account menu"
+                        disabled={loading}
                         onClick={event => setAnchorEl(event.currentTarget)}
                         sx={{ flexShrink: 0, p: 0 }}>
                 <Avatar alt={userName} src={avatarUrl} sx={{
@@ -239,12 +257,14 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                     </>
                 ) }
                 { !!eventSlug && portalItems.map(item => renderEventMenuItem(eventSlug, item)) }
-                <MenuItem onClick={handleSignOut}>
-                    <ListItemIcon>
-                        <LogoutIcon fontSize="small" />
-                    </ListItemIcon>
-                    <ListItemText primary="Sign out" />
-                </MenuItem>
+                { signedIn && (
+                    <MenuItem onClick={handleSignOut}>
+                        <ListItemIcon>
+                            <LogoutIcon fontSize="small" />
+                        </ListItemIcon>
+                        <ListItemText primary="Sign out" />
+                    </MenuItem>
+                ) }
             </Menu>
 
             <Snackbar

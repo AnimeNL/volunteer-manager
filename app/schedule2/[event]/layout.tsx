@@ -69,6 +69,7 @@ async function AuthenticatedAccountMenu(props: { params: Promise<{ event: string
                            hasDismissedTiles={hasDismissedTiles}
                            hasHotelRoom={hasHotelRoom}
                            hasTicket={hasTicket}
+                           signedIn={!!user}
                            userName={user?.name} />
     );
 }
@@ -142,7 +143,7 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[eve
                     }}>
                         <ApplicationBar
                             accountMenu={
-                                <Suspense fallback={ <AccountMenuButton /> }>
+                                <Suspense fallback={ <AccountMenuButton loading /> }>
                                     <AuthenticatedAccountMenu params={props.params} />
                                 </Suspense>
                             } />
