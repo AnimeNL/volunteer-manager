@@ -8,7 +8,6 @@ import { useState } from 'react';
 
 import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Grid from '@mui/material/Grid';
 import MuiLink from '@mui/material/Link';
@@ -21,6 +20,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 
 import type { VolunteerShiftDetails as VolunteerShiftDetailsData,
     VolunteerShiftPerson } from '../lib/data/volunteerData';
+import { OverflowPillButton } from '../components/OverflowPillButton';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
@@ -141,11 +141,11 @@ function ShiftPersonList(props: {
             </Stack>
             { hasOverflow &&
                 <Box sx={{ pt: 0.5 }}>
-                    <OverflowButton onClick={() => setExpanded(prev => !prev)}>
+                    <OverflowPillButton onClick={() => setExpanded(prev => !prev)}>
                         { expanded
                             ? 'Show fewer'
                             : `+${people.length - maxVisible} more` }
-                    </OverflowButton>
+                    </OverflowPillButton>
                 </Box> }
         </>
     );
@@ -334,28 +334,5 @@ const NoReliefPill = styled('span')(({ theme }) => {
         lineHeight: theme.typography.caption.lineHeight,
         padding: theme.spacing(0.375, 1),
         whiteSpace: 'nowrap',
-    };
-});
-
-const OverflowButton = styled(ButtonBase)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: mixColor(palette.primary.main, 14),
-        borderRadius: kPillBorderRadius,
-        color: palette.primary.main,
-        display: 'inline-flex',
-        fontSize: theme.typography.caption.fontSize,
-        fontWeight: 600,
-        lineHeight: theme.typography.caption.lineHeight,
-        padding: theme.spacing(0.25, 1.25),
-        transition: theme.transitions.create('background-color', {
-            duration: theme.transitions.duration.shorter,
-        }),
-
-        '&:hover': {
-            backgroundColor: mixColor(palette.primary.main, 22),
-        },
     };
 });

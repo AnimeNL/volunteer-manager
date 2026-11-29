@@ -5,20 +5,16 @@
 
 import { useMemo, useState } from 'react';
 
-import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { EventVolunteerShift } from './eventVolunteers';
+import { OverflowPillButton } from '../../components/OverflowPillButton';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { mixColor } from '../../lib/scheduleStyles';
 import { selectEventVolunteerWindow } from './eventVolunteers';
-
-import { kPillBorderRadius } from '../../Constants';
 
 /**
  * Props accepted by the <EventVolunteersSection> component.
@@ -74,16 +70,11 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
                             ? getSchedulePath(eventSlug, `/volunteers/${shift.userId}`)
                             : undefined}
                         leading={
-                            <Box
-                                component="span"
-                                sx={{
-                                    bgcolor: shift.teamColour ?? 'primary.main',
-                                    borderRadius: '50%',
-                                    flexShrink: 0,
-                                    height: 8,
-                                    opacity: shift.state === 'past' ? 0.45 : undefined,
-                                    width: 8,
-                                }} />
+                            <TeamDot
+                                muted={shift.state === 'past'}
+                                style={shift.teamColour
+                                    ? { backgroundColor: shift.teamColour }
+                                    : undefined} />
                         }
                         progress={shift.progress}
                         state={shift.state}
@@ -96,11 +87,11 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
                     direction="row"
                     spacing={1.5}
                     sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                    <ExpandScheduleButton onClick={() => setExpanded(prev => !prev)}>
+                    <OverflowPillButton onClick={() => setExpanded(prev => !prev)}>
                         { expanded
                             ? 'Show fewer'
                             : `Expand schedule (+${window.totalHidden} more)` }
-                    </ExpandScheduleButton>
+                    </OverflowPillButton>
                     { !!hiddenHint &&
                         <Typography
                             color="textSecondary"
@@ -114,27 +105,23 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
 }
 
 /**
- * Tonal M3 pill button matching the inline overflow toggle in `<VolunteerShiftDetails>`.
+ * Compact 8px circular team colour indicator rendered in the leading slot of volunteer rows.
  */
-const ExpandScheduleButton = styled(ButtonBase)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
+const TeamDot = styled('span', {
+    shouldForwardProp: prop => prop !== 'muted',
+})<{ muted: boolean }>(({ theme }) => ({
+    backgroundColor: (theme.vars || theme).palette.primary.main,
+    borderRadius: '50%',
+    flexShrink: 0,
+    height: 8,
+    width: 8,
 
-    return {
-        alignItems: 'center',
-        backgroundColor: mixColor(palette.primary.main, 14),
-        borderRadius: kPillBorderRadius,
-        color: palette.primary.main,
-        display: 'inline-flex',
-        fontSize: theme.typography.caption.fontSize,
-        fontWeight: 600,
-        lineHeight: theme.typography.caption.lineHeight,
-        padding: theme.spacing(0.375, 1.5),
-        transition: theme.transitions.create('background-color', {
-            duration: theme.transitions.duration.shorter,
-        }),
-
-        '&:hover': {
-            backgroundColor: mixColor(palette.primary.main, 22),
+    variants: [
+        {
+            props: { muted: true },
+            style: {
+                opacity: 0.45,
+            },
         },
-    };
-});
+    ],
+}));

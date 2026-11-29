@@ -53,8 +53,38 @@ export function sortEventVolunteerShifts(
 }
 
 /**
- * Selects up to `maxFocused` shifts in priority order (active own-team -> active other teams ->
- * upcoming soonest-first -> past most-recent-first) and returns them in chronological order so
+ * Selects up to `maxFocused` shift IDs in priority order: active own-team, active other teams,
+ * upcoming soonest-first, then past most-recent-first.
+ */
+function selectFocusedIds(
+    sortedShifts: readonly EventVolunteerShift[], maxFocused: number): Set<number>
+{
+    const activeOwn: EventVolunteerShift[] = [];
+    const activeOther: EventVolunteerShift[] = [];
+    const upcoming: EventVolunteerShift[] = [];
+    const past: EventVolunteerShift[] = [];
+
+    for (const shift of sortedShifts) {
+        if (shift.state === 'active')
+            (shift.isOwnTeam ? activeOwn : activeOther).push(shift);
+        else if (shift.state === 'past')
+            past.push(shift);
+        else
+            upcoming.push(shift);
+    }
+
+    past.sort((lhs, rhs) =>
+        (rhs.endMs - lhs.endMs) ||
+        (rhs.startMs - lhs.startMs) ||
+        (Number(rhs.isOwnTeam) - Number(lhs.isOwnTeam)) ||
+        lhs.name.localeCompare(rhs.name));
+
+    const prioritized = [ ...activeOwn, ...activeOther, ...upcoming, ...past ];
+    return new Set<number>(prioritized.slice(0, maxFocused).map(shift => shift.id));
+}
+
+/**
+ * Selects up to `maxFocused` shifts in priority order and returns them in chronological order so
  * expanding reveals historic shifts above and future shifts below.
  */
 export function selectEventVolunteerWindow(
@@ -74,35 +104,7 @@ export function selectEventVolunteerWindow(
         };
     }
 
-    const activeOwn: EventVolunteerShift[] = [];
-    const activeOther: EventVolunteerShift[] = [];
-    const upcoming: EventVolunteerShift[] = [];
-    const past: EventVolunteerShift[] = [];
-
-    for (const shift of sortedShifts) {
-        if (shift.state === 'active') {
-            if (shift.isOwnTeam)
-                activeOwn.push(shift);
-            else
-                activeOther.push(shift);
-        } else if (shift.state === 'past') {
-            past.push(shift);
-        } else {
-            upcoming.push(shift);
-        }
-    }
-
-    // Prefer the most recently finished shifts when backfilling from past shifts.
-    past.sort((lhs, rhs) =>
-        (rhs.endMs - lhs.endMs) ||
-        (rhs.startMs - lhs.startMs) ||
-        (Number(rhs.isOwnTeam) - Number(lhs.isOwnTeam)) ||
-        lhs.name.localeCompare(rhs.name));
-
-    const prioritized = [ ...activeOwn, ...activeOther, ...upcoming, ...past ];
-    const focusedIds = new Set<number>(
-        prioritized.slice(0, maxFocused).map(shift => shift.id));
-
+    const focusedIds = selectFocusedIds(sortedShifts, maxFocused);
     const visible: EventVolunteerShift[] = [];
     let firstIdx = -1;
     let lastIdx = -1;

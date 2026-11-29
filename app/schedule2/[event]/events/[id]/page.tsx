@@ -215,6 +215,7 @@ async function EventContent(props: { params: Promise<{ event: string; id: string
                         trailing={timeslot.time} /> ) }
             </ScheduleSection>
             <EventVolunteersSection
+                key={data.activityId}
                 eventSlug={event.slug}
                 shifts={volunteerShifts} />
             <EventTicketSalesSection
