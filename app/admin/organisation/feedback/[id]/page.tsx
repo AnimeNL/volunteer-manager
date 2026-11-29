@@ -10,6 +10,8 @@ import FeedbackOutlinedIcon from '@mui/icons-material/FeedbackOutlined';
 import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 
+import { CommunicationIconButton } from '@app/admin/components/CommunicationDialog';
+import { ContactSection } from '@app/admin/components/ContactSection';
 import { FormGridSection } from '@app/admin/components/FormGridSection';
 import { KeyValueList } from '@app/admin/components/KeyValueList';
 import { Section } from '@app/admin/components/Section';
@@ -21,7 +23,7 @@ import db, { tFeedback, tUsers } from '@lib/database';
 
 import { kFeedbackResponse, type FeedbackResponse } from '@lib/database/Types';
 
-import { assignFeedback, recordResponse } from './FeedbackActions';
+import { assignFeedback, recordResponse, sendFeedbackResponseEmail } from './FeedbackActions';
 
 /**
  * Options that may be selected for our response to a piece of feedback.
@@ -68,7 +70,9 @@ export default async function FeedbackDetailPage(
                 name: tFeedback.feedbackName,
                 user: {
                     id: usersJoin.userId,
+                    email: usersJoin.username,
                     firstName: usersJoin.displayName.valueWhenNull(usersJoin.firstName),
+                    language: usersJoin.language,
                     name: usersJoin.name,
                 },
                 feedback: tFeedback.feedbackText,
@@ -242,6 +246,23 @@ export default async function FeedbackDetailPage(
                     ]} />
                 </Grid>
             </FormGridSection>
+            { (!!feedback.response && !!feedback.user?.id && !!feedback.user.email) &&
+                <ContactSection name={feedback.user.firstName}>
+                    <CommunicationIconButton
+                        title={`Respond to ${feedback.user.firstName}?`}
+                        action={sendFeedbackResponseEmail.bind(null, feedback.id)}
+                        color="inherit"
+                        disableSilent
+                        language={feedback.user.language}
+                        recipientId={feedback.user.id}
+                        promptId="feedback-response"
+                        promptParams={{ feedbackId: feedback.id }}>
+
+                        Send <strong>{feedback.user.firstName}</strong> an e-mail to follow up on
+                        their feedback.
+
+                    </CommunicationIconButton>
+                </ContactSection> }
         </>
     );
 }

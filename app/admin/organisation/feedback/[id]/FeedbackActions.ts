@@ -3,12 +3,14 @@
 
 'use server';
 
+import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { queryUsersWithPermission } from '@app/admin/lib/queryUsersWithPermission';
 import { requireAuthentication } from '@lib/auth';
+import { sendCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tFeedback } from '@lib/database';
 
 import { kFeedbackResponse } from '@lib/database/Types';
@@ -102,5 +104,50 @@ export async function recordResponse(
             .record({ action: data.response });
 
         return { success: true, refresh: true };
+    });
+}
+
+/**
+ * Zod schema for the communication payload sent in response to a piece of feedback.
+ */
+const kCommunicationData = z.object({
+    subject: z.string().nonempty(),
+    message: z.string().nonempty(),
+});
+
+/**
+ * Server action that sends a follow-up e-mail to the volunteer who submitted a piece of feedback.
+ */
+export async function sendFeedbackResponseEmail(
+    feedbackId: number, subject?: string, message?: string)
+{
+    return executeServerAction({ subject, message }, kCommunicationData, async (data, props) => {
+        await requireAuthentication(props.authenticationContext, 'organisation.feedback');
+
+        const feedback = await db.selectFrom(tFeedback)
+            .where(tFeedback.feedbackId.equals(feedbackId))
+                .and(tFeedback.feedbackResponse.isNotNull())
+            .select({
+                userId: tFeedback.userId,
+            })
+            .executeSelectNoneOrOne();
+
+        if (!feedback || !feedback.userId)
+            notFound();
+
+        await sendCommunication({
+            sender: props.user,
+            recipient: feedback.userId,
+            subject: data.subject,
+            message: data.message,
+            metadata: {
+                promptId: 'feedback-response',
+            },
+        });
+
+        return {
+            success: true,
+            message: 'The e-mail has been sent, thank you for keeping them in the loop!',
+        };
     });
 }
