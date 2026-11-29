@@ -23,7 +23,7 @@ import { TeamDot } from '../components/TeamDot';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
-import { kPillBorderRadius } from '../Constants';
+import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../Constants';
 
 /**
  * Maximum number of volunteers shown per tile before collapsing the remainder behind `+N more`.
@@ -301,7 +301,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
 
 const PeopleTile = styled(Stack)(({ theme }) => ({
     backgroundColor: (theme.vars || theme).palette.m3.sheet,
-    borderRadius: 10,
+    borderRadius: kIconBadgeSmBorderRadiusPx,
     gap: theme.spacing(0.75),
     padding: theme.spacing(1.25, 1.5),
 }));

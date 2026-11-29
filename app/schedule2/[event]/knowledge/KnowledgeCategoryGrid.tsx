@@ -53,14 +53,7 @@ export function KnowledgeCategoryGrid(props: KnowledgeCategoryGridProps) {
                                 fontSize="inherit"
                                 variant={category.icon} />
                         </Box>
-                        <Stack spacing={1.25} sx={{
-                            height: '100%',
-                            justifyContent: 'space-between',
-                            minWidth: 0,
-                            position: 'relative',
-                            width: '100%',
-                            zIndex: 1,
-                        }}>
+                        <TileBody spacing={1.25}>
                             <Stack direction="row" spacing={1} sx={{
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
@@ -98,23 +91,34 @@ export function KnowledgeCategoryGrid(props: KnowledgeCategoryGridProps) {
                                     <ArrowForwardIcon data-arrow="" fontSize="inherit" />
                                 </Stack>
                                 { !!category.description &&
-                                    <Typography variant="body2" color="textSecondary" sx={{
-                                        WebkitBoxOrient: 'vertical',
-                                        WebkitLineClamp: 2,
-                                        display: '-webkit-box',
-                                        lineHeight: 1.35,
-                                        mt: 0.25,
-                                        overflow: 'hidden',
-                                    }}>
+                                    <CategoryDescription variant="body2" color="textSecondary">
                                         {category.description}
-                                    </Typography> }
+                                    </CategoryDescription> }
                             </Box>
-                        </Stack>
+                        </TileBody>
                     </CategoryTile>
                 </Grid> ) }
         </Grid>
     );
 }
+
+const TileBody = styled(Stack)({
+    height: '100%',
+    justifyContent: 'space-between',
+    minWidth: 0,
+    position: 'relative',
+    width: '100%',
+    zIndex: 1,
+});
+
+const CategoryDescription = styled(Typography)(({ theme }) => ({
+    WebkitBoxOrient: 'vertical',
+    WebkitLineClamp: 2,
+    display: '-webkit-box',
+    lineHeight: 1.35,
+    marginTop: theme.spacing(0.25),
+    overflow: 'hidden',
+}));
 
 /**
  * Interactive category tile surface owning hover transitions for its corner watermark and arrow.

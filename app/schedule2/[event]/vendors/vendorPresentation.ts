@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { SvgIconComponent } from '@mui/icons-material';
+import type SvgIcon from '@mui/material/SvgIcon';
 import LocalHospitalOutlinedIcon from '@mui/icons-material/LocalHospitalOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 
@@ -17,7 +17,7 @@ import { kVendorTitles } from '../lib/vendorMetadata';
  */
 export const kVendorPresentation: Record<VendorTeam, {
     description: string;
-    icon: SvgIconComponent;
+    icon: typeof SvgIcon;
     title: string;
     tone: IconBadgeTone;
 }> = {

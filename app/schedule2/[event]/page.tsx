@@ -32,6 +32,7 @@ import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from './lib/getScheduleAccess';
 
 import { kAnyTeam } from '@lib/auth/access';
+import { kIconBadgeSmBorderRadiusPx } from './Constants';
 import { kVendorTeam } from '@lib/database/Types';
 
 /**
@@ -201,7 +202,11 @@ async function OverviewVendors(props: { params: Promise<{ event: string }> }) {
 function OverviewVendorsSkeleton() {
     const row = (
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 1.5, py: 1.25 }}>
-            <Skeleton variant="rounded" width={32} height={32} sx={{ borderRadius: '10px' }} />
+            <Skeleton
+                variant="rounded"
+                width={32}
+                height={32}
+                sx={{ borderRadius: `${kIconBadgeSmBorderRadiusPx}px` }} />
             <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                 <Skeleton variant="text" width={72} height={18} />
                 <Skeleton variant="text" width={136} height={18} />

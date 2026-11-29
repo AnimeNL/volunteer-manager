@@ -8,6 +8,8 @@ import { styled } from '@mui/material/styles';
 
 import { mixColor } from '../lib/scheduleStyles';
 
+import { kIconBadgeSmBorderRadiusPx } from '../Constants';
+
 /**
  * Supported dimensions and corner treatments for `<IconBadge>`.
  */
@@ -61,7 +63,7 @@ const StyledIconBadge = styled(Avatar, {
         variants: [
             {
                 props: { badgeSize: 'sm' },
-                style: { borderRadius: 10, height: 32, width: 32 },
+                style: { borderRadius: kIconBadgeSmBorderRadiusPx, height: 32, width: 32 },
             },
             {
                 props: { badgeSize: 'lg' },

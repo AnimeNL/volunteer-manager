@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import Link from '@app/LinkProxy';
 
 import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
-import type { SvgIconComponent } from '@mui/icons-material';
+import type SvgIcon from '@mui/material/SvgIcon';
 import type { Theme } from '@mui/material/styles';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
@@ -21,7 +21,7 @@ import { keyframes, styled } from '@mui/material/styles';
 import { mixColor } from '../lib/scheduleStyles';
 import { useActivityRippleKey } from '../components/InteractiveSurface';
 
-import { kPillBorderRadius } from '../Constants';
+import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../Constants';
 
 /**
  * Accent slot key identifying which analogous palette tone a supporting tile uses.
@@ -68,7 +68,7 @@ interface OverviewTileBaseProps {
     /**
      * MUI icon component rendered in both the icon badge and the corner watermark.
      */
-    icon: SvgIconComponent;
+    icon: typeof SvgIcon;
 
     /**
      * Primary tile heading.
@@ -340,7 +340,7 @@ const kPingDot = keyframes`
 const TileBadge = styled(Box)(({ theme }) => ({
     alignItems: 'center',
     backgroundColor: 'var(--tile-icon-bg)',
-    borderRadius: 10,
+    borderRadius: kIconBadgeSmBorderRadiusPx,
     color: 'var(--tile-icon)',
     display: 'flex',
     flexShrink: 0,
@@ -362,7 +362,7 @@ const TileCountBadge = styled('span')(({ theme }) => {
         color: palette.error.contrastText,
         display: 'inline-flex',
         flexShrink: 0,
-        fontSize: '0.6875rem',
+        fontSize: theme.typography.caption.fontSize,
         fontWeight: 600,
         gap: theme.spacing(0.625),
         lineHeight: 1.35,

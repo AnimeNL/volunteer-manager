@@ -6,7 +6,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import type { SvgIconComponent } from '@mui/icons-material';
+import type SvgIcon from '@mui/material/SvgIcon';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import BookIcon from '@mui/icons-material/Book';
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
@@ -36,8 +36,8 @@ export type OverviewTileId =
  */
 interface OverviewTileMetadata {
     accent?: TileAccentKey;
-    activeIcon?: SvgIconComponent;
-    icon: SvgIconComponent;
+    activeIcon?: typeof SvgIcon;
+    icon: typeof SvgIcon;
     label: string;
     prefetch?: boolean;
     segment: string;

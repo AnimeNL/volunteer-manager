@@ -8,6 +8,7 @@ import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { styled } from '@mui/material/styles';
 
 import { IconBadge } from '../components/IconBadge';
 
@@ -27,16 +28,7 @@ interface ScannerBlockedStateProps {
  */
 export function ScannerBlockedState(props: ScannerBlockedStateProps) {
     return (
-        <Stack
-            spacing={2}
-            sx={{
-                alignItems: 'center',
-                bgcolor: 'background.default',
-                borderRadius: 1,
-                px: 2.5,
-                py: 4,
-                textAlign: 'center',
-            }}>
+        <BlockedStateRoot spacing={2}>
             <IconBadge size="xl">
                 {props.icon}
             </IconBadge>
@@ -59,6 +51,14 @@ export function ScannerBlockedState(props: ScannerBlockedStateProps) {
                     Scan from photo
                 </Button>
             </Stack>
-        </Stack>
+        </BlockedStateRoot>
     );
 }
+
+const BlockedStateRoot = styled(Stack)(({ theme }) => ({
+    alignItems: 'center',
+    backgroundColor: (theme.vars || theme).palette.background.default,
+    borderRadius: theme.shape.borderRadius,
+    padding: theme.spacing(4, 2.5),
+    textAlign: 'center',
+}));

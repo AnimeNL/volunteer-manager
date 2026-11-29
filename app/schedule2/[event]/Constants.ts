@@ -48,6 +48,11 @@ export const kCardBorderRadiusPx = 12;
 export const kSegmentedRowBorderRadiusPx = 4;
 
 /**
+ * Corner radius, in pixels, for small (`32px`) squircle icon badges and compact tiles.
+ */
+export const kIconBadgeSmBorderRadiusPx = 10;
+
+/**
  * Height, in pixels, of the outer title/search pill dock and its paired circular account button.
  */
 export const kHeaderBarHeightPx = 38;
