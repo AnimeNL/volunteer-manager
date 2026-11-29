@@ -19,6 +19,7 @@ import { Page, SuspenseReveal } from './components/Page';
 import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { getActiveVendors, hasVendorSchedule } from './lib/data/vendorData';
 import { getNardoAdvice } from './lib/data/adviceData';
+import { getNavigationData } from './lib/scheduleData';
 import { getOverviewShifts } from './lib/data/volunteerData';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerHotelBookings } from './lib/data/hotelData';
@@ -38,30 +39,41 @@ async function OverviewActions(props: { params: Promise<{ event: string }> }) {
     const { event: eventSlug } = await props.params;
     const { event, user } = await requireScheduleAccess(eventSlug);
 
-    const [ hotelBookings, scannerEnabled, ticket, userSettings ] = await Promise.all([
-        getVolunteerHotelBookings(event, user.id),
-        readSetting('schedule-enable-scanner'),
-        getVolunteerTicket(event, user.id),
-        readUserSettings(user.id, [
-            'user-schedule-hide-feedback-tile',
-            'user-schedule-hide-hotel-tile',
-            'user-schedule-hide-ticket-tile',
-        ], /* disableFallback= */ true),
-    ]);
+    const [ hotelBookings, navigationData, scannerEnabled, ticket, userSettings ] =
+        await Promise.all([
+            getVolunteerHotelBookings(event, user.id),
+            getNavigationData(event.slug),
+            readSetting('schedule-enable-scanner'),
+            getVolunteerTicket(event, user.id),
+            readUserSettings(user.id, [
+                'user-schedule-hide-hotel-tile',
+                'user-schedule-hide-ticket-tile',
+            ], /* disableFallback= */ true),
+        ]);
+
+    const dutyBooks = navigationData?.dutyBooks ?? [];
+    const dutyBookSegment = dutyBooks.length === 1
+        ? `/duty-book/${dutyBooks[0].team}`
+        : '/duty-book';
 
     const tiles: OverviewTileId[] = [];
     if (!!ticket && !userSettings['user-schedule-hide-ticket-tile'])
         tiles.push('ticket');
-    if (!userSettings['user-schedule-hide-feedback-tile'])
-        tiles.push('feedback');
     if (hotelBookings.length > 0 && !userSettings['user-schedule-hide-hotel-tile'])
         tiles.push('hotel');
     if (scannerEnabled)
         tiles.push('scanner');
+    if (dutyBooks.length > 0)
+        tiles.push('duty-book');
 
     tiles.push('schedule');
 
-    return <OverviewTiles eventSlug={event.slug} tiles={tiles} />;
+    return (
+        <OverviewTiles
+            dutyBookSegment={dutyBookSegment}
+            eventSlug={event.slug}
+            tiles={tiles} />
+    );
 }
 
 /**

@@ -8,8 +8,8 @@ import { useState } from 'react';
 
 import type { SvgIconComponent } from '@mui/icons-material';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
-import FeedbackOutlinedIcon from '@mui/icons-material/FeedbackOutlined';
 import Grid from '@mui/material/Grid';
 import HotelOutlinedIcon from '@mui/icons-material/HotelOutlined';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
@@ -24,7 +24,8 @@ import { type DismissibleOverviewActionTileId,
 /**
  * Identifier of an actionable tile on the schedule overview page.
  */
-export type OverviewTileId = DismissibleOverviewActionTileId | 'scanner' | 'schedule';
+export type OverviewTileId =
+    DismissibleOverviewActionTileId | 'duty-book' | 'scanner' | 'schedule';
 
 /**
  * Static metadata describing each actionable overview tile.
@@ -42,7 +43,7 @@ interface OverviewTileMetadata {
  * Returns whether the given `tileId` can be dismissed by the volunteer.
  */
 function isDismissibleTile(tileId: OverviewTileId): tileId is DismissibleOverviewActionTileId {
-    return tileId === 'feedback' || tileId === 'hotel' || tileId === 'ticket';
+    return tileId === 'hotel' || tileId === 'ticket';
 }
 
 /**
@@ -50,11 +51,11 @@ function isDismissibleTile(tileId: OverviewTileId): tileId is DismissibleOvervie
  * identity (`accent` omitted for primary, or an analogous tone) regardless of layout slot.
  */
 const kOverviewTiles: Record<OverviewTileId, OverviewTileMetadata> = {
-    feedback: {
+    'duty-book': {
         accent: 'tileAccentC',
-        icon: FeedbackOutlinedIcon,
-        label: 'Feedback',
-        segment: '/feedback',
+        icon: BookOutlinedIcon,
+        label: 'Duty book',
+        segment: '/duty-book',
     },
     hotel: {
         accent: 'tileAccentA',
@@ -88,6 +89,12 @@ const kOverviewTiles: Record<OverviewTileId, OverviewTileMetadata> = {
  * Props accepted by the `<OverviewTiles>` component.
  */
 interface OverviewTilesProps {
+    /**
+     * Route segment for the Duty book tile (for example `/duty-book/stewards` when scoped to a
+     * single team). Defaults to `/duty-book`.
+     */
+    dutyBookSegment?: string;
+
     /**
      * Slug of the active event used to build schedule destination URLs.
      */
@@ -140,9 +147,13 @@ export function OverviewTiles(props: OverviewTilesProps) {
 
     function getTileProps(tileId: OverviewTileId) {
         const tile = kOverviewTiles[tileId];
+        const segment = tileId === 'duty-book' && props.dutyBookSegment
+            ? props.dutyBookSegment
+            : tile.segment;
+
         return {
             accent: tile.accent,
-            href: getSchedulePath(eventSlug, tile.segment),
+            href: getSchedulePath(eventSlug, segment),
             icon: tile.icon,
             label: tile.label,
             onDismiss: isDismissibleTile(tileId) ? () => handleDismiss(tileId) : undefined,
