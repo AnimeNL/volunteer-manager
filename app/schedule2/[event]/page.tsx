@@ -70,6 +70,7 @@ async function OverviewActions(props: { params: Promise<{ event: string }> }) {
 
     return (
         <OverviewTiles
+            key={tiles.join(',')}
             dutyBookSegment={dutyBookSegment}
             eventSlug={event.slug}
             tiles={tiles} />

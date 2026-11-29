@@ -4,6 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import Avatar from '@mui/material/Avatar';
@@ -22,7 +23,9 @@ import ListItemText from '@mui/material/ListItemText';
 import LogoutIcon from '@mui/icons-material/Logout';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import SettingsBrightnessIcon from '@mui/icons-material/SettingsBrightness';
+import Snackbar from '@mui/material/Snackbar';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
@@ -34,6 +37,7 @@ import { useInstallPrompt } from '../lib/installPrompt';
 
 import { kHeaderBarHeightPx } from '../Constants';
 
+import { resetOverviewActionTiles } from '../overview/OverviewActions';
 import { signOutAction } from '@lib/auth/actions';
 
 /**
@@ -56,6 +60,11 @@ interface AccountMenuButtonProps {
     hasDevelopment?: boolean;
 
     /**
+     * Whether the signed-in volunteer has dismissed at least one eligible overview tile.
+     */
+    hasDismissedTiles?: boolean;
+
+    /**
      * Whether the signed-in volunteer has a confirmed hotel room booking for this event.
      */
     hasHotelRoom?: boolean;
@@ -76,13 +85,41 @@ interface AccountMenuButtonProps {
  * account links, and sign-out for the schedule App Shell.
  */
 export function AccountMenuButton(props: AccountMenuButtonProps) {
-    const { avatarUrl, eventSlug, hasDevelopment, hasHotelRoom, hasTicket, userName } = props;
+    const {
+        avatarUrl, eventSlug, hasDevelopment, hasDismissedTiles, hasHotelRoom, hasTicket, userName,
+    } = props;
+
     const { canInstall, install } = useInstallPrompt();
+    const router = useRouter();
+
     const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
+    const [ feedback, setFeedback ] = useState<string | undefined>();
+    const [ resetting, setResetting ] = useState<boolean>(false);
 
     function handleInstall() {
         setAnchorEl(null);
         void install();
+    }
+
+    async function handleResetDashboard() {
+        setAnchorEl(null);
+        if (resetting)
+            return;
+
+        setResetting(true);
+        try {
+            const response = await resetOverviewActionTiles();
+            if (response.success) {
+                setFeedback('Dashboard tiles restored');
+                router.refresh();
+            } else {
+                setFeedback(response.error ?? 'Unable to reset dashboard.');
+            }
+        } catch {
+            setFeedback('Unable to reset dashboard.');
+        } finally {
+            setResetting(false);
+        }
     }
 
     async function handleSignOut() {
@@ -148,6 +185,9 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
         );
     }
 
+    const showResetDashboard = !!eventSlug && !!hasDismissedTiles;
+    const showUtilitySection = canInstall || showResetDashboard;
+
     return (
         <>
             <IconButton aria-label="Account menu"
@@ -177,14 +217,24 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                         <Divider sx={{ my: 1 }} />
                     </>
                 ) }
-                { canInstall && (
+                { showUtilitySection && (
                     <>
-                        <MenuItem onClick={handleInstall}>
-                            <ListItemIcon>
-                                <InstallMobileIcon fontSize="small" />
-                            </ListItemIcon>
-                            <ListItemText primary="Install app…" />
-                        </MenuItem>
+                        { canInstall && (
+                            <MenuItem onClick={handleInstall}>
+                                <ListItemIcon>
+                                    <InstallMobileIcon fontSize="small" />
+                                </ListItemIcon>
+                                <ListItemText primary="Install app…" />
+                            </MenuItem>
+                        ) }
+                        { showResetDashboard && (
+                            <MenuItem disabled={resetting} onClick={handleResetDashboard}>
+                                <ListItemIcon>
+                                    <RestartAltIcon fontSize="small" />
+                                </ListItemIcon>
+                                <ListItemText primary="Reset dashboard" />
+                            </MenuItem>
+                        ) }
                         <Divider sx={{ my: 1 }} />
                     </>
                 ) }
@@ -196,6 +246,12 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                     <ListItemText primary="Sign out" />
                 </MenuItem>
             </Menu>
+
+            <Snackbar
+                autoHideDuration={2500}
+                message={feedback}
+                onClose={() => setFeedback(undefined)}
+                open={!!feedback} />
         </>
     );
 }

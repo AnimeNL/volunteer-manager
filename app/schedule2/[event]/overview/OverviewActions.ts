@@ -7,7 +7,7 @@ import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
 import { requireVolunteerAuthentication } from '@lib/auth';
-import { writeUserSetting } from '@lib/UserSettings';
+import { writeUserSetting, writeUserSettings } from '@lib/UserSettings';
 
 /**
  * Maps dismissible overview action tiles to their backing user settings.
@@ -44,6 +44,30 @@ export async function dismissOverviewActionTile(tile: DismissibleOverviewActionT
         await writeUserSetting(
             props.user.id, kOverviewActionTileSettings[data.tile], /* hidden= */ true);
 
+        return { success: true };
+    });
+}
+
+/**
+ * Zod schema describing the data accepted by `resetOverviewActionTiles`.
+ */
+const kResetOverviewActionTilesData = z.object({});
+
+/**
+ * Server Action clearing all overview action tile dismissal settings for the signed-in volunteer.
+ */
+export async function resetOverviewActionTiles() {
+    return executeServerAction({}, kResetOverviewActionTilesData, async (_data, props) => {
+        await requireVolunteerAuthentication(props.authenticationContext);
+
+        const settings = Object.fromEntries(
+            Object.values(kOverviewActionTileSettings).map(setting => [ setting, undefined ]),
+        ) as Record<
+            (typeof kOverviewActionTileSettings)[DismissibleOverviewActionTileId],
+            undefined
+        >;
+
+        await writeUserSettings(props.user.id, settings);
         return { success: true };
     });
 }
