@@ -1,7 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { CommunicationIconButton } from '@app/admin/components/CommunicationDialog';
 import { ContactSection } from '@app/admin/components/ContactSection';
 
 import { sendCommunicationToActivityOwner } from '../../ProgramActions';
@@ -39,23 +38,24 @@ export function ProgramContactSection(props: ProgramContactSectionProps) {
     const { activity, event, name } = props;
 
     return (
-        <ContactSection name={name}>
-            <CommunicationIconButton
-                title={`Reach out to ${name}?`}
-                action={sendCommunicationToActivityOwner.bind(null, event.id, activity.id)}
-                color="inherit"
-                disableSilent
-                language={undefined}
-                promptId="program-activity-check-in"
-                promptParams={{
+        <ContactSection name={name} slotProps={{
+            button: {
+                title: `Reach out to ${name}?`,
+                action: sendCommunicationToActivityOwner.bind(null, event.id, activity.id),
+                disableSilent: true,
+                language: undefined,
+                promptId: 'program-activity-check-in',
+                promptParams: {
                     activityId: activity.id,
                     eventId: event.id,
-                }}>
-
-                Send <strong>{name}</strong> a message regarding{' '}
-                <strong>{activity.title}</strong> at {event.shortName}.
-
-            </CommunicationIconButton>
-        </ContactSection>
+                },
+                children: (
+                    <>
+                        Send <strong>{name}</strong> a message regarding{' '}
+                        <strong>{activity.title}</strong> at {event.shortName}.
+                    </>
+                ),
+            },
+        }} />
     );
 }

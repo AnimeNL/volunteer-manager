@@ -17,7 +17,7 @@ import { CommunicationDialog, type CommunicationDialogProps } from './Communicat
 /**
  * Props accepted by the <CommunicationIconButton> component.
  */
-type CommunicationIconButtonProps<T extends CommunicationPromptId = CommunicationPromptId> =
+export type CommunicationIconButtonProps<T extends CommunicationPromptId = CommunicationPromptId> =
     Omit<CommunicationDialogProps<T>, 'onClose' | 'open'> & {
     /**
      * Which badge to display on top of the button, if any. "check" will display a small checked

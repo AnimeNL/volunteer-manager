@@ -37,9 +37,9 @@ interface VolunteerContactSectionProps {
  */
 export async function VolunteerContactSection(props: VolunteerContactSectionProps) {
     return (
-        <ContactSection name={props.user.name}>
-            <ContactVolunteerAction {...props} />
-        </ContactSection>
+        <ContactSection
+            action={ <ContactVolunteerAction {...props} /> }
+            name={props.user.name} />
     );
 }
 

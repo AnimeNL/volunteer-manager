@@ -10,7 +10,6 @@ import FeedbackOutlinedIcon from '@mui/icons-material/FeedbackOutlined';
 import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 
-import { CommunicationIconButton } from '@app/admin/components/CommunicationDialog';
 import { ContactSection } from '@app/admin/components/ContactSection';
 import { FormGridSection } from '@app/admin/components/FormGridSection';
 import { KeyValueList } from '@app/admin/components/KeyValueList';
@@ -247,21 +246,24 @@ export default async function FeedbackDetailPage(
                 </Grid>
             </FormGridSection>
             { (!!feedback.response && !!feedback.user?.id && !!feedback.user.email) &&
-                <ContactSection name={feedback.user.firstName}>
-                    <CommunicationIconButton
-                        title={`Respond to ${feedback.user.firstName}?`}
-                        action={sendFeedbackResponseEmail.bind(null, feedback.id)}
-                        color="inherit"
-                        disableSilent
-                        language={feedback.user.language}
-                        recipientId={feedback.user.id}
-                        promptId="feedback-response"
-                        promptParams={{ feedbackId: feedback.id }}>
-
-                        Send <strong>{feedback.user.firstName}</strong> an e-mail to follow up on
-                        their feedback.
-
-                    </CommunicationIconButton>
+                <ContactSection slotProps={{
+                    button: {
+                        title: `Respond to ${feedback.user.firstName}?`,
+                        action: sendFeedbackResponseEmail.bind(null, feedback.id),
+                        disableSilent: true,
+                        language: feedback.user.language,
+                        recipientId: feedback.user.id,
+                        promptId: 'feedback-response',
+                        promptParams: { feedbackId: feedback.id },
+                        children: (
+                            <>
+                                Send <strong>{feedback.user.firstName}</strong> an e-mail to follow
+                                up on their feedback.
+                            </>
+                        ),
+                    },
+                }}>
+                    Let {feedback.user.firstName} know about our response to their feedback.
                 </ContactSection> }
         </>
     );
