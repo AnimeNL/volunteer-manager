@@ -226,12 +226,10 @@ function formatUnavailableUntil(
         return 'indefinite';
 
     const returnTime = toEventTime(availableAgainAtMs, timeZone);
+    const localCurrentTime = toEventTime(currentTime.epochMilliseconds, timeZone);
+    const sameLogicalDay = getLogicalDate(returnTime).equals(getLogicalDate(localCurrentTime));
 
-    const sameDay = returnTime.year === currentTime.year &&
-        returnTime.month === currentTime.month &&
-        returnTime.day === currentTime.day;
-
-    return formatDate(returnTime, sameDay ? 'HH:mm' : 'ddd HH:mm');
+    return formatDate(returnTime, sameLogicalDay ? 'HH:mm' : 'ddd HH:mm');
 }
 
 /**

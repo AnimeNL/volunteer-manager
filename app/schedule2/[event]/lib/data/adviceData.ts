@@ -38,11 +38,7 @@ export type PersonalisedAdviceResult =
  * rotated every `timeLimitMinutes` minutes.
  */
 const loadNardoAdvice = cache(
-    async (timeLimitMinutes: number): Promise<NardoAdviceEntry | undefined> => {
-        const timeLimitSeconds = Math.max(1, timeLimitMinutes) * 60;
-        const seedBase = Math.round(Temporal.Now.instant().epochMilliseconds / 1000);
-        const seed = Math.round(seedBase / timeLimitSeconds) * timeLimitSeconds;
-
+    async (seed: number): Promise<NardoAdviceEntry | undefined> => {
         return await db.selectFrom(tNardo)
             .where(tNardo.nardoVisible.equals(/* true= */ 1))
             .select({
@@ -55,11 +51,23 @@ const loadNardoAdvice = cache(
     });
 
 /**
+ * Computes the deterministic rotation seed for `currentTime` in `timeLimitMinutes`-minute buckets.
+ */
+function computeAdviceSeed(timeLimitMinutes: number, currentTime: Temporal.ZonedDateTime): number {
+    const timeLimitSeconds = Math.max(1, timeLimitMinutes) * 60;
+    const seedBase = Math.floor(currentTime.epochMilliseconds / 1000);
+    return Math.floor(seedBase / timeLimitSeconds) * timeLimitSeconds;
+}
+
+/**
  * Returns the active piece of Del a Rie Advies for the current time window, or `undefined` when
  * no visible advice entries exist.
  */
-export async function getNardoAdvice(timeLimitMinutes: number): Promise<string | undefined> {
-    const entry = await loadNardoAdvice(timeLimitMinutes);
+export async function getNardoAdvice(
+    timeLimitMinutes: number,
+    currentTime: Temporal.ZonedDateTime): Promise<string | undefined>
+{
+    const entry = await loadNardoAdvice(computeAdviceSeed(timeLimitMinutes, currentTime));
     return entry?.advice;
 }
 
@@ -140,7 +148,7 @@ export async function getPersonalisedAdvice(params: {
 }): Promise<PersonalisedAdviceResult> {
     const { currentTime, event, timeLimitMinutes, user } = params;
 
-    const entry = await loadNardoAdvice(timeLimitMinutes);
+    const entry = await loadNardoAdvice(computeAdviceSeed(timeLimitMinutes, currentTime));
     if (!entry)
         return { error: 'No advice is currently available.', success: false };
 
@@ -159,7 +167,7 @@ export async function getPersonalisedAdvice(params: {
                     .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
             .where(tUsers.userId.equals(user.id))
             .select({
-                events: db.count(usersEventsJoin.eventId),
+                events: db.countDistinct(usersEventsJoin.eventId),
                 name: tUsers.firstName,
             })
             .groupBy(tUsers.userId)
@@ -171,8 +179,10 @@ export async function getPersonalisedAdvice(params: {
 
     const currentLocalDate = formatDate(
         currentTime.withTimeZone(event.timeZone), 'dddd, MMMM Do, YYYY [at] HH:mm');
-    const startDate = formatDate(event.startTime, 'dddd, MMMM Do, YYYY [at] h:mm A');
-    const endDate = formatDate(event.endTime, 'dddd, MMMM Do, YYYY [at] h:mm A');
+    const startDate = formatDate(
+        event.startTime.withTimeZone(event.timeZone), 'dddd, MMMM Do, YYYY [at] h:mm A');
+    const endDate = formatDate(
+        event.endTime.withTimeZone(event.timeZone), 'dddd, MMMM Do, YYYY [at] h:mm A');
 
     const prompt = PromptFactory.createById('nardo-personalised-advice');
     const executor = PromptExecutor.forPrompt(prompt);

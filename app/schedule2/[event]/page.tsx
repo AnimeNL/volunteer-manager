@@ -194,7 +194,7 @@ function OverviewVendorsSkeleton() {
  */
 async function OverviewAdvice(props: { params: Promise<{ event: string }> }) {
     const { event: eventSlug } = await props.params;
-    const { event } = await requireScheduleAccess(eventSlug);
+    const { currentTime, event } = await requireScheduleAccess(eventSlug);
 
     const settings = await readSettings([
         'schedule-del-a-rie-advies',
@@ -205,7 +205,8 @@ async function OverviewAdvice(props: { params: Promise<{ event: string }> }) {
     if (!settings['schedule-del-a-rie-advies'])
         return null;
 
-    const advice = await getNardoAdvice(settings['schedule-del-a-rie-advies-time-limit'] ?? 5);
+    const advice = await getNardoAdvice(
+        settings['schedule-del-a-rie-advies-time-limit'] ?? 5, currentTime);
     if (!advice)
         return null;
 
