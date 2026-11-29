@@ -174,6 +174,7 @@ export interface VolunteerScheduleData {
     hasShifts: boolean;
     isSelf: boolean;
     name: string;
+    phoneNumber?: string;
     subtitle: string;
 }
 
@@ -728,6 +729,7 @@ const resolveVolunteerSchedule = cache(
             hasShifts: shiftEntries.length > 0,
             isSelf,
             name: volunteer.name,
+            phoneNumber: accessResult.canViewPhoneNumber ? volunteer.phoneNumber : undefined,
             subtitle: formatVolunteerSubtitle(eventState, volunteer, accessResult),
         };
     });

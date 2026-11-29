@@ -538,6 +538,18 @@ describe('volunteerData', () => {
 
         // Hidden Stewards-only volunteer returns undefined (non-enumeration).
         expect(await getVolunteerSchedule(context, 30)).toBeUndefined();
+
+        // Phone number visibility: regular volunteer cannot see another non-leader's phone number,
+        // but can see a visible leader's phone number.
+        const eventWithPhones = buildMockEventState(event);
+        const bob = eventWithPhones.volunteers.getVolunteer(21) as { phoneNumber?: string };
+        const clara = eventWithPhones.volunteers.getVolunteer(22) as { phoneNumber?: string };
+        bob.phoneNumber = '+31611111111';
+        clara.phoneNumber = '+31622222222';
+        mockGetEventState.mockResolvedValue(eventWithPhones);
+
+        expect((await getVolunteerSchedule(context, 21))?.phoneNumber).toBeUndefined();
+        expect((await getVolunteerSchedule(context, 22))?.phoneNumber).toBe('+31622222222');
     });
 
     it('resolves shift location, cross-team colleagues, and post-shift coverage', async () => {

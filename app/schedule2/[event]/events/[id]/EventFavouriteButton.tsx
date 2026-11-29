@@ -69,7 +69,7 @@ export function EventFavouriteButton(props: EventFavouriteButtonProps) {
                 <IconButton
                     aria-label={label}
                     aria-pressed={favourited}
-                    color={favourited ? 'primary' : 'default'}
+                    color="primary"
                     onClick={handleToggle}>
                     { favourited ? <StarIcon /> : <StarBorderIcon /> }
                 </IconButton>

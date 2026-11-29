@@ -4,7 +4,12 @@
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 
+import IconButton from '@mui/material/IconButton';
+import PhoneIcon from '@mui/icons-material/Phone';
 import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 
 import { Avatar } from '@components/Avatar';
 import { Header, HeaderAsyncSlot, HeaderTextSlot } from '../components/Header';
@@ -66,6 +71,45 @@ export function VolunteerSchedulePage(props: { params: Promise<VolunteerSchedule
         <Page
             header={
                 <Header
+                    actions={
+                        <HeaderAsyncSlot
+                            resolve={async () => {
+                                const data = await loadVolunteerSchedule(props.params);
+                                const phoneNumber = data?.schedule.phoneNumber;
+                                if (!data || !phoneNumber)
+                                    return null;
+
+                                const whatsAppDigits = phoneNumber.replace(/[^\d]/g, '');
+                                return (
+                                    <Stack direction="row" spacing={0.25}>
+                                        <Tooltip title="Give them a call">
+                                            <IconButton
+                                                aria-label={`Call ${data.schedule.name}`}
+                                                color="primary"
+                                                component="a"
+                                                href={`tel:${phoneNumber}`}>
+                                                <PhoneIcon />
+                                            </IconButton>
+                                        </Tooltip>
+                                        { !!whatsAppDigits &&
+                                            <Tooltip title="Send them a WhatsApp message">
+                                                <IconButton
+                                                    aria-label={
+                                                        `Send ${data.schedule.name} a WhatsApp` +
+                                                        ' message'
+                                                    }
+                                                    color="primary"
+                                                    component="a"
+                                                    href={`https://wa.me/${whatsAppDigits}`}
+                                                    rel="noopener noreferrer"
+                                                    target="_blank">
+                                                    <WhatsAppIcon />
+                                                </IconButton>
+                                            </Tooltip> }
+                                    </Stack>
+                                );
+                            }} />
+                    }
                     description={
                         <HeaderTextSlot
                             resolve={async () =>
