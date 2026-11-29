@@ -24,6 +24,7 @@ import { getOverviewShifts } from './lib/data/volunteerData';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerHotelBookings } from './lib/data/hotelData';
 import { getVolunteerTicket } from './lib/data/ticketData';
+import { hasKnowledgeBaseAccess } from './lib/data/knowledgeData';
 import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from './lib/getScheduleAccess';
@@ -202,6 +203,55 @@ function OverviewVendorsSkeleton() {
 }
 
 /**
+ * Authenticates the overview request behind `<Suspense>` and renders the dismissible Knowledge base
+ * and Feedback tiles between the vendors card and Del a Rie Advies.
+ */
+async function OverviewResources(props: { params: Promise<{ event: string }> }) {
+    const { event: eventSlug } = await props.params;
+    const scheduleContext = await requireScheduleAccess(eventSlug);
+
+    const [ hasKnowledgeBase, userSettings ] = await Promise.all([
+        hasKnowledgeBaseAccess(scheduleContext),
+        readUserSettings(scheduleContext.user.id, [
+            'user-schedule-hide-feedback-tile',
+            'user-schedule-hide-knowledge-tile',
+        ], /* disableFallback= */ true),
+    ]);
+
+    const tiles: OverviewTileId[] = [];
+    if (hasKnowledgeBase && !userSettings['user-schedule-hide-knowledge-tile'])
+        tiles.push('knowledge');
+    if (!userSettings['user-schedule-hide-feedback-tile'])
+        tiles.push('feedback');
+
+    if (!tiles.length)
+        return null;
+
+    return (
+        <OverviewTiles
+            key={tiles.join(',')}
+            eventSlug={scheduleContext.event.slug}
+            tiles={tiles} />
+    );
+}
+
+/**
+ * Skeleton placeholder matching the two-tile Knowledge base and Feedback row while data streams.
+ */
+function OverviewResourcesSkeleton() {
+    return (
+        <Grid container spacing={1.25}>
+            <Grid size="grow">
+                <Skeleton variant="rounded" height={80} />
+            </Grid>
+            <Grid size="grow">
+                <Skeleton variant="rounded" height={80} />
+            </Grid>
+        </Grid>
+    );
+}
+
+/**
  * Authenticates the overview request behind `<Suspense>` and renders the rotating Del a Rie Advies
  * banner card when enabled in portal settings.
  */
@@ -255,6 +305,9 @@ export default function ScheduleLandingPage(props: PageProps<'/schedule2/[event]
             </SuspenseReveal>
             <SuspenseReveal fallback={ <OverviewVendorsSkeleton /> }>
                 <OverviewVendors params={props.params} />
+            </SuspenseReveal>
+            <SuspenseReveal fallback={ <OverviewResourcesSkeleton /> }>
+                <OverviewResources params={props.params} />
             </SuspenseReveal>
             <SuspenseReveal fallback={ <OverviewAdviceSkeleton /> }>
                 <OverviewAdvice params={props.params} />

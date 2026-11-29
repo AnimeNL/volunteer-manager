@@ -10,8 +10,10 @@ import type { SvgIconComponent } from '@mui/icons-material';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
+import FeedbackOutlinedIcon from '@mui/icons-material/FeedbackOutlined';
 import Grid from '@mui/material/Grid';
 import HotelOutlinedIcon from '@mui/icons-material/HotelOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
 
 import type { TileAccentKey } from './OverviewTile';
@@ -43,7 +45,8 @@ interface OverviewTileMetadata {
  * Returns whether the given `tileId` can be dismissed by the volunteer.
  */
 function isDismissibleTile(tileId: OverviewTileId): tileId is DismissibleOverviewActionTileId {
-    return tileId === 'hotel' || tileId === 'ticket';
+    return tileId === 'feedback' || tileId === 'hotel' || tileId === 'knowledge'
+        || tileId === 'ticket';
 }
 
 /**
@@ -57,12 +60,24 @@ const kOverviewTiles: Record<OverviewTileId, OverviewTileMetadata> = {
         label: 'Duty book',
         segment: '/duty-book',
     },
+    feedback: {
+        accent: 'tileAccentC',
+        icon: FeedbackOutlinedIcon,
+        label: 'Feedback',
+        segment: '/feedback',
+    },
     hotel: {
         accent: 'tileAccentA',
         icon: HotelOutlinedIcon,
         label: 'Hotel',
         prefetch: true,
         segment: '/hotel',
+    },
+    knowledge: {
+        accent: 'tileAccentD',
+        icon: InfoOutlinedIcon,
+        label: 'Knowledge base',
+        segment: '/knowledge',
     },
     scanner: {
         accent: 'tileAccentD',
