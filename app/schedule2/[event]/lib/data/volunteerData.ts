@@ -529,8 +529,12 @@ function collectShiftColleaguesAndRelief(
             after.push(person);
     }
 
-    colleagues.sort((lhs, rhs) => lhs.name.localeCompare(rhs.name));
-    after.sort((lhs, rhs) => lhs.name.localeCompare(rhs.name));
+    const comparePeople = (lhs: VolunteerShiftPerson, rhs: VolunteerShiftPerson) =>
+        Number(lhs.isCrossTeam) - Number(rhs.isCrossTeam) ||
+        lhs.name.localeCompare(rhs.name);
+
+    colleagues.sort(comparePeople);
+    after.sort(comparePeople);
 
     return { after, colleagues };
 }
