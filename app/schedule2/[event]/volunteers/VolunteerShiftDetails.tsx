@@ -6,6 +6,7 @@
 import Link from '@app/LinkProxy';
 import { useState } from 'react';
 
+import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -15,6 +16,7 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 
 import type { VolunteerShiftDetails as VolunteerShiftDetailsData,
     VolunteerShiftPerson } from '../lib/data/volunteerData';
@@ -27,6 +29,7 @@ import { kPillBorderRadius } from '../Constants';
  * Maximum number of volunteers shown per tile before collapsing the remainder behind `+N more`.
  */
 const kMaxVisiblePeople = 5;
+const kMaxVisibleAfterMobile = 3;
 
 /**
  * Props accepted by the `<VolunteerShiftDetails>` component.
@@ -107,15 +110,20 @@ function ShiftPersonRow(props: {
  */
 function ShiftPersonList(props: {
     eventSlug: string;
+    mobileMaxVisible?: number;
     people: readonly VolunteerShiftPerson[];
     showUntil?: boolean;
 }) {
-    const { eventSlug, people, showUntil } = props;
+    const { eventSlug, mobileMaxVisible, people, showUntil } = props;
     const [ expanded, setExpanded ] = useState(false);
+    const isMobile = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'));
 
-    const hasOverflow = people.length > kMaxVisiblePeople;
+    const maxVisible = isMobile && mobileMaxVisible !== undefined
+        ? mobileMaxVisible
+        : kMaxVisiblePeople;
+    const hasOverflow = people.length > maxVisible;
     const visible = hasOverflow && !expanded
-        ? people.slice(0, kMaxVisiblePeople)
+        ? people.slice(0, maxVisible)
         : people;
 
     return (
@@ -134,7 +142,7 @@ function ShiftPersonList(props: {
                     <OverflowButton onClick={() => setExpanded(prev => !prev)}>
                         { expanded
                             ? 'Show fewer'
-                            : `+${people.length - kMaxVisiblePeople} more` }
+                            : `+${people.length - maxVisible} more` }
                     </OverflowButton>
                 </Box> }
         </>
@@ -254,7 +262,11 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                         Solo shift
                                     </Typography> }
                             </Stack>
-                            <ShiftPersonList eventSlug={eventSlug} people={after} showUntil />
+                            <ShiftPersonList
+                                eventSlug={eventSlug}
+                                mobileMaxVisible={kMaxVisibleAfterMobile}
+                                people={after}
+                                showUntil />
                         </PeopleTile> }
                 </Box> }
         </Stack>
