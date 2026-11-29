@@ -205,10 +205,10 @@ const ExpandableRoot = styled(Box, {
         overflow: 'hidden',
         transition,
 
-        '&:first-of-type': {
+        '&:first-child': {
             marginTop: 0,
         },
-        '&:last-of-type': {
+        '&:last-child': {
             marginBottom: 0,
         },
     };

@@ -79,7 +79,7 @@ const ConjoinedListRoot = styled(Box, {
         borderRadius: theme.shape.borderRadius,
         overflow: 'hidden',
 
-        '& > :not(:first-of-type)': {
+        '& > :not(:first-child)': {
             borderTop: `1px solid ${mixColor(palette.divider, 65)}`,
         },
 
@@ -106,12 +106,12 @@ const ConjoinedListRoot = styled(Box, {
  * M3 Expressive segmented stack applying 12px outer corners to the first and last child rows.
  */
 const SegmentedListRoot = styled(Stack)(({ theme }) => ({
-    '& > :first-of-type': {
+    '& > :first-child': {
         borderTopLeftRadius: theme.shape.borderRadius,
         borderTopRightRadius: theme.shape.borderRadius,
     },
 
-    '& > :last-of-type': {
+    '& > :last-child': {
         borderBottomLeftRadius: theme.shape.borderRadius,
         borderBottomRightRadius: theme.shape.borderRadius,
     },
