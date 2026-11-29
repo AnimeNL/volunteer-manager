@@ -18,10 +18,10 @@ import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
 /**
- * Dimensions for the 38px radial progress ring rendered for the active shift.
+ * Dimensions for the 32px radial progress ring rendered for the active shift.
  */
-const kRingSizePx = 38;
-const kRingRadius = 15;
+const kRingSizePx = 32;
+const kRingRadius = 16;
 const kRingCircumference = 2 * Math.PI * kRingRadius;
 
 /**
@@ -52,7 +52,7 @@ function ShiftHeroRow(props: {
     const { label, leading, location, timing, title } = props;
 
     return (
-        <Stack direction="row" spacing={1.75}
+        <Stack direction="row" spacing={1.5}
                sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
             {leading}
             <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
@@ -137,7 +137,7 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                     href={`${scheduleBasePath}#shift-${upcoming.id}`}
                     solo={!active}>
                     { active ? (
-                        <Stack direction="row" spacing={1.75}
+                        <Stack direction="row" spacing={1.5}
                                sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
                             <Box sx={{
                                 alignItems: 'center',
@@ -252,7 +252,7 @@ const ActiveShiftRow = styled(InteractiveSurface)(({ theme }) => {
 
     return {
         backgroundImage: `linear-gradient(135deg, ${lightStart} 0%, ${lightEnd} 100%)`,
-        padding: theme.spacing(1.75, 2),
+        padding: theme.spacing(1.75, 1.5),
 
         '&:hover': {
             backgroundColor: 'transparent',
@@ -278,7 +278,7 @@ const UpcomingShiftRow = styled(InteractiveSurface, {
     const soloEnd = mixColor(palette.secondary.main, 40, palette.background.paper);
 
     return {
-        padding: theme.spacing(1.25, 2),
+        padding: theme.spacing(1.25, 1.5),
 
         '&:hover': {
             backgroundColor: mixColor(palette.primary.main, 8),
@@ -289,7 +289,7 @@ const UpcomingShiftRow = styled(InteractiveSurface, {
                 props: { solo: true },
                 style: {
                     backgroundImage: `linear-gradient(135deg, ${soloStart} 0%, ${soloEnd} 100%)`,
-                    padding: theme.spacing(1.5, 2),
+                    padding: theme.spacing(1.5),
                 },
             },
         ],
@@ -324,9 +324,9 @@ const LiveDot = styled('span')(({ theme }) => ({
     animation: `${kPulseDot} 2.2s ease-in-out infinite`,
     backgroundColor: (theme.vars || theme).palette.primary.main,
     borderRadius: '50%',
-    height: 10,
+    height: 8,
     position: 'absolute',
-    width: 10,
+    width: 8,
 
     '@media (prefers-reduced-motion: reduce)': {
         animation: 'none',

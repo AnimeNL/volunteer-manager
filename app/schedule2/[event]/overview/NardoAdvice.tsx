@@ -59,7 +59,7 @@ export function NardoAdvice(props: NardoAdviceProps) {
                     pointerEvents: 'none',
                     position: 'relative',
                     pt: 6,
-                    px: 2,
+                    px: 1.5,
                     width: '100%',
                 }}>
                 <Stack spacing={0.25} sx={{ flex: '1 1 auto', minWidth: 0 }}>

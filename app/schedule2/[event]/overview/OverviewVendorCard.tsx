@@ -113,11 +113,11 @@ export function OverviewVendorCard(props: OverviewVendorCardProps) {
                         { entry.clickable ? (
                             <InteractiveSurface
                                 href={getSchedulePath(eventSlug, `/vendors/${entry.team}`)}
-                                sx={{ px: 2, py: 1.25 }}>
+                                sx={{ px: 1.5, py: 1.25 }}>
                                 {content}
                             </InteractiveSurface>
                         ) : (
-                            <Box sx={{ display: 'flex', px: 2, py: 1.25, width: '100%' }}>
+                            <Box sx={{ display: 'flex', px: 1.5, py: 1.25, width: '100%' }}>
                                 {content}
                             </Box>
                         ) }
