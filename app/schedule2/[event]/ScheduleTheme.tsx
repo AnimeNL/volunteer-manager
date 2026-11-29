@@ -159,6 +159,9 @@ function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOpt
             contrastText: palette.onSecondaryContainer,
             main: palette.secondaryContainer,
         },
+        success: {
+            main: dark ? '#8fd496' : '#2a7033',
+        },
         text: {
             primary: palette.onSurface,
             secondary: palette.onSurfaceVariant,
