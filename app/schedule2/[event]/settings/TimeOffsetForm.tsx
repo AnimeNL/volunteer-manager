@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
@@ -29,20 +29,28 @@ interface TimeOffsetFormProps {
  */
 export function TimeOffsetForm(props: TimeOffsetFormProps) {
     const router = useRouter();
+    const dirtyRef = useRef(false);
 
     const [ dateTime, setDateTime ] = useState<string>(props.initialDateTime);
     const [ error, setError ] = useState<string | undefined>();
     const [ pending, setPending ] = useState<boolean>(false);
+
+    useEffect(() => {
+        if (!dirtyRef.current)
+            setDateTime(props.initialDateTime);
+    }, [ props.initialDateTime ]);
 
     async function applyDateTime(value: string | null) {
         setError(undefined);
         setPending(true);
         try {
             const response = await updateScheduleTimeOffset(props.eventSlug, value);
-            if (response.success)
+            if (response.success) {
+                dirtyRef.current = false;
                 router.refresh();
-            else
+            } else {
                 setError(response.error ?? 'Unable to update the simulated date.');
+            }
         } catch {
             setError('Unable to update the simulated date.');
         } finally {
@@ -64,7 +72,10 @@ export function TimeOffsetForm(props: TimeOffsetFormProps) {
             <TextField
                 fullWidth
                 label={`Date and time (${props.timeZone})`}
-                onChange={event => setDateTime(event.target.value)}
+                onChange={event => {
+                    dirtyRef.current = true;
+                    setDateTime(event.target.value);
+                }}
                 size="small"
                 slotProps={{ inputLabel: { shrink: true } }}
                 type="datetime-local"

@@ -35,7 +35,6 @@ async function SettingsContent(props: { params: Promise<{ event: string }> }) {
 
     return (
         <TimeOffsetForm
-            key={`${hasOverride}:${initialDateTime}`}
             eventSlug={event.slug}
             hasOverride={hasOverride}
             initialDateTime={initialDateTime}
