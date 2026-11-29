@@ -71,17 +71,17 @@ export default async function CommunicationPromptAiPage(
                     <Grid size={{ xs: 12 }}>
                         <TokenOverviewAlert prompt={prompt} />
                     </Grid>
+                    <Grid size={{ xs: 12 }}>
+                        <HiddenInput name="id" />
+                        <TextareaAutosizeElement name="prompt" label="Prompt template" size="small"
+                                                 fullWidth />
+                    </Grid>
                     { !!systemPromptSetting &&
                         <Grid size={{ xs: 12 }}>
                             <TextareaAutosizeElement name="systemPrompt"
                                                      label="Additional system prompt"
                                                      size="small" fullWidth />
                         </Grid> }
-                    <Grid size={{ xs: 12 }}>
-                        <HiddenInput name="id" />
-                        <TextareaAutosizeElement name="prompt" label="Prompt template" size="small"
-                                                 fullWidth />
-                    </Grid>
                 </FormGrid>
             </Section>
             <Section noHeader>
