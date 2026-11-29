@@ -18,7 +18,7 @@ import { Page, SuspenseReveal } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { VolunteerAccess } from '../../lib/access';
+import type { VolunteerAccess } from '../../lib/access';
 import { compareTimeslots, formatTimeRange, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
@@ -27,6 +27,7 @@ import { getEventTicketSales } from '../../lib/data/ticketData';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getScheduleProgram } from '../../lib/data/scheduleProgram';
+import { getVolunteerAccess } from '../../lib/access';
 import { parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
@@ -172,7 +173,7 @@ async function EventContent(props: { params: Promise<{ event: string; id: string
     const canViewTickets = access.can('event.tickets', 'read', { event: event.slug });
 
     const nowMs = currentTime.epochMilliseconds;
-    const volunteerAccess = VolunteerAccess.fromEventState(data.eventState, user.id, access);
+    const volunteerAccess = await getVolunteerAccess({ access, event, user });
     const volunteerShifts = resolveEventVolunteerShifts(
         data.eventState, volunteerAccess, data.activityId, event.timeZone, nowMs);
     const timeslots = data.timeslots

@@ -62,23 +62,54 @@ export class SharedShiftIndex {
         participants: ReadonlyMap<number, unknown>)
     {
         const viewerShifts: VolunteerAccessShift[] = [];
-        const otherShifts: VolunteerAccessShift[] = [];
+        const otherByShiftId = new Map<number, VolunteerAccessShift[]>();
+        const otherByActivityId = new Map<number, VolunteerAccessShift[]>();
 
         for (const shift of shifts) {
             this.#shiftsById.set(shift.scheduleId, shift);
 
-            if (shift.userId === viewerUserId)
+            if (shift.userId === viewerUserId) {
                 viewerShifts.push(shift);
-            else if (participants.has(shift.userId))
-                otherShifts.push(shift);
+                continue;
+            }
+            if (!participants.has(shift.userId))
+                continue;
+
+            let shiftGroup = otherByShiftId.get(shift.shiftId);
+            if (!shiftGroup) {
+                shiftGroup = [];
+                otherByShiftId.set(shift.shiftId, shiftGroup);
+            }
+            shiftGroup.push(shift);
+
+            if (shift.activityId !== undefined) {
+                let activityGroup = otherByActivityId.get(shift.activityId);
+                if (!activityGroup) {
+                    activityGroup = [];
+                    otherByActivityId.set(shift.activityId, activityGroup);
+                }
+                activityGroup.push(shift);
+            }
         }
 
         for (const viewerShift of viewerShifts) {
             const outgoing: number[] = [];
             const overlapping: number[] = [];
             const incoming: number[] = [];
+            const visited = new Set<number>();
 
-            for (const otherShift of otherShifts) {
+            const candidates = [
+                ...(otherByShiftId.get(viewerShift.shiftId) ?? []),
+                ...(viewerShift.activityId !== undefined
+                    ? (otherByActivityId.get(viewerShift.activityId) ?? [])
+                    : []),
+            ];
+
+            for (const otherShift of candidates) {
+                if (visited.has(otherShift.scheduleId))
+                    continue;
+                visited.add(otherShift.scheduleId);
+
                 const relation = this.#classifyRelation(viewerShift, otherShift);
                 if (!relation)
                     continue;

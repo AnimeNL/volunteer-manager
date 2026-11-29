@@ -151,13 +151,15 @@ async function OverviewVendors(props: { params: Promise<{ event: string }> }) {
         team: kAnyTeam,
     });
 
-    const settings = await readSettings([
-        'schedule-vendor-first-aid-card',
-        'schedule-vendor-security-card',
-    ]);
+    const settings = fullVendorAccess
+        ? undefined
+        : await readSettings([
+            'schedule-vendor-first-aid-card',
+            'schedule-vendor-security-card',
+        ]);
 
-    const showFirstAid = fullVendorAccess || !!settings['schedule-vendor-first-aid-card'];
-    const showSecurity = fullVendorAccess || !!settings['schedule-vendor-security-card'];
+    const showFirstAid = fullVendorAccess || !!settings?.['schedule-vendor-first-aid-card'];
+    const showSecurity = fullVendorAccess || !!settings?.['schedule-vendor-security-card'];
 
     if (!showFirstAid && !showSecurity)
         return null;
