@@ -60,7 +60,7 @@ export function getSchedulePath(eventSlug: string, segment?: string): string {
  */
 export function getRelativeNavigationPath(pathname: string, eventSlug?: string): string {
     const baseUrl = eventSlug ? getSchedulePath(eventSlug) : '';
-    if (!baseUrl || !pathname.startsWith(baseUrl))
+    if (!baseUrl || (pathname !== baseUrl && !pathname.startsWith(`${baseUrl}/`)))
         return '';
 
     const relative = pathname.slice(baseUrl.length);
