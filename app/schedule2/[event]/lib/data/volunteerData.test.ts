@@ -742,7 +742,6 @@ describe('volunteerData', () => {
                     until: undefined,
                 },
             ],
-            endTime: '14:00',
             location: {
                 id: 10,
                 label: 'Bakkerij 1 · Main Hall',

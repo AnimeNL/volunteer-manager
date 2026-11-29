@@ -155,7 +155,7 @@ function ShiftPersonList(props: {
  */
 export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     const { activityId, details, eventSlug, isSelf } = props;
-    const { after, colleagues, endTime, location } = details;
+    const { after, colleagues, location } = details;
 
     const hasColleagues = colleagues.length > 0;
     const hasAfter = after.length > 0;
@@ -199,7 +199,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                     { !hasColleagues && !hasAfter &&
                         <NoReliefPill>
                             <OutlinedFlagIcon sx={{ fontSize: 14 }} />
-                            <span>No relief after {endTime}</span>
+                            <span>No relief</span>
                         </NoReliefPill> }
                     { activityId !== undefined &&
                         <EventCtaPill
@@ -241,7 +241,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                             color="inherit"
                                             sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}
                                             variant="caption">
-                                            No relief after {endTime}
+                                            No relief
                                         </Typography>
                                     </Stack> }
                             </Stack>

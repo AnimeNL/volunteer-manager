@@ -130,7 +130,6 @@ export interface VolunteerShiftPerson {
 export interface VolunteerShiftDetails {
     after: VolunteerShiftPerson[];
     colleagues: VolunteerShiftPerson[];
-    endTime: string;
     location?: {
         id?: number;
         label: string;
@@ -583,7 +582,6 @@ function collectVisibleShiftEntries(
             shiftDetails: {
                 after,
                 colleagues,
-                endTime: formatDate(end, 'HH:mm'),
                 location: resolveShiftLocation(eventState, shift),
             },
             startMs: assignment.startMs,
