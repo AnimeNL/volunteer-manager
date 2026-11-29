@@ -17,6 +17,7 @@ import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleListSkeleton } from '../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { VolunteerNotesCard } from './VolunteerNotesCard';
+import { VolunteerNotesEditor } from './VolunteerNotesEditor';
 import { VolunteerShiftDetails } from './VolunteerShiftDetails';
 import { getSchedulePath } from '../lib/navigationTypes';
 
@@ -75,14 +76,27 @@ function renderEntryTitle(entry: VolunteerScheduleEntry): React.ReactNode {
  */
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
     const { eventSlug, schedule } = props;
-    const { accessLevel, days, hasFavourites, hasShifts, isSelf, name, notes } = schedule;
+    const { accessLevel, days, hasFavourites, hasShifts, id, isSelf, name, notes } = schedule;
 
+    const editableNotes = notes.filter(entry => entry.canEdit);
+    const hasExistingNotes = notes.some(entry => !!entry.notes);
     const hasMixedEntries = hasShifts && hasFavourites;
+
+    const notesAction = editableNotes.length > 0 && id !== undefined
+        ? (
+            <VolunteerNotesEditor
+                editableNotes={editableNotes}
+                eventSlug={eventSlug}
+                hasExistingNotes={hasExistingNotes}
+                userId={id}
+                volunteerName={name} />
+        )
+        : undefined;
 
     if (!days.length) {
         return (
             <Stack spacing={2} useFlexGap>
-                <VolunteerNotesCard notes={notes} />
+                <VolunteerNotesCard action={notesAction} notes={notes} />
                 <EmptyStateCard
                     description={
                         isSelf
@@ -95,7 +109,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
 
     return (
         <Stack spacing={2} useFlexGap>
-            <VolunteerNotesCard notes={notes} />
+            <VolunteerNotesCard action={notesAction} notes={notes} />
             { accessLevel === 'shared-shift' &&
                 <Alert severity="info" title="Shared shift view">
                     Only shifts you share or hand off with {name} are shown here.
