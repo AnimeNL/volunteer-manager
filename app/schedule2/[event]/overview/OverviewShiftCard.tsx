@@ -13,6 +13,7 @@ import { keyframes, styled } from '@mui/material/styles';
 
 import type { OverviewShifts } from '../lib/data/volunteerData';
 import { InteractiveSurface } from '../components/InteractiveSurface';
+import { clampProgress } from '../components/ScheduleListContext';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
@@ -216,7 +217,7 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
  * Radial progress ring with a subtle pulsing live indicator at its centre.
  */
 function ProgressRing(props: { progress: number }) {
-    const clamped = Math.min(100, Math.max(0, props.progress));
+    const clamped = clampProgress(props.progress);
     const dashOffset = kRingCircumference * (1 - clamped / 100);
 
     return (
