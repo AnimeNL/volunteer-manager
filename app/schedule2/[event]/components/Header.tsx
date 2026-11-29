@@ -27,9 +27,15 @@ interface HeaderProps {
 
     /**
      * Leading icon rendered inside the tonal squircle badge. May be wrapped in `<Suspense>`
-     * without changing the fixed badge dimensions.
+     * without changing the fixed badge dimensions. Ignored when `leading` is provided.
      */
-    icon: React.ReactNode;
+    icon?: React.ReactNode;
+
+    /**
+     * Optional custom leading element (such as a volunteer `<Avatar>`) rendered in place of the
+     * default `<IconBadge>` squircle.
+     */
+    leading?: React.ReactNode;
 
     /**
      * Primary page heading. May be wrapped in `<Suspense>` (with a text `<Skeleton>` fallback)
@@ -54,7 +60,7 @@ export function Header(props: HeaderProps) {
             pt: { xs: 0.5, md: 0 },
             pb: { xs: 0.5, md: 1.5 },
         }}>
-            <IconBadge size="lg">{props.icon}</IconBadge>
+            { props.leading ?? <IconBadge size="lg">{props.icon}</IconBadge> }
             <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                 <Typography component="h1" variant="h6" noWrap>
                     {props.title}
