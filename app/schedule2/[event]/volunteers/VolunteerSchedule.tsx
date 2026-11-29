@@ -60,6 +60,7 @@ function renderEntryTitle(entry: VolunteerScheduleEntry): React.ReactNode {
             sx={{
                 color: entry.isPast ? 'text.disabled' : 'text.secondary',
                 fontStyle: 'italic',
+                pr: 0.25,
             }}>
             {entry.title}
         </Box>
@@ -110,8 +111,13 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                         { day.entries.map(entry => {
                             const leading = showTypeIcons ? renderEntryIcon(entry) : undefined;
                             if (entry.type === 'shift' && entry.shiftDetails) {
+                                const anchorId = entry.id.startsWith('s/')
+                                    ? `shift-${entry.id.slice(2)}`
+                                    : undefined;
+
                                 return (
                                     <ExpandableScheduleRow
+                                        id={anchorId}
                                         key={entry.id}
                                         leading={leading}
                                         progress={entry.progress}

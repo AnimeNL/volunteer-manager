@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -30,6 +30,12 @@ interface ExpandableScheduleRowProps {
      * Whether the row starts expanded. Defaults to `false`.
      */
     defaultExpanded?: boolean;
+
+    /**
+     * Optional DOM anchor ID. When the page URL hash matches `#<id>`, the row automatically
+     * expands and scrolls into view.
+     */
+    id?: string;
 
     /**
      * Optional leading adornment rendered before the title.
@@ -66,6 +72,7 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
     const {
         children,
         defaultExpanded = false,
+        id,
         leading,
         progress,
         state = 'default',
@@ -73,8 +80,33 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
         trailing,
     } = props;
 
+    const rootRef = useRef<HTMLDivElement>(null);
     const [ expanded, setExpanded ] = useState(defaultExpanded);
     const segmented = useScheduleListVariant() === 'segmented';
+
+    useEffect(() => {
+        if (!id)
+            return;
+
+        let frameId: number | undefined;
+        const syncHash = () => {
+            if (window.location.hash !== `#${id}`)
+                return;
+
+            setExpanded(true);
+            frameId = window.requestAnimationFrame(() => {
+                rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        };
+
+        syncHash();
+        window.addEventListener('hashchange', syncHash);
+        return () => {
+            window.removeEventListener('hashchange', syncHash);
+            if (frameId !== undefined)
+                window.cancelAnimationFrame(frameId);
+        };
+    }, [ id ]);
 
     const isPast = state === 'past';
     const isHighlighted = expanded || state === 'active';
@@ -93,6 +125,8 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
         <ExpandableRoot
             data-active={state === 'active' || undefined}
             expanded={expanded}
+            id={id}
+            ref={rootRef}
             rowState={state}
             segmented={segmented}>
             <HeaderButton

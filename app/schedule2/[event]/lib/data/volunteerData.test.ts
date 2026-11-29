@@ -7,7 +7,8 @@ import { EventState } from '@lib/event/EventState';
 import { ProgramIndex } from '@lib/event/ProgramIndex';
 import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerIndex } from '@lib/event/VolunteerIndex';
-import { getVolunteerSchedule, getVolunteerTeamDetail, getVolunteerTeams } from './volunteerData';
+import { getOverviewShifts, getVolunteerSchedule, getVolunteerTeamDetail,
+    getVolunteerTeams } from './volunteerData';
 
 import { kActivityType } from '@lib/database/Types';
 import { kInternalActivityOffset } from './scheduleProgram';
@@ -784,5 +785,163 @@ describe('volunteerData', () => {
                 label: 'Bakkerij 1 · Main Hall',
             },
         });
+    });
+
+    it('resolves the active shift and next upcoming shift for the overview card', async () => {
+        const event = buildMockEvent();
+        const t10 = Temporal.ZonedDateTime.from('2026-06-06T10:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t12 = Temporal.ZonedDateTime.from('2026-06-06T12:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t13 = Temporal.ZonedDateTime.from('2026-06-06T13:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t15 = Temporal.ZonedDateTime.from('2026-06-06T15:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t1615 = Temporal.ZonedDateTime.from('2026-06-06T16:15:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t18 = Temporal.ZonedDateTime.from('2026-06-06T18:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const tNextDay = Temporal.ZonedDateTime.from('2026-06-07T09:30:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const tNextDayEnd = Temporal.ZonedDateTime.from('2026-06-07T11:30:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+
+        const program = new ProgramIndex({
+            areas: [ { id: 1, name: 'Main Building', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            activities: [],
+            timeslots: [],
+        });
+
+        const shifts = new ShiftIndex(
+            {
+                shifts: [
+                    {
+                        id: 50,
+                        teamId: 1,
+                        categoryId: 1,
+                        categoryName: 'General',
+                        countsContribution: true,
+                        name: 'Door Control',
+                        excitement: 0.5,
+                        locationId: 10,
+                    },
+                    {
+                        id: 51,
+                        teamId: 1,
+                        categoryId: 1,
+                        categoryName: 'General',
+                        countsContribution: true,
+                        name: 'Info Desk',
+                        excitement: 0.5,
+                    },
+                ],
+            },
+            {
+                assignments: [
+                    { id: 99, shiftId: 51, userId: 10, startMs: t10, endMs: t12 },
+                    { id: 100, shiftId: 50, userId: 10, startMs: t13, endMs: t15 },
+                    { id: 101, shiftId: 51, userId: 10, startMs: t1615, endMs: t18 },
+                    { id: 102, shiftId: 50, userId: 10, startMs: tNextDay, endMs: tNextDayEnd },
+                ],
+            },
+            program);
+
+        const volunteers = new VolunteerIndex(
+            {
+                teams: [
+                    {
+                        id: 1,
+                        slug: 'crew',
+                        name: 'Crew',
+                        title: 'Crew',
+                        colourLight: '#689f38',
+                        colourDark: '#689f38',
+                        enableDutyBook: false,
+                        enableScheduling: true,
+                    },
+                ],
+                roles: [
+                    { id: 1, name: 'Volunteer', order: 1, isLeader: false },
+                ],
+                teamVisibility: new Map(),
+            },
+            {
+                volunteers: [
+                    {
+                        id: 10,
+                        name: 'Alice Volunteer',
+                        firstName: 'Alice',
+                        participations: [ { teamId: 1, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                ],
+            },
+            {
+                startTime: event.startTime,
+                endTime: event.endTime,
+                timeZone: event.timeZone,
+                boundaryHours: { beforeStart: 2, afterEnd: 0 },
+            },
+            program,
+            shifts);
+
+        mockGetEventState.mockResolvedValue(new EventState({
+            eventId: event.id,
+            eventSlug: event.slug,
+            timeZone: event.timeZone,
+            program,
+            shifts,
+            volunteers,
+        }));
+
+        // During active shift (14:00 = 50% of 13:00–15:00) with same-day upcoming shift
+        const duringActive = await getOverviewShifts({
+            access: new AccessControl({}),
+            currentTime: Temporal.ZonedDateTime.from('2026-06-06T14:00:00+02:00[Europe/Amsterdam]'),
+            event,
+            user: { id: 10 },
+        });
+        expect(duringActive).toEqual({
+            active: {
+                id: 100,
+                location: 'Main Building · Main Hall',
+                progress: 50,
+                title: 'Door Control',
+                until: '15:00',
+            },
+            upcoming: {
+                id: 101,
+                location: undefined,
+                startLabel: 'at 16:15',
+                title: 'Info Desk',
+            },
+        });
+
+        // After Saturday's shifts, next shift is Sunday at 09:30
+        const beforeNextDay = await getOverviewShifts({
+            access: new AccessControl({}),
+            currentTime: Temporal.ZonedDateTime.from('2026-06-06T19:00:00+02:00[Europe/Amsterdam]'),
+            event,
+            user: { id: 10 },
+        });
+        expect(beforeNextDay).toEqual({
+            active: undefined,
+            upcoming: {
+                id: 102,
+                location: 'Main Building · Main Hall',
+                startLabel: 'Sun at 09:30',
+                title: 'Door Control',
+            },
+        });
+
+        // After all shifts have ended
+        const afterAll = await getOverviewShifts({
+            access: new AccessControl({}),
+            currentTime: Temporal.ZonedDateTime.from('2026-06-07T15:00:00+02:00[Europe/Amsterdam]'),
+            event,
+            user: { id: 10 },
+        });
+        expect(afterAll).toBeUndefined();
     });
 });

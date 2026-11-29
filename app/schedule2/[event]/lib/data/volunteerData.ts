@@ -179,6 +179,35 @@ export interface VolunteerScheduleData {
 }
 
 /**
+ * Active shift summary rendered in `<OverviewShiftCard>`.
+ */
+interface OverviewActiveShift {
+    id: number;
+    location?: string;
+    progress: number;
+    title: string;
+    until: string;
+}
+
+/**
+ * Next upcoming shift summary rendered in `<OverviewShiftCard>`.
+ */
+interface OverviewUpcomingShift {
+    id: number;
+    location?: string;
+    startLabel: string;
+    title: string;
+}
+
+/**
+ * Current and next upcoming shift summaries for the signed-in volunteer on the overview page.
+ */
+export interface OverviewShifts {
+    active?: OverviewActiveShift;
+    upcoming?: OverviewUpcomingShift;
+}
+
+/**
  * Viewer and event context required to evaluate team and volunteer visibility.
  */
 interface VolunteerViewerContext extends VolunteerAccessContext {
@@ -418,12 +447,12 @@ function formatVolunteerSubtitle(
 }
 
 /**
- * Resolves a human-readable location label and optional public location link for `shift`.
+ * Formats a human-readable location label for `shift`, combining area and location names when they
+ * differ.
  */
-function resolveShiftLocation(
+function formatShiftLocationLabel(
     eventState: EventState,
-    scheduleProgram: ScheduleProgram,
-    shift: EventShift): VolunteerShiftDetails['location']
+    shift: EventShift): string | undefined
 {
     if (shift.locationId === undefined)
         return undefined;
@@ -433,15 +462,28 @@ function resolveShiftLocation(
         return undefined;
 
     const area = eventState.program.getArea(location.areaId);
-    const label = area && area.name !== location.name
+    return area && area.name !== location.name
         ? `${area.name} · ${location.name}`
         : location.name;
+}
+
+/**
+ * Resolves a human-readable location label and optional public location link for `shift`.
+ */
+function resolveShiftLocation(
+    eventState: EventState,
+    scheduleProgram: ScheduleProgram,
+    shift: EventShift): VolunteerShiftDetails['location']
+{
+    const label = formatShiftLocationLabel(eventState, shift);
+    if (!label || shift.locationId === undefined)
+        return undefined;
 
     const hasProgramTimeslots =
-        scheduleProgram.getTimeslotsForLocation(location.id).length > 0;
+        scheduleProgram.getTimeslotsForLocation(shift.locationId).length > 0;
 
     return {
-        id: hasProgramTimeslots ? location.id : undefined,
+        id: hasProgramTimeslots ? shift.locationId : undefined,
         label,
     };
 }
@@ -754,6 +796,92 @@ export async function getVolunteerTeamDetail(
 {
     return await resolveVolunteerTeamDetail(
         context.event, context.user.id, context.access, context.currentTime, teamSlug);
+}
+
+/**
+ * Request-cached loader resolving the signed-in volunteer's current active shift and next upcoming
+ * shift for the overview page.
+ */
+const resolveOverviewShifts = cache(
+    async (
+        event: CachedEvent,
+        viewerUserId: number,
+        access: AccessControl,
+        currentTime: Temporal.ZonedDateTime): Promise<OverviewShifts | undefined> =>
+    {
+        const [ eventState, volunteerAccess ] = await Promise.all([
+            getEventState(event),
+            getVolunteerAccess({ access, event, user: { id: viewerUserId } }),
+        ]);
+
+        if (!eventState)
+            return undefined;
+
+        const nowMs = currentTime.epochMilliseconds;
+        const nowLogicalDate = getLogicalDate(toEventTime(nowMs, eventState.timeZone));
+
+        const visibleAssignments = eventState.shifts
+            .getAssignmentsForVolunteer(viewerUserId)
+            .filter(assignment =>
+                assignment.endMs > nowMs && volunteerAccess.canSeeShift(assignment.id))
+            .sort((lhs, rhs) => lhs.startMs - rhs.startMs || lhs.endMs - rhs.endMs);
+
+        let active: OverviewActiveShift | undefined;
+        let upcoming: OverviewUpcomingShift | undefined;
+
+        for (const assignment of visibleAssignments) {
+            const shift = eventState.shifts.getShift(assignment.shiftId);
+            if (!shift)
+                continue;
+
+            if (assignment.startMs <= nowMs) {
+                if (!active) {
+                    const end = toEventTime(assignment.endMs, eventState.timeZone);
+                    const { progress } = getTimeslotTiming(
+                        assignment.startMs, assignment.endMs, nowMs);
+
+                    active = {
+                        id: assignment.id,
+                        location: formatShiftLocationLabel(eventState, shift),
+                        progress: progress ?? 0,
+                        title: shift.name,
+                        until: formatDate(end, 'HH:mm'),
+                    };
+                }
+            } else if (!upcoming) {
+                const start = toEventTime(assignment.startMs, eventState.timeZone);
+                const sameLogicalDay = getLogicalDate(start).equals(nowLogicalDate);
+                const startLabel = sameLogicalDay
+                    ? `at ${formatDate(start, 'HH:mm')}`
+                    : `${formatDate(start, 'ddd')} at ${formatDate(start, 'HH:mm')}`;
+
+                upcoming = {
+                    id: assignment.id,
+                    location: formatShiftLocationLabel(eventState, shift),
+                    startLabel,
+                    title: shift.name,
+                };
+            }
+
+            if (active && upcoming)
+                break;
+        }
+
+        if (!active && !upcoming)
+            return undefined;
+
+        return { active, upcoming };
+    });
+
+/**
+ * Returns the signed-in volunteer's current active shift and next upcoming shift for the overview
+ * page, or `undefined` when they have no remaining shifts.
+ */
+export async function getOverviewShifts(
+    context: VolunteerViewerContext): Promise<OverviewShifts | undefined>
+{
+    return await resolveOverviewShifts(
+        context.event, context.user.id, context.access, context.currentTime);
 }
 
 /**

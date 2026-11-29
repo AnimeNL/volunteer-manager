@@ -12,12 +12,14 @@ import type { OverviewTileId } from './overview/OverviewTiles';
 import type { OverviewVendorEntry } from './overview/OverviewVendorCard';
 import { MobileEventBanner } from './components/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
+import { OverviewShiftCard } from './overview/OverviewShiftCard';
 import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
 import { Page, SuspenseReveal } from './components/Page';
 import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { getActiveVendors, hasVendorSchedule } from './lib/data/vendorData';
 import { getNardoAdvice } from './lib/data/adviceData';
+import { getOverviewShifts } from './lib/data/volunteerData';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerHotelBookings } from './lib/data/hotelData';
 import { getVolunteerTicket } from './lib/data/ticketData';
@@ -84,6 +86,28 @@ function OverviewActionsSkeleton() {
             </Grid>
         </Grid>
     );
+}
+
+/**
+ * Authenticates the overview request behind `<Suspense>` and renders the volunteer's active and
+ * next upcoming shift card when they have remaining shifts.
+ */
+async function OverviewShifts(props: { params: Promise<{ event: string }> }) {
+    const { event: eventSlug } = await props.params;
+    const scheduleContext = await requireScheduleAccess(eventSlug);
+
+    const shifts = await getOverviewShifts(scheduleContext);
+    if (!shifts)
+        return null;
+
+    return <OverviewShiftCard eventSlug={scheduleContext.event.slug} shifts={shifts} />;
+}
+
+/**
+ * Skeleton placeholder matching the overview shift card while data streams.
+ */
+function OverviewShiftsSkeleton() {
+    return <Skeleton variant="rounded" height={76} />;
 }
 
 /**
@@ -211,6 +235,9 @@ export default function ScheduleLandingPage(props: PageProps<'/schedule2/[event]
         <Page banner={ <MobileEventBanner params={props.params} /> }>
             <SuspenseReveal fallback={ <OverviewActionsSkeleton /> }>
                 <OverviewActions params={props.params} />
+            </SuspenseReveal>
+            <SuspenseReveal fallback={ <OverviewShiftsSkeleton /> }>
+                <OverviewShifts params={props.params} />
             </SuspenseReveal>
             <SuspenseReveal fallback={ <OverviewVendorsSkeleton /> }>
                 <OverviewVendors params={props.params} />
