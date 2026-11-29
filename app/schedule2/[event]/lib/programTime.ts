@@ -9,11 +9,12 @@ import { formatDate } from '@lib/Temporal';
 const kLogicalDayChangeHour = 4;
 
 /**
- * Returns the logical festival date for `time`, treating hours before 04:00 as belonging to the
- * previous calendar day.
+ * Returns the logical festival date for `time`, treating wall-clock hours before 04:00 as belonging
+ * to the previous calendar day regardless of DST transitions.
  */
 export function getLogicalDate(time: Temporal.ZonedDateTime): Temporal.PlainDate {
-    return time.subtract({ hours: kLogicalDayChangeHour }).toPlainDate();
+    const date = time.toPlainDate();
+    return time.hour < kLogicalDayChangeHour ? date.subtract({ days: 1 }) : date;
 }
 
 /**

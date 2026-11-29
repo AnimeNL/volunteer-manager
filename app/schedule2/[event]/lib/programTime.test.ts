@@ -19,6 +19,16 @@ describe('programTime', () => {
 
             expect(getLogicalDate(atRollover).toString()).toEqual('2026-06-06');
         });
+
+        it('uses wall-clock hour across DST spring-forward and fall-back transitions', () => {
+            const springForward = Temporal.ZonedDateTime.from(
+                '2026-03-29T04:00:00+02:00[Europe/Amsterdam]');
+            const fallBack = Temporal.ZonedDateTime.from(
+                '2026-10-25T03:00:00+01:00[Europe/Amsterdam]');
+
+            expect(getLogicalDate(springForward).toString()).toEqual('2026-03-29');
+            expect(getLogicalDate(fallBack).toString()).toEqual('2026-10-24');
+        });
     });
 
     describe('getTimeslotTiming', () => {
