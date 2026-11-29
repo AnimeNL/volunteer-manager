@@ -790,6 +790,182 @@ describe('volunteerData', () => {
         });
     });
 
+    it('uses the volunteer’s own team for colleague colour and cross-team status', async () => {
+        const event = buildMockEvent();
+        const t10 = Temporal.ZonedDateTime.from('2026-06-06T10:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t11 = Temporal.ZonedDateTime.from('2026-06-06T11:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+
+        const program = new ProgramIndex({
+            areas: [],
+            locations: [],
+            activities: [],
+            timeslots: [],
+        });
+
+        const shifts = new ShiftIndex(
+            {
+                shifts: [
+                    {
+                        id: 50,
+                        teamId: 1,
+                        categoryId: 1,
+                        categoryName: 'General',
+                        countsContribution: true,
+                        name: 'Host Patrol',
+                        excitement: 0.5,
+                    },
+                ],
+            },
+            {
+                assignments: [
+                    // Subject (Host) on Host Patrol
+                    { id: 100, shiftId: 50, userId: 10, startMs: t10, endMs: t11 },
+                    // Steward assigned to the Hosts shift
+                    { id: 101, shiftId: 50, userId: 20, startMs: t10, endMs: t11 },
+                    // Multi-team volunteer (Stewards + Hosts) on the Hosts shift -> falls back to Hosts
+                    { id: 102, shiftId: 50, userId: 30, startMs: t10, endMs: t11 },
+                    // Multi-team volunteer (Stewards + A/V) on the Hosts shift -> uses first team (Stewards)
+                    { id: 103, shiftId: 50, userId: 40, startMs: t10, endMs: t11 },
+                ],
+            },
+            program);
+
+        const volunteers = new VolunteerIndex(
+            {
+                teams: [
+                    {
+                        id: 1,
+                        slug: 'hosts',
+                        name: 'Hosts',
+                        title: 'Hosts',
+                        colourLight: '#c2185b',
+                        colourDark: '#c2185b',
+                        enableDutyBook: true,
+                        enableScheduling: true,
+                    },
+                    {
+                        id: 2,
+                        slug: 'stewards',
+                        name: 'Stewards',
+                        title: 'Stewards',
+                        colourLight: '#8bc34a',
+                        colourDark: '#8bc34a',
+                        enableDutyBook: true,
+                        enableScheduling: true,
+                    },
+                    {
+                        id: 3,
+                        slug: 'av',
+                        name: 'Audio & Video',
+                        title: 'Audio & Video',
+                        colourLight: '#42a5f5',
+                        colourDark: '#42a5f5',
+                        enableDutyBook: false,
+                        enableScheduling: true,
+                    },
+                ],
+                roles: [ { id: 1, name: 'Volunteer', order: 1, isLeader: false } ],
+            },
+            {
+                volunteers: [
+                    {
+                        id: 10,
+                        name: 'Daniel Host',
+                        firstName: 'Daniel',
+                        participations: [ { teamId: 1, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                    {
+                        id: 20,
+                        name: 'Hanan Steward',
+                        firstName: 'Hanan',
+                        participations: [ { teamId: 2, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                    {
+                        id: 30,
+                        name: 'Alex MultiHost',
+                        firstName: 'Alex',
+                        participations: [
+                            { teamId: 2, roleId: 1 },
+                            { teamId: 1, roleId: 1 },
+                        ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                    {
+                        id: 40,
+                        name: 'Sam MultiOther',
+                        firstName: 'Sam',
+                        participations: [
+                            { teamId: 2, roleId: 1 },
+                            { teamId: 3, roleId: 1 },
+                        ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                ],
+            },
+            {
+                startTime: event.startTime,
+                endTime: event.endTime,
+                timeZone: event.timeZone,
+                boundaryHours: { beforeStart: 2, afterEnd: 2 },
+            },
+            program,
+            shifts);
+
+        mockGetEventState.mockResolvedValue(new EventState({
+            eventId: event.id,
+            eventSlug: event.slug,
+            startTime: event.startTime,
+            endTime: event.endTime,
+            timeZone: event.timeZone,
+            program,
+            shifts,
+            volunteers,
+        }));
+        mockGetFavouritedActivityIds.mockResolvedValue(new Set());
+
+        const schedule = await getVolunteerSchedule({
+            access: new AccessControl({}),
+            currentTime,
+            event,
+            user: { id: 10 },
+        }, 10);
+
+        const entry = schedule?.days[0]?.entries[0];
+        expect(entry?.shiftDetails?.colleagues).toEqual([
+            {
+                from: undefined,
+                id: 30,
+                isCrossTeam: false,
+                name: 'Alex MultiHost',
+                teamColour: '#c2185b',
+                teamName: 'Hosts',
+                until: undefined,
+            },
+            {
+                from: undefined,
+                id: 20,
+                isCrossTeam: true,
+                name: 'Hanan Steward',
+                teamColour: '#8bc34a',
+                teamName: 'Stewards',
+                until: undefined,
+            },
+            {
+                from: undefined,
+                id: 40,
+                isCrossTeam: true,
+                name: 'Sam MultiOther',
+                teamColour: '#8bc34a',
+                teamName: 'Stewards',
+                until: undefined,
+            },
+        ]);
+    });
+
     it('resolves the active shift and next upcoming shift for the overview card', async () => {
         const event = buildMockEvent();
         const t10 = Temporal.ZonedDateTime.from('2026-06-06T10:00:00+02:00[Europe/Amsterdam]')

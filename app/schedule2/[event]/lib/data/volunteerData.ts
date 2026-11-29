@@ -510,6 +510,18 @@ function resolveShiftLocation(
 }
 
 /**
+ * Resolves the team ID representing `volunteer` on a shift owned by `shiftTeamId`. Prefers the
+ * volunteer's own team assignment, using `shiftTeamId` when they belong to it (including when they
+ * participate in multiple teams) and otherwise falling back to their first participation.
+ */
+function resolveVolunteerTeamId(volunteer: EventVolunteer, shiftTeamId: number): number {
+    if (volunteer.participations.some(participation => participation.teamId === shiftTeamId))
+        return shiftTeamId;
+
+    return volunteer.participations[0]?.teamId ?? shiftTeamId;
+}
+
+/**
  * Builds a `VolunteerShiftPerson` projection for `otherAssignment` relative to `subjectTeamId`.
  */
 function buildShiftPerson(
@@ -522,13 +534,14 @@ function buildShiftPerson(
     if (!volunteer)
         return undefined;
 
-    const team = eventState.volunteers.getTeam(otherAssignment.teamId);
+    const teamId = resolveVolunteerTeamId(volunteer, otherAssignment.teamId);
+    const team = eventState.volunteers.getTeam(teamId);
     return {
         from: timing === 'from' && otherAssignment.startMs > subjectAssignment.startMs
             ? formatDate(toEventTime(otherAssignment.startMs, eventState.timeZone), 'HH:mm')
             : undefined,
         id: volunteer.id,
-        isCrossTeam: otherAssignment.teamId !== subjectAssignment.teamId,
+        isCrossTeam: teamId !== subjectAssignment.teamId,
         name: volunteer.name,
         teamColour: team?.colourLight,
         teamName: team?.name,
