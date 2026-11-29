@@ -49,6 +49,10 @@ function ShiftPersonRow(props: {
 }) {
     const { eventSlug, person, showUntil } = props;
 
+    const timingLabel = showUntil && person.until
+        ? `until ${person.until}`
+        : (!showUntil && person.from ? `from ${person.from}` : undefined);
+
     return (
         <Stack direction="row" spacing={1} sx={{
             alignItems: 'center',
@@ -82,7 +86,7 @@ function ShiftPersonRow(props: {
                         {person.teamName}
                     </Typography> }
             </Stack>
-            { showUntil && !!person.until &&
+            { !!timingLabel &&
                 <Typography
                     color="textSecondary"
                     sx={{
@@ -91,7 +95,7 @@ function ShiftPersonRow(props: {
                         whiteSpace: 'nowrap',
                     }}
                     variant="caption">
-                    until {person.until}
+                    {timingLabel}
                 </Typography> }
         </Stack>
     );

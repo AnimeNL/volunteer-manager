@@ -544,6 +544,8 @@ describe('volunteerData', () => {
         const event = buildMockEvent();
         const t12 = Temporal.ZonedDateTime.from('2026-06-06T12:00:00+02:00[Europe/Amsterdam]')
             .epochMilliseconds;
+        const t13 = Temporal.ZonedDateTime.from('2026-06-06T13:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
         const t14 = Temporal.ZonedDateTime.from('2026-06-06T14:00:00+02:00[Europe/Amsterdam]')
             .epochMilliseconds;
         const t15 = Temporal.ZonedDateTime.from('2026-06-06T15:00:00+02:00[Europe/Amsterdam]')
@@ -595,8 +597,8 @@ describe('volunteerData', () => {
                     { id: 100, shiftId: 50, userId: 10, startMs: t12, endMs: t14 },
                     // Same-team colleague staying past 14:00 (12:00–15:00): in both colleagues & after
                     { id: 101, shiftId: 50, userId: 20, startMs: t12, endMs: t15 },
-                    // Cross-team colleague (A/V, 12:00–14:00): in colleagues only
-                    { id: 102, shiftId: 60, userId: 30, startMs: t12, endMs: t14 },
+                    // Cross-team colleague (A/V, 13:00–14:00): joins partway through, in colleagues only
+                    { id: 102, shiftId: 60, userId: 30, startMs: t13, endMs: t14 },
                     // Incoming relief starting at 14:00 (14:00–16:00): in after only
                     { id: 103, shiftId: 50, userId: 21, startMs: t14, endMs: t16 },
                     // Later shift starting at 15:00 (gap after 14:00): excluded from both
@@ -702,6 +704,7 @@ describe('volunteerData', () => {
         expect(entry?.shiftDetails).toEqual({
             after: [
                 {
+                    from: undefined,
                     id: 21,
                     isCrossTeam: false,
                     name: 'Joris Relief',
@@ -710,6 +713,7 @@ describe('volunteerData', () => {
                     until: '16:00',
                 },
                 {
+                    from: undefined,
                     id: 20,
                     isCrossTeam: false,
                     name: 'Tom Staying',
@@ -720,6 +724,7 @@ describe('volunteerData', () => {
             ],
             colleagues: [
                 {
+                    from: '13:00',
                     id: 30,
                     isCrossTeam: true,
                     name: 'Elena CrossTeam',
@@ -728,6 +733,7 @@ describe('volunteerData', () => {
                     until: undefined,
                 },
                 {
+                    from: undefined,
                     id: 20,
                     isCrossTeam: false,
                     name: 'Tom Staying',

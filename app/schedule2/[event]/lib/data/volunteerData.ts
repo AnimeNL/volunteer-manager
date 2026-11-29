@@ -115,6 +115,7 @@ interface VolunteerTeamDetail extends VolunteerTeamSummary {
  * Colleague working alongside or continuing after a volunteer on a shift.
  */
 export interface VolunteerShiftPerson {
+    from?: string;
     id: number;
     isCrossTeam: boolean;
     name: string;
@@ -450,8 +451,8 @@ function resolveShiftLocation(
 function buildShiftPerson(
     eventState: EventState,
     otherAssignment: EventShiftAssignment,
-    subjectTeamId: number,
-    includeUntil: boolean): VolunteerShiftPerson | undefined
+    subjectAssignment: EventShiftAssignment,
+    timing: 'from' | 'until'): VolunteerShiftPerson | undefined
 {
     const volunteer = eventState.volunteers.getVolunteer(otherAssignment.userId);
     if (!volunteer)
@@ -459,12 +460,15 @@ function buildShiftPerson(
 
     const team = eventState.volunteers.getTeam(otherAssignment.teamId);
     return {
+        from: timing === 'from' && otherAssignment.startMs > subjectAssignment.startMs
+            ? formatDate(toEventTime(otherAssignment.startMs, eventState.timeZone), 'HH:mm')
+            : undefined,
         id: volunteer.id,
-        isCrossTeam: otherAssignment.teamId !== subjectTeamId,
+        isCrossTeam: otherAssignment.teamId !== subjectAssignment.teamId,
         name: volunteer.name,
         teamColour: team?.colourLight,
         teamName: team?.name,
-        until: includeUntil
+        until: timing === 'until'
             ? formatDate(toEventTime(otherAssignment.endMs, eventState.timeZone), 'HH:mm')
             : undefined,
     };
@@ -499,7 +503,8 @@ function collectShiftColleaguesAndRelief(
             continue;
 
         if (other.startMs < assignment.endMs && assignment.startMs < other.endMs) {
-            if (!colleagueByUser.has(other.userId))
+            const existing = colleagueByUser.get(other.userId);
+            if (!existing || other.startMs < existing.startMs)
                 colleagueByUser.set(other.userId, other);
         }
 
@@ -512,14 +517,14 @@ function collectShiftColleaguesAndRelief(
 
     const colleagues: VolunteerShiftPerson[] = [];
     for (const other of colleagueByUser.values()) {
-        const person = buildShiftPerson(eventState, other, assignment.teamId, false);
+        const person = buildShiftPerson(eventState, other, assignment, 'from');
         if (person)
             colleagues.push(person);
     }
 
     const after: VolunteerShiftPerson[] = [];
     for (const other of afterByUser.values()) {
-        const person = buildShiftPerson(eventState, other, assignment.teamId, true);
+        const person = buildShiftPerson(eventState, other, assignment, 'until');
         if (person)
             after.push(person);
     }
