@@ -3,29 +3,15 @@
 
 'use client';
 
-import { createContext, useContext } from 'react';
-
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import { styled } from '@mui/material/styles';
 
+import type { ScheduleListVariant } from './ScheduleListContext';
+import { ScheduleListVariantContext } from './ScheduleListContext';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 
 export { ScheduleListRow } from './ScheduleListRow';
-
-/**
- * Layout variant shared from `<ScheduleList>` to its child `<ScheduleListRow>` items.
- */
-type ScheduleListVariant = 'conjoined' | 'segmented';
-
-const ScheduleListVariantContext = createContext<ScheduleListVariant>('conjoined');
-
-/**
- * Returns the layout variant of the enclosing `<ScheduleList>`.
- */
-export function useScheduleListVariant(): ScheduleListVariant {
-    return useContext(ScheduleListVariantContext);
-}
 
 /**
  * Props accepted by the <ScheduleList> component.

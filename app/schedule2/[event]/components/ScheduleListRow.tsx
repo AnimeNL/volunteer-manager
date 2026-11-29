@@ -11,7 +11,6 @@ import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
-import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
 import Tooltip from '@mui/material/Tooltip';
@@ -19,16 +18,12 @@ import Typography from '@mui/material/Typography';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { styled } from '@mui/material/styles';
 
+import type { ScheduleListRowState } from './ScheduleListContext';
 import { RestrictedBadge } from './RestrictedBadge';
+import { ScheduleRowProgress, clampProgress,
+    useScheduleListVariant } from './ScheduleListContext';
 import { cardHoverSurface, mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 import { useActivityRippleKey } from './InteractiveSurface';
-import { useScheduleListVariant } from './ScheduleList';
-
-/**
- * Display state of a `<ScheduleListRow>`, controlling surface tint, typography emphasis, and
- * finished strikethrough treatment.
- */
-type ScheduleListRowState = 'active' | 'default' | 'past';
 
 /**
  * Props accepted by the <ScheduleListRow> component.
@@ -152,7 +147,7 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
     const isPast = state === 'past';
     const clampedProgress =
         !isPast && typeof progress === 'number'
-            ? Math.min(100, Math.max(0, progress))
+            ? clampProgress(progress)
             : undefined;
 
     const titleColor = state === 'active'
@@ -237,7 +232,7 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
                     </Stack> }
             </Stack>
             { clampedProgress !== undefined &&
-                <RowProgress
+                <ScheduleRowProgress
                     color={progressColor}
                     value={clampedProgress}
                     variant="determinate" /> }
@@ -413,15 +408,6 @@ const RowButton = styled(ButtonBase, {
         ],
     };
 }) as ExtendButtonBase<ButtonBaseTypeMap<RowSurfaceProps>>;
-
-/**
- * Hairline progress track displayed beneath active or bounded schedule rows.
- */
-const RowProgress = styled(LinearProgress)(({ theme }) => ({
-    backgroundColor: mixColor((theme.vars || theme).palette.text.primary, 10),
-    height: 2,
-    marginTop: theme.spacing(0.75),
-}));
 
 /**
  * Non-interactive row container matching `<RowButton>` geometry and state surface.

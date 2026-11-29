@@ -163,6 +163,7 @@ export function VolunteerScheduleSkeleton() {
             groups={[
                 { rows: [ 195, 165, 210 ], titleWidth: 68, trailingWidth: 72 },
                 { rows: [ 180, 155 ], titleWidth: 76, trailingWidth: 72 },
-            ]} />
+            ]}
+            variant="segmented" />
     );
 }

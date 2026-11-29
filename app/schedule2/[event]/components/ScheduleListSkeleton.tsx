@@ -4,6 +4,7 @@
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 
+import type { ScheduleListVariant } from './ScheduleListContext';
 import { ScheduleList, ScheduleListRow } from './ScheduleList';
 import { ScheduleSection } from './ScheduleSection';
 
@@ -40,14 +41,22 @@ interface ScheduleListSkeletonGroup {
  */
 interface ScheduleListSkeletonProps {
     groups: ScheduleListSkeletonGroup[];
+    variant?: ScheduleListVariant;
 }
 
 /**
- * Renders a single `<SectionHeader>` and conjoined `<ScheduleList>` skeleton group.
+ * Renders a single `<SectionHeader>` and `<ScheduleList>` skeleton group.
  */
-function renderSkeletonGroup(group: ScheduleListSkeletonGroup, key?: number) {
+function renderSkeletonGroup(
+    group: ScheduleListSkeletonGroup,
+    variant?: ScheduleListVariant,
+    key?: number)
+{
     return (
-        <ScheduleSection key={key} title={ <Skeleton variant="text" width={group.titleWidth} /> }>
+        <ScheduleSection
+            key={key}
+            title={ <Skeleton variant="text" width={group.titleWidth} /> }
+            variant={variant}>
             { group.rows.map((rowWidth, rowIndex) => {
                 const subtitleWidth = group.subtitleWidths?.[rowIndex];
                 return (
@@ -68,15 +77,16 @@ function renderSkeletonGroup(group: ScheduleListSkeletonGroup, key?: number) {
 }
 
 /**
- * Skeleton placeholder mirroring one or more conjoined `<ScheduleList>` sections while streaming.
+ * Skeleton placeholder mirroring one or more `<ScheduleList>` sections while streaming.
  */
 export function ScheduleListSkeleton(props: ScheduleListSkeletonProps) {
     if (props.groups.length === 1)
-        return renderSkeletonGroup(props.groups[0]);
+        return renderSkeletonGroup(props.groups[0], props.variant);
 
     return (
         <Stack spacing={2} useFlexGap>
-            { props.groups.map((group, groupIndex) => renderSkeletonGroup(group, groupIndex)) }
+            { props.groups.map((group, groupIndex) =>
+                renderSkeletonGroup(group, props.variant, groupIndex)) }
         </Stack>
     );
 }

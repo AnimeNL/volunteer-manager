@@ -15,7 +15,7 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import { cardHoverSurface, mixColor, mutedRowSurface } from '../lib/scheduleStyles';
-import { useScheduleListVariant } from './ScheduleList';
+import { useScheduleListVariant } from './ScheduleListContext';
 
 /**
  * Display state of an `<ExpandableScheduleRow>`, matching `<ScheduleListRow>`.
