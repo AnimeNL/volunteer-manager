@@ -109,7 +109,12 @@ export class VolunteerIndex {
         const allVolunteers: EventVolunteer[] = [];
 
         for (const raw of volunteersSlice.volunteers) {
-            const isLeader = raw.participations.some(
+            const participations = raw.participations.filter(
+                participation => this.#teamsById.has(participation.teamId));
+            if (!participations.length)
+                continue;
+
+            const isLeader = participations.some(
                 participation => this.#rolesById.get(participation.roleId)?.isLeader ?? false);
 
             const volunteer: EventVolunteer = {
@@ -120,7 +125,7 @@ export class VolunteerIndex {
                 avatar: raw.avatar,
                 phoneNumber: raw.phoneNumber,
                 isLeader,
-                participations: raw.participations,
+                participations,
                 availability: raw.availability,
             };
 

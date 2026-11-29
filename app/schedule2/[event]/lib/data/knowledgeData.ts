@@ -147,13 +147,24 @@ const loadKnowledgeBase = cache(
     });
 
 /**
- * Resolves the volunteer's accepted event participations from the permanent `EventState` cache.
+ * Resolves the signed-in volunteer's Knowledge Base access inputs, fetching `EventState`
+ * participations only when unrestricted access is absent and restricted categories are involved.
  */
-async function getVolunteerParticipations(
-    context: VolunteerAccessContext): Promise<readonly EventVolunteerParticipation[]>
+async function resolveKnowledgeBaseAccess(
+    context: VolunteerAccessContext,
+    needsParticipationCheck: boolean): Promise<{
+        hasUnrestrictedAccess: boolean;
+        participations: readonly EventVolunteerParticipation[];
+    }>
 {
-    const eventState = await getEventState(context.event);
-    return eventState?.volunteers.getVolunteer(context.user.id)?.participations ?? [];
+    const hasUnrestrictedAccess =
+        context.access.can('event.knowledge', { event: context.event.slug });
+    const participations = needsParticipationCheck && !hasUnrestrictedAccess
+        ? (await getEventState(context.event))?.volunteers.getVolunteer(context.user.id)
+            ?.participations ?? []
+        : [];
+
+    return { hasUnrestrictedAccess, participations };
 }
 
 /**
@@ -166,14 +177,10 @@ export async function getKnowledgeBaseCategories(
     if (!categories.length)
         return [];
 
-    const hasUnrestrictedAccess =
-        context.access.can('event.knowledge', { event: context.event.slug });
-    const needsParticipationCheck = !hasUnrestrictedAccess && categories.some(
+    const needsParticipationCheck = categories.some(
         category => category.roles.length > 0 || category.teams.length > 0);
-
-    const participations = needsParticipationCheck
-        ? await getVolunteerParticipations(context)
-        : [];
+    const { hasUnrestrictedAccess, participations } =
+        await resolveKnowledgeBaseAccess(context, needsParticipationCheck);
 
     return categories
         .filter(category => canAccessCategory(category, hasUnrestrictedAccess, participations))
@@ -215,11 +222,8 @@ export async function getKnowledgeBaseCategory(
         return undefined;
 
     const limited = category.roles.length > 0 || category.teams.length > 0;
-    const hasUnrestrictedAccess =
-        context.access.can('event.knowledge', { event: context.event.slug });
-    const participations = limited && !hasUnrestrictedAccess
-        ? await getVolunteerParticipations(context)
-        : [];
+    const { hasUnrestrictedAccess, participations } =
+        await resolveKnowledgeBaseAccess(context, limited);
 
     if (!canAccessCategory(category, hasUnrestrictedAccess, participations))
         return undefined;

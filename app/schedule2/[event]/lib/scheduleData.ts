@@ -51,8 +51,7 @@ export const getNavigationData = cache(
         if (!scheduleContext)
             return undefined;
 
-        const { access, currentTime, event, events, user } = scheduleContext;
-        const memberTeams = events.get(event.slug);
+        const { access, currentTime, event, user } = scheduleContext;
 
         const [ eventState, hasKnowledgeBase, userSettings, volunteerAccess ] =
             await Promise.all([
@@ -95,7 +94,7 @@ export const getNavigationData = cache(
         const dutyBooks = allTeams
             .filter(team =>
                 team.enableDutyBook && (
-                    memberTeams?.has(team.slug) ||
+                    volunteerAccess.isMemberTeam(team.id) ||
                     access.can('event.duty-book', 'read', { event: event.slug, team: team.slug })))
             .map(team => ({ name: team.name, team: team.slug }));
 

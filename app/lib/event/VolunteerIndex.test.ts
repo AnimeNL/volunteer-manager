@@ -212,4 +212,38 @@ describe('VolunteerIndex', () => {
             endMs: ms('2026-06-13T18:00:00+02:00'),
         });
     });
+
+    it('ignores participations belonging to teams absent from the enabled teams slice', () => {
+        const index = new VolunteerIndex(
+            kTeamsSlice,
+            {
+                volunteers: [
+                    ...kVolunteersSlice.volunteers,
+                    {
+                        id: 3,
+                        name: 'Disabled Only',
+                        firstName: 'Disabled',
+                        participations: [ { teamId: 99, roleId: 2 } ],
+                        availability: { exceptions: [], requestedActivityIds: [] },
+                    },
+                    {
+                        id: 4,
+                        name: 'Mixed Volunteer',
+                        firstName: 'Mixed',
+                        participations: [
+                            { teamId: 5, roleId: 1 },
+                            { teamId: 99, roleId: 2 },
+                        ],
+                        availability: { exceptions: [], requestedActivityIds: [] },
+                    },
+                ],
+            },
+            kContext,
+            kProgram,
+            kShifts);
+
+        expect(index.getVolunteer(3)).toBeUndefined();
+        expect(index.getVolunteer(4)?.participations).toEqual([ { teamId: 5, roleId: 1 } ]);
+        expect(index.getVolunteer(4)?.isLeader).toBe(false);
+    });
 });
