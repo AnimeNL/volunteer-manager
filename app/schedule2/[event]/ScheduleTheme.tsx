@@ -294,6 +294,7 @@ const ScheduleBackground = styled(Box)(({ theme }) => {
     return {
         backgroundColor: palette.background.default,
         backgroundImage:
+            `linear-gradient(to bottom, ${palette.background.default} 0%, transparent 40px), ` +
             `radial-gradient(60% 480px at 50% 0%, ${palette.m3.ambientGlow} 0%, ` +
             `${palette.m3.ambientGlowSoft} 50%, transparent 100%)`,
         backgroundRepeat: 'no-repeat',
