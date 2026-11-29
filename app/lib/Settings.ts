@@ -84,6 +84,7 @@ export type Settings = {
     'ai-communication-type-event-hotels-announced': string;
     'ai-communication-type-event-trainings-announced': string;
     'ai-communication-type-feedback-response': string;
+    'ai-communication-type-feedback-response-system': string;
     'ai-communication-type-hotel-confirmation': string;
     'ai-communication-type-hotel-payment-reminder': string;
     'ai-communication-type-participation-cancelled': string;

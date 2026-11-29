@@ -27,6 +27,7 @@ export class FeedbackResponsePrompt extends Prompt<FeedbackResponsePromptParamet
                 'Message to follow up with a volunteer regarding feedback they submitted.',
             settings: {
                 prompt: 'ai-communication-type-feedback-response',
+                systemPrompt: 'ai-communication-type-feedback-response-system',
             },
         } as const;
     }
