@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { cache } from 'react';
 import { forbidden, notFound } from 'next/navigation';
 
 import Card from '@mui/material/Card';
@@ -19,6 +20,10 @@ import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 import { kAnyTeam } from '@lib/auth/access';
 import { kVendorCalendarHeightPx } from '../../lib/vendorMetadata';
 import { kVendorPresentation } from '../vendorPresentation';
+
+const resolveVendorTeam = cache(
+    async (params: Promise<{ event: string; team: string }>) =>
+        parseVendorTeam((await params).team));
 
 /**
  * Authenticates the request behind `<Suspense>`, validates the vendor team parameter,
@@ -81,7 +86,7 @@ export default function ScheduleVendorTeamPage(
                     description={
                         <HeaderTextSlot
                             resolve={async () => {
-                                const team = parseVendorTeam((await props.params).team);
+                                const team = await resolveVendorTeam(props.params);
                                 return team
                                     ? kVendorPresentation[team].description
                                     : 'On-site vendor schedule.';
@@ -91,7 +96,7 @@ export default function ScheduleVendorTeamPage(
                     icon={
                         <HeaderAsyncSlot
                             resolve={async () => {
-                                const team = parseVendorTeam((await props.params).team);
+                                const team = await resolveVendorTeam(props.params);
                                 const Icon = team
                                     ? kVendorPresentation[team].icon
                                     : ShieldOutlinedIcon;
@@ -101,7 +106,7 @@ export default function ScheduleVendorTeamPage(
                     title={
                         <HeaderTextSlot
                             resolve={async () => {
-                                const team = parseVendorTeam((await props.params).team);
+                                const team = await resolveVendorTeam(props.params);
                                 return team ? kVendorPresentation[team].title : 'Vendors';
                             }}
                             width={110} />

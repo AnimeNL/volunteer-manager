@@ -12,7 +12,7 @@ import { Page, SuspenseReveal } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { createScheduleMetadataFn, parsePositiveId } from '../../lib/generateScheduleMetadata';
+import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
 import { formatTimeRange, getLogicalDate, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
@@ -21,7 +21,7 @@ import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { getTicketedActivityIds } from '../../lib/data/ticketData';
-import { pluralize } from '../../lib/format';
+import { parsePositiveId, pluralize } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 

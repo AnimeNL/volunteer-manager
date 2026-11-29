@@ -12,11 +12,10 @@ import { Page, SuspenseReveal } from '../../../../components/Page';
 import { ScheduleListRow } from '../../../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../../../components/ScheduleSection';
-import { createScheduleMetadataFn,
-    parsePositiveId } from '../../../../lib/generateScheduleMetadata';
+import { createScheduleMetadataFn } from '../../../../lib/generateScheduleMetadata';
 import { getEventState } from '@lib/event';
 import { getEventTicketHolders } from '../../../../lib/data/ticketData';
-import { pluralize } from '../../../../lib/format';
+import { parsePositiveId, pluralize } from '../../../../lib/format';
 import { requireScheduleAccess } from '../../../../lib/getScheduleAccess';
 
 import { kActivityType } from '@lib/database/Types';

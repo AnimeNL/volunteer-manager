@@ -13,15 +13,15 @@ import { Page, SuspenseReveal } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { compareTimeslots, formatTimeRange, getLogicalDate, getTimeslotTiming,
+import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
+import { formatTimeRange, getTimeslotTiming, groupEntriesByDay,
     toEventTime } from '../../lib/programTime';
-import { createScheduleMetadataFn, parsePositiveId } from '../../lib/generateScheduleMetadata';
-import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { getTicketedActivityIds } from '../../lib/data/ticketData';
+import { parsePositiveId } from '../../lib/format';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 
 /**
@@ -76,22 +76,7 @@ async function LocationScheduleContent(props: { params: Promise<{ event: string;
     ]);
 
     const nowMs = currentTime.epochMilliseconds;
-    const dayMap = new Map<string, {
-        dateKey: string;
-        events: {
-            activityId: number;
-            endMs: number;
-            hidden: boolean;
-            isPast: boolean;
-            progress: number | undefined;
-            startMs: number;
-            state: 'active' | 'default' | 'past';
-            time: string;
-            timeslotId: number;
-            title: string;
-        }[];
-        label: string;
-    }>();
+    const entries = [];
 
     for (const slot of timeslots) {
         const activity = program.getActivity(slot.activityId);
@@ -102,16 +87,7 @@ async function LocationScheduleContent(props: { params: Promise<{ event: string;
         const end = toEventTime(slot.endMs, event.timeZone);
         const { isPast, progress, state } = getTimeslotTiming(slot.startMs, slot.endMs, nowMs);
 
-        const logicalDate = getLogicalDate(start);
-        const dateKey = logicalDate.toString();
-
-        let day = dayMap.get(dateKey);
-        if (!day) {
-            day = { dateKey, events: [], label: formatDate(logicalDate, 'dddd') };
-            dayMap.set(dateKey, day);
-        }
-
-        day.events.push({
+        entries.push({
             activityId: slot.activityId,
             endMs: slot.endMs,
             hidden: !activity.visible,
@@ -125,15 +101,7 @@ async function LocationScheduleContent(props: { params: Promise<{ event: string;
         });
     }
 
-    const days = [ ...dayMap.values() ]
-        .map(day => {
-            day.events.sort(compareTimeslots);
-
-            return { ...day, isPast: day.events.every(e => e.isPast) };
-        })
-        .sort((lhs, rhs) =>
-            Number(lhs.isPast) - Number(rhs.isPast) ||
-            lhs.dateKey.localeCompare(rhs.dateKey));
+    const days = groupEntriesByDay(entries, event.timeZone);
 
     return (
         <Stack spacing={2} useFlexGap>
@@ -141,7 +109,7 @@ async function LocationScheduleContent(props: { params: Promise<{ event: string;
                 <Fragment key={day.dateKey}>
                     { index > 0 && day.isPast && !days[index - 1].isPast && <Divider /> }
                     <ScheduleSection muted={day.isPast} title={day.label}>
-                        { day.events.map(programEvent =>
+                        { day.entries.map(programEvent =>
                             <ScheduleListRow
                                 key={programEvent.timeslotId}
                                 favourite={favouritedActivityIds.has(programEvent.activityId)}

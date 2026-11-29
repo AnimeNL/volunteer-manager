@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { getEvent } from '@lib/cache';
+import { parsePositiveId } from './format';
 import { parseVendorTeam } from './vendorMetadata';
 import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tContentCategories }
     from '@lib/database';
@@ -16,15 +17,6 @@ import { kVendorTitles } from './vendorMetadata';
  * Fallback application title appended when an event short name cannot be resolved.
  */
 const kFallbackEventName = 'AnimeCon';
-
-/**
- * Parses a positive integer entity identifier from a route parameter, returning `undefined` when
- * the value is missing, non-integer, or non-positive.
- */
-export function parsePositiveId(value: string): number | undefined {
-    const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : undefined;
-}
 
 /**
  * Loads the cached short name for an event identified by `slug`.

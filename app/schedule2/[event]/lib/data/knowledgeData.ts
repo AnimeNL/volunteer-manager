@@ -8,7 +8,7 @@ import type { EventVolunteerParticipation } from '@lib/event';
 import type { VolunteerAccessContext } from '../access';
 import { Cache } from '@lib/cache';
 import { getEventState } from '@lib/event';
-import { parsePositiveId } from '../generateScheduleMetadata';
+import { parsePositiveId } from '../format';
 import db, { tContent, tContentCategories } from '@lib/database';
 
 import { kContentType } from '@lib/database/Types';

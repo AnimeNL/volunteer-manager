@@ -67,3 +67,46 @@ export function formatTimeRange(
 export function toEventTime(epochMs: number, timeZone: string): Temporal.ZonedDateTime {
     return Temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timeZone);
 }
+
+/**
+ * Entries grouped under a single logical festival day.
+ */
+export interface GroupedScheduleDay<T> {
+    dateKey: string;
+    entries: T[];
+    isPast: boolean;
+    label: string;
+}
+
+/**
+ * Groups timestamped entries by logical festival day, sorting active/upcoming days before past
+ * days and ordering entries within each day via `compareTimeslots()`.
+ */
+export function groupEntriesByDay<T extends { endMs: number; isPast: boolean; startMs: number }>(
+    entries: readonly T[],
+    timeZone: string): GroupedScheduleDay<T>[]
+{
+    const dayMap = new Map<string, { dateKey: string; entries: T[]; label: string }>();
+
+    for (const entry of entries) {
+        const logicalDate = getLogicalDate(toEventTime(entry.startMs, timeZone));
+        const dateKey = logicalDate.toString();
+
+        let day = dayMap.get(dateKey);
+        if (!day) {
+            day = { dateKey, entries: [], label: formatDate(logicalDate, 'dddd') };
+            dayMap.set(dateKey, day);
+        }
+
+        day.entries.push(entry);
+    }
+
+    return [ ...dayMap.values() ]
+        .map(day => {
+            day.entries.sort(compareTimeslots);
+            return { ...day, isPast: day.entries.every(entry => entry.isPast) };
+        })
+        .sort((lhs, rhs) =>
+            Number(lhs.isPast) - Number(rhs.isPast) ||
+            lhs.dateKey.localeCompare(rhs.dateKey));
+}

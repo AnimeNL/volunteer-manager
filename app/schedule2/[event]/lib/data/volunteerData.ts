@@ -10,7 +10,7 @@ import type { EventShift, EventShiftAssignment, EventState, EventStateAtTime, Ev
     EventVolunteer, VolunteerStateAtTime } from '@lib/event';
 import type { ScheduleProgram } from './scheduleProgram';
 import type { VolunteerAccess, VolunteerAccessContext, VolunteerAccessResult } from '../access';
-import { compareTimeslots, formatTimeRange, getLogicalDate, getTimeslotTiming,
+import { formatTimeRange, getLogicalDate, getTimeslotTiming, groupEntriesByDay,
     toEventTime } from '../programTime';
 import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
@@ -686,42 +686,6 @@ function collectFavouriteEntries(
     }
 
     return entries;
-}
-
-/**
- * Groups schedule entries by logical festival day, sorting active/upcoming days before past days.
- */
-function groupEntriesByDay(
-    entries: readonly VolunteerScheduleEntry[],
-    timeZone: string): VolunteerScheduleDay[]
-{
-    const dayMap = new Map<string, {
-        dateKey: string;
-        entries: VolunteerScheduleEntry[];
-        label: string;
-    }>();
-
-    for (const entry of entries) {
-        const logicalDate = getLogicalDate(toEventTime(entry.startMs, timeZone));
-        const dateKey = logicalDate.toString();
-
-        let day = dayMap.get(dateKey);
-        if (!day) {
-            day = { dateKey, entries: [], label: formatDate(logicalDate, 'dddd') };
-            dayMap.set(dateKey, day);
-        }
-
-        day.entries.push(entry);
-    }
-
-    return [ ...dayMap.values() ]
-        .map(day => {
-            day.entries.sort(compareTimeslots);
-            return { ...day, isPast: day.entries.every(entry => entry.isPast) };
-        })
-        .sort((lhs, rhs) =>
-            Number(lhs.isPast) - Number(rhs.isPast) ||
-            lhs.dateKey.localeCompare(rhs.dateKey));
 }
 
 /**

@@ -17,12 +17,13 @@ import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { compareTimeslots, formatTimeRange, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
-import { createScheduleMetadataFn, parsePositiveId } from '../../lib/generateScheduleMetadata';
+import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getEventState } from '@lib/event';
 import { getEventTicketSales } from '../../lib/data/ticketData';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getScheduleProgram } from '../../lib/data/scheduleProgram';
+import { parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 

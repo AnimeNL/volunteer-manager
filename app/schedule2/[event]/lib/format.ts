@@ -53,6 +53,15 @@ export function formatTicketProductName(productName: string, activityTitle: stri
 }
 
 /**
+ * Parses a positive integer entity identifier from a route parameter, returning `undefined` when
+ * the value is missing, non-integer, or non-positive.
+ */
+export function parsePositiveId(value: string): number | undefined {
+    const id = Number(value);
+    return Number.isInteger(id) && id > 0 ? id : undefined;
+}
+
+/**
  * Formats a count with a singular or plural noun label (e.g. `1 ticket` or `3 tickets`).
  */
 export function pluralize(

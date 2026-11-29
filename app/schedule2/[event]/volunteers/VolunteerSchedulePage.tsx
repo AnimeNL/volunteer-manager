@@ -12,7 +12,7 @@ import { Page, SuspenseReveal } from '../components/Page';
 import { VolunteerContactActions } from './VolunteerContactActions';
 import { VolunteerSchedule, VolunteerScheduleSkeleton } from './VolunteerSchedule';
 import { getVolunteerSchedule } from '../lib/data/volunteerData';
-import { parsePositiveId } from '../lib/generateScheduleMetadata';
+import { parsePositiveId } from '../lib/format';
 import { requireScheduleAccess } from '../lib/getScheduleAccess';
 
 /**
