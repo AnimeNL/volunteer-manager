@@ -6,7 +6,8 @@ import { cache } from 'react';
 
 import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
-import type { EventState, EventTeam, EventVolunteer, VolunteerStateAtTime } from '@lib/event';
+import type { EventShift, EventShiftAssignment, EventState, EventTeam, EventVolunteer,
+    VolunteerStateAtTime } from '@lib/event';
 import type { VolunteerAccess, VolunteerAccessContext, VolunteerAccessResult } from '../access';
 import { compareTimeslots, formatTimeRange, getLogicalDate, getTimeslotTiming,
     toEventTime } from '../programTime';
@@ -111,6 +112,31 @@ interface VolunteerTeamDetail extends VolunteerTeamSummary {
 }
 
 /**
+ * Colleague working alongside or continuing after a volunteer on a shift.
+ */
+export interface VolunteerShiftPerson {
+    id: number;
+    isCrossTeam: boolean;
+    name: string;
+    teamColour?: string;
+    teamName?: string;
+    until?: string;
+}
+
+/**
+ * Expandable operational details for a scheduled shift on a volunteer's schedule.
+ */
+export interface VolunteerShiftDetails {
+    after: VolunteerShiftPerson[];
+    colleagues: VolunteerShiftPerson[];
+    endTime: string;
+    location?: {
+        id?: number;
+        label: string;
+    };
+}
+
+/**
  * Single shift or favourited program entry displayed on a volunteer's schedule.
  */
 export interface VolunteerScheduleEntry {
@@ -119,6 +145,7 @@ export interface VolunteerScheduleEntry {
     id: string;
     isPast: boolean;
     progress: number | undefined;
+    shiftDetails?: VolunteerShiftDetails;
     startMs: number;
     state: 'active' | 'default' | 'past';
     time: string;
@@ -390,6 +417,120 @@ function formatVolunteerSubtitle(
 }
 
 /**
+ * Resolves a human-readable location label and optional public location link for `shift`.
+ */
+function resolveShiftLocation(
+    eventState: EventState,
+    shift: EventShift): VolunteerShiftDetails['location']
+{
+    if (shift.locationId === undefined)
+        return undefined;
+
+    const location = eventState.program.getLocation(shift.locationId);
+    if (!location)
+        return undefined;
+
+    const area = eventState.program.getArea(location.areaId);
+    const label = area && area.name !== location.name
+        ? `${area.name} · ${location.name}`
+        : location.name;
+
+    const hasProgramTimeslots = location.type === kActivityType.Program &&
+        eventState.program.getTimeslotsForLocation(location.id, { programOnly: true }).length > 0;
+
+    return {
+        id: hasProgramTimeslots ? location.id : undefined,
+        label,
+    };
+}
+
+/**
+ * Builds a `VolunteerShiftPerson` projection for `otherAssignment` relative to `subjectTeamId`.
+ */
+function buildShiftPerson(
+    eventState: EventState,
+    otherAssignment: EventShiftAssignment,
+    subjectTeamId: number,
+    includeUntil: boolean): VolunteerShiftPerson | undefined
+{
+    const volunteer = eventState.volunteers.getVolunteer(otherAssignment.userId);
+    if (!volunteer)
+        return undefined;
+
+    const team = eventState.volunteers.getTeam(otherAssignment.teamId);
+    return {
+        id: volunteer.id,
+        isCrossTeam: otherAssignment.teamId !== subjectTeamId,
+        name: volunteer.name,
+        teamColour: team?.colourLight,
+        teamName: team?.name,
+        until: includeUntil
+            ? formatDate(toEventTime(otherAssignment.endMs, eventState.timeZone), 'HH:mm')
+            : undefined,
+    };
+}
+
+/**
+ * Collects visible colleagues overlapping `assignment` and volunteers remaining on shift after
+ * `assignment.endMs` (`startMs <= endMs && endMs > assignment.endMs`), across teams when linked
+ * to the same program activity.
+ */
+function collectShiftColleaguesAndRelief(
+    eventState: EventState,
+    volunteerAccess: VolunteerAccess,
+    assignment: EventShiftAssignment): {
+    after: VolunteerShiftPerson[];
+    colleagues: VolunteerShiftPerson[];
+} {
+    const candidates = new Map<number, EventShiftAssignment>();
+    for (const candidate of eventState.shifts.getAssignmentsForShift(assignment.shiftId))
+        candidates.set(candidate.id, candidate);
+
+    if (assignment.activityId !== undefined) {
+        for (const candidate of eventState.shifts.getAssignmentsForActivity(assignment.activityId))
+            candidates.set(candidate.id, candidate);
+    }
+
+    const colleagueByUser = new Map<number, EventShiftAssignment>();
+    const afterByUser = new Map<number, EventShiftAssignment>();
+
+    for (const other of candidates.values()) {
+        if (other.userId === assignment.userId || !volunteerAccess.canSeeShift(other.id))
+            continue;
+
+        if (other.startMs < assignment.endMs && assignment.startMs < other.endMs) {
+            if (!colleagueByUser.has(other.userId))
+                colleagueByUser.set(other.userId, other);
+        }
+
+        if (other.startMs <= assignment.endMs && other.endMs > assignment.endMs) {
+            const existing = afterByUser.get(other.userId);
+            if (!existing || other.endMs > existing.endMs)
+                afterByUser.set(other.userId, other);
+        }
+    }
+
+    const colleagues: VolunteerShiftPerson[] = [];
+    for (const other of colleagueByUser.values()) {
+        const person = buildShiftPerson(eventState, other, assignment.teamId, false);
+        if (person)
+            colleagues.push(person);
+    }
+
+    const after: VolunteerShiftPerson[] = [];
+    for (const other of afterByUser.values()) {
+        const person = buildShiftPerson(eventState, other, assignment.teamId, true);
+        if (person)
+            after.push(person);
+    }
+
+    colleagues.sort((lhs, rhs) => lhs.name.localeCompare(rhs.name));
+    after.sort((lhs, rhs) => lhs.name.localeCompare(rhs.name));
+
+    return { after, colleagues };
+}
+
+/**
  * Collects visible shift entries for `targetUserId`, resolving program links only for public
  * program activities.
  */
@@ -421,6 +562,8 @@ function collectVisibleShiftEntries(
         const end = toEventTime(assignment.endMs, eventState.timeZone);
         const { isPast, progress, state } = getTimeslotTiming(
             assignment.startMs, assignment.endMs, nowMs);
+        const { after, colleagues } = collectShiftColleaguesAndRelief(
+            eventState, volunteerAccess, assignment);
 
         entries.push({
             activityId: linkableActivityId,
@@ -428,6 +571,12 @@ function collectVisibleShiftEntries(
             id: `s/${assignment.id}`,
             isPast,
             progress,
+            shiftDetails: {
+                after,
+                colleagues,
+                endTime: formatDate(end, 'HH:mm'),
+                location: resolveShiftLocation(eventState, shift),
+            },
             startMs: assignment.startMs,
             state,
             time: formatTimeRange(start, end),

@@ -539,4 +539,208 @@ describe('volunteerData', () => {
         // Hidden Stewards-only volunteer returns undefined (non-enumeration).
         expect(await getVolunteerSchedule(context, 30)).toBeUndefined();
     });
+
+    it('resolves shift location, cross-team colleagues, and post-shift coverage', async () => {
+        const event = buildMockEvent();
+        const t12 = Temporal.ZonedDateTime.from('2026-06-06T12:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t14 = Temporal.ZonedDateTime.from('2026-06-06T14:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t15 = Temporal.ZonedDateTime.from('2026-06-06T15:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t16 = Temporal.ZonedDateTime.from('2026-06-06T16:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t18 = Temporal.ZonedDateTime.from('2026-06-06T18:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+
+        const program = new ProgramIndex({
+            areas: [ { id: 1, name: 'Bakkerij 1', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            activities: [
+                { id: 500, title: 'Heat Blasters', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                { id: 900, activityId: 500, locationId: 10, startMs: t12, endMs: t18 },
+            ],
+        });
+
+        const shifts = new ShiftIndex(
+            {
+                shifts: [
+                    {
+                        id: 50,
+                        teamId: 1,
+                        categoryId: 1,
+                        categoryName: 'General',
+                        countsContribution: true,
+                        name: 'Heat Blasters',
+                        excitement: 0.5,
+                        activityId: 500,
+                    },
+                    {
+                        id: 60,
+                        teamId: 2,
+                        categoryId: 1,
+                        categoryName: 'General',
+                        countsContribution: true,
+                        name: 'Heat Blasters (A/V)',
+                        excitement: 0.5,
+                        activityId: 500,
+                    },
+                ],
+            },
+            {
+                assignments: [
+                    // Subject (user 10, Stewards): 12:00–14:00
+                    { id: 100, shiftId: 50, userId: 10, startMs: t12, endMs: t14 },
+                    // Same-team colleague staying past 14:00 (12:00–15:00): in both colleagues & after
+                    { id: 101, shiftId: 50, userId: 20, startMs: t12, endMs: t15 },
+                    // Cross-team colleague (A/V, 12:00–14:00): in colleagues only
+                    { id: 102, shiftId: 60, userId: 30, startMs: t12, endMs: t14 },
+                    // Incoming relief starting at 14:00 (14:00–16:00): in after only
+                    { id: 103, shiftId: 50, userId: 21, startMs: t14, endMs: t16 },
+                    // Later shift starting at 15:00 (gap after 14:00): excluded from both
+                    { id: 104, shiftId: 50, userId: 22, startMs: t15, endMs: t18 },
+                ],
+            },
+            program);
+
+        const volunteers = new VolunteerIndex(
+            {
+                teams: [
+                    {
+                        id: 1,
+                        slug: 'stewards',
+                        name: 'Stewards',
+                        title: 'Stewards',
+                        colourLight: '#8bc34a',
+                        colourDark: '#8bc34a',
+                        enableDutyBook: true,
+                        enableScheduling: true,
+                    },
+                    {
+                        id: 2,
+                        slug: 'av',
+                        name: 'Audio & Video',
+                        title: 'Audio & Video',
+                        colourLight: '#42a5f5',
+                        colourDark: '#42a5f5',
+                        enableDutyBook: false,
+                        enableScheduling: true,
+                    },
+                ],
+                roles: [ { id: 1, name: 'Volunteer', order: 1, isLeader: false } ],
+            },
+            {
+                volunteers: [
+                    {
+                        id: 10,
+                        name: 'Peter Viewer',
+                        firstName: 'Peter',
+                        participations: [ { teamId: 1, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                    {
+                        id: 20,
+                        name: 'Tom Staying',
+                        firstName: 'Tom',
+                        participations: [ { teamId: 1, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                    {
+                        id: 21,
+                        name: 'Joris Relief',
+                        firstName: 'Joris',
+                        participations: [ { teamId: 1, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                    {
+                        id: 22,
+                        name: 'Later Person',
+                        firstName: 'Later',
+                        participations: [ { teamId: 1, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                    {
+                        id: 30,
+                        name: 'Elena CrossTeam',
+                        firstName: 'Elena',
+                        participations: [ { teamId: 2, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                ],
+            },
+            {
+                startTime: event.startTime,
+                endTime: event.endTime,
+                timeZone: event.timeZone,
+                boundaryHours: { beforeStart: 2, afterEnd: 2 },
+            },
+            program,
+            shifts);
+
+        mockGetEventState.mockResolvedValue(new EventState({
+            eventId: event.id,
+            eventSlug: event.slug,
+            startTime: event.startTime,
+            endTime: event.endTime,
+            timeZone: event.timeZone,
+            program,
+            shifts,
+            volunteers,
+        }));
+        mockGetFavouritedActivityIds.mockResolvedValue(new Set());
+
+        const schedule = await getVolunteerSchedule({
+            access: new AccessControl({}),
+            currentTime,
+            event,
+            user: { id: 10 },
+        }, 10);
+
+        const entry = schedule?.days[0]?.entries[0];
+        expect(entry?.shiftDetails).toEqual({
+            after: [
+                {
+                    id: 21,
+                    isCrossTeam: false,
+                    name: 'Joris Relief',
+                    teamColour: '#8bc34a',
+                    teamName: 'Stewards',
+                    until: '16:00',
+                },
+                {
+                    id: 20,
+                    isCrossTeam: false,
+                    name: 'Tom Staying',
+                    teamColour: '#8bc34a',
+                    teamName: 'Stewards',
+                    until: '15:00',
+                },
+            ],
+            colleagues: [
+                {
+                    id: 30,
+                    isCrossTeam: true,
+                    name: 'Elena CrossTeam',
+                    teamColour: '#42a5f5',
+                    teamName: 'Audio & Video',
+                    until: undefined,
+                },
+                {
+                    id: 20,
+                    isCrossTeam: false,
+                    name: 'Tom Staying',
+                    teamColour: '#8bc34a',
+                    teamName: 'Stewards',
+                    until: undefined,
+                },
+            ],
+            endTime: '14:00',
+            location: {
+                id: 10,
+                label: 'Bakkerij 1 · Main Hall',
+            },
+        });
+    });
 });
