@@ -24,9 +24,9 @@ import { mixColor } from '../lib/scheduleStyles';
 import { kPillBorderRadius } from '../Constants';
 
 /**
- * Maximum number of colleagues shown before collapsing the remainder behind a `+N more` toggle.
+ * Maximum number of volunteers shown per tile before collapsing the remainder behind `+N more`.
  */
-const kMaxVisibleColleagues = 5;
+const kMaxVisiblePeople = 5;
 
 /**
  * Props accepted by the `<VolunteerShiftDetails>` component.
@@ -102,21 +102,55 @@ function ShiftPersonRow(props: {
 }
 
 /**
- * Renders the expanded operational details for a shift: location, high-contrast "View event" CTA,
- * cross-team colleagues (with overflow toggle), and post-shift coverage or minimal relief notice.
+ * Renders a list of shift volunteers, collapsing lists longer than `kMaxVisiblePeople` behind an
+ * inline `+N more` toggle.
+ */
+function ShiftPersonList(props: {
+    eventSlug: string;
+    people: readonly VolunteerShiftPerson[];
+    showUntil?: boolean;
+}) {
+    const { eventSlug, people, showUntil } = props;
+    const [ expanded, setExpanded ] = useState(false);
+
+    const hasOverflow = people.length > kMaxVisiblePeople;
+    const visible = hasOverflow && !expanded
+        ? people.slice(0, kMaxVisiblePeople)
+        : people;
+
+    return (
+        <>
+            <Stack spacing={0.5}>
+                { visible.map(person => (
+                    <ShiftPersonRow
+                        key={person.id}
+                        eventSlug={eventSlug}
+                        person={person}
+                        showUntil={showUntil} />
+                )) }
+            </Stack>
+            { hasOverflow &&
+                <Box sx={{ pt: 0.5 }}>
+                    <OverflowButton onClick={() => setExpanded(prev => !prev)}>
+                        { expanded
+                            ? 'Show fewer'
+                            : `+${people.length - kMaxVisiblePeople} more` }
+                    </OverflowButton>
+                </Box> }
+        </>
+    );
+}
+
+/**
+ * Renders the expanded operational details for a shift: location, high-contrast "View details" CTA,
+ * cross-team colleagues, and post-shift coverage or minimal relief notice.
  */
 export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     const { activityId, details, eventSlug, isSelf } = props;
     const { after, colleagues, endTime, location } = details;
 
-    const [ showAllColleagues, setShowAllColleagues ] = useState(false);
-
     const hasColleagues = colleagues.length > 0;
     const hasAfter = after.length > 0;
-    const hasOverflow = colleagues.length > kMaxVisibleColleagues;
-    const visibleColleagues = hasOverflow && !showAllColleagues
-        ? colleagues.slice(0, kMaxVisibleColleagues)
-        : colleagues;
 
     return (
         <Stack spacing={1.25} sx={{ px: 1.75, pb: 1.75, pt: 0.25 }} useFlexGap>
@@ -203,23 +237,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                         </Typography>
                                     </Stack> }
                             </Stack>
-                            <Stack spacing={0.5}>
-                                { visibleColleagues.map(person => (
-                                    <ShiftPersonRow
-                                        key={person.id}
-                                        eventSlug={eventSlug}
-                                        person={person} />
-                                )) }
-                            </Stack>
-                            { hasOverflow &&
-                                <Box sx={{ pt: 0.5 }}>
-                                    <OverflowButton
-                                        onClick={() => setShowAllColleagues(prev => !prev)}>
-                                        { showAllColleagues
-                                            ? 'Show fewer'
-                                            : `+${colleagues.length - kMaxVisibleColleagues} more` }
-                                    </OverflowButton>
-                                </Box> }
+                            <ShiftPersonList eventSlug={eventSlug} people={colleagues} />
                         </PeopleTile> }
 
                     { hasAfter &&
@@ -236,15 +254,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                         Solo shift
                                     </Typography> }
                             </Stack>
-                            <Stack spacing={0.5}>
-                                { after.map(person => (
-                                    <ShiftPersonRow
-                                        key={person.id}
-                                        eventSlug={eventSlug}
-                                        person={person}
-                                        showUntil />
-                                )) }
-                            </Stack>
+                            <ShiftPersonList eventSlug={eventSlug} people={after} showUntil />
                         </PeopleTile> }
                 </Box> }
         </Stack>
