@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { Theme } from '@mui/material/styles';
@@ -120,17 +120,26 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
     const isMobile = useMediaQuery(
         (theme: Theme) => theme.breakpoints.down('md'), { noSsr: true });
 
+    const lastNotesRef = useRef(editableNotes);
     const [ error, setError ] = useState<string | undefined>();
     const [ open, setOpen ] = useState(false);
+    const [ savedOverrides, setSavedOverrides ] = useState<Record<string, string> | undefined>();
     const [ saving, setSaving ] = useState(false);
     const [ values, setValues ] = useState<Record<string, string>>(
         () => buildInitialValues(editableNotes));
 
+    useEffect(() => {
+        if (lastNotesRef.current !== editableNotes) {
+            lastNotesRef.current = editableNotes;
+            setSavedOverrides(undefined);
+        }
+    }, [ editableNotes ]);
+
     const handleOpen = useCallback(() => {
         setError(undefined);
-        setValues(buildInitialValues(editableNotes));
+        setValues(savedOverrides ?? buildInitialValues(editableNotes));
         setOpen(true);
-    }, [ editableNotes ]);
+    }, [ editableNotes, savedOverrides ]);
 
     const handleClose = useCallback(() => {
         if (saving)
@@ -158,6 +167,11 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
             });
 
             if (response.success) {
+                const normalizedOverrides: Record<string, string> = {};
+                for (const entry of editableNotes)
+                    normalizedOverrides[entry.teamSlug] = (values[entry.teamSlug] ?? '').trim();
+
+                setSavedOverrides(normalizedOverrides);
                 setOpen(false);
                 router.refresh();
                 return;
@@ -182,11 +196,15 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
             values={values} />
     );
 
+    const effectiveHasExistingNotes = savedOverrides
+        ? Object.values(savedOverrides).some(value => value.length > 0)
+        : hasExistingNotes;
+
     return (
         <>
             <EditPillButton onClick={handleOpen} type="button">
                 <EditOutlinedIcon fontSize="inherit" />
-                <span>{hasExistingNotes ? 'Edit' : 'Add'}</span>
+                <span>{effectiveHasExistingNotes ? 'Edit' : 'Add'}</span>
             </EditPillButton>
 
             { !isMobile &&

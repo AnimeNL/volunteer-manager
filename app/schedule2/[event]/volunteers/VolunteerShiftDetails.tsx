@@ -6,7 +6,6 @@
 import Link from '@app/LinkProxy';
 import { useState } from 'react';
 
-import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Grid from '@mui/material/Grid';
@@ -16,7 +15,6 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 
 import type { VolunteerShiftDetails as VolunteerShiftDetailsData,
     VolunteerShiftPerson } from '../lib/data/volunteerData';
@@ -117,34 +115,57 @@ function ShiftPersonList(props: {
 }) {
     const { eventSlug, mobileMaxVisible, people, showUntil } = props;
     const [ expanded, setExpanded ] = useState(false);
-    const isMobile = useMediaQuery(
-        (theme: Theme) => theme.breakpoints.down('md'), { noSsr: true });
 
-    const maxVisible = isMobile && mobileMaxVisible !== undefined
+    const mobileLimit = mobileMaxVisible !== undefined && mobileMaxVisible < kMaxVisiblePeople
         ? mobileMaxVisible
         : kMaxVisiblePeople;
-    const hasOverflow = people.length > maxVisible;
-    const visible = hasOverflow && !expanded
-        ? people.slice(0, maxVisible)
+    const hasDesktopOverflow = people.length > kMaxVisiblePeople;
+    const hasMobileOverflow = people.length > mobileLimit;
+    const visible = !expanded && hasDesktopOverflow
+        ? people.slice(0, kMaxVisiblePeople)
         : people;
 
     return (
         <>
             <Stack spacing={0.5}>
-                { visible.map(person => (
-                    <ShiftPersonRow
-                        key={person.id}
-                        eventSlug={eventSlug}
-                        person={person}
-                        showUntil={showUntil} />
-                )) }
+                { visible.map((person, index) => {
+                    const row = (
+                        <ShiftPersonRow
+                            key={person.id}
+                            eventSlug={eventSlug}
+                            person={person}
+                            showUntil={showUntil} />
+                    );
+
+                    if (!expanded && index >= mobileLimit) {
+                        return (
+                            <Box key={person.id} sx={{ display: { xs: 'none', md: 'block' } }}>
+                                {row}
+                            </Box>
+                        );
+                    }
+
+                    return row;
+                }) }
             </Stack>
-            { hasOverflow &&
-                <Box sx={{ pt: 0.5 }}>
+            { hasMobileOverflow &&
+                <Box sx={!hasDesktopOverflow ? { display: { xs: 'block', md: 'none' }, pt: 0.5 }
+                                             : { pt: 0.5 }}>
                     <OverflowPillButton onClick={() => setExpanded(prev => !prev)}>
-                        { expanded
-                            ? 'Show fewer'
-                            : `+${people.length - maxVisible} more` }
+                        { expanded ? (
+                            'Show fewer'
+                        ) : hasDesktopOverflow && mobileLimit !== kMaxVisiblePeople ? (
+                            <>
+                                <Box component="span" sx={{ display: { xs: 'inline', md: 'none' } }}>
+                                    +{people.length - mobileLimit} more
+                                </Box>
+                                <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
+                                    +{people.length - kMaxVisiblePeople} more
+                                </Box>
+                            </>
+                        ) : (
+                            `+${people.length - mobileLimit} more`
+                        ) }
                     </OverflowPillButton>
                 </Box> }
         </>

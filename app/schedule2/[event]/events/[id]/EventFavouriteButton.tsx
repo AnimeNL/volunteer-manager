@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import IconButton from '@mui/material/IconButton';
 import Snackbar from '@mui/material/Snackbar';
@@ -29,10 +29,18 @@ interface EventFavouriteButtonProps {
  */
 export function EventFavouriteButton(props: EventFavouriteButtonProps) {
     const router = useRouter();
+    const lastServerValueRef = useRef<boolean>(props.initialFavourited);
 
     const [ favourited, setFavourited ] = useState<boolean>(props.initialFavourited);
     const [ feedback, setFeedback ] = useState<string | undefined>();
     const [ pending, setPending ] = useState<boolean>(false);
+
+    useEffect(() => {
+        if (lastServerValueRef.current !== props.initialFavourited) {
+            lastServerValueRef.current = props.initialFavourited;
+            setFavourited(props.initialFavourited);
+        }
+    }, [ props.initialFavourited ]);
 
     async function handleToggle() {
         if (pending)
