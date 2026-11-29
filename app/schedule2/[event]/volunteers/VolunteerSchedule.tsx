@@ -121,7 +121,8 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                                         <VolunteerShiftDetails
                                             activityId={entry.activityId}
                                             details={entry.shiftDetails}
-                                            eventSlug={eventSlug} />
+                                            eventSlug={eventSlug}
+                                            isSelf={isSelf} />
                                     </ExpandableScheduleRow>
                                 );
                             }

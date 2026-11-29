@@ -35,6 +35,7 @@ interface VolunteerShiftDetailsProps {
     activityId?: number;
     details: VolunteerShiftDetailsData;
     eventSlug: string;
+    isSelf: boolean;
 }
 
 /**
@@ -101,7 +102,7 @@ function ShiftPersonRow(props: {
  * cross-team colleagues (with overflow toggle), and post-shift coverage or minimal relief notice.
  */
 export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
-    const { activityId, details, eventSlug } = props;
+    const { activityId, details, eventSlug, isSelf } = props;
     const { after, colleagues, endTime, location } = details;
 
     const [ showAllColleagues, setShowAllColleagues ] = useState(false);
@@ -224,7 +225,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 justifyContent: 'space-between',
                             }}>
                                 <Typography color="textSecondary" variant="overline">
-                                    After {endTime}
+                                    {isSelf ? 'After your shift' : 'After this shift'}
                                 </Typography>
                                 { !hasColleagues &&
                                     <Typography color="textSecondary" variant="caption">
