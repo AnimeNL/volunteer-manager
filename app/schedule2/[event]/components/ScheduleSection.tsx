@@ -14,18 +14,19 @@ interface ScheduleSectionProps {
     href?: string;
     muted?: boolean;
     title: React.ReactNode;
+    variant?: 'conjoined' | 'segmented';
 }
 
 /**
- * Groups a `<SectionHeader>` and its conjoined `<ScheduleList>` with consistent vertical spacing.
+ * Groups a `<SectionHeader>` and its `<ScheduleList>` with consistent vertical spacing.
  */
 export function ScheduleSection(props: React.PropsWithChildren<ScheduleSectionProps>) {
-    const { actionLabel, children, href, muted, title } = props;
+    const { actionLabel, children, href, muted, title, variant } = props;
 
     return (
         <Stack spacing={0.75} useFlexGap>
             <SectionHeader actionLabel={actionLabel} href={href} muted={muted} title={title} />
-            <ScheduleList muted={muted}>
+            <ScheduleList muted={muted} variant={variant}>
                 {children}
             </ScheduleList>
         </Stack>
