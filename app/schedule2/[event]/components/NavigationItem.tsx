@@ -184,10 +184,12 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
         try {
             const response = await updateNavigationSectionExpanded(props.sectionId, nextExpanded);
             if (!response.success) {
+                setExpanded(!nextExpanded);
                 console.warn(
                     `Unable to store navigation state (${props.sectionId}): ${response.error}`);
             }
         } catch (error) {
+            setExpanded(!nextExpanded);
             console.warn(`Unable to store navigation state (${props.sectionId}): ${error}`);
         }
     }
@@ -204,6 +206,7 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                         edge="end"
                         expanded={expanded}
                         onClick={handleToggleExpanded}
+                        selected={props.selected}
                         sheet={sheet}
                         size="small">
                         <ExpandMoreIcon fontSize="small" />
@@ -224,8 +227,8 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                     borderLeft: 2,
                     borderColor: 'm3.treeLine',
                     mb: 0.5,
-                    ml: '25px',
-                    pl: '9px',
+                    ml: 3.125,
+                    pl: 1.125,
                 }}>
                     { props.items.map(item => (
                         <NavigationPill key={item.key} component={Link} href={item.href} nested
@@ -321,8 +324,8 @@ const NavigationPill = styled(ListItemButton, {
  * Rotating chevron button for expanding or collapsing nested navigation sections.
  */
 const ExpandButton = styled(IconButton, {
-    shouldForwardProp: prop => prop !== 'expanded' && prop !== 'sheet',
-})<{ expanded: boolean; sheet?: boolean }>(({ theme }) => ({
+    shouldForwardProp: prop => prop !== 'expanded' && prop !== 'selected' && prop !== 'sheet',
+})<{ expanded: boolean; selected?: boolean; sheet?: boolean }>(({ theme }) => ({
     color: 'inherit',
     marginLeft: theme.spacing(0.5),
     marginRight: theme.spacing(-0.5),
@@ -333,6 +336,12 @@ const ExpandButton = styled(IconButton, {
     }),
 
     variants: [
+        {
+            props: { selected: true },
+            style: {
+                color: (theme.vars || theme).palette.secondary.contrastText,
+            },
+        },
         {
             props: { expanded: true },
             style: {
