@@ -13,9 +13,7 @@ import { writeUserSetting, writeUserSettings } from '@lib/UserSettings';
  * Maps dismissible overview action tiles to their backing user settings.
  */
 const kOverviewActionTileSettings = {
-    feedback: 'user-schedule-hide-feedback-tile',
     hotel: 'user-schedule-hide-hotel-tile',
-    knowledge: 'user-schedule-hide-knowledge-tile',
     ticket: 'user-schedule-hide-ticket-tile',
 } as const;
 

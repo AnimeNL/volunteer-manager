@@ -21,7 +21,6 @@ import { getAuthenticationContext } from '@lib/auth';
 import { getScheduleAccess } from './lib/getScheduleAccess';
 import { getVolunteerHotelBookings } from './lib/data/hotelData';
 import { getVolunteerTicket } from './lib/data/ticketData';
-import { hasKnowledgeBaseAccess } from './lib/data/knowledgeData';
 import { readCachedSetting } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 
@@ -43,19 +42,16 @@ async function AuthenticatedAccountMenu(props: { params: Promise<{ event: string
     const scheduleContext = await getScheduleAccess(eventSlug);
     const user = scheduleContext?.user ?? (await getAuthenticationContext()).user;
 
-    const [ hasKnowledgeBase, hotelBookings, ticket, userSettings ] = scheduleContext
+    const [ hotelBookings, ticket, userSettings ] = scheduleContext
         ? await Promise.all([
-            hasKnowledgeBaseAccess(scheduleContext),
             getVolunteerHotelBookings(scheduleContext.event, scheduleContext.user.id),
             getVolunteerTicket(scheduleContext.event, scheduleContext.user.id),
             readUserSettings(scheduleContext.user.id, [
-                'user-schedule-hide-feedback-tile',
                 'user-schedule-hide-hotel-tile',
-                'user-schedule-hide-knowledge-tile',
                 'user-schedule-hide-ticket-tile',
             ], /* disableFallback= */ true),
         ])
-        : [ false, [], undefined, undefined ];
+        : [ [], undefined, undefined ];
 
     const hasDevelopment =
         scheduleContext?.access.can('event.settings', { event: scheduleContext.event.slug }) ??
@@ -63,9 +59,7 @@ async function AuthenticatedAccountMenu(props: { params: Promise<{ event: string
     const hasHotelRoom = hotelBookings.length > 0;
     const hasTicket = !!ticket;
     const hasDismissedTiles =
-        !!userSettings?.['user-schedule-hide-feedback-tile'] ||
         (hasHotelRoom && !!userSettings?.['user-schedule-hide-hotel-tile']) ||
-        (hasKnowledgeBase && !!userSettings?.['user-schedule-hide-knowledge-tile']) ||
         (hasTicket && !!userSettings?.['user-schedule-hide-ticket-tile']);
 
     return (

@@ -217,29 +217,19 @@ function OverviewVendorsSkeleton() {
 }
 
 /**
- * Authenticates the overview request behind `<Suspense>` and renders the dismissible Knowledge base
- * and Feedback tiles between the vendors card and Del a Rie Advies.
+ * Authenticates the overview request behind `<Suspense>` and renders the FAQ and Feedback tiles
+ * between the vendors card and Del a Rie Advies.
  */
 async function OverviewResources(props: { params: Promise<{ event: string }> }) {
     const { event: eventSlug } = await props.params;
     const scheduleContext = await requireScheduleAccess(eventSlug);
 
-    const [ hasKnowledgeBase, userSettings ] = await Promise.all([
-        hasKnowledgeBaseAccess(scheduleContext),
-        readUserSettings(scheduleContext.user.id, [
-            'user-schedule-hide-feedback-tile',
-            'user-schedule-hide-knowledge-tile',
-        ], /* disableFallback= */ true),
-    ]);
+    const hasKnowledgeBase = await hasKnowledgeBaseAccess(scheduleContext);
 
     const tiles: OverviewTileId[] = [];
-    if (hasKnowledgeBase && !userSettings['user-schedule-hide-knowledge-tile'])
+    if (hasKnowledgeBase)
         tiles.push('knowledge');
-    if (!userSettings['user-schedule-hide-feedback-tile'])
-        tiles.push('feedback');
-
-    if (!tiles.length)
-        return null;
+    tiles.push('feedback');
 
     return (
         <OverviewTiles
