@@ -43,6 +43,11 @@ export const kSheetBorderRadiusPx = 18;
 export const kCardBorderRadiusPx = 12;
 
 /**
+ * Inner corner radius, in pixels, for items inside a segmented `<ScheduleList>`.
+ */
+export const kSegmentedRowBorderRadiusPx = 4;
+
+/**
  * Height, in pixels, of the outer title/search pill dock and its paired circular account button.
  */
 export const kHeaderBarHeightPx = 38;

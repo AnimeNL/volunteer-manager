@@ -25,6 +25,13 @@ import { ScheduleRowProgress, clampProgress,
 import { cardHoverSurface, mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 import { useActivityRippleKey } from './InteractiveSurface';
 
+import { kSegmentedRowBorderRadiusPx } from '../Constants';
+
+/**
+ * Supported colour roles for `<ScheduleRowProgress>`.
+ */
+export type ScheduleRowProgressColor = 'error' | 'primary' | 'success' | 'warning';
+
 /**
  * Props accepted by the <ScheduleListRow> component.
  */
@@ -70,7 +77,7 @@ interface ScheduleListRowProps {
     /**
      * Colour role for `<LinearProgress>` when `progress` is set. Defaults to `'primary'`.
      */
-    progressColor?: 'error' | 'primary' | 'success' | 'warning';
+    progressColor?: ScheduleRowProgressColor;
 
     /**
      * Visual state of the row: `'default'`, `'active'` (live), or `'past'` (finished).
@@ -129,6 +136,145 @@ function RowStatusIcon(props: {
 }
 
 /**
+ * Props accepted by the shared `<ScheduleRowContent>` layout helper.
+ */
+interface ScheduleRowContentProps {
+    badge?: React.ReactNode;
+    endAdornment?: React.ReactNode;
+    favourite?: boolean;
+    hidden?: boolean;
+    highlighted: boolean;
+    leading?: React.ReactNode;
+    progress?: number;
+    progressColor?: ScheduleRowProgressColor;
+    state: ScheduleListRowState;
+    subtitle?: React.ReactNode;
+    ticketed?: boolean;
+    title: React.ReactNode;
+    trailing?: React.ReactNode;
+}
+
+/**
+ * Shared single-line header layout, status indicators, trailing metadata, and progress bar reused
+ * by both `<ScheduleListRow>` and `<ExpandableScheduleRow>`.
+ */
+export function ScheduleRowContent(props: ScheduleRowContentProps) {
+    const {
+        badge,
+        endAdornment,
+        favourite = false,
+        hidden = false,
+        highlighted,
+        leading,
+        progress,
+        progressColor = 'primary',
+        state,
+        subtitle,
+        ticketed = false,
+        title,
+        trailing,
+    } = props;
+
+    const isPast = state === 'past';
+    const clampedProgress =
+        !isPast && typeof progress === 'number'
+            ? clampProgress(progress)
+            : undefined;
+
+    const ticketedColor = state === 'active'
+        ? 'primary.main'
+        : (isPast ? 'text.disabled' : 'text.secondary');
+
+    const titleColor = !isPast && highlighted
+        ? 'secondary.contrastText'
+        : (isPast ? 'text.disabled' : 'text.primary');
+
+    const trailingColor = isPast
+        ? 'textDisabled'
+        : (highlighted ? 'primary' : 'textSecondary');
+
+    return (
+        <Box sx={{ minWidth: 0, width: '100%' }}>
+            <Stack direction="row" spacing={1.5} sx={{
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                minWidth: 0,
+            }}>
+                { !!leading &&
+                    <Box sx={{ alignItems: 'center', display: 'inline-flex', flexShrink: 0 }}>
+                        {leading}
+                    </Box> }
+                <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+                    <Stack
+                        direction="row"
+                        spacing={0.75}
+                        sx={{ alignItems: 'center', minWidth: 0 }}>
+                        <Typography
+                            noWrap
+                            sx={{
+                                color: titleColor,
+                                fontWeight: !isPast && highlighted ? 600 : undefined,
+                                lineHeight: subtitle ? 1.25 : 1.35,
+                                textDecoration: isPast ? 'line-through' : undefined,
+                            }}
+                            variant={subtitle ? 'subtitle2' : 'body2'}>
+                            {title}
+                        </Typography>
+                        {badge}
+                        { hidden &&
+                            <RestrictedBadge
+                                icon={ <VisibilityOffOutlinedIcon fontSize="inherit" /> }
+                                muted={isPast}
+                                title="Hidden from visitors" /> }
+                    </Stack>
+                    { !!subtitle &&
+                        <Typography variant="body2" color="textSecondary" noWrap
+                                    sx={{ lineHeight: 1.35 }}>
+                            {subtitle}
+                        </Typography> }
+                </Box>
+                { (favourite || ticketed || !!trailing || !!endAdornment) &&
+                    <Stack
+                        direction="row"
+                        spacing={0.75}
+                        sx={{ alignItems: 'center', flexShrink: 0 }}>
+                        { favourite &&
+                            <RowStatusIcon
+                                color={isPast ? 'text.disabled' : 'primary.main'}
+                                icon={ <StarIcon fontSize="inherit" /> }
+                                title="Favourited event" /> }
+                        { ticketed &&
+                            <RowStatusIcon
+                                color={ticketedColor}
+                                icon={ <ConfirmationNumberOutlinedIcon fontSize="inherit" /> }
+                                opacity={state === 'default' ? 0.85 : undefined}
+                                title="Ticketed event" /> }
+                        { !!trailing &&
+                            <Typography
+                                color={trailingColor}
+                                sx={{
+                                    fontVariantNumeric: 'tabular-nums',
+                                    fontWeight: !isPast && highlighted ? 600 : undefined,
+                                    lineHeight: 1.35,
+                                    textDecoration: isPast ? 'line-through' : undefined,
+                                    whiteSpace: 'nowrap',
+                                }}
+                                variant="caption">
+                                {trailing}
+                            </Typography> }
+                        {endAdornment}
+                    </Stack> }
+            </Stack>
+            { clampedProgress !== undefined &&
+                <ScheduleRowProgress
+                    color={progressColor}
+                    value={clampedProgress}
+                    variant="determinate" /> }
+        </Box>
+    );
+}
+
+/**
  * Dense, reusable schedule row supporting active live highlights with hairline progress tracks,
  * finished strikethrough states, hidden-item indicators, and optional link navigation.
  */
@@ -152,98 +298,23 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
     const rippleKey = useActivityRippleKey();
     const segmented = useScheduleListVariant() === 'segmented';
 
-    const isPast = state === 'past';
-    const clampedProgress =
-        !isPast && typeof progress === 'number'
-            ? clampProgress(progress)
-            : undefined;
-
-    const ticketedColor = state === 'active'
-        ? 'primary.main'
-        : (isPast ? 'text.disabled' : 'text.secondary');
-
     const inner = (
-        <Box sx={{ minWidth: 0, width: '100%' }}>
-            <Stack direction="row" spacing={1.5} sx={{
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                minWidth: 0,
-            }}>
-                { !!leading &&
-                    <Box sx={{ alignItems: 'center', display: 'inline-flex', flexShrink: 0 }}>
-                        {leading}
-                    </Box> }
-                <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                    <Stack
-                        direction="row"
-                        spacing={0.75}
-                        sx={{ alignItems: 'center', minWidth: 0 }}>
-                        <Typography
-                            color={isPast ? 'textDisabled' : 'textPrimary'}
-                            noWrap
-                            sx={{
-                                color: state === 'active' ? 'secondary.contrastText' : undefined,
-                                fontWeight: state === 'active' ? 600 : undefined,
-                                lineHeight: subtitle ? 1.25 : 1.35,
-                                textDecoration: isPast ? 'line-through' : undefined,
-                            }}
-                            variant={subtitle ? 'subtitle2' : 'body2'}>
-                            {title}
-                        </Typography>
-                        {badge}
-                        { hidden &&
-                            <RestrictedBadge
-                                icon={ <VisibilityOffOutlinedIcon fontSize="inherit" /> }
-                                muted={isPast}
-                                title="Hidden from visitors" /> }
-                    </Stack>
-                    { !!subtitle &&
-                        <Typography variant="body2" color="textSecondary" noWrap
-                                    sx={{ lineHeight: 1.35 }}>
-                            {subtitle}
-                        </Typography> }
-                </Box>
-                { (favourite || ticketed || !!trailing || chevron) &&
-                    <Stack
-                        direction="row"
-                        spacing={0.75}
-                        sx={{ alignItems: 'center', flexShrink: 0 }}>
-                        { favourite &&
-                            <RowStatusIcon
-                                color={isPast ? 'text.disabled' : 'primary.main'}
-                                icon={ <StarIcon fontSize="inherit" /> }
-                                title="Favourited event" /> }
-                        { ticketed &&
-                            <RowStatusIcon
-                                color={ticketedColor}
-                                icon={ <ConfirmationNumberOutlinedIcon fontSize="inherit" /> }
-                                opacity={state === 'default' ? 0.85 : undefined}
-                                title="Ticketed event" /> }
-                        { !!trailing &&
-                            <Typography
-                                color={state === 'active'
-                                    ? 'primary'
-                                    : (isPast ? 'textDisabled' : 'textSecondary')}
-                                sx={{
-                                    fontVariantNumeric: 'tabular-nums',
-                                    fontWeight: state === 'active' ? 600 : undefined,
-                                    lineHeight: 1.35,
-                                    textDecoration: isPast ? 'line-through' : undefined,
-                                    whiteSpace: 'nowrap',
-                                }}
-                                variant="caption">
-                                {trailing}
-                            </Typography> }
-                        { chevron &&
-                            <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} /> }
-                    </Stack> }
-            </Stack>
-            { clampedProgress !== undefined &&
-                <ScheduleRowProgress
-                    color={progressColor}
-                    value={clampedProgress}
-                    variant="determinate" /> }
-        </Box>
+        <ScheduleRowContent
+            badge={badge}
+            endAdornment={chevron
+                ? <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} />
+                : undefined}
+            favourite={favourite}
+            hidden={hidden}
+            highlighted={state === 'active'}
+            leading={leading}
+            progress={progress}
+            progressColor={progressColor}
+            state={state}
+            subtitle={subtitle}
+            ticketed={ticketed}
+            title={title}
+            trailing={trailing} />
     );
 
     const surfaceProps = {
@@ -267,6 +338,42 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
             {inner}
         </RowStatic>
     );
+}
+
+/**
+ * Shared hover surface variants for segmented, active, and past interactive schedule rows.
+ */
+export function scheduleRowHoverVariants(theme: Theme, whenCollapsed = false) {
+    const palette = (theme.vars || theme).palette;
+    const guard = whenCollapsed ? { expanded: false } : {};
+
+    return [
+        {
+            props: { ...guard, rowState: 'default' as ScheduleListRowState, segmented: true },
+            style: {
+                '&:hover': {
+                    backgroundColor: cardHoverSurface(theme),
+                },
+            },
+        },
+        {
+            props: { ...guard, rowState: 'active' as ScheduleListRowState },
+            style: {
+                '&:hover': {
+                    backgroundColor:
+                        mixColor(palette.secondary.main, 80, palette.background.paper),
+                },
+            },
+        },
+        {
+            props: { ...guard, rowState: 'past' as ScheduleListRowState },
+            style: {
+                '&:hover': {
+                    backgroundColor: mixColor(palette.text.primary, 8, palette.m3.sheet),
+                },
+            },
+        },
+    ];
 }
 
 /**
@@ -322,7 +429,7 @@ function rowSurfaceStyles(theme: Theme) {
             {
                 props: { segmented: true },
                 style: {
-                    borderRadius: 4,
+                    borderRadius: kSegmentedRowBorderRadiusPx,
                     overflow: 'hidden',
                 },
             },
@@ -387,31 +494,7 @@ const RowButton = styled(ButtonBase, {
 
         variants: [
             ...baseSurface.variants,
-            {
-                props: { rowState: 'default', segmented: true },
-                style: {
-                    '&:hover': {
-                        backgroundColor: cardHoverSurface(theme),
-                    },
-                },
-            },
-            {
-                props: { rowState: 'active' },
-                style: {
-                    '&:hover': {
-                        backgroundColor:
-                            mixColor(palette.secondary.main, 80, palette.background.paper),
-                    },
-                },
-            },
-            {
-                props: { rowState: 'past' },
-                style: {
-                    '&:hover': {
-                        backgroundColor: mixColor(palette.text.primary, 8, palette.m3.sheet),
-                    },
-                },
-            },
+            ...scheduleRowHoverVariants(theme),
         ],
     };
 }) as ExtendButtonBase<ButtonBaseTypeMap<RowSurfaceProps>>;

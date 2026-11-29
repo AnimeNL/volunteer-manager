@@ -11,14 +11,15 @@ import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Collapse from '@mui/material/Collapse';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { ScheduleListRowState } from './ScheduleListContext';
-import { ScheduleRowProgress, clampProgress,
-    useScheduleListVariant } from './ScheduleListContext';
-import { cardHoverSurface, mixColor, mutedRowSurface } from '../lib/scheduleStyles';
+import type { ScheduleRowProgressColor } from './ScheduleListRow';
+import { ScheduleRowContent, scheduleRowHoverVariants } from './ScheduleListRow';
+import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
+import { useScheduleListVariant } from './ScheduleListContext';
+
+import { kSegmentedRowBorderRadiusPx } from '../Constants';
 
 /**
  * Props accepted by the `<ExpandableScheduleRow>` component.
@@ -34,6 +35,11 @@ interface ExpandableScheduleRowProps {
      * non-past rows.
      */
     progress?: number;
+
+    /**
+     * Colour role for `<LinearProgress>` when `progress` is set. Defaults to `'primary'`.
+     */
+    progressColor?: ScheduleRowProgressColor;
 
     /**
      * Optional URL query parameter name managed via Nuqs. When paired with `queryValue`, the row's
@@ -162,6 +168,7 @@ function ExpandableScheduleRowView(props: React.PropsWithChildren<ExpandableSche
         leading,
         onToggle,
         progress,
+        progressColor,
         rootRef,
         state = 'default',
         title,
@@ -170,16 +177,7 @@ function ExpandableScheduleRowView(props: React.PropsWithChildren<ExpandableSche
 
     const panelId = useId();
     const segmented = useScheduleListVariant() === 'segmented';
-
     const isPast = state === 'past';
-    const isHighlighted = expanded || state === 'active';
-    const clampedProgress = !isPast && typeof progress === 'number'
-        ? clampProgress(progress)
-        : undefined;
-
-    const trailingColor = isPast
-        ? 'textDisabled'
-        : (isHighlighted ? 'primary' : 'textSecondary');
 
     return (
         <ExpandableRoot
@@ -195,63 +193,21 @@ function ExpandableScheduleRowView(props: React.PropsWithChildren<ExpandableSche
                 onClick={onToggle}
                 rowState={state}
                 segmented={segmented}>
-                <Box sx={{ minWidth: 0, width: '100%' }}>
-                    <Stack direction="row" spacing={1.5} sx={{
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        minWidth: 0,
-                    }}>
-                        { !!leading &&
-                            <Box sx={{
-                                alignItems: 'center',
-                                display: 'inline-flex',
-                                flexShrink: 0,
-                            }}>
-                                {leading}
-                            </Box> }
-                        <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                            <Typography
-                                color={isPast ? 'textDisabled' : 'textPrimary'}
-                                noWrap
-                                sx={{
-                                    color: !isPast && isHighlighted
-                                        ? 'secondary.contrastText'
-                                        : undefined,
-                                    fontWeight: isHighlighted && !isPast ? 600 : undefined,
-                                    lineHeight: 1.35,
-                                    textDecoration: isPast ? 'line-through' : undefined,
-                                }}
-                                variant="body2">
-                                {title}
-                            </Typography>
-                        </Box>
-                        <Stack direction="row" spacing={0.75} sx={{
-                            alignItems: 'center',
-                            flexShrink: 0,
-                        }}>
-                            { !!trailing &&
-                                <Typography
-                                    color={trailingColor}
-                                    sx={{
-                                        fontVariantNumeric: 'tabular-nums',
-                                        fontWeight: isHighlighted && !isPast ? 600 : undefined,
-                                        lineHeight: 1.35,
-                                        textDecoration: isPast ? 'line-through' : undefined,
-                                        whiteSpace: 'nowrap',
-                                    }}
-                                    variant="caption">
-                                    {trailing}
-                                </Typography> }
-                            <ExpandChevron
-                                expanded={expanded}
-                                fontSize="small"
-                                isActive={state === 'active'}
-                                isPast={isPast} />
-                        </Stack>
-                    </Stack>
-                    { clampedProgress !== undefined &&
-                        <ScheduleRowProgress value={clampedProgress} variant="determinate" /> }
-                </Box>
+                <ScheduleRowContent
+                    endAdornment={
+                        <ExpandChevron
+                            expanded={expanded}
+                            fontSize="small"
+                            isActive={state === 'active'}
+                            isPast={isPast} />
+                    }
+                    highlighted={expanded || state === 'active'}
+                    leading={leading}
+                    progress={progress}
+                    progressColor={progressColor}
+                    state={state}
+                    title={title}
+                    trailing={trailing} />
             </HeaderButton>
             <Collapse id={panelId} in={expanded} timeout={220} unmountOnExit>
                 {children}
@@ -321,7 +277,7 @@ const ExpandableRoot = styled(Box, {
                 props: { segmented: true },
                 style: {
                     backgroundColor: palette.background.paper,
-                    borderRadius: 4,
+                    borderRadius: kSegmentedRowBorderRadiusPx,
                 },
             },
             {
@@ -369,32 +325,6 @@ const HeaderButton = styled(ButtonBase, {
         '&:hover': {
             backgroundColor: palette.action.hover,
         },
-        variants: [
-            {
-                props: { expanded: false, rowState: 'default', segmented: true },
-                style: {
-                    '&:hover': {
-                        backgroundColor: cardHoverSurface(theme),
-                    },
-                },
-            },
-            {
-                props: { expanded: false, rowState: 'active' },
-                style: {
-                    '&:hover': {
-                        backgroundColor:
-                            mixColor(palette.secondary.main, 80, palette.background.paper),
-                    },
-                },
-            },
-            {
-                props: { expanded: false, rowState: 'past' },
-                style: {
-                    '&:hover': {
-                        backgroundColor: mixColor(palette.text.primary, 8, palette.m3.sheet),
-                    },
-                },
-            },
-        ],
+        variants: scheduleRowHoverVariants(theme, /* whenCollapsed= */ true),
     };
 });

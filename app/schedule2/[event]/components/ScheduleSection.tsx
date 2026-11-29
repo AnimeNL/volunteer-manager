@@ -3,6 +3,7 @@
 
 import Stack from '@mui/material/Stack';
 
+import type { ScheduleListVariant } from './ScheduleListContext';
 import { ScheduleList } from './ScheduleList';
 import { SectionHeader } from './SectionHeader';
 
@@ -14,7 +15,7 @@ interface ScheduleSectionProps {
     href?: string;
     muted?: boolean;
     title: React.ReactNode;
-    variant?: 'conjoined' | 'segmented';
+    variant?: ScheduleListVariant;
 }
 
 /**
