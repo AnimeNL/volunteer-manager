@@ -61,6 +61,11 @@ React View Transitions, and a **Material Design 3 (Material You)** visual langua
   roles derived from the event/environment seed colour (`m3ColorScheme.ts`), surface-tone
   elevation over drop shadows, tonal containers (`m3.sheet`, `secondary.main` mixes), generous
   rounded corners and pill shapes (`kPillBorderRadius`), and Material Fade Through transitions.
+* Design interactions and layouts to feel **app-like, not website-like** — focused, scannable views
+  with native-feeling progressive disclosure and touch-friendly controls rather than dense web
+  dashboards, multi-bar filter toolbars, or long unstructured pages.
+* **Do not use borders around sections** — rely on tonal surface contrast (e.g. `background.paper`
+  on `m3.sheet`) and whitespace to separate sections and cards rather than stroked outlines.
 * New components and interactions should look and feel native to Material Design 3 / Material You
   in both light and dark colour schemes (avoid legacy M2 styling such as harsh outlines, heavy
   drop shadows, or unadapted high-contrast badges).
