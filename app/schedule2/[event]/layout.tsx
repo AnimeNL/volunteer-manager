@@ -73,20 +73,18 @@ async function readValidatedThemeColor(): Promise<string> {
 }
 
 /**
- * Generates viewport metadata matching the schedule portal's light and dark tonal shell surfaces so
+ * Generates viewport metadata matching the schedule portal's default dark tonal shell surface so
  * installed PWAs tint the system status and navigation bars instead of falling back to the
- * manifest's static colour.
+ * manifest's static colour. Client-side overrides (Light / System) are synced by
+ * `<ScheduleThemeColorSync>`.
  */
 export async function generateViewport(): Promise<Viewport> {
     const themeColor = await readValidatedThemeColor();
     const scheme = computeM3ColorScheme(themeColor);
 
     return {
-        colorScheme: 'light dark',
-        themeColor: [
-            { media: '(prefers-color-scheme: dark)', color: scheme.dark.shell },
-            { media: '(prefers-color-scheme: light)', color: scheme.light.shell },
-        ],
+        colorScheme: 'dark light',
+        themeColor: scheme.dark.shell,
     };
 }
 

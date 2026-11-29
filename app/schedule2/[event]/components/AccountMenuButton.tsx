@@ -214,7 +214,7 @@ function ColorSchemeToggle() {
     return (
         <Box sx={{ px: 2, pt: 0.5 }}>
             <ToggleButtonGroup exclusive fullWidth onChange={handleModeChange} size="small"
-                               value={mode ?? 'system'}>
+                               value={mode ?? 'dark'}>
                 <ToggleButton aria-label="Light mode" value="light">
                     <LightModeIcon fontSize="small" />
                 </ToggleButton>

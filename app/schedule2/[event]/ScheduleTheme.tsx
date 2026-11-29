@@ -9,6 +9,7 @@ import { useEffect, useMemo } from 'react';
 import type { Components, PaletteOptions, Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import CssBaseline from '@mui/material/CssBaseline';
+import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
 import { ThemeProvider, createTheme, styled, useColorScheme } from '@mui/material/styles';
 
 import { type M3ColorScheme, type M3TonalPalette, computeM3ColorScheme } from './lib/m3ColorScheme';
@@ -63,6 +64,13 @@ interface ScheduleThemeProps {
 }
 
 /**
+ * `localStorage` key storing the user's colour-scheme override for the schedule portal, kept
+ * separate from the administration panel's default `mui-mode` key so the schedule can default to
+ * dark mode independently.
+ */
+const kModeStorageKey = 'schedule-mode';
+
+/**
  * Provides the SSR-safe MUI theme and background container for the schedule App Shell.
  */
 export function ScheduleTheme(props: React.PropsWithChildren<ScheduleThemeProps>) {
@@ -70,13 +78,18 @@ export function ScheduleTheme(props: React.PropsWithChildren<ScheduleThemeProps>
     const theme = useMemo(() => createScheduleTheme(scheme), [ scheme ]);
 
     return (
-        <ThemeProvider theme={theme}>
-            <CssBaseline />
-            <ScheduleThemeColorSync darkColor={scheme.dark.shell} lightColor={scheme.light.shell} />
-            <ScheduleBackground>
-                {props.children}
-            </ScheduleBackground>
-        </ThemeProvider>
+        <>
+            <InitColorSchemeScript attribute="class" defaultMode="dark"
+                                   modeStorageKey={kModeStorageKey} />
+            <ThemeProvider defaultMode="dark" modeStorageKey={kModeStorageKey} theme={theme}>
+                <CssBaseline />
+                <ScheduleThemeColorSync darkColor={scheme.dark.shell}
+                                        lightColor={scheme.light.shell} />
+                <ScheduleBackground>
+                    {props.children}
+                </ScheduleBackground>
+            </ThemeProvider>
+        </>
     );
 }
 
@@ -86,17 +99,17 @@ export function ScheduleTheme(props: React.PropsWithChildren<ScheduleThemeProps>
 const kThemeColorOverrideAttr = 'data-schedule-theme-color';
 
 /**
- * Keeps `<meta name="theme-color">` aligned with explicit Light / Dark overrides chosen in the
- * account menu. When the user is in `system` mode, the server-rendered `prefers-color-scheme` meta
- * tags from `generateViewport()` take effect natively.
+ * Keeps `<meta name="theme-color">` aligned with the active colour scheme, including Light / System
+ * overrides chosen in the account menu.
  */
 function ScheduleThemeColorSync(props: { darkColor: string; lightColor: string }) {
-    const { mode } = useColorScheme();
+    const { mode, systemMode } = useColorScheme();
 
     useEffect(() => {
+        const resolvedMode = mode === 'system' ? systemMode : mode;
         const selector = `meta[name="theme-color"][${kThemeColorOverrideAttr}]`;
 
-        if (mode !== 'dark' && mode !== 'light') {
+        if (resolvedMode !== 'dark' && resolvedMode !== 'light') {
             document.head.querySelector(selector)?.remove();
             return;
         }
@@ -109,12 +122,12 @@ function ScheduleThemeColorSync(props: { darkColor: string; lightColor: string }
             document.head.prepend(meta);
         }
 
-        meta.content = mode === 'dark' ? props.darkColor : props.lightColor;
+        meta.content = resolvedMode === 'dark' ? props.darkColor : props.lightColor;
 
         return () => {
             document.head.querySelector(selector)?.remove();
         };
-    }, [ mode, props.darkColor, props.lightColor ]);
+    }, [ mode, systemMode, props.darkColor, props.lightColor ]);
 
     return null;
 }
