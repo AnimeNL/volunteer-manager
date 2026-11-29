@@ -4,7 +4,9 @@
 'use client';
 
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import CloseIcon from '@mui/icons-material/Close';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
+import IconButton from '@mui/material/IconButton';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -23,6 +25,11 @@ type AlertSeverity = 'error' | 'info' | 'success' | 'warning';
  * Props accepted by the `<Alert>` component.
  */
 interface AlertProps {
+    /**
+     * Optional callback rendering a trailing dismiss button when provided.
+     */
+    onClose?: () => void;
+
     /**
      * Semantic severity determining the tonal surface tint, leading icon badge, and title colour.
      */
@@ -48,7 +55,7 @@ const kSeverityIcons: Record<AlertSeverity, React.ReactNode> = {
  * Shared borderless Material Design 3 tonal alert surface for the schedule portal.
  */
 export function Alert(props: React.PropsWithChildren<AlertProps>) {
-    const { children, severity, title } = props;
+    const { children, onClose, severity, title } = props;
 
     return (
         <AlertRoot
@@ -69,6 +76,14 @@ export function Alert(props: React.PropsWithChildren<AlertProps>) {
                     {children}
                 </Typography>
             </Stack>
+            { onClose &&
+                <IconButton
+                    aria-label="Dismiss"
+                    onClick={onClose}
+                    size="small"
+                    sx={{ color: 'text.secondary', flexShrink: 0, mr: -0.5 }}>
+                    <CloseIcon fontSize="small" />
+                </IconButton> }
         </AlertRoot>
     );
 }

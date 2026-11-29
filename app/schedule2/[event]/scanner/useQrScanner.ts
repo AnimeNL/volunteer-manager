@@ -165,7 +165,7 @@ async function listVideoInputs(): Promise<MediaDeviceInfo[]> {
 
     try {
         const devices = await navigator.mediaDevices.enumerateDevices();
-        return devices.filter(device => device.kind === 'videoinput');
+        return devices.filter(device => device.kind === 'videoinput' && Boolean(device.deviceId));
     } catch {
         return [];
     }
@@ -317,7 +317,7 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
             setStatus('scanning');
 
             void listVideoInputs().then(devices => {
-                if (!cancelled && devices.length > 0)
+                if (!cancelled)
                     setVideoDevices(devices);
             });
 

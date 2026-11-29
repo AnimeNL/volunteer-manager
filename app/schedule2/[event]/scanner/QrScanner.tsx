@@ -5,13 +5,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import Alert from '@mui/material/Alert';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import NoPhotographyOutlinedIcon from '@mui/icons-material/NoPhotographyOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import VideocamOffOutlinedIcon from '@mui/icons-material/VideocamOffOutlined';
 
+import { Alert } from '../components/Alert';
 import { MonospaceText } from '../components/MonospaceText';
 import { ScannerBlockedState } from './ScannerBlockedState';
 import { ScannerViewfinder } from './ScannerViewfinder';
@@ -110,7 +110,6 @@ export function QrScanner(props: QrScannerProps) {
             <input
                 ref={fileInputRef}
                 accept="image/*"
-                capture="environment"
                 hidden
                 onChange={handleFileSelected}
                 type="file" />
