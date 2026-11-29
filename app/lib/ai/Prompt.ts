@@ -52,6 +52,12 @@ type Metadata = {
          * The setting containing the input text of this prompt, uncompiled.
          */
         prompt: TypedSettings<Settings, string>;
+
+        /**
+         * When given, the setting containing an additional system prompt to append when executing
+         * this prompt.
+         */
+        systemPrompt?: TypedSettings<Settings, string>;
     };
 } & (
     {
@@ -81,11 +87,13 @@ type Metadata = {
  */
 export abstract class Prompt<T extends PromptParameters> {
     #complexity: TextGenerationComplexity;
+    #systemPrompt: string | undefined;
     #templateText: string | undefined;
     #template: PromptTemplate | undefined;
 
     constructor(templateText?: string) {
         this.#complexity = 'medium';
+        this.#systemPrompt = undefined;
         this.#templateText = templateText;
         this.#template = undefined;
     }
@@ -106,6 +114,11 @@ export abstract class Prompt<T extends PromptParameters> {
     get complexity() { return this.#complexity; }
 
     /**
+     * Returns the additional system prompt configured for this prompt, when available.
+     */
+    get systemPrompt() { return this.#systemPrompt; }
+
+    /**
      * Returns the template for this prompt. Will lazily obtain the prompt's text from settings if
      * this is the first access, which may incur a database operation.
      */
@@ -118,13 +131,20 @@ export abstract class Prompt<T extends PromptParameters> {
      */
     private async loadTemplate(): Promise<PromptTemplate> {
         if (this.#template === undefined) {
-            const { complexity, prompt } = this.metadata.settings;
-            if (this.#templateText === undefined || !!complexity) {
-                const keys = complexity ? [ prompt, complexity ] : [ prompt ];
+            const { complexity, prompt, systemPrompt } = this.metadata.settings;
+            if (this.#templateText === undefined || !!complexity || !!systemPrompt) {
+                const keys = [
+                    prompt,
+                    ...(complexity ? [ complexity ] : []),
+                    ...(systemPrompt ? [ systemPrompt ] : []),
+                ];
                 const settings = await readSettings(keys);
 
                 if (!!complexity)
                     this.#complexity = settings[complexity] ?? 'medium';
+
+                if (!!systemPrompt)
+                    this.#systemPrompt = settings[systemPrompt]?.trim() || undefined;
 
                 if (!this.#templateText)
                     this.#templateText = settings[prompt] ?? '';
