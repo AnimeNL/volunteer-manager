@@ -44,7 +44,7 @@ export function ScheduleErrorCard(props: ScheduleErrorCardProps) {
                         <Typography variant="body2" color="textSecondary">
                             Error {props.statusCode}
                         </Typography>
-                        <Typography variant="h5">
+                        <Typography component="h1" variant="h5">
                             {props.title}
                         </Typography>
                         <Typography variant="body2" color="textSecondary">
