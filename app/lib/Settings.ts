@@ -225,7 +225,8 @@ type CacheTaggedSetting = (typeof kCacheTaggedSettings)[number];
 /**
  * Reads the cache-tagged `setting` inside a Next.js `'use cache'` scope, returning `fallback` when
  * unset or during a database-less production build. Cached entries are invalidated automatically
- * when `writeSettings()` updates the setting.
+ * when `writeSettings()` updates the setting. Reserved for prerendered App Shell layouts; use
+ * `readSetting()` / `readSettings()` everywhere else.
  */
 export async function readCachedSetting<T extends CacheTaggedSetting>(
     setting: T, fallback: Settings[T]): Promise<Settings[T]>

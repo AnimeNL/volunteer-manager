@@ -8,7 +8,7 @@ import { Cache } from '@lib/cache';
 import { computeM3ColorScheme } from './schedule2/[event]/lib/m3ColorScheme';
 import { determineEnvironment } from '@lib/Environment';
 import { getAuthenticationContext } from '@lib/auth';
-import { readCachedSetting } from '@lib/Settings';
+import { readSetting } from '@lib/Settings';
 import db, { tEvents } from '@lib/database';
 
 import { kAnyEvent, kAnyTeam } from '@lib/auth/access';
@@ -37,7 +37,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
             .executeSelectNoneOrOne();
     });
 
-    const configuredThemeColor = await readCachedSetting('theme-color', kDefaultThemeColor);
+    const configuredThemeColor = await readSetting('theme-color') ?? kDefaultThemeColor;
     const scheme = computeM3ColorScheme(
         /^#[0-9a-fA-F]{6}$/.test(configuredThemeColor) ? configuredThemeColor : kDefaultThemeColor);
 

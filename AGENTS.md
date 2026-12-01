@@ -35,9 +35,10 @@ explicit non-goal in order to avoid framework lock-in:
   could hypothetically be replaced by `'use cache'`.
 * Prefer adding new application caches to `@lib/cache` (`CacheDescriptors.ts`) rather than
   introducing new `'use cache'` scopes.
-* Reserve Next.js `'use cache'` for the narrow cases where Next.js's rendering model requires it
-  (such as prerendered App Shell / Instant Navigation reads in `app/schedule2/` or build-safe
-  `readCachedSetting()` reads).
+* Reserve Next.js `'use cache'` — including `readCachedSetting()` — strictly for prerendered App
+  Shell layouts (`layout.tsx` routes that must prerender cleanly during database-less builds under
+  `cacheComponents: true`). Use `readSetting()` / `readSettings()` (backed by `@lib/cache`) in all
+  other routes, Server Actions, and background tasks.
 
 ## Git Commit Identity (Remote Agents)
 
