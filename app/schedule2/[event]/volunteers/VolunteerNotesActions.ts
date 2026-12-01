@@ -27,7 +27,8 @@ const kUpdateVolunteerNotesData = z.object({
 
 /**
  * Server Action updating one or more team-scoped participation notes for a volunteer. Each target
- * team is authorized independently before any database write is executed.
+ * team is authorized independently before any database write is executed. Deliberately bypasses
+ * the portal availability window so team leads can update participation notes before the event.
  */
 export async function updateVolunteerNotesAction(formData: unknown) {
     return executeServerAction(formData, kUpdateVolunteerNotesData, async (data, props) => {

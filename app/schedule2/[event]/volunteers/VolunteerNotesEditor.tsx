@@ -140,16 +140,26 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
     }, []);
 
     const handleSave = useCallback(async () => {
+        const baseline = activeOverrides ?? buildInitialValues(editableNotes);
+        const changedUpdates = editableNotes
+            .map(entry => ({
+                notes: (values[entry.teamSlug] ?? '').trim(),
+                team: entry.teamSlug,
+            }))
+            .filter(update => update.notes !== (baseline[update.team] ?? '').trim());
+
+        if (!changedUpdates.length) {
+            setOpen(false);
+            return;
+        }
+
         setError(undefined);
         setSaving(true);
 
         try {
             const response = await updateVolunteerNotesAction({
                 event: eventSlug,
-                updates: editableNotes.map(entry => ({
-                    notes: values[entry.teamSlug] ?? '',
-                    team: entry.teamSlug,
-                })),
+                updates: changedUpdates,
                 userId,
             });
 
@@ -172,7 +182,7 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
         } finally {
             setSaving(false);
         }
-    }, [ editableNotes, eventSlug, router, userId, values ]);
+    }, [ activeOverrides, editableNotes, eventSlug, router, userId, values ]);
 
     const formFields = (
         <NotesFormFields
