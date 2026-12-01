@@ -101,4 +101,22 @@ describe('eventVolunteers', () => {
         expect(focused.hiddenEarlier).toBe(2);
         expect(focused.hiddenLater).toBe(0);
     });
+
+    it('does not count hidden past shifts between visible shifts as active', () => {
+        const shifts = sortEventVolunteerShifts([
+            // Long active shift starting early
+            makeShift({ id: 1, startMs: 100, endMs: 600, state: 'active' }),
+            // Shorter shift that started after id 1 and already ended
+            makeShift({ id: 2, startMs: 200, endMs: 300, state: 'past' }),
+            // Active and upcoming shifts
+            makeShift({ id: 3, startMs: 400, endMs: 600, state: 'active' }),
+            makeShift({ id: 4, startMs: 600, endMs: 700, state: 'default' }),
+        ]);
+
+        const focused = selectEventVolunteerWindow(shifts, /* expanded= */ false, 3);
+        expect(focused.visible.map(s => s.id)).toEqual([ 1, 3, 4 ]);
+        expect(focused.hiddenActive).toBe(0);
+        expect(focused.hiddenEarlier).toBe(1);
+        expect(focused.hiddenLater).toBe(0);
+    });
 });

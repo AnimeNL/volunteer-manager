@@ -125,15 +125,20 @@ export function selectEventVolunteerWindow(
     let hiddenActive = 0;
 
     for (let index = 0; index < sortedShifts.length; index++) {
-        if (focusedIds.has(sortedShifts[index].id))
+        const shift = sortedShifts[index];
+        if (focusedIds.has(shift.id))
             continue;
 
         if (index < firstIdx)
             hiddenEarlier++;
         else if (index > lastIdx)
             hiddenLater++;
-        else
+        else if (shift.state === 'active')
             hiddenActive++;
+        else if (shift.state === 'past')
+            hiddenEarlier++;
+        else
+            hiddenLater++;
     }
 
     return {
