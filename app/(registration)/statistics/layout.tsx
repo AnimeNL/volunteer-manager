@@ -30,12 +30,16 @@ export default async function StatisticsLayout(props: LayoutProps<'/statistics'>
 
         enableSales = await Promise.all(salesEvents.map(async event => {
             const service = await createTicketService(event.id);
-            const summary = await service?.getFinancialSummary(event.id);
+            const [ summary, filterOptions ] = service ? await Promise.all([
+                service.getFinancialSummary(event.id),
+                service.fetchFinancialFilterOptions(),
+            ]) : [ undefined, undefined ];
 
             return {
                 name: event.name,
                 slug: event.slug,
                 updated: summary?.mostRecentUpdate?.toString(),
+                filterOptions,
             };
         }));
     }

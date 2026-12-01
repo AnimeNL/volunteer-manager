@@ -3,6 +3,7 @@
 
 import { forbidden, notFound } from 'next/navigation';
 
+import type { FinancialFilter } from '@lib/tickets/Types';
 import { FinanceDashboard } from '@app/admin/events/[event]/finance/FinanceDashboard';
 import { determineFilters } from '../../Filters';
 import { getEvent } from '@lib/cache';
@@ -23,7 +24,17 @@ export default async function StatisticsPage(props: PageProps<'/statistics/sales
     if (!event || !filters.events.find(e => e.hasSales && e.id === event.id))
         notFound();
 
+    const searchParams = await props.searchParams;
+    const filter: FinancialFilter = {
+        utmSource: typeof searchParams.utm_source === 'string'
+            ? searchParams.utm_source || undefined
+            : undefined,
+        utmCampaign: typeof searchParams.utm_campaign === 'string'
+            ? searchParams.utm_campaign || undefined
+            : undefined,
+    };
+
     return (
-        <FinanceDashboard disableProductLinks event={event.slug} />
+        <FinanceDashboard disableProductLinks event={event.slug} filter={filter} />
     );
 }

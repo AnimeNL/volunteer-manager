@@ -5,7 +5,7 @@
 
 import Link from '@app/LinkProxy';
 import { useCallback, useMemo, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
@@ -17,6 +17,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
+import type { FinancialFilter, FinancialFilterOptions } from '@lib/tickets/Types';
+import { FinanceFilterButton } from '@app/admin/events/[event]/finance/FinanceFilterButton';
 import { formatDuration } from '@lib/Temporal';
 
 /**
@@ -42,6 +44,11 @@ export interface NavigationProps {
          * Temporal.ZonedDateTime compatible string representation.
          */
         updated?: string;
+
+        /**
+         * Available UTM filter values discovered for this event, if any.
+         */
+        filterOptions?: FinancialFilterOptions;
     }[];
 
     // TODO: enableVolunteers <events>
@@ -54,6 +61,7 @@ export interface NavigationProps {
  */
 export function Navigation(props: NavigationProps) {
     const pathname = usePathname();
+    const searchParams = useSearchParams();
 
     const [ salesAnchorEl, setSalesAnchorEl ] = useState<HTMLElement | null>(null);
 
@@ -64,26 +72,38 @@ export function Navigation(props: NavigationProps) {
 
     // ---------------------------------------------------------------------------------------------
 
+    const activeSalesEvent = useMemo(() => {
+        if (!pathname.startsWith('/statistics/sales/'))
+            return undefined;
+
+        const eventSlug = pathname.slice('/statistics/sales/'.length).split('/')[0];
+        return props.enableSales.find(event => event.slug === eventSlug);
+
+    }, [ pathname, props.enableSales ]);
+
     const shouldDisplayUpdateTime = useMediaQuery(theme => theme.breakpoints.up('md'));
 
     const updateTime = useMemo(() => {
-        let updateTime: Temporal.ZonedDateTime | undefined;
-        if (shouldDisplayUpdateTime && pathname.startsWith('/statistics/sales/')) {
-            const eventSlug = pathname.slice('/statistics/sales/'.length).split('/')[0];
-            const salesEvent = props.enableSales.find(event => event.slug === eventSlug);
-            if (!!salesEvent?.updated)
-                updateTime = Temporal.ZonedDateTime.from(salesEvent.updated);
-        }
-
-        if (!updateTime)
+        if (!shouldDisplayUpdateTime || !activeSalesEvent?.updated)
             return undefined;
 
+        const updateTime = Temporal.ZonedDateTime.from(activeSalesEvent.updated);
         const currentTime = Temporal.Now.zonedDateTimeISO(updateTime.timeZoneId);
         const difference = updateTime.since(currentTime, { largestUnit: 'years' });
 
         return formatDuration(difference);
 
-    }, [ pathname, props.enableSales, shouldDisplayUpdateTime ]);
+    }, [ activeSalesEvent?.updated, shouldDisplayUpdateTime ]);
+
+    const filter: FinancialFilter = useMemo(() => ({
+        utmSource: searchParams.get('utm_source') || undefined,
+        utmCampaign: searchParams.get('utm_campaign') || undefined,
+    }), [ searchParams ]);
+
+    const filterOptions = activeSalesEvent?.filterOptions;
+    const shouldDisplayFilter = !!filterOptions && (
+        filterOptions.utmSources.length > 0 || filterOptions.utmCampaigns.length > 0 ||
+        !!filter.utmSource || !!filter.utmCampaign);
 
     // ---------------------------------------------------------------------------------------------
 
@@ -114,10 +134,16 @@ export function Navigation(props: NavigationProps) {
                     </Menu>
                 </> }
             { /* TODO: Volunteers */ }
-            { !!updateTime &&
-                <Typography color="textDisabled" sx={{ marginLeft: 'auto !important' }}>
-                    updated {updateTime}
-                </Typography> }
+            { (!!updateTime || shouldDisplayFilter) &&
+                <Stack direction="row" spacing={2}
+                       sx={{ alignItems: 'center', marginLeft: 'auto !important' }}>
+                    { !!updateTime &&
+                        <Typography color="textDisabled">
+                            updated {updateTime}
+                        </Typography> }
+                    { shouldDisplayFilter &&
+                        <FinanceFilterButton filter={filter} options={filterOptions} /> }
+                </Stack> }
         </Stack>
     );
 }
