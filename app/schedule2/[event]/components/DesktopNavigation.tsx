@@ -1,8 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { Suspense } from 'react';
-
 import Stack from '@mui/material/Stack';
 
 import { DesktopNavigationList, VolunteerNavigationItems } from './DesktopNavigationList';
@@ -14,16 +12,18 @@ import { getNavigationData } from '../lib/scheduleData';
  */
 interface DesktopNavigationProps {
     /**
-     * Route params promise from the `[event]` layout, awaited inside `<Suspense>`.
+     * Slug of the active `[event]` segment.
      */
-    params: Promise<{ event: string }>;
+    eventSlug: string;
 }
 
 /**
- * Sticky desktop sidebar navigation for the schedule App Shell, displaying the event banner above
+ * Sticky desktop sidebar navigation for the schedule layout, displaying the event banner above
  * the route-aware navigation list.
  */
-export function DesktopNavigation(props: DesktopNavigationProps) {
+export async function DesktopNavigation(props: DesktopNavigationProps) {
+    const data = await getNavigationData(props.eventSlug);
+
     return (
         <Stack spacing={1.5} sx={{
             maxHeight: 'calc(100dvh - 24px)',
@@ -31,23 +31,10 @@ export function DesktopNavigation(props: DesktopNavigationProps) {
             position: 'sticky',
             top: 12,
         }}>
-            <SidebarEventBanner params={props.params} />
+            <SidebarEventBanner eventSlug={props.eventSlug} />
             <DesktopNavigationList>
-                <Suspense fallback={null}>
-                    <AuthenticatedNavigationItems params={props.params} />
-                </Suspense>
+                { data && <VolunteerNavigationItems data={data} /> }
             </DesktopNavigationList>
         </Stack>
     );
-}
-
-/**
- * Streams volunteer-specific sidebar items behind `<Suspense>` using the shared request-cached
- * `getNavigationData()` loader.
- */
-async function AuthenticatedNavigationItems(props: DesktopNavigationProps) {
-    const { event } = await props.params;
-    const data = await getNavigationData(event);
-
-    return data ? <VolunteerNavigationItems data={data} /> : null;
 }

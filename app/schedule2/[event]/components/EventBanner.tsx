@@ -1,11 +1,10 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { Suspense, cache } from 'react';
+import { cache } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
-import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 
 import { BannerHeading, BannerScrim, BannerSubtitle } from './EventBannerChrome';
@@ -19,9 +18,9 @@ import { kSheetBorderRadiusPx } from '../Constants';
  */
 interface EventBannerProps {
     /**
-     * Route params promise from the `[event]` segment, awaited inside `<Suspense>`.
+     * Slug of the active `[event]` segment.
      */
-    params: Promise<{ event: string }>;
+    eventSlug: string;
 }
 
 /**
@@ -69,8 +68,7 @@ function formatEventDateRange(
 /**
  * Resolves the banner image URL, title, and date/venue subtitle for the `[event]` segment.
  */
-const loadEventBanner = cache(async (params: Promise<{ event: string }>) => {
-    const { event: eventSlug } = await params;
+const loadEventBanner = cache(async (eventSlug: string) => {
     const event = await getEvent(eventSlug);
     const imageUrl = event?.imageUrl ?? '/images/admin/event-header.jpg';
     const title = event?.shortName || event?.name || 'AnimeCon';
@@ -92,12 +90,12 @@ const loadEventBanner = cache(async (params: Promise<{ event: string }>) => {
 });
 
 /**
- * Streams event banner metadata behind `<Suspense>` for either the sidebar or mobile overview.
+ * Renders event banner metadata for either the sidebar or mobile overview.
  */
 async function EventBannerContent(
     props: EventBannerProps & { variant: keyof typeof kBannerVariants })
 {
-    const { imageUrl, subtitle, title } = await loadEventBanner(props.params);
+    const { imageUrl, subtitle, title } = await loadEventBanner(props.eventSlug);
     const config = kBannerVariants[props.variant];
 
     return (
@@ -128,23 +126,18 @@ async function EventBannerContent(
 }
 
 /**
- * Fixed-height sidebar event banner for the desktop navigation rail. Streams event metadata
- * behind `<Suspense>` to keep the surrounding shell static.
+ * Fixed-height sidebar event banner for the desktop navigation rail.
  */
 export function SidebarEventBanner(props: EventBannerProps) {
     return (
         <Card sx={{ height: 112, position: 'relative' }}>
-            <Suspense
-                fallback={ <Skeleton variant="rectangular" width="100%" height="100%" /> }>
-                <EventBannerContent params={props.params} variant="sidebar" />
-            </Suspense>
+            <EventBannerContent eventSlug={props.eventSlug} variant="sidebar" />
         </Card>
     );
 }
 
 /**
- * Mobile-only widescreen event banner rendered flush at the top of the overview sheet. Streams
- * event metadata behind `<Suspense>` to keep the surrounding shell static.
+ * Mobile-only widescreen event banner rendered flush at the top of the overview sheet.
  */
 export function MobileEventBanner(props: EventBannerProps) {
     return (
@@ -155,10 +148,7 @@ export function MobileEventBanner(props: EventBannerProps) {
             flexShrink: 0,
             position: 'relative',
         }}>
-            <Suspense
-                fallback={ <Skeleton variant="rectangular" width="100%" height="100%" /> }>
-                <EventBannerContent params={props.params} variant="mobile" />
-            </Suspense>
+            <EventBannerContent eventSlug={props.eventSlug} variant="mobile" />
         </Card>
     );
 }

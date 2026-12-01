@@ -75,11 +75,6 @@ interface AccountMenuButtonProps {
     hasTicket?: boolean;
 
     /**
-     * Whether the account menu is waiting for session metadata to stream in.
-     */
-    loading?: boolean;
-
-    /**
      * Whether a user session is currently signed in.
      */
     signedIn?: boolean;
@@ -97,7 +92,7 @@ interface AccountMenuButtonProps {
 export function AccountMenuButton(props: AccountMenuButtonProps) {
     const {
         avatarUrl, eventSlug, hasDevelopment, hasDismissedTiles, hasHotelRoom, hasTicket,
-        loading = false, signedIn = false, userName,
+        signedIn = false, userName,
     } = props;
 
     const { canInstall, install } = useInstallPrompt();
@@ -208,7 +203,6 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
     return (
         <>
             <IconButton aria-label="Account menu"
-                        disabled={loading}
                         onClick={event => setAnchorEl(event.currentTarget)}
                         sx={{ flexShrink: 0, p: 0 }}>
                 <Avatar alt={userName} src={avatarUrl} sx={{

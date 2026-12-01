@@ -3,7 +3,6 @@
 
 'use client';
 
-import { Suspense } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -26,15 +25,12 @@ import { mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
 
 /**
- * Route-aware desktop sidebar list. Renders Overview immediately in the static App Shell, and
- * accepts streamed volunteer-specific items via `children`.
+ * Route-aware desktop sidebar list rendering Overview above volunteer-specific navigation items.
  */
 export function DesktopNavigationList(props: React.PropsWithChildren) {
     return (
         <List disablePadding>
-            <Suspense fallback={ <OverviewItem /> }>
-                <RouteAwareOverviewItem />
-            </Suspense>
+            <RouteAwareOverviewItem />
             {props.children}
         </List>
     );

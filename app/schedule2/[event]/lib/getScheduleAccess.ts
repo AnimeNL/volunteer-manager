@@ -16,7 +16,7 @@ import db, { tEnvironmentsEvents, tEventsTeams, tTeams } from '@lib/database';
 /**
  * Resolved authentication, event metadata, and effective portal clock for the schedule portal.
  */
-interface ScheduleAccessContext extends UserAuthenticationContext {
+export interface ScheduleAccessContext extends UserAuthenticationContext {
     currentTime: Temporal.ZonedDateTime;
     event: CachedEvent;
 }

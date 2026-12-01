@@ -1,21 +1,15 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import Divider from '@mui/material/Divider';
-import Grid from '@mui/material/Grid';
-import Skeleton from '@mui/material/Skeleton';
-import Stack from '@mui/material/Stack';
-
 import type { OverviewTileId } from './overview/OverviewTiles';
 import type { OverviewVendorEntry } from './overview/OverviewVendorCard';
+import type { ScheduleAccessContext } from './lib/getScheduleAccess';
 import { MobileEventBanner } from './components/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
 import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
-import { Page, SuspenseReveal } from './components/Page';
+import { Page } from './components/Page';
 import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { formatShortRelativeTime } from './lib/format';
 import { getActiveVendors, hasVendorSchedule } from './lib/data/vendorData';
@@ -32,16 +26,13 @@ import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from './lib/getScheduleAccess';
 
 import { kAnyTeam } from '@lib/auth/access';
-import { kIconBadgeSmBorderRadiusPx } from './Constants';
 import { kVendorTeam } from '@lib/database/Types';
 
 /**
- * Authenticates the overview request behind `<Suspense>` and renders the volunteer's actionable
- * CTA tiles.
+ * Renders the volunteer's actionable CTA tiles.
  */
-async function OverviewActions(props: { params: Promise<{ event: string }> }) {
-    const { event: eventSlug } = await props.params;
-    const { access, currentTime, event, user } = await requireScheduleAccess(eventSlug);
+async function OverviewActions(props: { context: ScheduleAccessContext }) {
+    const { access, currentTime, event, user } = props.context;
 
     const [ hotelBookings, navigationData, scannerEnabled, ticket, userSettings ] =
         await Promise.all([
@@ -94,58 +85,22 @@ async function OverviewActions(props: { params: Promise<{ event: string }> }) {
 }
 
 /**
- * Skeleton placeholder matching the responsive Bento action tile layout while data streams.
+ * Renders the volunteer's active and next upcoming shift card when they have remaining shifts.
  */
-function OverviewActionsSkeleton() {
-    return (
-        <Grid container spacing={1.25}>
-            <Grid size={{ xs: 12, md: 5 }}>
-                <Skeleton variant="rounded" height={80} />
-            </Grid>
-            <Grid container spacing={1.25} size={{ xs: 12, md: 7 }}>
-                <Grid size="grow">
-                    <Skeleton variant="rounded" height={80} />
-                </Grid>
-                <Grid size="grow">
-                    <Skeleton variant="rounded" height={80} />
-                </Grid>
-                <Grid size="grow">
-                    <Skeleton variant="rounded" height={80} />
-                </Grid>
-            </Grid>
-        </Grid>
-    );
-}
-
-/**
- * Authenticates the overview request behind `<Suspense>` and renders the volunteer's active and
- * next upcoming shift card when they have remaining shifts.
- */
-async function OverviewShifts(props: { params: Promise<{ event: string }> }) {
-    const { event: eventSlug } = await props.params;
-    const scheduleContext = await requireScheduleAccess(eventSlug);
-
-    const shifts = await getOverviewShifts(scheduleContext);
+async function OverviewShifts(props: { context: ScheduleAccessContext }) {
+    const shifts = await getOverviewShifts(props.context);
     if (!shifts)
         return null;
 
-    return <OverviewShiftCard eventSlug={scheduleContext.event.slug} shifts={shifts} />;
+    return <OverviewShiftCard eventSlug={props.context.event.slug} shifts={shifts} />;
 }
 
 /**
- * Skeleton placeholder matching the overview shift card while data streams.
+ * Renders the unified on-site First Aid and Security card based on portal settings and
+ * `volunteers.vendor-teams` access.
  */
-function OverviewShiftsSkeleton() {
-    return <Skeleton variant="rounded" height={76} />;
-}
-
-/**
- * Authenticates the overview request behind `<Suspense>` and renders the unified on-site First Aid
- * and Security card based on portal settings and `volunteers.vendor-teams` access.
- */
-async function OverviewVendors(props: { params: Promise<{ event: string }> }) {
-    const { event: eventSlug } = await props.params;
-    const { access, currentTime, event } = await requireScheduleAccess(eventSlug);
+async function OverviewVendors(props: { context: ScheduleAccessContext }) {
+    const { access, currentTime, event } = props.context;
 
     const fullVendorAccess = access.can('volunteers.vendor-teams', 'read', {
         event: event.slug,
@@ -197,41 +152,10 @@ async function OverviewVendors(props: { params: Promise<{ event: string }> }) {
 }
 
 /**
- * Skeleton placeholder matching the unified two-row on-site vendor card while data streams.
+ * Renders the FAQ and Feedback tiles between the vendors card and Del a Rie Advies.
  */
-function OverviewVendorsSkeleton() {
-    const row = (
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 1.5, py: 1.25 }}>
-            <Skeleton
-                variant="rounded"
-                width={32}
-                height={32}
-                sx={{ borderRadius: `${kIconBadgeSmBorderRadiusPx}px` }} />
-            <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                <Skeleton variant="text" width={72} height={18} />
-                <Skeleton variant="text" width={136} height={18} />
-            </Box>
-        </Stack>
-    );
-
-    return (
-        <Card>
-            {row}
-            <Divider />
-            {row}
-        </Card>
-    );
-}
-
-/**
- * Authenticates the overview request behind `<Suspense>` and renders the FAQ and Feedback tiles
- * between the vendors card and Del a Rie Advies.
- */
-async function OverviewResources(props: { params: Promise<{ event: string }> }) {
-    const { event: eventSlug } = await props.params;
-    const scheduleContext = await requireScheduleAccess(eventSlug);
-
-    const hasKnowledgeBase = await hasKnowledgeBaseAccess(scheduleContext);
+async function OverviewResources(props: { context: ScheduleAccessContext }) {
+    const hasKnowledgeBase = await hasKnowledgeBaseAccess(props.context);
 
     const tiles: OverviewTileId[] = [];
     if (hasKnowledgeBase)
@@ -242,34 +166,16 @@ async function OverviewResources(props: { params: Promise<{ event: string }> }) 
         <OverviewTiles
             key={tiles.join(',')}
             compact
-            eventSlug={scheduleContext.event.slug}
+            eventSlug={props.context.event.slug}
             tiles={tiles} />
     );
 }
 
 /**
- * Skeleton placeholder matching the two-tile Knowledge base and Feedback row while data streams.
+ * Renders the rotating Del a Rie Advies banner card when enabled in portal settings.
  */
-function OverviewResourcesSkeleton() {
-    return (
-        <Grid container spacing={1.25}>
-            <Grid size="grow">
-                <Skeleton variant="rounded" height={54} />
-            </Grid>
-            <Grid size="grow">
-                <Skeleton variant="rounded" height={54} />
-            </Grid>
-        </Grid>
-    );
-}
-
-/**
- * Authenticates the overview request behind `<Suspense>` and renders the rotating Del a Rie Advies
- * banner card when enabled in portal settings.
- */
-async function OverviewAdvice(props: { params: Promise<{ event: string }> }) {
-    const { event: eventSlug } = await props.params;
-    const { currentTime, event } = await requireScheduleAccess(eventSlug);
+async function OverviewAdvice(props: { context: ScheduleAccessContext }) {
+    const { currentTime, event } = props.context;
 
     const settings = await readSettings([
         'schedule-del-a-rie-advies',
@@ -297,37 +203,21 @@ async function OverviewAdvice(props: { params: Promise<{ event: string }> }) {
 }
 
 /**
- * Skeleton placeholder matching the full-bleed Del a Rie Advies banner card while data streams.
- */
-function OverviewAdviceSkeleton() {
-    return <Skeleton variant="rounded" sx={{ height: { xs: 148, md: 200 } }} />;
-}
-
-/**
  * Overview landing page for the event schedule portal.
  */
-export default function ScheduleLandingPage(props: PageProps<'/schedule2/[event]'>) {
+export default async function ScheduleLandingPage(props: PageProps<'/schedule2/[event]'>) {
+    const { event: eventSlug } = await props.params;
+    const context = await requireScheduleAccess(eventSlug);
+
     return (
-        <Page banner={ <MobileEventBanner params={props.params} /> }>
-            <SuspenseReveal fallback={ <OverviewActionsSkeleton /> }>
-                <OverviewActions params={props.params} />
-            </SuspenseReveal>
-            <SuspenseReveal fallback={ <OverviewShiftsSkeleton /> }>
-                <OverviewShifts params={props.params} />
-            </SuspenseReveal>
-            <SuspenseReveal fallback={ <OverviewVendorsSkeleton /> }>
-                <OverviewVendors params={props.params} />
-            </SuspenseReveal>
-            <SuspenseReveal fallback={ <OverviewResourcesSkeleton /> }>
-                <OverviewResources params={props.params} />
-            </SuspenseReveal>
-            <SuspenseReveal fallback={ <OverviewAdviceSkeleton /> }>
-                <OverviewAdvice params={props.params} />
-            </SuspenseReveal>
+        <Page banner={ <MobileEventBanner eventSlug={context.event.slug} /> }>
+            <OverviewActions context={context} />
+            <OverviewShifts context={context} />
+            <OverviewVendors context={context} />
+            <OverviewResources context={context} />
+            <OverviewAdvice context={context} />
         </Page>
     );
 }
 
 export const generateMetadata = createScheduleMetadataFn({ event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';

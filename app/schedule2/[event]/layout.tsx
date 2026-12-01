@@ -4,7 +4,6 @@
 import './view-transitions.css';
 import type { Viewport } from 'next';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
-import { Suspense } from 'react';
 
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -33,13 +32,10 @@ import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx, kDe
 const kHexColorRegex = /^#[0-9a-fA-F]{6}$/;
 
 /**
- * Streams the signed-in user's avatar and event-scoped account links into `<AccountMenuButton>`
- * behind `<Suspense>` so the static App Shell prerenders without reading session cookies or
- * dynamic route params.
+ * Loads the signed-in user's avatar and event-scoped account links for `<AccountMenuButton>`.
  */
-async function AuthenticatedAccountMenu(props: { params: Promise<{ event: string }> }) {
-    const { event: eventSlug } = await props.params;
-    const scheduleContext = await getScheduleAccess(eventSlug);
+async function AuthenticatedAccountMenu(props: { eventSlug: string }) {
+    const scheduleContext = await getScheduleAccess(props.eventSlug);
     const user = scheduleContext?.user ?? (await getAuthenticationContext()).user;
 
     const [ hotelBookings, ticket, userSettings ] = scheduleContext
@@ -101,15 +97,13 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 /**
- * App Shell layout for the volunteer schedule portal. Renders a sticky desktop sidebar beside the
- * pill header dock and rounded content sheet on wide viewports, and an edge-to-edge top-rounded
- * sheet with floating bottom pill navigation on mobile.
- *
- * Deliberately avoids awaiting `params`, `cookies()`, `headers()`, or `@lib/Environment` so the
- * entire shell prerenders statically and navigates instantly.
+ * Layout for the volunteer schedule portal. Renders a sticky desktop sidebar beside the pill
+ * header dock and rounded content sheet on wide viewports, and an edge-to-edge top-rounded sheet
+ * with floating bottom pill navigation on mobile.
  */
 export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[event]'>) {
-    const [ configuredCheckInRateSeconds, themeColor ] = await Promise.all([
+    const [ { event: eventSlug }, configuredCheckInRateSeconds, themeColor ] = await Promise.all([
+        props.params,
         readCachedSetting('schedule-check-in-rate-seconds', kDefaultCheckInRateSeconds),
         readValidatedThemeColor(),
     ]);
@@ -133,7 +127,7 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[eve
                         flexShrink: 0,
                         width: kDesktopMenuWidthPx,
                     }}>
-                        <DesktopNavigation params={props.params} />
+                        <DesktopNavigation eventSlug={eventSlug} />
                     </Box>
 
                     <Stack direction="column" spacing={1.5} sx={{
@@ -142,11 +136,7 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[eve
                         minWidth: 0,
                     }}>
                         <ApplicationBar
-                            accountMenu={
-                                <Suspense fallback={ <AccountMenuButton loading /> }>
-                                    <AuthenticatedAccountMenu params={props.params} />
-                                </Suspense>
-                            } />
+                            accountMenu={ <AuthenticatedAccountMenu eventSlug={eventSlug} /> } />
                         <Stack component="main" spacing={1.5} useFlexGap sx={{
                             bgcolor: { xs: 'transparent', md: 'm3.sheet' },
                             borderRadius: { md: `${kSheetBorderRadiusPx}px` },
@@ -161,12 +151,14 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[eve
                 </Stack>
 
                 <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-                    <MobileNavigation params={props.params} />
+                    <MobileNavigation eventSlug={eventSlug} />
                 </Box>
             </NuqsAdapter>
         </ScheduleTheme>
     );
 }
 
-export const instant = true;
-export const prefetch = 'partial';
+/**
+ * Opt the schedule portal out of Cache Components instant-navigation validation.
+ */
+export const instant = false;
