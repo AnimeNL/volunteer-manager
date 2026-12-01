@@ -114,6 +114,6 @@ vi.mock('server-only', () => {
     return {};
 });
 
-vi.mock('@components/Markdown', () => ({
+vi.mock('./app/components/Markdown', () => ({
     Markdown: (props: any) => props.content,
 }));
