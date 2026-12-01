@@ -624,8 +624,10 @@ describe('serverAction', () => {
         const action = serverAction(schema, async (data) => {
             if (data.a === 42)
                 throw new Error('This is an Error exception');
-            if (data.a === 101)
+            if (data.a === 101) {
+                // biome-ignore lint/style/useThrowOnlyError: testing non-Error exception handling
                 throw 'This is a string exception';
+            }
         });
 
         {

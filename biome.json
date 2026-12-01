@@ -118,7 +118,8 @@
                 "useImportType": "warn",
                 "useNodejsImportProtocol": "error",
                 "useSelfClosingElements": "warn",
-                "useShorthandFunctionType": "error"
+                "useShorthandFunctionType": "error",
+                "useThrowOnlyError": "error"
             },
             "suspicious": {
                 "noApproximativeNumericConstant": "warn",
