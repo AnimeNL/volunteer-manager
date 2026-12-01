@@ -12,7 +12,7 @@ import { Page } from '../components/Page';
 import { QrScanner } from './QrScanner';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { readSetting } from '@lib/Settings';
-import { requireScheduleAccess } from '../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../lib/access';
 
 /**
  * QR code scanner page for the schedule portal.

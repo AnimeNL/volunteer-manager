@@ -21,7 +21,7 @@ import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { getTicketedActivityIds } from '../../lib/data/ticketData';
 import { parsePositiveId, pluralize } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
-import { requireScheduleAccess } from '../../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../../lib/access';
 
 /**
  * Area detail page listing each location in the area and its active and upcoming program events.

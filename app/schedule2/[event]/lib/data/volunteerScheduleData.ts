@@ -223,11 +223,30 @@ function resolveShiftLocation(
 }
 
 /**
- * Resolves the team ID representing `volunteer` on a shift owned by `shiftTeamId`. Prefers the
- * volunteer's own team assignment, using `shiftTeamId` when they belong to it (including when they
- * participate in multiple teams) and otherwise falling back to their first participation.
+ * Resolves the team ID representing `volunteer` on a shift owned by `shiftTeamId`. Prefers
+ * `shiftTeamId` when the volunteer belongs to it (and it is visible when the viewer has full
+ * access), otherwise falling back to their first visible participation (for full-access multi-team
+ * volunteers, avoiding hidden-team leaks) or their first participation (for shared-shift
+ * cross-team colleagues).
  */
-function resolveVolunteerTeamId(volunteer: EventVolunteer, shiftTeamId: number): number {
+function resolveVolunteerTeamId(
+    volunteer: EventVolunteer,
+    volunteerAccess: VolunteerAccess,
+    shiftTeamId: number): number
+{
+    const accessResult = volunteerAccess.queryVolunteer(volunteer.id);
+    if (accessResult?.level === 'full') {
+        if (accessResult.visibleTeamIds.has(shiftTeamId) &&
+            volunteer.participations.some(participation => participation.teamId === shiftTeamId))
+        {
+            return shiftTeamId;
+        }
+
+        const visibleParticipation = volunteer.participations.find(
+            participation => accessResult.visibleTeamIds.has(participation.teamId));
+        return visibleParticipation?.teamId ?? shiftTeamId;
+    }
+
     if (volunteer.participations.some(participation => participation.teamId === shiftTeamId))
         return shiftTeamId;
 
@@ -239,6 +258,7 @@ function resolveVolunteerTeamId(volunteer: EventVolunteer, shiftTeamId: number):
  */
 function buildShiftPerson(
     eventState: EventState,
+    volunteerAccess: VolunteerAccess,
     otherAssignment: EventShiftAssignment,
     subjectAssignment: EventShiftAssignment,
     timing: 'from' | 'until'): VolunteerShiftPerson | undefined
@@ -247,7 +267,7 @@ function buildShiftPerson(
     if (!volunteer)
         return undefined;
 
-    const teamId = resolveVolunteerTeamId(volunteer, otherAssignment.teamId);
+    const teamId = resolveVolunteerTeamId(volunteer, volunteerAccess, otherAssignment.teamId);
     const team = eventState.volunteers.getTeam(teamId);
     return {
         from: timing === 'from' && otherAssignment.startMs > subjectAssignment.startMs
@@ -314,14 +334,14 @@ function collectShiftColleaguesAndRelief(
 
     const colleagues: VolunteerShiftPerson[] = [];
     for (const other of colleagueByUser.values()) {
-        const person = buildShiftPerson(eventState, other, assignment, 'from');
+        const person = buildShiftPerson(eventState, volunteerAccess, other, assignment, 'from');
         if (person)
             colleagues.push(person);
     }
 
     const after: VolunteerShiftPerson[] = [];
     for (const other of afterByUser.values()) {
-        const person = buildShiftPerson(eventState, other, assignment, 'until');
+        const person = buildShiftPerson(eventState, volunteerAccess, other, assignment, 'until');
         if (person)
             after.push(person);
     }

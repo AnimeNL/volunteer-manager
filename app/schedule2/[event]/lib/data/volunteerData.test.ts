@@ -1177,4 +1177,135 @@ describe('volunteerData', () => {
             },
         ]);
     });
+
+    it('does not leak hidden team names on borrowed shift colleague rows', async () => {
+        const event = buildMockEvent();
+        const t12 = Temporal.ZonedDateTime.from('2026-06-06T12:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t14 = Temporal.ZonedDateTime.from('2026-06-06T14:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+
+        const program = new ProgramIndex({
+            areas: [],
+            locations: [],
+            activities: [],
+            timeslots: [],
+        });
+
+        const shifts = new ShiftIndex(
+            {
+                shifts: [
+                    {
+                        id: 80,
+                        teamId: 1,
+                        categoryId: 1,
+                        categoryName: 'General',
+                        countsContribution: true,
+                        name: 'Shared Briefing',
+                        excitement: 0.5,
+                    },
+                ],
+            },
+            {
+                assignments: [
+                    { id: 800, shiftId: 80, userId: 10, startMs: t12, endMs: t14 },
+                    { id: 801, shiftId: 80, userId: 20, startMs: t12, endMs: t14 },
+                ],
+            },
+            program);
+
+        const volunteers = new VolunteerIndex(
+            {
+                teams: [
+                    {
+                        id: 1,
+                        slug: 'crew',
+                        name: 'Crew',
+                        title: 'Crew',
+                        colourLight: '#f57c00',
+                        colourDark: '#f57c00',
+                        enableDutyBook: false,
+                        enableScheduling: true,
+                    },
+                    {
+                        id: 2,
+                        slug: 'crew-care',
+                        name: 'Crew Care',
+                        title: 'Crew Care',
+                        colourLight: '#c2185b',
+                        colourDark: '#c2185b',
+                        enableDutyBook: false,
+                        enableScheduling: true,
+                    },
+                    {
+                        id: 3,
+                        slug: 'secret-team',
+                        name: 'Secret Team',
+                        title: 'Secret Team',
+                        colourLight: '#689f38',
+                        colourDark: '#689f38',
+                        enableDutyBook: false,
+                        enableScheduling: true,
+                    },
+                ],
+                roles: [
+                    { id: 1, name: 'Volunteer', order: 1, isLeader: false },
+                ],
+                teamVisibility: new Map([
+                    [ 1, new Set([ 2 ]) ],  // Crew -> Crew Care (Secret Team is hidden)
+                ]),
+            },
+            {
+                volunteers: [
+                    {
+                        id: 10,
+                        name: 'Viewer Crew',
+                        firstName: 'Viewer',
+                        participations: [ { teamId: 1, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                    {
+                        id: 20,
+                        name: 'Borrowed Colleague',
+                        firstName: 'Borrowed',
+                        // First participation is in a hidden team; second is in a visible team.
+                        participations: [
+                            { teamId: 3, roleId: 1 },
+                            { teamId: 2, roleId: 1 },
+                        ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                ],
+            },
+            {
+                startTime: event.startTime,
+                endTime: event.endTime,
+                timeZone: event.timeZone,
+                boundaryHours: { beforeStart: 2, afterEnd: 0 },
+            },
+            program,
+            shifts);
+
+        mockGetEventState.mockResolvedValue(new EventState({
+            eventId: event.id,
+            eventSlug: event.slug,
+            timeZone: event.timeZone,
+            program,
+            shifts,
+            volunteers,
+        }));
+        mockGetFavouritedActivityIds.mockResolvedValue(new Set());
+
+        const schedule = await getVolunteerSchedule({
+            access: new AccessControl({}),
+            currentTime: Temporal.ZonedDateTime.from('2026-06-06T12:30:00+02:00[Europe/Amsterdam]'),
+            event,
+            user: { id: 10 },
+        }, 10);
+
+        const colleagues = schedule?.days[0]?.entries[0]?.shiftDetails?.colleagues ?? [];
+        expect(colleagues).toHaveLength(1);
+        expect(colleagues[0].teamName).toBe('Crew Care');
+        expect(colleagues[0].teamColour).toBe('#c2185b');
+    });
 });

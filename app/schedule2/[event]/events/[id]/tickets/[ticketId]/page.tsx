@@ -15,7 +15,7 @@ import { createScheduleMetadataFn } from '../../../../lib/generateScheduleMetada
 import { getEventState } from '@lib/event';
 import { getEventTicketHolders } from '../../../../lib/data/ticketData';
 import { parsePositiveId, pluralize } from '../../../../lib/format';
-import { requireScheduleAccess } from '../../../../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../../../../lib/access';
 
 import { kActivityType } from '@lib/database/Types';
 

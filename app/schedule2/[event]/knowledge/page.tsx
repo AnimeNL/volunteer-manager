@@ -9,7 +9,7 @@ import { KnowledgeCategoryGrid } from './KnowledgeCategoryGrid';
 import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getKnowledgeBaseCategories } from '../lib/data/knowledgeData';
-import { requireScheduleAccess } from '../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../lib/access';
 
 /**
  * Knowledge Base index page for the schedule portal.

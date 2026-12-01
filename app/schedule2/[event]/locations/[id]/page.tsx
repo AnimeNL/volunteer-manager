@@ -19,7 +19,7 @@ import { getSchedulePath } from '../../lib/navigationTypes';
 import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { getTicketedActivityIds } from '../../lib/data/ticketData';
 import { parsePositiveId } from '../../lib/format';
-import { requireScheduleAccess } from '../../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../../lib/access';
 
 /**
  * Location detail page listing scheduled program events grouped by festival day.

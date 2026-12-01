@@ -53,6 +53,13 @@ anyone who can see them, including collaborating teams and shared shifts. Regist
 readable and editable strictly per visible team based on team-scoped participation permissions.
 Managing another volunteer's avatar requires the dedicated avatar-management permission.
 
+### Duty Book & Knowledge Base access
+A team's Duty Book is accessible when Duty Book is enabled for that team and the viewer is either
+an accepted member of the team or holds `event.duty-book` read permission for it (which also grants
+access to hidden incidents). Knowledge Base categories with role or team restrictions are visible
+when at least one of the viewer's enabled-team participations matches both restrictions, or when the
+viewer holds `event.knowledge` for the event.
+
 ## Design Tradeoffs
 
 ### Directional, non-transitive team visibility

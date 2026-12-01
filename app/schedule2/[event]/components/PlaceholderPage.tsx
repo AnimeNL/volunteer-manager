@@ -8,7 +8,7 @@ import { EmptyStateCard } from './EmptyStateCard';
 import { Header } from './Header';
 import { Page } from './Page';
 import { parsePositiveId } from '../lib/format';
-import { requireScheduleAccess } from '../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../lib/access';
 
 /**
  * Props accepted by the <PlaceholderPage> component.

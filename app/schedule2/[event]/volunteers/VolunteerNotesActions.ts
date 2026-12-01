@@ -3,12 +3,15 @@
 
 'use server';
 
+import { forbidden } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
+import { getEventState } from '@lib/event';
+import { getVolunteerAccess } from '../lib/access';
 import { invalidateCache } from '@lib/cache';
-import { requireVolunteerAuthenticationWithEventAndTeam } from '@lib/auth';
+import { requireVolunteerAuthenticationWithEvent } from '@lib/auth';
 import db, { tUsersEvents } from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database/Types';
@@ -32,16 +35,26 @@ const kUpdateVolunteerNotesData = z.object({
  */
 export async function updateVolunteerNotesAction(formData: unknown) {
     return executeServerAction(formData, kUpdateVolunteerNotesData, async (data, props) => {
+        const authContext = await requireVolunteerAuthenticationWithEvent(
+            props.authenticationContext, data.event);
+        const { event } = authContext;
+
+        const [ eventState, volunteerAccess ] = await Promise.all([
+            getEventState(event),
+            getVolunteerAccess(authContext),
+        ]);
+
+        const accessResult = volunteerAccess.queryVolunteer(data.userId);
+        if (!eventState || accessResult?.level !== 'full')
+            forbidden();
+
         const authorizedUpdates = [];
         for (const update of data.updates) {
-            const { event, team } = await requireVolunteerAuthenticationWithEventAndTeam(
-                props.authenticationContext, data.event, update.team, {
-                    permission: 'volunteers.participation',
-                    operation: 'update',
-                });
+            const team = eventState.volunteers.getTeam(update.team);
+            if (!team || !accessResult.editableNoteTeamIds.has(team.id))
+                forbidden();
 
             authorizedUpdates.push({
-                event,
                 notes: update.notes.trim(),
                 team,
             });
@@ -50,7 +63,7 @@ export async function updateVolunteerNotesAction(formData: unknown) {
         const dbInstance = db;
         let totalAffectedRows = 0;
 
-        for (const { event, notes, team } of authorizedUpdates) {
+        for (const { notes, team } of authorizedUpdates) {
             const affectedRows = await dbInstance.update(tUsersEvents)
                 .set({
                     registrationNotes: notes.length ? notes : null,
@@ -75,7 +88,7 @@ export async function updateVolunteerNotesAction(formData: unknown) {
 
         if (totalAffectedRows > 0) {
             invalidateCache('event.volunteer', {
-                eventId: authorizedUpdates[0].event.id,
+                eventId: event.id,
                 userId: data.userId,
             });
         }

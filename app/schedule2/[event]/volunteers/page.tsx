@@ -17,7 +17,7 @@ import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { getVolunteerTeamDetail, getVolunteerTeams } from '../lib/data/volunteerTeamData';
 import { pluralize } from '../lib/format';
-import { requireScheduleAccess } from '../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../lib/access';
 
 /**
  * Formats a concise active-volunteer summary subtitle for a team hub row.

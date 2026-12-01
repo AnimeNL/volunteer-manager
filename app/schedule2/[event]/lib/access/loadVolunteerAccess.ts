@@ -9,7 +9,7 @@ import type { CachedEvent } from '@lib/cache';
 import type { User } from '@lib/auth';
 import { VolunteerAccess } from './VolunteerAccess';
 import { getEventState } from '@lib/event';
-import { requireScheduleAccess } from '../getScheduleAccess';
+import { requireScheduleAccess } from './getScheduleAccess';
 
 /**
  * Minimal viewer and event context accepted by `getVolunteerAccess()`. Compatible with both

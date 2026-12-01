@@ -22,7 +22,7 @@ import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
 import { getVolunteerHotelBookings } from '../lib/data/hotelData';
-import { requireScheduleAccess } from '../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../lib/access';
 
 /**
  * Type describing a single confirmed hotel room booking.

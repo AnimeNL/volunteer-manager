@@ -12,14 +12,14 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { ScheduleAccessContext } from '../lib/getScheduleAccess';
+import type { ScheduleAccessContext } from '../lib/access';
 import { BannerHeading, BannerScrim, BannerSubtitle } from '../components/EventBannerChrome';
 import { Markdown } from '@components/Markdown';
 import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getPersonalisedAdvice } from '../lib/data/adviceData';
 import { readSettings } from '@lib/Settings';
-import { requireScheduleAccess } from '../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../lib/access';
 
 import { kSheetBorderRadiusPx } from '../Constants';
 

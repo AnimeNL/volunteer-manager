@@ -3,7 +3,7 @@
 
 import type { OverviewTileId } from './overview/OverviewTiles';
 import type { OverviewVendorEntry } from './overview/OverviewVendorCard';
-import type { ScheduleAccessContext } from './lib/getScheduleAccess';
+import type { ScheduleAccessContext } from './lib/access';
 import { MobileEventBanner } from './components/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
@@ -18,12 +18,12 @@ import { getNardoAdvice } from './lib/data/adviceData';
 import { getNavigationData } from './lib/data/navigationData';
 import { getOverviewShifts } from './lib/data/volunteerScheduleData';
 import { getSchedulePath } from './lib/navigationTypes';
+import { getVolunteerAccess, requireScheduleAccess } from './lib/access';
 import { getVolunteerHotelBookings } from './lib/data/hotelData';
 import { getVolunteerTicket } from './lib/data/ticketData';
 import { hasKnowledgeBaseAccess } from './lib/data/knowledgeData';
 import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
-import { requireScheduleAccess } from './lib/getScheduleAccess';
 
 import { kAnyTeam } from '@lib/auth/access';
 import { kVendorTeam } from '@lib/database/Types';
@@ -32,9 +32,9 @@ import { kVendorTeam } from '@lib/database/Types';
  * Renders the volunteer's actionable CTA tiles.
  */
 async function OverviewActions(props: { context: ScheduleAccessContext }) {
-    const { access, currentTime, event, user } = props.context;
+    const { currentTime, event, user } = props.context;
 
-    const [ hotelBookings, navigationData, scannerEnabled, ticket, userSettings ] =
+    const [ hotelBookings, navigationData, scannerEnabled, ticket, userSettings, volunteerAccess ] =
         await Promise.all([
             getVolunteerHotelBookings(event, user.id),
             getNavigationData(event.slug),
@@ -44,6 +44,7 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
                 'user-schedule-hide-hotel-tile',
                 'user-schedule-hide-ticket-tile',
             ], /* disableFallback= */ true),
+            getVolunteerAccess(props.context),
         ]);
 
     const dutyBooks = navigationData?.dutyBooks ?? [];
@@ -52,7 +53,7 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
         : '/duty-book';
 
     const dutyBookSummary = dutyBooks.length > 0
-        ? await getDutyBookUnreadSummary(event.id, event.slug, dutyBooks, user.id, access)
+        ? await getDutyBookUnreadSummary(event.id, dutyBooks, user.id, volunteerAccess)
         : undefined;
     const dutyBookUnread = dutyBookSummary?.unreadCount ?? 0;
     const dutyBookSubtitle =

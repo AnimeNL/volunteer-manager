@@ -4,7 +4,7 @@
 import 'server-only';
 import { cache } from 'react';
 
-import type { AccessControl } from '@lib/auth/access';
+import type { VolunteerAccess } from '../access';
 import db, { tDutyBook, tDutyBookViewers } from '@lib/database';
 
 /**
@@ -77,26 +77,16 @@ const loadDutyBookUnreadSummary = cache(
     });
 
 /**
- * Returns whether `access` grants unrestricted Duty Book read access (including hidden entries)
- * for `teamSlug` in `eventSlug`.
- */
-export function canReadDutyBook(
-    access: AccessControl, eventSlug: string, teamSlug: string): boolean
-{
-    return access.can('event.duty-book', 'read', { event: eventSlug, team: teamSlug });
-}
-
-/**
  * Returns the unread Duty Book count and latest update timestamp for `userId` across `dutyBooks`
- * in `eventSlug`, excluding hidden incidents unless authored by `userId` or granted
- * `event.duty-book` read access. Returns `{ unreadCount: 0 }` when `dutyBooks` is empty.
+ * in `eventId`, excluding hidden incidents unless authored by `userId` or granted unrestricted
+ * Duty Book read access via `volunteerAccess`. Returns `{ unreadCount: 0 }` when `dutyBooks` is
+ * empty.
  */
 export async function getDutyBookUnreadSummary(
     eventId: number,
-    eventSlug: string,
-    dutyBooks: readonly { id: number; team: string }[],
+    dutyBooks: readonly { id: number }[],
     userId: number,
-    access: AccessControl): Promise<DutyBookUnreadSummary>
+    volunteerAccess: VolunteerAccess): Promise<DutyBookUnreadSummary>
 {
     if (!dutyBooks.length)
         return { unreadCount: 0 };
@@ -105,7 +95,7 @@ export async function getDutyBookUnreadSummary(
     const unrestrictedIds: number[] = [];
 
     for (const entry of dutyBooks) {
-        if (canReadDutyBook(access, eventSlug, entry.team))
+        if (volunteerAccess.canReadHiddenDutyBook(entry.id))
             unrestrictedIds.push(entry.id);
         else
             restrictedIds.push(entry.id);

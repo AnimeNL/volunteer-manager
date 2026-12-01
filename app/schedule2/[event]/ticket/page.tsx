@@ -14,7 +14,7 @@ import { Page } from '../components/Page';
 import { QrCode } from '@components/QrCode';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getVolunteerTicket } from '../lib/data/ticketData';
-import { requireScheduleAccess } from '../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../lib/access';
 
 /**
  * Your ticket page for the schedule portal, displaying a scannable QR code for the signed-in

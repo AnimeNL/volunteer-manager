@@ -16,6 +16,7 @@ export type { ShiftColleagues } from './SharedShiftIndex';
 interface VolunteerAccessTeam {
     id: number;
     slug: string;
+    enableDutyBook?: boolean;
 }
 
 /**
@@ -24,6 +25,7 @@ interface VolunteerAccessTeam {
 interface VolunteerAccessParticipation {
     userId: number;
     teamId: number;
+    roleId?: number;
     isLeader: boolean;
 }
 
@@ -100,6 +102,7 @@ export class VolunteerAccess {
     #viewerUserId: number;
     #eventSlug: string;
     #access: AccessControl;
+    #canAccessAllKnowledge: boolean;
     #canManageAvatars: boolean;
 
     #teamSlugById = new Map<number, string>();
@@ -107,6 +110,8 @@ export class VolunteerAccess {
 
     #memberTeams = new Set<number>();
     #visibleTeams = new Set<number>();
+    #dutyBookTeams = new Set<number>();
+    #unrestrictedDutyBookTeams = new Set<number>();
     #readableNoteTeams = new Set<number>();
     #editableNoteTeams = new Set<number>();
 
@@ -141,6 +146,7 @@ export class VolunteerAccess {
         const teams = eventState.volunteers.getTeams().map(team => ({
             id: team.id,
             slug: team.slug,
+            enableDutyBook: team.enableDutyBook,
         }));
 
         const participations: VolunteerAccessParticipation[] = [];
@@ -150,6 +156,7 @@ export class VolunteerAccess {
                 participations.push({
                     userId: volunteer.id,
                     teamId: participation.teamId,
+                    roleId: participation.roleId,
                     isLeader: role?.isLeader ?? false,
                 });
             }
@@ -180,6 +187,8 @@ export class VolunteerAccess {
         this.#viewerUserId = params.viewerUserId;
         this.#eventSlug = params.eventSlug;
         this.#access = params.access;
+        this.#canAccessAllKnowledge =
+            params.access.can('event.knowledge', { event: this.#eventSlug });
         this.#canManageAvatars = params.access.can('organisation.avatars');
 
         for (const team of params.teams) {
@@ -187,6 +196,8 @@ export class VolunteerAccess {
             this.#teamIdBySlug.set(team.slug, team.id);
 
             const scope = { event: this.#eventSlug, team: team.slug };
+            if (team.enableDutyBook && this.#access.can('event.duty-book', 'read', scope))
+                this.#unrestrictedDutyBookTeams.add(team.id);
             if (this.#access.can('volunteers.participation', 'read', scope))
                 this.#readableNoteTeams.add(team.id);
             if (this.#access.can('volunteers.participation', 'update', scope))
@@ -207,6 +218,14 @@ export class VolunteerAccess {
 
             if (participation.userId === this.#viewerUserId)
                 this.#memberTeams.add(participation.teamId);
+        }
+
+        for (const team of params.teams) {
+            if (team.enableDutyBook &&
+                (this.#memberTeams.has(team.id) || this.#unrestrictedDutyBookTeams.has(team.id)))
+            {
+                this.#dutyBookTeams.add(team.id);
+            }
         }
 
         this.#computeVisibleTeams(params.teams, params.teamVisibility);
@@ -301,6 +320,51 @@ export class VolunteerAccess {
             notFound();
 
         return result;
+    }
+
+    /**
+     * Returns whether the signed-in viewer can access the Duty Book for `team` (ID or slug).
+     */
+    canSeeDutyBook(team: number | string): boolean {
+        const teamId = this.#resolveTeamId(team);
+        return teamId !== undefined && this.#dutyBookTeams.has(teamId);
+    }
+
+    /**
+     * Returns whether the signed-in viewer can read hidden Duty Book entries for `team` (ID or
+     * slug), granted via `event.duty-book` read permission.
+     */
+    canReadHiddenDutyBook(team: number | string): boolean {
+        const teamId = this.#resolveTeamId(team);
+        return teamId !== undefined && this.#unrestrictedDutyBookTeams.has(teamId);
+    }
+
+    /**
+     * Returns whether the signed-in viewer can access a Knowledge Base category restricted to the
+     * given role and/or team IDs (stored as stringified numeric identifiers).
+     */
+    canSeeKnowledgeCategory(
+        category: { roles: readonly string[]; teams: readonly string[] }): boolean
+    {
+        if (!category.roles.length && !category.teams.length)
+            return true;
+
+        if (this.#canAccessAllKnowledge)
+            return true;
+
+        const participations = this.#participationsByUser.get(this.#viewerUserId);
+        if (!participations?.length)
+            return false;
+
+        return participations.some(participation => {
+            if (category.roles.length > 0 && !category.roles.includes(`${participation.roleId}`))
+                return false;
+
+            if (category.teams.length > 0 && !category.teams.includes(`${participation.teamId}`))
+                return false;
+
+            return true;
+        });
     }
 
     /**

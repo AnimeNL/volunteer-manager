@@ -15,7 +15,7 @@ import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getKnowledgeBaseCategory } from '../../lib/data/knowledgeData';
 import { pluralize } from '../../lib/format';
-import { requireScheduleAccess } from '../../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../../lib/access';
 
 /**
  * Knowledge Base category detail page displaying all alphabetically sorted FAQ questions.

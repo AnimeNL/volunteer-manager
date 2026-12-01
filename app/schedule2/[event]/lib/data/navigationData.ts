@@ -6,11 +6,9 @@ import { cache } from 'react';
 
 import type { EventShiftAssignment } from '@lib/event';
 import type { NavigationData, NavigationShiftStatus } from '../navigationTypes';
-import { canReadDutyBook } from './dutyBookData';
 import { getEventState } from '@lib/event';
-import { getScheduleAccess } from '../getScheduleAccess';
+import { getScheduleAccess, getVolunteerAccess } from '../access';
 import { getScheduleProgram } from './scheduleProgram';
-import { getVolunteerAccess } from '../access';
 import { hasKnowledgeBaseAccess } from './knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
 
@@ -90,10 +88,7 @@ export const getNavigationData = cache(
         const allTeams = eventState?.volunteers.getTeams() ?? [];
 
         const dutyBooks = allTeams
-            .filter(team =>
-                team.enableDutyBook && (
-                    volunteerAccess.isMemberTeam(team.id) ||
-                    canReadDutyBook(access, event.slug, team.slug)))
+            .filter(team => volunteerAccess.canSeeDutyBook(team.id))
             .map(team => ({ id: team.id, name: team.name, team: team.slug }));
 
         const volunteerTeams = allTeams

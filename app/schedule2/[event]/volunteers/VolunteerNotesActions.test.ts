@@ -1,12 +1,16 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { AccessControl } from '@lib/auth/access';
 import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
+import { VolunteerAccess } from '../lib/access/VolunteerAccess';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
 import { useMockConnection } from '@lib/database/Connection';
 
 import { updateVolunteerNotesAction } from './VolunteerNotesActions';
 
+const mockGetEventState = vi.fn();
+const mockGetVolunteerAccess = vi.fn();
 const mockInvalidateCache = vi.fn();
 const mockLogRecord = vi.fn();
 const mockRequireAuth = vi.fn();
@@ -39,10 +43,18 @@ vi.mock('@lib/auth', async importOriginal => {
     return {
         ...actual,
         getAuthenticationContext: async () => context,
-        requireVolunteerAuthenticationWithEventAndTeam: (...args: unknown[]) =>
+        requireVolunteerAuthenticationWithEvent: (...args: unknown[]) =>
             mockRequireAuth(...args),
     };
 });
+
+vi.mock('@lib/event', () => ({
+    getEventState: (...args: unknown[]) => mockGetEventState(...args),
+}));
+
+vi.mock('../lib/access', () => ({
+    getVolunteerAccess: (...args: unknown[]) => mockGetVolunteerAccess(...args),
+}));
 
 vi.mock('@lib/log', () => ({
     LogBuilder: {
@@ -61,26 +73,61 @@ vi.mock('@lib/log', () => ({
 describe('VolunteerNotesActions', () => {
     const mockConnection = useMockConnection();
 
+    const kTeams = [
+        { id: 1, slug: 'crew', title: 'Crew' },
+        { id: 3, slug: 'stewards', title: 'Stewards' },
+    ];
+
+    function setupAccess(editableTeamSlugs: string[]) {
+        const access = new AccessControl({
+            grants: editableTeamSlugs.map(team => ({
+                permission: 'volunteers.participation',
+                operation: 'update',
+                event: '2026',
+                team,
+            })),
+        });
+
+        mockRequireAuth.mockResolvedValue({
+            access,
+            event: { id: 7, shortName: 'AnimeCon 2026', slug: '2026' },
+            user: { id: 42 },
+        });
+
+        mockGetEventState.mockResolvedValue({
+            volunteers: {
+                getTeam: (slug: string) => kTeams.find(team => team.slug === slug),
+            },
+        });
+
+        mockGetVolunteerAccess.mockResolvedValue(new VolunteerAccess({
+            viewerUserId: 42,
+            eventSlug: '2026',
+            access,
+            teams: kTeams,
+            teamVisibility: new Map(),
+            participations: [
+                { userId: 20, teamId: 1, isLeader: false },
+                { userId: 20, teamId: 3, isLeader: false },
+            ],
+            shifts: [],
+        }));
+    }
+
     beforeAll(() => {
         SetRecordErrorLogDeferDelegate(async () => {});
     });
 
     beforeEach(() => {
+        mockGetEventState.mockReset();
+        mockGetVolunteerAccess.mockReset();
         mockInvalidateCache.mockReset();
         mockLogRecord.mockReset();
         mockRequireAuth.mockReset();
     });
 
     it('updates multiple teams, trims/clears blank notes, and invalidates cache once', async () => {
-        const teamMap: Record<string, { id: number; title: string }> = {
-            crew: { id: 1, title: 'Crew' },
-            stewards: { id: 3, title: 'Stewards' },
-        };
-
-        mockRequireAuth.mockImplementation(async (_ctx, _event, teamSlug: string) => ({
-            event: { id: 7, shortName: 'AnimeCon 2026', slug: '2026' },
-            team: teamMap[teamSlug],
-        }));
+        setupAccess([ 'crew', 'stewards' ]);
 
         const executedParams: unknown[][] = [];
         mockConnection.expect('update', (_query, params) => {
@@ -102,7 +149,7 @@ describe('VolunteerNotesActions', () => {
         });
 
         expect(result).toEqual({ success: true });
-        expect(mockRequireAuth).toHaveBeenCalledTimes(2);
+        expect(mockRequireAuth).toHaveBeenCalledTimes(1);
         expect(executedParams[0]).toContain('Has venue keys');
         expect(executedParams[1]).toContain(null);
         expect(mockInvalidateCache).toHaveBeenCalledTimes(1);
@@ -112,23 +159,17 @@ describe('VolunteerNotesActions', () => {
     });
 
     it('performs no database writes if any target team fails authorization', async () => {
-        mockRequireAuth
-            .mockResolvedValueOnce({
-                event: { id: 7, shortName: 'AnimeCon 2026', slug: '2026' },
-                team: { id: 1, title: 'Crew' },
-            })
-            .mockRejectedValueOnce(new Error('Forbidden'));
+        setupAccess([ 'crew' ]);
 
-        const result = await updateVolunteerNotesAction({
+        await expect(updateVolunteerNotesAction({
             event: '2026',
             userId: 20,
             updates: [
                 { team: 'crew', notes: 'Allowed' },
                 { team: 'stewards', notes: 'Denied' },
             ],
-        });
+        })).rejects.toThrow(/403/);
 
-        expect(result.success).toBe(false);
         expect(mockInvalidateCache).not.toHaveBeenCalled();
         expect(mockLogRecord).not.toHaveBeenCalled();
     });

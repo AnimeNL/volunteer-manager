@@ -8,7 +8,7 @@ import { z } from 'zod/v4';
 import { executeServerAction } from '@lib/serverAction';
 import { getEventState } from '@lib/event';
 import { getScheduleProgram } from '../../lib/data/scheduleProgram';
-import { requireScheduleActionAccess } from '../../lib/getScheduleAccess';
+import { requireScheduleActionAccess } from '../../lib/access';
 import db, { tUsersEventsFavourites } from '@lib/database';
 
 /**

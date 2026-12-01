@@ -24,10 +24,9 @@ import { getEventTicketSales } from '../../lib/data/ticketData';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getScheduleProgram } from '../../lib/data/scheduleProgram';
-import { getVolunteerAccess } from '../../lib/access';
+import { getVolunteerAccess, requireScheduleAccess } from '../../lib/access';
 import { parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
-import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 import { sortEventVolunteerShifts } from './eventVolunteers';
 
 /**

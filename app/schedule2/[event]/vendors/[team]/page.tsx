@@ -11,7 +11,7 @@ import { VendorScheduleCalendar } from './VendorScheduleCalendar';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getVendorSchedule } from '../../lib/data/vendorData';
 import { parseVendorTeam } from '../../lib/vendorMetadata';
-import { requireScheduleAccess } from '../../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../../lib/access';
 
 import { kAnyTeam } from '@lib/auth/access';
 import { kVendorPresentation } from '../vendorPresentation';

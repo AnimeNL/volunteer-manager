@@ -100,7 +100,7 @@ function buildMockEventState(event: CachedEvent): EventState {
                     title: 'Crew Care',
                     colourLight: '#c2185b',
                     colourDark: '#c2185b',
-                    enableDutyBook: false,
+                    enableDutyBook: true,
                     enableScheduling: true,
                 },
                 {
@@ -185,6 +185,10 @@ describe('loadVolunteerAccess', () => {
         expect(policy.visibleTeams).toEqual(new Set([ 1, 2 ]));
         expect(policy.canSeeTeam('crew')).toBe(true);
         expect(policy.canSeeTeam('stewards')).toBe(false);
+        expect(policy.canSeeDutyBook('crew-care')).toBe(true);
+        expect(policy.canSeeDutyBook('crew')).toBe(false);
+        expect(policy.canSeeKnowledgeCategory({ roles: [ '1' ], teams: [ '2' ] })).toBe(true);
+        expect(policy.canSeeKnowledgeCategory({ roles: [ '2' ], teams: [ '2' ] })).toBe(false);
 
         expect(policy.queryVolunteer(20)).toEqual({
             level: 'full',

@@ -7,7 +7,7 @@ import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
 import { readSetting } from '@lib/Settings';
-import { requireScheduleActionAccess } from '../lib/getScheduleAccess';
+import { requireScheduleActionAccess } from '../lib/access';
 
 /**
  * Zod schema describing the data accepted by `recordScannedBarcode`.

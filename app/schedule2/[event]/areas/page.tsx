@@ -13,7 +13,7 @@ import { getEventState } from '@lib/event';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { getScheduleProgram } from '../lib/data/scheduleProgram';
 import { pluralize } from '../lib/format';
-import { requireScheduleAccess } from '../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../lib/access';
 
 /**
  * Program areas index page for the schedule portal.

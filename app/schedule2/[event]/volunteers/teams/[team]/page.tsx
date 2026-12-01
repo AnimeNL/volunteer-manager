@@ -11,7 +11,7 @@ import { VolunteerTeamRoster } from '../../VolunteerTeamRoster';
 import { createScheduleMetadataFn } from '../../../lib/generateScheduleMetadata';
 import { getVolunteerTeamDetail } from '../../../lib/data/volunteerTeamData';
 import { pluralize } from '../../../lib/format';
-import { requireScheduleAccess } from '../../../lib/getScheduleAccess';
+import { requireScheduleAccess } from '../../../lib/access';
 
 /**
  * Team volunteer roster spoke page for the schedule portal.

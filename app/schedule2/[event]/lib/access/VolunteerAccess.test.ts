@@ -639,4 +639,117 @@ describe('VolunteerAccess', () => {
             });
         });
     });
+
+    describe('duty book access', () => {
+        it('grants access to enabled member teams and event.duty-book read teams only', () => {
+            const teams = [
+                { ...kTeamCrew, enableDutyBook: true },
+                { ...kTeamCrewCare, enableDutyBook: false },
+                { ...kTeamStewards, enableDutyBook: true },
+                { ...kTeamHosts, enableDutyBook: true },
+            ];
+
+            const access = new AccessControl({
+                grants: [
+                    {
+                        permission: 'event.duty-book',
+                        operation: 'read',
+                        event: kEventSlug,
+                        team: kTeamStewards.slug,
+                    },
+                    {
+                        permission: 'event.duty-book',
+                        operation: 'read',
+                        event: kEventSlug,
+                        team: kTeamCrewCare.slug,
+                    },
+                ],
+            });
+
+            const policy = createPolicy({
+                viewerUserId: 1,
+                access,
+                teams,
+                participations: [
+                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
+                    { userId: 1, teamId: kTeamCrewCare.id, isLeader: false },
+                ],
+            });
+
+            // Own team with Duty Book enabled: visible, hidden entries not readable.
+            expect(policy.canSeeDutyBook(kTeamCrew.id)).toBe(true);
+            expect(policy.canSeeDutyBook(kTeamCrew.slug)).toBe(true);
+            expect(policy.canReadHiddenDutyBook(kTeamCrew.id)).toBe(false);
+
+            // Team with Duty Book disabled: invisible even with membership and read permission.
+            expect(policy.canSeeDutyBook(kTeamCrewCare.id)).toBe(false);
+            expect(policy.canReadHiddenDutyBook(kTeamCrewCare.id)).toBe(false);
+
+            // Non-member team with Duty Book enabled and read permission: visible + hidden entries.
+            expect(policy.canSeeDutyBook(kTeamStewards.id)).toBe(true);
+            expect(policy.canReadHiddenDutyBook(kTeamStewards.id)).toBe(true);
+            expect(policy.canReadHiddenDutyBook(kTeamStewards.slug)).toBe(true);
+
+            // Non-member team without permission, or unknown team: invisible.
+            expect(policy.canSeeDutyBook(kTeamHosts.id)).toBe(false);
+            expect(policy.canReadHiddenDutyBook(kTeamHosts.id)).toBe(false);
+            expect(policy.canSeeDutyBook('unknown')).toBe(false);
+        });
+    });
+
+    describe('knowledge base category visibility', () => {
+        it('evaluates role and team restrictions against viewer participations', () => {
+            const policy = createPolicy({
+                viewerUserId: 1,
+                participations: [
+                    { userId: 1, teamId: kTeamCrew.id, roleId: 10, isLeader: false },
+                    { userId: 1, teamId: kTeamStewards.id, roleId: 20, isLeader: true },
+                    // Disabled team participation should be ignored:
+                    { userId: 1, teamId: 999, roleId: 30, isLeader: false },
+                ],
+            });
+
+            // Unrestricted category is always visible.
+            expect(policy.canSeeKnowledgeCategory({ roles: [], teams: [] })).toBe(true);
+
+            // Single-dimension restrictions.
+            expect(policy.canSeeKnowledgeCategory({ roles: [ '10' ], teams: [] })).toBe(true);
+            expect(policy.canSeeKnowledgeCategory({ roles: [ '30' ], teams: [] })).toBe(false);
+            expect(policy.canSeeKnowledgeCategory({
+                roles: [],
+                teams: [ `${kTeamStewards.id}` ],
+            })).toBe(true);
+            expect(policy.canSeeKnowledgeCategory({
+                roles: [],
+                teams: [ `${kTeamHosts.id}` ],
+            })).toBe(false);
+
+            // Combined role + team restrictions must match on the same participation.
+            expect(policy.canSeeKnowledgeCategory({
+                roles: [ '10' ],
+                teams: [ `${kTeamCrew.id}` ],
+            })).toBe(true);
+            expect(policy.canSeeKnowledgeCategory({
+                roles: [ '20' ],
+                teams: [ `${kTeamCrew.id}` ],
+            })).toBe(false);
+        });
+
+        it('grants unrestricted Knowledge Base access via event.knowledge permission', () => {
+            const access = new AccessControl({
+                grants: [ { permission: 'event.knowledge', event: kEventSlug } ],
+            });
+
+            const policy = createPolicy({
+                viewerUserId: 1,
+                access,
+                participations: [],
+            });
+
+            expect(policy.canSeeKnowledgeCategory({
+                roles: [ '99' ],
+                teams: [ `${kTeamHosts.id}` ],
+            })).toBe(true);
+        });
+    });
 });
