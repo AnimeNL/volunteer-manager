@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { Theme } from '@mui/material/styles';
@@ -108,26 +108,25 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
     const isMobile = useMediaQuery(
         (theme: Theme) => theme.breakpoints.down('md'), { noSsr: true });
 
-    const lastNotesRef = useRef(editableNotes);
     const [ error, setError ] = useState<string | undefined>();
     const [ open, setOpen ] = useState(false);
-    const [ savedOverrides, setSavedOverrides ] = useState<Record<string, string> | undefined>();
+    const [ savedOverride, setSavedOverride ] = useState<{
+        forNotes: VolunteerTeamNote[];
+        values: Record<string, string>;
+    } | undefined>();
     const [ saving, setSaving ] = useState(false);
     const [ values, setValues ] = useState<Record<string, string>>(
         () => buildInitialValues(editableNotes));
 
-    useEffect(() => {
-        if (lastNotesRef.current !== editableNotes) {
-            lastNotesRef.current = editableNotes;
-            setSavedOverrides(undefined);
-        }
-    }, [ editableNotes ]);
+    const activeOverrides = savedOverride?.forNotes === editableNotes
+        ? savedOverride.values
+        : undefined;
 
     const handleOpen = useCallback(() => {
         setError(undefined);
-        setValues(savedOverrides ?? buildInitialValues(editableNotes));
+        setValues(activeOverrides ?? buildInitialValues(editableNotes));
         setOpen(true);
-    }, [ editableNotes, savedOverrides ]);
+    }, [ activeOverrides, editableNotes ]);
 
     const handleClose = useCallback(() => {
         if (saving)
@@ -159,7 +158,7 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
                 for (const entry of editableNotes)
                     normalizedOverrides[entry.teamSlug] = (values[entry.teamSlug] ?? '').trim();
 
-                setSavedOverrides(normalizedOverrides);
+                setSavedOverride({ forNotes: editableNotes, values: normalizedOverrides });
                 setOpen(false);
                 router.refresh();
                 return;

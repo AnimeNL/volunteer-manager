@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import IconButton from '@mui/material/IconButton';
 import Snackbar from '@mui/material/Snackbar';
@@ -29,25 +29,22 @@ interface EventFavouriteButtonProps {
  */
 export function EventFavouriteButton(props: EventFavouriteButtonProps) {
     const router = useRouter();
-    const lastServerValueRef = useRef<boolean>(props.initialFavourited);
 
-    const [ favourited, setFavourited ] = useState<boolean>(props.initialFavourited);
+    const [ optimistic, setOptimistic ] =
+        useState<{ forProp: boolean; value: boolean } | undefined>();
     const [ feedback, setFeedback ] = useState<string | undefined>();
     const [ pending, setPending ] = useState<boolean>(false);
 
-    useEffect(() => {
-        if (lastServerValueRef.current !== props.initialFavourited) {
-            lastServerValueRef.current = props.initialFavourited;
-            setFavourited(props.initialFavourited);
-        }
-    }, [ props.initialFavourited ]);
+    const favourited = optimistic?.forProp === props.initialFavourited
+        ? optimistic.value
+        : props.initialFavourited;
 
     async function handleToggle() {
         if (pending)
             return;
 
         const nextFavourited = !favourited;
-        setFavourited(nextFavourited);
+        setOptimistic({ forProp: props.initialFavourited, value: nextFavourited });
         setPending(true);
 
         try {
@@ -58,11 +55,11 @@ export function EventFavouriteButton(props: EventFavouriteButtonProps) {
                 setFeedback(nextFavourited ? 'Added to favourites' : 'Removed from favourites');
                 router.refresh();
             } else {
-                setFavourited(!nextFavourited);
+                setOptimistic(undefined);
                 setFeedback(response.error ?? 'Unable to update favourite status.');
             }
         } catch {
-            setFavourited(!nextFavourited);
+            setOptimistic(undefined);
             setFeedback('Unable to update favourite status.');
         } finally {
             setPending(false);
