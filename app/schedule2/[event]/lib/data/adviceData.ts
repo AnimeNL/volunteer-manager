@@ -34,20 +34,30 @@ type PersonalisedAdviceResult =
     | { error: string; success: false };
 
 /**
- * Request-cached query selecting a single visible piece of Del a Rie Advies, deterministically
- * rotated every `timeLimitMinutes` minutes.
+ * In-flight personalised advice generations keyed by `${eventId}:${nardoId}:${userId}` so
+ * concurrent requests for the same volunteer coalesce into a single GenAI call and database write.
+ */
+const kInFlightPersonalisedAdvice = new Map<string, Promise<PersonalisedAdviceResult>>();
+
+/**
+ * Cached query selecting a single visible piece of Del a Rie Advies, deterministically rotated
+ * every `timeLimitMinutes` minutes.
  */
 const loadNardoAdvice = cache(
     async (seed: number): Promise<NardoAdviceEntry | undefined> => {
-        return await db.selectFrom(tNardo)
-            .where(tNardo.nardoVisible.equals(/* true= */ 1))
-            .select({
-                advice: tNardo.nardoAdvice,
-                id: tNardo.nardoId,
-            })
-            .orderBy(db.rawFragment`rand(${db.const(seed, 'int')})`)
-            .limit(1)
-            .executeSelectNoneOrOne() ?? undefined;
+        const entry = await Cache.getInstance('NardoAdvice').getOrInsert(seed, async () => {
+            return await db.selectFrom(tNardo)
+                .where(tNardo.nardoVisible.equals(/* true= */ 1))
+                .select({
+                    advice: tNardo.nardoAdvice,
+                    id: tNardo.nardoId,
+                })
+                .orderBy(db.rawFragment`rand(${db.const(seed, 'int')})`)
+                .limit(1)
+                .executeSelectNoneOrOne();
+        });
+
+        return entry ?? undefined;
     });
 
 /**
@@ -158,6 +168,38 @@ export async function getPersonalisedAdvice(params: {
     const cached = adviceCache.get(cacheKey);
     if (cached)
         return { advice: cached, success: true };
+
+    const inFlightKey = `${event.id}:${entry.id}:${user.id}`;
+    const existing = kInFlightPersonalisedAdvice.get(inFlightKey);
+    if (existing)
+        return await existing;
+
+    const generation = generatePersonalisedAdvice(
+        { currentTime, entry, event, user }, adviceCache, cacheKey);
+
+    kInFlightPersonalisedAdvice.set(inFlightKey, generation);
+    try {
+        return await generation;
+    } finally {
+        kInFlightPersonalisedAdvice.delete(inFlightKey);
+    }
+}
+
+/**
+ * Generates, persists, and caches a personalised Del a Rie Advies response for `user`.
+ */
+async function generatePersonalisedAdvice(
+    params: {
+        currentTime: Temporal.ZonedDateTime;
+        entry: NardoAdviceEntry;
+        event: CachedEvent;
+        user: User;
+    },
+    adviceCache: ReturnType<typeof Cache.getInstance<'NardoPersonalisedAdvice'>>,
+    cacheKey: { eventId: number; nardoId: number; userId: number },
+): Promise<PersonalisedAdviceResult>
+{
+    const { currentTime, entry, event, user } = params;
 
     const [ eventState, tenure ] = await Promise.all([
         getEventState(event),

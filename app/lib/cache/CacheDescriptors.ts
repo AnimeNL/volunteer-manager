@@ -185,6 +185,14 @@ interface CacheDescriptorMap {
         Contents: any;  // portal-specific
     };
 
+    NardoAdvice: {
+        Parameters: number;  // rotation seed
+        Contents: {
+            advice: string;
+            id: number;
+        };
+    };
+
     NardoPersonalisedAdvice: {
         Parameters: {
             eventId: number;
@@ -712,6 +720,15 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
                 cache.delete({ type: 'portal-windows' });
             },
         },
+    },
+
+    NardoAdvice: {
+        name: 'NardoAdvice',
+        description: 'Selected Del a Rie Advies entry per deterministic rotation seed.',
+        type: 'ttl',
+        ttl: 300,  // 5 minutes
+        maxSize: 50,
+        invalidation: 'ttl-only',
     },
 
     NardoPersonalisedAdvice: {
