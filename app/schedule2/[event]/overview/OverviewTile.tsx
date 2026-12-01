@@ -3,23 +3,18 @@
 
 'use client';
 
-import type { ReactNode } from 'react';
-import Link from '@app/LinkProxy';
-
-import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
 import type SvgIcon from '@mui/material/SvgIcon';
 import type { Theme } from '@mui/material/styles';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
 import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { keyframes, styled } from '@mui/material/styles';
 
+import { InteractiveSurface } from '../components/InteractiveSurface';
 import { mixColor } from '../lib/scheduleStyles';
-import { useActivityRippleKey } from '../components/InteractiveSurface';
 
 import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../Constants';
 
@@ -28,6 +23,14 @@ import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../Constants';
  */
 export type TileAccentKey =
     'tileAccentA' | 'tileAccentB' | 'tileAccentC' | 'tileAccentD' | 'tileAccentE' | 'tileAccentF';
+
+/**
+ * Layout variant for `<OverviewTile>`:
+ * - `action`: vertical card for the supporting grid (icon + optional badge on top, label below).
+ * - `compact`: single-row horizontal bar for secondary resource tiles.
+ * - `hero`: horizontal primary-emphasis tile (e.g. ticket CTA).
+ */
+type OverviewTileLayout = 'action' | 'compact' | 'hero';
 
 /**
  * Resolves the tonal surface and foreground tokens for a tile from the M3 palette, falling back
@@ -47,18 +50,19 @@ function resolveTileTone(theme: Theme, accent?: TileAccentKey) {
 }
 
 /**
- * Shared props accepted by overview tile components.
+ * Props accepted by the `<OverviewTile>` component.
  */
-interface OverviewTileBaseProps {
+interface OverviewTileProps {
     /**
      * Analogous M3 accent tone. Omit to render using the primary accent colour.
      */
     accent?: TileAccentKey;
 
     /**
-     * Renders a compact single-row horizontal layout for secondary resource tiles.
+     * Positive unread/pending count rendered as a pulsing notification pill when the tile is not
+     * dismissible.
      */
-    compact?: boolean;
+    badge?: number;
 
     /**
      * Destination URL navigated to when the tile is activated.
@@ -76,144 +80,60 @@ interface OverviewTileBaseProps {
     label: string;
 
     /**
+     * Visual layout variant for the tile. Defaults to `'action'`.
+     */
+    layout?: OverviewTileLayout;
+
+    /**
      * Optional dismissal handler; when provided, renders a top-right close button.
      */
     onDismiss?: () => void;
-}
 
-/**
- * Props accepted by the `<OverviewHeroTile>` component.
- */
-interface OverviewHeroTileProps extends OverviewTileBaseProps {
     /**
-     * Secondary caption displayed beneath `label`.
+     * Optional secondary caption displayed beneath `label`.
      */
     subtitle?: string;
 }
 
 /**
- * Props accepted by the internal `<OverviewTileFrame>` surface wrapper.
+ * Tonal Bento tile rendered inside `<OverviewTiles>` supporting hero, vertical action, and
+ * compact horizontal layouts on a shared `<InteractiveSurface>`.
  */
-interface OverviewTileFrameProps extends OverviewTileBaseProps {
-    children: ReactNode;
-}
+export function OverviewTile(props: OverviewTileProps) {
+    const {
+        accent,
+        badge,
+        href,
+        icon: Icon,
+        label,
+        layout = 'action',
+        onDismiss,
+        subtitle,
+    } = props;
 
-/**
- * Shared interactive surface owning the tile background, corner watermark, and optional dismiss
- * button for both hero and supporting action tiles.
- */
-function OverviewTileFrame(props: OverviewTileFrameProps) {
-    const { accent, children, compact, href, icon: Icon, label, onDismiss } = props;
-    const rippleKey = useActivityRippleKey();
-
-    return (
-        <TileFrameRoot accent={accent}>
-            <TileSurface key={rippleKey} compact={compact} component={Link} href={href}>
-                <TileWatermark aria-hidden="true" compact={compact}>
-                    <Icon sx={{ fontSize: 'inherit' }} />
-                </TileWatermark>
-                {children}
-            </TileSurface>
-            { onDismiss &&
-                <DismissButton
-                    aria-label={`Dismiss ${label}`}
-                    compact={compact}
-                    onClick={onDismiss}
-                    size="small">
-                    <CloseIcon fontSize="small" />
-                </DismissButton> }
-        </TileFrameRoot>
-    );
-}
-
-/**
- * Horizontal hero tile rendered inside `<OverviewTiles>` with an optional subtitle.
- */
-export function OverviewHeroTile(props: OverviewHeroTileProps) {
-    const { icon: Icon, label, onDismiss, subtitle, ...frameProps } = props;
-
-    return (
-        <OverviewTileFrame {...frameProps} icon={Icon} label={label} onDismiss={onDismiss}>
-            <Stack direction="row" spacing={1.5} sx={{
-                alignItems: 'center',
-                height: '100%',
-                minWidth: 0,
-                position: 'relative',
-                width: '100%',
-                zIndex: 1,
-            }}>
-                <TileBadge>
-                    <Icon fontSize="small" />
-                </TileBadge>
-                <Box sx={{ maxWidth: '100%', minWidth: 0, pr: onDismiss ? 4 : 0 }}>
-                    <Stack direction="row" spacing={0.5}
-                           sx={{ alignItems: 'center', minWidth: 0 }}>
-                        <Typography variant="subtitle1" noWrap sx={{ lineHeight: 1.2 }}>
-                            {label}
-                        </Typography>
-                        <TileArrow fontSize="inherit" />
-                    </Stack>
-                    { subtitle &&
-                        <Typography variant="caption" noWrap
-                                    sx={{ display: 'block', opacity: 0.82 }}>
-                            {subtitle}
-                        </Typography> }
-                </Box>
-            </Stack>
-        </OverviewTileFrame>
-    );
-}
-
-/**
- * Props accepted by the `<OverviewActionTile>` component.
- */
-interface OverviewActionTileProps extends OverviewTileBaseProps {
-    /**
-     * Positive unread/pending count rendered as a pulsing notification pill when the tile is not
-     * dismissible.
-     */
-    badge?: number;
-
-    /**
-     * Optional secondary caption displayed beneath `label` (e.g. `"Updated 2m ago"`).
-     */
-    subtitle?: string;
-}
-
-/**
- * Compact vertical supporting action tile rendered inside `<OverviewTiles>`.
- */
-export function OverviewActionTile(props: OverviewActionTileProps) {
-    const { badge, compact, icon: Icon, label, onDismiss, subtitle, ...frameProps } = props;
-    const hasBadge = !!badge && badge > 0 && !onDismiss;
+    const isCompact = layout === 'compact';
+    const isHero = layout === 'hero';
+    const isHorizontal = isCompact || isHero;
+    const hasBadge = !isHero && !!badge && badge > 0 && !onDismiss;
 
     const labelBlock = (
-        <Box sx={{
-            flex: compact ? '1 1 auto' : undefined,
-            maxWidth: '100%',
-            minWidth: 0,
-            pr: compact && onDismiss ? 4 : 0,
-        }}>
-            <Stack direction="row" spacing={0.5}
-                   sx={{ alignItems: 'center', minWidth: 0 }}>
-                <Typography variant="subtitle2" noWrap sx={{
-                    fontWeight: hasBadge ? 600 : undefined,
-                    lineHeight: 1.2,
-                }}>
+        <TileLabelColumn
+            flexible={isCompact}
+            reserveDismissSpace={isHorizontal && !!onDismiss}>
+            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
+                <TileLabel
+                    emphasized={hasBadge}
+                    noWrap
+                    variant={isHero ? 'subtitle1' : 'subtitle2'}>
                     {label}
-                </Typography>
+                </TileLabel>
                 <TileArrow fontSize="inherit" sx={hasBadge ? { opacity: 0.85 } : undefined} />
             </Stack>
             { subtitle &&
-                <Typography variant="caption" noWrap sx={{
-                    display: 'block',
-                    lineHeight: 1.25,
-                    mt: 0.25,
-                    opacity: 0.78,
-                }}>
+                <TileSubtitle hero={isHero} noWrap variant="caption">
                     {subtitle}
-                </Typography> }
-        </Box>
+                </TileSubtitle> }
+        </TileLabelColumn>
     );
 
     const countBadge = hasBadge ? (
@@ -224,51 +144,47 @@ export function OverviewActionTile(props: OverviewActionTileProps) {
     ) : null;
 
     return (
-        <OverviewTileFrame
-            {...frameProps}
-            compact={compact}
-            icon={Icon}
-            label={label}
-            onDismiss={onDismiss}>
-            { compact ? (
-                <Stack direction="row" spacing={1.25} sx={{
-                    alignItems: 'center',
-                    height: '100%',
-                    minWidth: 0,
-                    position: 'relative',
-                    width: '100%',
-                    zIndex: 1,
-                }}>
-                    <TileBadge>
-                        <Icon fontSize="small" />
-                    </TileBadge>
-                    {labelBlock}
-                    {countBadge}
-                </Stack>
-            ) : (
-                <Stack spacing={1.25} sx={{
-                    alignItems: 'flex-start',
-                    height: '100%',
-                    justifyContent: 'space-between',
-                    minWidth: 0,
-                    position: 'relative',
-                    width: '100%',
-                    zIndex: 1,
-                }}>
-                    <Stack direction="row" spacing={1} sx={{
-                        alignItems: 'flex-start',
-                        justifyContent: 'space-between',
-                        width: '100%',
-                    }}>
+        <TileFrameRoot accent={accent}>
+            <TileSurface compact={isCompact} href={href}>
+                <TileWatermark aria-hidden="true" compact={isCompact}>
+                    <Icon sx={{ fontSize: 'inherit' }} />
+                </TileWatermark>
+                { isHorizontal ? (
+                    <TileBody
+                        direction="row"
+                        horizontal
+                        spacing={isHero ? 1.5 : 1.25}>
                         <TileBadge>
                             <Icon fontSize="small" />
                         </TileBadge>
+                        {labelBlock}
                         {countBadge}
-                    </Stack>
-                    {labelBlock}
-                </Stack>
-            ) }
-        </OverviewTileFrame>
+                    </TileBody>
+                ) : (
+                    <TileBody spacing={1.25}>
+                        <Stack direction="row" spacing={1} sx={{
+                            alignItems: 'flex-start',
+                            justifyContent: 'space-between',
+                            width: '100%',
+                        }}>
+                            <TileBadge>
+                                <Icon fontSize="small" />
+                            </TileBadge>
+                            {countBadge}
+                        </Stack>
+                        {labelBlock}
+                    </TileBody>
+                ) }
+            </TileSurface>
+            { onDismiss &&
+                <DismissButton
+                    aria-label={`Dismiss ${label}`}
+                    compact={isCompact}
+                    onClick={onDismiss}
+                    size="small">
+                    <CloseIcon fontSize="small" />
+                </DismissButton> }
+        </TileFrameRoot>
     );
 }
 
@@ -289,6 +205,91 @@ const TileFrameRoot = styled(Box, {
         position: 'relative',
     };
 });
+
+/**
+ * Foreground content container layered above the corner watermark.
+ */
+const TileBody = styled(Stack, {
+    shouldForwardProp: prop => prop !== 'horizontal',
+})<{ horizontal?: boolean }>({
+    alignItems: 'flex-start',
+    height: '100%',
+    justifyContent: 'space-between',
+    minWidth: 0,
+    position: 'relative',
+    width: '100%',
+    zIndex: 1,
+
+    variants: [
+        {
+            props: { horizontal: true },
+            style: {
+                alignItems: 'center',
+                justifyContent: 'flex-start',
+            },
+        },
+    ],
+});
+
+/**
+ * Label and optional subtitle column inside a tile.
+ */
+const TileLabelColumn = styled(Box, {
+    shouldForwardProp: prop => prop !== 'flexible' && prop !== 'reserveDismissSpace',
+})<{ flexible?: boolean; reserveDismissSpace?: boolean }>(({ theme }) => ({
+    maxWidth: '100%',
+    minWidth: 0,
+
+    variants: [
+        {
+            props: { flexible: true },
+            style: { flex: '1 1 auto' },
+        },
+        {
+            props: { reserveDismissSpace: true },
+            style: { paddingRight: theme.spacing(4) },
+        },
+    ],
+}));
+
+/**
+ * Primary tile label typography.
+ */
+const TileLabel = styled(Typography, {
+    shouldForwardProp: prop => prop !== 'emphasized',
+})<{ emphasized?: boolean }>({
+    lineHeight: 1.2,
+
+    variants: [
+        {
+            props: { emphasized: true },
+            style: { fontWeight: 600 },
+        },
+    ],
+});
+
+/**
+ * Secondary tile subtitle typography.
+ */
+const TileSubtitle = styled(Typography, {
+    shouldForwardProp: prop => prop !== 'hero',
+})<{ hero?: boolean }>(({ theme }) => ({
+    display: 'block',
+    lineHeight: 1.25,
+    marginTop: theme.spacing(0.25),
+    opacity: 0.78,
+
+    variants: [
+        {
+            props: { hero: true },
+            style: {
+                lineHeight: undefined,
+                marginTop: 0,
+                opacity: 0.82,
+            },
+        },
+    ],
+}));
 
 /**
  * Top-right dismiss icon button inheriting the tile's tonal foreground colour.
@@ -440,7 +441,7 @@ const TileArrow = styled(ArrowForwardIcon)(({ theme }) => ({
 /**
  * Interactive flat tonal tile surface owning the hover tint and CSS variable transitions.
  */
-const TileSurface = styled(ButtonBase, {
+const TileSurface = styled(InteractiveSurface, {
     shouldForwardProp: prop => prop !== 'compact',
 })<{ compact?: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
@@ -497,4 +498,4 @@ const TileSurface = styled(ButtonBase, {
             },
         },
     };
-}) as ExtendButtonBase<ButtonBaseTypeMap<{ compact?: boolean }>>;
+});

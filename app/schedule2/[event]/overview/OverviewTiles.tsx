@@ -18,7 +18,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
 
 import type { TileAccentKey } from './OverviewTile';
-import { OverviewActionTile, OverviewHeroTile } from './OverviewTile';
+import { OverviewTile } from './OverviewTile';
 import { getSchedulePath } from '../lib/navigationTypes';
 
 import { type DismissibleOverviewActionTileId,
@@ -185,10 +185,12 @@ export function OverviewTiles(props: OverviewTilesProps) {
 
         return {
             accent: tile.accent,
+            badge: isDutyBookActive ? props.dutyBookUnread : undefined,
             href: getSchedulePath(eventSlug, segment),
             icon: isDutyBookActive && tile.activeIcon ? tile.activeIcon : tile.icon,
             label: tile.label,
             onDismiss: isDismissibleTile(tileId) ? () => handleDismiss(tileId) : undefined,
+            subtitle: isDutyBookActive ? props.dutyBookSubtitle : tile.subtitle,
         };
     }
 
@@ -196,29 +198,18 @@ export function OverviewTiles(props: OverviewTilesProps) {
         <Grid container spacing={1.25}>
             { showTicket &&
                 <Grid size={{ xs: 12, md: supportingIds.length > 0 ? 5 : 12 }}>
-                    <OverviewHeroTile
-                        {...getTileProps('ticket')}
-                        subtitle={kOverviewTiles.ticket.subtitle} />
+                    <OverviewTile {...getTileProps('ticket')} layout="hero" />
                 </Grid> }
 
             { supportingIds.length > 0 &&
                 <Grid container spacing={1.25} size={showTicket ? { xs: 12, md: 7 } : 12}>
-                    { supportingIds.map(tileId => {
-                        const isDutyBookActive = tileId === 'duty-book' &&
-                            !!props.dutyBookUnread && props.dutyBookUnread > 0;
-
-                        return (
-                            <Grid key={tileId} size={supportingGridSize}>
-                                <OverviewActionTile
-                                    {...getTileProps(tileId)}
-                                    badge={isDutyBookActive ? props.dutyBookUnread : undefined}
-                                    compact={props.compact}
-                                    subtitle={
-                                        isDutyBookActive ? props.dutyBookSubtitle : undefined
-                                    } />
-                            </Grid>
-                        );
-                    }) }
+                    { supportingIds.map(tileId => (
+                        <Grid key={tileId} size={supportingGridSize}>
+                            <OverviewTile
+                                {...getTileProps(tileId)}
+                                layout={props.compact ? 'compact' : 'action'} />
+                        </Grid>
+                    )) }
                 </Grid> }
         </Grid>
     );
