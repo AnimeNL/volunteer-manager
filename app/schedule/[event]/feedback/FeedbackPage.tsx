@@ -94,7 +94,7 @@ export function FeedbackPage(props: FeedbackPageProps) {
                     <Box>
                         { props.feedback.map(({ id, feedback, response }) => {
                             let icon: React.ReactNode;
-                            if (!response || !response.text) {
+                            if (!response?.text) {
                                 icon = (
                                     <Tooltip title="We've received your feedback!">
                                         <NewReleasesOutlinedIcon color="disabled"
@@ -132,7 +132,7 @@ export function FeedbackPage(props: FeedbackPageProps) {
                                         }}>
                                             {feedback.text}
                                         </Typography>
-                                        { (!response || !response.text) &&
+                                        { (!response?.text) &&
                                             <Box sx={{
                                                 borderLeft: theme =>
                                                     `4px solid ${theme.palette.warning.main}`,

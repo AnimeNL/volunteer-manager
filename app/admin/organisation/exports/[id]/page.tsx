@@ -96,7 +96,7 @@ const exportAccessLogsDataSource = createDataSource('organisation/exports/access
             rowCount: results.count,
             rows: results.data.map(row => ({
                 ...row,
-                user: (row.user && row.user.id && row.user.name) ? row.user as any : undefined,
+                user: (row.user?.id && row.user.name) ? row.user as any : undefined,
             })),
         };
     },

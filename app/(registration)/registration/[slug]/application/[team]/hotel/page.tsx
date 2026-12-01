@@ -86,7 +86,7 @@ export default async function EventApplicationHotelsPage(
         .groupBy(tUsersEvents.userId)
         .executeSelectNoneOrOne();
 
-    if (!data || !data.settings.enabled)
+    if (!data?.settings.enabled)
         notFound();
 
     const { bookings, bookedRoomIds, preferences, settings } = data;

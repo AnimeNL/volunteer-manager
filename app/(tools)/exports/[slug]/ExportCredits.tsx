@@ -35,7 +35,7 @@ export function ExportCredits(props: ExportCreditsProps) {
 
     const defaultValues = useMemo(() => {
         const defaultValues: Record<string, string> = {};
-        if (credits && credits.declined.length)
+        if (credits?.declined.length)
             defaultValues['declined'] = credits.declined.join(', ');
 
         for (const { role, volunteers } of credits.included)

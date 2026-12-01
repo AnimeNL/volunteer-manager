@@ -150,7 +150,7 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
 
     override async execute(params: TaskParams): Promise<boolean> {
         const upcomingEvent = await this.selectCurrentOrUpcomingEventWithFestivalId(params);
-        if (!upcomingEvent || !upcomingEvent.festivalId) {
+        if (!upcomingEvent?.festivalId) {
             this.log.info('Interval: No future events with a festivalId, using maximum interval.');
             this.setIntervalForRepeatingTask(ImportActivitiesTask.kIntervalMaximum);
             return true;

@@ -72,7 +72,7 @@ export function OverviewVendorCard(props: OverviewVendorCardProps) {
         router.push(`${pathName}?${searchParamName}=1`);
     }, [ pathName, router, searchParamName ]);
 
-    if (!schedule || !schedule.vendors[props.team])
+    if (!schedule?.vendors[props.team])
         return undefined;  // this team does not exist
 
     const vendor = schedule.vendors[props.team]!;

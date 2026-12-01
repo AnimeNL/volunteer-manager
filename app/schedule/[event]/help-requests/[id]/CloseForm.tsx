@@ -63,7 +63,7 @@ export function CloseForm(props: CloseFormProps) {
 
     const closeConfirmation = useCallback(() => setConfirmationOpen(false), [ /* no deps */ ]);
     const openConfirmation = useCallback((data: FieldValues) => {
-        if (!data.reason || !data.reason.length)
+        if (!data.reason?.length)
             return;  // form validation race condition?
 
         setConfirmationOpen(true);
@@ -81,7 +81,7 @@ export function CloseForm(props: CloseFormProps) {
         setError(undefined);
         setLoading(true);
         try {
-            if (!reason || !reason.length || reason.length < 5)
+            if (!reason?.length || reason.length < 5)
                 throw new Error('The reason needs to be at least five characters long');
 
             const response = await closeHelpRequest({

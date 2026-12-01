@@ -132,7 +132,7 @@ export async function sendFeedbackResponseEmail(
             })
             .executeSelectNoneOrOne();
 
-        if (!feedback || !feedback.userId)
+        if (!feedback?.userId)
             notFound();
 
         await sendCommunication({

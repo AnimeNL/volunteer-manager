@@ -29,7 +29,7 @@ interface RefundConfirmationProps {
  * submitted, differentiating between a requested refund and an issued refund.
  */
 export function RefundConfirmation(props: RefundConfirmationProps) {
-    if (!props.refund || !props.refund.requested)
+    if (!props.refund?.requested)
         return undefined;
 
     const requested = Temporal.ZonedDateTime.from(props.refund.requested);

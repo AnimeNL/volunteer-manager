@@ -48,7 +48,7 @@ class Command<ResultType = never> {
 
         this.#executionResolver = undefined;
 
-        if (!response || !response.startsWith('success'))
+        if (!response?.startsWith('success'))
             return [ /* success= */ false, /* result= */ undefined ];
 
         const result = response.substring(8);

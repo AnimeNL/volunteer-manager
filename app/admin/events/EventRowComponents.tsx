@@ -36,7 +36,7 @@ export function EventStatusCell({ row }: { row: { hidden: boolean } }) {
 export function EventTeamsCell(
     { row }: { row: { teams: { name: string, themeColor: string }[] } })
 {
-    if (!row.teams || !row.teams.length)
+    if (!row.teams?.length)
         return null;
 
     const teams = [ ...row.teams ];

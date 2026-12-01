@@ -60,7 +60,7 @@ export default async function ScheduleKnowledgeCategoryPage(
         .groupBy(tContentCategories.categoryId)
         .executeSelectNoneOrOne();
 
-    if (!category || !category.questions.length)
+    if (!category?.questions.length)
         notFound();
 
     const restrictedRoles = category.roles ? category.roles.split(',').filter(Boolean) : [];

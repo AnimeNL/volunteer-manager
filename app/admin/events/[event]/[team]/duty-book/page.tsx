@@ -59,7 +59,7 @@ async function generateSummary(event: string, team: string) {
             .groupBy(tEvents.eventId, tTeams.teamId)
             .executeSelectNoneOrOne();
 
-        if (!dutyBookContents || !dutyBookContents?.incidents.length)
+        if (!dutyBookContents?.incidents.length)
             return { success: false, error: 'The Duty Book is empty, nothing to summarise.' };
 
         dutyBookContents.incidents.sort((lhs, rhs) =>

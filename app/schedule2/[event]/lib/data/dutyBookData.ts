@@ -70,7 +70,7 @@ const loadDutyBookUnreadSummary = cache(
             })
             .executeSelectNoneOrOne();
 
-        if (!row || !row.unreadCount)
+        if (!row?.unreadCount)
             return { unreadCount: 0 };
 
         return {

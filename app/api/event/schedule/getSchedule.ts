@@ -791,7 +791,7 @@ function ensureInternalShiftActivity(
     const shiftId = `${shift.id}`;
 
     // Generate a deterministic activity ID for shifts that we create out of our own initiative.
-    if (!shift.activity || !shift.activity.id) {
+    if (!shift.activity?.id) {
         shift.activity = {
             id: kInternalActivityOffset + shift.id,
             location: shift.location,
@@ -985,7 +985,7 @@ export async function getSchedule(
     eventSlug: string, context: UserAuthenticationContext): Promise<GetScheduleResult>
 {
     const event = await getEvent(eventSlug);
-    if (!event || !event.integrations?.anPlanFestivalId)
+    if (!event?.integrations?.anPlanFestivalId)
         return 'not-found';
 
     const { access, user } = context;

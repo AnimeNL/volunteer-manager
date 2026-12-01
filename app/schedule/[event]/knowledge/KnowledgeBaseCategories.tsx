@@ -24,7 +24,7 @@ import { SetTitle } from '../components/SetTitle';
  */
 export function KnowledgeBaseCategories() {
     const { schedule } = useContext(ScheduleContext);
-    if (!schedule || !schedule.knowledge.length) {
+    if (!schedule?.knowledge.length) {
         return (
             <Paper>
                 <Alert severity="error">

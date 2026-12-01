@@ -288,7 +288,7 @@ export async function signInPasskeyAction(
         return { success: false, error: 'Too many attempts. Please wait and try again.' };
 
     const user = await isValidActivatedUser(parsed.data.username);
-    if (!user || !user.activated)
+    if (!user?.activated)
         return { success: false };
 
     const cookieStore = await cookies();

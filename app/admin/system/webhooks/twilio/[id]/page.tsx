@@ -25,7 +25,7 @@ import db, { tOutboxTwilio, tTwilioWebhookCalls } from '@lib/database';
  * Creates a link through which the outbox for the given `id` can be reached.
  */
 function createOutboxLink(info?: { id?: number; type?: TwilioOutboxType }): string {
-    if (!info || !info.id || !info.type)
+    if (!info?.id || !info.type)
         return '#';  // this shouldn't happen
 
     return `/admin/system/outbox/${info.type.toLowerCase()}/${info.id}`;

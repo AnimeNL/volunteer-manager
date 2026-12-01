@@ -118,7 +118,7 @@ export async function createPasskeyChallengeAction(): Promise<CreatePasskeyChall
         },
     });
 
-    if (!options || !options.challenge)
+    if (!options?.challenge)
         return { success: false, error: 'Unable to generate a registration response' };
 
     writePasskeyChallengeCookie(await cookies(), {

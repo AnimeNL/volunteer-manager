@@ -76,7 +76,7 @@ export function IdentityAccountDialog(props: IdentityAccountDialogProps) {
 
     useEffect(() => {
         getOwnAccountAction().then(response => {
-            if (!response || !response.account)
+            if (!response?.account)
                 throw new Error;
 
             setLoaded(true);

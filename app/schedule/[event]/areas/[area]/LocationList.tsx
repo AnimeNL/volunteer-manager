@@ -35,7 +35,7 @@ export function LocationList(props: LocationListProps) {
 
     const [ now, locations ] = useMemo(() => {
         const now = currentZonedDateTime();
-        if (!schedule || !schedule.program.areas.hasOwnProperty(props.areaId))
+        if (!schedule?.program.areas.hasOwnProperty(props.areaId))
             return [ now, [ /* no locations */ ] ];
 
         const nowEpochSeconds = Math.round(now.epochMilliseconds / 1000);

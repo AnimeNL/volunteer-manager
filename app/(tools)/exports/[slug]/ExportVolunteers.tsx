@@ -125,7 +125,7 @@ export function ExportVolunteers(props: ExportVolunteersProps) {
                     </TableRow>
                 </TableHead>
                 <TableBody>
-                    { volunteers && volunteers.map((volunteer, index) =>
+                    { volunteers?.map((volunteer, index) =>
                         <TableRow key={index}>
                             <TableCell>{volunteer.department}</TableCell>
                             <TableCell>{volunteer.role}</TableCell>

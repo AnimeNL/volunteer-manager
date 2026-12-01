@@ -59,7 +59,7 @@ export async function createShift(eventSlug: string, teamSlug: string, formData:
                 .executeSelectOne();
 
         } else {
-            if (!data.name || !data.name.length)
+            if (!data.name?.length)
                 return { success: false, error: 'Please give the shift a name.' };
             if (!data.locationId)
                 return { success: false, error: 'Please give the shift a location.' };

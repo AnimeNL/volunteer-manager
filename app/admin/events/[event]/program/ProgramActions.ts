@@ -53,7 +53,7 @@ export async function sendCommunicationToActivityOwner(
             })
             .executeSelectNoneOrOne();
 
-        if (!activity || !activity.reportToEmail || !activity.reportToName)
+        if (!activity?.reportToEmail || !activity.reportToName)
             notFound();
 
         await sendCommunication({

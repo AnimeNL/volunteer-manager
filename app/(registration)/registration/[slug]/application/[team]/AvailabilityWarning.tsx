@@ -36,7 +36,7 @@ interface AvailabilityWarningProps {
 export function AvailabilityWarning(props: AvailabilityWarningProps) {
     const { currentTime, window } = props;
 
-    if (!window || !window.start) {
+    if (!window?.start) {
         return (
             <Alert severity="warning">
                 You aren't able to submit your preferences just yet. We haven't set a date for when

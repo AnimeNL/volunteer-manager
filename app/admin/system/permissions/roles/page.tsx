@@ -120,7 +120,7 @@ const rolesDataSource = createDataSource('admin/system/permissions/roles', withR
     },
 
     async create(partialRow, props) {
-        if (!partialRow.name || !partialRow.name.trim())
+        if (!partialRow.name?.trim())
             return false;
 
         const name = partialRow.name.trim();

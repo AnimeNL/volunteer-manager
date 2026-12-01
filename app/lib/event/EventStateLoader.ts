@@ -348,7 +348,7 @@ export class EventStateLoader implements EventStateDataSource {
     }
 
     #parseRequestedTimeslotIds(raw?: string | null): number[] {
-        if (!raw || !raw.length)
+        if (!raw?.length)
             return [];
 
         const ids: number[] = [];

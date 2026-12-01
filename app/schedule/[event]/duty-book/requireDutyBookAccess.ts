@@ -20,7 +20,7 @@ export async function requireDutyBookAccess(
         await requireVolunteerAuthenticationWithEvent(context, eventSlug);
 
     const team = await getTeam(teamSlug);
-    if (!team || !team.flags.enableDutyBook)
+    if (!team?.flags.enableDutyBook)
         notFound();
 
     const teamEnabled = await db.selectFrom(tEventsTeams)

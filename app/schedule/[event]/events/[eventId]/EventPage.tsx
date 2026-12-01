@@ -385,7 +385,7 @@ export function EventPage(props: EventPageProps) {
 
     // ---------------------------------------------------------------------------------------------
 
-    if (!schedule || !schedule.program.activities.hasOwnProperty(props.activityId)) {
+    if (!schedule?.program.activities.hasOwnProperty(props.activityId)) {
         return (
             <ErrorCard title="This event cannot be found!">
                 The event that you tried to access cannot be found.

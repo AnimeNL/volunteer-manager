@@ -41,7 +41,7 @@ interface FinanceDashboardProps {
  */
 export async function FinanceDashboard(props: FinanceDashboardProps) {
     const processor = await FinanceProcessor.getOrCreateForEvent(props.event, props.filter);
-    if (!processor || !processor.eventId) {
+    if (!processor?.eventId) {
         return (
             <Paper component={Alert} severity="error">
                 There's no financial information available for this edition at the moment.

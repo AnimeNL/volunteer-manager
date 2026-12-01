@@ -191,7 +191,7 @@ export function VolunteerListPage() {
 
     // ---------------------------------------------------------------------------------------------
 
-    if (!teams || !teams.length) {
+    if (!teams?.length) {
         return (
             <>
                 <SetTitle title="Volunteers" />

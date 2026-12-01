@@ -33,7 +33,7 @@ async function requireMutablePurchase(
         });
 
     const service = await createTicketService(event.id);
-    if (!service || !service.capabilities[capability])
+    if (!service?.capabilities[capability])
         notFound();
 
     const purchase = await service.fetchPurchase(purchaseId);
@@ -200,7 +200,7 @@ export async function createAssociateTicket(eventSlug: string, formData: unknown
             });
 
         const service = await createTicketService(event.id);
-        if (!service || !service.capabilities.canCreateOrder || !event.tickets?.volunteerTicketId)
+        if (!service?.capabilities.canCreateOrder || !event.tickets?.volunteerTicketId)
             notFound();
 
         const ticket = await service.createTicket({
@@ -286,7 +286,7 @@ export async function resendPurchaseConfirmation(eventSlug: string, purchaseId: 
             });
 
         const service = await createTicketService(event.id);
-        if (!service || !service.capabilities.canResendConfirmation ||
+        if (!service?.capabilities.canResendConfirmation ||
                 !event.tickets?.volunteerTicketId)
         {
             notFound();

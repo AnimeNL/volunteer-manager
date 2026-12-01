@@ -91,7 +91,7 @@ export default async function EventApplicationTrainingPage(
         })
         .executeSelectNoneOrOne();
 
-    if (!data || !data.settings.enabled)
+    if (!data?.settings.enabled)
         notFound();
 
     const { assignment, preferences, settings } = data;

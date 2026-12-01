@@ -43,7 +43,7 @@ export async function createSimpleExport(type: ExportType, formData: unknown) {
             notFound();
 
         const slug = nanoid(/* size= */ 16);
-        if (!slug || slug.length !== 16)
+        if (slug?.length !== 16)
             return { success: false, error: 'Unable to generate an export slug…' };
 
         const insertId = await dbInstance.insertInto(tExports)

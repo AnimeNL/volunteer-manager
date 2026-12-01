@@ -244,7 +244,7 @@ export function SearchResults(props: SearchResultsProps) {
     const router = useRouter();
 
     const results = useMemo(() => {
-        if (!query || !query.length || !schedule)
+        if (!query?.length || !schedule)
             return [ /* no results */ ];
 
         return Search(schedule, query, schedule.config.searchResultLimit);

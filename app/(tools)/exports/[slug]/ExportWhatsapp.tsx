@@ -53,7 +53,7 @@ export function ExportWhatsapp(props: ExportWhatsappProps) {
                     </TableRow>
                 </TableHead>
                 <TableBody>
-                    { whatsapp && whatsapp.map((info, index) =>
+                    { whatsapp?.map((info, index) =>
                         <TableRow key={index}>
                             <TableCell>{info.role}</TableCell>
                             <TableCell>{info.name}</TableCell>

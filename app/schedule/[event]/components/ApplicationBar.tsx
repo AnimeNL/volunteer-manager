@@ -228,7 +228,7 @@ export function ApplicationBar() {
     // ---------------------------------------------------------------------------------------------
 
     const navigateToFeedback = useCallback(() => {
-        if (!schedule || !schedule.slug)
+        if (!schedule?.slug)
             return;  // the portal has not finished loading yet
 
         setUserMenuOpen(false);
@@ -237,7 +237,7 @@ export function ApplicationBar() {
     }, [ router, schedule ]);
 
     const navigateToTicket = useCallback(() => {
-        if (!schedule || !schedule.slug)
+        if (!schedule?.slug)
             return;  // the portal has not finished loading yet
 
         setUserMenuOpen(false);

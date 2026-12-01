@@ -106,7 +106,7 @@ export default function AvatarEditor(props: AvatarEditorProps) {
     const [ selectedImage, setSelectedImage ] = useState<File | null>(null);
 
     function onSelectedImageChange(event: React.ChangeEvent<HTMLInputElement>) {
-        if (event.currentTarget && event.currentTarget.files?.length)
+        if (event.currentTarget?.files?.length)
             setSelectedImage(event.currentTarget.files[0]);
         else
             setSelectedImage(null);

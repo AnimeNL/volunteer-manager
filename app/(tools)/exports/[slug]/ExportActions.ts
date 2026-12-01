@@ -262,7 +262,7 @@ async function exportBuildUpOrTearDown(
                 }
             } catch (error: any) {
                 console.warn('Invalid availability information:', error);
-                if (availability && availability.length) {
+                if (availability?.length) {
                     console.warn('Invalid availability information seen for:', volunteer.name);
                 }
             }

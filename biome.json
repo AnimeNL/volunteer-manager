@@ -62,7 +62,8 @@
                 "noUselessReturn": "error",
                 "noUselessStringRaw": "error",
                 "noUselessTernary": "error",
-                "useFlatMap": "error"
+                "useFlatMap": "error",
+                "useOptionalChain": "error"
             },
             "correctness": {
                 "noChildrenProp": "error",

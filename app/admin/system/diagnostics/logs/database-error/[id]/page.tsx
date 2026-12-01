@@ -46,7 +46,7 @@ export default async function DatabaseErrorLogPage(
         })
         .executeSelectNoneOrOne();
 
-    if (!entry || !entry.data)
+    if (!entry?.data)
         return notFound();
 
     let message: string | undefined;

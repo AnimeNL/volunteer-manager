@@ -85,7 +85,7 @@ export async function maybeRevokeVolunteerTicket(
         return;
 
     const service = await createTicketService(event.id);
-    if (!service || !service.capabilities.canCancelOrder)
+    if (!service?.capabilities.canCancelOrder)
         return;
 
     const ticketInfo = (await service.listVolunteerTickets(event.id, [ userId ])).get(userId);

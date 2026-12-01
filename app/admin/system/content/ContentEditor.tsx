@@ -103,7 +103,7 @@ export function ContentEditor(props: React.PropsWithChildren<ContentEditorProps>
         setError(undefined);
         setSuccess(undefined);
         try {
-            if (!ref || !ref.current)
+            if (!ref?.current)
                 throw new Error('Cannot locate the Markdown content on this page');
 
             const response = await updateFn({

@@ -33,7 +33,7 @@ export function AvailabilityWindowIndicator(props: AvailabilityWindowIndicatorPr
     const { watch } = useFormContext();
     const values = watch([ props.fields.start, props.fields.end ]);
 
-    if (!values || values.length !== 2) {
+    if (values?.length !== 2) {
         return (
             <Tooltip title="Unable to determine the current state...">
                 <CancelIcon color="disabled" fontSize="small" />

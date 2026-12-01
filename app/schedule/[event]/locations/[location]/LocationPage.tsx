@@ -125,7 +125,7 @@ export function LocationPage(props: LocationPageProps) {
 
     const [ sections, soleActivityId ] = useMemo(() => {
         const sections: TimeslotSectionInfo[] = [ /* empty */ ];
-        if (!schedule || !schedule.program.locations.hasOwnProperty(props.locationId))
+        if (!schedule?.program.locations.hasOwnProperty(props.locationId))
             return [ sections, null ];
 
         const activities = new Set<string>;
@@ -236,7 +236,7 @@ export function LocationPage(props: LocationPageProps) {
 
     // ---------------------------------------------------------------------------------------------
 
-    if (!schedule || !schedule.program.locations.hasOwnProperty(props.locationId)) {
+    if (!schedule?.program.locations.hasOwnProperty(props.locationId)) {
         return (
             <ErrorCard title="This location cannot be found!">
                 The location that you tried to access cannot be found.

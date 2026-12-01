@@ -37,7 +37,7 @@ type Passkeys = PasskeyListEntry[];
  * extract the user's browser and platform, which they will generally not have too many of.
  */
 function createFriendlyPasskeyName(): string | undefined {
-    if (!globalThis.window || !globalThis.window?.navigator?.userActivation)
+    if (!globalThis.window?.navigator?.userActivation)
         return undefined;
 
     const browser = Bowser.parse(globalThis.window.navigator.userAgent);
@@ -167,7 +167,7 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
                             <Skeleton animation="wave" width="88%" height={10} />
                         </ListItem> }
 
-                    { !passkeysLoading && (!passkeys || !passkeys.length) &&
+                    { !passkeysLoading && (!passkeys?.length) &&
                         <ListItem divider sx={{ backgroundColor: 'action.hover' }}>
                             <ListItemText inset primary="You don't have any passkeys yet!" />
                         </ListItem> }
