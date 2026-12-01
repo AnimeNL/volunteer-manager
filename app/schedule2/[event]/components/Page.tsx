@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { Suspense, ViewTransition } from 'react';
+import { ViewTransition } from 'react';
 
 import Stack from '@mui/material/Stack';
 
@@ -57,9 +57,7 @@ export function Page(props: React.PropsWithChildren<PageProps>) {
                 position: { xs: 'relative', md: 'static' },
             }}>
                 <PullToRefresh />
-                <Suspense fallback={null}>
-                    <PageScrollReset />
-                </Suspense>
+                <PageScrollReset />
                 {props.banner}
                 <Stack spacing={1.5} useFlexGap sx={{
                     flex: '1 1 auto',
@@ -71,34 +69,5 @@ export function Page(props: React.PropsWithChildren<PageProps>) {
                 </Stack>
             </Stack>
         </ViewTransition>
-    );
-}
-
-/**
- * Props accepted by the <SuspenseReveal> component.
- */
-interface SuspenseRevealProps {
-    /**
-     * Skeleton fallback displayed while the child subtree is streaming.
-     */
-    fallback: React.ReactNode;
-}
-
-/**
- * Wraps async content in a `<Suspense>` boundary paired with smooth slide-down/slide-up
- * `<ViewTransition>` reveals between the skeleton fallback and resolved content.
- */
-export function SuspenseReveal(props: React.PropsWithChildren<SuspenseRevealProps>) {
-    return (
-        <Suspense
-            fallback={
-                <ViewTransition exit="schedule-slide-down" default="none">
-                    {props.fallback}
-                </ViewTransition>
-            }>
-            <ViewTransition enter="schedule-slide-up" default="none">
-                {props.children}
-            </ViewTransition>
-        </Suspense>
     );
 }

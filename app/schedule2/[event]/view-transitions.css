@@ -30,19 +30,6 @@
     animation: none;
 }
 
-/* Suspense skeleton-to-content reveal. */
-::view-transition-old(.schedule-slide-down) {
-    animation:
-        var(--schedule-vt-exit) ease-out both schedule-fade reverse,
-        var(--schedule-vt-exit) ease-out both schedule-slide-y reverse;
-}
-
-::view-transition-new(.schedule-slide-up) {
-    animation:
-        var(--schedule-vt-enter) ease-in var(--schedule-vt-exit) both schedule-fade,
-        var(--schedule-vt-move) ease-in both schedule-slide-y;
-}
-
 /* Uniform cross-page Material Fade Through transition. */
 ::view-transition-old(.schedule-page-exit) {
     animation: var(--schedule-vt-exit) ease-in both schedule-fade reverse;

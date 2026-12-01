@@ -1,30 +1,22 @@
 # Agent Guidelines (`app/schedule2`)
 
 `app/schedule2/` is a ground-up re-implementation of the volunteer schedule portal built around
-Next.js Instant Navigation (Cache Components + Partial Prefetching), streaming `<Suspense>`,
-React View Transitions, and a **Material Design 3 (Material You)** visual language.
+React Server Components backed by `@lib/cache`, React View Transitions, and a **Material Design 3
+(Material You)** visual language.
 
-## Instant Navigation & App Shell
-* Every layout and page segment in `app/schedule2/` must opt into Instant Navigation validation
-  (`export const instant = true`) and Partial Prefetching (`export const prefetch = 'partial'`).
-* Layouts must render a static, URL-independent App Shell. Never `await params`, `searchParams`,
-  `cookies()`, `headers()`, or uncached data outside a `<Suspense>` boundary.
-* Client hooks that read dynamic URL state (`usePathname`, `useParams`, `useSearchParams`,
-  `useSelectedLayoutSegment`, `useSelectedLayoutSegments`) suspend during prerendering on dynamic
-  segments. Push them down into small leaf Client Components wrapped in `<Suspense>`.
+## Routing, Caching & Data Loading
+* `app/schedule2/[event]/layout.tsx` opts the schedule portal out of Cache Components instant
+  navigation (`export const instant = false`). Individual pages should not export `instant` or
+  `prefetch`.
+* Await `params`, `requireScheduleAccess()`, and page data directly at the top of `async` Server
+  Component pages rather than wrapping page bodies in `<Suspense>` skeletons. Reserve `<Suspense>`
+  strictly for genuinely slow async operations (such as GenAI generation on `/advice`).
 * Prefer `@lib/cache` (`CacheDescriptors.ts`, invalidated via `invalidateCache()`) for reusable
-  server data. Reserve `'use cache'`, `cacheLife()`, and `cacheTag()` strictly for prerendered App
-  Shell / Instant Navigation reads (`layout.tsx`, `generateScheduleMetadata.ts`,
-  `readCachedSetting`) where Next.js's rendering model requires it. Stream live or per-user data
-  behind granular `<Suspense>` boundaries with meaningful fallbacks.
-* Keep `<Suspense>` loading skeletons roughly in sync with the actual page content (matching
-  structure, typography variants, row counts, and approximate dimensions) and keep static `<Card>`
-  surfaces outside `<SuspenseReveal>` so card frames do not flash during reveals.
+  server data. Avoid `'use cache'` / `'use cache: private'` in `app/schedule2/`.
 
 ## No API Routes for Data Fetching & Server Action Auth
 * Do not add or call `/api/*` endpoints to fetch schedule data. Load data directly in React Server
-  Components behind `<Suspense>` boundaries, and use Server Actions (following `app/AGENTS.md`) for
-  mutations.
+  Components, and use Server Actions (following `app/AGENTS.md`) for mutations.
 * Server Actions in `app/schedule2/` are called by volunteers, not only administrators. Always use
   `requireVolunteerAuthentication()`, `requireVolunteerAuthenticationWithEvent()`, or
   `requireVolunteerAuthenticationWithEventAndTeam()` from `@lib/auth` — never
@@ -34,9 +26,8 @@ React View Transitions, and a **Material Design 3 (Material You)** visual langua
 * Cross-page route transitions use a single uniform Material Fade Through animation handled
   centrally by `<Page>` (do not pass directional `transitionTypes` to `<Link>` or compute
   directional slide order).
-* Use `<SuspenseReveal>` for skeleton-to-content reveals and anchor persistent shell chrome
-  (`schedule-header`, `schedule-mobile-nav`) via `viewTransitionName`, respecting
-  `prefers-reduced-motion`.
+* Anchor persistent shell chrome (`schedule-header`, `schedule-mobile-nav`) via
+  `viewTransitionName`, respecting `prefers-reduced-motion`.
 
 ## Isolation & Dependencies
 * Code in `app/schedule2/` may only import from external packages, `@app/LinkProxy`, `@lib`
@@ -113,7 +104,7 @@ React View Transitions, and a **Material Design 3 (Material You)** visual langua
   `ambientGlow*`, `tileAccentA–F`). Never hardcode hex/rgba colours outside `ScheduleTheme.tsx` and
   `m3ColorScheme.ts`.
 * Reuse the shared primitives in `components/` (`Alert`, `EmptyStateCard`, `Header`, `IconBadge`,
-  `InteractiveSurface` / `useActivityRippleKey`, `Page` / `SuspenseReveal`, `PillBadge`,
-  `RestrictedBadge`, `ScheduleList` / `ScheduleListRow` / `ScheduleSection`, `SectionHeader`,
-  `ScheduleListSkeleton` / `SegmentedListSkeleton`) and co-locate route-specific components next to
-  their route (like `overview/`, `knowledge/`, `scanner/`, `settings/`, `vendors/`, `volunteers/`).
+  `InteractiveSurface` / `useActivityRippleKey`, `Page`, `PillBadge`, `RestrictedBadge`,
+  `ScheduleList` / `ScheduleListRow` / `ScheduleSection`, `SectionHeader`) and co-locate
+  route-specific components next to their route (like `overview/`, `knowledge/`, `scanner/`,
+  `settings/`, `vendors/`, `volunteers/`).

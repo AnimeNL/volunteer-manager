@@ -2,12 +2,10 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import Box from '@mui/material/Box';
-import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { IconBadge } from './IconBadge';
-import { SuspenseReveal } from './Page';
 
 /**
  * Props accepted by the <Header> component.
@@ -15,19 +13,16 @@ import { SuspenseReveal } from './Page';
 interface HeaderProps {
     /**
      * Optional right-aligned header actions, typically a series of MUI `<IconButton>` elements.
-     * May be wrapped in `<Suspense>` for dynamically loaded actions without shifting the header.
      */
     actions?: React.ReactNode;
 
     /**
-     * Optional single-line description displayed beneath the title. May be wrapped in `<Suspense>`
-     * (with a text `<Skeleton>` fallback) without causing vertical layout shift.
+     * Optional single-line description displayed beneath the title.
      */
     description?: React.ReactNode;
 
     /**
-     * Leading icon rendered inside the tonal squircle badge. May be wrapped in `<Suspense>`
-     * without changing the fixed badge dimensions. Ignored when `leading` is provided.
+     * Leading icon rendered inside the tonal squircle badge. Ignored when `leading` is provided.
      */
     icon?: React.ReactNode;
 
@@ -38,16 +33,14 @@ interface HeaderProps {
     leading?: React.ReactNode;
 
     /**
-     * Primary page heading. May be wrapped in `<Suspense>` (with a text `<Skeleton>` fallback)
-     * without causing vertical layout shift.
+     * Primary page heading.
      */
     title: React.ReactNode;
 }
 
 /**
  * Shared Material Design 3 page header for the schedule portal. Sits directly on the outer shell
- * above the content sheet on mobile and renders frameless at the top of the sheet on desktop, with
- * fixed-metric slots so any prop can stream behind `<Suspense>` without layout shift.
+ * above the content sheet on mobile and renders frameless at the top of the sheet on desktop.
  */
 export function Header(props: HeaderProps) {
     return (
@@ -75,40 +68,5 @@ export function Header(props: HeaderProps) {
                     {props.actions}
                 </Stack> }
         </Stack>
-    );
-}
-
-/**
- * Server Component leaf awaiting an async header slot resolver inside `<SuspenseReveal>`.
- */
-async function AsyncHeaderValue(props: { resolve: () => Promise<React.ReactNode> }) {
-    return await props.resolve();
-}
-
-/**
- * Streams an async `<Header>` slot (such as `icon` or `actions`) behind `<SuspenseReveal>`.
- */
-export function HeaderAsyncSlot(props: {
-    fallback?: React.ReactNode;
-    resolve: () => Promise<React.ReactNode>;
-}) {
-    return (
-        <SuspenseReveal fallback={props.fallback ?? null}>
-            <AsyncHeaderValue resolve={props.resolve} />
-        </SuspenseReveal>
-    );
-}
-
-/**
- * Streams an async text `<Header>` slot (`title` or `description`) with a `<Skeleton>` fallback.
- */
-export function HeaderTextSlot(props: {
-    resolve: () => Promise<React.ReactNode>;
-    width: number;
-}) {
-    return (
-        <HeaderAsyncSlot
-            fallback={ <Skeleton variant="text" width={props.width} /> }
-            resolve={props.resolve} />
     );
 }

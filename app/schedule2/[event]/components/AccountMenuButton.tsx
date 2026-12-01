@@ -147,7 +147,6 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
     interface EventMenuItem {
         icon: React.ReactNode;
         label: string;
-        prefetch?: boolean;
         segment: string;
     }
 
@@ -156,7 +155,6 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
         personalItems.push({
             icon: <HotelOutlinedIcon fontSize="small" />,
             label: 'Hotel room',
-            prefetch: true,
             segment: '/hotel',
         });
     }
@@ -164,7 +162,6 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
         personalItems.push({
             icon: <ConfirmationNumberOutlinedIcon fontSize="small" />,
             label: 'Your ticket',
-            prefetch: true,
             segment: '/ticket',
         });
     }
@@ -189,8 +186,7 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                 key={item.segment}
                 component={Link}
                 href={getSchedulePath(slug, item.segment)}
-                onClick={() => setAnchorEl(null)}
-                prefetch={item.prefetch ? true : undefined}>
+                onClick={() => setAnchorEl(null)}>
                 <ListItemIcon>{item.icon}</ListItemIcon>
                 <ListItemText primary={item.label} />
             </MenuItem>
