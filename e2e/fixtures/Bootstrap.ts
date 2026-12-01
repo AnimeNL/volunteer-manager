@@ -3,15 +3,52 @@
 
 import type { InsertableRow } from 'ts-sql-query/extras/types';
 import type { Table } from 'ts-sql-query/Table';
+import crypto from 'node:crypto';
 
 import type { DBConnection } from '@lib/database/Connection';
 import type { E2eDatabase } from './Database';
 import {
     tContent, tEnvironments, tEnvironmentsEvents, tEvents, tEventsTeams, tLogs, tRoles, tTasks,
-    tTeams, tTeamsRoles, tUsers, tUsersAuth, tUsersEvents, tUsersPasskeys, tUsersSessions,
+    tTeams, tTeamsRoles, tUsers, tUsersAuth, tUsersEvents, tUsersEventsPreferencesAvailability,
+    tUsersEventsPreferencesHotel, tUsersEventsPreferencesParticipation,
+    tUsersEventsPreferencesRefunds, tUsersEventsPreferencesTraining, tUsersPasskeys, tUsersSessions,
 } from '@lib/database';
 
-import { kContentType, kEnvironmentPurpose, kEventAvailabilityStatus } from '@lib/database/Types';
+import {
+    kAuthType, kContentType, kEnvironmentPurpose, kEventAvailabilityStatus,
+} from '@lib/database/Types';
+
+/**
+ * Generates an OWASP Argon2id PHC string compatible with `app/lib/auth/Password.ts` using a
+ * deterministic salt so seeded credentials verify through the real authentication path.
+ */
+function hashBootstrapPassword(password: string): string {
+    const salt = Buffer.from('e2e-argon2-salt!', 'utf8');
+    const derived = crypto.argon2Sync('argon2id', {
+        message: Buffer.from(password, 'utf8'),
+        nonce: salt,
+        memory: 19_456,
+        passes: 2,
+        parallelism: 1,
+        tagLength: 32,
+    });
+
+    const saltB64 = salt.toString('base64').replace(/=+$/, '');
+    const tagB64 = derived.toString('base64').replace(/=+$/, '');
+
+    return `$argon2id$v=19$m=19456,t=2,p=1$${saltB64}$${tagB64}`;
+}
+
+/**
+ * Credentials and identity for the pre-activated volunteer account seeded by `bootstrapDatabase()`.
+ */
+export const kBootstrapVolunteer = {
+    userId: 1,
+    email: 'steward@animecon.nl',
+    firstName: 'Bob',
+    lastName: 'Steward',
+    password: 'Correct-Horse-Battery-99!',
+} as const;
 
 // =================================================================================================
 // Editable bootstrap data
@@ -122,6 +159,28 @@ const content: InsertableRow<typeof tContent>[] = [
     },
 ];
 
+const users: InsertableRow<typeof tUsers>[] = [
+    {
+        userId: kBootstrapVolunteer.userId,
+        username: kBootstrapVolunteer.email,
+        firstName: kBootstrapVolunteer.firstName,
+        lastName: kBootstrapVolunteer.lastName,
+        gender: 'Other',
+        birthdate: Temporal.PlainDate.from('1995-06-15'),
+        phoneNumber: '+31612345678',
+        activated: 1,
+        sessionToken: 1,
+    },
+];
+
+const usersAuth: InsertableRow<typeof tUsersAuth>[] = [
+    {
+        userId: kBootstrapVolunteer.userId,
+        authType: kAuthType.password,
+        authValue: hashBootstrapPassword(kBootstrapVolunteer.password),
+    },
+];
+
 // =================================================================================================
 // Bootstrap execution
 // =================================================================================================
@@ -164,13 +223,18 @@ const kBootstrapTables: readonly BootstrapTableEntry[] = [
     defineBootstrapTable(tEventsTeams, eventsTeams),
     defineBootstrapTable(tEnvironmentsEvents, environmentsEvents),
     defineBootstrapTable(tContent, content),
+    defineBootstrapTable(tUsers, users),
+    defineBootstrapTable(tUsersAuth, usersAuth),
 
     // Runtime tables cleared on each bootstrap so tests start with a clean slate:
-    defineBootstrapTable(tUsers, []),
-    defineBootstrapTable(tUsersAuth, []),
     defineBootstrapTable(tUsersSessions, []),
     defineBootstrapTable(tUsersPasskeys, []),
     defineBootstrapTable(tUsersEvents, []),
+    defineBootstrapTable(tUsersEventsPreferencesAvailability, []),
+    defineBootstrapTable(tUsersEventsPreferencesHotel, []),
+    defineBootstrapTable(tUsersEventsPreferencesParticipation, []),
+    defineBootstrapTable(tUsersEventsPreferencesRefunds, []),
+    defineBootstrapTable(tUsersEventsPreferencesTraining, []),
     defineBootstrapTable(tTasks, []),
     defineBootstrapTable(tLogs, []),
 ];
