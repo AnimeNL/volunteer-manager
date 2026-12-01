@@ -31,13 +31,15 @@ Before running tests or modifying any files, verify all of the following:
 
 ### 2. Full Verification
 Run the full verification suite **before** bumping the version so the working tree stays clean if
-anything fails:
+anything fails, and record each step's elapsed time (`M:SS` format, e.g. `0:20`) and counts for the
+release commit message:
 
 1. Build (`npx next build --experimental-build-mode compile`) and type-check
-   (`npx tsc --project tsconfig.build.json`) sequentially.
-2. Lint (`npm run lint`).
-3. Unit tests (`npm run test`).
-4. End-to-end tests (`npm run test:e2e`).
+   (`npx tsc --project tsconfig.build.json`) sequentially. Record the combined build/type-check
+   elapsed time and the number of routes printed in Next.js's `Route (app)` output table.
+2. Lint (`npm run lint`). Record the number of files checked and elapsed time.
+3. Unit tests (`npm run test`). Record the number of passed tests and elapsed time.
+4. End-to-end tests (`npm run test:e2e`). Record the passed/total test counts and elapsed time.
 
 If any step fails, stop immediately and report the exact failure output to the caller. Do **not**
 bump the version, commit, or create a tag.
@@ -47,8 +49,19 @@ Only after every verification step passes:
 
 1. Bump `package.json` and `package-lock.json` without creating a tag yet:
    `npm version <major>.<expectedMinor>.0 --no-git-tag-version`
-2. Stage `package.json` and `package-lock.json` and commit:
-   `git commit -m "faff: Release v<major>.<expectedMinor>.0"`
+2. Stage `package.json` and `package-lock.json` and commit with the verification statistics in the
+   commit message body (using comma-separated counts and `M:SS` durations):
+
+   ```text
+   faff: Release v<major>.<expectedMinor>.0
+
+   Build time: <M:SS> minutes (no issues)
+   Next.js routes: <count>
+   Lint: Passed <files> files in <M:SS> minutes
+   E2E tests: Passed <passed>/<total> tests in <M:SS> minutes
+   Vite tests: Passed <passed> tests in <M:SS> minutes
+   ```
+
 3. Create the local annotated tag:
    `git tag -a v<major>.<expectedMinor>.0 -m "Release v<major>.<expectedMinor>.0"`
 4. Do **not** run `git push` or push tags to any remote.
