@@ -54,47 +54,33 @@ export function KnowledgeCategoryGrid(props: KnowledgeCategoryGridProps) {
                                 variant={category.icon} />
                         </Box>
                         <TileBody spacing={1.25}>
-                            <Stack direction="row" spacing={1} sx={{
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                            }}>
+                            <TileHeaderStack direction="row" spacing={1}>
                                 <IconBadge size="sm">
                                     <KnowledgeBaseIcon fontSize="small" variant={category.icon} />
                                 </IconBadge>
-                                <Stack direction="row" spacing={0.75} sx={{
-                                    alignItems: 'center',
-                                    flexShrink: 0,
-                                }}>
+                                <TileMetaStack direction="row" spacing={0.75}>
                                     { category.limited &&
                                         <RestrictedBadge
                                             icon={ <LockOutlinedIcon fontSize="inherit" /> }
                                             title="Access is limited" /> }
-                                    <Typography variant="caption" color="textSecondary" sx={{
-                                        fontVariantNumeric: 'tabular-nums',
-                                    }}>
+                                    <TileQuestionCount variant="caption" color="textSecondary">
                                         {pluralize(category.questionCount, 'question')}
-                                    </Typography>
-                                </Stack>
-                            </Stack>
+                                    </TileQuestionCount>
+                                </TileMetaStack>
+                            </TileHeaderStack>
 
-                            <Box sx={{ minWidth: 0 }}>
-                                <Stack direction="row" spacing={0.5} sx={{
-                                    alignItems: 'center',
-                                    minWidth: 0,
-                                }}>
-                                    <Typography
-                                        noWrap
-                                        sx={{ lineHeight: 1.25 }}
-                                        variant="subtitle2">
+                            <TileTitleBox>
+                                <TileTitleStack direction="row" spacing={0.5}>
+                                    <TileTitle noWrap variant="subtitle2">
                                         {category.title}
-                                    </Typography>
+                                    </TileTitle>
                                     <ArrowForwardIcon data-arrow="" fontSize="inherit" />
-                                </Stack>
+                                </TileTitleStack>
                                 { !!category.description &&
                                     <CategoryDescription variant="body2" color="textSecondary">
                                         {category.description}
                                     </CategoryDescription> }
-                            </Box>
+                            </TileTitleBox>
                         </TileBody>
                     </CategoryTile>
                 </Grid> ) }
@@ -109,6 +95,33 @@ const TileBody = styled(Stack)({
     position: 'relative',
     width: '100%',
     zIndex: 1,
+});
+
+const TileHeaderStack = styled(Stack)({
+    alignItems: 'center',
+    justifyContent: 'space-between',
+});
+
+const TileMetaStack = styled(Stack)({
+    alignItems: 'center',
+    flexShrink: 0,
+});
+
+const TileQuestionCount = styled(Typography)({
+    fontVariantNumeric: 'tabular-nums',
+});
+
+const TileTitleBox = styled(Box)({
+    minWidth: 0,
+});
+
+const TileTitleStack = styled(Stack)({
+    alignItems: 'center',
+    minWidth: 0,
+});
+
+const TileTitle = styled(Typography)({
+    lineHeight: 1.25,
 });
 
 const CategoryDescription = styled(Typography)(({ theme }) => ({

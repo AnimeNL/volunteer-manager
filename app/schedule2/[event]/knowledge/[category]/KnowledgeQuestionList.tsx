@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
@@ -17,7 +17,41 @@ import { styled } from '@mui/material/styles';
 import { mixColor } from '../../lib/scheduleStyles';
 
 /**
- * Props accepted by the <KnowledgeQuestionItem> component.
+ * Shared accordion state lifted once per category list so individual `<KnowledgeQuestionItem>`
+ * rows do not each subscribe to `useQueryState`.
+ */
+interface KnowledgeQuestionListContextValue {
+    activeQuestion: string | null;
+    toggleQuestion: (id: string) => void;
+}
+
+const KnowledgeQuestionListContext =
+    createContext<KnowledgeQuestionListContextValue | undefined>(undefined);
+
+/**
+ * Provides a single `?q=<id>` Nuqs query-state subscription for all `<KnowledgeQuestionItem>`
+ * children in a Knowledge Base category list.
+ */
+export function KnowledgeQuestionList(props: React.PropsWithChildren) {
+    const [ activeQuestion, setActiveQuestion ] = useQueryState('q', parseAsString);
+
+    const toggleQuestion = useCallback((id: string) => {
+        void setActiveQuestion(current => (current === id ? null : id));
+    }, [ setActiveQuestion ]);
+
+    const value = useMemo(
+        () => ({ activeQuestion, toggleQuestion }),
+        [ activeQuestion, toggleQuestion ]);
+
+    return (
+        <KnowledgeQuestionListContext.Provider value={value}>
+            {props.children}
+        </KnowledgeQuestionListContext.Provider>
+    );
+}
+
+/**
+ * Props accepted by the `<KnowledgeQuestionItem>` component.
  */
 interface KnowledgeQuestionItemProps {
     /**
@@ -32,9 +66,9 @@ interface KnowledgeQuestionItemProps {
 }
 
 /**
- * Expandable Knowledge Base Q&A row rendered inside `<ScheduleList>`. Highlights the expanded
- * answer with a subtle tonal tint and a primary-coloured left accent bar, and syncs `?q=<id>`
- * via Nuqs (must be rendered inside a `<Suspense>` boundary).
+ * Expandable Knowledge Base Q&A row rendered inside `<KnowledgeQuestionList>`. Highlights the
+ * expanded answer with a subtle tonal tint and a primary-coloured left accent bar, and syncs
+ * `?q=<id>` via the enclosing `<KnowledgeQuestionList>`.
  */
 export function KnowledgeQuestionItem(
     props: React.PropsWithChildren<KnowledgeQuestionItemProps>)
@@ -43,9 +77,9 @@ export function KnowledgeQuestionItem(
 
     const rootRef = useRef<HTMLDivElement>(null);
     const toggledByUserRef = useRef(false);
-    const [ activeQuestion, setActiveQuestion ] = useQueryState('q', parseAsString);
+    const context = useContext(KnowledgeQuestionListContext);
 
-    const expanded = activeQuestion === id;
+    const expanded = context?.activeQuestion === id;
     const panelId = `kb-panel-${id}`;
 
     useEffect(() => {
@@ -68,7 +102,7 @@ export function KnowledgeQuestionItem(
         if (!expanded)
             toggledByUserRef.current = true;
 
-        void setActiveQuestion(expanded ? null : id);
+        context?.toggleQuestion(id);
     }
 
     return (
@@ -77,26 +111,18 @@ export function KnowledgeQuestionItem(
                 aria-controls={panelId}
                 aria-expanded={expanded}
                 onClick={handleToggle}>
-                <Typography
-                    color="textPrimary"
-                    variant="body2"
-                    sx={{
-                        flex: '1 1 auto',
-                        fontWeight: expanded ? 600 : 500,
-                        lineHeight: 1.45,
-                        minWidth: 0,
-                    }}>
+                <QuestionLabel color="textPrimary" expanded={expanded} variant="body2">
                     {question}
-                </Typography>
+                </QuestionLabel>
                 <QuestionExpandIcon expanded={expanded} fontSize="small" />
             </QuestionSummaryButton>
 
             <Collapse in={expanded}>
-                <Box id={panelId} sx={{ pb: 1.75, pt: 0.25, px: 1.5 }}>
-                    <Box sx={{ borderLeft: 2, borderColor: 'primary.main', pl: 1.5 }}>
+                <AnswerPanel id={panelId}>
+                    <AnswerAccent>
                         {children}
-                    </Box>
-                </Box>
+                    </AnswerAccent>
+                </AnswerPanel>
             </Collapse>
         </QuestionItemRoot>
     );
@@ -143,6 +169,30 @@ const QuestionSummaryButton = styled(ButtonBase)(({ theme }) => ({
     '&:hover': {
         backgroundColor: (theme.vars || theme).palette.action.hover,
     },
+}));
+
+const QuestionLabel = styled(Typography, {
+    shouldForwardProp: prop => prop !== 'expanded',
+})<{ expanded: boolean }>({
+    flex: '1 1 auto',
+    fontWeight: 500,
+    lineHeight: 1.45,
+    minWidth: 0,
+    variants: [
+        {
+            props: { expanded: true },
+            style: { fontWeight: 600 },
+        },
+    ],
+});
+
+const AnswerPanel = styled(Box)(({ theme }) => ({
+    padding: theme.spacing(0.25, 1.5, 1.75),
+}));
+
+const AnswerAccent = styled(Box)(({ theme }) => ({
+    borderLeft: `2px solid ${(theme.vars || theme).palette.primary.main}`,
+    paddingLeft: theme.spacing(1.5),
 }));
 
 /**

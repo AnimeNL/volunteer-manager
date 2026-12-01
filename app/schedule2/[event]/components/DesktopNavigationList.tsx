@@ -139,24 +139,25 @@ function AreaActivityBadge(props: { count: number }) {
 
     return (
         <Tooltip title={label}>
-            <Typography
+            <AreaActivityCount
                 aria-label={label}
                 color="inherit"
                 component="span"
                 role="status"
-                sx={{
-                    flexShrink: 0,
-                    fontVariantNumeric: 'tabular-nums',
-                    fontWeight: 600,
-                    ml: 1,
-                    opacity: 0.85,
-                }}
                 variant="caption">
                 {props.count}
-            </Typography>
+            </AreaActivityCount>
         </Tooltip>
     );
 }
+
+const AreaActivityCount = styled(Typography)(({ theme }) => ({
+    flexShrink: 0,
+    fontVariantNumeric: 'tabular-nums',
+    fontWeight: 600,
+    marginLeft: theme.spacing(1),
+    opacity: 0.85,
+})) as typeof Typography;
 
 const ShiftStatusDot = styled('span', {
     shouldForwardProp: prop => prop !== 'status',

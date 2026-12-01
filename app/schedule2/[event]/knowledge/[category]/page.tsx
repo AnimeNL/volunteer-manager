@@ -7,7 +7,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 
 import { Header } from '../../components/Header';
 import { KnowledgeBaseIcon } from '@components/KnowledgeBaseIcon';
-import { KnowledgeQuestionItem } from './KnowledgeQuestionList';
+import { KnowledgeQuestionItem, KnowledgeQuestionList } from './KnowledgeQuestionList';
 import { Markdown } from '@components/Markdown';
 import { Page } from '../../components/Page';
 import { RestrictedBadge } from '../../components/RestrictedBadge';
@@ -47,15 +47,17 @@ export default async function ScheduleKnowledgeCategoryPage(
                     icon={ <KnowledgeBaseIcon variant={category.icon} /> }
                     title={category.title} />
             }>
-            <ScheduleSection title={countLabel}>
-                { category.questions.map(({ answer, id, question }) =>
-                    <KnowledgeQuestionItem
-                        key={id}
-                        id={id}
-                        question={question}>
-                        <Markdown content={answer} variant="body2" />
-                    </KnowledgeQuestionItem> ) }
-            </ScheduleSection>
+            <KnowledgeQuestionList>
+                <ScheduleSection title={countLabel}>
+                    { category.questions.map(({ answer, id, question }) =>
+                        <KnowledgeQuestionItem
+                            key={id}
+                            id={id}
+                            question={question}>
+                            <Markdown content={answer} variant="body2" />
+                        </KnowledgeQuestionItem> ) }
+                </ScheduleSection>
+            </KnowledgeQuestionList>
         </Page>
     );
 }
