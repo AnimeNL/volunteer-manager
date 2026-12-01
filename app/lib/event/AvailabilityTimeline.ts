@@ -280,15 +280,14 @@ class AvailabilityTimelineBuilder {
                 this.#markPreferenceUnavailable(dayStartMs, atHour(timingStart));
                 this.#markPreferenceUnavailable(atHour(timingEnd), nextDayStartMs);
             }
+        } else if (includeBuffer) {
+            // Overnight availability window (e.g. 10:00–02:00): unavailable during [end, start).
+            this.#markPreferenceBuffer(atHour(timingEnd), atHour(timingEnd + 1));
+            this.#markPreferenceUnavailable(atHour(timingEnd + 1), atHour(timingStart - 1));
+            this.#markPreferenceBuffer(atHour(timingStart - 1), atHour(timingStart));
         } else {
             // Overnight availability window (e.g. 10:00–02:00): unavailable during [end, start).
-            if (includeBuffer) {
-                this.#markPreferenceBuffer(atHour(timingEnd), atHour(timingEnd + 1));
-                this.#markPreferenceUnavailable(atHour(timingEnd + 1), atHour(timingStart - 1));
-                this.#markPreferenceBuffer(atHour(timingStart - 1), atHour(timingStart));
-            } else {
-                this.#markPreferenceUnavailable(atHour(timingEnd), atHour(timingStart));
-            }
+            this.#markPreferenceUnavailable(atHour(timingEnd), atHour(timingStart));
         }
     }
 

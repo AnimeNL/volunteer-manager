@@ -398,9 +398,8 @@ function verifyAccess(
                 forbidden();
             }
 
-        } else {
-            if (!context.events.get(event.slug)?.has(team.slug))
-                forbidden();
+        } else if (!context.events.get(event.slug)?.has(team.slug)) {
+            forbidden();
         }
     }
 }

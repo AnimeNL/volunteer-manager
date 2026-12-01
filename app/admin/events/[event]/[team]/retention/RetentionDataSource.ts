@@ -214,9 +214,8 @@ export const retentionDataSource = createDataSource('admin/event/retention', wit
                 }
             } else if (!!volunteer.retentionStatus) {
                 status = volunteer.retentionStatus;
-            } else {
-                if (includeAccountLink)
-                    userIdForAccountLink = volunteer.id;
+            } else if (includeAccountLink) {
+                userIdForAccountLink = volunteer.id;
             }
 
             volunteerRows.push({

@@ -113,9 +113,8 @@ function determineVolunteerUnavailability(
             if (currentHour < preferenceTimingStart || currentHour >= preferenceTimingEnd)
                 return -1;
 
-        } else {
-            if (currentHour < preferenceTimingStart && currentHour >= preferenceTimingEnd)
-                return -1;
+        } else if (currentHour < preferenceTimingStart && currentHour >= preferenceTimingEnd) {
+            return -1;
         }
     }
 
@@ -995,9 +994,8 @@ export async function getSchedule(
 
     if (context.events.has(event.slug)) {
         teams = [ ...context.events.get(event.slug)! ];
-    } else {
-        if (!access.can('event.schedule.access', { event: event.slug }))
-            return 'forbidden';
+    } else if (!access.can('event.schedule.access', { event: event.slug })) {
+        return 'forbidden';
     }
 
     const notesAccess = access.can('volunteers.participation', 'read', {

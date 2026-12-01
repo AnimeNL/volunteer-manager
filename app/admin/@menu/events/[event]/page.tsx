@@ -183,9 +183,8 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
     if (ticketService?.capabilities.canManageVolunteerTickets) {
         if (access.can('volunteers.tickets', 'read', eventScope))
             ticketsUrl = `/admin/events/${event.slug}/tickets/volunteers`;
-    } else if (!!event.tickets?.provider) {
-        if (access.can('event.tickets', 'read', eventScope))
-            ticketsUrl = `/admin/events/${event.slug}/tickets/visitors`;
+    } else if (!!event.tickets?.provider && access.can('event.tickets', 'read', eventScope)) {
+        ticketsUrl = `/admin/events/${event.slug}/tickets/visitors`;
     }
 
     const items: NavigationTopLevelItem[] = [

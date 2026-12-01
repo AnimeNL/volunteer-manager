@@ -57,8 +57,10 @@
                 "noUselessConstructor": "error",
                 "noUselessContinue": "error",
                 "noUselessFragments": "error",
+                "noUselessReturn": "error",
                 "noUselessStringRaw": "error",
-                "noUselessTernary": "error"
+                "noUselessTernary": "error",
+                "useFlatMap": "error"
             },
             "correctness": {
                 "noChildrenProp": "error",
@@ -115,6 +117,8 @@
             },
             "style": {
                 "noEnum": "error",
+                "useCollapsedElseIf": "error",
+                "useCollapsedIf": "error",
                 "useConst": "warn",
                 "useExponentiationOperator": "warn",
                 "useExportType": "warn",

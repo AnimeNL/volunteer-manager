@@ -67,11 +67,10 @@ export default async function EventApplicationPage(
             redirectUrl += `?invite=${targetTeam.inviteKey}`;
     }
 
-    if (event.applications.length > 0) {
-        if (!targetTeam || event.applications.some(app => app.team === targetTeam.slug)) {
-            return <EventApplicationStatusPage context={context} environment={environment}
-                                               event={event} />;
-        }
+    if (event.applications.length > 0 &&
+            (!targetTeam || event.applications.some(app => app.team === targetTeam.slug))) {
+        return <EventApplicationStatusPage context={context} environment={environment}
+                                           event={event} />;
     }
 
     const { access } = context;

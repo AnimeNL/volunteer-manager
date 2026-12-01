@@ -69,7 +69,7 @@ export async function getApplicationStatus(filters: Filters): Promise<LineGraphD
         events.get(event.slug)![status!] += volunteers;
     }
 
-    return toLineGraphData(eventArray.map(slug => {
+    return toLineGraphData(eventArray.flatMap(slug => {
         const statuses = events.get(slug)!;
         const total =
             statuses[kRegistrationStatus.Accepted] + statuses[kRegistrationStatus.Cancelled] +
@@ -114,5 +114,5 @@ export async function getApplicationStatus(filters: Filters): Promise<LineGraphD
             },
         ];
 
-    }).flat());
+    }));
 }

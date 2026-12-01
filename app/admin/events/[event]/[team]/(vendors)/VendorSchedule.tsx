@@ -123,14 +123,14 @@ export function VendorSchedule(props: VendorScheduleProps) {
     // ---------------------------------------------------------------------------------------------
 
     const [ events, setEvents ] = useState<ScheduleEvent[]>(
-        schedule.map(vendor => vendor.schedule.map(schedule => ({
+        schedule.flatMap(vendor => vendor.schedule.map(schedule => ({
             id: schedule.id,
             start: Temporal.ZonedDateTime.from(schedule.start).toString({ timeZoneName: 'never' }),
             end: Temporal.ZonedDateTime.from(schedule.end).toString({ timeZoneName: 'never' }),
             title: kScheduleTitle,
             color: kScheduleColor,
             resource: vendor.id,
-        }))).flat());
+        }))));
 
     const [ markers, resources ] = useMemo(() => {
         const markers: ScheduleMarker[] = [];
@@ -193,9 +193,9 @@ export function VendorSchedule(props: VendorScheduleProps) {
 
     const handleSubmit = useCallback(async () => {
         return props.action({
-            resources: resources.map(
+            resources: resources.flatMap(
                 group => group.children!.map(
-                    (resource: ScheduleResource) => resource.id as number)).flat(),
+                    (resource: ScheduleResource) => resource.id as number)),
             schedule: events.map(event => ({
                 id: typeof event.id === 'number' ? event.id : 0,
                 vendorId: event.resource as number,

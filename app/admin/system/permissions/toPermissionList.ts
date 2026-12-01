@@ -174,9 +174,8 @@ function validateRestriction(
     if (!operation) {
         if (existingAccess.can(permission as BooleanPermission))
             return;  // this permission has already been granted
-    } else {
-        if (existingAccess.can(permission as CRUDPermission, operation as AccessOperation))
-            return;  // this permission has already been granted
+    } else if (existingAccess.can(permission as CRUDPermission, operation as AccessOperation)) {
+        return;  // this permission has already been granted
     }
 
     throw new Error(`You are not able to assign the "${fullPermission}" permission`);

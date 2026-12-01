@@ -266,7 +266,6 @@ function DisplayHeaderMenu(props: { display: DisplayContextInfo }) {
 
                 if (currentUrl.host === devUrl.host) {
                     setDevEnvironmentDisabled(true);
-                    return;
                 }
             } catch (error: any) {
                 console.warn(error);

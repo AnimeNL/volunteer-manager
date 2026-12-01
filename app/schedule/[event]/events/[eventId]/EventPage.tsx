@@ -353,7 +353,6 @@ export function EventPage(props: EventPageProps) {
 
         } catch (error: any) {
             console.error('Failed to update the favourite status:', error);
-            return;
         }
 
     }, [ props.activityId, refresh, schedule ]);

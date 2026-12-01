@@ -148,12 +148,10 @@ export async function verifyUserCredentials(
             return { authenticated: true, authType: 'password', userId };
         }
 
-        if (credential.authType === kAuthType.code) {
-            if (await verifyAccessCode(plaintextPassword, credential.authValue) &&
-                await consumeAccessCode(userId, credential.authValue))
-            {
-                return { authenticated: true, authType: 'code', userId };
-            }
+        if (credential.authType === kAuthType.code &&
+                await verifyAccessCode(plaintextPassword, credential.authValue) &&
+                await consumeAccessCode(userId, credential.authValue)) {
+            return { authenticated: true, authType: 'code', userId };
         }
     }
 

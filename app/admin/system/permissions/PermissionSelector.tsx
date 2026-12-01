@@ -51,9 +51,9 @@ function maybeUpgradePermissionStatus(
         if (child.expanded || child.result === 'granted')
             return child;
 
-    } else if (current && current !== 'partial' && child) {
-        if (child === 'partial' || child.result === 'revoked')
-            return 'partial';
+    } else if (current && current !== 'partial' && child &&
+            (child === 'partial' || child.result === 'revoked')) {
+        return 'partial';
     }
 
     return current;
@@ -167,11 +167,10 @@ export async function PermissionSelector(props: PermissionSelectorProps) {
                     },
                 };
 
-                if (typeof descriptor.restrict === 'object' && operation in descriptor.restrict) {
-                    if (!!descriptor.restrict[operation]) {
-                        childPermission.restricted =
-                            isRestricted(descriptor.restrict[operation], props.access);
-                    }
+                if (typeof descriptor.restrict === 'object' && operation in descriptor.restrict &&
+                        !!descriptor.restrict[operation]) {
+                    childPermission.restricted =
+                        isRestricted(descriptor.restrict[operation], props.access);
                 }
 
                 permission.status.account = maybeUpgradePermissionStatus(

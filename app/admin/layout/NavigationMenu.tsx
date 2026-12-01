@@ -83,9 +83,8 @@ export async function NavigationMenu(props: NavigationMenuProps) {
                     items: sectionItems,
                 });
             }
-        } else {
-            if (shouldKeepNavigationItem(item, props.access))
-                filteredItems.push(item);
+        } else if (shouldKeepNavigationItem(item, props.access)) {
+            filteredItems.push(item);
         }
     }
 

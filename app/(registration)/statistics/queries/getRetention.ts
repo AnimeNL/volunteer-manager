@@ -111,7 +111,7 @@ export async function getRetention(filters: Filters): Promise<LineGraphData> {
         }
     }
 
-    return toLineGraphData(eventArray.map(slug => {
+    return toLineGraphData(eventArray.flatMap(slug => {
         const event = events.get(slug)!;
         return [ ...event.entries() ].map(([ team, { volunteers, retained } ]) => {
             return {
@@ -122,5 +122,5 @@ export async function getRetention(filters: Filters): Promise<LineGraphData> {
             };
         });
 
-    }).flat());
+    }));
 }

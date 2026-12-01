@@ -85,7 +85,7 @@ export async function getGenderDistribution(filters: Filters): Promise<LineGraph
         totalVolunteersPerEvent.get(event.slug)![field] += volunteers;
     }
 
-    return toLineGraphData(eventArray.map(slug => {
+    return toLineGraphData(eventArray.flatMap(slug => {
         const { male, female, other } = totalVolunteersPerEvent.get(slug)!;
         const total = male + female + other;
 
@@ -118,5 +118,5 @@ export async function getGenderDistribution(filters: Filters): Promise<LineGraph
                 value: safeFraction(other, total),
             }
         ];
-    }).flat());
+    }));
 }

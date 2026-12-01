@@ -99,37 +99,35 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
 
                         removed.push(subscriptionType.label);
                     }
-                } else {
-                    if (existing) {
-                        if (existing.channelEmail !== email || existing.channelSms !== sms ||
-                                existing.channelWhatsapp !== whatsapp)
-                        {
-                            await dbInstance.update(tSubscriptions)
-                                .set({
-                                    subscriptionChannelEmail: email,
-                                    subscriptionChannelSms: sms,
-                                    subscriptionChannelWhatsapp: whatsapp,
-                                })
-                                .where(tSubscriptions.subscriptionId.equals(existing.id))
-                                .executeUpdate();
-
-                            updated.push(subscriptionType.label);
-                        }
-                    } else {
-                        await dbInstance.insertInto(tSubscriptions)
+                } else if (existing) {
+                    if (existing.channelEmail !== email || existing.channelSms !== sms ||
+                            existing.channelWhatsapp !== whatsapp)
+                    {
+                        await dbInstance.update(tSubscriptions)
                             .set({
-                                subscriptionUserId: userId,
-                                subscriptionType: subscriptionType.type,
-                                subscriptionTypeId: subscriptionType.typeId,
                                 subscriptionChannelEmail: email,
-                                subscriptionChannelNotification: 0,
                                 subscriptionChannelSms: sms,
                                 subscriptionChannelWhatsapp: whatsapp,
                             })
-                            .executeInsert();
+                            .where(tSubscriptions.subscriptionId.equals(existing.id))
+                            .executeUpdate();
 
-                        added.push(subscriptionType.label);
+                        updated.push(subscriptionType.label);
                     }
+                } else {
+                    await dbInstance.insertInto(tSubscriptions)
+                        .set({
+                            subscriptionUserId: userId,
+                            subscriptionType: subscriptionType.type,
+                            subscriptionTypeId: subscriptionType.typeId,
+                            subscriptionChannelEmail: email,
+                            subscriptionChannelNotification: 0,
+                            subscriptionChannelSms: sms,
+                            subscriptionChannelWhatsapp: whatsapp,
+                        })
+                        .executeInsert();
+
+                    added.push(subscriptionType.label);
                 }
             }
 

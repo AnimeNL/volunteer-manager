@@ -190,18 +190,16 @@ export function determineAvailabilityStatus(
         statusBeforeOverride =
             !!request.end ? isBefore(currentTime, request.end) ? 'active' : 'past'
                           : isBefore(eventEndTime, currentTime) ? 'past' : 'future';
+    } else if (!request.end) {
+        statusBeforeOverride =
+            isBefore(currentTime, request.start)
+                ? 'future'
+                : isBefore(eventEndTime, currentTime) ? 'past' : 'active';
     } else {
-        if (!request.end) {
-            statusBeforeOverride =
-                isBefore(currentTime, request.start)
-                    ? 'future'
-                    : isBefore(eventEndTime, currentTime) ? 'past' : 'active';
-        } else {
-            statusBeforeOverride =
-                isBefore(currentTime, request.start)
-                    ? isBefore(request.end, request.start) ? 'past' : 'future'
-                    : isBefore(currentTime, request.end) ? 'active' : 'past';
-        }
+        statusBeforeOverride =
+            isBefore(currentTime, request.start)
+                ? isBefore(request.end, request.start) ? 'past' : 'future'
+                : isBefore(currentTime, request.end) ? 'active' : 'past';
     }
 
     if (statusBeforeOverride !== 'active' && !!request.override)

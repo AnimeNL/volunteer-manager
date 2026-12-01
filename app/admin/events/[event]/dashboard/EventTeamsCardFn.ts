@@ -177,11 +177,10 @@ async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumul
 
             // If the |event| represents the current event, there aren't any (future) applications,
             // and the current |day| lies in the future, intentionally break the line.
-            if (event.id === eventId && !applications.length) {
-                if (Temporal.PlainDate.compare(currentDay, max.subtract({ days: day })) < 0) {
-                    lineData.push(null);
-                    continue;
-                }
+            if (event.id === eventId && !applications.length &&
+                    Temporal.PlainDate.compare(currentDay, max.subtract({ days: day })) < 0) {
+                lineData.push(null);
+                continue;
             }
 
             // Append a NULL when the |runningTotal| is still zero, as applications would not have
