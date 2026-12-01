@@ -23,6 +23,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { executeServerAction } from '@lib/serverAction';
 import { markdownToHtml } from '@components/Markdown';
 import { requireAuthentication } from '@lib/auth';
+import { seconds } from '@lib/wait';
 
 import { kTemporalZonedDateTime } from '@lib/ZodHelpers';
 
@@ -60,7 +61,7 @@ async function debugAction(formData: unknown) {
     return executeServerAction(formData, kDebugActionScheme, async (data, props) => {
         await requireAuthentication(props.authenticationContext, 'system.internals.debug');
 
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        await seconds(1.5);
         return { success: true, refresh: true };
     });
 }

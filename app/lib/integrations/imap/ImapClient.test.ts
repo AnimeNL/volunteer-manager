@@ -9,6 +9,7 @@ import { vi } from 'vitest';
 import { ImapClient, type ImapClientSettings } from './ImapClient';
 import { Instrumentation } from '../Instrumentation';
 import { createImapClient } from './index';
+import { milliseconds } from '@lib/wait';
 import { useMockConnection } from '@lib/database/Connection';
 
 /**
@@ -198,7 +199,7 @@ describe('ImapClient', () => {
             verifyOnly: true,
         });
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await milliseconds(0);
 
         expect(loggedCalls).toHaveLength(2);
         expect(loggedCalls[0]).toMatchObject({
@@ -229,7 +230,7 @@ describe('ImapClient', () => {
         await expect(client.verifyConfiguration()).rejects.toThrow('Invalid credentials');
         expect(lastInstance?.close).toHaveBeenCalledTimes(1);
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await milliseconds(0);
         expect(insertedParams).toContain('IMAP');
         expect(insertedParams).toContain('Exception');
         expect(insertedParams).toContain('Invalid credentials');
@@ -384,7 +385,7 @@ describe('ImapClient', () => {
         expect(lockReleaseSpy).toHaveBeenCalledTimes(1);
         expect(lastInstance?.logout).toHaveBeenCalledTimes(1);
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await milliseconds(0);
 
         expect(loggedRows).toHaveLength(1);
         expect(loggedRows[0].operation).toBe('imaps://imap.animecon.nl:993/readMessages');
@@ -616,7 +617,7 @@ describe('ImapClient', () => {
         expect(finalBatch.hasMore).toBe(false);
         expect(finalBatch.messages.map(m => m.uid)).toEqual([ 3 ]);
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await milliseconds(0);
     });
 
     it('short-circuits cleanly when the mailbox is empty or already caught up', async () => {
@@ -672,7 +673,7 @@ describe('ImapClient', () => {
         expect(lastInstance?.search).not.toHaveBeenCalled();
         expect(lastInstance?.logout).toHaveBeenCalledTimes(1);
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await milliseconds(0);
     });
 
     it('preserves primary errors when logout also fails during teardown', async () => {
@@ -688,6 +689,6 @@ describe('ImapClient', () => {
             'IMAP SEARCH command was rejected for mailbox "INBOX".');
         expect(lastInstance?.close).toHaveBeenCalledTimes(1);
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await milliseconds(0);
     });
 });

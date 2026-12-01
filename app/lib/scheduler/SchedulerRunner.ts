@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { Scheduler } from './Scheduler';
+import { milliseconds } from '../wait';
 // NOTE: Do not import further dependencies from here, as this file is used outside of the app
 // bundle and we want to minimise side-effects.
 
@@ -19,11 +20,6 @@ export const kMaximumExceptionMultiplier = 64;
  * Interval, in milliseconds, at which the schedulers should be invoked.
  */
 export const kSchedulerRunnerIntervalMs = 1000;
-
-/**
- * Returns a promise that will be resolved after the given number of `ms`. Can be awaited.
- */
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms ?? 8));
 
 /**
  * The SchedulerRunner executes each of the schedulers at a given interval.
@@ -116,7 +112,7 @@ export class SchedulerRunner {
                 }
             }
 
-            await wait(this.#exceptionPenaltyMultiplier * kSchedulerRunnerIntervalMs);
+            await milliseconds(this.#exceptionPenaltyMultiplier * kSchedulerRunnerIntervalMs);
         }
 
         this.#abortController = undefined;

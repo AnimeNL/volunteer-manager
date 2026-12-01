@@ -15,6 +15,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { executeServerAction } from '@lib/serverAction';
 import { requireAuthentication } from '@lib/auth';
+import { seconds } from '@lib/wait';
 
 /**
  * Zod schema describing the data accepted by the `commit` debug action.
@@ -35,7 +36,7 @@ async function commit(
     return executeServerAction({ scenario, subject, message }, kCommitData, async (data, props) => {
         await requireAuthentication(props.authenticationContext, 'system.internals.debug');
 
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await seconds(1);
         switch (data.scenario) {
             case 'close':
                 return {

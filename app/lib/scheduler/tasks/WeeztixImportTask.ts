@@ -7,6 +7,7 @@ import type { WeeztixTicketType } from '@lib/database/Types';
 import { FinanceProcessor } from '@app/admin/events/[event]/finance/FinanceProcessor';
 import { Task } from '../Task';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
+import { milliseconds } from '@lib/wait';
 import db, { tEvents, tWeeztixOrders, tWeeztixPurchases, tWeeztixTicketTypes, tWeeztixTickets } from '@lib/database';
 
 import { kWeeztixTicketType } from '@lib/database/Types';
@@ -578,10 +579,8 @@ export class WeeztixImportTask extends Task {
 
         const recentOrdersMap = new Map<string, Order>();
         for (let page = 0; page < this.#configuration.maximumOrderPagesPerExecution; ++page) {
-            if (page > 0 && this.#configuration.delayBetweenOrderPagesMs > 0) {
-                await new Promise(resolve =>
-                    setTimeout(resolve, this.#configuration.delayBetweenOrderPagesMs));
-            }
+            if (page > 0 && this.#configuration.delayBetweenOrderPagesMs > 0)
+                await milliseconds(this.#configuration.delayBetweenOrderPagesMs);
 
             const batch = await this.#client.listOrders({
                 offset: page * this.#configuration.maximumOrdersPerPage,

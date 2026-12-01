@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { MockScheduler } from './MockScheduler';
 import { SchedulerRunner, kMaximumExceptionMultiplier, kSchedulerRunnerIntervalMs }
     from './SchedulerRunner';
+import { seconds } from '@lib/wait';
 
 describe('SchedulerRunner', () => {
     vi.useFakeTimers();
@@ -109,8 +110,7 @@ describe('SchedulerRunner', () => {
 
         runner.attachScheduler(scheduler);
 
-        scheduler.registerTask('MySlowTask', async () =>
-            await new Promise(resolve => setTimeout(resolve, /* one minute= */ 60000)));
+        scheduler.registerTask('MySlowTask', async () => await seconds(60));
 
         expect(scheduler.populated).toBeFalsy();
         expect(runner.active).toBeFalsy();

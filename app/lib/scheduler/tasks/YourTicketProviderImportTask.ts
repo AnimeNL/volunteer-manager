@@ -6,6 +6,7 @@ import { FinanceProcessor } from '@app/admin/events/[event]/finance/FinanceProce
 import { Task } from '../Task';
 import { TaskContext } from '../TaskContext';
 import { createYourTicketProviderClient } from '@lib/integrations/yourticketprovider';
+import { milliseconds } from '@lib/wait';
 import db, { tEvents, tYourTicketProviderPurchases, tYourTicketProviderTickets } from '@lib/database';
 
 /**
@@ -448,7 +449,7 @@ export class YourTicketProviderImportTask extends Task {
             const delayMs = this.#configuration.delayBetweenPurchaseImportsMs;
             if (delayMs > 0) {
                 this.log.debug(`[Purchases] Waiting ${delayMs}ms…`);
-                await new Promise(resolve => setTimeout(resolve, delayMs));
+                await milliseconds(delayMs);
             }
 
             this.log.info(`[Purchases] Updating purchase ${purchaseId} using the Ticketing API`);

@@ -97,6 +97,7 @@
                 "useValidTypeof": "error"
             },
             "nursery": {
+                "noPromiseExecutorReturn": "error",
                 "useExhaustiveSwitchCases": "warn"
             },
             "performance": {

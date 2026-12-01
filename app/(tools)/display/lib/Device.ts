@@ -3,6 +3,8 @@
 
 import type { EventHandler } from 'react';
 
+import { seconds } from '@lib/wait';
+
 /**
  * Define the `globalThis.animeCon` property. This is injected in the WebView used to display the
  * Volunteer Manager on the AnimeCon Display devices, as a message port.
@@ -13,11 +15,6 @@ declare namespace globalThis {
         postMessage: (message: string) => void;
     };
 }
-
-/**
- * Waits for the given number of `ms`.
- */
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
  * Type of command that's being executed.
@@ -250,7 +247,7 @@ const kDeviceInstance = new class {
             this.#command = commandInstance;
 
             const result = await commandInstance.execute();
-            wait(/* timeoutMs= */ 1000).then(() => commandInstance.onTimeout());
+            seconds(1).then(() => commandInstance.onTimeout());
 
             this.#command = undefined;
             commandResolver(result);

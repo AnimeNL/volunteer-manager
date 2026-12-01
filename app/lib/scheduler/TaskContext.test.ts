@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { TaskContext, kTaskLogSeverity } from './TaskContext';
+import { milliseconds } from '@lib/wait';
 
 describe('TaskContext', () => {
     it('reflects basic information about the task it is responsible for', () => {
@@ -62,7 +63,7 @@ describe('TaskContext', () => {
         expect(() => context.markTaskExecutionStart()).toThrow(/has already started/);
         expect(context.runtimeMs).toBeUndefined();
 
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await milliseconds(100);
 
         context.markTaskExecutionFinished();
         expect(() => context.markTaskExecutionFinished()).toThrow(/has already finished/);

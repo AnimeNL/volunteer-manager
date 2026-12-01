@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { MockScheduler } from './MockScheduler';
+import { milliseconds } from '@lib/wait';
 
 describe('Scheduler', () => {
     it('maintains a priority queue of the to-be-executed tasks', async () => {
@@ -23,7 +24,7 @@ describe('Scheduler', () => {
         expect(scheduler.taskQueueSize).toBe(6);
 
         while (resultArray.length < 6) {
-            await new Promise(resolve => setTimeout(resolve, /* ms= */ 5));
+            await milliseconds(5);
             await scheduler.execute();
         }
 
@@ -48,7 +49,7 @@ describe('Scheduler', () => {
         expect(scheduler.taskQueueSize).toBe(4);
 
         while (resultCounter < 2) {
-            await new Promise(resolve => setTimeout(resolve, /* ms= */ 5));
+            await milliseconds(5);
             await scheduler.execute();
         }
 
@@ -59,7 +60,7 @@ describe('Scheduler', () => {
         expect(scheduler.taskQueueSize).toBe(0);
 
         for (let iteration = 0; iteration < 4; ++iteration) {
-            await new Promise(resolve => setTimeout(resolve, /* ms= */ 5));
+            await milliseconds(5);
             await scheduler.execute();
         }
 
