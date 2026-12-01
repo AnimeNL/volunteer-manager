@@ -116,7 +116,6 @@ export const kMuiComponents: Partial<Components> = {
 
             case 'info':
             case 'note':
-            case 'tip':
             default:
                 severity = 'info';
                 break;

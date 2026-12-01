@@ -128,6 +128,7 @@
                 "noDebugger": "error",
                 "noDeprecatedImports": "warn",
                 "noDoubleEquals": "error",
+                "noDuplicateCase": "error",
                 "noDuplicateElseIf": "error",
                 "noDuplicateJsxProps": "error",
                 "noDuplicateObjectKeys": "error",
