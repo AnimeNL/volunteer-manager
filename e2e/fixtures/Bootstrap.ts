@@ -7,10 +7,11 @@ import type { Table } from 'ts-sql-query/Table';
 import type { DBConnection } from '@lib/database/Connection';
 import type { E2eDatabase } from './Database';
 import {
-    tEnvironments, tEnvironmentsEvents, tEvents, tEventsTeams, tRoles, tTeams, tTeamsRoles,
+    tContent, tEnvironments, tEnvironmentsEvents, tEvents, tEventsTeams, tLogs, tRoles, tTasks,
+    tTeams, tTeamsRoles, tUsers, tUsersAuth, tUsersEvents, tUsersPasskeys, tUsersSessions,
 } from '@lib/database';
 
-import { kEnvironmentPurpose, kEventAvailabilityStatus } from '@lib/database/Types';
+import { kContentType, kEnvironmentPurpose, kEventAvailabilityStatus } from '@lib/database/Types';
 
 // =================================================================================================
 // Editable bootstrap data
@@ -107,6 +108,20 @@ const environmentsEvents: InsertableRow<typeof tEnvironmentsEvents>[] = [
     },
 ];
 
+const content: InsertableRow<typeof tContent>[] = [
+    {
+        contentId: 1,
+        eventId: 0,
+        teamId: 1,
+        contentPath: 'message/registration',
+        contentTitle: 'Activate your AnimeCon Volunteer Manager account',
+        contentType: kContentType.Page,
+        content: 'Hi {name}, activate your account here: {link}',
+        revisionAuthorId: 0,
+        revisionVisible: 1,
+    },
+];
+
 // =================================================================================================
 // Bootstrap execution
 // =================================================================================================
@@ -148,6 +163,16 @@ const kBootstrapTables: readonly BootstrapTableEntry[] = [
     defineBootstrapTable(tEvents, events),
     defineBootstrapTable(tEventsTeams, eventsTeams),
     defineBootstrapTable(tEnvironmentsEvents, environmentsEvents),
+    defineBootstrapTable(tContent, content),
+
+    // Runtime tables cleared on each bootstrap so tests start with a clean slate:
+    defineBootstrapTable(tUsers, []),
+    defineBootstrapTable(tUsersAuth, []),
+    defineBootstrapTable(tUsersSessions, []),
+    defineBootstrapTable(tUsersPasskeys, []),
+    defineBootstrapTable(tUsersEvents, []),
+    defineBootstrapTable(tTasks, []),
+    defineBootstrapTable(tLogs, []),
 ];
 
 /**

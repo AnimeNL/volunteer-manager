@@ -15,6 +15,22 @@ import Skeleton from '@mui/material/Skeleton';
 import { registerActivateAction } from '@lib/auth/actions';
 
 /**
+ * Deduplicates in-flight activation calls per token so React Strict Mode's double-invoked effects
+ * do not consume a single-use registration token twice.
+ */
+const kInFlightActivations = new Map<string, ReturnType<typeof registerActivateAction>>();
+
+function activateRegistrationOnce(registrationRequest: string) {
+    let promise = kInFlightActivations.get(registrationRequest);
+    if (!promise) {
+        promise = registerActivateAction({ registrationRequest });
+        kInFlightActivations.set(registrationRequest, promise);
+    }
+
+    return promise;
+}
+
+/**
  * Props accepted by the <RegisterCompleteDialog> component.
  */
 interface RegisterCompleteDialogProps {
@@ -52,18 +68,27 @@ export function RegisterCompleteDialog(props: RegisterCompleteDialogProps) {
     // Verify the registration request through the authentication endpoint, which will also tell
     // us about the user's first name to display in the dialog and signs the user in.
     useEffect(() => {
-        registerActivateAction({
-            registrationRequest,
-        }).then(response => {
-            setTimeout(() => {
+        let cancelled = false;
+        let timerId: ReturnType<typeof setTimeout> | undefined;
+
+        activateRegistrationOnce(registrationRequest).then(response => {
+            timerId = setTimeout(() => {
+                if (cancelled)
+                    return;
+
                 setRequestValid(response.success);
 
                 setFirstName(response.firstName);
                 setTeamName(response.teamName);
                 setRedirectUrl(response.redirectUrl);
-
             }, 500);
         });
+
+        return () => {
+            cancelled = true;
+            if (timerId !== undefined)
+                clearTimeout(timerId);
+        };
     }, [ registrationRequest ]);
 
     return (
