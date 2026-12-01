@@ -70,6 +70,22 @@ export function toEventTime(epochMs: number, timeZone: string): Temporal.ZonedDa
 }
 
 /**
+ * Converts `epochMs` to `timeZone` and returns both the zoned time and whether it falls on the same
+ * logical festival day as `referenceLogicalDate`.
+ */
+export function resolveTimeWithLogicalDay(
+    epochMs: number,
+    referenceLogicalDate: Temporal.PlainDate,
+    timeZone: string): { sameLogicalDay: boolean; time: Temporal.ZonedDateTime }
+{
+    const time = toEventTime(epochMs, timeZone);
+    return {
+        sameLogicalDay: getLogicalDate(time).equals(referenceLogicalDate),
+        time,
+    };
+}
+
+/**
  * Entries grouped under a single logical festival day.
  */
 interface GroupedScheduleDay<T> {

@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { computeNavigationShiftStatus, kUpcomingShiftWindowMs } from './scheduleData';
+import { computeNavigationShiftStatus, kUpcomingShiftWindowMs } from './navigationData';
 
 describe('computeNavigationShiftStatus', () => {
     const kNow = Date.UTC(2027, 5, 11, 12, 0, 0);

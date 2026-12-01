@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { MobileNavigationBar } from './MobileNavigationBar';
-import { getNavigationData } from '../lib/scheduleData';
+import { getNavigationData } from '../lib/data/navigationData';
 
 /**
  * Props accepted by the <MobileNavigation> component.

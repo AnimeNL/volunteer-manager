@@ -8,7 +8,7 @@ import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { VolunteerTeamNote } from '../lib/data/volunteerData';
+import type { VolunteerTeamNote } from '../lib/data/volunteerScheduleData';
 import { IconBadge } from '../components/IconBadge';
 import { Markdown } from '@components/Markdown';
 import { TeamDot } from '../components/TeamDot';

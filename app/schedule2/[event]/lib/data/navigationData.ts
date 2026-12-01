@@ -5,12 +5,12 @@ import 'server-only';
 import { cache } from 'react';
 
 import type { EventShiftAssignment } from '@lib/event';
-import type { NavigationData, NavigationShiftStatus } from './navigationTypes';
+import type { NavigationData, NavigationShiftStatus } from '../navigationTypes';
 import { getEventState } from '@lib/event';
-import { getScheduleAccess } from './getScheduleAccess';
-import { getScheduleProgram } from './data/scheduleProgram';
-import { getVolunteerAccess } from './access';
-import { hasKnowledgeBaseAccess } from './data/knowledgeData';
+import { getScheduleAccess } from '../getScheduleAccess';
+import { getScheduleProgram } from './scheduleProgram';
+import { getVolunteerAccess } from '../access';
+import { hasKnowledgeBaseAccess } from './knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
 
 /**

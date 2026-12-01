@@ -6,7 +6,7 @@ import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
 
-import type { VolunteerScheduleData, VolunteerScheduleEntry } from '../lib/data/volunteerData';
+import type { VolunteerScheduleData, VolunteerScheduleEntry } from '../lib/data/volunteerScheduleData';
 import { Alert } from '../components/Alert';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';

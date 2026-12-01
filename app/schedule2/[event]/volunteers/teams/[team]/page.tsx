@@ -9,7 +9,7 @@ import { Header } from '../../../components/Header';
 import { Page } from '../../../components/Page';
 import { VolunteerTeamRoster } from '../../VolunteerTeamRoster';
 import { createScheduleMetadataFn } from '../../../lib/generateScheduleMetadata';
-import { getVolunteerTeamDetail } from '../../../lib/data/volunteerData';
+import { getVolunteerTeamDetail } from '../../../lib/data/volunteerTeamData';
 import { pluralize } from '../../../lib/format';
 import { requireScheduleAccess } from '../../../lib/getScheduleAccess';
 

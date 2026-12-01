@@ -11,7 +11,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { keyframes, styled } from '@mui/material/styles';
 
-import type { OverviewShifts } from '../lib/data/volunteerData';
+import type { OverviewShifts } from '../lib/data/volunteerScheduleData';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { clampProgress } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath } from '../lib/navigationTypes';

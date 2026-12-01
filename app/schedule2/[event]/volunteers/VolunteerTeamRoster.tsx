@@ -5,7 +5,7 @@ import Box from '@mui/material/Box';
 import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
 import Stack from '@mui/material/Stack';
 
-import type { VolunteerSummary } from '../lib/data/volunteerData';
+import type { VolunteerSummary } from '../lib/data/volunteerTeamData';
 import { Avatar } from '@components/Avatar';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScheduleListRow } from '../components/ScheduleList';

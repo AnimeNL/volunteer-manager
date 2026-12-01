@@ -11,7 +11,7 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { VolunteerShiftDetails as VolunteerShiftDetailsData } from '../lib/data/volunteerData';
+import type { VolunteerShiftDetails as VolunteerShiftDetailsData } from '../lib/data/volunteerScheduleData';
 import { ShiftPersonList } from './ShiftPersonList';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';

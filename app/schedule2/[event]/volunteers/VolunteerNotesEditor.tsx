@@ -20,7 +20,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
-import type { VolunteerTeamNote } from '../lib/data/volunteerData';
+import type { VolunteerTeamNote } from '../lib/data/volunteerScheduleData';
 import { Alert } from '../components/Alert';
 import { BottomSheet } from '../components/BottomSheet';
 import { OverflowPillButton } from '../components/OverflowPillButton';

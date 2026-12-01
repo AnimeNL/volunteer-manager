@@ -9,7 +9,7 @@ import { Page } from '../components/Page';
 import { VolunteerAvatar } from './VolunteerAvatar';
 import { VolunteerContactActions } from './VolunteerContactActions';
 import { VolunteerSchedule } from './VolunteerSchedule';
-import { getVolunteerSchedule } from '../lib/data/volunteerData';
+import { getVolunteerSchedule } from '../lib/data/volunteerScheduleData';
 import { parsePositiveId } from '../lib/format';
 import { requireScheduleAccess } from '../lib/getScheduleAccess';
 
