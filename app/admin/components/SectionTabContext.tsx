@@ -49,8 +49,11 @@ export function SectionTabContext(props: React.PropsWithChildren<SectionTabConte
         return true;
     });
 
-    return <SectionTabContextClient children={props.children} id={ computeTabContextId(tabsForId) }
-                                    tabs={tabs} />;
+    return (
+        <SectionTabContextClient id={computeTabContextId(tabsForId)} tabs={tabs}>
+            {props.children}
+        </SectionTabContextClient>
+    );
 }
 
 /**

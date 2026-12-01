@@ -60,6 +60,7 @@
                 "noUselessTernary": "error"
             },
             "correctness": {
+                "noChildrenProp": "error",
                 "noConstAssign": "error",
                 "noConstantCondition": "warn",
                 "noConstructorReturn": "error",

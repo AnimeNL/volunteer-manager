@@ -71,14 +71,15 @@ export default async function RootAdminLayout(props: LayoutProps<'/admin'>) {
                 }}>
 
                 <ResponsiveLayout
-                    children={props.children}
                     menu={props.menu}
                     slotProps={{
                         sidebar: {
                             enableOrganisation,
                             events
                         }
-                    }} />
+                    }}>
+                    {props.children}
+                </ResponsiveLayout>
 
             </AdminClientProviders>
         </>
