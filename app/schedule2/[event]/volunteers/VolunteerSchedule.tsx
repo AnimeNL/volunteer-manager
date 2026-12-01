@@ -119,11 +119,11 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     Your schedule contains both assigned shifts and favourited events — take care
                     not to confuse them.
                 </Alert> }
-            { days.map((day, index) => (
+            { days.map(day => (
                 <ScheduleSection
                     key={day.dateKey}
                     muted={day.isPast}
-                    showPastDivider={index > 0 && day.isPast && !days[index - 1].isPast}
+                    showPastDivider={day.showPastDivider}
                     title={day.label}
                     variant="segmented">
                     { day.entries.map(entry => {

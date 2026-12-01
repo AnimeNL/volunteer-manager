@@ -19,7 +19,7 @@ import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTyp
 import { ExpandableNavigationSection, NavigationLink,
     createNavigationSubItem } from './NavigationItem';
 import { SecondaryNavigationItems } from './NavigationList';
-import { getRelativeNavigationPath, getSchedulePath,
+import { getRelativeNavigationPath, getSchedulePath, isExpandableNavigationPathActive,
     isNavigationPathActive } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
@@ -54,9 +54,8 @@ export function VolunteerNavigationItems(props: { data: NavigationData }) {
             eventSlug, relativePathname, `/areas/${area.id}`, area.id, area.name, trailing);
     });
 
-    const isEventsActive = areaItems.length > 0
-        ? relativePathname === '/areas'
-        : isNavigationPathActive(relativePathname, '/areas');
+    const isEventsActive = isExpandableNavigationPathActive(
+        relativePathname, '/areas', areaItems.length > 0);
 
     return (
         <>

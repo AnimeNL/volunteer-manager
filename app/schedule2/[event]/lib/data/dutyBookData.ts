@@ -45,16 +45,13 @@ const loadDutyBookUnreadSummary = cache(
         const unrestrictedIds = parseTeamIdsKey(unrestrictedTeamIdsKey);
         const dutyBookViewersJoin = tDutyBookViewers.forUseInLeftJoin();
 
+        const restrictedFilter = tDutyBook.dutyBookTeamId.in(restrictedIds).and(
+            tDutyBook.dutyBookHidden.isNull().or(tDutyBook.dutyBookUserId.equals(userId)));
+        const unrestrictedFilter = tDutyBook.dutyBookTeamId.in(unrestrictedIds);
+
         const visibilityFilter = restrictedIds.length && unrestrictedIds.length
-            ? tDutyBook.dutyBookTeamId.in(unrestrictedIds).or(
-                tDutyBook.dutyBookTeamId.in(restrictedIds).and(
-                    tDutyBook.dutyBookHidden.isNull().or(
-                        tDutyBook.dutyBookUserId.equals(userId))))
-            : (unrestrictedIds.length
-                ? tDutyBook.dutyBookTeamId.in(unrestrictedIds)
-                : tDutyBook.dutyBookTeamId.in(restrictedIds).and(
-                    tDutyBook.dutyBookHidden.isNull().or(
-                        tDutyBook.dutyBookUserId.equals(userId))));
+            ? unrestrictedFilter.or(restrictedFilter)
+            : (unrestrictedIds.length ? unrestrictedFilter : restrictedFilter);
 
         const row = await db.selectFrom(tDutyBook)
             .leftJoin(dutyBookViewersJoin)
@@ -80,6 +77,16 @@ const loadDutyBookUnreadSummary = cache(
     });
 
 /**
+ * Returns whether `access` grants unrestricted Duty Book read access (including hidden entries)
+ * for `teamSlug` in `eventSlug`.
+ */
+export function canReadDutyBook(
+    access: AccessControl, eventSlug: string, teamSlug: string): boolean
+{
+    return access.can('event.duty-book', 'read', { event: eventSlug, team: teamSlug });
+}
+
+/**
  * Returns the unread Duty Book count and latest update timestamp for `userId` across `dutyBooks`
  * in `eventSlug`, excluding hidden incidents unless authored by `userId` or granted
  * `event.duty-book` read access. Returns `{ unreadCount: 0 }` when `dutyBooks` is empty.
@@ -98,7 +105,7 @@ export async function getDutyBookUnreadSummary(
     const unrestrictedIds: number[] = [];
 
     for (const entry of dutyBooks) {
-        if (access.can('event.duty-book', 'read', { event: eventSlug, team: entry.team }))
+        if (canReadDutyBook(access, eventSlug, entry.team))
             unrestrictedIds.push(entry.id);
         else
             restrictedIds.push(entry.id);

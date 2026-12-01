@@ -95,6 +95,21 @@ export class ScheduleProgram {
         return this.#index.getTimeslotsForLocation(locationId, { programOnly: true });
     }
 
+    /**
+     * Returns the sole activity ID hosted at `locationId` when all of its program timeslots belong
+     * to one activity, or `undefined` when the location is empty or hosts multiple activities.
+     */
+    getSingleActivityForLocation(locationId: number): number | undefined {
+        const timeslots = this.getTimeslotsForLocation(locationId);
+        const firstSlot = timeslots[0];
+        if (!firstSlot)
+            return undefined;
+
+        return timeslots.every(slot => slot.activityId === firstSlot.activityId)
+            ? firstSlot.activityId
+            : undefined;
+    }
+
     getTimeslotsForActivity(activityId: number): readonly EventTimeslot[] {
         return this.#index.getTimeslotsForActivity(activityId);
     }

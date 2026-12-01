@@ -78,6 +78,18 @@ export function isNavigationPathActive(relativePathname: string, targetPath: str
 }
 
 /**
+ * Returns whether an expandable navigation section is active: exact match when sub-items are
+ * shown beneath it (so child routes highlight their own sub-item), or prefix match otherwise.
+ */
+export function isExpandableNavigationPathActive(
+    relativePathname: string, basePath: string, hasSubItems: boolean): boolean
+{
+    return hasSubItems
+        ? relativePathname === basePath
+        : isNavigationPathActive(relativePathname, basePath);
+}
+
+/**
  * Primary tabs available in the mobile floating bottom navigation pill (maximum of four items).
  */
 export type MobileNavigationTab = 'overview' | 'schedule' | 'areas' | 'more';

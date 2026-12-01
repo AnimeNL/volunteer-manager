@@ -68,6 +68,7 @@ interface VolunteerScheduleDay {
     entries: VolunteerScheduleEntry[];
     isPast: boolean;
     label: string;
+    showPastDivider: boolean;
 }
 
 /**
@@ -530,9 +531,7 @@ const resolveVolunteerSchedule = cache(
             : [];
 
         const sharedTeamIds = accessResult.level === 'shared-shift'
-            ? new Set(eventState.shifts.getAssignmentsForVolunteer(targetUserId)
-                .filter(assignment => volunteerAccess.canSeeShift(assignment.id))
-                .map(assignment => assignment.teamId))
+            ? accessResult.sharedTeamIds
             : undefined;
 
         return {

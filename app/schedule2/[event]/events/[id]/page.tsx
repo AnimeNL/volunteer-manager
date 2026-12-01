@@ -114,9 +114,8 @@ export default async function ScheduleEventPage(
             if (locationName)
                 locationNames.add(locationName);
 
-            const locationTimeslots = program.getTimeslotsForLocation(slot.locationId);
-            const linkToLocation = !locationTimeslots.every(
-                entry => entry.activityId === activityId);
+            const linkToLocation =
+                program.getSingleActivityForLocation(slot.locationId) !== activityId;
 
             const start = toEventTime(slot.startMs, event.timeZone);
             const end = toEventTime(slot.endMs, event.timeZone);

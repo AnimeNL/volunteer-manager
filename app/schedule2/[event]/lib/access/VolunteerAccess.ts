@@ -75,6 +75,7 @@ export type VolunteerAccessResult =
     | {
         level: 'shared-shift';
         isSelf: false;
+        sharedTeamIds: ReadonlySet<number>;
         canEditAvatar: boolean;
         canViewPhoneNumber: boolean;
       }
@@ -106,6 +107,8 @@ export class VolunteerAccess {
 
     #memberTeams = new Set<number>();
     #visibleTeams = new Set<number>();
+    #readableNoteTeams = new Set<number>();
+    #editableNoteTeams = new Set<number>();
 
     #participationsByUser = new Map<number, VolunteerAccessParticipation[]>();
     #sharedShifts: SharedShiftIndex;
@@ -182,6 +185,12 @@ export class VolunteerAccess {
         for (const team of params.teams) {
             this.#teamSlugById.set(team.id, team.slug);
             this.#teamIdBySlug.set(team.slug, team.id);
+
+            const scope = { event: this.#eventSlug, team: team.slug };
+            if (this.#access.can('volunteers.participation', 'read', scope))
+                this.#readableNoteTeams.add(team.id);
+            if (this.#access.can('volunteers.participation', 'update', scope))
+                this.#editableNoteTeams.add(team.id);
         }
 
         for (const participation of params.participations) {
@@ -272,6 +281,7 @@ export class VolunteerAccess {
             return {
                 level: 'shared-shift',
                 isSelf: false,
+                sharedTeamIds,
                 canEditAvatar: this.#canManageAvatars,
                 canViewPhoneNumber: participations.some(participation =>
                     participation.isLeader && sharedTeamIds.has(participation.teamId)),
@@ -381,13 +391,10 @@ export class VolunteerAccess {
             if (participation.isLeader)
                 isVisibleLeader = true;
 
-            const teamSlug = this.#teamSlugById.get(participation.teamId)!;
-            const scope = { event: this.#eventSlug, team: teamSlug };
-
-            if (this.#access.can('volunteers.participation', 'read', scope))
+            if (this.#readableNoteTeams.has(participation.teamId))
                 readableNoteTeamIds.add(participation.teamId);
 
-            if (this.#access.can('volunteers.participation', 'update', scope))
+            if (this.#editableNoteTeams.has(participation.teamId))
                 editableNoteTeamIds.add(participation.teamId);
         }
 

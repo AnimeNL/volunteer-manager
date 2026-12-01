@@ -14,7 +14,8 @@ import type { NavigationData } from '../lib/navigationTypes';
 import type { NavigationSubItem } from './NavigationItem';
 import { ExpandableNavigationSection, NavigationLink,
     createNavigationSubItem } from './NavigationItem';
-import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
+import { getSchedulePath, isExpandableNavigationPathActive,
+    isNavigationPathActive } from '../lib/navigationTypes';
 
 /**
  * Props accepted by the <SecondaryNavigationItems> component.
@@ -34,9 +35,8 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
     const { dutyBooks, eventSlug, hasHelpRequests, hasKnowledgeBase, volunteerTeams } = data;
 
     const hasMultipleDutyBooks = dutyBooks.length > 1;
-    const isDutyBookActive = hasMultipleDutyBooks
-        ? relativePathname === '/duty-book'
-        : isNavigationPathActive(relativePathname, '/duty-book');
+    const isDutyBookActive = isExpandableNavigationPathActive(
+        relativePathname, '/duty-book', hasMultipleDutyBooks);
     const dutyBookHref = hasMultipleDutyBooks
         ? getSchedulePath(eventSlug, '/duty-book')
         : getSchedulePath(eventSlug, `/duty-book/${dutyBooks[0]?.team}`);
@@ -48,9 +48,8 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
         : [];
 
     const hasMultipleVolunteerTeams = volunteerTeams.length > 1;
-    const isVolunteersActive = hasMultipleVolunteerTeams
-        ? relativePathname === '/volunteers'
-        : isNavigationPathActive(relativePathname, '/volunteers');
+    const isVolunteersActive = isExpandableNavigationPathActive(
+        relativePathname, '/volunteers', hasMultipleVolunteerTeams);
     const volunteerTeamItems: NavigationSubItem[] = hasMultipleVolunteerTeams
         ? volunteerTeams.map(team =>
             createNavigationSubItem(

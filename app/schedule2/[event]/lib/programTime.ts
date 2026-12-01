@@ -93,6 +93,7 @@ interface GroupedScheduleDay<T> {
     entries: T[];
     isPast: boolean;
     label: string;
+    showPastDivider: boolean;
 }
 
 /**
@@ -118,7 +119,7 @@ export function groupEntriesByDay<T extends { endMs: number; isPast: boolean; st
         day.entries.push(entry);
     }
 
-    return [ ...dayMap.values() ]
+    const sorted = [ ...dayMap.values() ]
         .map(day => {
             day.entries.sort(compareTimeslots);
             return { ...day, isPast: day.entries.every(entry => entry.isPast) };
@@ -126,4 +127,9 @@ export function groupEntriesByDay<T extends { endMs: number; isPast: boolean; st
         .sort((lhs, rhs) =>
             Number(lhs.isPast) - Number(rhs.isPast) ||
             lhs.dateKey.localeCompare(rhs.dateKey));
+
+    return sorted.map((day, index) => ({
+        ...day,
+        showPastDivider: index > 0 && day.isPast && !sorted[index - 1].isPast,
+    }));
 }

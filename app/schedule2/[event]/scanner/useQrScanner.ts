@@ -243,20 +243,34 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
         timestamp: 0,
     });
 
-    const [ status, setStatus ] = useState<ScannerStatus>('initializing');
-    const [ errorMessage, setErrorMessage ] = useState<string | undefined>();
+    const [ scannerState, setScannerState ] = useState<{
+        errorMessage?: string;
+        hasTorch: boolean;
+        status: ScannerStatus;
+        torchEnabled: boolean;
+    }>({
+        hasTorch: false,
+        status: 'initializing',
+        torchEnabled: false,
+    });
     const [ videoDevices, setVideoDevices ] = useState<MediaDeviceInfo[]>([]);
     const [ session, setSession ] = useState<{ attempt: number; deviceId?: string }>({
         attempt: 0,
     });
-    const [ hasTorch, setHasTorch ] = useState<boolean>(false);
-    const [ torchEnabled, setTorchEnabled ] = useState<boolean>(false);
     const [ pageVisible, setPageVisible ] = useState<boolean>(
         () => (typeof document === 'undefined' ? true : document.visibilityState === 'visible'));
 
     useEffect(() => {
         function handleVisibilityChange() {
-            setPageVisible(document.visibilityState === 'visible');
+            const visible = document.visibilityState === 'visible';
+            setPageVisible(visible);
+            if (!visible) {
+                setScannerState({
+                    hasTorch: false,
+                    status: 'initializing',
+                    torchEnabled: false,
+                });
+            }
         }
 
         document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -272,16 +286,21 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
         let stopPolling: (() => void) | undefined;
 
         async function startScanner() {
-            setStatus('initializing');
-            setErrorMessage(undefined);
-            setHasTorch(false);
-            setTorchEnabled(false);
+            setScannerState({
+                hasTorch: false,
+                status: 'initializing',
+                torchEnabled: false,
+            });
 
             if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-                setErrorMessage(
-                    'Camera access is unavailable in this browser or requires a secure (HTTPS) ' +
-                    'connection.');
-                setStatus('unavailable');
+                setScannerState({
+                    errorMessage:
+                        'Camera access is unavailable in this browser or requires a secure ' +
+                        '(HTTPS) connection.',
+                    hasTorch: false,
+                    status: 'unavailable',
+                    torchEnabled: false,
+                });
                 return;
             }
 
@@ -294,8 +313,12 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
                     return;
 
                 const classified = classifyCameraError(error);
-                setErrorMessage(classified.message);
-                setStatus(classified.status);
+                setScannerState({
+                    errorMessage: classified.message,
+                    hasTorch: false,
+                    status: classified.status,
+                    torchEnabled: false,
+                });
                 return;
             }
 
@@ -305,7 +328,7 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
             }
 
             streamRef.current = stream;
-            setHasTorch(trackSupportsTorch(stream.getVideoTracks()[0]));
+            const supportsTorch = trackSupportsTorch(stream.getVideoTracks()[0]);
 
             await attachStreamToVideo(videoRef.current, stream);
             if (cancelled) {
@@ -314,7 +337,11 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
                 return;
             }
 
-            setStatus('scanning');
+            setScannerState({
+                hasTorch: supportsTorch,
+                status: 'scanning',
+                torchEnabled: false,
+            });
 
             void listVideoInputs().then(devices => {
                 if (!cancelled)
@@ -336,8 +363,6 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
             stopPolling?.();
             stopMediaStream(streamRef.current, videoRef.current);
             streamRef.current = null;
-            setHasTorch(false);
-            setTorchEnabled(false);
         };
     }, [ pageVisible, session ]);
 
@@ -364,19 +389,19 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
 
     const toggleTorch = useCallback(async () => {
         const videoTrack = streamRef.current?.getVideoTracks()[0];
-        if (!videoTrack || !hasTorch)
+        if (!videoTrack || !scannerState.hasTorch)
             return;
 
-        const nextEnabled = !torchEnabled;
+        const nextEnabled = !scannerState.torchEnabled;
         try {
             await videoTrack.applyConstraints({
                 advanced: [ { torch: nextEnabled } as MediaTrackConstraintSet ],
             });
-            setTorchEnabled(nextEnabled);
+            setScannerState(current => ({ ...current, torchEnabled: nextEnabled }));
         } catch {
             // Some devices report torch capability but reject runtime constraint changes.
         }
-    }, [ hasTorch, torchEnabled ]);
+    }, [ scannerState.hasTorch, scannerState.torchEnabled ]);
 
     const scanFile = useCallback(async (file: File): Promise<string | undefined> => {
         const detector = await getQrDetector();
@@ -389,14 +414,14 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
 
     return {
         canSwitchCamera: videoDevices.length > 1,
-        errorMessage,
-        hasTorch,
+        errorMessage: scannerState.errorMessage,
+        hasTorch: scannerState.hasTorch,
         retry,
         scanFile,
-        status,
+        status: scannerState.status,
         switchCamera,
         toggleTorch,
-        torchEnabled,
+        torchEnabled: scannerState.torchEnabled,
         videoRef,
     };
 }

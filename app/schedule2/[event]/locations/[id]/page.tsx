@@ -45,9 +45,9 @@ export default async function ScheduleLocationPage(
     if (!timeslots.length)
         notFound();
 
-    const [ firstSlot ] = timeslots;
-    if (firstSlot && timeslots.every(slot => slot.activityId === firstSlot.activityId))
-        redirect(getSchedulePath(event.slug, `/events/${firstSlot.activityId}`));
+    const singleActivityId = program.getSingleActivityForLocation(locationId);
+    if (singleActivityId !== undefined)
+        redirect(getSchedulePath(event.slug, `/events/${singleActivityId}`));
 
     const [ favouritedActivityIds, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
@@ -91,11 +91,11 @@ export default async function ScheduleLocationPage(
                     title={location.name} />
             }>
             <Stack spacing={2} useFlexGap>
-                { days.map((day, index) => (
+                { days.map(day => (
                     <ScheduleSection
                         key={day.dateKey}
                         muted={day.isPast}
-                        showPastDivider={index > 0 && day.isPast && !days[index - 1].isPast}
+                        showPastDivider={day.showPastDivider}
                         title={day.label}>
                         { day.entries.map(programEvent =>
                             <ScheduleListRow

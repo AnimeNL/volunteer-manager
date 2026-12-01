@@ -58,11 +58,11 @@ export default async function ScheduleAreaPage(
     const locations = programLocations
         .map(location => {
             const timeslots = program.getTimeslotsForLocation(location.id);
-            const firstSlot = timeslots[0];
-            const href = !firstSlot
+            const singleActivityId = program.getSingleActivityForLocation(location.id);
+            const href = !timeslots.length
                 ? undefined
-                : (timeslots.every(slot => slot.activityId === firstSlot.activityId)
-                    ? getSchedulePath(event.slug, `/events/${firstSlot.activityId}`)
+                : (singleActivityId !== undefined
+                    ? getSchedulePath(event.slug, `/events/${singleActivityId}`)
                     : getSchedulePath(event.slug, `/locations/${location.id}`));
 
             const active = timeslots
