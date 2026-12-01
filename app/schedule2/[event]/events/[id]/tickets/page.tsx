@@ -25,5 +25,3 @@ export default function ScheduleEventTicketsPage(
 
 export const generateMetadata =
     createScheduleMetadataFn('Tickets', { activity: 'id' }, 'Events', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';

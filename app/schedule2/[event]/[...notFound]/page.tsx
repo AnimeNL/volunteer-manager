@@ -10,6 +10,3 @@ import { notFound } from 'next/navigation';
 export default function ScheduleCatchAllNotFoundPage() {
     notFound();
 }
-
-export const instant = true;
-export const prefetch = 'partial';

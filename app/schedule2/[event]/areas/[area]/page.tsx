@@ -1,16 +1,14 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { cache } from 'react';
 import { notFound } from 'next/navigation';
 
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 
-import { Header, HeaderTextSlot } from '../../components/Header';
-import { Page, SuspenseReveal } from '../../components/Page';
+import { Header } from '../../components/Header';
+import { Page } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
-import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
@@ -26,44 +24,27 @@ import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 
 /**
- * Loads the resolved program area and its locations for the requested route parameters.
+ * Area detail page listing each location in the area and its active and upcoming program events.
  */
-const loadAreaDetail = cache(async (params: Promise<{ area: string; event: string }>) => {
-    const { area, event: eventSlug } = await params;
+export default async function ScheduleAreaPage(
+    props: PageProps<'/schedule2/[event]/areas/[area]'>)
+{
+    const { area, event: eventSlug } = await props.params;
     const areaId = parsePositiveId(area);
     if (!areaId)
-        return undefined;
+        notFound();
 
     const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
     const eventState = await getEventState(event);
     const program = eventState ? getScheduleProgram(eventState) : undefined;
     const areaRecord = program?.getArea(areaId);
     if (!program || !areaRecord)
-        return undefined;
-
-    const locations = program.getLocations(areaId);
-    if (!locations.length)
-        return undefined;
-
-    return {
-        currentTime,
-        event,
-        locations,
-        name: areaRecord.name,
-        program,
-        user,
-    };
-});
-
-/**
- * Authenticates the request behind `<Suspense>` and renders each location's conjoined event list.
- */
-async function AreaLocationsContent(props: { params: Promise<{ area: string; event: string }> }) {
-    const data = await loadAreaDetail(props.params);
-    if (!data)
         notFound();
 
-    const { currentTime, event, locations: programLocations, program, user } = data;
+    const programLocations = program.getLocations(areaId);
+    if (!programLocations.length)
+        notFound();
+
     const [ favouritedActivityIds, listLimit, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
         readSetting('schedule-activity-list-limit'),
@@ -104,95 +85,61 @@ async function AreaLocationsContent(props: { params: Promise<{ area: string; eve
             lhs.name.localeCompare(rhs.name));
 
     return (
-        <Stack spacing={2} useFlexGap>
-            { locations.map(location => {
-                const isEmpty = !location.events.length;
-
-                return (
-                    <ScheduleSection
-                        key={location.id}
-                        actionLabel={location.href ? 'Full schedule' : undefined}
-                        href={location.href}
-                        muted={isEmpty}
-                        title={location.name}>
-                        { isEmpty &&
-                            <ScheduleListRow title="No upcoming events" /> }
-                        { location.events.map(slot => {
-                            const activity = program.getActivity(slot.activityId);
-                            if (!activity)
-                                return null;
-
-                            const start = toEventTime(slot.startMs, event.timeZone);
-                            const end = toEventTime(slot.endMs, event.timeZone);
-                            const timing = getTimeslotTiming(slot.startMs, slot.endMs, nowMs);
-
-                            const sameDay = today.equals(getLogicalDate(start));
-                            const trailing = timing.isActive
-                                ? `until ${formatDate(end, 'HH:mm')}`
-                                : formatTimeRange(start, end, { includeDay: !sameDay });
-
-                            return (
-                                <ScheduleListRow
-                                    key={slot.id}
-                                    favourite={favouritedActivityIds.has(slot.activityId)}
-                                    hidden={!activity.visible}
-                                    href={getSchedulePath(
-                                        event.slug, `/events/${slot.activityId}`)}
-                                    progress={timing.progress}
-                                    state={timing.state}
-                                    ticketed={ticketedActivityIds.has(slot.activityId)}
-                                    title={activity.title}
-                                    trailing={trailing} />
-                            );
-                        }) }
-                    </ScheduleSection>
-                );
-            }) }
-        </Stack>
-    );
-}
-
-/**
- * Area detail page listing each location in the area and its active and upcoming program events.
- */
-export default function ScheduleAreaPage(props: PageProps<'/schedule2/[event]/areas/[area]'>) {
-    return (
         <Page
             header={
                 <Header
-                    description={
-                        <HeaderTextSlot
-                            resolve={async () => {
-                                const data = await loadAreaDetail(props.params);
-                                return data
-                                    ? `${pluralize(data.locations.length, 'location')} in this area`
-                                    : null;
-                            }}
-                            width={140} />
-                    }
+                    description={`${pluralize(programLocations.length, 'location')} in this area`}
                     icon={ <EventNoteOutlinedIcon /> }
-                    title={
-                        <HeaderTextSlot
-                            resolve={async () => (await loadAreaDetail(props.params))?.name ?? null}
-                            width={120} />
-                    } />
+                    title={areaRecord.name} />
             }>
-            <SuspenseReveal
-                fallback={
-                    <ScheduleListSkeleton
-                        groups={[
-                            { rows: [ 150, 140 ], titleWidth: 84, trailingWidth: 72 },
-                            { rows: [ 130, 125 ], titleWidth: 112, trailingWidth: 72 },
-                            { rows: [ 180, 145, 220 ], titleWidth: 76, trailingWidth: 72 },
-                        ]} />
-                }>
-                <AreaLocationsContent params={props.params} />
-            </SuspenseReveal>
+            <Stack spacing={2} useFlexGap>
+                { locations.map(location => {
+                    const isEmpty = !location.events.length;
+
+                    return (
+                        <ScheduleSection
+                            key={location.id}
+                            actionLabel={location.href ? 'Full schedule' : undefined}
+                            href={location.href}
+                            muted={isEmpty}
+                            title={location.name}>
+                            { isEmpty &&
+                                <ScheduleListRow title="No upcoming events" /> }
+                            { location.events.map(slot => {
+                                const activity = program.getActivity(slot.activityId);
+                                if (!activity)
+                                    return null;
+
+                                const start = toEventTime(slot.startMs, event.timeZone);
+                                const end = toEventTime(slot.endMs, event.timeZone);
+                                const timing = getTimeslotTiming(slot.startMs, slot.endMs, nowMs);
+
+                                const sameDay = today.equals(getLogicalDate(start));
+                                const trailing = timing.isActive
+                                    ? `until ${formatDate(end, 'HH:mm')}`
+                                    : formatTimeRange(start, end, { includeDay: !sameDay });
+
+                                return (
+                                    <ScheduleListRow
+                                        key={slot.id}
+                                        favourite={favouritedActivityIds.has(slot.activityId)}
+                                        hidden={!activity.visible}
+                                        href={getSchedulePath(
+                                            event.slug, `/events/${slot.activityId}`)}
+                                        progress={timing.progress}
+                                        state={timing.state}
+                                        ticketed={ticketedActivityIds.has(slot.activityId)}
+                                        title={activity.title}
+                                        trailing={trailing} />
+                                );
+                            }) }
+                        </ScheduleSection>
+                    );
+                }) }
+            </Stack>
         </Page>
     );
 }
 
 export const generateMetadata =
     createScheduleMetadataFn({ area: 'area' }, 'Events', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';

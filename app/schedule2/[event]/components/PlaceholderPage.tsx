@@ -3,14 +3,10 @@
 
 import { forbidden, notFound } from 'next/navigation';
 
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Skeleton from '@mui/material/Skeleton';
-
 import type { BooleanPermission, CRUDPermission } from '@lib/auth/access/Access';
 import { EmptyStateCard } from './EmptyStateCard';
 import { Header } from './Header';
-import { Page, SuspenseReveal } from './Page';
+import { Page } from './Page';
 import { parsePositiveId } from '../lib/format';
 import { requireScheduleAccess } from '../lib/getScheduleAccess';
 
@@ -41,7 +37,7 @@ interface PlaceholderPageProps {
     numericParam?: string;
 
     /**
-     * Route params promise containing the `event` slug, awaited inside `<Suspense>`.
+     * Route params promise containing the `event` slug.
      */
     params: Promise<{ event: string } & Record<string, string | undefined>>;
 
@@ -58,13 +54,9 @@ interface PlaceholderPageProps {
 }
 
 /**
- * Authenticates the request behind `<Suspense>` and renders a simple "Not yet implemented" card.
+ * Generic "Not yet implemented" page shared by unbuilt schedule routes.
  */
-async function PlaceholderContent(
-    props: Pick<
-        PlaceholderPageProps,
-        'crudPermission' | 'numericParam' | 'params' | 'permission' | 'title'>)
-{
+export async function PlaceholderPage(props: PlaceholderPageProps) {
     const params = await props.params;
     const { access, event } = await requireScheduleAccess(params.event);
     if (props.numericParam) {
@@ -80,36 +72,13 @@ async function PlaceholderContent(
         forbidden();
 
     const title = props.title ?? event.shortName;
-
-    return <EmptyStateCard description="Not yet implemented." noCard title={title} />;
-}
-
-/**
- * Generic "Not yet implemented" page shared by unbuilt schedule routes.
- */
-export function PlaceholderPage(props: PlaceholderPageProps) {
     const header = props.icon && props.title ? (
         <Header description={props.description} icon={props.icon} title={props.title} />
     ) : undefined;
 
     return (
         <Page header={header}>
-            <Card>
-                <SuspenseReveal
-                    fallback={
-                        <CardContent>
-                            <Skeleton variant="text" width="35%" height={28} />
-                            <Skeleton variant="text" width="50%" height={20} sx={{ mt: 1 }} />
-                        </CardContent>
-                    }>
-                    <PlaceholderContent
-                        crudPermission={props.crudPermission}
-                        numericParam={props.numericParam}
-                        params={props.params}
-                        permission={props.permission}
-                        title={props.title} />
-                </SuspenseReveal>
-            </Card>
+            <EmptyStateCard description="Not yet implemented." title={title} />
         </Page>
     );
 }
