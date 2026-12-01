@@ -113,7 +113,7 @@ export default async function ScheduleHotelPage(props: PageProps<'/schedule2/[ev
                     icon={ <HotelOutlinedIcon /> }
                     title="Your hotel room" />
             }>
-            { !bookings.length ? (
+            { !bookings.length &&
                 <EmptyStateCard
                     description={
                         <>
@@ -121,16 +121,14 @@ export default async function ScheduleHotelPage(props: PageProps<'/schedule2/[ev
                             {event.shortName} yet.
                         </>
                     }
-                    title="No hotel room assigned" />
-            ) : (
-                bookings.map(booking =>
-                    <Card
-                        key={
-                            `${booking.hotelName}:${booking.roomName}:${booking.checkIn.toString()}`
-                        }>
-                        <HotelBookingDetails booking={booking} />
-                    </Card> )
-            ) }
+                    title="No hotel room assigned" /> }
+            { bookings.map(booking =>
+                <Card
+                    key={
+                        `${booking.hotelName}:${booking.roomName}:${booking.checkIn.toString()}`
+                    }>
+                    <HotelBookingDetails booking={booking} />
+                </Card> ) }
         </Page>
     );
 }

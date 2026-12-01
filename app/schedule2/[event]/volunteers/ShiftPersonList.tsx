@@ -116,9 +116,8 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
             { hasMobileOverflow &&
                 <OverflowRow desktopHidden={!hasDesktopOverflow}>
                     <OverflowPillButton onClick={() => setExpanded(prev => !prev)}>
-                        { expanded ? (
-                            'Show fewer'
-                        ) : hasDesktopOverflow && mobileLimit !== kMaxVisiblePeople ? (
+                        { expanded && 'Show fewer' }
+                        { !expanded && hasDesktopOverflow && mobileLimit !== kMaxVisiblePeople &&
                             <>
                                 <MobileOnlyCount>
                                     +{people.length - mobileLimit} more
@@ -126,10 +125,9 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
                                 <DesktopOnlyCount>
                                     +{people.length - kMaxVisiblePeople} more
                                 </DesktopOnlyCount>
-                            </>
-                        ) : (
-                            `+${people.length - mobileLimit} more`
-                        ) }
+                            </> }
+                        { !expanded && (!hasDesktopOverflow || mobileLimit === kMaxVisiblePeople) &&
+                            `+${people.length - mobileLimit} more` }
                     </OverflowPillButton>
                 </OverflowRow> }
         </>

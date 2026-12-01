@@ -35,9 +35,8 @@ export function PullToRefresh() {
             dragging={dragging}
             ref={indicatorRef}
             role={refreshing ? 'status' : undefined}>
-            { refreshing ? (
-                <CircularProgress color="primary" size={20} thickness={4.5} />
-            ) : (
+            { refreshing && <CircularProgress color="primary" size={20} thickness={4.5} /> }
+            { !refreshing &&
                 <Box component="span" ref={dialRef} sx={{ display: 'inline-flex' }}>
                     <CircularProgress
                         size={20}
@@ -45,8 +44,7 @@ export function PullToRefresh() {
                         thickness={4.5}
                         value={armed ? 88 : 60}
                         variant="determinate" />
-                </Box>
-            ) }
+                </Box> }
         </IndicatorHost>
     );
 }

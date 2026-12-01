@@ -40,15 +40,14 @@ export function ScheduleList(props: React.PropsWithChildren<ScheduleListProps>) 
 
     return (
         <ScheduleListVariantContext.Provider value={variant}>
-            { variant === 'segmented' ? (
+            { variant === 'segmented' &&
                 <SegmentedListRoot spacing={0.375}>
                     {children}
-                </SegmentedListRoot>
-            ) : (
+                </SegmentedListRoot> }
+            { variant !== 'segmented' &&
                 <ConjoinedListRoot muted={muted}>
                     {children}
-                </ConjoinedListRoot>
-            ) }
+                </ConjoinedListRoot> }
         </ScheduleListVariantContext.Provider>
     );
 }

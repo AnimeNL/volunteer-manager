@@ -29,12 +29,11 @@ export default async function ScheduleKnowledgePage(
                     icon={ <InfoOutlinedIcon /> }
                     title="Knowledge base" />
             }>
-            { !categories.length ? (
+            { !categories.length &&
                 <EmptyStateCard
-                    description="The knowledge base for this event is not available yet." />
-            ) : (
-                <KnowledgeCategoryGrid categories={categories} eventSlug={context.event.slug} />
-            ) }
+                    description="The knowledge base for this event is not available yet." /> }
+            { categories.length > 0 &&
+                <KnowledgeCategoryGrid categories={categories} eventSlug={context.event.slug} /> }
         </Page>
     );
 }

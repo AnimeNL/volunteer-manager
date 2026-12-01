@@ -54,12 +54,12 @@ export default async function ScheduleEventTicketHoldersPage(
                     icon={ <ConfirmationNumberOutlinedIcon /> }
                     title={activity.title} />
             }>
-            { !data.holders.length ? (
+            { !data.holders.length &&
                 <EmptyStateCard
                     description={
                         `No active tickets have been issued for ${data.productName} yet.`
-                    } />
-            ) : (
+                    } /> }
+            { data.holders.length > 0 &&
                 <ScheduleSection title="Ticket holders">
                     { data.holders.map(holder =>
                         <ScheduleListRow
@@ -78,8 +78,7 @@ export default async function ScheduleEventTicketHoldersPage(
                             }
                             title={holder.name}
                             trailing={holder.orderNumber} /> ) }
-                </ScheduleSection>
-            ) }
+                </ScheduleSection> }
         </Page>
     );
 }

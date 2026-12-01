@@ -122,7 +122,7 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
 
     return (
         <ShiftCardRoot>
-            { active && (
+            { !!active &&
                 <ActiveShiftRow href={`${scheduleBasePath}?shift=${active.id}`}>
                     <ShiftHeroRow
                         label="On shift"
@@ -130,13 +130,12 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                         location={active.location}
                         timing={`until ${active.until}`}
                         title={active.title} />
-                </ActiveShiftRow>
-            ) }
-            { upcoming && (
+                </ActiveShiftRow> }
+            { !!upcoming &&
                 <UpcomingShiftRow
                     href={`${scheduleBasePath}?shift=${upcoming.id}`}
                     solo={!active}>
-                    { active ? (
+                    { !!active &&
                         <Stack direction="row" spacing={1.5}
                                sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
                             <Box sx={{
@@ -171,8 +170,8 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                                 <ChevronRightIcon fontSize="small"
                                                   sx={{ color: 'text.secondary', flexShrink: 0 }} />
                             </Stack>
-                        </Stack>
-                    ) : (
+                        </Stack> }
+                    { !active &&
                         <ShiftHeroRow
                             label="Next shift"
                             leading={
@@ -182,10 +181,8 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                             }
                             location={upcoming.location}
                             timing={upcoming.startLabel}
-                            title={upcoming.title} />
-                    ) }
-                </UpcomingShiftRow>
-            ) }
+                            title={upcoming.title} /> }
+                </UpcomingShiftRow> }
         </ShiftCardRoot>
     );
 }

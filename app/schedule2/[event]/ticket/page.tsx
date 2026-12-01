@@ -33,13 +33,13 @@ export default async function ScheduleTicketPage(props: PageProps<'/schedule2/[e
                     icon={ <ConfirmationNumberOutlinedIcon /> }
                     title="Your ticket" />
             }>
-            { !ticket ? (
+            { !ticket &&
                 <EmptyStateCard
                     description={
                         `No ticket has been issued to your account for ${event.shortName} yet.`
                     }
-                    title="No ticket available" />
-            ) : (
+                    title="No ticket available" /> }
+            { !!ticket &&
                 <Card>
                     <CardContent>
                         <Stack spacing={2.5} sx={{ alignItems: 'center' }}>
@@ -62,8 +62,7 @@ export default async function ScheduleTicketPage(props: PageProps<'/schedule2/[e
                             </Stack>
                         </Stack>
                     </CardContent>
-                </Card>
-            ) }
+                </Card> }
         </Page>
     );
 }

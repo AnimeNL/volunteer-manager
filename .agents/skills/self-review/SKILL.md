@@ -46,6 +46,8 @@ You must match the coding and style conventions of the existing project. Some sp
   particularly common in (but not exclusive to) React hooks, `withContext()` and `withRowModel()`.
 * Prefer clear function, method and variable naming over comments.
 * Match comment use of existing code, but suggest to the user when it seems superfluous.
+* Avoid conditional ternary expressions (`condition ? (...) : (...)`) inside JSX children. Use
+  separate short-circuit `&&` blocks (`{ !!condition && ... }` / `{ !condition && ... }`) instead.
 
 Imports are always listed at the top of the file. They're organised in up to six separate blocks
 separated by an extra blank line:

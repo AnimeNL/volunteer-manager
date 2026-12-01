@@ -99,13 +99,13 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                     minWidth: 0,
                     px: 0.25,
                 }}>
-                    { location ? (
+                    { !!location &&
                         <Stack direction="row" spacing={0.75}
                                sx={{ alignItems: 'center', minWidth: 0 }}>
                             <PlaceOutlinedIcon
                                 fontSize="small"
                                 sx={{ color: 'primary.main', flexShrink: 0 }} />
-                            { location.id !== undefined ? (
+                            { location.id !== undefined &&
                                 <MuiLink
                                     component={Link}
                                     href={getSchedulePath(eventSlug, `/locations/${location.id}`)}
@@ -114,22 +114,19 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                     underline="hover"
                                     variant="body2">
                                     {location.label}
-                                </MuiLink>
-                            ) : (
+                                </MuiLink> }
+                            { location.id === undefined &&
                                 <Typography
                                     noWrap
                                     sx={{ color: 'secondary.contrastText' }}
                                     variant="body2">
                                     {location.label}
-                                </Typography>
-                            ) }
-                        </Stack>
-                    ) : (
-                        showSoloLabel &&
-                            <Typography color="textSecondary" variant="caption">
-                                Solo shift
-                            </Typography>
-                    ) }
+                                </Typography> }
+                        </Stack> }
+                    { !location && showSoloLabel &&
+                        <Typography color="textSecondary" variant="caption">
+                            Solo shift
+                        </Typography> }
 
                     <Stack direction="row" spacing={0.75}
                            sx={{ alignItems: 'center', flexShrink: 0, ml: 'auto' }}>

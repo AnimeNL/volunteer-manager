@@ -149,7 +149,7 @@ export function OverviewTile(props: OverviewTileProps) {
                 <TileWatermark aria-hidden="true" compact={isCompact}>
                     <Icon sx={{ fontSize: 'inherit' }} />
                 </TileWatermark>
-                { isHorizontal ? (
+                { isHorizontal &&
                     <TileBody
                         direction="row"
                         horizontal
@@ -159,8 +159,8 @@ export function OverviewTile(props: OverviewTileProps) {
                         </TileBadge>
                         {labelBlock}
                         {countBadge}
-                    </TileBody>
-                ) : (
+                    </TileBody> }
+                { !isHorizontal &&
                     <TileBody spacing={1.25}>
                         <Stack direction="row" spacing={1} sx={{
                             alignItems: 'flex-start',
@@ -173,8 +173,7 @@ export function OverviewTile(props: OverviewTileProps) {
                             {countBadge}
                         </Stack>
                         {labelBlock}
-                    </TileBody>
-                ) }
+                    </TileBody> }
             </TileSurface>
             { onDismiss &&
                 <DismissButton

@@ -84,9 +84,8 @@ export function ScannerViewfinder(props: ScannerViewfinderProps) {
                                 }
                                 onClick={onToggleTorch}
                                 size="small">
-                                { torchEnabled
-                                    ? <FlashlightOffOutlinedIcon fontSize="small" />
-                                    : <FlashlightOnOutlinedIcon fontSize="small" /> }
+                                { torchEnabled && <FlashlightOffOutlinedIcon fontSize="small" /> }
+                                { !torchEnabled && <FlashlightOnOutlinedIcon fontSize="small" /> }
                             </OverlayIconButton> }
                         { canSwitchCamera &&
                             <OverlayIconButton

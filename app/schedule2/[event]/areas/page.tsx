@@ -35,12 +35,12 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[ev
                     icon={ <EventNoteOutlinedIcon /> }
                     title="Events" />
             }>
-            { (!program || !areas.length) ? (
+            { (!program || !areas.length) &&
                 <EmptyStateCard
                     description={
                         `No program areas have been announced for ${event.shortName} yet.`
-                    } />
-            ) : (
+                    } /> }
+            { !!program && areas.length > 0 &&
                 <ScheduleList variant="segmented">
                     { areas.map(area => {
                         const locations = program
@@ -63,13 +63,12 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[ev
                                 href={getSchedulePath(event.slug, `/areas/${area.id}`)}
                                 subtitle={subtitle}
                                 title={area.name}
-                                trailing={activeCount > 0 ? (
-                                    <PillBadge label={activeCount} title={activeLabel} />
-                                ) : undefined} />
+                                trailing={activeCount > 0
+                                    ? <PillBadge label={activeCount} title={activeLabel} />
+                                    : undefined} />
                         );
                     }) }
-                </ScheduleList>
-            ) }
+                </ScheduleList> }
         </Page>
     );
 }

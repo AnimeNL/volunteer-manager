@@ -110,17 +110,16 @@ export function OverviewVendorCard(props: OverviewVendorCardProps) {
                 return (
                     <Fragment key={entry.team}>
                         { index > 0 && <Divider /> }
-                        { entry.clickable ? (
+                        { entry.clickable &&
                             <InteractiveSurface
                                 href={getSchedulePath(eventSlug, `/vendors/${entry.team}`)}
                                 sx={{ px: 1.5, py: 1.25 }}>
                                 {content}
-                            </InteractiveSurface>
-                        ) : (
+                            </InteractiveSurface> }
+                        { !entry.clickable &&
                             <Box sx={{ display: 'flex', px: 1.5, py: 1.25, width: '100%' }}>
                                 {content}
-                            </Box>
-                        ) }
+                            </Box> }
                     </Fragment>
                 );
             }) }
