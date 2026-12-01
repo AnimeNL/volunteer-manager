@@ -10,7 +10,7 @@ import { kActivityDefinition } from './AnimeConTypes';
 /**
  * Type definition for an array of activities, which is what we're expecting from the API calls.
  */
-export const kActivitiesDefinition = z.array(kActivityDefinition);
+const kActivitiesDefinition = z.array(kActivityDefinition);
 
 describe('AnimeCon Client Types', () => {
     it('is able to validate the AnimeCon 2023 program', async () => {

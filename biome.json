@@ -29,7 +29,9 @@
     "linter": {
         "enabled": true,
         "domains": {
-            "next": "recommended"
+            "next": "recommended",
+            "playwright": "recommended",
+            "test": "recommended"
         },
         "rules": {
             "preset": "none",
