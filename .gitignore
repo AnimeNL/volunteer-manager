@@ -1,6 +1,8 @@
 .env.development
+.env.e2e
 .env.production
 .next/
+.next-e2e/
 .npmrc
 /trace
 e2e/reports/
@@ -11,5 +13,4 @@ playwright-report/
 screenshot.png
 tsconfig.build.tsbuildinfo
 tsconfig.tsbuildinfo
-next-env.d.ts
 vitals-dashboard.html

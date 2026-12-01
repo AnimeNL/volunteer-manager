@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
     devIndicators: {
         position: 'bottom-right',
     },
+    distDir: process.env.NEXT_DIST_DIR || '.next',
     enablePrerenderSourceMaps: isProductionBuild,
     env: {
         // Information about the project, sourced from the package.json file:

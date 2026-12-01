@@ -13,6 +13,7 @@
     "lint": "biome check",
     "lint:fix": "biome lint --write",
     "test": "cross-env NODE_OPTIONS=--no-webstorage vitest run",
+    "test:e2e": "node e2e/fixtures/DatabaseSchema.ts && playwright test",
     "test:watch": "cross-env NODE_OPTIONS=--no-webstorage vitest"
   },
   "repository": {
@@ -88,6 +89,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@next/bundle-analyzer": "16.4.6",
+    "@playwright/test": "^1.65.2",
     "@simplewebauthn/typescript-types": "^8.3.4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
