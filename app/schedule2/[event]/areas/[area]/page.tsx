@@ -59,16 +59,14 @@ const loadAreaDetail = cache(async (params: Promise<{ area: string; event: strin
  * Authenticates the request behind `<Suspense>` and renders each location's conjoined event list.
  */
 async function AreaLocationsContent(props: { params: Promise<{ area: string; event: string }> }) {
-    const [ data, listLimit ] = await Promise.all([
-        loadAreaDetail(props.params),
-        readSetting('schedule-activity-list-limit'),
-    ]);
+    const data = await loadAreaDetail(props.params);
     if (!data)
         notFound();
 
     const { currentTime, event, locations: programLocations, program, user } = data;
-    const [ favouritedActivityIds, ticketedActivityIds ] = await Promise.all([
+    const [ favouritedActivityIds, listLimit, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
+        readSetting('schedule-activity-list-limit'),
         getTicketedActivityIds(event),
     ]);
 
