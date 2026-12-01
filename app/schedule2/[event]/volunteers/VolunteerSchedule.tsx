@@ -11,7 +11,6 @@ import { Alert } from '../components/Alert';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';
-import { ScheduleListSkeleton } from '../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { VolunteerNotesCard } from './VolunteerNotesCard';
 import { VolunteerNotesEditor } from './VolunteerNotesEditor';
@@ -172,19 +171,5 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                 </ScheduleSection>
             )) }
         </Stack>
-    );
-}
-
-/**
- * Shared loading skeleton matching `<VolunteerSchedule>`'s day-grouped list layout.
- */
-export function VolunteerScheduleSkeleton() {
-    return (
-        <ScheduleListSkeleton
-            groups={[
-                { rows: [ 195, 165, 210 ], titleWidth: 68, trailingWidth: 72 },
-                { rows: [ 180, 155 ], titleWidth: 76, trailingWidth: 72 },
-            ]}
-            variant="segmented" />
     );
 }

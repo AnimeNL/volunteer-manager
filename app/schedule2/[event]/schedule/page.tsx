@@ -12,5 +12,3 @@ export default function SchedulePage(props: PageProps<'/schedule2/[event]/schedu
 }
 
 export const generateMetadata = createScheduleMetadataFn('Your schedule', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';

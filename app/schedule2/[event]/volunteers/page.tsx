@@ -7,11 +7,10 @@ import Stack from '@mui/material/Stack';
 import type { VolunteerTeamSummary } from '../lib/data/volunteerData';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
-import { Page, SuspenseReveal } from '../components/Page';
+import { Page } from '../components/Page';
 import { PillBadge } from '../components/PillBadge';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
-import { SegmentedListSkeleton } from '../components/ScheduleListSkeleton';
 import { TeamDot } from '../components/TeamDot';
 import { VolunteerTeamRoster } from './VolunteerTeamRoster';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
@@ -69,10 +68,11 @@ function renderTeamGroup(
 }
 
 /**
- * Authenticates the request behind `<Suspense>` and renders the segmented volunteer teams hub, or
- * the direct team roster when the volunteer only has access to a single team.
+ * Volunteers hub page for the schedule portal.
  */
-async function VolunteersHubContent(props: { params: Promise<{ event: string }> }) {
+export default async function ScheduleVolunteersPage(
+    props: PageProps<'/schedule2/[event]/volunteers'>)
+{
     const { event: eventSlug } = await props.params;
     const scheduleContext = await requireScheduleAccess(eventSlug);
     const { event } = scheduleContext;
@@ -82,40 +82,34 @@ async function VolunteersHubContent(props: { params: Promise<{ event: string }> 
         ? await getVolunteerTeamDetail(scheduleContext, teams[0].slug)
         : undefined;
 
+    let content: React.ReactNode;
     if (!teams.length || (teams.length === 1 && !singleTeam)) {
-        return (
+        content = (
             <EmptyStateCard
                 description={`No volunteers have been assigned to ${event.shortName} yet.`} />
         );
-    }
-
-    if (singleTeam) {
-        return (
+    } else if (singleTeam) {
+        content = (
             <VolunteerTeamRoster
                 eventSlug={event.slug}
                 teamName={singleTeam.name}
                 volunteers={singleTeam.volunteers} />
         );
+    } else {
+        const userTeams = teams.filter(team => team.isUserTeam);
+        const otherTeams = teams.filter(team => !team.isUserTeam);
+
+        const userTeamsLabel = userTeams.length === 1 ? 'Your team' : 'Your teams';
+        const otherTeamsLabel = userTeams.length > 0 ? 'Other teams' : 'Teams';
+
+        content = (
+            <Stack spacing={2} useFlexGap>
+                {renderTeamGroup(userTeamsLabel, userTeams, event.slug)}
+                {renderTeamGroup(otherTeamsLabel, otherTeams, event.slug)}
+            </Stack>
+        );
     }
 
-    const userTeams = teams.filter(team => team.isUserTeam);
-    const otherTeams = teams.filter(team => !team.isUserTeam);
-
-    const userTeamsLabel = userTeams.length === 1 ? 'Your team' : 'Your teams';
-    const otherTeamsLabel = userTeams.length > 0 ? 'Other teams' : 'Teams';
-
-    return (
-        <Stack spacing={2} useFlexGap>
-            {renderTeamGroup(userTeamsLabel, userTeams, event.slug)}
-            {renderTeamGroup(otherTeamsLabel, otherTeams, event.slug)}
-        </Stack>
-    );
-}
-
-/**
- * Volunteers hub page for the schedule portal.
- */
-export default function ScheduleVolunteersPage(props: PageProps<'/schedule2/[event]/volunteers'>) {
     return (
         <Page
             header={
@@ -124,24 +118,9 @@ export default function ScheduleVolunteersPage(props: PageProps<'/schedule2/[eve
                     icon={ <GroupOutlinedIcon /> }
                     title="Volunteers" />
             }>
-            <SuspenseReveal
-                fallback={
-                    <SegmentedListSkeleton
-                        chevron
-                        leading="dot"
-                        rows={[
-                            { subtitleWidth: 195, titleWidth: 92, trailingWidth: 22 },
-                            { subtitleWidth: 170, titleWidth: 118, trailingWidth: 22 },
-                            { subtitleWidth: 160, titleWidth: 84 },
-                            { subtitleWidth: 185, titleWidth: 108 },
-                        ]} />
-                }>
-                <VolunteersHubContent params={props.params} />
-            </SuspenseReveal>
+            {content}
         </Page>
     );
 }
 
 export const generateMetadata = createScheduleMetadataFn('Volunteers', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';

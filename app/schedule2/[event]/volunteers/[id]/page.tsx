@@ -14,5 +14,3 @@ export default function ScheduleVolunteerPage(
 }
 
 export const generateMetadata = createScheduleMetadataFn('Volunteers', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';
