@@ -89,7 +89,8 @@ export function RegistrationLayout(props: React.PropsWithChildren<RegistrationLa
             <Container maxWidth={props.maxWidth} sx={{ pb: 2 }}>
                 <Container sx={{ py: 2, textAlign: 'center' }}>
                     <Link href="/" style={{ display: 'inline-block' }}>
-                        <object type="image/svg+xml" style={kLogoContainerStyles} data={logoUrl} />
+                        <object type="image/svg+xml" style={kLogoContainerStyles} data={logoUrl}
+                                aria-label={environment.title} />
                     </Link>
                 </Container>
                 <AuthenticationContext.Provider value={authenticationContext}>

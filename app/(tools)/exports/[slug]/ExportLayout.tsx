@@ -52,6 +52,7 @@ export function ExportLayout(props: React.PropsWithChildren<ExportLayoutProps>) 
                 <Box component="header" sx={{ alignSelf: 'center' }}>
                     <Link href="/" style={{ display: 'inline-block' }}>
                         <object type="image/svg+xml" style={kLogoContainerStyles}
+                                aria-label="Volunteering Teams"
                                 data={'/images/logo.svg?' + params} />
                     </Link>
                 </Box>

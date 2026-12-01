@@ -105,7 +105,7 @@ function DesktopNavigationLogo() {
 
     return (
         <Box sx={{ ...kStyles.header, backgroundColor: theme.palette.background.paper }}>
-            <object type="image/svg+xml" style={{ marginTop: '-35px' }}
+            <object type="image/svg+xml" style={{ marginTop: '-35px' }} aria-label="AnimeCon"
                     data={'/images/logo.svg?' + params} />
         </Box>
     );
