@@ -1,14 +1,16 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import 'server-only';
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 
+import type { CachedEvent } from '@lib/cache';
 import { getEvent } from '@lib/cache';
+import { getEventState } from '@lib/event';
+import { getUnrestrictedKnowledgeCategoryTitle } from './data/knowledgeData';
 import { parsePositiveId } from './format';
 import { parseVendorTeam } from './vendorMetadata';
-import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tContentCategories }
-    from '@lib/database';
 
 import { kActivityType } from '@lib/database/Types';
 import { kVendorTitles } from './vendorMetadata';
@@ -19,79 +21,76 @@ import { kVendorTitles } from './vendorMetadata';
 const kFallbackEventName = 'AnimeCon';
 
 /**
- * Loads the short name for a published event identified by `slug`.
+ * Resolves the short name for a published event identified by `slug`.
  */
-async function resolveEventName(slug: string): Promise<string | null> {
-    const event = await getEvent(slug);
-    return event?.published ? event.shortName : null;
+async function resolveEventName(
+    slug: string, event: CachedEvent | undefined): Promise<string | null>
+{
+    if (event && event.slug === slug)
+        return event.shortName;
+
+    const loaded = await getEvent(slug);
+    return loaded?.published ? loaded.shortName : null;
 }
 
 /**
  * Loads the display name for a program area identified by canonical numeric `areaId`.
  */
-async function resolveAreaName(value: string): Promise<string | null> {
+async function resolveAreaName(
+    value: string, event: CachedEvent | undefined): Promise<string | null>
+{
     const areaId = parsePositiveId(value);
-    if (!areaId)
+    if (!areaId || !event)
         return null;
 
-    return await db.selectFrom(tActivitiesAreas)
-        .where(tActivitiesAreas.areaId.equals(areaId))
-            .and(tActivitiesAreas.areaType.equals(kActivityType.Program))
-            .and(tActivitiesAreas.areaDeleted.isNull())
-        .selectOneColumn(tActivitiesAreas.areaDisplayName.valueWhenNull(tActivitiesAreas.areaName))
-        .executeSelectNoneOrOne();
+    const eventState = await getEventState(event);
+    const area = eventState?.program.getArea(areaId);
+    return area && area.type === kActivityType.Program ? area.name : null;
 }
 
 /**
  * Loads the display name for a program location identified by canonical numeric `locationId`.
  */
-async function resolveLocationName(value: string): Promise<string | null> {
+async function resolveLocationName(
+    value: string, event: CachedEvent | undefined): Promise<string | null>
+{
     const locationId = parsePositiveId(value);
-    if (!locationId)
+    if (!locationId || !event)
         return null;
 
-    return await db.selectFrom(tActivitiesLocations)
-        .where(tActivitiesLocations.locationId.equals(locationId))
-            .and(tActivitiesLocations.locationType.equals(kActivityType.Program))
-            .and(tActivitiesLocations.locationDeleted.isNull())
-        .selectOneColumn(
-            tActivitiesLocations.locationDisplayName.valueWhenNull(
-                tActivitiesLocations.locationName))
-        .executeSelectNoneOrOne();
+    const eventState = await getEventState(event);
+    const location = eventState?.program.getLocation(locationId);
+    return location && location.type === kActivityType.Program ? location.name : null;
 }
 
 /**
  * Loads the title for a public program activity identified by canonical `activityId`.
  */
-async function resolveActivityTitle(value: string): Promise<string | null> {
+async function resolveActivityTitle(
+    value: string, event: CachedEvent | undefined): Promise<string | null>
+{
     const activityId = parsePositiveId(value);
-    if (!activityId)
+    if (!activityId || !event)
         return null;
 
-    return await db.selectFrom(tActivities)
-        .where(tActivities.activityId.equals(activityId))
-            .and(tActivities.activityType.equals(kActivityType.Program))
-            .and(tActivities.activityVisible.equals(/* true= */ 1))
-            .and(tActivities.activityDeleted.isNull())
-        .selectOneColumn(tActivities.activityTitle)
-        .executeSelectNoneOrOne();
+    const eventState = await getEventState(event);
+    const activity = eventState?.program.getActivity(activityId);
+    return activity && activity.type === kActivityType.Program && activity.visible
+        ? activity.title
+        : null;
 }
 
 /**
  * Loads the title for an unrestricted Knowledge Base category identified by `categoryId`.
  */
-async function resolveCategoryTitle(value: string): Promise<string | null> {
+async function resolveCategoryTitle(
+    value: string, event: CachedEvent | undefined): Promise<string | null>
+{
     const categoryId = parsePositiveId(value);
-    if (!categoryId)
+    if (!categoryId || !event)
         return null;
 
-    return await db.selectFrom(tContentCategories)
-        .where(tContentCategories.categoryId.equals(categoryId))
-            .and(tContentCategories.categoryRoles.equals(''))
-            .and(tContentCategories.categoryTeams.equals(''))
-            .and(tContentCategories.categoryDeleted.isNull())
-        .selectOneColumn(tContentCategories.categoryTitle)
-        .executeSelectNoneOrOne();
+    return await getUnrestrictedKnowledgeCategoryTitle(event.id, categoryId);
 }
 
 /**
@@ -132,7 +131,8 @@ export function createScheduleMetadataFn(...path: PathValue[]) {
 
 async function resolvePathComponent(
     component: PathValue,
-    params: Record<string, string | string[] | undefined> | undefined): Promise<string | undefined>
+    params: Record<string, string | string[] | undefined> | undefined,
+    event: CachedEvent | undefined): Promise<string | undefined>
 {
     if (typeof component === 'string')
         return component;
@@ -148,7 +148,7 @@ async function resolvePathComponent(
         if (!paramValue)
             return undefined;
 
-        const resolved = await resolver(paramValue);
+        const resolved = await resolver(paramValue, event);
         if (resolved)
             return resolved;
 
@@ -166,9 +166,12 @@ async function generateScheduleMetadata(
         await connection();
 
     const params = needsParams ? await props.params : undefined;
+    const eventSlug = typeof params?.event === 'string' ? params.event : undefined;
+    const loadedEvent = eventSlug ? await getEvent(eventSlug) : undefined;
+    const event = loadedEvent?.published ? loadedEvent : undefined;
 
     const segments = await Promise.all(
-        path.map(component => resolvePathComponent(component, params)));
+        path.map(component => resolvePathComponent(component, params, event)));
 
     const resolvedPath = segments.filter((segment): segment is string => !!segment);
 

@@ -147,6 +147,21 @@ const loadKnowledgeBase = cache(
     });
 
 /**
+ * Returns the title of an unrestricted Knowledge Base category for metadata generation, or `null`
+ * when the category does not exist for `eventId` or has role/team restrictions.
+ */
+export async function getUnrestrictedKnowledgeCategoryTitle(
+    eventId: number, categoryId: number): Promise<string | null>
+{
+    const categories = await loadKnowledgeBase(eventId);
+    const category = categories.find(entry => entry.id === categoryId);
+    if (!category || category.roles.length > 0 || category.teams.length > 0)
+        return null;
+
+    return category.title;
+}
+
+/**
  * Resolves the signed-in volunteer's Knowledge Base access inputs, fetching `EventState`
  * participations only when unrestricted access is absent and restricted categories are involved.
  */
