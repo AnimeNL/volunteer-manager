@@ -4,8 +4,8 @@
 import { expect, test } from '@playwright/test';
 
 import { E2eDatabase } from './fixtures/Database';
+import { bootstrapDatabase } from './fixtures/Bootstrap';
 import { loadSchemaDefinitions } from './fixtures/DatabaseSchema';
-import { tEnvironments } from '@lib/database';
 
 test.describe('Smoke checks', () => {
     test('renders /statusz with build metadata and no runtime errors', async ({ page }) => {
@@ -38,12 +38,8 @@ test.describe('Smoke checks', () => {
         const db = new E2eDatabase();
 
         try {
-            const environmentCount = await db.connection.selectFrom(tEnvironments)
-                .selectCountAll()
-                .executeSelectOne();
-
-            expect(environmentCount).toBeGreaterThanOrEqual(0);
             expect(tables.length).toBeGreaterThan(0);
+            await bootstrapDatabase(db);
         } finally {
             await db.close();
         }
