@@ -20,5 +20,3 @@ export default function ScheduleDutyBookPage(props: PageProps<'/schedule2/[event
 }
 
 export const generateMetadata = createScheduleMetadataFn('Duty book', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';

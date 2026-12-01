@@ -23,5 +23,3 @@ export default function ScheduleHelpRequestPage(
 }
 
 export const generateMetadata = createScheduleMetadataFn('Help requests', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';

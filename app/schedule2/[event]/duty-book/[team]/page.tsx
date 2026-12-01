@@ -23,5 +23,3 @@ export default function ScheduleDutyBookTeamPage(
 
 export const generateMetadata =
     createScheduleMetadataFn('Duty book', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';

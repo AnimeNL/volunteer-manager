@@ -1,19 +1,16 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { cache } from 'react';
 import { notFound } from 'next/navigation';
 
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 
-import { Header, HeaderAsyncSlot, HeaderTextSlot } from '../../components/Header';
+import { Header } from '../../components/Header';
 import { KnowledgeBaseIcon } from '@components/KnowledgeBaseIcon';
 import { KnowledgeQuestionItem } from './KnowledgeQuestionList';
 import { Markdown } from '@components/Markdown';
-import { Page, SuspenseReveal } from '../../components/Page';
+import { Page } from '../../components/Page';
 import { RestrictedBadge } from '../../components/RestrictedBadge';
-import { ScheduleListSkeleton } from '../../components/ScheduleListSkeleton';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getKnowledgeBaseCategory } from '../../lib/data/knowledgeData';
@@ -21,104 +18,47 @@ import { pluralize } from '../../lib/format';
 import { requireScheduleAccess } from '../../lib/getScheduleAccess';
 
 /**
- * Resolves the authenticated volunteer's access to the requested Knowledge Base category.
+ * Knowledge Base category detail page displaying all alphabetically sorted FAQ questions.
  */
-const resolveCategory = cache(
-    async (paramsPromise: Promise<{ category: string; event: string }>) => {
-        const { category: categoryParam, event: eventSlug } = await paramsPromise;
-        const context = await requireScheduleAccess(eventSlug);
-
-        return await getKnowledgeBaseCategory(context, categoryParam);
-    },
-);
-
-/**
- * Authenticates the request behind `<Suspense>` and renders all questions in the category.
- */
-async function CategoryQuestionsContent(props: {
-    params: Promise<{ category: string; event: string }>;
-}) {
-    const category = await resolveCategory(props.params);
+export default async function ScheduleKnowledgeCategoryPage(
+    props: PageProps<'/schedule2/[event]/knowledge/[category]'>)
+{
+    const { category: categoryParam, event: eventSlug } = await props.params;
+    const context = await requireScheduleAccess(eventSlug);
+    const category = await getKnowledgeBaseCategory(context, categoryParam);
     if (!category)
         notFound();
 
     const countLabel = pluralize(category.questions.length, 'question');
 
     return (
-        <ScheduleSection title={countLabel}>
-            { category.questions.map(({ answer, id, question }) =>
-                <KnowledgeQuestionItem
-                    key={id}
-                    id={id}
-                    question={question}>
-                    <Markdown content={answer} variant="body2" />
-                </KnowledgeQuestionItem> ) }
-        </ScheduleSection>
-    );
-}
-
-/**
- * Knowledge Base category detail page displaying all alphabetically sorted FAQ questions.
- */
-export default function ScheduleKnowledgeCategoryPage(
-    props: PageProps<'/schedule2/[event]/knowledge/[category]'>)
-{
-    return (
         <Page
             header={
                 <Header
                     actions={
-                        <HeaderAsyncSlot
-                            resolve={async () => {
-                                const category = await resolveCategory(props.params);
-                                if (!category?.limited)
-                                    return null;
-
-                                return (
-                                    <RestrictedBadge
-                                        icon={ <LockOutlinedIcon fontSize="small" /> }
-                                        mx={0.75}
-                                        title="Access is limited" />
-                                );
-                            }} />
+                        category.limited ? (
+                            <RestrictedBadge
+                                icon={ <LockOutlinedIcon fontSize="small" /> }
+                                mx={0.75}
+                                title="Access is limited" />
+                        ) : undefined
                     }
-                    description={
-                        <HeaderTextSlot
-                            resolve={async () =>
-                                (await resolveCategory(props.params))?.description ?? null}
-                            width={200} />
-                    }
-                    icon={
-                        <HeaderAsyncSlot
-                            fallback={ <InfoOutlinedIcon /> }
-                            resolve={async () => {
-                                const category = await resolveCategory(props.params);
-                                return category
-                                    ? <KnowledgeBaseIcon variant={category.icon} />
-                                    : <InfoOutlinedIcon />;
-                            }} />
-                    }
-                    title={
-                        <HeaderTextSlot
-                            resolve={async () =>
-                                (await resolveCategory(props.params))?.title ?? null}
-                            width={150} />
-                    } />
+                    description={category.description}
+                    icon={ <KnowledgeBaseIcon variant={category.icon} /> }
+                    title={category.title} />
             }>
-            <SuspenseReveal
-                fallback={
-                    <ScheduleListSkeleton
-                        groups={[
-                            { rows: [ 240, 190, 260, 210 ], titleWidth: 76 },
-                        ]} />
-                }>
-                <CategoryQuestionsContent params={props.params} />
-            </SuspenseReveal>
+            <ScheduleSection title={countLabel}>
+                { category.questions.map(({ answer, id, question }) =>
+                    <KnowledgeQuestionItem
+                        key={id}
+                        id={id}
+                        question={question}>
+                        <Markdown content={answer} variant="body2" />
+                    </KnowledgeQuestionItem> ) }
+            </ScheduleSection>
         </Page>
     );
 }
 
 export const generateMetadata =
     createScheduleMetadataFn({ category: 'category' }, 'Knowledge base', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';
