@@ -41,6 +41,15 @@ import { resetOverviewActionTiles } from '../overview/OverviewActions';
 import { signOutAction } from '@lib/auth/actions';
 
 /**
+ * Event-scoped link rendered inside the account dropdown menu.
+ */
+interface EventMenuItem {
+    icon: React.ReactNode;
+    label: string;
+    segment: string;
+}
+
+/**
  * Props accepted by the <AccountMenuButton> component.
  */
 interface AccountMenuButtonProps {
@@ -144,12 +153,6 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
 
     const initials = userName?.trim() ? determineInitials(userName) : '';
 
-    interface EventMenuItem {
-        icon: React.ReactNode;
-        label: string;
-        segment: string;
-    }
-
     const personalItems: EventMenuItem[] = [];
     if (hasHotelRoom) {
         personalItems.push({
@@ -198,7 +201,9 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
 
     return (
         <>
-            <IconButton aria-label="Account menu"
+            <IconButton aria-expanded={Boolean(anchorEl)}
+                        aria-haspopup="menu"
+                        aria-label="Account menu"
                         onClick={event => setAnchorEl(event.currentTarget)}
                         sx={{ flexShrink: 0, p: 0 }}>
                 <Avatar alt={userName} src={avatarUrl} sx={{

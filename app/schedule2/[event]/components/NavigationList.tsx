@@ -1,6 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+'use client';
+
 import BookIcon from '@mui/icons-material/Book';
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
 import GroupIcon from '@mui/icons-material/Group';
@@ -39,7 +41,9 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
         relativePathname, '/duty-book', hasMultipleDutyBooks);
     const dutyBookHref = hasMultipleDutyBooks
         ? getSchedulePath(eventSlug, '/duty-book')
-        : getSchedulePath(eventSlug, `/duty-book/${dutyBooks[0]?.team}`);
+        : (dutyBooks.length > 0
+            ? getSchedulePath(eventSlug, `/duty-book/${dutyBooks[0].team}`)
+            : getSchedulePath(eventSlug, '/duty-book'));
 
     const dutyBookItems: NavigationSubItem[] = hasMultipleDutyBooks
         ? dutyBooks.map(entry =>

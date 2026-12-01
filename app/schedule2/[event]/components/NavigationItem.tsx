@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useId, useRef, useState } from 'react';
 
 import type { ExtendButtonBase } from '@mui/material/ButtonBase';
 import type { ListItemButtonTypeMap } from '@mui/material/ListItemButton';
@@ -161,7 +161,9 @@ interface ExpandableNavigationSectionProps {
  * in the desktop sidebar and Duty books in both the desktop sidebar and mobile More sheet.
  */
 export function ExpandableNavigationSection(props: ExpandableNavigationSectionProps) {
+    const collapseId = useId();
     const sheet = useContext(NavigationSheetContext);
+    const toggleRequestRef = useRef(0);
     const [ expanded, setExpanded ] = useState<boolean>(props.defaultExpanded ?? false);
     if (!props.items.length) {
         return (
@@ -179,17 +181,20 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
 
     async function handleToggleExpanded() {
         const nextExpanded = !expanded;
+        const requestId = ++toggleRequestRef.current;
         setExpanded(nextExpanded);
 
         try {
             const response = await updateNavigationSectionExpanded(props.sectionId, nextExpanded);
             if (!response.success) {
-                setExpanded(!nextExpanded);
+                if (toggleRequestRef.current === requestId)
+                    setExpanded(!nextExpanded);
                 console.warn(
                     `Unable to store navigation state (${props.sectionId}): ${response.error}`);
             }
         } catch (error) {
-            setExpanded(!nextExpanded);
+            if (toggleRequestRef.current === requestId)
+                setExpanded(!nextExpanded);
             console.warn(`Unable to store navigation state (${props.sectionId}): ${error}`);
         }
     }
@@ -201,6 +206,7 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                 sx={{ mb: sheet ? 0.5 : 0.25 }}
                 secondaryAction={
                     <ExpandButton
+                        aria-controls={collapseId}
                         aria-expanded={expanded}
                         aria-label={expandAriaLabel}
                         edge="end"
@@ -222,7 +228,7 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                     selected={props.selected} />
             </ListItem>
 
-            <Collapse in={expanded} unmountOnExit>
+            <Collapse id={collapseId} in={expanded} unmountOnExit>
                 <List disablePadding sx={{
                     borderLeft: 2,
                     borderColor: 'm3.treeLine',
