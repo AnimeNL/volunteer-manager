@@ -20,5 +20,3 @@ export default function ScheduleFeedbackPage(props: PageProps<'/schedule2/[event
 }
 
 export const generateMetadata = createScheduleMetadataFn('Feedback', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';
