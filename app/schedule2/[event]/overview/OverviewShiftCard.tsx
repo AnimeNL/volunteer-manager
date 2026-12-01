@@ -13,7 +13,7 @@ import { keyframes, styled } from '@mui/material/styles';
 
 import type { OverviewShifts } from '../lib/data/volunteerData';
 import { InteractiveSurface } from '../components/InteractiveSurface';
-import { clampProgress } from '../components/ScheduleListContext';
+import { clampProgress } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 

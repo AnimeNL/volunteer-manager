@@ -3,8 +3,7 @@
 
 'use client';
 
-import Box from '@mui/material/Box';
-import Tooltip from '@mui/material/Tooltip';
+import { StatusIcon } from './ScheduleRowPrimitives';
 
 /**
  * Props accepted by the `<RestrictedBadge>` component.
@@ -35,25 +34,5 @@ interface RestrictedBadgeProps {
  * Warm-amber restriction indicator rendered as a subtle inline icon wrapped in a MUI `<Tooltip>`.
  */
 export function RestrictedBadge(props: RestrictedBadgeProps) {
-    const { icon, muted = false, mx, title } = props;
-
-    return (
-        <Tooltip title={title}>
-            <Box
-                component="span"
-                aria-label={title}
-                role="img"
-                sx={{
-                    alignItems: 'center',
-                    color: 'warning.main',
-                    display: 'inline-flex',
-                    flexShrink: 0,
-                    mx,
-                    opacity: muted ? 0.55 : 0.92,
-                    typography: 'caption',
-                }}>
-                {icon}
-            </Box>
-        </Tooltip>
-    );
+    return <StatusIcon {...props} tone="warning" />;
 }

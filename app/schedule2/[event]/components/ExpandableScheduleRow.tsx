@@ -14,12 +14,11 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { styled } from '@mui/material/styles';
 
 import type { ScheduleListRowState } from './ScheduleListContext';
-import type { ScheduleRowProgressColor } from './ScheduleListRow';
-import { ScheduleRowContent, scheduleRowHoverVariants } from './ScheduleListRow';
+import type { ScheduleRowProgressColor } from './ScheduleRowPrimitives';
+import { ScheduleRowContent, scheduleRowHoverVariants,
+    scheduleRowSurfaceVariants } from './ScheduleRowPrimitives';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 import { useScheduleListVariant } from './ScheduleListContext';
-
-import { kSegmentedRowBorderRadiusPx } from '../Constants';
 
 /**
  * Props accepted by the `<ExpandableScheduleRow>` component.
@@ -273,25 +272,7 @@ const ExpandableRoot = styled(Box, {
             duration: theme.transitions.duration.short,
         }),
         variants: [
-            {
-                props: { segmented: true },
-                style: {
-                    backgroundColor: palette.background.paper,
-                    borderRadius: kSegmentedRowBorderRadiusPx,
-                },
-            },
-            {
-                props: { rowState: 'past' },
-                style: {
-                    backgroundColor: mutedRowSurface(theme),
-                },
-            },
-            {
-                props: { rowState: 'active' },
-                style: {
-                    backgroundColor: mixColor(palette.secondary.main, 65, palette.background.paper),
-                },
-            },
+            ...scheduleRowSurfaceVariants(theme),
             {
                 props: { expanded: true },
                 style: {
