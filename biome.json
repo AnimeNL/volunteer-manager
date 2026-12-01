@@ -33,6 +33,16 @@
         },
         "rules": {
             "preset": "none",
+            "a11y": {
+                "noAriaHiddenOnFocusable": "error",
+                "noPositiveTabindex": "error",
+                "useButtonType": "error",
+                "useIframeTitle": "error",
+                "useKeyWithClickEvents": "error",
+                "useValidAriaProps": "error",
+                "useValidAriaRole": "error",
+                "useValidAriaValues": "error"
+            },
             "complexity": {
                 "noArguments": "error",
                 "noCommaOperator": "error",
@@ -56,6 +66,8 @@
                 "noInnerDeclarations": "error",
                 "noInvalidBuiltinInstantiation": "error",
                 "noInvalidConstructorSuper": "error",
+                "noInvalidUseBeforeDeclaration": "error",
+                "noNestedComponentDefinitions": "error",
                 "noNextAsyncClientComponent": "warn",
                 "noPrecisionLoss": "warn",
                 "noReactPropAssignments": "error",
@@ -65,15 +77,20 @@
                 "noUnreachable": "error",
                 "noUnreachableSuper": "error",
                 "noUnsafeFinally": "error",
+                "noUnsafeOptionalChaining": "error",
                 "noUnusedImports": "error",
                 "noUnusedLabels": "error",
                 "noUnusedPrivateClassMembers": "error",
                 "noUnusedVariables": "warn",
+                "noVoidElementsWithChildren": "error",
                 "noVoidTypeReturn": "error",
                 "useExhaustiveDependencies": "error",
+                "useHookAtTopLevel": "error",
+                "useIsNan": "error",
                 "useJsonImportAttributes": "error",
                 "useJsxKeyInIterable": "warn",
                 "useParseIntRadix": "warn",
+                "useReactAsyncServerFunction": "error",
                 "useValidForDirection": "error",
                 "useValidTypeof": "error"
             },
@@ -81,13 +98,17 @@
                 "useExhaustiveSwitchCases": "warn"
             },
             "performance": {
+                "noAccumulatingSpread": "error",
+                "noDelete": "error",
                 "noDynamicNamespaceImportAccess": "warn"
             },
             "security": {
                 "noBlankTarget": "error",
                 "noDangerouslySetInnerHtml": "error",
                 "noDangerouslySetInnerHtmlWithChildren": "error",
-                "noGlobalEval": "error"
+                "noGlobalEval": "error",
+                "noScriptUrl": "error",
+                "useIframeSandbox": "error"
             },
             "style": {
                 "noEnum": "error",
@@ -102,11 +123,17 @@
             "suspicious": {
                 "noApproximativeNumericConstant": "warn",
                 "noAssignInExpressions": "error",
+                "noAsyncPromiseExecutor": "error",
+                "noConstantBinaryExpressions": "error",
+                "noDebugger": "error",
                 "noDeprecatedImports": "warn",
                 "noDoubleEquals": "error",
+                "noDuplicateElseIf": "error",
                 "noDuplicateJsxProps": "error",
+                "noDuplicateObjectKeys": "error",
                 "noDuplicateParameters": "error",
                 "noExtraNonNullAssertion": "error",
+                "noFocusedTests": "error",
                 "noFunctionAssign": "error",
                 "noGlobalAssign": "error",
                 "noIrregularWhitespace": "error",
