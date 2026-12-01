@@ -205,7 +205,6 @@ export default function AvatarEditor(props: AvatarEditorProps) {
                                    border={border} borderRadius={borderRadius}
                                    color={themedBackground}
                                    image={image}
-                                   /** @ts-ignore */
                                    ref={editorRef} />
 
                 <Stack direction="row" sx={{ justifyContent: 'center' }}>

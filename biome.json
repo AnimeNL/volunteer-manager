@@ -150,6 +150,7 @@
                 "noSkippedTests": "info",
                 "noSuspiciousSemicolonInJsx": "error",
                 "noTemplateCurlyInString": "error",
+                "noTsIgnore": "error",
                 "noUnsafeNegation": "error",
                 "noUselessEscapeInString": "error",
                 "noVar": "error",

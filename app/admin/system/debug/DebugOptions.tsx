@@ -19,7 +19,7 @@ export function DebugOptions() {
     const router = useRouter();
 
     const triggerJavaScriptError = () => {
-        /// @ts-ignore
+        /// @ts-expect-error
         callFunctionThatDoesNotExist();
     };
 

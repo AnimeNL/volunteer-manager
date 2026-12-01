@@ -100,7 +100,6 @@ export function RegistrationHeader(props: RegistrationHeaderProps) {
                                           onClick={props.onUserChipClick} /> }
             { !props.user &&
                 <AuthenticationHeaderChip clickable
-                                          /// @ts-ignore
                                           icon={ <FaceIcon /> }
                                           label="Sign in"
                                           onClick={props.onUserChipClick} /> }
