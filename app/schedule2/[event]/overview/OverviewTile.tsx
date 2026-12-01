@@ -79,11 +79,6 @@ interface OverviewTileBaseProps {
      * Optional dismissal handler; when provided, renders a top-right close button.
      */
     onDismiss?: () => void;
-
-    /**
-     * Whether to opt the tile's `<Link>` into per-link prefetching (`prefetch={true}`).
-     */
-    prefetch?: boolean;
 }
 
 /**
@@ -108,13 +103,12 @@ interface OverviewTileFrameProps extends OverviewTileBaseProps {
  * button for both hero and supporting action tiles.
  */
 function OverviewTileFrame(props: OverviewTileFrameProps) {
-    const { accent, children, compact, href, icon: Icon, label, onDismiss, prefetch } = props;
+    const { accent, children, compact, href, icon: Icon, label, onDismiss } = props;
     const rippleKey = useActivityRippleKey();
 
     return (
         <TileFrameRoot accent={accent}>
-            <TileSurface key={rippleKey} compact={compact} component={Link} href={href}
-                         prefetch={prefetch ? true : undefined}>
+            <TileSurface key={rippleKey} compact={compact} component={Link} href={href}>
                 <TileWatermark aria-hidden="true" compact={compact}>
                     <Icon sx={{ fontSize: 'inherit' }} />
                 </TileWatermark>

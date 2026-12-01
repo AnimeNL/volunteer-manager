@@ -39,7 +39,6 @@ interface OverviewTileMetadata {
     activeIcon?: typeof SvgIcon;
     icon: typeof SvgIcon;
     label: string;
-    prefetch?: boolean;
     segment: string;
     subtitle?: string;
 }
@@ -73,7 +72,6 @@ const kOverviewTiles: Record<OverviewTileId, OverviewTileMetadata> = {
         accent: 'tileAccentB',
         icon: HotelOutlinedIcon,
         label: 'Hotel',
-        prefetch: true,
         segment: '/hotel',
     },
     knowledge: {
@@ -97,7 +95,6 @@ const kOverviewTiles: Record<OverviewTileId, OverviewTileMetadata> = {
     ticket: {
         icon: ConfirmationNumberOutlinedIcon,
         label: 'Your ticket',
-        prefetch: true,
         segment: '/ticket',
         subtitle: 'Welcoming you to the festival',
     },
@@ -192,7 +189,6 @@ export function OverviewTiles(props: OverviewTilesProps) {
             icon: isDutyBookActive && tile.activeIcon ? tile.activeIcon : tile.icon,
             label: tile.label,
             onDismiss: isDismissibleTile(tileId) ? () => handleDismiss(tileId) : undefined,
-            prefetch: tile.prefetch,
         };
     }
 
