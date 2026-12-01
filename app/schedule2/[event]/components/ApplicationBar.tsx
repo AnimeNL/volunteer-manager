@@ -22,8 +22,7 @@ import { kHeaderBarHeightPx, kPillBorderRadius } from '../Constants';
  */
 interface ApplicationBarProps {
     /**
-     * Account menu button slot streamed behind `<Suspense>` from the Server Component layout so
-     * the user's avatar loads without blocking static App Shell prerendering.
+     * Account menu button rendered beside the search dock from the Server Component layout.
      */
     accountMenu: React.ReactNode;
 }

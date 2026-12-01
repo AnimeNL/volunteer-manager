@@ -161,8 +161,6 @@ export async function getScheduleAccess(slug: string): Promise<ScheduleAccessCon
 /**
  * Authenticates the current visitor, resolves the event by `slug`, verifies schedule portal access
  * (including availability windows), and computes the effective portal time in the event's timezone.
- *
- * Must only be invoked inside a `<Suspense>` boundary so the App Shell stays prerenderable.
  */
 export async function requireScheduleAccess(slug: string): Promise<ScheduleAccessContext> {
     const result = await resolveScheduleAccess(slug);

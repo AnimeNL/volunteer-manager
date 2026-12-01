@@ -3,7 +3,7 @@
 
 import Stack from '@mui/material/Stack';
 
-import { DesktopNavigationList, VolunteerNavigationItems } from './DesktopNavigationList';
+import { DesktopNavigationList } from './DesktopNavigationList';
 import { SidebarEventBanner } from './EventBanner';
 import { getNavigationData } from '../lib/data/navigationData';
 
@@ -32,9 +32,7 @@ export async function DesktopNavigation(props: DesktopNavigationProps) {
             top: 12,
         }}>
             <SidebarEventBanner eventSlug={props.eventSlug} />
-            <DesktopNavigationList>
-                { data && <VolunteerNavigationItems data={data} /> }
-            </DesktopNavigationList>
+            <DesktopNavigationList data={data} eventSlug={props.eventSlug} />
         </Stack>
     );
 }

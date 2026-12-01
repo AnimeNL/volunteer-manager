@@ -43,8 +43,7 @@ interface ExpandableScheduleRowProps {
     /**
      * Optional URL query parameter name managed via Nuqs. When paired with `queryValue`, the row's
      * expanded state is synced with `?<queryParam>=<queryValue>` and navigating to a matching URL
-     * automatically expands and scrolls the row into view. Must only be used inside a `<Suspense>`
-     * boundary so Instant Navigation prerendering does not suspend on search params.
+     * automatically expands and scrolls the row into view.
      */
     queryParam?: string;
 

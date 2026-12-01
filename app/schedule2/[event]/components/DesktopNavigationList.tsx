@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useParams, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import EventNoteIcon from '@mui/icons-material/EventNote';
@@ -27,23 +27,32 @@ import { pluralize } from '../lib/format';
 /**
  * Route-aware desktop sidebar list rendering Overview above volunteer-specific navigation items.
  */
-export function DesktopNavigationList(props: React.PropsWithChildren) {
+export function DesktopNavigationList(props: { data?: NavigationData; eventSlug: string }) {
+    const { data, eventSlug } = props;
+
+    const pathname = usePathname();
+    const relativePathname = getRelativeNavigationPath(pathname, eventSlug);
+
     return (
         <List disablePadding>
-            <RouteAwareOverviewItem />
-            {props.children}
+            <NavigationLink
+                activeIcon={ <HomeIcon fontSize="small" /> }
+                href={getSchedulePath(eventSlug)}
+                icon={ <HomeOutlinedIcon fontSize="small" /> }
+                label="Overview"
+                selected={isNavigationPathActive(relativePathname, '')} />
+            { data &&
+                <VolunteerNavigationItems data={data} relativePathname={relativePathname} /> }
         </List>
     );
 }
 
 /**
- * Renders volunteer-specific desktop sidebar entries streamed in behind `<Suspense>`.
+ * Renders volunteer-specific desktop sidebar entries beneath the Overview link.
  */
-export function VolunteerNavigationItems(props: { data: NavigationData }) {
-    const { areas, eventSlug, expandEvents, shiftStatus } = props.data;
-
-    const pathname = usePathname();
-    const relativePathname = getRelativeNavigationPath(pathname, eventSlug);
+function VolunteerNavigationItems(props: { data: NavigationData; relativePathname: string }) {
+    const { data, relativePathname } = props;
+    const { areas, eventSlug, expandEvents, shiftStatus } = data;
 
     const areaItems = areas.map(area => {
         const trailing = area.activeActivities > 0
@@ -77,41 +86,9 @@ export function VolunteerNavigationItems(props: { data: NavigationData }) {
                 sectionId="events"
                 selected={isEventsActive} />
 
-            <SecondaryNavigationItems data={props.data} relativePathname={relativePathname} />
+            <SecondaryNavigationItems data={data} relativePathname={relativePathname} />
         </>
     );
-}
-
-/**
- * Renders the always-visible Overview entry. Used both as the static `<Suspense>` fallback and for
- * the live route-aware item to prevent layout shift.
- */
-function OverviewItem(props: { eventSlug?: string; relativePathname?: string }) {
-    const { eventSlug, relativePathname } = props;
-
-    return (
-        <NavigationLink
-            activeIcon={ <HomeIcon fontSize="small" /> }
-            href={eventSlug ? getSchedulePath(eventSlug) : undefined}
-            icon={ <HomeOutlinedIcon fontSize="small" /> }
-            label="Overview"
-            selected={
-                relativePathname !== undefined && isNavigationPathActive(relativePathname, '')
-            } />
-    );
-}
-
-/**
- * Leaf client component reading dynamic route params and pathname for the Overview item.
- */
-function RouteAwareOverviewItem() {
-    const params = useParams<{ event?: string }>();
-    const pathname = usePathname();
-
-    const eventSlug = typeof params.event === 'string' ? params.event : undefined;
-    const relativePathname = getRelativeNavigationPath(pathname, eventSlug);
-
-    return <OverviewItem eventSlug={eventSlug} relativePathname={relativePathname} />;
 }
 
 /**

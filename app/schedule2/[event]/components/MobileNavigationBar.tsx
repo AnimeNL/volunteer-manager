@@ -78,10 +78,9 @@ interface MobileFloatingPillProps {
 }
 
 /**
- * Stateless presenter for the M3 Expressive floating pill bar. Shared between the static
- * `<Suspense>` fallback and the route-aware live bar to prevent layout shift.
+ * Stateless presenter for the M3 Expressive floating pill bar.
  */
-export function MobileFloatingPill(props: MobileFloatingPillProps) {
+function MobileFloatingPill(props: MobileFloatingPillProps) {
     const { activeTab, eventSlug, onOpenMore } = props;
 
     const tabs: {
