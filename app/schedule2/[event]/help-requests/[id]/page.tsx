@@ -16,6 +16,7 @@ export default function ScheduleHelpRequestPage(
         <PlaceholderPage
             description="Details and status for this request for assistance."
             icon={ <NotListedLocationOutlinedIcon /> }
+            numericParam="id"
             params={props.params}
             permission="event.help-requests"
             title="Help requests" />
