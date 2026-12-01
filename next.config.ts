@@ -62,7 +62,6 @@ const nextConfig: NextConfig = {
 
         turbopackInputSourceMaps: false,
         turbopackMangleExportNames: isProductionBuild ? undefined : false,
-        turbopackPluginRuntimeStrategy: 'workerThreads',
         turbopackRemoveUnusedExports: isProductionBuild ? undefined : false,
         turbopackRemoveUnusedImports: isProductionBuild ? undefined : false,
 
