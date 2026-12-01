@@ -6,20 +6,18 @@ import { notFound } from 'next/navigation';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
-import Skeleton from '@mui/material/Skeleton';
 
 import { Header } from '../components/Header';
-import { Page, SuspenseReveal } from '../components/Page';
+import { Page } from '../components/Page';
 import { QrScanner } from './QrScanner';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/getScheduleAccess';
 
 /**
- * Authenticates the request behind `<Suspense>`, verifies the scanner is enabled, and renders the
- * interactive QR code scanner.
+ * QR code scanner page for the schedule portal.
  */
-async function ScannerContent(props: { params: Promise<{ event: string }> }) {
+export default async function ScheduleScannerPage(props: PageProps<'/schedule2/[event]/scanner'>) {
     const { event: eventSlug } = await props.params;
     const [ { event }, scannerEnabled ] = await Promise.all([
         requireScheduleAccess(eventSlug),
@@ -29,28 +27,6 @@ async function ScannerContent(props: { params: Promise<{ event: string }> }) {
     if (!scannerEnabled)
         notFound();
 
-    return <QrScanner eventSlug={event.slug} />;
-}
-
-/**
- * Skeleton placeholder matching the scanner viewfinder while access and settings stream.
- */
-function ScannerSkeleton() {
-    return (
-        <Skeleton variant="rounded" sx={{
-            aspectRatio: { xs: '1 / 1', sm: '4 / 3' },
-            borderRadius: 1,
-            height: 'auto',
-            maxHeight: 440,
-            width: '100%',
-        }} />
-    );
-}
-
-/**
- * QR code scanner page for the schedule portal.
- */
-export default function ScheduleScannerPage(props: PageProps<'/schedule2/[event]/scanner'>) {
     return (
         <Page
             header={
@@ -61,9 +37,7 @@ export default function ScheduleScannerPage(props: PageProps<'/schedule2/[event]
             }>
             <Card>
                 <CardContent>
-                    <SuspenseReveal fallback={ <ScannerSkeleton /> }>
-                        <ScannerContent params={props.params} />
-                    </SuspenseReveal>
+                    <QrScanner eventSlug={event.slug} />
                 </CardContent>
             </Card>
         </Page>
@@ -71,5 +45,3 @@ export default function ScheduleScannerPage(props: PageProps<'/schedule2/[event]
 }
 
 export const generateMetadata = createScheduleMetadataFn('Scanner', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';
