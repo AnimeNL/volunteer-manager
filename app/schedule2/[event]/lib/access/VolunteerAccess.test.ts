@@ -405,6 +405,7 @@ describe('VolunteerAccess', () => {
             expect(policy.queryVolunteer(2)).toEqual({
                 level: 'shared-shift',
                 isSelf: false,
+                sharedTeamIds: new Set([ kTeamCrew.id ]),
                 canEditAvatar: false,
                 canViewPhoneNumber: false,
             });
@@ -414,6 +415,7 @@ describe('VolunteerAccess', () => {
             expect(policy.queryVolunteer(3)).toEqual({
                 level: 'shared-shift',
                 isSelf: false,
+                sharedTeamIds: new Set([ kTeamStewards.id ]),
                 canEditAvatar: false,
                 canViewPhoneNumber: true,
             });
@@ -631,6 +633,7 @@ describe('VolunteerAccess', () => {
             expect(policy.queryVolunteer(2)).toEqual({
                 level: 'shared-shift',
                 isSelf: false,
+                sharedTeamIds: new Set([ kTeamHosts.id ]),
                 canEditAvatar: false,
                 canViewPhoneNumber: false,
             });

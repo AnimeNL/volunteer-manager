@@ -111,7 +111,7 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
     const [ error, setError ] = useState<string | undefined>();
     const [ open, setOpen ] = useState(false);
     const [ savedOverride, setSavedOverride ] = useState<{
-        forNotes: VolunteerTeamNote[];
+        forNotes: readonly VolunteerTeamNote[];
         values: Record<string, string>;
     } | undefined>();
     const [ saving, setSaving ] = useState(false);
@@ -193,8 +193,8 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
             values={values} />
     );
 
-    const effectiveHasExistingNotes = savedOverrides
-        ? Object.values(savedOverrides).some(value => value.length > 0)
+    const effectiveHasExistingNotes = activeOverrides
+        ? Object.values(activeOverrides).some(value => value.length > 0)
         : hasExistingNotes;
 
     return (

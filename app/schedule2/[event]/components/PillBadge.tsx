@@ -4,7 +4,6 @@
 'use client';
 
 import Tooltip from '@mui/material/Tooltip';
-import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import { kPillBorderRadius } from '../Constants';
@@ -31,12 +30,10 @@ export function PillBadge(props: PillBadgeProps) {
         <Tooltip title={title}>
             <PillBadgeRoot
                 aria-label={title}
-                component="span"
                 hasIcon={!!icon}
                 pillColor={color}
                 pillSize={size}
-                role="status"
-                variant="caption">
+                role="status">
                 {icon}
                 {label}
             </PillBadgeRoot>
@@ -44,7 +41,7 @@ export function PillBadge(props: PillBadgeProps) {
     );
 }
 
-const PillBadgeRoot = styled(Typography, {
+const PillBadgeRoot = styled('span', {
     shouldForwardProp: prop =>
         prop !== 'hasIcon' && prop !== 'pillColor' && prop !== 'pillSize',
 })<{ hasIcon: boolean; pillColor: 'primary' | 'secondary'; pillSize: 'small' | 'medium' }>(
@@ -52,6 +49,7 @@ const PillBadgeRoot = styled(Typography, {
         const palette = (theme.vars || theme).palette;
 
         return {
+            ...theme.typography.caption,
             alignItems: 'center',
             backgroundColor: palette.secondary.main,
             borderRadius: kPillBorderRadius,
@@ -99,8 +97,4 @@ const PillBadgeRoot = styled(Typography, {
                 },
             ],
         };
-    }) as typeof Typography & React.ComponentType<{
-        hasIcon: boolean;
-        pillColor: 'primary' | 'secondary';
-        pillSize: 'small' | 'medium';
-    }>;
+    });

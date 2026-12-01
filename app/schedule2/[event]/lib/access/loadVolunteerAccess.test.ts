@@ -199,6 +199,7 @@ describe('loadVolunteerAccess', () => {
         expect(policy.queryVolunteer(30)).toEqual({
             level: 'shared-shift',
             isSelf: false,
+            sharedTeamIds: new Set([ 3 ]),
             canEditAvatar: false,
             canViewPhoneNumber: false,
         });
