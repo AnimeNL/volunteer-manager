@@ -33,3 +33,20 @@ the page, it's imperative that you also confirm the page loads successfully in a
 case, you must run the development server (`npm run dev`) if it's not running already, which will
 serve the application on "http://localhost:3000". Load the appropriate page, and use Chrome's MCP to
 confirm that no (client) errors are seen.
+
+## Periodic Minor Release Check
+At most once per UTC day, check whether the project is due for a weekly minor release:
+
+1. Check `.git/last-release-prompt`. If it exists and contains today's UTC date (`YYYY-MM-DD`),
+   skip the rest of this section.
+2. Read `"version"` (`<major>.<currentMinor>.0`) from `package.json` and look up the tag date of
+   `v<major>.0.0` via:
+   `git for-each-ref --format="%(creatordate:iso-strict)" refs/tags/v<major>.0.0`
+3. Compute `expectedMinor = floor((now - tagDate) / 7 days)`.
+4. If `expectedMinor > currentMinor` and there are commits since the latest `v<major>.*` tag:
+   * Write today's UTC date (`YYYY-MM-DD`) to `.git/last-release-prompt` so the user is not prompted
+     again today.
+   * At the end of your response (alongside the proposed commit message), ask the user whether they
+     would like to tag `v<major>.<expectedMinor>.0` once their current changes are committed (and/or
+     all planned iterations are finished).
+   * If the user confirms, spawn a sub-agent (`self`) to execute the `release-minor` skill.
