@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 
 import { getEvent } from '@lib/cache';
 import { parsePositiveId } from './format';
@@ -161,6 +162,9 @@ async function generateScheduleMetadata(
     props: PageProps<any>, path: PathValue[]): Promise<Metadata>
 {
     const needsParams = path.some(component => typeof component !== 'string');
+    if (needsParams)
+        await connection();
+
     const params = needsParams ? await props.params : undefined;
 
     const segments = await Promise.all(
