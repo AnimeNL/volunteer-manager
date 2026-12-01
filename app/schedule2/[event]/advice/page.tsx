@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import Image from 'next/image';
+import { Suspense } from 'react';
 import { forbidden } from 'next/navigation';
 
 import Box from '@mui/material/Box';
@@ -11,9 +12,10 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+import type { ScheduleAccessContext } from '../lib/getScheduleAccess';
 import { BannerHeading, BannerScrim, BannerSubtitle } from '../components/EventBannerChrome';
 import { Markdown } from '@components/Markdown';
-import { Page, SuspenseReveal } from '../components/Page';
+import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getPersonalisedAdvice } from '../lib/data/adviceData';
 import { readSettings } from '@lib/Settings';
@@ -84,26 +86,17 @@ function AdviceLoadingState() {
 }
 
 /**
- * Authenticates the request behind `<Suspense>` and streams the volunteer's personalised Del a Rie
- * Advies response into the card.
+ * Streams the volunteer's personalised Del a Rie Advies GenAI response into the card.
  */
-async function AdviceContent(props: { params: Promise<{ event: string }> }) {
-    const { event: eventSlug } = await props.params;
-    const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
-
-    const settings = await readSettings([
-        'schedule-del-a-rie-advies',
-        'schedule-del-a-rie-advies-genai',
-        'schedule-del-a-rie-advies-time-limit',
-    ]);
-
-    if (!settings['schedule-del-a-rie-advies'] || !settings['schedule-del-a-rie-advies-genai'])
-        forbidden();
-
+async function AdviceContent(props: {
+    context: ScheduleAccessContext;
+    timeLimitMinutes: number;
+}) {
+    const { currentTime, event, user } = props.context;
     const result = await getPersonalisedAdvice({
         currentTime,
         event,
-        timeLimitMinutes: settings['schedule-del-a-rie-advies-time-limit'] ?? 5,
+        timeLimitMinutes: props.timeLimitMinutes,
         user,
     });
 
@@ -130,18 +123,31 @@ async function AdviceContent(props: { params: Promise<{ event: string }> }) {
 /**
  * Personalised Del a Rie Advies page for the schedule portal.
  */
-export default function ScheduleAdvicePage(props: PageProps<'/schedule2/[event]/advice'>) {
+export default async function ScheduleAdvicePage(props: PageProps<'/schedule2/[event]/advice'>) {
+    const { event: eventSlug } = await props.params;
+    const [ context, settings ] = await Promise.all([
+        requireScheduleAccess(eventSlug),
+        readSettings([
+            'schedule-del-a-rie-advies',
+            'schedule-del-a-rie-advies-genai',
+            'schedule-del-a-rie-advies-time-limit',
+        ]),
+    ]);
+
+    if (!settings['schedule-del-a-rie-advies'] || !settings['schedule-del-a-rie-advies-genai'])
+        forbidden();
+
     return (
         <Page banner={ <AdviceHero /> }>
             <Card>
-                <SuspenseReveal fallback={ <AdviceLoadingState /> }>
-                    <AdviceContent params={props.params} />
-                </SuspenseReveal>
+                <Suspense fallback={ <AdviceLoadingState /> }>
+                    <AdviceContent
+                        context={context}
+                        timeLimitMinutes={settings['schedule-del-a-rie-advies-time-limit'] ?? 5} />
+                </Suspense>
             </Card>
         </Page>
     );
 }
 
 export const generateMetadata = createScheduleMetadataFn('Del a Rie Advies', { event: 'event' });
-export const instant = true;
-export const prefetch = 'partial';
