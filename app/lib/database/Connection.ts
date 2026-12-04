@@ -45,7 +45,9 @@ const kConnectionPoolConfig: PoolConfig = {
     connectionLimit: 10,
     dateStrings: true,
     idleTimeout: /* seconds= */ 15,
+    leakDetectionTimeout: /* milliseconds= */ 15_000,
     minimumIdle: 3,
+    queryTimeout: /* milliseconds= */ 10_000,
     timezone: 'Z',
 };
 
