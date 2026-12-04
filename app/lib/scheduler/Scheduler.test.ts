@@ -66,4 +66,71 @@ describe('Scheduler', () => {
 
         expect(resultCounter).toBe(2);  // unchanged
     });
+
+    it('accepts fractional delayMs values when queueing tasks', async () => {
+        const scheduler = new MockScheduler();
+
+        const results: string[] = [];
+        scheduler.registerTask('First', async () => { results.push('first'); });
+        scheduler.registerTask('Second', async () => { results.push('second'); });
+
+        scheduler.queueTask({ taskName: 'Second' }, /* delayMs= */ 5.7);
+        scheduler.queueTask({ taskName: 'First' }, /* delayMs= */ -0.4);
+
+        expect(scheduler.taskQueueSize).toBe(2);
+
+        while (results.length < 2) {
+            await milliseconds(5);
+            await scheduler.execute();
+        }
+
+        expect(scheduler.taskQueueSize).toBe(0);
+        expect(results).toStrictEqual([ 'first', 'second' ]);
+    });
+
+    it('re-queues a task when invocation throws and retries on subsequent execute()', async () => {
+        const scheduler = new MockScheduler();
+
+        let attempts = 0;
+        scheduler.registerTask('FlakyTask', async () => {
+            attempts++;
+            if (attempts === 1)
+                throw new Error('Transient failure');
+        });
+
+        scheduler.queueTask({ taskName: 'FlakyTask' }, /* delayMs= */ 0);
+        expect(scheduler.taskQueueSize).toBe(1);
+
+        await expect(scheduler.execute()).rejects.toThrow('Transient failure');
+        expect(attempts).toBe(1);
+        expect(scheduler.taskQueueSize).toBe(1);
+
+        await scheduler.execute();
+        expect(attempts).toBe(2);
+        expect(scheduler.taskQueueSize).toBe(0);
+    });
+
+    it('preserves tasks queued by clearTasks() + queueTask() during invocation', async () => {
+        const scheduler = new MockScheduler();
+
+        const executed: string[] = [];
+        scheduler.registerTask('Populate', async () => {
+            executed.push('populate');
+            scheduler.clearTasks();
+            scheduler.queueTask({ taskName: 'FollowUp' }, /* delayMs= */ 0);
+        });
+        scheduler.registerTask('FollowUp', async () => {
+            executed.push('followup');
+        });
+
+        scheduler.queueTask({ taskName: 'Populate' }, /* delayMs= */ 0);
+
+        await scheduler.execute();
+        expect(executed).toStrictEqual([ 'populate' ]);
+        expect(scheduler.taskQueueSize).toBe(1);
+
+        await scheduler.execute();
+        expect(executed).toStrictEqual([ 'populate', 'followup' ]);
+        expect(scheduler.taskQueueSize).toBe(0);
+    });
 });

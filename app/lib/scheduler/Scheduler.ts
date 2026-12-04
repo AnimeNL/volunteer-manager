@@ -100,7 +100,7 @@ export class Scheduler {
      */
     queueTask(task: TaskIdentifier, delayMs: number): void {
         const currentTimeNs = process.hrtime.bigint();
-        const delayNs = BigInt(delayMs) * 1000n * 1000n;
+        const delayNs = BigInt(Math.round(delayMs)) * 1000n * 1000n;
 
         this.#taskQueue.push({
             runtime: currentTimeNs + delayNs,
@@ -126,11 +126,14 @@ export class Scheduler {
             return;  // the task is not ready to be invoked yet
 
         this.#taskQueue.pop();
-        {
+        try {
             this.#invocationCount++;
             this.#lastInvocation = process.hrtime.bigint();
 
             await this.invoke(pendingTask.task);
+        } catch (error) {
+            this.#taskQueue.push(pendingTask);
+            throw error;
         }
     }
 

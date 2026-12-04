@@ -1,0 +1,43 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import { afterEach, vi } from 'vitest';
+
+import { invokeTask } from './SchedulerImpl';
+
+describe('SchedulerImpl (invokeTask)', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('throws when the scheduler API responds with a non-OK HTTP status', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            new Response(JSON.stringify({ success: false }), { status: 500 }));
+
+        await expect(invokeTask({ taskId: 42 })).rejects.toThrow('HTTP 500');
+        await expect(invokeTask({ taskName: 'PopulateSchedulerTask' })).rejects.toThrow('HTTP 500');
+    });
+
+    it('throws when an ephemeral taskName returns HTTP 200 with success=false', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            new Response(JSON.stringify({ success: false }), { status: 200 }));
+
+        await expect(invokeTask({ taskName: 'PopulateSchedulerTask' }))
+            .rejects.toThrow('PopulateSchedulerTask');
+    });
+
+    it('does not throw when a static taskId returns HTTP 200 with success=false', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            new Response(JSON.stringify({ success: false }), { status: 200 }));
+
+        await expect(invokeTask({ taskId: 42 })).resolves.toBeUndefined();
+    });
+
+    it('resolves when the scheduler API responds with HTTP 200 and success=true', async () => {
+        vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+            new Response(JSON.stringify({ success: true }), { status: 200 }));
+
+        await expect(invokeTask({ taskId: 42 })).resolves.toBeUndefined();
+        await expect(invokeTask({ taskName: 'PopulateSchedulerTask' })).resolves.toBeUndefined();
+    });
+});

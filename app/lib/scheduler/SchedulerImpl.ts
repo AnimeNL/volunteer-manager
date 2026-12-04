@@ -23,11 +23,8 @@ const kSchedulerPassword = process.env.APP_SCHEDULER_PASSWORD;
  * Invokes the singular task identified by the given `task`. This is done by issuing a fetch to a
  * Next.js-backed API for consistency with the rest of the Volunteer Manager.
  */
-async function invokeTask(task: TaskIdentifier): Promise<void> {
-    // TODO: The `kSchedulerEndpoint` endpoint returns a success status for execution of the
-    // task. When this is set to `false` we might very well want to re-schedule the task.
-
-    await fetch(kSchedulerEndpoint, {
+export async function invokeTask(task: TaskIdentifier): Promise<void> {
+    const response = await fetch(kSchedulerEndpoint, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -37,6 +34,20 @@ async function invokeTask(task: TaskIdentifier): Promise<void> {
             ...task,
         }),
     });
+
+    if (!response.ok) {
+        throw new Error(
+            `Scheduler API responded with HTTP ${response.status} for ${JSON.stringify(task)}`);
+    }
+
+    // Ephemeral named tasks (such as PopulateSchedulerTask) have no database row, so exceptions
+    // thrown during execution are reported as HTTP 200 with `{ success: false }`. Static tasks
+    // (`taskId`) are already finalized in the database on failure and must not be retried here.
+    if ('taskName' in task) {
+        const result = await response.json();
+        if (!result?.success)
+            throw new Error(`Scheduler API reported failure for task "${task.taskName}"`);
+    }
 }
 
 /**
