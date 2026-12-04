@@ -52,7 +52,7 @@ export interface Recipient {
 /**
  * Message channels that are supported by drivers.
  */
-type Channel = 'email' | 'notification' | 'sms' | 'whatsapp';
+type Channel = 'email' | 'sms' | 'whatsapp';
 
 /**
  * Template for a message describing how it should be explained to users.
@@ -101,7 +101,6 @@ export abstract class Driver<MessageType extends Message> {
         for (const { type, subject, body } of content) {
             switch (type) {
                 case 'email':
-                case 'notification':
                 case 'sms':
                 case 'whatsapp':
                     this.templates.set(type, { subject, body });
@@ -182,16 +181,6 @@ export abstract class Driver<MessageType extends Message> {
      */
     abstract publishEmail(publicationId: number, recipient: Recipient, message: MessageType)
         : Promise<boolean>;
-
-    /**
-     * Publishes the given `message` to the given `recipient` as an notification.
-     */
-    async publishNotification(publicationId: number, recipient: Recipient, message: MessageType)
-        : Promise<boolean>
-    {
-        // TODO: Enable a Web Push integration when there's demand for it.
-        return false;
-    }
 
     /**
      * Publishes the given `message` to the given `recipient` as an SMS message.

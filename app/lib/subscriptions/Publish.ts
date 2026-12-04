@@ -63,7 +63,6 @@ export async function Publish(publication: Publication): Promise<number> {
             },
             subscription: {
                 channelEmail: tSubscriptions.subscriptionChannelEmail,
-                channelNotification: tSubscriptions.subscriptionChannelNotification,
                 channelSms: tSubscriptions.subscriptionChannelSms,
                 channelWhatsapp: tSubscriptions.subscriptionChannelWhatsapp,
             },
@@ -82,8 +81,6 @@ export async function Publish(publication: Publication): Promise<number> {
         for (const { user, subscription } of subscriptions) {
             if (!!subscription.channelEmail)
                 await driver.publishEmail(publicationId, user, message);
-            if (!!subscription.channelNotification)
-                await driver.publishNotification(publicationId, user, message);
             if (!!subscription.channelSms)
                 await driver.publishSms(publicationId, user, message);
             if (!!subscription.channelWhatsapp)

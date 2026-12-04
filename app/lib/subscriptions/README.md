@@ -23,11 +23,10 @@ This directly supersedes places in which we e-mail individuals and/or mailing li
 that certain actions have happened, which are now considered to be an antipattern.
 
 ### Supported message channels
-We support four message channels to deliver publications:
+We support three message channels to deliver publications:
 
   1. E-mail, messages for which can be composed using Markdown,
   1. SMS, which will be distributed using [Twilio](https://twilio.com/),
-  1. Web Push Notifications, which we will distribute ourselves,
   1. WhatsApp, which will be distributed using [Twilio](https://twilio.com/).
 
 ### Life of a Publication
@@ -64,6 +63,6 @@ which is dependent on message-specific text and templates. The
 
 #### 3. Fanout to distribute individual messages
 Messages will then be fanned out to individual distribution methods on that `Driver`, each specific
-to a particular message channel such as e-mail, a SMS, Web Push Notifications and WhatsApp. These
-will then compose the message, and schedule individual tasks with the [scheduler](../scheduler) in
-order to manage out-of-band distribution.
+to a particular message channel such as e-mail, SMS, and WhatsApp. These will then compose the
+message, and schedule individual tasks with the [scheduler](../scheduler) in order to manage
+out-of-band distribution.
