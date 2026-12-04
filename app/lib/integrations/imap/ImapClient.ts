@@ -185,6 +185,7 @@ export class ImapClient {
                 },
                 connectionTimeout: /* 10 seconds= */ 10_000,
                 greetingTimeout: /* 10 seconds= */ 10_000,
+                socketTimeout: /* 30 seconds= */ 30_000,
                 disableAutoIdle: true,
                 logger: false,
                 verifyOnly: Boolean(options.verifyOnly),
