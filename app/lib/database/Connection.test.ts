@@ -1,14 +1,17 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { Pool, PoolConnection } from 'mariadb';
 import { MockQueryRunner } from 'ts-sql-query/queryRunners/MockQueryRunner';
 
-import { ErrorReportingQueryRunner, setDatabaseQueryErrorListener, useMockConnection }
-    from './Connection';
+import { ConcurrentMariaDBPoolQueryRunner } from './PoolQueryRunner';
+import { DBConnection, ErrorReportingQueryRunner, getQueryCount, setDatabaseQueryErrorListener,
+    useMockConnection } from './Connection';
 import { LogBuilder } from '@lib/log';
 import db, { kMaxTextColumnByteLength, tHotels, tLogs } from './index';
 
 import { kLogSeverity } from '@lib/ErrorLog';
+import { kPoolTransactionErrorMessage } from './PoolQueryRunner';
 
 describe('Connection', () => {
     const mockConnection = useMockConnection();
@@ -126,5 +129,162 @@ describe('Connection', () => {
         } finally {
             setDatabaseQueryErrorListener(undefined);
         }
+    });
+});
+
+describe('ConcurrentMariaDBPoolQueryRunner & transactions', () => {
+    function createFakePool() {
+        const events: string[] = [];
+
+        const fakeConnection = {
+            beginTransaction: vi.fn(async () => { events.push('conn:begin'); }),
+            commit: vi.fn(async () => { events.push('conn:commit'); }),
+            rollback: vi.fn(async () => { events.push('conn:rollback'); }),
+            release: vi.fn(async () => { events.push('conn:release'); }),
+            query: vi.fn(async (options: { sql: string }) => {
+                events.push(`conn:query:${options.sql.slice(0, 6).toLowerCase()}`);
+                return [];
+            }),
+        };
+
+        const fakePool = {
+            query: vi.fn(async (options: { sql: string }) => {
+                events.push(`pool:query:${options.sql.slice(0, 6).toLowerCase()}`);
+                return [];
+            }),
+            getConnection: vi.fn(async () => {
+                events.push('pool:getConnection');
+                return fakeConnection as unknown as PoolConnection;
+            }),
+        };
+
+        const connection = new DBConnection(
+            new ErrorReportingQueryRunner(
+                new ConcurrentMariaDBPoolQueryRunner(fakePool as unknown as Pool)),
+            () => fakePool as unknown as Pool);
+
+        return { connection, events, fakeConnection, fakePool };
+    }
+
+    it('runs standalone queries in parallel directly on the pool', async () => {
+        const { connection, fakePool } = createFakePool();
+        const initialCount = getQueryCount();
+
+        let resolveFirst!: (rows: any[]) => void;
+        let resolveSecond!: (rows: any[]) => void;
+
+        fakePool.query
+            .mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }))
+            .mockImplementationOnce(() => new Promise(resolve => { resolveSecond = resolve; }));
+
+        const firstPromise = connection.selectFrom(tHotels)
+            .select({ hotelName: tHotels.hotelName })
+            .executeSelectMany();
+        const secondPromise = connection.selectFrom(tHotels)
+            .select({ hotelName: tHotels.hotelName })
+            .executeSelectMany();
+
+        // Both queries must be in-flight simultaneously without checking out a dedicated connection.
+        expect(fakePool.query).toHaveBeenCalledTimes(2);
+        expect(fakePool.getConnection).not.toHaveBeenCalled();
+
+        resolveSecond([ { hotelName: 'Second Hotel' } ]);
+        resolveFirst([ { hotelName: 'First Hotel' } ]);
+
+        const [ first, second ] = await Promise.all([ firstPromise, secondPromise ]);
+        expect(first).toEqual([ { hotelName: 'First Hotel' } ]);
+        expect(second).toEqual([ { hotelName: 'Second Hotel' } ]);
+        expect(getQueryCount()).toBe(initialCount + 2);
+    });
+
+    it('runs queries inside db.transaction(async tx => ...) on one connection', async () => {
+        const { connection, events, fakeConnection, fakePool } = createFakePool();
+        const initialCount = getQueryCount();
+
+        fakeConnection.query
+            .mockResolvedValueOnce([ { hotelId: 42 } ])
+            .mockResolvedValueOnce([ { hotelName: 'Scoped Hotel' } ]);
+
+        const result = await connection.transaction(async tx => {
+            const insertId = await tx.insertInto(tHotels).values({
+                eventId: 1,
+                hotelName: 'Scoped Hotel',
+                hotelDescription: 'Scoped',
+                hotelRoomName: 'Room',
+                hotelRoomPeople: 2,
+                hotelRoomPrice: 10000,
+                hotelRoomPrivate: 0,
+            }).returningLastInsertedId().executeInsert();
+
+            const row = await tx.selectFrom(tHotels)
+                .select({ hotelName: tHotels.hotelName })
+                .executeSelectNoneOrOne();
+
+            return { insertId, hotelName: row?.hotelName };
+        });
+
+        expect(result).toEqual({ insertId: 42, hotelName: 'Scoped Hotel' });
+        expect(fakePool.getConnection).toHaveBeenCalledTimes(1);
+        expect(fakePool.query).not.toHaveBeenCalled();
+        expect(events).toEqual([
+            'pool:getConnection',
+            'conn:begin',
+            'conn:commit',
+            'conn:release',
+        ]);
+        // beginTransaction + insert + select + commit = 4 intercepted operations.
+        expect(getQueryCount()).toBe(initialCount + 4);
+    });
+
+    it('rolls back, reports errors, and releases the connection when a transaction fails', async () => {
+        const { connection, events, fakeConnection } = createFakePool();
+        const queryErrorListener = vi.fn();
+        setDatabaseQueryErrorListener(queryErrorListener);
+
+        try {
+            fakeConnection.query.mockRejectedValueOnce(new Error('Duplicate entry'));
+
+            await expect(connection.transaction(async tx => {
+                await tx.insertInto(tLogs).values({
+                    logType: 'test',
+                    logSeverity: kLogSeverity.Info,
+                }).executeInsert();
+            })).rejects.toThrow('Duplicate entry');
+
+            expect(queryErrorListener).toHaveBeenCalledTimes(1);
+            expect(events).toEqual([
+                'pool:getConnection',
+                'conn:begin',
+                'conn:rollback',
+                'conn:release',
+            ]);
+        } finally {
+            setDatabaseQueryErrorListener(undefined);
+        }
+    });
+
+    it('rejects nested tx.transaction() without acquiring a second pool connection', async () => {
+        const { connection, events, fakePool } = createFakePool();
+
+        await expect(connection.transaction(async tx => {
+            await tx.transaction(async () => 'nested');
+        })).rejects.toThrow('Nested transactions not supported');
+
+        expect(fakePool.getConnection).toHaveBeenCalledTimes(1);
+        expect(events).toEqual([
+            'pool:getConnection',
+            'conn:begin',
+            'conn:rollback',
+            'conn:release',
+        ]);
+    });
+
+    it('rejects low-level transaction methods on the pooled DBConnection', async () => {
+        const { connection, fakePool } = createFakePool();
+
+        await expect(connection.beginTransaction()).rejects.toThrow(kPoolTransactionErrorMessage);
+        await expect(connection.commit()).rejects.toThrow(kPoolTransactionErrorMessage);
+        await expect(connection.rollback()).rejects.toThrow(kPoolTransactionErrorMessage);
+        expect(fakePool.getConnection).not.toHaveBeenCalled();
     });
 });
