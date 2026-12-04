@@ -118,13 +118,6 @@ export class DispatchingPoolQueryRunner extends InterceptorQueryRunner<undefined
         this.#poolQueryRunnerOverride = queryRunner;
     }
 
-    /**
-     * Returns whether a `QueryRunner` override is currently active.
-     */
-    hasOverride(): boolean {
-        return !!this.#poolQueryRunnerOverride;
-    }
-
     private resolveQueryRunner(): QueryRunner {
         if (this.#poolQueryRunnerOverride)
             return this.#poolQueryRunnerOverride;

@@ -188,15 +188,7 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
     // ---------------------------------------------------------------------------------------------
 
     private isLivePool(): boolean {
-        if (!this.#poolProvider)
-            return false;
-
-        if (this.queryRunner instanceof DispatchingPoolQueryRunner &&
-                this.queryRunner.hasOverride()) {
-            return false;
-        }
-
-        return true;
+        return !!this.#poolProvider && !this.queryRunner.isMocked();
     }
 }
 
