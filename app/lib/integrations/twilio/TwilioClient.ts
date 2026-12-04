@@ -50,7 +50,8 @@ export class TwilioClient {
 
     constructor(settings: TwilioSettings) {
         this.#client = client(settings.accountSid, settings.accountAuthToken, {
-            region: !!settings.region ? `${settings.region}` : undefined
+            region: !!settings.region ? `${settings.region}` : undefined,
+            timeout: /* 30 seconds= */ 30_000,
         });
 
         this.#settings = settings;
