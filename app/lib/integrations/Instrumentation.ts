@@ -8,6 +8,12 @@ import { isMockConnection } from '@lib/database/Connection';
 import db, { tIntegrationsLogs, truncateToByteLength } from '@lib/database';
 
 /**
+ * Default timeout, in milliseconds, applied to `instrumentedFetch()` calls when no explicit
+ * `timeoutMs` option is provided.
+ */
+const kDefaultFetchTimeoutMs = /* 30 seconds= */ 30_000;
+
+/**
  * Async-local storage tracking the active database `taskId` during scheduled task execution.
  */
 const kTaskContextStorage = new AsyncLocalStorage<number>();
@@ -134,6 +140,12 @@ interface InstrumentedFetchOptions {
      * Whether the response body should be omitted from the recorded output.
      */
     omitResponseBody?: boolean;
+
+    /**
+     * Maximum duration, in milliseconds, to wait before aborting the request. Defaults to 30
+     * seconds.
+     */
+    timeoutMs?: number;
 }
 
 /**
@@ -235,9 +247,14 @@ export class Instrumentation {
         const startTime = performance.now();
         this.#status.input = await this.serializeInput(input, init);
 
+        const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? kDefaultFetchTimeoutMs);
+        const callerSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+        const signal = callerSignal ? AbortSignal.any([ callerSignal, timeoutSignal ])
+                                    : timeoutSignal;
+
         let response: Response;
         try {
-            response = await fetch(input, init);
+            response = await fetch(input, { ...init, signal });
         } catch (error: unknown) {
             this.captureException(error, startTime);
             this.#completionPromise = this.record();

@@ -598,4 +598,73 @@ describe('Instrumentation', () => {
             },
         });
     });
+
+    it('attaches a timeout signal to fetch() and records TimeoutError on expiry', async () => {
+        fetchSpy.mockImplementationOnce((_input, init) => {
+            return new Promise((_resolve, reject) => {
+                init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));
+            });
+        });
+
+        mockConnection.expect('insert');
+
+        const instrumentation = Instrumentation.withContext({
+            integration: 'AnimeCon',
+            operation: 'SlowRequest',
+        });
+
+        await expect(
+            instrumentation.instrumentedFetch(
+                'https://example.com/slow', undefined, { timeoutMs: 25 })
+        ).rejects.toMatchObject({ name: 'TimeoutError' });
+
+        await instrumentation.completionPromise;
+
+        const status = instrumentation.statusForTesting;
+        expect(status.status).toBe('Exception');
+        expect(status.exception?.name).toBe('TimeoutError');
+    });
+
+    it('composes caller-provided AbortSignal with the timeout signal', async () => {
+        let receivedSignal: AbortSignal | null | undefined;
+        let onFetchCalled!: () => void;
+        const fetchCalled = new Promise<void>(resolve => { onFetchCalled = resolve; });
+
+        fetchSpy.mockImplementationOnce((_input, init) => {
+            receivedSignal = init?.signal;
+            onFetchCalled();
+            return new Promise((_resolve, reject) => {
+                if (init?.signal?.aborted)
+                    reject(init.signal.reason);
+                else
+                    init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));
+            });
+        });
+
+        mockConnection.expect('insert');
+
+        const controller = new AbortController();
+        const instrumentation = Instrumentation.withContext({
+            integration: 'AnimeCon',
+            operation: 'CancelledRequest',
+        });
+
+        const fetchPromise = instrumentation.instrumentedFetch(
+            'https://example.com/cancel',
+            { signal: controller.signal },
+            { timeoutMs: 5_000 });
+
+        await fetchCalled;
+
+        const abortReason = new Error('Cancelled by caller');
+        controller.abort(abortReason);
+
+        await expect(fetchPromise).rejects.toBe(abortReason);
+        await instrumentation.completionPromise;
+
+        expect(receivedSignal).toBeDefined();
+        expect(receivedSignal).not.toBe(controller.signal);
+        expect(instrumentation.statusForTesting.status).toBe('Exception');
+        expect(instrumentation.statusForTesting.exception).toBe(abortReason);
+    });
 });
