@@ -58,6 +58,9 @@ export class SmtpClient {
                 pass: settings.password,
             },
             connectionTimeout: /* 5 seconds= */ 5000,
+            greetingTimeout: /* 10 seconds= */ 10_000,
+            socketTimeout: /* 30 seconds= */ 30_000,
+            dnsTimeout: /* 10 seconds= */ 10_000,
             logger: this.#connectionLogger,
             debug: true,
         };

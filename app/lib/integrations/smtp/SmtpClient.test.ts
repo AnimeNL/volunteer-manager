@@ -3,6 +3,7 @@
 
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 import { setImmediate } from 'node:timers';
+import { vi } from 'vitest';
 
 import { SmtpClientMock } from './SmtpClientMock';
 import { SmtpMessage } from './SmtpMessage';
@@ -97,5 +98,20 @@ describe('SmtpClient', () => {
         expect(client.loggedInitialisations).toHaveLength(1);
         expect(client.loggedExceptions).toHaveLength(1);
         expect(client.loggedFinalisations).toHaveLength(1);
+    });
+
+    it('configures connection, greeting, socket, and DNS timeouts on the transport', async () => {
+        const client = new SmtpClientMock();
+        client.mock.setMockedVerify(true);
+
+        const createTransportSpy = vi.spyOn(client as any, 'createTransport');
+        await client.verifyConfiguration();
+
+        expect(createTransportSpy).toHaveBeenCalledWith(expect.objectContaining({
+            connectionTimeout: 5000,
+            greetingTimeout: 10_000,
+            socketTimeout: 30_000,
+            dnsTimeout: 10_000,
+        }));
     });
 });
