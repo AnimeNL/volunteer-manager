@@ -60,10 +60,16 @@ type TransactionIsolationLevel =
     Parameters<MariaDBConnection<'DBConnection'>['transaction']>[1];
 
 /**
- * The DBConnection class encapsulates the pooled or transactional connection to the MariaDB / MySQL
- * server that the Volunteer Manager will use. Queries can be executed by using the `sql` template
- * literal tag, which automatically turns a query in a native MySQL parameterized query to prevent
- * SQL injections. Alternatively (and recommended) is use of the query building facilities.
+ * MariaDB connection used by the Volunteer Manager, built on `ts-sql-query`. Supports two modes:
+ *
+ * - Pooled (default `db` export): Standalone queries execute directly against the shared MariaDB
+ *   connection pool, parallelizing implicitly up to the connection limit. Transactions are blocked.
+ *
+ * - Dedicated (`tx` inside `db.transaction(async tx => ...)`): Bound to a single checked-out
+ *   connection from the pool for the lifetime of the transaction, committing on return, rolling
+ *   back on error and releasing the connection when completed.
+ *
+ * Helper fragments for working with Temporal, which we use for dates and times, are provided.
  */
 export class DBConnection extends MariaDBConnection<'DBConnection'> {
     #poolProvider?: () => Pool;
