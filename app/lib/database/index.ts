@@ -89,8 +89,7 @@ export const tUsers = new class extends UsersTable {
     name = this.displayName.valueWhenNull(this.firstName.concat(' ').concat(this.lastName));
 };
 
-export { DBConnection, globalConnection as default } from './Connection';
-export { getConnectionPool } from './PoolQueryRunner';
+export { DBConnection, getConnectionPool, globalConnection as default } from './Connection';
 export { getQueryCount, getQueryLog, setDatabaseQueryErrorListener }
     from './ErrorReportingQueryRunner';
 export { isMockConnection } from './ConnectionMock';

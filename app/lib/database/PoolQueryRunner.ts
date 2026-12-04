@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { type Connection, type Pool, type PoolConfig, createPool } from 'mariadb';
+import type { Connection, Pool } from 'mariadb';
 
 import type { DatabaseType, QueryRunner } from 'ts-sql-query/queryRunners/QueryRunner';
 import { InterceptorQueryRunner } from 'ts-sql-query/queryRunners/InterceptorQueryRunner';
@@ -9,69 +9,12 @@ import { MariaDBQueryRunner } from 'ts-sql-query/queryRunners/MariaDBQueryRunner
 
 import { ErrorReportingQueryRunner } from './ErrorReportingQueryRunner';
 
-declare namespace globalThis {
-    let animeConConnectionPool: Pool | undefined;
-    let animeConPoolQueryRunner: QueryRunner | undefined;
-    let animeConQueryRunnerOverride: QueryRunner | undefined;
-}
-
 /**
  * Error message thrown when low-level transaction methods are called directly on the pooled runner.
  */
 export const kPoolTransactionErrorMessage =
     'Low-level transaction methods cannot be used on the connection pool; use ' +
     'db.transaction(async tx => ...) instead.';
-
-/**
- * The MariaDB connection pool configuration that should be used for the Volunteer Manager.
- */
-const kConnectionPoolConfig: PoolConfig = {
-    host: process.env.APP_DATABASE_SERVER,
-    port: parseInt(process.env.APP_DATABASE_PORT!, 10),
-    user: process.env.APP_DATABASE_USERNAME,
-    password: process.env.APP_DATABASE_PASSWORD,
-    database: process.env.APP_DATABASE_NAME,
-
-    connectionLimit: 10,
-    dateStrings: true,
-    idleTimeout: /* seconds= */ 15,
-    leakDetectionTimeout: /* milliseconds= */ 15_000,
-    minimumIdle: 3,
-    queryTimeout: /* milliseconds= */ 10_000,
-    timezone: 'Z',
-};
-
-/**
- * Returns the connection pool that (may) have been created for the AnimeCon Volunteer Manager. The
- * pool is shared among the entire environment.
- */
-export function getConnectionPool(): Pool | undefined {
-    return globalThis.animeConConnectionPool;
-}
-
-/**
- * Returns the shared MariaDB connection pool, lazily creating it on first use.
- */
-export function getOrCreateConnectionPool(): Pool {
-    if (!globalThis.animeConConnectionPool)
-        globalThis.animeConConnectionPool = createPool(kConnectionPoolConfig);
-
-    return globalThis.animeConConnectionPool;
-}
-
-/**
- * Registers or clears a `QueryRunner` override (used by `ConnectionMock` in tests).
- */
-export function setQueryRunnerOverride(queryRunner: QueryRunner | undefined): void {
-    globalThis.animeConQueryRunnerOverride = queryRunner;
-}
-
-/**
- * Returns whether a `QueryRunner` override is currently active.
- */
-export function hasQueryRunnerOverride(): boolean {
-    return !!globalThis.animeConQueryRunnerOverride;
-}
 
 /**
  * Stateless `QueryRunner` backed directly by `mariadb`'s `Pool.query()`. Each query acquires a free
@@ -89,6 +32,8 @@ export class ConcurrentMariaDBPoolQueryRunner extends MariaDBQueryRunner {
     override lowLevelTransactionManagementSupported(): boolean {
         return false;
     }
+
+    // ---------------------------------------------------------------------------------------------
 
     override doBeginTransaction(): Promise<void> {
         return Promise.reject(new Error(kPoolTransactionErrorMessage));
@@ -108,16 +53,21 @@ export class ConcurrentMariaDBPoolQueryRunner extends MariaDBQueryRunner {
 }
 
 /**
- * `InterceptorQueryRunner` that dispatches queries to the active test override if present, or
- * otherwise lazily initializes and delegates to the shared `ErrorReportingQueryRunner` wrapping
+ * `InterceptorQueryRunner` that dispatches queries to an active test override if present, or
+ * otherwise lazily initializes and delegates to an `ErrorReportingQueryRunner` wrapping
  * `ConcurrentMariaDBPoolQueryRunner`.
  */
 export class DispatchingPoolQueryRunner extends InterceptorQueryRunner<undefined> {
-    constructor() {
+    #override?: QueryRunner;
+    #poolProvider: () => Pool;
+    #poolQueryRunner?: QueryRunner;
+
+    constructor(poolProvider: () => Pool) {
         super(undefined as unknown as QueryRunner);
+        this.#poolProvider = poolProvider;
 
         // Replace `ChainedQueryRunner`'s own `queryRunner` data field with a dynamic getter so
-        // every delegated method resolves the active runner (mock override or lazy pool).
+        // every delegated method resolves the active runner (test override or lazy pool).
         Object.defineProperty(this, 'queryRunner', {
             get: () => this.resolveQueryRunner(),
             configurable: true,
@@ -142,17 +92,27 @@ export class DispatchingPoolQueryRunner extends InterceptorQueryRunner<undefined
         return '?';
     }
 
-    // ---------------------------------------------------------------------------------------------
+    /**
+     * Registers or clears a `QueryRunner` override (used by `ConnectionMock` in tests).
+     */
+    setOverride(queryRunner: QueryRunner | undefined): void {
+        this.#override = queryRunner;
+    }
+
+    /**
+     * Returns whether a `QueryRunner` override is currently active.
+     */
+    hasOverride(): boolean {
+        return !!this.#override;
+    }
 
     private resolveQueryRunner(): QueryRunner {
-        if (globalThis.animeConQueryRunnerOverride)
-            return globalThis.animeConQueryRunnerOverride;
+        if (this.#override)
+            return this.#override;
 
-        if (!globalThis.animeConPoolQueryRunner) {
-            globalThis.animeConPoolQueryRunner = new ErrorReportingQueryRunner(
-                new ConcurrentMariaDBPoolQueryRunner(getOrCreateConnectionPool()));
-        }
+        this.#poolQueryRunner ??= new ErrorReportingQueryRunner(
+            new ConcurrentMariaDBPoolQueryRunner(this.#poolProvider()));
 
-        return globalThis.animeConPoolQueryRunner;
+        return this.#poolQueryRunner;
     }
 }

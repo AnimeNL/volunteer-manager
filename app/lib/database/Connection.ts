@@ -1,15 +1,57 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { Pool } from 'mariadb';
+import { type Pool, type PoolConfig, createPool } from 'mariadb';
 
 import type { QueryRunner } from 'ts-sql-query/queryRunners/QueryRunner';
 import { MariaDBConnection } from 'ts-sql-query/connections/MariaDBConnection';
 import { MariaDBQueryRunner } from 'ts-sql-query/queryRunners/MariaDBQueryRunner';
 
+import { DispatchingPoolQueryRunner, kPoolTransactionErrorMessage } from './PoolQueryRunner';
 import { ErrorReportingQueryRunner } from './ErrorReportingQueryRunner';
-import { DispatchingPoolQueryRunner, getOrCreateConnectionPool, hasQueryRunnerOverride,
-    kPoolTransactionErrorMessage } from './PoolQueryRunner';
+
+declare namespace globalThis {
+    // Stored on `globalThis` so Next.js HMR and separate server chunks share one MariaDB pool
+    // rather than leaking idle connections across module reloads.
+    let animeConConnectionPool: Pool | undefined;
+}
+
+/**
+ * The MariaDB connection pool configuration that should be used for the Volunteer Manager.
+ */
+const kConnectionPoolConfig: PoolConfig = {
+    host: process.env.APP_DATABASE_SERVER,
+    port: parseInt(process.env.APP_DATABASE_PORT!, 10),
+    user: process.env.APP_DATABASE_USERNAME,
+    password: process.env.APP_DATABASE_PASSWORD,
+    database: process.env.APP_DATABASE_NAME,
+
+    connectionLimit: 10,
+    dateStrings: true,
+    idleTimeout: /* seconds= */ 15,
+    leakDetectionTimeout: /* milliseconds= */ 15_000,
+    minimumIdle: 3,
+    queryTimeout: /* milliseconds= */ 10_000,
+    timezone: 'Z',
+};
+
+/**
+ * Returns the connection pool that (may) have been created for the AnimeCon Volunteer Manager. The
+ * pool is shared among the entire environment.
+ */
+export function getConnectionPool(): Pool | undefined {
+    return globalThis.animeConConnectionPool;
+}
+
+/**
+ * Returns the shared MariaDB connection pool, lazily creating it on first use.
+ */
+function getOrCreateConnectionPool(): Pool {
+    if (!globalThis.animeConConnectionPool)
+        globalThis.animeConConnectionPool = createPool(kConnectionPoolConfig);
+
+    return globalThis.animeConConnectionPool;
+}
 
 /**
  * Type of the optional `isolationLevel` argument accepted by `MariaDBConnection.transaction()`.
@@ -31,10 +73,14 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
         this.#poolProvider = poolProvider;
     }
 
+    // ---------------------------------------------------------------------------------------------
+
     /**
      * Allow empty strings to be passed. Without this setting `ts-sql-query` will use NULL instead.
      */
     override allowEmptyString = true;
+
+    // ---------------------------------------------------------------------------------------------
 
     /**
      * Value representing the current date and time. Evaluated on the database server.
@@ -74,6 +120,8 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
             .sql`date_format(${value}, "%Y-%m-%dT%TZ[UTC]")`;
     });
 
+    // ---------------------------------------------------------------------------------------------
+
     /**
      * Executes `fn` inside a database transaction on a dedicated connection checked out from the
      * pool, passing that scoped `tx` connection to `fn`. The connection is always released when the
@@ -83,12 +131,12 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
         fn: (tx: DBConnection) => T | Promise<T>,
         isolationLevel?: TransactionIsolationLevel,
     ): Promise<T> {
-        if (this.#poolProvider && !hasQueryRunnerOverride()) {
-            const connection = await this.#poolProvider().getConnection();
+        if (this.isLivePool()) {
+            const connection = await this.#poolProvider!().getConnection();
             const tx = new DBConnection(
                 new ErrorReportingQueryRunner(new MariaDBQueryRunner(connection)));
             try {
-                return await tx.#runDedicatedTransaction(() => fn(tx), isolationLevel);
+                return await tx.runDedicatedTransaction(() => fn(tx), isolationLevel);
             } finally {
                 await connection.release();
             }
@@ -98,33 +146,53 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
     }
 
     override beginTransaction(isolationLevel?: TransactionIsolationLevel): Promise<void> {
-        if (this.#poolProvider && !hasQueryRunnerOverride())
+        if (this.isLivePool())
             return Promise.reject(new Error(kPoolTransactionErrorMessage));
 
         return super.beginTransaction(isolationLevel);
     }
 
     override commit(): Promise<void> {
-        if (this.#poolProvider && !hasQueryRunnerOverride())
+        if (this.isLivePool())
             return Promise.reject(new Error(kPoolTransactionErrorMessage));
 
         return super.commit();
     }
 
     override rollback(): Promise<void> {
-        if (this.#poolProvider && !hasQueryRunnerOverride())
+        if (this.isLivePool())
             return Promise.reject(new Error(kPoolTransactionErrorMessage));
 
         return super.rollback();
     }
 
-    #runDedicatedTransaction<T>(
+    private runDedicatedTransaction<T>(
         fn: () => T | Promise<T>,
         isolationLevel?: TransactionIsolationLevel,
     ): Promise<T> {
         return super.transaction(fn, isolationLevel);
     }
+
+    // ---------------------------------------------------------------------------------------------
+
+    private isLivePool(): boolean {
+        if (!this.#poolProvider)
+            return false;
+
+        if (this.queryRunner instanceof DispatchingPoolQueryRunner &&
+                this.queryRunner.hasOverride()) {
+            return false;
+        }
+
+        return true;
+    }
 }
+
+/**
+ * The shared `DispatchingPoolQueryRunner` backing `globalConnection`. Exposed internally for
+ * `ConnectionMock` to install and query test overrides without polluting `globalThis`.
+ */
+export const globalPoolQueryRunner = new DispatchingPoolQueryRunner(getOrCreateConnectionPool);
 
 /**
  * The global connection that should be used by the Volunteer Manager. The connection pool is lazily
@@ -132,6 +200,4 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
  * implicit parallelization up to `connectionLimit`. Use `db.transaction(async tx => ...)` whenever
  * multiple statements must share a single dedicated connection.
  */
-export const globalConnection = new DBConnection(
-    new DispatchingPoolQueryRunner(),
-    getOrCreateConnectionPool);
+export const globalConnection = new DBConnection(globalPoolQueryRunner, getOrCreateConnectionPool);

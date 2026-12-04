@@ -4,13 +4,13 @@
 import type { QueryType } from 'ts-sql-query/queryRunners/QueryRunner';
 import { MockQueryRunner } from 'ts-sql-query/queryRunners/MockQueryRunner';
 
-import { hasQueryRunnerOverride, setQueryRunnerOverride } from './PoolQueryRunner';
+import { globalPoolQueryRunner } from './Connection';
 
 /**
  * Returns whether a mock database connection is currently active for testing.
  */
 export function isMockConnection(): boolean {
-    return hasQueryRunnerOverride();
+    return globalPoolQueryRunner.hasOverride();
 }
 
 /**
@@ -52,7 +52,7 @@ export function useMockConnection() {
 
     beforeEach(() => {
         mockConnectionQueue.splice(0, mockConnectionQueue.length);
-        setQueryRunnerOverride(new MockQueryRunner(
+        globalPoolQueryRunner.setOverride(new MockQueryRunner(
             (queryType: QueryType, query: string, params: any[], index: number) => {
                 expect(mockConnectionQueue.length).toBeGreaterThan(0);
 
@@ -65,7 +65,7 @@ export function useMockConnection() {
     });
 
     afterEach(() => {
-        setQueryRunnerOverride(undefined);
+        globalPoolQueryRunner.setOverride(undefined);
         expect(mockConnectionQueue).toHaveLength(0);
     });
 
