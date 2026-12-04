@@ -3,6 +3,11 @@
 
 import { NextRequest } from 'next/server';
 
+const mockReadSetting = vi.fn();
+vi.mock('@lib/Settings', () => ({
+    readSetting: (...args: unknown[]) => mockReadSetting(...args),
+}));
+
 import { POST } from './route';
 import { useMockConnection } from '@lib/database/Connection';
 
@@ -21,6 +26,20 @@ function createRequest(body: string, headers: Record<string, string> = {}): Next
 
 describe('POST /api/vitals', () => {
     const mockConnection = useMockConnection();
+    let currentTimeMs = new Date('2026-06-01T12:00:00Z').getTime();
+
+    beforeEach(() => {
+        currentTimeMs += 60_000;
+        vi.useFakeTimers();
+        vi.setSystemTime(currentTimeMs);
+
+        mockReadSetting.mockReset();
+        mockReadSetting.mockResolvedValue(true);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
 
     it('records a valid batch of Web Vitals and returns 204', async () => {
         let capturedQuery = '';
@@ -138,5 +157,60 @@ describe('POST /api/vitals', () => {
             ],
         })));
         expect(negativeValue.status).toEqual(400);
+    });
+
+    it('silently ignores beacons when web-vitals-reporting is disabled', async () => {
+        mockReadSetting.mockResolvedValueOnce(false);
+
+        const response = await POST(createRequest(JSON.stringify({
+            buildHash: 'a1b2c3d',
+            deviceType: 'Desktop',
+            vitals: [
+                { metric: 'FCP', value: 100, navigationType: 'navigate', pathname: '/' },
+            ],
+        })));
+
+        expect(response.status).toEqual(204);
+        expect(mockReadSetting).toHaveBeenCalledWith('web-vitals-reporting');
+    });
+
+    it('caps accepted rows at 30 per minute and resets on the next window', async () => {
+        const makeBatch = (count: number) => JSON.stringify({
+            buildHash: 'a1b2c3d',
+            deviceType: 'Desktop',
+            vitals: Array.from({ length: count }, () => ({
+                metric: 'FCP',
+                value: 100,
+                navigationType: 'navigate',
+                pathname: '/',
+            })),
+        });
+
+        let insertedRows = 0;
+        mockConnection.expect('insert', (_query, params) => {
+            insertedRows = params.length / 7;
+            return insertedRows;
+        });
+
+        // A batch of 40 exceeds the 30/min budget and is truncated to 30 rows.
+        const first = await POST(createRequest(makeBatch(40)));
+        expect(first.status).toEqual(204);
+        expect(insertedRows).toEqual(30);
+
+        // Subsequent requests within the same minute are dropped without touching the database.
+        const dropped = await POST(createRequest(makeBatch(5)));
+        expect(dropped.status).toEqual(204);
+
+        // Once the minute elapses, new rows are accepted again.
+        currentTimeMs += 60_000;
+        vi.setSystemTime(currentTimeMs);
+        mockConnection.expect('insert', (_query, params) => {
+            insertedRows = params.length / 7;
+            return insertedRows;
+        });
+
+        const afterReset = await POST(createRequest(makeBatch(2)));
+        expect(afterReset.status).toEqual(204);
+        expect(insertedRows).toEqual(2);
     });
 });
