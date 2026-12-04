@@ -80,25 +80,29 @@ export function RecordErrorLog(entry: ErrorLogEntry): void {
         userId = typeof entry.user === 'number' ? entry.user : entry.user.id;
 
     errorLogDeferDelegate(async () => {
-        const requestHeaders = await headers();
+        try {
+            const requestHeaders = await headers();
 
-        const errorIpAddress = requestHeaders.get('x-forwarded-for') || '0.0.0.0';
-        const errorOrigin = requestHeaders.get('host') || 'undefined';
+            const errorIpAddress = requestHeaders.get('x-forwarded-for') || '0.0.0.0';
+            const errorOrigin = requestHeaders.get('host') || 'undefined';
 
-        await db.insertInto(tErrorLogs)
-            .values({
-                errorDate: db.currentZonedDateTime(),
-                errorSource: entry.source ?? kErrorSource.Server,
-                errorSeverity: entry.severity ?? kLogSeverity.Info,
-                errorUserId: userId,
-                errorUserIdConfidence: userId ? 'Certain' : 'Undefined',
-                errorIpAddress,
-                errorOrigin,
-                errorPathname: truncateToByteLength(entry.requestUrl?.pathname || ''),
-                errorName: truncateToByteLength(entry.error.name),
-                errorMessage: truncateToByteLength(entry.error.message),
-                errorStack:
-                    entry.error.stack ? truncateToByteLength(entry.error.stack) : undefined,
-            }).executeInsert();
+            await db.insertInto(tErrorLogs)
+                .values({
+                    errorDate: db.currentZonedDateTime(),
+                    errorSource: entry.source ?? kErrorSource.Server,
+                    errorSeverity: entry.severity ?? kLogSeverity.Info,
+                    errorUserId: userId,
+                    errorUserIdConfidence: userId ? 'Certain' : 'Undefined',
+                    errorIpAddress,
+                    errorOrigin,
+                    errorPathname: truncateToByteLength(entry.requestUrl?.pathname || ''),
+                    errorName: truncateToByteLength(entry.error.name),
+                    errorMessage: truncateToByteLength(entry.error.message),
+                    errorStack:
+                        entry.error.stack ? truncateToByteLength(entry.error.stack) : undefined,
+                }).executeInsert();
+        } catch (logError) {
+            console.error('[ErrorLog] Unable to record error log:', logError);
+        }
     });
 }

@@ -26,23 +26,27 @@ export function RecordAfterRequestFinished(message: LogMessage): void {
     }
 
     after(async () => {
-        const requestHeaders = await headers();
+        try {
+            const requestHeaders = await headers();
 
-        const logSourceIpAddress = requestHeaders.get('x-forwarded-for');
-        const logSourceUserAgent = requestHeaders.get('user-agent');
+            const logSourceIpAddress = requestHeaders.get('x-forwarded-for');
+            const logSourceUserAgent = requestHeaders.get('user-agent');
 
-        await db.insertInto(tLogs)
-            .values({
-                logType: message.type,
-                logSeverity: message.severity,
-                logSourceUserId: message.initiatorUserId,
-                logSourceIpAddress,
-                logSourceUserAgent:
-                    logSourceUserAgent ? truncateToByteLength(logSourceUserAgent) : null,
-                logTargetUserId: message.affectedUserId,
-                logData: serialisedParameters,
-                logDiff: serialisedDiff,
-            }).executeInsert();
+            await db.insertInto(tLogs)
+                .values({
+                    logType: message.type,
+                    logSeverity: message.severity,
+                    logSourceUserId: message.initiatorUserId,
+                    logSourceIpAddress,
+                    logSourceUserAgent:
+                        logSourceUserAgent ? truncateToByteLength(logSourceUserAgent) : null,
+                    logTargetUserId: message.affectedUserId,
+                    logData: serialisedParameters,
+                    logDiff: serialisedDiff,
+                }).executeInsert();
+        } catch (logError) {
+            console.error('[LogRecorder] Unable to record log entry:', logError);
+        }
     });
 }
 

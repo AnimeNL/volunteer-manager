@@ -102,6 +102,11 @@ describe('Connection', () => {
                 failingRunner.executeInsert('insert into logs values (?)', [ 'DatabaseError' ])
             ).rejects.toThrow('Data too long');
 
+            // Should not cascade when inserting into `error_logs` fails.
+            await expect(
+                failingRunner.executeInsert('insert into error_logs values (?)', [ 'Server' ])
+            ).rejects.toThrow('Data too long');
+
             // Should truncate `log_data` to fit within MariaDB's `TEXT` byte limit.
             await expect(
                 failingRunner.executeInsert(

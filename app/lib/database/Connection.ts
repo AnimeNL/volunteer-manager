@@ -131,6 +131,9 @@ export class ErrorReportingQueryRunner extends InterceptorQueryRunner<undefined>
         if (query.includes('DatabaseError') || params.includes('DatabaseError'))
             return;  // prevent recursion
 
+        if (queryType === 'insert' && query.includes('error_logs'))
+            return;  // prevent cascading from error log writes
+
         globalThis.animeConQueryErrorListener?.(queryType, query, params, error);
     }
 }

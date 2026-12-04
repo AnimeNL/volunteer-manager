@@ -29,6 +29,9 @@ export async function register() {
                 stack: error.stack,
                 query,
                 params: params.map(param => String(param)),
+            })
+            .catch(logError => {
+                console.error('[Instrumentation] Unable to record database error:', logError);
             });
     });
 
