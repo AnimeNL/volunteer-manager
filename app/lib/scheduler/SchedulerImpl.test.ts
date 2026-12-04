@@ -40,4 +40,17 @@ describe('SchedulerImpl (invokeTask)', () => {
         await expect(invokeTask({ taskId: 42 })).resolves.toBeUndefined();
         await expect(invokeTask({ taskName: 'PopulateSchedulerTask' })).resolves.toBeUndefined();
     });
+
+    it('attaches an AbortSignal timeout to the scheduler API request', async () => {
+        const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+            new Response(JSON.stringify({ success: true }), { status: 200 }));
+
+        await invokeTask({ taskId: 42 });
+
+        expect(fetchSpy).toHaveBeenCalledWith(
+            expect.stringContaining('/api/scheduler'),
+            expect.objectContaining({
+                signal: expect.any(AbortSignal),
+            }));
+    });
 });

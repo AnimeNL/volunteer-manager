@@ -15,6 +15,12 @@ const kSchedulerEndpoint =
     `http://${process.env.HOSTNAME || '127.0.0.1'}:${process.env.PORT || '3001'}/api/scheduler`;
 
 /**
+ * Maximum duration, in milliseconds, to wait for a single `/api/scheduler` invocation before
+ * aborting as a last-resort circuit breaker against wedged tasks.
+ */
+const kSchedulerInvocationTimeoutMs = /* 5 minutes= */ 5 * 60 * 1000;
+
+/**
  * The scheduler password used for this build of the Volunteer Manager API.
  */
 const kSchedulerPassword = process.env.APP_SCHEDULER_PASSWORD;
@@ -33,6 +39,7 @@ export async function invokeTask(task: TaskIdentifier): Promise<void> {
             password: kSchedulerPassword,
             ...task,
         }),
+        signal: AbortSignal.timeout(kSchedulerInvocationTimeoutMs),
     });
 
     if (!response.ok) {
