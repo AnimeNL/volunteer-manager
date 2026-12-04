@@ -88,7 +88,7 @@ export class EventStateCacheEntry {
         if (this.#isClean(festivalId))
             return this.#state!;
 
-        if (this.#inFlight) {
+        while (this.#inFlight) {
             const result = await this.#inFlight;
             if (this.#isClean(festivalId))
                 return result;
@@ -106,7 +106,8 @@ export class EventStateCacheEntry {
     }
 
     #isClean(festivalId: number | undefined): boolean {
-        return !!this.#state &&
+        return !this.#inFlight &&
+            !!this.#state &&
             !!this.#boundaryHours &&
             this.#festivalId === festivalId &&
             this.#dirtySlices.size === 0 &&
@@ -117,12 +118,10 @@ export class EventStateCacheEntry {
         event: CachedEvent, dataSource: EventStateDataSource): Promise<EventState>
     {
         const festivalId = event.integrations?.anPlanFestivalId;
-        if (this.#festivalId !== festivalId) {
-            this.#dirtySlices.add('program');
-            this.#festivalId = festivalId;
-        }
-
         const slicesToLoad = new Set<EventStateSlice>(this.#dirtySlices);
+        if (this.#festivalId !== festivalId)
+            slicesToLoad.add('program');
+
         const volunteerIdsToLoad = slicesToLoad.has('volunteers')
             ? []
             : [ ...this.#dirtyVolunteerIds ];
@@ -132,56 +131,72 @@ export class EventStateCacheEntry {
 
         const needBoundaryHours = !this.#boundaryHours;
 
-        const [
-            boundaryHours,
-            programSlice,
-            teamsSlice,
-            volunteersSlice,
-            shiftsSlice,
-            scheduleSlice,
-            singleVolunteers,
-        ] = await Promise.all([
-            needBoundaryHours ? dataSource.loadBoundaryHours() : Promise.resolve(undefined),
-            slicesToLoad.has('program')
-                ? dataSource.loadProgram(festivalId)
-                : Promise.resolve(undefined),
-            slicesToLoad.has('teams') ? dataSource.loadTeams(event.id) : Promise.resolve(undefined),
-            slicesToLoad.has('volunteers')
-                ? dataSource.loadVolunteers(event.id)
-                : Promise.resolve(undefined),
-            slicesToLoad.has('shifts')
-                ? dataSource.loadShifts(event.id)
-                : Promise.resolve(undefined),
-            slicesToLoad.has('schedule')
-                ? dataSource.loadSchedule(event.id)
-                : Promise.resolve(undefined),
-            volunteerIdsToLoad.length > 0
-                ? Promise.all(volunteerIdsToLoad.map(async userId => ({
-                    userId,
-                    record: await dataSource.loadSingleVolunteer(event.id, userId),
-                })))
-                : Promise.resolve([]),
-        ]);
+        try {
+            const [
+                boundaryHours,
+                programSlice,
+                teamsSlice,
+                volunteersSlice,
+                shiftsSlice,
+                scheduleSlice,
+                singleVolunteers,
+            ] = await Promise.all([
+                needBoundaryHours ? dataSource.loadBoundaryHours() : Promise.resolve(undefined),
+                slicesToLoad.has('program')
+                    ? dataSource.loadProgram(festivalId)
+                    : Promise.resolve(undefined),
+                slicesToLoad.has('teams')
+                    ? dataSource.loadTeams(event.id)
+                    : Promise.resolve(undefined),
+                slicesToLoad.has('volunteers')
+                    ? dataSource.loadVolunteers(event.id)
+                    : Promise.resolve(undefined),
+                slicesToLoad.has('shifts')
+                    ? dataSource.loadShifts(event.id)
+                    : Promise.resolve(undefined),
+                slicesToLoad.has('schedule')
+                    ? dataSource.loadSchedule(event.id)
+                    : Promise.resolve(undefined),
+                volunteerIdsToLoad.length > 0
+                    ? Promise.all(volunteerIdsToLoad.map(async userId => ({
+                        userId,
+                        record: await dataSource.loadSingleVolunteer(event.id, userId),
+                    })))
+                    : Promise.resolve([]),
+            ]);
 
-        if (boundaryHours)
-            this.#boundaryHours = boundaryHours;
-        if (programSlice)
-            this.#programSlice = programSlice;
-        if (teamsSlice)
-            this.#teamsSlice = teamsSlice;
-        if (volunteersSlice)
-            this.#volunteersSlice = volunteersSlice;
-        if (shiftsSlice)
-            this.#shiftsSlice = shiftsSlice;
-        if (scheduleSlice)
-            this.#scheduleSlice = scheduleSlice;
+            if (boundaryHours)
+                this.#boundaryHours = boundaryHours;
+            if (programSlice)
+                this.#programSlice = programSlice;
+            if (teamsSlice)
+                this.#teamsSlice = teamsSlice;
+            if (volunteersSlice)
+                this.#volunteersSlice = volunteersSlice;
+            if (shiftsSlice)
+                this.#shiftsSlice = shiftsSlice;
+            if (scheduleSlice)
+                this.#scheduleSlice = scheduleSlice;
 
-        if (singleVolunteers.length > 0)
-            this.#mergeSingleVolunteers(singleVolunteers);
+            this.#festivalId = festivalId;
 
-        this.#rebuildDirtyIndexes(
-            event, festivalId, slicesToLoad, singleVolunteers.length > 0, !!boundaryHours);
-        return this.#state!;
+            if (singleVolunteers.length > 0)
+                this.#mergeSingleVolunteers(singleVolunteers);
+
+            this.#rebuildDirtyIndexes(
+                event, festivalId, slicesToLoad, singleVolunteers.length > 0, !!boundaryHours);
+            return this.#state!;
+        } catch (error) {
+            for (const slice of slicesToLoad)
+                this.#dirtySlices.add(slice);
+
+            if (!this.#dirtySlices.has('volunteers')) {
+                for (const userId of volunteerIdsToLoad)
+                    this.#dirtyVolunteerIds.add(userId);
+            }
+
+            throw error;
+        }
     }
 
     #mergeSingleVolunteers(

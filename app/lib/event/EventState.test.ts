@@ -289,4 +289,150 @@ describe('EventState', () => {
         expect(counts.shifts).toBe(1);
         expect(counts.program).toBe(1);
     });
+
+    it('recovers cleanly from a transient initial load failure without poisoning the cache',
+        async () =>
+    {
+        const event = createMockEvent();
+        const { counts, loaders } = createSpyLoaders();
+
+        const baseLoadShifts = loaders.loadShifts;
+        let failNextLoad = true;
+        loaders.loadShifts = async eventId => {
+            if (failNextLoad) {
+                failNextLoad = false;
+                throw new Error('Transient DB error');
+            }
+
+            return await baseLoadShifts(eventId);
+        };
+
+        const store = new EventStateStore(loaders);
+
+        await expect(store.get(event)).rejects.toThrow('Transient DB error');
+
+        const state = await store.get(event);
+        expect(state).toBeDefined();
+        expect(state!.shifts.getShift(1)?.name).toBe('Entrance');
+        expect(counts.shifts).toBe(1);
+        expect(counts.program).toBe(2);
+    });
+
+    it('preserves dirty state and festivalId across transient incremental refresh failures',
+        async () =>
+    {
+        const event = createMockEvent(42, 9001);
+        const { counts, loaders, setAssignmentEnd, setVolunteerName } = createSpyLoaders();
+        const store = new EventStateStore(loaders);
+
+        await store.get(event);
+
+        // (1) Failed slice refresh must retry on the next read instead of serving stale state.
+        const baseLoadSchedule = loaders.loadSchedule;
+        let failSchedule = true;
+        loaders.loadSchedule = async eventId => {
+            if (failSchedule) {
+                failSchedule = false;
+                throw new Error('Schedule query failed');
+            }
+
+            return await baseLoadSchedule(eventId);
+        };
+
+        setAssignmentEnd(ms('2026-06-13T17:00:00+02:00'));
+        invalidateCache('event.schedule', { eventId: event.id });
+
+        await expect(store.get(event)).rejects.toThrow('Schedule query failed');
+
+        const afterSchedule = (await store.get(event))!;
+        expect(counts.schedule).toBe(2);
+        expect(afterSchedule.at(zdt('2026-06-13T16:30:00+02:00')).volunteer(7)?.status)
+            .toBe('on-shift');
+
+        // (2) Failed single-volunteer refresh must retry on the next read.
+        const baseLoadSingleVolunteer = loaders.loadSingleVolunteer;
+        let failSingleVolunteer = true;
+        loaders.loadSingleVolunteer = async (eventId, userId) => {
+            if (failSingleVolunteer) {
+                failSingleVolunteer = false;
+                throw new Error('Volunteer query failed');
+            }
+
+            return await baseLoadSingleVolunteer(eventId, userId);
+        };
+
+        setVolunteerName('Jane Doe');
+        invalidateCache('event.volunteer', { eventId: event.id, userId: 7 });
+
+        await expect(store.get(event)).rejects.toThrow('Volunteer query failed');
+
+        const afterVolunteer = (await store.get(event))!;
+        expect(counts.singleVolunteer).toBe(1);
+        expect(afterVolunteer.volunteers.getVolunteer(7)?.name).toBe('Jane Doe');
+
+        // (3) Failed festivalId change must not commit the new festivalId before loadProgram.
+        const baseLoadProgram = loaders.loadProgram;
+        let failProgram = true;
+        loaders.loadProgram = async festivalId => {
+            if (failProgram) {
+                failProgram = false;
+                throw new Error('Program query failed');
+            }
+
+            return await baseLoadProgram(festivalId);
+        };
+
+        const updatedEvent = createMockEvent(42, 9002);
+        await expect(store.get(updatedEvent)).rejects.toThrow('Program query failed');
+
+        const entry = Cache.getInstance('EventState').get(event.id);
+        expect(entry?.festivalId).toBe(9001);
+
+        await store.get(updatedEvent);
+        expect(entry?.festivalId).toBe(9002);
+        expect(counts.program).toBe(2);
+    });
+
+    it('coalesces multiple waiters onto a single follow-up rebuild after mid-flight invalidation',
+        async () =>
+    {
+        const event = createMockEvent();
+        const { counts, loaders, setShiftTitle } = createSpyLoaders();
+
+        const baseLoadShifts = loaders.loadShifts;
+        const resolvers: Array<() => void> = [];
+        loaders.loadShifts = async eventId => {
+            await new Promise<void>(resolve => {
+                resolvers.push(resolve);
+            });
+            return await baseLoadShifts(eventId);
+        };
+
+        const store = new EventStateStore(loaders);
+
+        // Start three concurrent callers: A initiates rebuild #1, B and C wait on it.
+        const callerA = store.get(event);
+        const callerB = store.get(event);
+        const callerC = store.get(event);
+
+        // Invalidate shifts while rebuild #1 is in flight.
+        setShiftTitle('Updated Entrance');
+        invalidateCache('event.shifts', { eventId: event.id });
+
+        // Release rebuild #1; both B and C should coalesce onto a single rebuild #2.
+        expect(resolvers).toHaveLength(1);
+        resolvers[0]();
+
+        await callerA;
+
+        // Wait a microtask tick so B and C both react to rebuild #1 settling.
+        await Promise.resolve();
+        expect(resolvers).toHaveLength(2);
+        resolvers[1]();
+
+        const [ stateB, stateC ] = await Promise.all([ callerB, callerC ]);
+        expect(counts.shifts).toBe(2);
+        expect(stateB).toBe(stateC);
+        expect(stateB?.shifts.getShift(1)?.name).toBe('Updated Entrance');
+    });
 });
