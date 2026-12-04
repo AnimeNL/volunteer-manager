@@ -87,7 +87,6 @@ export class YourTicketProvider implements TicketService {
     }
 
     async fetchPurchase(purchaseId: number | string): Promise<Purchase | undefined> {
-
         const yourTicketProviderTicketsJoin = tYourTicketProviderTickets.forUseInLeftJoin();
 
         return await db.selectFrom(tYourTicketProviderPurchases)
@@ -292,7 +291,6 @@ export class YourTicketProvider implements TicketService {
     }
 
     async searchTickets(request: TicketSearchRequest): Promise<TicketSearchResults> {
-
         const purchaseIdCast = db.fragmentWithType('string', 'required')
             .sql`CAST(${tYourTicketProviderPurchases.ytpPurchaseId} AS CHAR)`;
         const ticketIdCast = db.fragmentWithType('string', 'required')

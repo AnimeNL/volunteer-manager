@@ -136,7 +136,6 @@ const shiftsDataSource = createDataSource('event/team/shifts', withContext({
     },
 
     async delete(row, props, context) {
-
         // Confirm that nobody has been scheduled on this shift, which makes it immutable:
         const scheduled = await db.selectFrom(tSchedule)
             .where(tSchedule.shiftId.equals(row.id))

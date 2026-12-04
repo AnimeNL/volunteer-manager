@@ -45,7 +45,6 @@ export default async function DefaultMenu() {
     if (access.can('system.logs', 'read') || access.can('system.internals.outbox')) {
         const cache = Cache.getInstance('AdminNavigationMenuCache')
         const counts = await cache.getOrInsert('system', async () => {
-
             const exactlyOneDayAgo = Temporal.Now.zonedDateTimeISO().subtract({ days: 1 });
 
             const logsValue = db.selectFrom(tLogs)

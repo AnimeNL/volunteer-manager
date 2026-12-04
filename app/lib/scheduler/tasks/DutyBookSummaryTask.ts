@@ -60,7 +60,6 @@ export class DutyBookSummaryTask extends TaskWithParams<TaskParams> {
     }
 
     override async execute(params: TaskParams): Promise<boolean> {
-
         const incident = await db.selectFrom(tDutyBook)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))

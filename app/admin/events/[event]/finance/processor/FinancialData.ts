@@ -216,7 +216,6 @@ const kSalesWindowDays = 365;
 export async function fetchFinancialData(eventSlug: string, filter?: FinancialFilter)
     : Promise<FinancialData | undefined>
 {
-
     const rawTargetEvent = await db.selectFrom(tEvents)
         .where(tEvents.eventSlug.equals(eventSlug))
         .select({

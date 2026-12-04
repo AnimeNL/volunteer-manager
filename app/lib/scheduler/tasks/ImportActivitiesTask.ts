@@ -910,7 +910,6 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
     }
 
     async fetchActivitiesFromDatabase(festivalId: number) {
-
         const activitiesAreasJoin = tActivitiesAreas.forUseInLeftJoin();
         const activitiesLocationsJoin = tActivitiesLocations.forUseInLeftJoin();
         const activitiesTimeslotsJoin = tActivitiesTimeslots.forUseInLeftJoin();

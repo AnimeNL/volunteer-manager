@@ -44,7 +44,6 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
 
     const cache = Cache.getInstance('AdminNavigationMenuCache');
     const context = await cache.getOrInsert(event.slug, async () => {
-
         const hotelsBookingsJoin = tHotelsBookings.forUseInLeftJoin();
         const shiftsJoin = tShifts.forUseInLeftJoin();
         const trainingsAssignmentsJoin = tTrainingsAssignments.forUseInLeftJoin();

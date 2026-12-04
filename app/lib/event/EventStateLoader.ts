@@ -134,7 +134,6 @@ export class EventStateLoader implements EventStateDataSource {
      * Loads the `teams` slice (enabled teams for `eventId`, all roles, and standing visibility).
      */
     async loadTeams(eventId: number): Promise<TeamsSlice> {
-
         const [ teams, roles, visibilityRows ] = await Promise.all([
             db.selectFrom(tEventsTeams)
                 .innerJoin(tTeams)

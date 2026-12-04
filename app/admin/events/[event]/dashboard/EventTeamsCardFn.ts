@@ -77,7 +77,6 @@ export async function fetchTeamGrowth(
 async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumulative: boolean)
     : Promise<RemoteGraphFnReturn>
 {
-
     // ---------------------------------------------------------------------------------------------
     // Determine the date range for this sales graph. In order to maintain consistency across
     // different teams, we'll display the range between the first approved application and the

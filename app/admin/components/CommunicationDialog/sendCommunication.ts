@@ -65,7 +65,6 @@ interface SendCommunicationParams {
  * @returns Promise that resolves when the operation has completed, without a value.
  */
 export async function sendCommunication(params: SendCommunicationParams): Promise<void> {
-
     const senderUserId =
         typeof params.sender === 'number' ? params.sender : params.sender.id;
 

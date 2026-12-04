@@ -15,7 +15,6 @@ import { kRegistrationStatus } from '@lib/database/Types';
  * volunteers frequently miss a year due to personal circumstances.
  */
 export async function getRetention(filters: Filters): Promise<LineGraphData> {
-
     const firstSubsequentEvent = tEvents.as('fse');
     const secondSunsequentEvent = tEvents.as('sse');
 

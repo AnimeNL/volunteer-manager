@@ -30,7 +30,6 @@ type UserResult = {
 export async function queryUsersWithPermission(permission: PermissionAccessCheck)
     : Promise<UserResult[]>
 {
-
     const eventsJoin = tEvents.forUseInLeftJoin();
     const rolesJoin = tRoles.forUseInLeftJoin();
     const teamsJoin = tTeams.forUseInLeftJoin();

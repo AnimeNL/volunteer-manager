@@ -113,7 +113,6 @@ async function queryYourTicketProviderProducts(
 async function fetchYourTicketProviderSalesByTicketId(ytpEventId: number, ytpTicketIds: number[])
     : Promise<Map<number, ProviderSale[]>>
 {
-
     const salesRows = await db.selectFrom(tYourTicketProviderPurchases)
         .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(ytpEventId))
             .and(tYourTicketProviderPurchases.ytpPurchaseItemTicketId.in(ytpTicketIds))

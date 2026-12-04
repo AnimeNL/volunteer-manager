@@ -104,7 +104,6 @@ export class CancelTicketTask extends TaskWithParams<TaskParams> {
      * synchronisation are owned by scheduler tasks rather than the read-oriented service layer.
      */
     private async cancelWeeztixOrder(orderGuid: string, params: TaskParams): Promise<boolean> {
-
         const eventTickets = await db.selectFrom(tEvents)
             .where(tEvents.eventSlug.equals(params.event))
             .select({

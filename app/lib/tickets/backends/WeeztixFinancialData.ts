@@ -36,7 +36,6 @@ interface RawWeeztixSaleRow {
  * the given `weeztixGuid`.
  */
 export async function hasWeeztixSales(weeztixGuid: string): Promise<boolean> {
-
     const ticketSales = await db.selectFrom(tWeeztixTickets)
         .innerJoin(tWeeztixOrders)
             .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
@@ -74,7 +73,6 @@ export async function hasWeeztixSales(weeztixGuid: string): Promise<boolean> {
 export async function fetchWeeztixFinancialFilterOptions(weeztixGuid: string)
     : Promise<FinancialFilterOptions>
 {
-
     const rows = await db.selectFrom(tWeeztixOrders)
         .where(tWeeztixOrders.weeztixEventGuid.equals(weeztixGuid))
             .and(tWeeztixOrders.weeztixOrderDeleted.isNull())

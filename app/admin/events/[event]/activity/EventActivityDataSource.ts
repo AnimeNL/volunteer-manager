@@ -105,7 +105,6 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
     },
 
     async list(params, props, context) {
-
         const preferenceQueries = kPreferenceTables.map(({ table, type, description }) => {
             return db.selectFrom(table)
                 .innerJoin(tUsersEvents)
