@@ -61,7 +61,7 @@ export function useMockConnection() {
 
                 return callback ? callback.call(/* thisArg= */ null, query, params)
                                 : null;
-            }));
+            }, 'mariaDB'));
     });
 
     afterEach(() => {

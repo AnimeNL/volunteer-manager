@@ -53,17 +53,32 @@ export class ConcurrentMariaDBPoolQueryRunner extends MariaDBQueryRunner {
 }
 
 /**
- * `InterceptorQueryRunner` that dispatches queries to an active test override if present, or
- * otherwise lazily initializes and delegates to an `ErrorReportingQueryRunner` wrapping
- * `ConcurrentMariaDBPoolQueryRunner`.
+ * InterceptorQueryRunner that dispatches queries to an active test override if present, or
+ * otherwise lazily initializes and delegates to an ErrorReportingQueryRunner wrapping a
+ * ConcurrentMariaDBPoolQueryRunner.
+ *
+ * `useDatabase()`, `get database()`, and `addParam()` are deliberately handled directly on this
+ * runner rather than delegating to an actual pool runner:
+ *
+ * - MariaDBConnection's constructor invokes `queryRunner.useDatabase('mariaDB')` at module import
+ *   time when `globalConnection` is instantiated. Delegating that call would eagerly construct the
+ *   MariaDB connection pool during `next build` (where no database exists) and during Vitest
+ *   startup. Both are not desirable.
+ *
+ * - `get database()` and `addParam()` can be invoked while inspecting the connection or building a
+ *   query prior to execution. Answering them directly keeps pool creation strictly lazy until the
+ *   first query actually executes, and guarantees consistent MariaDB dialect metadata and `?`
+ *   placeholders even when a `MockQueryRunner` override is active.
  */
 export class DispatchingPoolQueryRunner extends InterceptorQueryRunner<undefined> {
-    #override?: QueryRunner;
     #poolProvider: () => Pool;
+
     #poolQueryRunner?: QueryRunner;
+    #poolQueryRunnerOverride?: QueryRunner;
 
     constructor(poolProvider: () => Pool) {
         super(undefined as unknown as QueryRunner);
+
         this.#poolProvider = poolProvider;
 
         // Replace `ChainedQueryRunner`'s own `queryRunner` data field with a dynamic getter so
@@ -96,19 +111,19 @@ export class DispatchingPoolQueryRunner extends InterceptorQueryRunner<undefined
      * Registers or clears a `QueryRunner` override (used by `ConnectionMock` in tests).
      */
     setOverride(queryRunner: QueryRunner | undefined): void {
-        this.#override = queryRunner;
+        this.#poolQueryRunnerOverride = queryRunner;
     }
 
     /**
      * Returns whether a `QueryRunner` override is currently active.
      */
     hasOverride(): boolean {
-        return !!this.#override;
+        return !!this.#poolQueryRunnerOverride;
     }
 
     private resolveQueryRunner(): QueryRunner {
-        if (this.#override)
-            return this.#override;
+        if (this.#poolQueryRunnerOverride)
+            return this.#poolQueryRunnerOverride;
 
         this.#poolQueryRunner ??= new ErrorReportingQueryRunner(
             new ConcurrentMariaDBPoolQueryRunner(this.#poolProvider()));
