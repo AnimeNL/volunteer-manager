@@ -4,7 +4,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import type { IntegrationLogStatus, IntegrationLogTarget } from '@lib/database/Types';
-import { isMockConnection } from '@lib/database';
 import db, { tIntegrationsLogs, truncateToByteLength } from '@lib/database';
 
 /**
@@ -400,7 +399,7 @@ export class Instrumentation {
      * cannot rely on Next.js being on the call path for use of e.g. `after()`.
      */
     private async record() {
-        if (process.env.VITEST_POOL_ID && !isMockConnection())
+        if (process.env.VITEST_POOL_ID && !db.queryRunner.isMocked())
             return;
 
         try {

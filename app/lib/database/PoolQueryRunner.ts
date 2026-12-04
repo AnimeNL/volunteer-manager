@@ -107,6 +107,10 @@ export class DispatchingPoolQueryRunner extends InterceptorQueryRunner<undefined
         return '?';
     }
 
+    override isMocked(): boolean {
+        return this.#poolQueryRunnerOverride?.isMocked() ?? false;
+    }
+
     /**
      * Registers or clears a `QueryRunner` override (used by `ConnectionMock` in tests).
      */

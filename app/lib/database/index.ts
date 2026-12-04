@@ -93,5 +93,4 @@ export type { DBConnection } from './Connection';
 
 export { getConnectionPool, globalConnection as default } from './Connection';
 export { getQueryCount, getQueryLog } from './ErrorReportingQueryRunner';
-export { isMockConnection } from './ConnectionMock';
 export { kMaxTextColumnByteLength, truncateToByteLength } from './Utilities';

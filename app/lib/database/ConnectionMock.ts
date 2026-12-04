@@ -7,13 +7,6 @@ import { MockQueryRunner } from 'ts-sql-query/queryRunners/MockQueryRunner';
 import { globalPoolQueryRunner } from './Connection';
 
 /**
- * Returns whether a mock database connection is currently active for testing.
- */
-export function isMockConnection(): boolean {
-    return globalPoolQueryRunner.hasOverride();
-}
-
-/**
  * Method that can be used in testing environments to use a mock connection for the entire test
  * suite. Must be called in the `describe()` section of a test suite.
  *
