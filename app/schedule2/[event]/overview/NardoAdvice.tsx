@@ -79,7 +79,7 @@ export function NardoAdvice(props: NardoAdviceProps) {
     if (href) {
         return (
             <Card>
-                <BannerSurface href={href}>
+                <BannerSurface href={href} surface="none">
                     {content}
                 </BannerSurface>
             </Card>

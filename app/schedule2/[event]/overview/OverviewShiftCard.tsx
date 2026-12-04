@@ -123,7 +123,7 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
     return (
         <ShiftCardRoot>
             { !!active &&
-                <ActiveShiftRow href={`${scheduleBasePath}?shift=${active.id}`}>
+                <ActiveShiftRow href={`${scheduleBasePath}?shift=${active.id}`} surface="none">
                     <ShiftHeroRow
                         label="On shift"
                         leading={ <ProgressRing progress={active.progress} /> }
@@ -252,7 +252,6 @@ const ActiveShiftRow = styled(InteractiveSurface)(({ theme }) => {
         padding: theme.spacing(1.75, 1.5),
 
         '&:hover': {
-            backgroundColor: 'transparent',
             filter: 'brightness(0.97)',
         },
 
@@ -260,7 +259,6 @@ const ActiveShiftRow = styled(InteractiveSurface)(({ theme }) => {
             backgroundImage: `linear-gradient(135deg, ${darkStart} 0%, ${darkEnd} 100%)`,
 
             '&:hover': {
-                backgroundColor: 'transparent',
                 filter: 'brightness(1.05)',
             },
         }),

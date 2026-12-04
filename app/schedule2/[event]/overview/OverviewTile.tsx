@@ -145,7 +145,7 @@ export function OverviewTile(props: OverviewTileProps) {
 
     return (
         <TileFrameRoot accent={accent}>
-            <TileSurface compact={isCompact} href={href}>
+            <TileSurface compact={isCompact} href={href} surface="none">
                 <TileWatermark aria-hidden="true" compact={isCompact}>
                     <Icon sx={{ fontSize: 'inherit' }} />
                 </TileWatermark>

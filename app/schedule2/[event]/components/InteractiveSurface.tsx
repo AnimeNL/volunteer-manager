@@ -25,6 +25,11 @@ export function useActivityRippleKey(): number {
 }
 
 /**
+ * Surface presentation modes supported by `<InteractiveSurface>`.
+ */
+type InteractiveSurfaceVariant = 'card' | 'none' | 'transparent';
+
+/**
  * Props accepted by the `<InteractiveSurface>` component.
  */
 interface InteractiveSurfaceProps {
@@ -39,10 +44,11 @@ interface InteractiveSurfaceProps {
     href: string;
 
     /**
-     * Surface presentation: `'transparent'` (default) for rows inside cards, or `'card'` for
-     * standalone rounded paper cards with tonal hover tinting.
+     * Surface presentation: `'transparent'` (default) for rows inside cards, `'card'` for
+     * standalone rounded paper cards with tonal hover tinting, or `'none'` for callers that own
+     * their own background and hover styling.
      */
-    surface?: 'card' | 'transparent';
+    surface?: InteractiveSurfaceVariant;
 
     /**
      * Optional MUI `sx` overrides forwarded to the underlying `<ButtonBase>`.
@@ -68,27 +74,34 @@ export function InteractiveSurface(props: React.PropsWithChildren<InteractiveSur
 }
 
 /**
- * Styled `<ButtonBase>` link primitive supporting both transparent row surfaces and paper cards.
+ * Styled `<ButtonBase>` link primitive supporting transparent rows, paper cards, and unstyled
+ * custom surfaces.
  */
 const SurfaceButton = styled(ButtonBase, {
     shouldForwardProp: prop => prop !== 'surface',
-})<{ surface: 'card' | 'transparent' }>(({ theme }) => {
+})<{ surface: InteractiveSurfaceVariant }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
+    const backgroundTransition = theme.transitions.create('background-color', {
+        duration: theme.transitions.duration.shorter,
+    });
 
     return {
         display: 'flex',
         textAlign: 'left',
         textDecoration: 'none',
-        transition: theme.transitions.create('background-color', {
-            duration: theme.transitions.duration.shorter,
-        }),
         width: '100%',
 
-        '&:hover': {
-            backgroundColor: palette.action.hover,
-        },
-
         variants: [
+            {
+                props: { surface: 'transparent' },
+                style: {
+                    transition: backgroundTransition,
+
+                    '&:hover': {
+                        backgroundColor: palette.action.hover,
+                    },
+                },
+            },
             {
                 props: { surface: 'card' },
                 style: {
@@ -96,6 +109,7 @@ const SurfaceButton = styled(ButtonBase, {
                     borderRadius: theme.shape.borderRadius,
                     color: palette.text.primary,
                     overflow: 'hidden',
+                    transition: backgroundTransition,
 
                     '&:hover': {
                         backgroundColor: cardHoverSurface(theme),
@@ -104,4 +118,4 @@ const SurfaceButton = styled(ButtonBase, {
             },
         ],
     };
-}) as ExtendButtonBase<ButtonBaseTypeMap<{ surface: 'card' | 'transparent' }>>;
+}) as ExtendButtonBase<ButtonBaseTypeMap<{ surface: InteractiveSurfaceVariant }>>;
