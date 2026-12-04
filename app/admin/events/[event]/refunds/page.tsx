@@ -94,8 +94,7 @@ const eventRefundsDataSource = createDataSource('admin/event/refunds', withConte
 
         const refundsJoin = tRefunds.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const refunds = await dbInstance.selectFrom(tUsersEventsPreferencesRefunds)
+        const refunds = await db.selectFrom(tUsersEventsPreferencesRefunds)
             .innerJoin(tUsersEvents)
                 .on(tUsersEvents.eventId.equals(tUsersEventsPreferencesRefunds.eventId))
                     .and(tUsersEvents.userId.equals(tUsersEventsPreferencesRefunds.userId))
@@ -120,7 +119,7 @@ const eventRefundsDataSource = createDataSource('admin/event/refunds', withConte
                 accountIban: tUsersEventsPreferencesRefunds.refundAccountIban,
                 accountName: tUsersEventsPreferencesRefunds.refundAccountName,
                 requested:
-                    dbInstance.dateTimeAsString(tUsersEventsPreferencesRefunds.preferenceVersion),
+                    db.dateTimeAsString(tUsersEventsPreferencesRefunds.preferenceVersion),
                 confirmed: refundsJoin.refundConfirmed.isNotNull(),
             })
             .groupBy(tUsersEventsPreferencesRefunds.userId)
@@ -141,12 +140,10 @@ const eventRefundsDataSource = createDataSource('admin/event/refunds', withConte
         if (!context.event.flags.enableRefunds)
             notFound();
 
-        const dbInstance = db;
-
-        const refundConfirmed = updatedRow.confirmed ? dbInstance.currentZonedDateTime() : null;
+        const refundConfirmed = updatedRow.confirmed ? db.currentZonedDateTime() : null;
         const refundConfirmedBy = updatedRow.confirmed ? props.user.id : null;
 
-        const affectedRows = await dbInstance.insertInto(tRefunds)
+        const affectedRows = await db.insertInto(tRefunds)
             .set({
                 userId: updatedRow.id,
                 eventId: context.event.id,
@@ -181,13 +178,12 @@ export default async function EventRefundsPage(props: PageProps<'/admin/events/[
     if (!event.flags.enableRefunds)
         notFound();
 
-    const dbInstance = db;
-    const defaultValues = await dbInstance.selectFrom(tEvents)
+    const defaultValues = await db.selectFrom(tEvents)
         .where(tEvents.eventId.equals(event.id))
         .select({
             refundInformationPublished: tEvents.refundInformationPublished,
-            refundRequestsStart: dbInstance.dateTimeAsString(tEvents.refundRequestsStart),
-            refundRequestsEnd: dbInstance.dateTimeAsString(tEvents.refundRequestsEnd),
+            refundRequestsStart: db.dateTimeAsString(tEvents.refundRequestsStart),
+            refundRequestsEnd: db.dateTimeAsString(tEvents.refundRequestsEnd),
         })
         .projectingOptionalValuesAsNullable()
         .executeSelectNoneOrOne() ?? undefined;

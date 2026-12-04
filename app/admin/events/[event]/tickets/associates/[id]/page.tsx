@@ -40,7 +40,6 @@ export default async function EventTicketsAssociatesPage(
         operation: 'read',
     });
 
-    const dbInstance = db;
     const params = await props.params;
 
     const service = await createTicketService(event.slug);
@@ -61,7 +60,7 @@ export default async function EventTicketsAssociatesPage(
 
     const usersEventsTicketsJoin = tUsersEventsTickets.forUseInLeftJoin();
 
-    const associateVolunteers = await dbInstance.selectFrom(tUsersEvents)
+    const associateVolunteers = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .leftJoin(usersEventsTicketsJoin)
@@ -117,14 +116,14 @@ export default async function EventTicketsAssociatesPage(
             : undefined;
 
     const knownRoles = updateTicketFn
-        ? await dbInstance.selectFrom(tRoles)
+        ? await db.selectFrom(tRoles)
             .selectOneColumn(tRoles.roleName)
             .orderBy(tRoles.roleName, 'asc')
             .executeSelectMany()
         : [];
 
     const knownTeams = updateTicketFn
-        ? await dbInstance.selectFrom(tTeams)
+        ? await db.selectFrom(tTeams)
             .where(tTeams.teamDeleted.isNull())
             .selectOneColumn(tTeams.teamName)
             .groupBy(tTeams.teamName)

@@ -66,8 +66,7 @@ export async function VendorPage(props: {
 
     const vendorsScheduleJoin = tVendorsSchedule.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const schedule = await dbInstance.selectFrom(tVendors)
+    const schedule = await db.selectFrom(tVendors)
         .leftJoin(vendorsScheduleJoin)
             .on(vendorsScheduleJoin.vendorId.equals(tVendors.vendorId))
                 .and(vendorsScheduleJoin.vendorsScheduleDeleted.isNull())
@@ -78,10 +77,10 @@ export async function VendorPage(props: {
             id: tVendors.vendorId,
             name: tVendors.vendorFirstName.concat(' ').concat(tVendors.vendorLastName),
             role: tVendors.vendorRole,
-            schedule: dbInstance.aggregateAsArray({
+            schedule: db.aggregateAsArray({
                 id: vendorsScheduleJoin.vendorsScheduleId,
-                start: dbInstance.dateTimeAsString(vendorsScheduleJoin.vendorsScheduleStart),
-                end: dbInstance.dateTimeAsString(vendorsScheduleJoin.vendorsScheduleEnd),
+                start: db.dateTimeAsString(vendorsScheduleJoin.vendorsScheduleStart),
+                end: db.dateTimeAsString(vendorsScheduleJoin.vendorsScheduleEnd),
             }),
         })
         .groupBy(tVendors.vendorId)

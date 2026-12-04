@@ -140,8 +140,7 @@ export const retentionDataSource = createDataSource('admin/event/retention', wit
         const usersEventsJoin = tUsersEvents.forUseInLeftJoinAs('curEvent');
         const usersJoin = tUsers.forUseInLeftJoinAs('assignedUser');
 
-        const dbInstance = db;
-        const volunteers = await dbInstance.selectFrom(tUsersEvents)
+        const volunteers = await db.selectFrom(tUsersEvents)
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tUsersEvents.eventId))
             .innerJoin(tUsers)
@@ -166,12 +165,12 @@ export const retentionDataSource = createDataSource('admin/event/retention', wit
                 name: tUsers.name,
                 firstName: tUsers.displayName.valueWhenNull(tUsers.firstName),
                 language: tUsers.language,
-                events: dbInstance.aggregateAsArray({
+                events: db.aggregateAsArray({
                     slug: tEvents.eventSlug,
                     name: tEvents.eventShortName,
                     status: tUsersEvents.registrationStatus,
                 }),
-                registrationStatus: dbInstance.aggregateAsArray({
+                registrationStatus: db.aggregateAsArray({
                     status: usersEventsJoin.registrationStatus,
                     team: teamsJoin.teamSlug,
                 }),

@@ -69,8 +69,7 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
 
         const countContribution = partialRow.countContribution ?? false;
 
-        const dbInstance = db;
-        const highestOrder = await dbInstance.selectFrom(tShiftsCategories)
+        const highestOrder = await db.selectFrom(tShiftsCategories)
             .where(tShiftsCategories.shiftCategoryDeleted.isNull())
             .selectOneColumn(tShiftsCategories.shiftCategoryOrder)
             .orderBy(tShiftsCategories.shiftCategoryOrder, 'desc')
@@ -79,7 +78,7 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
 
         const order = (highestOrder ?? 0) + 1;
 
-        const insertId = await dbInstance.insertInto(tShiftsCategories)
+        const insertId = await db.insertInto(tShiftsCategories)
             .set({
                 shiftCategoryName: partialRow.name,
                 shiftCategoryColour: partialRow.colour,
@@ -108,8 +107,7 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
         if (row.id === 1)
             return false;
 
-        const dbInstance = db;
-        const remainingShifts = await dbInstance.selectFrom(tShifts)
+        const remainingShifts = await db.selectFrom(tShifts)
             .where(tShifts.shiftCategoryId.equals(row.id))
                 .and(tShifts.shiftDeleted.isNull())
             .selectCountAll()
@@ -118,9 +116,9 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
         if (remainingShifts > 0)
             return false;
 
-        const affectedRows = await dbInstance.update(tShiftsCategories)
+        const affectedRows = await db.update(tShiftsCategories)
             .set({
-                shiftCategoryDeleted: dbInstance.currentZonedDateTime(),
+                shiftCategoryDeleted: db.currentZonedDateTime(),
             })
             .where(tShiftsCategories.shiftCategoryId.equals(row.id))
                 .and(tShiftsCategories.shiftCategoryDeleted.isNull())

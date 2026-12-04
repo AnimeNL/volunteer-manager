@@ -105,10 +105,9 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
     },
 
     async list(params, props, context) {
-        const dbInstance = db;
 
         const preferenceQueries = kPreferenceTables.map(({ table, type, description }) => {
-            return dbInstance.selectFrom(table)
+            return db.selectFrom(table)
                 .innerJoin(tUsersEvents)
                     .on(tUsersEvents.eventId.equals(table.eventId))
                     .and(tUsersEvents.userId.equals(table.userId))
@@ -120,7 +119,7 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
                 .where(table.eventId.equals(context.event.id))
                     .and(table.preferenceVersion.notEquals(tUsersEvents.registrationDate as any))
                 .select({
-                    date: dbInstance.dateTimeAsString(table.preferenceVersion),
+                    date: db.dateTimeAsString(table.preferenceVersion),
                     status: tUsersEvents.registrationStatus,
                     team: tTeams.teamName,
                     teamColour: tTeams.teamColourLightTheme,
@@ -128,12 +127,12 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
                     userId: tUsers.userId,
                     userName: tUsers.name,
                     userFirstName: tUsers.displayName.valueWhenNull(tUsers.firstName),
-                    type: dbInstance.const(type, 'string'),
-                    description: dbInstance.const(description, 'string'),
+                    type: db.const(type, 'string'),
+                    description: db.const(description, 'string'),
                 });
         });
 
-        const applicationQuery = dbInstance.selectFrom(tUsersEvents)
+        const applicationQuery = db.selectFrom(tUsersEvents)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEvents.userId))
             .innerJoin(tTeams)
@@ -141,7 +140,7 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
             .where(tUsersEvents.eventId.equals(context.event.id))
                 .and(tUsersEvents.registrationDate.isNotNull())
             .select({
-                date: dbInstance.dateTimeAsString(tUsersEvents.registrationDate),
+                date: db.dateTimeAsString(tUsersEvents.registrationDate),
                 status: tUsersEvents.registrationStatus,
                 team: tTeams.teamName,
                 teamColour: tTeams.teamColourLightTheme,
@@ -149,8 +148,8 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
                 userId: tUsers.userId,
                 userName: tUsers.name,
                 userFirstName: tUsers.displayName.valueWhenNull(tUsers.firstName),
-                type: dbInstance.const('Application', 'string'),
-                description: dbInstance.const('Applied to join the ', 'string')
+                type: db.const('Application', 'string'),
+                description: db.const('Applied to join the ', 'string')
                     .concat(tTeams.teamName),
             });
 

@@ -56,8 +56,7 @@ async function ContactVolunteerAction(props: VolunteerContactSectionProps) {
 
     const usersCommunicationJoin = tUsersCommunication.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const volunteer = await dbInstance.selectFrom(tUsersEvents)
+    const volunteer = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .leftJoin(usersCommunicationJoin)
@@ -73,7 +72,7 @@ async function ContactVolunteerAction(props: VolunteerContactSectionProps) {
             firstName: tUsers.displayName.valueWhenNull(tUsers.firstName),
             language: tUsers.language,
 
-            communication: dbInstance.aggregateAsArray({
+            communication: db.aggregateAsArray({
                 promptId: usersCommunicationJoin.communicationPromptId,
                 date: usersCommunicationJoin.communicationDate,
             }),

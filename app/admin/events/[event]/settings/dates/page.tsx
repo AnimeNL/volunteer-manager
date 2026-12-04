@@ -111,10 +111,9 @@ const eventDatesDataSource = createDataSource('admin/event/settings/dates', with
 
     async delete(row, props, context) {
         const event = context.event;
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tEventsDates)
+        const affectedRows = await db.update(tEventsDates)
             .set({
-                dateDeleted: dbInstance.currentZonedDateTime(),
+                dateDeleted: db.currentZonedDateTime(),
             })
             .where(tEventsDates.dateId.equals(row.id))
                 .and(tEventsDates.eventId.equals(event.id))
@@ -135,13 +134,12 @@ const eventDatesDataSource = createDataSource('admin/event/settings/dates', with
     async list(params, props, context) {
         const usersJoin = tUsers.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const dates = await dbInstance.selectFrom(tEventsDates)
+        const dates = await db.selectFrom(tEventsDates)
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(tEventsDates.dateOwnerId))
             .select({
                 id: tEventsDates.dateId,
-                date: dbInstance.dateAsString(tEventsDates.dateDate),
+                date: db.dateAsString(tEventsDates.dateDate),
                 type: tEventsDates.dateType,
                 title: tEventsDates.dateTitle,
                 description: tEventsDates.dateDescription,
@@ -164,15 +162,14 @@ const eventDatesDataSource = createDataSource('admin/event/settings/dates', with
     },
 
     async update(row, previousRow, props, context) {
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tEventsDates)
+        const affectedRows = await db.update(tEventsDates)
             .set({
                 dateDate: Temporal.PlainDate.from(row.date),
                 dateType: row.type,
                 dateOwnerId: row.ownerUserId || null,
                 dateTitle: row.title,
                 dateDescription: row.description,
-                dateCompleted: row.completed ? dbInstance.currentZonedDateTime() : null,
+                dateCompleted: row.completed ? db.currentZonedDateTime() : null,
             })
             .where(tEventsDates.dateId.equals(row.id))
                 .and(tEventsDates.eventId.equals(context.event.id))

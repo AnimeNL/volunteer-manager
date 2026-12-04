@@ -34,8 +34,7 @@ export async function compileDateWarnings(eventId: number) {
     const secondUserJoin = tUsers.forUseInLeftJoinAs('su');
     const thirdUserJoin = tUsers.forUseInLeftJoinAs('tu');
 
-    const dbInstance = db;
-    const bookings = await dbInstance.selectFrom(tHotelsBookings)
+    const bookings = await db.selectFrom(tHotelsBookings)
         .leftJoin(firstUserJoin)
             .on(firstUserJoin.userId.equals(tHotelsBookings.bookingFirstUserId))
         .leftJoin(secondUserJoin)
@@ -96,7 +95,7 @@ export async function compileDateWarnings(eventId: number) {
 
     const preferencesJoin = tUsersEventsPreferencesHotel.forUseInLeftJoin();
 
-    const participants = await dbInstance.selectFrom(tUsersEvents)
+    const participants = await db.selectFrom(tUsersEvents)
         .leftJoin(preferencesJoin)
             .on(preferencesJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesJoin.eventId.equals(tUsersEvents.eventId))

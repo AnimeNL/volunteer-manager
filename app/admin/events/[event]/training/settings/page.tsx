@@ -123,8 +123,7 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
         if (!context.event.flags.enableTraining)
             notFound();
 
-        const dbInstance = db;
-        const activeAssignments = await dbInstance.selectFrom(tTrainingsAssignments)
+        const activeAssignments = await db.selectFrom(tTrainingsAssignments)
             .where(tTrainingsAssignments.eventId.equals(context.event.id))
                 .and(tTrainingsAssignments.assignmentTrainingId.equals(row.id))
             .selectCountAll()
@@ -133,7 +132,7 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
         if (activeAssignments > 0)
             return false;
 
-        const affectedRows = await dbInstance.update(tTrainings)
+        const affectedRows = await db.update(tTrainings)
             .set({
                 trainingVisible: 0,
             })
@@ -160,8 +159,7 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
 
         const trainingsAssignmentsJoin = tTrainingsAssignments.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const trainings = await dbInstance.selectFrom(tTrainings)
+        const trainings = await db.selectFrom(tTrainings)
             .leftJoin(trainingsAssignmentsJoin)
                 .on(trainingsAssignmentsJoin.eventId.equals(tTrainings.eventId))
                     .and(trainingsAssignmentsJoin.assignmentTrainingId.equals(
@@ -174,7 +172,7 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
                 capacity: tTrainings.trainingCapacity,
                 start: tTrainings.trainingStart,
                 end: tTrainings.trainingEnd,
-                assignments: dbInstance.count(trainingsAssignmentsJoin.assignmentId),
+                assignments: db.count(trainingsAssignmentsJoin.assignmentId),
             })
             .groupBy(tTrainings.trainingId)
             .orderBy(tTrainings.trainingStart, 'asc')
@@ -262,13 +260,12 @@ export default async function EventTrainingSettingsPage(
     if (!event.flags.enableTraining)
         notFound();
 
-    const dbInstance = db;
-    const defaultValues = await dbInstance.selectFrom(tEvents)
+    const defaultValues = await db.selectFrom(tEvents)
         .where(tEvents.eventId.equals(event.id))
         .select({
             trainingInformationPublished: tEvents.trainingInformationPublished,
-            trainingPreferencesStart: dbInstance.dateTimeAsString(tEvents.trainingPreferencesStart),
-            trainingPreferencesEnd: dbInstance.dateTimeAsString(tEvents.trainingPreferencesEnd),
+            trainingPreferencesStart: db.dateTimeAsString(tEvents.trainingPreferencesStart),
+            trainingPreferencesEnd: db.dateTimeAsString(tEvents.trainingPreferencesEnd),
         })
         .projectingOptionalValuesAsNullable()
         .executeSelectNoneOrOne() ?? undefined;

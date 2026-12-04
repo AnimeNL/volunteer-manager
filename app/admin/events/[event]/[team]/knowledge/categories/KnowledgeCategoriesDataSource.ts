@@ -78,8 +78,7 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
         const kDefaultTitle = 'New category';
         const kDefaultIcon = 'HelpOutline';
 
-        const dbInstance = db;
-        const highestCategoryOrder = await dbInstance.selectFrom(tContentCategories)
+        const highestCategoryOrder = await db.selectFrom(tContentCategories)
             .where(tContentCategories.eventId.equals(context.event.id))
                 .and(tContentCategories.categoryDeleted.isNull())
             .selectOneColumn(tContentCategories.categoryOrder)
@@ -89,14 +88,14 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
 
         const categoryOrder = (highestCategoryOrder ?? 0) + 1;
 
-        const insertId = await dbInstance.insertInto(tContentCategories)
+        const insertId = await db.insertInto(tContentCategories)
             .set({
                 eventId: context.event.id,
                 categoryTitle: partialRow.title || kDefaultTitle,
                 categoryIcon: partialRow.icon || kDefaultIcon,
                 categoryOrder,
-                categoryCreated: dbInstance.currentZonedDateTime(),
-                categoryUpdated: dbInstance.currentZonedDateTime(),
+                categoryCreated: db.currentZonedDateTime(),
+                categoryUpdated: db.currentZonedDateTime(),
             })
             .returningLastInsertedId()
             .executeInsert();
@@ -134,10 +133,9 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
         if (remainingQuestions > 0)
             return false;
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tContentCategories)
+        const affectedRows = await db.update(tContentCategories)
             .set({
-                categoryDeleted: dbInstance.currentZonedDateTime(),
+                categoryDeleted: db.currentZonedDateTime(),
             })
             .where(tContentCategories.categoryId.equals(row.id))
                 .and(tContentCategories.eventId.equals(context.event.id))
@@ -223,8 +221,7 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
     },
 
     async update(updatedRow, previousRow, props, context) {
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tContentCategories)
+        const affectedRows = await db.update(tContentCategories)
             .set({
                 categoryTitle: updatedRow.title,
                 categoryIcon: updatedRow.icon,
@@ -232,7 +229,7 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
                 categoryRoles: updatedRow.roles.join(','),
                 categoryTeams: updatedRow.teams.join(','),
                 categoryOrder: updatedRow.order,
-                categoryUpdated: dbInstance.currentZonedDateTime(),
+                categoryUpdated: db.currentZonedDateTime(),
             })
             .where(tContentCategories.categoryId.equals(updatedRow.id))
                 .and(tContentCategories.eventId.equals(context.event.id))

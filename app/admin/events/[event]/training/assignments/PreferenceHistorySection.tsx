@@ -71,8 +71,7 @@ const historyDataSource = createDataSource('admin/event/training/assignments/his
 
         const trainingsJoin = tTrainings.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const preferences = await dbInstance.selectFrom(tUsersEventsPreferencesTraining)
+        const preferences = await db.selectFrom(tUsersEventsPreferencesTraining)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEventsPreferencesTraining.userId))
             .innerJoin(tUsersEvents)
@@ -94,7 +93,7 @@ const historyDataSource = createDataSource('admin/event/training/assignments/his
                 team: tTeams.teamSlug,
                 trainingId: tUsersEventsPreferencesTraining.trainingId,
                 trainingStart: trainingsJoin.trainingStart,
-                updated: dbInstance.dateTimeAsString(
+                updated: db.dateTimeAsString(
                     tUsersEventsPreferencesTraining.preferenceVersion),
             })
             .groupBy(

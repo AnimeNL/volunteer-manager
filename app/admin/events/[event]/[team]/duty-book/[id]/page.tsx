@@ -74,8 +74,7 @@ const viewingHistoryDataSource = createDataSource('event/team/duty-book/viewers'
     },
 
     async list(params, props, context) {
-        const dbInstance = db;
-        const results = await dbInstance.selectFrom(tDutyBookViewers)
+        const results = await db.selectFrom(tDutyBookViewers)
             .innerJoin(tDutyBook)
                 .on(tDutyBook.dutyBookId.equals(tDutyBookViewers.dutyBookId))
                     .and(tDutyBook.dutyBookEventId.equals(context.event.id))
@@ -87,7 +86,7 @@ const viewingHistoryDataSource = createDataSource('event/team/duty-book/viewers'
                 .and(tUsers.name.containsInsensitiveIfValue(params.search))
             .select({
                 id: tUsers.userId,
-                date: dbInstance.dateTimeAsString(tDutyBookViewers.dutyBookViewerDate),
+                date: db.dateTimeAsString(tDutyBookViewers.dutyBookViewerDate),
                 user: {
                     id: tUsers.userId,
                     name: tUsers.name,
@@ -126,8 +125,7 @@ export default async function EventTeamDutyBookIncidentPage(
     if (!Number.isSafeInteger(incidentId))
         notFound();
 
-    const dbInstance = db;
-    const incident = await dbInstance.selectFrom(tDutyBook)
+    const incident = await db.selectFrom(tDutyBook)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tDutyBook.dutyBookEventId))
         .innerJoin(tUsers)
@@ -166,9 +164,9 @@ export default async function EventTeamDutyBookIncidentPage(
                        'YYYY-MM-DD HH:mm:ss') as any;
     }
 
-    const viewersCount = await dbInstance.selectFrom(tDutyBookViewers)
+    const viewersCount = await db.selectFrom(tDutyBookViewers)
         .where(tDutyBookViewers.dutyBookId.equals(incident.id))
-        .selectOneColumn(dbInstance.count(tDutyBookViewers.dutyBookViewerUserId))
+        .selectOneColumn(db.count(tDutyBookViewers.dutyBookViewerUserId))
         .executeSelectOne();
 
     // ---------------------------------------------------------------------------------------------

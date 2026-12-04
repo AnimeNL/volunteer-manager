@@ -50,8 +50,7 @@ export async function updateVendorSchedule(
 
         const vendorsScheduleJoin = tVendorsSchedule.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const knownResources = await dbInstance.selectFrom(tVendors)
+        const knownResources = await db.selectFrom(tVendors)
             .leftJoin(vendorsScheduleJoin)
                 .on(vendorsScheduleJoin.vendorId.equals(tVendors.vendorId))
                     .and(vendorsScheduleJoin.vendorsScheduleDeleted.isNull())
@@ -60,7 +59,7 @@ export async function updateVendorSchedule(
                 .and(tVendors.vendorVisible.equals(/* true= */ 1))
             .select({
                 id: tVendors.vendorId,
-                schedule: dbInstance.aggregateAsArray({
+                schedule: db.aggregateAsArray({
                     id: vendorsScheduleJoin.vendorsScheduleId,
                     start: vendorsScheduleJoin.vendorsScheduleStart,
                     end: vendorsScheduleJoin.vendorsScheduleEnd,

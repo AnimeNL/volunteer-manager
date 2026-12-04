@@ -97,7 +97,6 @@ export default async function EventTeamShiftInformationPage(
     if (!team.flags.enableScheduling)
         notFound();
 
-    const dbInstance = db;
     const params = await props.params;
 
     const shiftId = parseInt(params.id, /* radix= */ 10);
@@ -106,7 +105,7 @@ export default async function EventTeamShiftInformationPage(
 
     // ---------------------------------------------------------------------------------------------
 
-    const shift = await dbInstance.selectFrom(tShifts)
+    const shift = await db.selectFrom(tShifts)
         .innerJoin(tShiftsCategories)
             .on(tShiftsCategories.shiftCategoryId.equals(tShifts.shiftCategoryId))
         .innerJoin(tTeams)
@@ -156,7 +155,7 @@ export default async function EventTeamShiftInformationPage(
 
     const shiftsForActivity = new Set([ shift.id ]);
     if (!!shift.activityId) {
-        const timeslots = await dbInstance.selectFrom(tActivitiesTimeslots)
+        const timeslots = await db.selectFrom(tActivitiesTimeslots)
             .where(tActivitiesTimeslots.activityId.equals(shift.activityId))
                 .and(tActivitiesTimeslots.timeslotDeleted.isNull())
             .select({
@@ -177,7 +176,7 @@ export default async function EventTeamShiftInformationPage(
             });
         }
 
-        const externalDemand = await dbInstance.selectFrom(tShifts)
+        const externalDemand = await db.selectFrom(tShifts)
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tShifts.teamId))
             .where(tShifts.eventId.equals(event.id))
@@ -207,7 +206,7 @@ export default async function EventTeamShiftInformationPage(
     // ---------------------------------------------------------------------------------------------
 
     const scheduled: TimelineEvent[] = [];
-    const scheduledShifts = await dbInstance.selectFrom(tSchedule)
+    const scheduledShifts = await db.selectFrom(tSchedule)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tSchedule.userId))
         .innerJoin(tUsersEvents)

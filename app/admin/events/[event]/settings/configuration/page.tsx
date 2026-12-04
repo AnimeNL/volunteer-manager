@@ -82,20 +82,19 @@ export default async function EventSettingsConfigurationPage(
 
     const storageJoin = tStorage.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const defaultValues = await dbInstance.selectFrom(tEvents)
+    const defaultValues = await db.selectFrom(tEvents)
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tEvents.eventIdentityId))
         .where(tEvents.eventId.equals(event.id))
         .select({
             event: {
-                endTime: dbInstance.dateTimeAsString(tEvents.eventEndTime),
+                endTime: db.dateTimeAsString(tEvents.eventEndTime),
                 eventTimingPublished: tEvents.eventTimingPublished,
                 location: tEvents.eventLocation,
                 name: tEvents.eventName,
                 shortName: tEvents.eventShortName,
                 slug: tEvents.eventSlug,
-                startTime: dbInstance.dateTimeAsString(tEvents.eventStartTime),
+                startTime: db.dateTimeAsString(tEvents.eventStartTime),
                 timezone: tEvents.eventTimezone,
             },
             features: {

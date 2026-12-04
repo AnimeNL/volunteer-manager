@@ -122,9 +122,8 @@ export const paymentsDataSource = createDataSource('admin/event/hotels/payments'
 
         const hotelsJoin = tHotels.forUseInLeftJoin();
 
-        const dbInstance = db;
         const [ bookings, paymentData ] = await Promise.all([
-            dbInstance.selectFrom(tHotelsBookings)
+            db.selectFrom(tHotelsBookings)
                 .leftJoin(hotelsJoin)
                     .on(hotelsJoin.hotelId.equals(tHotelsBookings.bookingHotelId))
                         .and(hotelsJoin.hotelRoomDeleted.isNull())
@@ -157,7 +156,7 @@ export const paymentsDataSource = createDataSource('admin/event/hotels/payments'
                 .orderBy(tHotelsBookings.bookingId, 'asc')
                 .executeSelectMany(),
 
-            dbInstance.selectFrom(tHotelsPayments)
+            db.selectFrom(tHotelsPayments)
                 .where(tHotelsPayments.eventId.equals(context.event.id))
                 .select({
                     name: tHotelsPayments.paymentName,
@@ -182,7 +181,7 @@ export const paymentsDataSource = createDataSource('admin/event/hotels/payments'
         }
 
         const volunteerData = userIds.size > 0
-            ? await dbInstance.selectFrom(tUsersEvents)
+            ? await db.selectFrom(tUsersEvents)
                   .innerJoin(tRoles)
                       .on(tRoles.roleId.equals(tUsersEvents.roleId))
                   .innerJoin(tTeams)
@@ -298,17 +297,15 @@ export const paymentsDataSource = createDataSource('admin/event/hotels/payments'
         if (!context.event.flags.enableHotel)
             notFound();
 
-        const dbInstance = db;
-
         const paymentAmount = row.amount ?? 0;
         const paymentResponsible =
             !row.responsible ? kHotelPaymentResponsible.Self : row.responsible;
         const paymentConfirmed =
             previousRow.confirmed !== row.confirmed
-                ? (row.confirmed ? dbInstance.currentZonedDateTime() : null)
+                ? (row.confirmed ? db.currentZonedDateTime() : null)
                 : undefined;
 
-        const affectedRows = await dbInstance.insertInto(tHotelsPayments)
+        const affectedRows = await db.insertInto(tHotelsPayments)
             .set({
                 eventId: context.event.id,
                 paymentName: row.name,
@@ -317,7 +314,7 @@ export const paymentsDataSource = createDataSource('admin/event/hotels/payments'
                 paymentConfirmed:
                     paymentConfirmed !== undefined
                         ? paymentConfirmed
-                        : (row.confirmed ? dbInstance.currentZonedDateTime() : null),
+                        : (row.confirmed ? db.currentZonedDateTime() : null),
             })
             .onConflictDoUpdateSet({
                 paymentAmount,

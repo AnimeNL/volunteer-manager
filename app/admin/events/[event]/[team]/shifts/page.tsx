@@ -136,10 +136,9 @@ const shiftsDataSource = createDataSource('event/team/shifts', withContext({
     },
 
     async delete(row, props, context) {
-        const dbInstance = db;
 
         // Confirm that nobody has been scheduled on this shift, which makes it immutable:
-        const scheduled = await dbInstance.selectFrom(tSchedule)
+        const scheduled = await db.selectFrom(tSchedule)
             .where(tSchedule.shiftId.equals(row.id))
                 .and(tSchedule.scheduleDeleted.isNull())
             .selectCountAll()
@@ -148,9 +147,9 @@ const shiftsDataSource = createDataSource('event/team/shifts', withContext({
         if (!!scheduled)
             throw new Error('Cannot delete shifts that have been scheduled already!');
 
-        const affectedRows = await dbInstance.update(tShifts)
+        const affectedRows = await db.update(tShifts)
             .set({
-                shiftDeleted: dbInstance.currentZonedDateTime()
+                shiftDeleted: db.currentZonedDateTime()
             })
             .where(tShifts.shiftId.equals(row.id))
                 .and(tShifts.eventId.equals(context.event.id))

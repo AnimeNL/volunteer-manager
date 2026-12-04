@@ -157,8 +157,7 @@ const scheduleHistoryDataSource =
 
             const shiftsJoin = tShifts.forUseInLeftJoin();
 
-            const dbInstance = db;
-            const mutations = await dbInstance.selectFrom(tScheduleLogs)
+            const mutations = await db.selectFrom(tScheduleLogs)
                 .innerJoin(tUsers)
                     .on(tUsers.userId.equals(tScheduleLogs.mutationUserId))
                 .innerJoin(tSchedule)
@@ -179,7 +178,7 @@ const scheduleHistoryDataSource =
                         .or(tSchedule.shiftId.isNull()))
                 .select({
                     id: tScheduleLogs.mutationId,
-                    date: dbInstance.dateTimeAsString(tScheduleLogs.mutationDate),
+                    date: db.dateTimeAsString(tScheduleLogs.mutationDate),
                     user: {
                         id: tUsers.userId,
                         name: tUsers.name,

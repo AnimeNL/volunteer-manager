@@ -77,7 +77,6 @@ export async function fetchTeamGrowth(
 async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumulative: boolean)
     : Promise<RemoteGraphFnReturn>
 {
-    const dbInstance = db;
 
     // ---------------------------------------------------------------------------------------------
     // Determine the date range for this sales graph. In order to maintain consistency across
@@ -85,14 +84,14 @@ async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumul
     // event's end date.
     // ---------------------------------------------------------------------------------------------
 
-    const dateRange = await dbInstance.selectFrom(tUsersEvents)
+    const dateRange = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
         .where(tUsersEvents.eventId.equals(eventId))
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
             .and(tUsersEvents.registrationDate.isNotNull())
         .select({
-            min: dbInstance.min(tUsersEvents.registrationDate),
+            min: db.min(tUsersEvents.registrationDate),
             max: tEvents.eventEndTime,
         })
         .executeSelectNoneOrOne();
@@ -130,10 +129,10 @@ async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumul
     // number of accepted participants in the team based on their registration status.
     // ---------------------------------------------------------------------------------------------
 
-    const daysFromEvent = dbInstance.fragmentWithType('int', 'optional')
+    const daysFromEvent = db.fragmentWithType('int', 'optional')
         .sql`DATEDIFF(${tEvents.eventEndTime}, ${tUsersEvents.registrationDate})`;
 
-    const applicationsByEvent = await dbInstance.selectFrom(tEvents)
+    const applicationsByEvent = await db.selectFrom(tEvents)
         .innerJoin(tUsersEvents)
             .on(tUsersEvents.eventId.equals(tEvents.eventId))
                 .and(tUsersEvents.teamId.in(teamIds))
@@ -146,7 +145,7 @@ async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumul
                 id: tEvents.eventId,
                 name: tEvents.eventShortName,
             },
-            applications: dbInstance.aggregateAsArrayOfOneColumn(daysFromEvent),
+            applications: db.aggregateAsArrayOfOneColumn(daysFromEvent),
         })
         .groupBy(tEvents.eventId)
         .orderBy(tEvents.eventEndTime, 'desc')
@@ -218,12 +217,12 @@ async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumul
     // through the event settings, and are useful for visualising e.g. social media activity.
     // ---------------------------------------------------------------------------------------------
 
-    const highlights = await dbInstance.selectFrom(tEventsDates)
+    const highlights = await db.selectFrom(tEventsDates)
         .where(tEventsDates.eventId.equals(eventId))
             .and(tEventsDates.dateType.in([ kDateType.Highlight, kDateType.HighlightVolunteers ]))
             .and(tEventsDates.dateDeleted.isNull())
         .select({
-            date: dbInstance.dateAsString(tEventsDates.dateDate),
+            date: db.dateAsString(tEventsDates.dateDate),
             label: tEventsDates.dateTitle,
         })
         .orderBy(tEventsDates.dateDate, 'asc')

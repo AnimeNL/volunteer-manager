@@ -147,8 +147,7 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
 
         const assignments = await determineAssignmentsFromRow(context.event.id, partialRow);
 
-        const dbInstance = db;
-        const insertId = await dbInstance.insertInto(tHotelsBookings)
+        const insertId = await db.insertInto(tHotelsBookings)
             .set({
                 eventId: context.event.id,
                 bookingHotelId: partialRow.hotelId,
@@ -161,7 +160,7 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                 bookingThirdUserId: typeof assignments[2] === 'number' ? assignments[2] : null,
                 bookingThirdName: typeof assignments[2] === 'string' ? assignments[2] : null,
                 bookingReservation: partialRow.reservation?.trim() || null,
-                bookingConfirmed: partialRow.confirmed ? dbInstance.currentZonedDateTime() : null,
+                bookingConfirmed: partialRow.confirmed ? db.currentZonedDateTime() : null,
             })
             .returningLastInsertedId()
             .executeInsert();
@@ -182,10 +181,9 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
         if (!context.event.flags.enableHotel)
             notFound();
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tHotelsBookings)
+        const affectedRows = await db.update(tHotelsBookings)
             .set({
-                bookingDeleted: dbInstance.currentZonedDateTime(),
+                bookingDeleted: db.currentZonedDateTime(),
             })
             .where(tHotelsBookings.bookingId.equals(row.id))
                 .and(tHotelsBookings.eventId.equals(context.event.id))
@@ -218,8 +216,7 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
         const sortField =
             params.sort.field === 'hotelId' ? 'hotelName' : (params.sort.field ?? 'firstName');
 
-        const dbInstance = db;
-        const bookings = await dbInstance.selectFrom(tHotelsBookings)
+        const bookings = await db.selectFrom(tHotelsBookings)
             .leftJoin(hotelsJoin)
                 .on(hotelsJoin.hotelId.equals(tHotelsBookings.bookingHotelId))
             .leftJoin(firstUserJoin)
@@ -251,8 +248,8 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                 hotelName: hotelsJoin.hotelName,
                 roomName: hotelsJoin.hotelRoomName,
 
-                checkIn: dbInstance.dateAsString(tHotelsBookings.bookingCheckIn),
-                checkOut: dbInstance.dateAsString(tHotelsBookings.bookingCheckOut),
+                checkIn: db.dateAsString(tHotelsBookings.bookingCheckIn),
+                checkOut: db.dateAsString(tHotelsBookings.bookingCheckOut),
                 confirmed: tHotelsBookings.bookingConfirmed.isNotNull(),
             })
             .orderBy('confirmed', 'desc')
@@ -283,7 +280,7 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
         if (userIds.size > 0) {
             const usersCommunicationJoin = tUsersCommunication.forUseInLeftJoin();
 
-            const volunteerData = await dbInstance.selectFrom(tUsersEvents)
+            const volunteerData = await db.selectFrom(tUsersEvents)
                 .innerJoin(tRoles)
                     .on(tRoles.roleId.equals(tUsersEvents.roleId))
                 .innerJoin(tTeams)
@@ -308,7 +305,7 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                     teamId: tTeams.teamId,
                     accepted: tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted),
                     eligible: tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible),
-                    communication: dbInstance.aggregateAsArray({
+                    communication: db.aggregateAsArray({
                         promptId: usersCommunicationJoin.communicationPromptId,
                         date: usersCommunicationJoin.communicationDate,
                     }),
@@ -366,8 +363,7 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
 
         const updatedAssignments = await determineAssignmentsFromRow(context.event.id, row);
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tHotelsBookings)
+        const affectedRows = await db.update(tHotelsBookings)
             .set({
                 bookingHotelId: row.hotelId ?? null,
                 bookingCheckIn: Temporal.PlainDate.from(row.checkIn),
@@ -392,7 +388,7 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
 
                 bookingConfirmed:
                     previousRow.confirmed !== row.confirmed
-                        ? (row.confirmed ? dbInstance.currentZonedDateTime() : null)
+                        ? (row.confirmed ? db.currentZonedDateTime() : null)
                         : undefined,
             })
             .where(tHotelsBookings.bookingId.equals(row.id))

@@ -52,8 +52,7 @@ export default async function ProgramActivityPage(
     if (!Number.isSafeInteger(activityId) || !event.integrations?.anPlanFestivalId)
         notFound();
 
-    const dbInstance = db;
-    const activity = await dbInstance.selectFrom(tActivities)
+    const activity = await db.selectFrom(tActivities)
         .where(tActivities.activityId.equals(activityId))
             .and(tActivities.activityFestivalId.equals(event.integrations.anPlanFestivalId))
             .and(tActivities.activityDeleted.isNull())
@@ -85,7 +84,7 @@ export default async function ProgramActivityPage(
         activity.type === kActivityType.Program ? getAnPlanActivityUrl(activityId) : undefined;
     const portalLink = `/schedule/${event.slug}/events/${activityId}`;
 
-    const timeslots = await dbInstance.selectFrom(tActivitiesTimeslots)
+    const timeslots = await db.selectFrom(tActivitiesTimeslots)
         .innerJoin(tActivitiesLocations)
             .on(tActivitiesLocations.locationId.equals(tActivitiesTimeslots.timeslotLocationId))
         .where(tActivitiesTimeslots.activityId.equals(activityId))
@@ -100,7 +99,7 @@ export default async function ProgramActivityPage(
         .orderBy(tActivitiesTimeslots.timeslotStartTime, 'asc')
         .executeSelectMany();
 
-    const shifts = await dbInstance.selectFrom(tShifts)
+    const shifts = await db.selectFrom(tShifts)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tShifts.teamId))
         .where(tShifts.eventId.equals(event.id))

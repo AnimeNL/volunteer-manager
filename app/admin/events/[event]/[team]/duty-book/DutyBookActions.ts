@@ -32,10 +32,9 @@ export async function deleteIncident(
         if (!team.flags.enableDutyBook)
             notFound();
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tDutyBook)
+        const affectedRows = await db.update(tDutyBook)
             .set({
-                dutyBookDeleted: dbInstance.currentZonedDateTime(),
+                dutyBookDeleted: db.currentZonedDateTime(),
             })
             .where(tDutyBook.dutyBookId.equals(incidentId))
                 .and(tDutyBook.dutyBookEventId.equals(event.id))
@@ -83,8 +82,7 @@ export async function updateDetails(
         if (!team.flags.enableDutyBook)
             notFound();
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tDutyBook)
+        const affectedRows = await db.update(tDutyBook)
             .set({
                 dutyBookAiSummary: data.summary,
                 dutyBookIncident: data.incident,
@@ -135,11 +133,10 @@ export async function updateVisibility(
         if (!team.flags.enableDutyBook)
             notFound();
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tDutyBook)
+        const affectedRows = await db.update(tDutyBook)
             .set({
                 dutyBookHidden:
-                    data.hidden ? dbInstance.currentZonedDateTime()
+                    data.hidden ? db.currentZonedDateTime()
                                 : null,
             })
             .where(tDutyBook.dutyBookId.equals(incidentId))

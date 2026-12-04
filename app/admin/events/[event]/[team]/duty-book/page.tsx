@@ -145,8 +145,7 @@ const dutyBookDataSource = createDataSource('event/team/duty-book', withContext(
     },
 
     async list(params, props, context) {
-        const dbInstance = db;
-        const results = await dbInstance.selectFrom(tDutyBook)
+        const results = await db.selectFrom(tDutyBook)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
             .where(tDutyBook.dutyBookEventId.equals(context.event.id))
@@ -158,7 +157,7 @@ const dutyBookDataSource = createDataSource('event/team/duty-book', withContext(
                 )))
             .select({
                 id: tDutyBook.dutyBookId,
-                date: dbInstance.dateTimeAsString(tDutyBook.dutyBookCreated),
+                date: db.dateTimeAsString(tDutyBook.dutyBookCreated),
                 summary: tDutyBook.dutyBookAiSummary,
                 user: {
                     id: tUsers.userId,

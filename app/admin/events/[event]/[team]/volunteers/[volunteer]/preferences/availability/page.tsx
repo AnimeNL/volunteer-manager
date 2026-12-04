@@ -30,16 +30,14 @@ export default async function EventTeamVolunteerPreferencesAvailabilityPage(
     if (!Number.isSafeInteger(id))
         notFound();
 
-    const dbInstance = db;
-
     const preferencesAvailabilityJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
     const usersJoin = tUsers.forUseInLeftJoinAs('uj');
 
-    const combinedTimingFragment = dbInstance.fragmentWithType('string', 'required').sql`
+    const combinedTimingFragment = db.fragmentWithType('string', 'required').sql`
         CONCAT_WS('-', ${preferencesAvailabilityJoin.availabilityTimingStart},
                        ${preferencesAvailabilityJoin.availabilityTimingEnd})`;
 
-    const volunteer = await dbInstance.selectFrom(tUsersEvents)
+    const volunteer = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .leftJoin(preferencesAvailabilityJoin)
@@ -55,7 +53,7 @@ export default async function EventTeamVolunteerPreferencesAvailabilityPage(
         .select({
             id: tUsers.userId,
             name: tUsers.name,
-            versions: dbInstance.aggregateAsArray({
+            versions: db.aggregateAsArray({
                 version: preferencesAvailabilityJoin.preferenceVersion,
                 author: usersJoin.name,
                 data: {

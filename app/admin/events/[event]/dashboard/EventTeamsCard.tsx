@@ -32,8 +32,7 @@ interface EventTeamsCardProps {
 export async function EventTeamsCard(props: EventTeamsCardProps) {
     const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const teams = await dbInstance.selectFrom(tEventsTeams)
+    const teams = await db.selectFrom(tEventsTeams)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tEventsTeams.teamId))
         .leftJoin(usersEventsJoin)
@@ -47,7 +46,7 @@ export async function EventTeamsCard(props: EventTeamsCardProps) {
             color: tTeams.teamColourLightTheme,
             name: tTeams.teamName,
 
-            size: dbInstance.count(usersEventsJoin.userId),
+            size: db.count(usersEventsJoin.userId),
             target: tEventsTeams.teamTargetSize,
         })
         .groupBy(tEventsTeams.teamId)

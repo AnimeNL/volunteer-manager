@@ -80,8 +80,7 @@ const historyDataSource = createDataSource('admin/event/hotels/assignments/histo
 
         const hotelsJoin = tHotels.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const preferences = await dbInstance.selectFrom(tUsersEventsPreferencesHotel)
+        const preferences = await db.selectFrom(tUsersEventsPreferencesHotel)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEventsPreferencesHotel.userId))
             .innerJoin(tUsersEvents)
@@ -106,9 +105,9 @@ const historyDataSource = createDataSource('admin/event/hotels/assignments/histo
                 interested: tUsersEventsPreferencesHotel.hotelInterested,
                 hotelName: hotelsJoin.hotelName,
                 roomName: hotelsJoin.hotelRoomName,
-                checkIn: dbInstance.dateAsString(tUsersEventsPreferencesHotel.hotelCheckIn),
-                checkOut: dbInstance.dateAsString(tUsersEventsPreferencesHotel.hotelCheckOut),
-                updated: dbInstance.dateTimeAsString(
+                checkIn: db.dateAsString(tUsersEventsPreferencesHotel.hotelCheckIn),
+                checkOut: db.dateAsString(tUsersEventsPreferencesHotel.hotelCheckOut),
+                updated: db.dateTimeAsString(
                     tUsersEventsPreferencesHotel.preferenceVersion),
             })
             .groupBy(

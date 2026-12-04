@@ -110,8 +110,7 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
         if (!context.event.flags.enableTraining)
             notFound();
 
-        const dbInstance = db;
-        const experiencedUsers = new Set(await dbInstance.selectDistinctFrom(tTrainingsAssignments)
+        const experiencedUsers = new Set(await db.selectDistinctFrom(tTrainingsAssignments)
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tTrainingsAssignments.eventId))
             .where(tTrainingsAssignments.assignmentUserId.isNotNull())
@@ -125,7 +124,7 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
         const trainingsAssignmentsJoin = tTrainingsAssignments.forUseInLeftJoin();
         const usersCommunicationJoin = tUsersCommunication.forUseInLeftJoin();
 
-        const volunteers = await dbInstance.selectFrom(tUsersEvents)
+        const volunteers = await db.selectFrom(tUsersEvents)
             .innerJoin(tRoles)
                 .on(tRoles.roleId.equals(tUsersEvents.roleId))
             .innerJoin(tTeams)
@@ -165,7 +164,7 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
                 assignedTrainingId: trainingsAssignmentsJoin.assignmentTrainingId,
                 assignedUpdated: trainingsAssignmentsJoin.assignmentUpdated.isNotNull(),
                 confirmed: trainingsAssignmentsJoin.assignmentConfirmed,
-                communication: dbInstance.aggregateAsArray({
+                communication: db.aggregateAsArray({
                     promptId: usersCommunicationJoin.communicationPromptId,
                     date: usersCommunicationJoin.communicationDate,
                 }),
@@ -173,7 +172,7 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
             .groupBy(tUsersEvents.userId)
             .executeSelectMany();
 
-        const extraParticipants = await dbInstance.selectFrom(tTrainingsExtra)
+        const extraParticipants = await db.selectFrom(tTrainingsExtra)
             .leftJoin(trainingsAssignmentsJoin)
                 .on(trainingsAssignmentsJoin.eventId.equals(tTrainingsExtra.eventId))
                     .and(trainingsAssignmentsJoin.assignmentExtraId.equals(
@@ -262,13 +261,11 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
         if (!row.userId && !row.extraId)
             return false;
 
-        const dbInstance = db;
-
         const assignmentTrainingId = row.assignedTrainingId > 0 ? row.assignedTrainingId : null;
         const assignmentUpdated =
-            row.assignedTrainingId >= 0 ? dbInstance.currentZonedDateTime() : null;
+            row.assignedTrainingId >= 0 ? db.currentZonedDateTime() : null;
 
-        const affectedRows = await dbInstance.insertInto(tTrainingsAssignments)
+        const affectedRows = await db.insertInto(tTrainingsAssignments)
             .set({
                 eventId: context.event.id,
                 assignmentUserId: row.userId ?? null,

@@ -204,8 +204,7 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
                 operation: 'create',
             });
 
-        const dbInstance = db;
-        const teamInfo = await dbInstance.selectFrom(tTeams)
+        const teamInfo = await db.selectFrom(tTeams)
             .innerJoin(tTeamsRoles)
                 .on(tTeamsRoles.teamId.equals(tTeams.teamId))
                     .and(tTeamsRoles.roleDefault.equals(/* true= */ 1))
@@ -218,7 +217,7 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
         if (!teamInfo)
             return { success: false, error: 'Unable to identify the appropriate team role…' };
 
-        const existingApplication = await dbInstance.selectFrom(tUsersEvents)
+        const existingApplication = await db.selectFrom(tUsersEvents)
             .where(tUsersEvents.userId.equals(data.userId))
                 .and(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.teamId.equals(team.id))

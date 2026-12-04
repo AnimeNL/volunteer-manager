@@ -39,8 +39,7 @@ export async function sendCommunicationToActivityOwner(
         if (!festivalId)
             notFound();
 
-        const dbInstance = db;
-        const activity = await dbInstance.selectFrom(tActivities)
+        const activity = await db.selectFrom(tActivities)
             .where(tActivities.activityFestivalId.equals(festivalId))
                 .and(tActivities.activityId.equals(activityId))
                 .and(tActivities.activityDeleted.isNull())
@@ -72,7 +71,7 @@ export async function sendCommunicationToActivityOwner(
         // Auto-assign the help requested field to the |props.user| given that they've reached out
         // to the event owner. This optimises yet another human step away from the process.
         if (activity.helpRequested && !activity.requestAssignee) {
-            await dbInstance.update(tActivities)
+            await db.update(tActivities)
                 .set({
                     activityRequestAssignee: props.user.id,
                 })
@@ -83,7 +82,7 @@ export async function sendCommunicationToActivityOwner(
             mutationFields = 'assignee';
         }
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 activityId: activity.id,
@@ -91,7 +90,7 @@ export async function sendCommunicationToActivityOwner(
                 mutationFields,
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 

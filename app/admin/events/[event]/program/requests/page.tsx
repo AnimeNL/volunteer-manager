@@ -92,8 +92,7 @@ const programRequestsDataSource = createDataSource('admin/event/program/requests
         const shiftsJoin = tShifts.forUseInLeftJoin();
         const usersJoin = tUsers.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const rawRequests = await dbInstance.selectFrom(tActivities)
+        const rawRequests = await db.selectFrom(tActivities)
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(tActivities.activityRequestAssignee))
             .leftJoin(shiftsJoin)
@@ -113,7 +112,7 @@ const programRequestsDataSource = createDataSource('admin/event/program/requests
                 assigneeUserId: usersJoin.userId,
                 notes: tActivities.activityRequestNotes,
 
-                shifts: dbInstance.aggregateAsArray({
+                shifts: db.aggregateAsArray({
                     teamId: shiftsJoin.teamId,
                     shiftId: shiftsJoin.shiftId,
                 }),
@@ -176,8 +175,7 @@ const programRequestsDataSource = createDataSource('admin/event/program/requests
         else if (!!row.notes && !previousRow.assigneeUserId)
             activityRequestAssignee = props.user.id;  // auto-assign
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tActivities)
+        const affectedRows = await db.update(tActivities)
             .set({
                 activityRequestAssignee,
                 activityRequestNotes: row.notes || null,
@@ -189,7 +187,7 @@ const programRequestsDataSource = createDataSource('admin/event/program/requests
         if (!affectedRows)
             return false;
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 activityId: row.id,
@@ -197,7 +195,7 @@ const programRequestsDataSource = createDataSource('admin/event/program/requests
                 mutationFields: 'help request notes, assignee',
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user?.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -209,7 +207,7 @@ const programRequestsDataSource = createDataSource('admin/event/program/requests
                 activity: row.activity,
             });
 
-        const assigneeName = await dbInstance.selectFrom(tUsers)
+        const assigneeName = await db.selectFrom(tUsers)
             .where(tUsers.userId.equals(activityRequestAssignee || -1))
             .selectOneColumn(tUsers.name)
             .executeSelectNoneOrOne() ?? undefined;

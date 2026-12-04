@@ -88,8 +88,7 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
         if (!partialRow.displayName || !partialRow.areaId)
             return false;
 
-        const dbInstance = db;
-        const highestInternalLocationId = await dbInstance.selectFrom(tActivitiesLocations)
+        const highestInternalLocationId = await db.selectFrom(tActivitiesLocations)
             .where(tActivitiesLocations.locationId.greaterThan(kInternalLocationIdOffset))
             .selectOneColumn(tActivitiesLocations.locationId)
             .orderBy(tActivitiesLocations.locationId, 'desc').limit(1)
@@ -97,7 +96,7 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
 
         const newInternalLocationId = (highestInternalLocationId ?? kInternalLocationIdOffset) + 1;
 
-        const insertedRows = await dbInstance.insertInto(tActivitiesLocations)
+        const insertedRows = await db.insertInto(tActivitiesLocations)
             .set({
                 locationId: newInternalLocationId,
                 locationFestivalId: festivalId,
@@ -105,8 +104,8 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
                 locationName: partialRow.displayName,
                 locationDisplayName: partialRow.displayName,
                 locationAreaId: partialRow.areaId,
-                locationCreated: dbInstance.currentZonedDateTime(),
-                locationUpdated: dbInstance.currentZonedDateTime(),
+                locationCreated: db.currentZonedDateTime(),
+                locationUpdated: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -116,14 +115,14 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
         ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 locationId: newInternalLocationId,
                 mutation: kMutation.Created,
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user?.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -144,10 +143,9 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
         if (!festivalId)
             notFound();
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tActivitiesLocations)
+        const affectedRows = await db.update(tActivitiesLocations)
             .set({
-                locationDeleted: dbInstance.currentZonedDateTime(),
+                locationDeleted: db.currentZonedDateTime(),
             })
             .where(tActivitiesLocations.locationFestivalId.equals(festivalId))
                 .and(tActivitiesLocations.locationId.equals(row.id))
@@ -161,14 +159,14 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
         ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 locationId: row.id,
                 mutation: kMutation.Deleted,
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user?.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -191,8 +189,7 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
 
         const areasJoin = tActivitiesAreas.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const locations = await dbInstance.selectFrom(tActivitiesLocations)
+        const locations = await db.selectFrom(tActivitiesLocations)
             .leftJoin(areasJoin)
                 .on(areasJoin.areaId.equals(tActivitiesLocations.locationAreaId))
             .where(tActivitiesLocations.locationFestivalId.equals(festivalId))
@@ -236,13 +233,12 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
         if (!festivalId)
             notFound();
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tActivitiesLocations)
+        const affectedRows = await db.update(tActivitiesLocations)
             .set({
                 locationName: !!row.displayName ? row.displayName : 'Unknown location',
                 locationDisplayName: !!row.displayName ? row.displayName : null,
                 locationAreaId: row.areaId,
-                locationUpdated: dbInstance.currentZonedDateTime(),
+                locationUpdated: db.currentZonedDateTime(),
             })
             .where(tActivitiesLocations.locationFestivalId.equals(festivalId))
                 .and(tActivitiesLocations.locationId.equals(row.id))
@@ -255,7 +251,7 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
         ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 locationId: row.id,
@@ -263,7 +259,7 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
                 mutationFields: 'area, display name',
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user?.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -277,7 +273,7 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
             });
 
         // Provide a value update for the area name associated with this location:
-        const areaName = await dbInstance.selectFrom(tActivitiesAreas)
+        const areaName = await db.selectFrom(tActivitiesAreas)
             .where(tActivitiesAreas.areaId.equals(row.areaId || -1))
             .selectOneColumn(tActivitiesAreas.areaDisplayName.valueWhenNull(
                 tActivitiesAreas.areaName))

@@ -29,8 +29,7 @@ export default async function KnowledgeCategoriesPage(
     if (!team.flags.managesKnowledgeBase)
         notFound();
 
-    const dbInstance = db;
-    const availableRoles = await dbInstance.selectFrom(tEventsTeams)
+    const availableRoles = await db.selectFrom(tEventsTeams)
         .innerJoin(tTeamsRoles)
             .on(tTeamsRoles.teamId.equals(tEventsTeams.teamId))
         .innerJoin(tRoles)
@@ -45,7 +44,7 @@ export default async function KnowledgeCategoriesPage(
         .orderBy('label', 'asc')
         .executeSelectMany();
 
-    const availableTeams = await dbInstance.selectFrom(tEventsTeams)
+    const availableTeams = await db.selectFrom(tEventsTeams)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tEventsTeams.teamId))
         .where(tEventsTeams.eventId.equals(event.id))

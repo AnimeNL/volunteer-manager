@@ -107,8 +107,7 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
         const shirtSize = (partialRow.shirtSize?.trim() || null) as ShirtSize | null;
         const shirtFit = (partialRow.shirtFit?.trim() || null) as ShirtFit | null;
 
-        const dbInstance = db;
-        const insertId = await dbInstance.insertInto(tVendors)
+        const insertId = await db.insertInto(tVendors)
             .set({
                 eventId: context.event.id,
                 vendorTeam: context.team,
@@ -118,7 +117,7 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
                 vendorGender: gender,
                 vendorShirtFit: shirtFit,
                 vendorShirtSize: shirtSize,
-                vendorModified: dbInstance.currentZonedDateTime(),
+                vendorModified: db.currentZonedDateTime(),
                 vendorVisible: /* true= */ 1,
             })
             .returningLastInsertedId()
@@ -194,8 +193,7 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
         const shirtFit = (row.shirtFit?.trim() || null) as ShirtFit | null;
         const shirtSize = (row.shirtSize?.trim() || null) as ShirtSize | null;
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tVendors)
+        const affectedRows = await db.update(tVendors)
             .set({
                 vendorFirstName: row.firstName,
                 vendorLastName: row.lastName,
@@ -203,7 +201,7 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
                 vendorGender: row.gender,
                 vendorShirtFit: shirtFit,
                 vendorShirtSize: shirtSize,
-                vendorModified: dbInstance.currentZonedDateTime(),
+                vendorModified: db.currentZonedDateTime(),
             })
             .where(tVendors.eventId.equals(context.event.id))
                 .and(tVendors.vendorId.equals(row.id))

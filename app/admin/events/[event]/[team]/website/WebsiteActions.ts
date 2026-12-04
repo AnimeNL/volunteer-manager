@@ -64,9 +64,7 @@ export async function updateSettings(eventSlug: string, teamSlug: string, formDa
         const eventId = event.id;
         const environmentId = team.environmentId;
 
-        const dbInstance = db;
-
-        const metadata = await dbInstance.selectFrom(tEvents)
+        const metadata = await db.selectFrom(tEvents)
             .innerJoin(tEnvironments)
                 .on(tEnvironments.environmentId.equals(environmentId))
             .where(tEvents.eventId.equals(eventId))
@@ -79,7 +77,7 @@ export async function updateSettings(eventSlug: string, teamSlug: string, formDa
         if (!metadata)
             notFound();
 
-        await dbInstance.insertInto(tEnvironmentsEvents)
+        await db.insertInto(tEnvironmentsEvents)
             .set({
                 environmentId, eventId,
                 environmentAcceptApplicationsStart: data.acceptApplicationsStart,

@@ -35,8 +35,7 @@ export default async function EventTeamVolunteerPreferencesHotelPage(
     const preferencesHotelJoin = tUsersEventsPreferencesHotel.forUseInLeftJoin();
     const usersJoin = tUsers.forUseInLeftJoinAs('uj');
 
-    const dbInstance = db;
-    const volunteer = await dbInstance.selectFrom(tUsersEvents)
+    const volunteer = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .leftJoin(preferencesHotelJoin)
@@ -51,7 +50,7 @@ export default async function EventTeamVolunteerPreferencesHotelPage(
         .select({
             id: tUsers.userId,
             name: tUsers.name,
-            versions: dbInstance.aggregateAsArray({
+            versions: db.aggregateAsArray({
                 version: preferencesHotelJoin.preferenceVersion,
                 author: usersJoin.name,
                 data: {
@@ -59,8 +58,8 @@ export default async function EventTeamVolunteerPreferencesHotelPage(
                     roomId: preferencesHotelJoin.hotelRoomId,
                     occupants: preferencesHotelJoin.hotelRoomOccupants,
                     preferences: preferencesHotelJoin.hotelRoomPreferences,
-                    checkIn: dbInstance.dateAsString(preferencesHotelJoin.hotelCheckIn),
-                    checkOut: dbInstance.dateAsString(preferencesHotelJoin.hotelCheckOut),
+                    checkIn: db.dateAsString(preferencesHotelJoin.hotelCheckIn),
+                    checkOut: db.dateAsString(preferencesHotelJoin.hotelCheckOut),
                 },
             }),
         })

@@ -53,15 +53,13 @@ export default async function ApplicationsPage(
     // for action by the volunteering lead, while the rejected ones will be displayed for reference.
     // ---------------------------------------------------------------------------------------------
 
-    const dbInstance = db;
-
     const availabilityJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
     const storageJoin = tStorage.forUseInLeftJoin();
     const usersEventsJoin = tUsersEvents.forUseInLeftJoinAs('previous_events');
 
     const claimedByUsersJoin = tUsers.forUseInLeftJoinAs('cbuj');
 
-    const unfilteredApplications = await dbInstance.selectFrom(tUsersEvents)
+    const unfilteredApplications = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
         .innerJoin(tUsers)
@@ -84,11 +82,11 @@ export default async function ApplicationsPage(
                 [ kRegistrationStatus.Registered, kRegistrationStatus.Rejected ]))
         .select({
             userId: tUsers.userId,
-            age: dbInstance.fragmentWithType('int', 'required')
+            age: db.fragmentWithType('int', 'required')
                 .sql`TIMESTAMPDIFF(YEAR,
-                    IFNULL(${tUsers.birthdate}, ${dbInstance.currentDate()}),
+                    IFNULL(${tUsers.birthdate}, ${db.currentDate()}),
                     ${tEvents.eventStartTime})`,
-            date: dbInstance.dateTimeAsString(tUsersEvents.registrationDate),
+            date: db.dateTimeAsString(tUsersEvents.registrationDate),
             name: tUsers.name,
             firstName: tUsers.firstName,
             avatar: storageJoin.fileHash,
@@ -100,7 +98,7 @@ export default async function ApplicationsPage(
             preferenceTimingStart: availabilityJoin.availabilityTimingStart,
             preferenceTimingEnd: availabilityJoin.availabilityTimingEnd,
 
-            history: dbInstance.count(usersEventsJoin.eventId),
+            history: db.count(usersEventsJoin.eventId),
             claim: {
                 name: claimedByUsersJoin.name,
                 isCurrentUser: claimedByUsersJoin.userId.equals(user.id),
@@ -175,7 +173,7 @@ export default async function ApplicationsPage(
 
     const availableTeams: { id: string; label: string }[] = [];
     if (!!moveApplicationFn) {
-        const unfilteredAvailableTeams = await dbInstance.selectFrom(tEventsTeams)
+        const unfilteredAvailableTeams = await db.selectFrom(tEventsTeams)
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tEventsTeams.teamId))
             .where(tEventsTeams.eventId.equals(event.id))

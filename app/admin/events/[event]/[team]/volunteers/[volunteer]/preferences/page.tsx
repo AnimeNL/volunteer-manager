@@ -49,8 +49,7 @@ export default async function EventTeamVolunteerPreferencesPage(
     if (!Number.isSafeInteger(id))
         notFound();
 
-    const dbInstance = db;
-    const volunteerTeamCount = await dbInstance.selectFrom(tUsersEvents)
+    const volunteerTeamCount = await db.selectFrom(tUsersEvents)
         .where(tUsersEvents.eventId.equals(event.id))
             .and(tUsersEvents.userId.equals(id))
             .and(tUsersEvents.registrationStatus.in([ 'Accepted', 'Cancelled' ]))
@@ -62,11 +61,11 @@ export default async function EventTeamVolunteerPreferencesPage(
     const preferencesRefundsJoin = tUsersEventsPreferencesRefunds.forUseInLeftJoin();
     const preferencesTrainingJoin = tUsersEventsPreferencesTraining.forUseInLeftJoin();
 
-    const combinedTimingFragment = dbInstance.fragmentWithType('string', 'required').sql`
+    const combinedTimingFragment = db.fragmentWithType('string', 'required').sql`
         CONCAT_WS('-', ${preferencesAvailabilityJoin.availabilityTimingStart},
                        ${preferencesAvailabilityJoin.availabilityTimingEnd})`;
 
-    const context = await dbInstance.selectFrom(tUsersEvents)
+    const context = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsersEventsPreferencesParticipation)
             .on(tUsersEventsPreferencesParticipation.userId.equals(tUsersEvents.userId))
                 .and(tUsersEventsPreferencesParticipation.eventId.equals(tUsersEvents.eventId))
@@ -124,8 +123,8 @@ export default async function EventTeamVolunteerPreferencesPage(
                 roomId: preferencesHotelJoin.hotelRoomId,
                 occupants: preferencesHotelJoin.hotelRoomOccupants,
                 preferences: preferencesHotelJoin.hotelRoomPreferences,
-                checkIn: dbInstance.dateAsString(preferencesHotelJoin.hotelCheckIn),
-                checkOut: dbInstance.dateAsString(preferencesHotelJoin.hotelCheckOut),
+                checkIn: db.dateAsString(preferencesHotelJoin.hotelCheckIn),
+                checkOut: db.dateAsString(preferencesHotelJoin.hotelCheckOut),
             },
             participation: {
                 dietary: tUsersEventsPreferencesParticipation.participationDietary,

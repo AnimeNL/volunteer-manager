@@ -27,25 +27,23 @@ export default async function EventTeamWebsiteSettingsPage(
     if (!team.flags.managesContent)
         notFound();
 
-    const dbInstance = db;
-
     const action = actions.updateSettings.bind(null, event.slug, team.slug);
-    const defaultValues = await dbInstance.selectFrom(tEnvironmentsEvents)
+    const defaultValues = await db.selectFrom(tEnvironmentsEvents)
         .where(tEnvironmentsEvents.eventId.equals(event.id))
             .and(tEnvironmentsEvents.environmentId.equals(team.environmentId))
         .select({
             acceptApplicationsStart:
-                dbInstance.dateTimeAsString(tEnvironmentsEvents.environmentAcceptApplicationsStart),
+                db.dateTimeAsString(tEnvironmentsEvents.environmentAcceptApplicationsStart),
             acceptApplicationsEnd:
-                dbInstance.dateTimeAsString(tEnvironmentsEvents.environmentAcceptApplicationsEnd),
+                db.dateTimeAsString(tEnvironmentsEvents.environmentAcceptApplicationsEnd),
             publishContentStart:
-                dbInstance.dateTimeAsString(tEnvironmentsEvents.environmentPublishContentStart),
+                db.dateTimeAsString(tEnvironmentsEvents.environmentPublishContentStart),
             publishContentEnd:
-                dbInstance.dateTimeAsString(tEnvironmentsEvents.environmentPublishContentEnd),
+                db.dateTimeAsString(tEnvironmentsEvents.environmentPublishContentEnd),
             publishPortalStart:
-                dbInstance.dateTimeAsString(tEnvironmentsEvents.environmentPublishPortalStart),
+                db.dateTimeAsString(tEnvironmentsEvents.environmentPublishPortalStart),
             publishPortalEnd:
-                dbInstance.dateTimeAsString(tEnvironmentsEvents.environmentPublishPortalEnd),
+                db.dateTimeAsString(tEnvironmentsEvents.environmentPublishPortalEnd),
         })
         .executeSelectNoneOrOne() ?? undefined;
 

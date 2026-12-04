@@ -31,8 +31,7 @@ export default async function EventTeamVolunteerPreferencesParticipationPage(
     const preferencesParticipationJoin = tUsersEventsPreferencesParticipation.forUseInLeftJoin();
     const usersJoin = tUsers.forUseInLeftJoinAs('uj');
 
-    const dbInstance = db;
-    const volunteer = await dbInstance.selectFrom(tUsersEvents)
+    const volunteer = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .leftJoin(preferencesParticipationJoin)
@@ -47,7 +46,7 @@ export default async function EventTeamVolunteerPreferencesParticipationPage(
         .select({
             id: tUsers.userId,
             name: tUsers.name,
-            versions: dbInstance.aggregateAsArray({
+            versions: db.aggregateAsArray({
                 version: preferencesParticipationJoin.preferenceVersion,
                 author: usersJoin.name,
                 data: {

@@ -79,8 +79,7 @@ const pendingDataSource = createDataSource('admin/event/hotels/assignments/pendi
         const sortField =
             params.sort.field === 'hotel' ? 'hotelName' : (params.sort.field ?? 'name');
 
-        const dbInstance = db;
-        const preferences = await dbInstance.selectFrom(tUsersEventsPreferencesHotel)
+        const preferences = await db.selectFrom(tUsersEventsPreferencesHotel)
             .innerJoin(tHotels)
                 .on(tHotels.hotelId.equals(tUsersEventsPreferencesHotel.hotelRoomId))
                     .and(tHotels.hotelRoomDeleted.isNull())
@@ -113,10 +112,10 @@ const pendingDataSource = createDataSource('admin/event/hotels/assignments/pendi
                 team: tTeams.teamSlug,
                 hotelName: tHotels.hotelName,
                 roomName: tHotels.hotelRoomName,
-                checkIn: dbInstance.dateAsString(tUsersEventsPreferencesHotel.hotelCheckIn),
-                checkOut: dbInstance.dateAsString(tUsersEventsPreferencesHotel.hotelCheckOut),
+                checkIn: db.dateAsString(tUsersEventsPreferencesHotel.hotelCheckIn),
+                checkOut: db.dateAsString(tUsersEventsPreferencesHotel.hotelCheckOut),
                 requested:
-                    dbInstance.dateTimeAsString(tUsersEventsPreferencesHotel.preferenceVersion),
+                    db.dateTimeAsString(tUsersEventsPreferencesHotel.preferenceVersion),
             })
             .orderBy(sortField as any, params.sort.direction)
                 .orderBy('name', 'asc')

@@ -47,9 +47,7 @@ export default async function EventTicketsVolunteerPage(
     if (!Number.isSafeInteger(userId))
         notFound();
 
-    const dbInstance = db;
-
-    const participation = await dbInstance.selectFrom(tUsersEvents)
+    const participation = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .where(tUsersEvents.eventId.equals(event.id))
@@ -67,7 +65,7 @@ export default async function EventTicketsVolunteerPage(
     if (!participation)
         notFound();
 
-    const teams = await dbInstance.selectFrom(tUsersEvents)
+    const teams = await db.selectFrom(tUsersEvents)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
         .where(tUsersEvents.eventId.equals(event.id))
@@ -92,7 +90,7 @@ export default async function EventTicketsVolunteerPage(
     const purchase = purchaseId && service ? await service.fetchPurchase(purchaseId) : undefined;
 
     const primaryTeamId = purchaseId
-        ? await dbInstance.selectFrom(tUsersEventsTickets)
+        ? await db.selectFrom(tUsersEventsTickets)
             .where(tUsersEventsTickets.userId.equals(userId))
                 .and(tUsersEventsTickets.eventId.equals(event.id))
             .selectOneColumn(tUsersEventsTickets.teamIdPrimary)

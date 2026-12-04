@@ -69,8 +69,7 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
         if (!partialRow.name || !partialRow.email)
             return false;  // required columns
 
-        const dbInstance = db;
-        const insertId = await dbInstance.insertInto(tTrainingsExtra)
+        const insertId = await db.insertInto(tTrainingsExtra)
             .set({
                 eventId: context.event.id,
                 trainingExtraName: partialRow.name,
@@ -89,12 +88,12 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
             const preferenceTrainingId =
                 partialRow.preferenceTrainingId > 0 ? partialRow.preferenceTrainingId : null;
 
-            await dbInstance.insertInto(tTrainingsAssignments)
+            await db.insertInto(tTrainingsAssignments)
                 .set({
                     eventId: context.event.id,
                     assignmentExtraId: insertId,
                     preferenceTrainingId,
-                    preferenceUpdated: dbInstance.currentZonedDateTime(),
+                    preferenceUpdated: db.currentZonedDateTime(),
                 })
                 .executeInsert();
         }
@@ -141,8 +140,7 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
 
         const trainingsAssignmentsJoin = tTrainingsAssignments.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const participants = await dbInstance.selectFrom(tTrainingsExtra)
+        const participants = await db.selectFrom(tTrainingsExtra)
             .leftJoin(trainingsAssignmentsJoin)
                 .on(trainingsAssignmentsJoin.eventId.equals(tTrainingsExtra.eventId))
                     .and(trainingsAssignmentsJoin.assignmentExtraId.equals(
@@ -153,7 +151,7 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
                 id: tTrainingsExtra.trainingExtraId,
                 name: tTrainingsExtra.trainingExtraName,
                 email: tTrainingsExtra.trainingExtraEmail,
-                birthdate: dbInstance.dateAsString(tTrainingsExtra.trainingExtraBirthdate),
+                birthdate: db.dateAsString(tTrainingsExtra.trainingExtraBirthdate),
                 preferenceTrainingId: trainingsAssignmentsJoin.preferenceTrainingId,
                 preferenceUpdated: trainingsAssignmentsJoin.preferenceUpdated.isNotNull(),
             })

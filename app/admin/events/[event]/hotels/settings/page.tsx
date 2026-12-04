@@ -120,8 +120,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
         if (!context.event.flags.enableHotel)
             notFound();
 
-        const dbInstance = db;
-        const activeBookings = await dbInstance.selectFrom(tHotelsBookings)
+        const activeBookings = await db.selectFrom(tHotelsBookings)
             .where(tHotelsBookings.bookingHotelId.equals(row.id))
                 .and(tHotelsBookings.bookingDeleted.isNull())
             .selectCountAll()
@@ -130,9 +129,9 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
         if (activeBookings > 0)
             return false;
 
-        const affectedRows = await dbInstance.update(tHotels)
+        const affectedRows = await db.update(tHotels)
             .set({
-                hotelRoomDeleted: dbInstance.currentZonedDateTime(),
+                hotelRoomDeleted: db.currentZonedDateTime(),
             })
             .where(tHotels.hotelId.equals(row.id))
                 .and(tHotels.eventId.equals(context.event.id))
@@ -159,8 +158,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
 
         const hotelsBookingsJoin = tHotelsBookings.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const hotels = await dbInstance.selectFrom(tHotels)
+        const hotels = await db.selectFrom(tHotels)
             .leftJoin(hotelsBookingsJoin)
                 .on(hotelsBookingsJoin.bookingHotelId.equals(tHotels.hotelId))
                     .and(hotelsBookingsJoin.bookingDeleted.isNull())
@@ -175,7 +173,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 roomPeople: tHotels.hotelRoomPeople,
                 roomPrice: tHotels.hotelRoomPrice,
                 private: tHotels.hotelRoomPrivate.equals(/* true= */ 1),
-                bookings: dbInstance.count(hotelsBookingsJoin.bookingId),
+                bookings: db.count(hotelsBookingsJoin.bookingId),
             })
             .groupBy(tHotels.hotelId)
             .orderBy(params.sort.field as any ?? 'hotelName', params.sort.direction)
@@ -268,13 +266,12 @@ export default async function EventHotelSettingsPage(
     if (!event.flags.enableHotel)
         notFound();
 
-    const dbInstance = db;
-    const defaultValues = await dbInstance.selectFrom(tEvents)
+    const defaultValues = await db.selectFrom(tEvents)
         .where(tEvents.eventId.equals(event.id))
         .select({
             hotelInformationPublished: tEvents.hotelInformationPublished,
-            hotelPreferencesStart: dbInstance.dateTimeAsString(tEvents.hotelPreferencesStart),
-            hotelPreferencesEnd: dbInstance.dateTimeAsString(tEvents.hotelPreferencesEnd),
+            hotelPreferencesStart: db.dateTimeAsString(tEvents.hotelPreferencesStart),
+            hotelPreferencesEnd: db.dateTimeAsString(tEvents.hotelPreferencesEnd),
         })
         .projectingOptionalValuesAsNullable()
         .executeSelectNoneOrOne() ?? undefined;

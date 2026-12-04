@@ -128,8 +128,7 @@ export default async function EventVolunteersPage(
     // Cancelled volunteers:
     // ---------------------------------------------------------------------------------------------
 
-    const dbInstance = db;
-    const cancelledVolunteers = await dbInstance.selectFrom(tUsersEvents)
+    const cancelledVolunteers = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .where(tUsersEvents.eventId.equals(event.id))
@@ -146,7 +145,7 @@ export default async function EventVolunteersPage(
     // Total number of volunteers for use in the header:
     // ---------------------------------------------------------------------------------------------
 
-    const totalVolunteerCount = await dbInstance.selectFrom(tUsersEvents)
+    const totalVolunteerCount = await db.selectFrom(tUsersEvents)
         .where(tUsersEvents.eventId.equals(event.id))
             .and(tUsersEvents.teamId.equals(team.id))
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))

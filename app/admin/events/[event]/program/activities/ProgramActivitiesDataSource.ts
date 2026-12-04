@@ -101,8 +101,7 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
         if (!partialRow.locationId || !partialRow.title)
             return false;
 
-        const dbInstance = db;
-        const highestInternalActivityId = await dbInstance.selectFrom(tActivities)
+        const highestInternalActivityId = await db.selectFrom(tActivities)
             .where(tActivities.activityId.greaterThan(kInternalActivityIdOffset))
             .selectOneColumn(tActivities.activityId)
             .orderBy(tActivities.activityId, 'desc').limit(1)
@@ -110,7 +109,7 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
 
         const newInternalActivityId = (highestInternalActivityId ?? kInternalActivityIdOffset) + 1;
 
-        const insertedRows = await dbInstance.insertInto(tActivities)
+        const insertedRows = await db.insertInto(tActivities)
             .set({
                 activityId: newInternalActivityId,
                 activityFestivalId: festivalId,
@@ -126,8 +125,8 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
                 activityTypeVideo: /* false= */ 0,
                 activityVisible: /* false= */ 0,
                 activityVisibleReason: 'Internal to the Volunteer Manager',
-                activityCreated: dbInstance.currentZonedDateTime(),
-                activityUpdated: dbInstance.currentZonedDateTime(),
+                activityCreated: db.currentZonedDateTime(),
+                activityUpdated: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -137,14 +136,14 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
         ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 activityId: newInternalActivityId,
                 mutation: kMutation.Created,
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user?.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -165,10 +164,9 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
         if (!festivalId)
             return false;
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tActivities)
+        const affectedRows = await db.update(tActivities)
             .set({
-                activityDeleted: dbInstance.currentZonedDateTime(),
+                activityDeleted: db.currentZonedDateTime(),
             })
             .where(tActivities.activityFestivalId.equals(festivalId))
                 .and(tActivities.activityId.equals(row.id))
@@ -182,14 +180,14 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
         ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 activityId: row.id,
                 mutation: kMutation.Deleted,
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user?.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -215,8 +213,7 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
         const activitiesTimeslotsJoin = tActivitiesTimeslots.forUseInLeftJoin();
         const shiftsJoin = tShifts.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const activities = await dbInstance.selectFrom(tActivities)
+        const activities = await db.selectFrom(tActivities)
             .leftJoin(activitiesTimeslotsJoin)
                 .on(activitiesTimeslotsJoin.activityId.equals(tActivities.activityId))
             .leftJoin(activitiesLocationsJoin)
@@ -243,14 +240,14 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
                 locationName: activitiesLocationsInternalJoin.locationDisplayName.valueWhenNull(
                     activitiesLocationsInternalJoin.locationName),
 
-                timeslots: dbInstance.aggregateAsArray({
+                timeslots: db.aggregateAsArray({
                     locationId: activitiesLocationsJoin.locationId,
                     locationName: activitiesLocationsJoin.locationDisplayName.valueWhenNull(
                         activitiesLocationsJoin.locationName),
                 }),
 
                 helpRequested: tActivities.activityHelpNeeded,
-                shiftScheduled: dbInstance.countDistinct(shiftsJoin.shiftId),
+                shiftScheduled: db.countDistinct(shiftsJoin.shiftId),
                 visible: tActivities.activityVisible,
             })
             .groupBy(tActivities.activityId)
@@ -309,13 +306,12 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
         if (!festivalId)
             return false;
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tActivities)
+        const affectedRows = await db.update(tActivities)
             .set({
                 activityTitle: row.title,
                 activityLocationId: row.locationId || null,
                 activityHelpNeeded: row.helpRequested ? 1 : 0,
-                activityUpdated: dbInstance.currentZonedDateTime(),
+                activityUpdated: db.currentZonedDateTime(),
             })
             .where(tActivities.activityId.equals(row.id))
                 .and(tActivities.activityFestivalId.equals(festivalId))
@@ -329,7 +325,7 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
         ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 activityId: row.id,
@@ -337,7 +333,7 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
                 mutationFields: 'title, location',
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user?.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -351,7 +347,7 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
             });
 
         // Provide a value update for the location name associated with this activity:
-        const locationName = await dbInstance.selectFrom(tActivitiesLocations)
+        const locationName = await db.selectFrom(tActivitiesLocations)
             .where(tActivitiesLocations.locationId.equals(row.locationId || -1))
             .selectOneColumn(tActivitiesLocations.locationDisplayName.valueWhenNull(
                 tActivitiesLocations.locationName))

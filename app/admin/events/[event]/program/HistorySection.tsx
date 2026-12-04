@@ -95,8 +95,7 @@ const programHistoryDataSource = createDataSource('admin/event/program/history',
         const locationsJoin = tActivitiesLocations.forUseInLeftJoin();
         const usersJoin = tUsers.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const logs = await dbInstance.selectFrom(tActivitiesLogs)
+        const logs = await db.selectFrom(tActivitiesLogs)
             .leftJoin(activitiesJoin)
                 .on(activitiesJoin.activityFestivalId.equals(festivalId)
                     .and(activitiesJoin.activityId.equals(tActivitiesLogs.activityId)))
@@ -134,7 +133,7 @@ const programHistoryDataSource = createDataSource('admin/event/program/history',
                 mutationSeverity: tActivitiesLogs.mutationSeverity,
                 mutationUserId: usersJoin.userId,
                 mutationUserName: usersJoin.name,
-                mutationDate: dbInstance.dateTimeAsString(tActivitiesLogs.mutationDate),
+                mutationDate: db.dateTimeAsString(tActivitiesLogs.mutationDate),
             })
             .orderBy(tActivitiesLogs.mutationDate, 'desc')
                 .orderBy(tActivitiesLogs.mutationId, 'desc')

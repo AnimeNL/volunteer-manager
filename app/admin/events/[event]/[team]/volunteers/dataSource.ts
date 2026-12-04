@@ -146,25 +146,23 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
     async list(params, props, context) {
         const usersCommunicationJoin = tUsersCommunication.forUseInLeftJoin();
 
-        const dbInstance = db;
-
         const priorEvent = tEvents.as('priorEvent');
         const priorRegistration = tUsersEvents.as('priorRegistration');
 
-        const priorEventsSubSelect = dbInstance.subSelectUsing(tUsersEvents)
+        const priorEventsSubSelect = db.subSelectUsing(tUsersEvents)
             .from(priorRegistration)
             .innerJoin(priorEvent)
                 .on(priorEvent.eventId.equals(priorRegistration.eventId))
             .where(priorRegistration.userId.equals(tUsersEvents.userId))
                 .and(priorEvent.eventStartTime.lessThan(context.event.startTime))
                 .and(priorRegistration.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .selectOneColumn(dbInstance.count(priorRegistration.eventId))
+            .selectOneColumn(db.count(priorRegistration.eventId))
             .forUseAsInlineQueryValue();
 
-        const shiftSecondsFragment = dbInstance.fragmentWithType('int', 'optional').sql`
+        const shiftSecondsFragment = db.fragmentWithType('int', 'optional').sql`
             TIMESTAMPDIFF(SECOND, ${tSchedule.scheduleTimeStart}, ${tSchedule.scheduleTimeEnd})`;
 
-        const shiftSecondsSubSelect = dbInstance.subSelectUsing(tUsersEvents)
+        const shiftSecondsSubSelect = db.subSelectUsing(tUsersEvents)
             .from(tSchedule)
             .innerJoin(tShifts)
                 .on(tShifts.shiftId.equals(tSchedule.shiftId))
@@ -174,7 +172,7 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                 .and(tSchedule.eventId.equals(tUsersEvents.eventId))
                 .and(tSchedule.scheduleDeleted.isNull())
                 .and(tShiftsCategories.shiftCategoryCountContribution.equals(/* true= */ 1))
-            .selectOneColumn(dbInstance.sum(shiftSecondsFragment).valueWhenNull(0))
+            .selectOneColumn(db.sum(shiftSecondsFragment).valueWhenNull(0))
             .forUseAsInlineQueryValue();
 
         const hotelsBookingsJoin = tHotelsBookings.forUseInLeftJoin();
@@ -185,7 +183,7 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
         const refundsJoin = tRefunds.forUseInLeftJoin();
         const trainingsAssignmentsJoin = tTrainingsAssignments.forUseInLeftJoin();
 
-        const volunteers = await dbInstance.selectFrom(tUsersEvents)
+        const volunteers = await db.selectFrom(tUsersEvents)
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tUsersEvents.eventId))
             .innerJoin(tUsers)
@@ -283,7 +281,7 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                                 tRoles.roleTrainingEligible).equals(/* true= */ 1)),
                     trainingPreferences: preferencesTrainingJoin.trainingId,
                 },
-                communication: dbInstance.aggregateAsArray({
+                communication: db.aggregateAsArray({
                     promptId: usersCommunicationJoin.communicationPromptId,
                     date: usersCommunicationJoin.communicationDate,
                 }),

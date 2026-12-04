@@ -78,8 +78,7 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
         if (!partialRow.displayName)
             return false;
 
-        const dbInstance = db;
-        const highestInternalAreaId = await dbInstance.selectFrom(tActivitiesAreas)
+        const highestInternalAreaId = await db.selectFrom(tActivitiesAreas)
             .where(tActivitiesAreas.areaId.greaterThan(kInternalAreaIdOffset))
             .selectOneColumn(tActivitiesAreas.areaId)
             .orderBy(tActivitiesAreas.areaId, 'desc').limit(1)
@@ -87,15 +86,15 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
 
         const newInternalAreaId = (highestInternalAreaId ?? kInternalAreaIdOffset) + 1;
 
-        const insertedRows = await dbInstance.insertInto(tActivitiesAreas)
+        const insertedRows = await db.insertInto(tActivitiesAreas)
             .set({
                 areaId: newInternalAreaId,
                 areaFestivalId: festivalId,
                 areaType: kActivityType.Internal,
                 areaName: partialRow.displayName,
                 areaDisplayName: partialRow.displayName,
-                areaCreated: dbInstance.currentZonedDateTime(),
-                areaUpdated: dbInstance.currentZonedDateTime(),
+                areaCreated: db.currentZonedDateTime(),
+                areaUpdated: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -105,14 +104,14 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
         ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 areaId: newInternalAreaId,
                 mutation: kMutation.Created,
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user?.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -133,10 +132,9 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
         if (!festivalId)
             notFound();
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tActivitiesAreas)
+        const affectedRows = await db.update(tActivitiesAreas)
             .set({
-                areaDeleted: dbInstance.currentZonedDateTime(),
+                areaDeleted: db.currentZonedDateTime(),
             })
             .where(tActivitiesAreas.areaFestivalId.equals(festivalId))
                 .and(tActivitiesAreas.areaId.equals(row.id))
@@ -150,14 +148,14 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
         ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 areaId: row.id,
                 mutation: kMutation.Deleted,
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user?.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -214,12 +212,11 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
         if (!festivalId)
             notFound();
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tActivitiesAreas)
+        const affectedRows = await db.update(tActivitiesAreas)
             .set({
                 areaName: !!row.displayName ? row.displayName : 'Unknown area',
                 areaDisplayName: !!row.displayName ? row.displayName : null,
-                areaUpdated: dbInstance.currentZonedDateTime(),
+                areaUpdated: db.currentZonedDateTime(),
             })
             .where(tActivitiesAreas.areaFestivalId.equals(festivalId))
                 .and(tActivitiesAreas.areaId.equals(row.id))
@@ -232,7 +229,7 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
         ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
-        await dbInstance.insertInto(tActivitiesLogs)
+        await db.insertInto(tActivitiesLogs)
             .set({
                 festivalId,
                 areaId: row.id,
@@ -240,7 +237,7 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
                 mutationFields: 'display name',
                 mutationSeverity: kMutationSeverity.Important,
                 mutationUserId: props.user?.id,
-                mutationDate: dbInstance.currentZonedDateTime(),
+                mutationDate: db.currentZonedDateTime(),
             })
             .executeInsert();
 

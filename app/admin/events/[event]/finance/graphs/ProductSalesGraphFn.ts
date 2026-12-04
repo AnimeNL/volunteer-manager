@@ -61,13 +61,11 @@ async function actuallyFetchProductSales(
 
     const currentDate = Temporal.Now.plainDateISO();
 
-    const dbInstance = db;
-
     // ---------------------------------------------------------------------------------------------
     // Fetch the event's active ticketing provider and product sales, then determine the date range.
     // ---------------------------------------------------------------------------------------------
 
-    const event = await dbInstance.selectFrom(tEvents)
+    const event = await db.selectFrom(tEvents)
         .where(tEvents.eventId.equals(eventId))
         .select({
             endTime: tEvents.eventEndTime,
@@ -95,12 +93,12 @@ async function actuallyFetchProductSales(
     // Fetch applicable highlights from the event's key dates configuration. They are added to the
     // graph as reference lines, and the earliest highlight also serves as a fallback minimum date
     // when no sales have been recorded yet.
-    const highlights = await dbInstance.selectFrom(tEventsDates)
+    const highlights = await db.selectFrom(tEventsDates)
         .where(tEventsDates.eventId.equals(eventId))
             .and(tEventsDates.dateType.in([ kDateType.Highlight, kDateType.HighlightFinance ]))
             .and(tEventsDates.dateDeleted.isNull())
         .select({
-            date: dbInstance.dateAsString(tEventsDates.dateDate),
+            date: db.dateAsString(tEventsDates.dateDate),
             label: tEventsDates.dateTitle,
         })
         .orderBy(tEventsDates.dateDate, 'asc')

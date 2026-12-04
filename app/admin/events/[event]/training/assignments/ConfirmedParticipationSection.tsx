@@ -100,8 +100,7 @@ interface ConfirmedParticipationSectionProps {
 export async function ConfirmedParticipationSection(props: ConfirmedParticipationSectionProps) {
     const { enableExport, event, userId } = props;
 
-    const dbInstance = db;
-    const assignments = await dbInstance.selectFrom(tUsersEvents)
+    const assignments = await db.selectFrom(tUsersEvents)
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .innerJoin(tTeams)
@@ -127,7 +126,7 @@ export async function ConfirmedParticipationSection(props: ConfirmedParticipatio
         .groupBy(tUsersEvents.userId)
         .executeSelectMany();
 
-    const extraParticipants = await dbInstance.selectFrom(tTrainingsExtra)
+    const extraParticipants = await db.selectFrom(tTrainingsExtra)
         .innerJoin(tTrainingsAssignments)
             .on(tTrainingsAssignments.eventId.equals(tTrainingsExtra.eventId))
                 .and(tTrainingsAssignments.assignmentExtraId.equals(
@@ -142,7 +141,7 @@ export async function ConfirmedParticipationSection(props: ConfirmedParticipatio
         })
         .executeSelectMany();
 
-    const trainings = await dbInstance.selectFrom(tTrainings)
+    const trainings = await db.selectFrom(tTrainings)
         .where(tTrainings.eventId.equals(event.id))
             .and(tTrainings.trainingVisible.equals(/* true= */ 1))
         .select({

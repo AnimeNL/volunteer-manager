@@ -43,11 +43,10 @@ const eventDataSource = createDataSource('admin/events', withRowModel({
     },
 
     async list(params, props) {
-        const dbInstance = db;
         const eventsTeamsJoin = tEventsTeams.forUseInLeftJoin();
         const teamsJoin = tTeams.forUseInLeftJoin();
 
-        const unfilteredEvents = await dbInstance.selectFrom(tEvents)
+        const unfilteredEvents = await db.selectFrom(tEvents)
             .leftJoin(eventsTeamsJoin)
                 .on(eventsTeamsJoin.eventId.equals(tEvents.eventId))
                     .and(eventsTeamsJoin.enableTeam.equals(/* true= */ 1))
@@ -58,9 +57,9 @@ const eventDataSource = createDataSource('admin/events', withRowModel({
                 hidden: tEvents.eventHidden.equals(/* true= */ 1),
                 shortName: tEvents.eventShortName,
                 slug: tEvents.eventSlug,
-                startTime: dbInstance.dateTimeAsString(tEvents.eventStartTime),
-                endTime: dbInstance.dateTimeAsString(tEvents.eventEndTime),
-                teams: dbInstance.aggregateAsArray({
+                startTime: db.dateTimeAsString(tEvents.eventStartTime),
+                endTime: db.dateTimeAsString(tEvents.eventEndTime),
+                teams: db.aggregateAsArray({
                     name: teamsJoin.teamName,
                     themeColor: teamsJoin.teamColourLightTheme,
                 }),

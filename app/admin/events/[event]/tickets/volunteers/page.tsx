@@ -68,9 +68,7 @@ const eventTicketDataSource = createDataSource('admin/event/tickets/volunteers',
 
         const usersEventsTicketsJoin = tUsersEventsTickets.forUseInLeftJoin();
 
-        const dbInstance = db;
-
-        const volunteers = await dbInstance.selectFrom(tUsersEvents)
+        const volunteers = await db.selectFrom(tUsersEvents)
             .innerJoin(tRoles)
                 .on(tRoles.roleId.equals(tUsersEvents.roleId))
             .innerJoin(tUsers)
@@ -87,7 +85,7 @@ const eventTicketDataSource = createDataSource('admin/event/tickets/volunteers',
             .select({
                 id: tUsersEvents.userId,
                 name: tUsers.name,
-                roles: dbInstance.aggregateAsArray({
+                roles: db.aggregateAsArray({
                     name: tRoles.roleName,
                     primary: usersEventsTicketsJoin.teamIdPrimary.equals(tUsersEvents.teamId),
                 }),

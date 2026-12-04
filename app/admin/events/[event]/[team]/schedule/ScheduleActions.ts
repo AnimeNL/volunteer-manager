@@ -67,8 +67,7 @@ export async function createScheduleEntry(eventSlug: string, teamSlug: string, s
 
         const availabilityPreferencesJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const volunteer = await dbInstance.selectFrom(tUsersEvents)
+        const volunteer = await db.selectFrom(tUsersEvents)
             .leftJoin(availabilityPreferencesJoin)
                 .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId))
                     .and(availabilityPreferencesJoin.eventId.equals(tUsersEvents.eventId))
@@ -154,8 +153,7 @@ export async function deleteScheduleEntry(
         if (!Number.isSafeInteger(scheduleId))
             return { success: false, error: 'The selected shift has not been saved yet' };
 
-        const dbInstance = db;
-        const scheduledShift = await dbInstance.selectFrom(tSchedule)
+        const scheduledShift = await db.selectFrom(tSchedule)
             .where(tSchedule.scheduleId.equals(scheduleId))
                 .and(tSchedule.eventId.equals(event.id))
             .select({
@@ -230,8 +228,7 @@ export async function updateScheduleEntry(
         if (!Number.isSafeInteger(scheduleId))
             return { success: false, error: 'The selected shift has not been saved yet' };
 
-        const dbInstance = db;
-        const shift = await dbInstance.selectFrom(tSchedule)
+        const shift = await db.selectFrom(tSchedule)
             .where(tSchedule.scheduleId.equals(scheduleId))
                 .and(tSchedule.eventId.equals(event.id))
                 .and(tSchedule.scheduleDeleted.isNull())
@@ -248,7 +245,7 @@ export async function updateScheduleEntry(
 
         const availabilityPreferencesJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
 
-        const volunteer = await dbInstance.selectFrom(tUsersEvents)
+        const volunteer = await db.selectFrom(tUsersEvents)
             .leftJoin(availabilityPreferencesJoin)
                 .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId))
                     .and(availabilityPreferencesJoin.eventId.equals(tUsersEvents.eventId))
@@ -757,8 +754,7 @@ export async function getSchedule(
         const availabilityPreferencesJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
         const usersEventsJoin = tUsersEvents.forUseInLeftJoinAs('oej');
 
-        const dbInstance = db;
-        const firstTimeVolunteers = new Set(await dbInstance.selectFrom(tUsersEvents)
+        const firstTimeVolunteers = new Set(await db.selectFrom(tUsersEvents)
             .leftJoin(usersEventsJoin)
                 .on(usersEventsJoin.userId.equals(tUsersEvents.userId))
                     .and(usersEventsJoin.eventId.notEquals(tUsersEvents.eventId))
@@ -771,7 +767,7 @@ export async function getSchedule(
             .selectOneColumn(tUsersEvents.userId)
             .executeSelectMany());
 
-        const resources = await dbInstance.selectFrom(tUsersEvents)
+        const resources = await db.selectFrom(tUsersEvents)
             .innerJoin(tRoles)
                 .on(tRoles.roleId.equals(tUsersEvents.roleId))
             .innerJoin(tUsers)
@@ -789,7 +785,7 @@ export async function getSchedule(
                 id: tRoles.roleId,
                 name: tRoles.roleName,
 
-                children: dbInstance.aggregateAsArray({
+                children: db.aggregateAsArray({
                     id: tUsers.userId,
                     name: tUsers.name,
                     hours: availabilityPreferencesJoin.availabilityHours,
@@ -926,7 +922,7 @@ export async function getSchedule(
         const shifts = await getShiftsForEvent(event.id, festivalId ?? 0);
         const shiftsMap = new Map(shifts.map(shift => [ shift.id, shift ]));
 
-        const scheduledShifts = await dbInstance.selectFrom(tSchedule)
+        const scheduledShifts = await db.selectFrom(tSchedule)
             .where(tSchedule.eventId.equals(event.id))
                 .and(tSchedule.scheduleDeleted.isNull())
                 .and(tSchedule.userId.in(users))
@@ -971,7 +967,7 @@ export async function getSchedule(
         // Include information about the `shifts` that exist for this festival
         // -----------------------------------------------------------------------------------------
 
-        const recentShifts = await dbInstance.selectDistinctFrom(tSchedule)
+        const recentShifts = await db.selectDistinctFrom(tSchedule)
             .where(tSchedule.eventId.equals(event.id))
                 .and(tSchedule.shiftId.isNotNull())
                 .and(tSchedule.scheduleUpdatedBy.equals(user.id))
@@ -1059,8 +1055,7 @@ async function getTimeslotsForShifts(shiftIds: number[]) {
     const activitiesJoin = tActivities.forUseInLeftJoin();
     const activitiesTimeslotsJoin = tActivitiesTimeslots.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const shifts = await dbInstance.selectFrom(tShifts)
+    const shifts = await db.selectFrom(tShifts)
         .leftJoin(activitiesJoin)
             .on(activitiesJoin.activityId.equals(tShifts.shiftActivityId))
         .leftJoin(activitiesTimeslotsJoin)
@@ -1070,7 +1065,7 @@ async function getTimeslotsForShifts(shiftIds: number[]) {
         .select({
             id: tShifts.shiftId,
             demand: tShifts.shiftDemand,
-            timeslots: dbInstance.aggregateAsArray({
+            timeslots: db.aggregateAsArray({
                 start: activitiesTimeslotsJoin.timeslotStartTime,
                 end: activitiesTimeslotsJoin.timeslotEndTime,
             }),
