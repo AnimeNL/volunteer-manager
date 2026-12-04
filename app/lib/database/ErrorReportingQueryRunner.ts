@@ -1,14 +1,14 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { QueryType } from 'ts-sql-query/queryRunners/QueryRunner';
 import { InterceptorQueryRunner } from 'ts-sql-query/queryRunners/InterceptorQueryRunner';
+import { type QueryType, getQueryExecutionStack } from 'ts-sql-query/queryRunners/QueryRunner';
 
 /**
  * Listener invoked whenever a database query fails.
  */
 type DatabaseQueryErrorListener = (
-    queryType: QueryType, query: string, params: any[], error: Error) => void;
+    queryType: QueryType, query: string, params: any[], error: Error, queryStack?: string) => void;
 
 declare namespace globalThis {
     let animeConQueryCount: number | undefined;
@@ -57,7 +57,8 @@ export class ErrorReportingQueryRunner extends InterceptorQueryRunner<undefined>
         if (queryType === 'insert' && query.includes('error_logs'))
             return;  // prevent cascading from error log writes
 
-        globalThis.animeConQueryErrorListener?.(queryType, query, params, error);
+        globalThis.animeConQueryErrorListener?.(
+            queryType, query, params, error, getQueryExecutionStack(query, params));
     }
 }
 

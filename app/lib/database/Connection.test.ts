@@ -254,6 +254,7 @@ describe('ConcurrentMariaDBPoolQueryRunner & transactions', () => {
             })).rejects.toThrow('Duplicate entry');
 
             expect(queryErrorListener).toHaveBeenCalledTimes(1);
+            expect(queryErrorListener.mock.calls[0][4]).toContain('Connection.test.ts');
             expect(events).toEqual([
                 'pool:getConnection',
                 'conn:begin',

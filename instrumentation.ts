@@ -22,12 +22,16 @@ export async function register() {
         await import('@lib/database/ErrorReportingQueryRunner');
     const { LogBuilder } = await import('@lib/log');
 
-    setDatabaseQueryErrorListener((_queryType, query, params, error) => {
+    setDatabaseQueryErrorListener((_queryType, query, params, error, queryStack) => {
+        const stack = queryStack
+            ? (error.stack ? `${error.stack}\n\n${queryStack}` : queryStack)
+            : error.stack;
+
         LogBuilder.for('DatabaseError')
             .withSeverity('Error')
             .recordImmediately({
                 message: error.message,
-                stack: error.stack,
+                stack,
                 query,
                 params: params.map(param => String(param)),
             })
