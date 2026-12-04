@@ -131,11 +131,10 @@ export async function writeUserSetting<T extends keyof UserSettingsMap>(
 export async function writeUserSettings<T extends keyof UserSettingsMap>(
     userId: number, settings: { [k in T]: UserSettingsMap[k] | undefined }) : Promise<void>
 {
-    const dbInstance = db;
-    await dbInstance.transaction(async () => {
+    await db.transaction(async tx => {
         for (const [ setting, value ] of Object.entries(settings)) {
             if (value === undefined || value === null) {
-                await dbInstance.deleteFrom(tUsersSettings)
+                await tx.deleteFrom(tUsersSettings)
                     .where(tUsersSettings.userId.equals(userId))
                         .and(tUsersSettings.settingName.equals(setting))
                     .executeDelete();
@@ -143,7 +142,7 @@ export async function writeUserSettings<T extends keyof UserSettingsMap>(
             } else {
                 const settingValue = JSON.stringify(value);
 
-                await dbInstance.insertInto(tUsersSettings)
+                await tx.insertInto(tUsersSettings)
                     .set({
                         userId,
                         settingName: setting,

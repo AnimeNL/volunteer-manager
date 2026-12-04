@@ -223,17 +223,16 @@ export class ImportEmailTask extends Task {
         const inboxFromAddress = truncate(normalizedFromAddress, 255) ?? '';
         const threadSubject = normalizeThreadSubject(message.subject);
 
-        const dbInstance = db;
-        return dbInstance.transaction(async () => {
+        return db.transaction(async tx => {
             if (uidValidityReset && inboxMessageId) {
-                const existingEmailId = await dbInstance.selectFrom(tInboxEmail)
+                const existingEmailId = await tx.selectFrom(tInboxEmail)
                     .where(tInboxEmail.emailAccountId.equals(account.id))
                         .and(tInboxEmail.inboxMessageId.equals(inboxMessageId))
                     .selectOneColumn(tInboxEmail.inboxEmailId)
                     .executeSelectNoneOrOne();
 
                 if (existingEmailId) {
-                    await dbInstance.update(tInboxEmail)
+                    await tx.update(tInboxEmail)
                         .set({
                             inboxUidValidity: uidValidity,
                             inboxUid: message.uid,
@@ -241,11 +240,11 @@ export class ImportEmailTask extends Task {
                         .where(tInboxEmail.inboxEmailId.equals(existingEmailId))
                         .executeUpdate();
 
-                    await dbInstance.update(tEmailAccounts)
+                    await tx.update(tEmailAccounts)
                         .set({
                             emailAccountImapUidValidity: uidValidity,
                             emailAccountImapLastUid: message.uid,
-                            emailAccountImapLastSynced: dbInstance.currentZonedDateTime(),
+                            emailAccountImapLastSynced: tx.currentZonedDateTime(),
                         })
                         .where(tEmailAccounts.emailAccountId.equals(account.id))
                         .executeUpdate();
@@ -255,7 +254,7 @@ export class ImportEmailTask extends Task {
             }
 
             const inboxFromUserId = inboxFromAddress
-                ? await dbInstance.selectFrom(tUsers)
+                ? await tx.selectFrom(tUsers)
                       .where(tUsers.username.equals(inboxFromAddress))
                           .and(tUsers.anonymized.isNull())
                       .selectOneColumn(tUsers.userId)
@@ -264,7 +263,7 @@ export class ImportEmailTask extends Task {
 
             let existingThread: { id: number; latestDate: Temporal.ZonedDateTime } | null = null;
             if (candidateParentIds.length > 0) {
-                existingThread = await dbInstance.selectFrom(tInboxEmail)
+                existingThread = await tx.selectFrom(tInboxEmail)
                     .innerJoin(tInboxThreads)
                         .on(tInboxThreads.inboxThreadId.equals(tInboxEmail.inboxThreadId))
                     .where(tInboxEmail.emailAccountId.equals(account.id))
@@ -280,7 +279,7 @@ export class ImportEmailTask extends Task {
                     .executeSelectNoneOrOne();
 
                 if (!existingThread && inboxFromAddress) {
-                    const matchedOutbox = await dbInstance.selectFrom(tOutboxEmail)
+                    const matchedOutbox = await tx.selectFrom(tOutboxEmail)
                         .where(tOutboxEmail.outboxAccountId.equals(account.id))
                             .and(tOutboxEmail.outboxResultMessageId.in(candidateParentIds))
                         .selectOneColumn(tOutboxEmail.outboxEmailId)
@@ -288,7 +287,7 @@ export class ImportEmailTask extends Task {
                         .executeSelectNoneOrOne();
 
                     if (matchedOutbox) {
-                        existingThread = await dbInstance.selectFrom(tInboxThreads)
+                        existingThread = await tx.selectFrom(tInboxThreads)
                             .where(tInboxThreads.emailAccountId.equals(account.id))
                                 .and(tInboxThreads.threadDeleted.isNull())
                                 .and(tInboxThreads.threadFromAddress.equals(inboxFromAddress))
@@ -306,7 +305,7 @@ export class ImportEmailTask extends Task {
 
             const inboxThreadId = existingThread
                 ? existingThread.id
-                : await dbInstance.insertInto(tInboxThreads)
+                : await tx.insertInto(tInboxThreads)
                       .set({
                           emailAccountId: account.id,
                           threadSubject,
@@ -319,7 +318,7 @@ export class ImportEmailTask extends Task {
                       .returningLastInsertedId()
                       .executeInsert();
 
-            const inboxEmailId = await dbInstance.insertInto(tInboxEmail)
+            const inboxEmailId = await tx.insertInto(tInboxEmail)
                 .set({
                     emailAccountId: account.id,
                     inboxThreadId,
@@ -354,7 +353,7 @@ export class ImportEmailTask extends Task {
                             ? inboxReceivedDate
                             : existingThread.latestDate;
 
-                    await dbInstance.update(tInboxThreads)
+                    await tx.update(tInboxThreads)
                         .set({
                             threadLatestDate: updatedLatestDate,
                             threadMessageCount: tInboxThreads.threadMessageCount.add(1),
@@ -378,7 +377,7 @@ export class ImportEmailTask extends Task {
 
                     const attachmentData = exceedsLimit ? undefined : attachment.bytes;
 
-                    await dbInstance.insertInto(tInboxEmailAttachments)
+                    await tx.insertInto(tInboxEmailAttachments)
                         .set({
                             inboxEmailId,
                             attachmentFilename: truncate(attachment.filename, 255) ?? null,
@@ -393,19 +392,19 @@ export class ImportEmailTask extends Task {
                         .executeInsert();
                 }
             } else if (!existingThread) {
-                await dbInstance.update(tInboxThreads)
+                await tx.update(tInboxThreads)
                     .set({
-                        threadDeleted: dbInstance.currentZonedDateTime(),
+                        threadDeleted: tx.currentZonedDateTime(),
                     })
                     .where(tInboxThreads.inboxThreadId.equals(inboxThreadId))
                     .executeUpdate();
             }
 
-            await dbInstance.update(tEmailAccounts)
+            await tx.update(tEmailAccounts)
                 .set({
                     emailAccountImapUidValidity: uidValidity,
                     emailAccountImapLastUid: message.uid,
-                    emailAccountImapLastSynced: dbInstance.currentZonedDateTime(),
+                    emailAccountImapLastSynced: tx.currentZonedDateTime(),
                 })
                 .where(tEmailAccounts.emailAccountId.equals(account.id))
                 .executeUpdate();

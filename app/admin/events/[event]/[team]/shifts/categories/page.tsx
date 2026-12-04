@@ -166,10 +166,9 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
     },
 
     async reorder(order) {
-        const dbInstance = db;
-        await dbInstance.transaction(async () => {
+        await db.transaction(async tx => {
             for (let index = 0; index < order.length; ++index) {
-                await dbInstance.update(tShiftsCategories)
+                await tx.update(tShiftsCategories)
                     .set({ shiftCategoryOrder: index })
                     .where(tShiftsCategories.shiftCategoryId.equals(order[index]))
                         .and(tShiftsCategories.shiftCategoryDeleted.isNull())

@@ -405,8 +405,8 @@ export async function updateInboxPermissions(userId: number, formData: unknown) 
             .selectOneColumn(tEmailAccounts.emailAccountId)
             .executeSelectMany();
 
-        await dbInstance.transaction(async () => {
-            await dbInstance.deleteFrom(tEmailAccountsPermissions)
+        await db.transaction(async tx => {
+            await tx.deleteFrom(tEmailAccountsPermissions)
                 .where(tEmailAccountsPermissions.userId.equals(userId))
                 .executeDelete();
 
@@ -415,7 +415,7 @@ export async function updateInboxPermissions(userId: number, formData: unknown) 
                 if (!selected?.length)
                     continue;
 
-                await dbInstance.insertInto(tEmailAccountsPermissions)
+                await tx.insertInto(tEmailAccountsPermissions)
                     .set({
                         emailAccountId: inboxId,
                         userId,

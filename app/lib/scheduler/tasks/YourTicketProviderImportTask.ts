@@ -221,8 +221,7 @@ export class YourTicketProviderImportTask extends Task {
 
         this.log.info(`[Tickets] YourTicketProvider responded with ${liveTickets.length} type(s)`);
 
-        const dbInstance = db;
-        return dbInstance.transaction(async () => {
+        return db.transaction(async tx => {
             const seenTickets = new Set<number>();
 
             let added = 0, deleted = 0, updated = 0;
@@ -267,7 +266,7 @@ export class YourTicketProviderImportTask extends Task {
                     added++;
                 }
 
-                await dbInstance.insertInto(tYourTicketProviderTickets)
+                await tx.insertInto(tYourTicketProviderTickets)
                     .set({
                         ytpTicketId: liveTicket.Id,
                         ytpTicketEventId: eventId,
@@ -279,8 +278,8 @@ export class YourTicketProviderImportTask extends Task {
                         ytpTicketIsSubproduct: liveTicket.IsSubproduct ? 1 : 0,
                         ytpTicketSalesStart,
                         ytpTicketSalesEnd,
-                        ytpTicketCreated: dbInstance.currentZonedDateTime(),
-                        ytpTicketUpdated: dbInstance.currentZonedDateTime(),
+                        ytpTicketCreated: tx.currentZonedDateTime(),
+                        ytpTicketUpdated: tx.currentZonedDateTime(),
                         ytpTicketDeleted: null,
                     })
                     .onConflictDoUpdateSet({
@@ -305,9 +304,9 @@ export class YourTicketProviderImportTask extends Task {
                     continue;
 
                 deleted++;
-                await dbInstance.update(tYourTicketProviderTickets)
+                await tx.update(tYourTicketProviderTickets)
                     .set({
-                        ytpTicketDeleted: dbInstance.currentZonedDateTime(),
+                        ytpTicketDeleted: tx.currentZonedDateTime(),
                     })
                     .where(tYourTicketProviderTickets.ytpTicketId.equals(knownTicket.id))
                         .and(tYourTicketProviderTickets.ytpTicketDeleted.isNull())
@@ -476,8 +475,7 @@ export class YourTicketProviderImportTask extends Task {
         const purchase = await this.#client.getPurchase(purchaseId);
         const purchaseItems = await this.#client.getPurchasePurchaseItems(purchaseId);
 
-        const dbInstance = db;
-        return dbInstance.transaction(async () => {
+        return db.transaction(async tx => {
             for (const item of purchaseItems) {
                 let ytpPurchaseDatePaid: Temporal.ZonedDateTime | undefined;
                 let ytpPurchaseDateCancelled: Temporal.ZonedDateTime | undefined = cancellationDate;
@@ -497,7 +495,7 @@ export class YourTicketProviderImportTask extends Task {
                     item.TicketHolderLastname,
                 ].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim() || null;
 
-                await dbInstance.insertInto(tYourTicketProviderPurchases)
+                await tx.insertInto(tYourTicketProviderPurchases)
                     .set({
                         ytpPurchaseId: purchaseId,
                         ytpPurchaseEventId: eventId,

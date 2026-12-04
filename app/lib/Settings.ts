@@ -331,8 +331,7 @@ export async function writeSetting<T extends keyof Settings>(setting: T, value?:
 export async function writeSettings<T extends keyof Settings>(
     settings: { [k in T]: Settings[k] | undefined }) : Promise<void>
 {
-    const dbInstance = db;
-    await dbInstance.transaction(async () => {
+    await db.transaction(async tx => {
         const keysToDelete: T[] = [];
         const keysToInsert: { settingName: string, settingValue: string }[] = [];
 
@@ -345,14 +344,14 @@ export async function writeSettings<T extends keyof Settings>(
 
         // Delete stored settings that no longer should have a value.
         if (keysToDelete.length) {
-            await dbInstance.deleteFrom(tSettings)
+            await tx.deleteFrom(tSettings)
                 .where(tSettings.settingName.in(keysToDelete))
                 .executeDelete(/* min= */ 0, /* max= */ keysToDelete.length);
         }
 
         // Insert new rows for stored settings that do have a value.
         if (keysToInsert.length) {
-            await dbInstance.insertInto(tSettings)
+            await tx.insertInto(tSettings)
                 .values(keysToInsert)
                 .onConflictDoUpdateSet({ settingValue: tSettings.settingValue })
                 .executeInsert();

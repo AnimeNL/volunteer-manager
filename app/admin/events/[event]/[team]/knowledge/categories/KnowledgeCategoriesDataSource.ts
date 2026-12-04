@@ -201,10 +201,9 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
     },
 
     async reorder(order, props, context) {
-        const dbInstance = db;
-        await dbInstance.transaction(async () => {
+        await db.transaction(async tx => {
             for (let index = 0; index < order.length; ++index) {
-                await dbInstance.update(tContentCategories)
+                await tx.update(tContentCategories)
                     .set({
                         categoryOrder: index,
                     })

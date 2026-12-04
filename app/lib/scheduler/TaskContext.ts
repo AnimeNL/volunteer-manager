@@ -251,9 +251,8 @@ export class TaskContext {
      */
     async finalize(scheduler: Scheduler, result: TaskResult) {
         if (!!this.#configuration.taskId) {
-            const dbInstance = db;
-            await dbInstance.transaction(async () => {
-                await dbInstance.update(tTasks)
+            await db.transaction(async tx => {
+                await tx.update(tTasks)
                     .set({
                         taskInvocationResult: result,
                         taskInvocationLogs: JSON.stringify(this.#logger.entries),
@@ -269,7 +268,7 @@ export class TaskContext {
                         parentTaskId: this.#configuration.taskId,
                         delayMs: this.#intervalMs,
                         intervalMs: this.#intervalMs,
-                    }, scheduler);
+                    }, scheduler, tx);
                 }
             });
         } else if (!!this.#intervalMs) {

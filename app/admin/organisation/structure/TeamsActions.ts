@@ -195,17 +195,16 @@ export async function deleteEnvironment(environmentId: number, formData: unknown
         if (!existingEnvironment)
             return { success: false, error: 'The given environment could not be found…' };
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.transaction(async () => {
-            const affectedRows = await dbInstance.update(tEnvironments)
+        const affectedRows = await db.transaction(async tx => {
+            const affectedRows = await tx.update(tEnvironments)
                 .set({
-                    environmentDeleted: dbInstance.currentZonedDateTime()
+                    environmentDeleted: tx.currentZonedDateTime()
                 })
                 .where(tEnvironments.environmentId.equals(environmentId))
                     .and(tEnvironments.environmentDeleted.isNull())
                 .executeUpdate();
 
-            await dbInstance.update(tTeams)
+            await tx.update(tTeams)
                 .set({
                     teamEnvironmentId: null
                 })
@@ -435,9 +434,8 @@ export async function updateTeam(teamId: number, formData: unknown) {
 
         const visibleTeamIds = [ ...new Set(data.visibleTeamIds.filter(id => id !== teamId)) ];
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.transaction(async () => {
-            const affectedRows = await dbInstance.update(tTeams)
+        const affectedRows = await db.transaction(async tx => {
+            const affectedRows = await tx.update(tTeams)
                 .set({
                     teamColourDarkTheme: data.colorDarkMode,
                     teamColourLightTheme: data.colorLightMode,
@@ -462,11 +460,11 @@ export async function updateTeam(teamId: number, formData: unknown) {
                 .where(tTeams.teamId.equals(teamId))
                 .executeUpdate();
 
-            await dbInstance.deleteFrom(tTeamsRoles)
+            await tx.deleteFrom(tTeamsRoles)
                 .where(tTeamsRoles.teamId.equals(teamId))
                 .executeDelete();
 
-            await dbInstance.insertInto(tTeamsRoles)
+            await tx.insertInto(tTeamsRoles)
                 .values(data.availableRoleIds.map(roleId => ({
                     teamId,
                     roleId,
@@ -474,12 +472,12 @@ export async function updateTeam(teamId: number, formData: unknown) {
                 })))
                 .executeInsert();
 
-            await dbInstance.deleteFrom(tTeamsVisibility)
+            await tx.deleteFrom(tTeamsVisibility)
                 .where(tTeamsVisibility.teamId.equals(teamId))
                 .executeDelete();
 
             if (visibleTeamIds.length > 0) {
-                await dbInstance.insertInto(tTeamsVisibility)
+                await tx.insertInto(tTeamsVisibility)
                     .values(visibleTeamIds.map(visibleTeamId => ({
                         teamId,
                         visibleTeamId,

@@ -180,9 +180,8 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
         if (!context.event.flags.enableTraining)
             notFound();
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.transaction(async () => {
-            const updatedExtraRows = await dbInstance.update(tTrainingsExtra)
+        const affectedRows = await db.transaction(async tx => {
+            const updatedExtraRows = await tx.update(tTrainingsExtra)
                 .set({
                     trainingExtraName: row.name,
                     trainingExtraEmail: row.email,
@@ -200,9 +199,9 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
                 const preferenceTrainingId =
                     row.preferenceTrainingId > 0 ? row.preferenceTrainingId : null;
                 const preferenceUpdated =
-                    row.preferenceTrainingId >= 0 ? dbInstance.currentZonedDateTime() : null;
+                    row.preferenceTrainingId >= 0 ? tx.currentZonedDateTime() : null;
 
-                updatedPreferenceRows = await dbInstance.insertInto(tTrainingsAssignments)
+                updatedPreferenceRows = await tx.insertInto(tTrainingsAssignments)
                     .set({
                         eventId: context.event.id,
                         assignmentExtraId: row.id,

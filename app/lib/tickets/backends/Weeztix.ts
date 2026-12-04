@@ -104,8 +104,8 @@ export class Weeztix implements TicketService {
     }
 
     async anonymizeTickets(): Promise<number> {
-        return db.transaction(async () => {
-            const ticketRows = await db.update(tWeeztixTickets)
+        return db.transaction(async tx => {
+            const ticketRows = await tx.update(tWeeztixTickets)
                 .set({
                     weeztixTicketName: '(anonymized)',
                     weeztixTicketMetaNickname: null,
@@ -120,7 +120,7 @@ export class Weeztix implements TicketService {
                     .and(tWeeztixTickets.weeztixTicketMetaOrganisation.isNull())
                 .executeUpdate();
 
-            const purchaseRows = await db.update(tWeeztixPurchases)
+            const purchaseRows = await tx.update(tWeeztixPurchases)
                 .set({
                     weeztixPurchaseName: '(anonymized)',
                 })
@@ -130,7 +130,7 @@ export class Weeztix implements TicketService {
                     .and(tWeeztixPurchases.weeztixPurchaseName.notEquals('(anonymized)'))
                 .executeUpdate();
 
-            const orderRows = await db.update(tWeeztixOrders)
+            const orderRows = await tx.update(tWeeztixOrders)
                 .set({
                     weeztixOrderName: '(anonymized)',
                 })

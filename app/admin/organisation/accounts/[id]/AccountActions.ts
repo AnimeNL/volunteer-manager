@@ -120,11 +120,10 @@ export async function anonymizeAccount(userId: number, formData: unknown) {
         if (!await canManageTargetAccount(adminAccess, userId))
             return { success: false, error: kRootAccountError };
 
-        const dbInstance = db;
         const uniqueHash = nanoid(8);
 
-        const affectedRows = await dbInstance.transaction(async () => {
-            const affectedRows = await dbInstance.update(tUsers)
+        const affectedRows = await db.transaction(async tx => {
+            const affectedRows = await tx.update(tUsers)
                 .set({
                     username: `${uniqueHash}@animecon.team`,
                     firstName: uniqueHash,
@@ -144,47 +143,47 @@ export async function anonymizeAccount(userId: number, formData: unknown) {
                     permissionsTeams: null,
                     challenge: null,
                     activated: /* false= */ 0,
-                    anonymized: dbInstance.currentZonedDateTime(),
+                    anonymized: tx.currentZonedDateTime(),
                     sessionToken: tUsers.sessionToken.add(1),
                 })
                 .where(tUsers.userId.equals(userId))
                 .executeUpdate();
 
-            await dbInstance.update(tOutboxEmail)
+            await tx.update(tOutboxEmail)
                 .set({
                     outboxTo: `${uniqueHash}@animecon.team`
                 })
                 .where(tOutboxEmail.outboxToUserId.equals(userId))
                 .executeUpdate();
 
-            await dbInstance.update(tFeedback)
+            await tx.update(tFeedback)
                 .set({
                     feedbackAssignedUserId: null,
                 })
                 .where(tFeedback.feedbackAssignedUserId.equals(userId))
                 .executeUpdate();
 
-            await dbInstance.deleteFrom(tFeedback)
+            await tx.deleteFrom(tFeedback)
                 .where(tFeedback.userId.equals(userId))
                 .executeDelete();
 
-            await dbInstance.deleteFrom(tNardoPersonalised)
+            await tx.deleteFrom(tNardoPersonalised)
                 .where(tNardoPersonalised.nardoPersonalisedUserId.equals(userId))
                 .executeDelete();
 
-            await dbInstance.deleteFrom(tStorage)
+            await tx.deleteFrom(tStorage)
                 .where(tStorage.userId.equals(userId))
                 .executeDelete();
 
-            await dbInstance.deleteFrom(tSubscriptions)
+            await tx.deleteFrom(tSubscriptions)
                 .where(tSubscriptions.subscriptionUserId.equals(userId))
                 .executeDelete();
 
-            await dbInstance.deleteFrom(tUsersAuth)
+            await tx.deleteFrom(tUsersAuth)
                 .where(tUsersAuth.userId.equals(userId))
                 .executeDelete();
 
-            await dbInstance.deleteFrom(tUsersPasskeys)
+            await tx.deleteFrom(tUsersPasskeys)
                 .where(tUsersPasskeys.userId.equals(userId))
                 .executeDelete();
 
@@ -388,13 +387,13 @@ export async function deleteAvatar(userId: number, fileId: number, formData: unk
             .limit(1)
             .executeSelectNoneOrOne();
 
-        const affectedRows = await dbInstance.transaction(async () => {
-            const affectedRows = await dbInstance.deleteFrom(tStorage)
+        const affectedRows = await db.transaction(async tx => {
+            const affectedRows = await tx.deleteFrom(tStorage)
                 .where(tStorage.fileId.equals(fileId))
                     .and(tStorage.userId.equals(userId))
                 .executeDelete();
 
-            await dbInstance.update(tUsers)
+            await tx.update(tUsers)
                 .set({
                     avatarId: alternativeAvatar
                 })

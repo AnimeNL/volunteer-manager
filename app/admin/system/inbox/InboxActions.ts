@@ -254,10 +254,10 @@ async function executeSendInboxMessage(
         const bodyHtml = typeof messageOptions.html === 'string' ? messageOptions.html : null;
         const sentMessageId = truncate(formatMessageId(sentInfo.messageId), 255) ?? null;
 
-        await dbInstance.transaction(async () => {
+        await db.transaction(async tx => {
             const inboxThreadId = existingThread
                 ? existingThread.id
-                : await dbInstance.insertInto(tInboxThreads)
+                : await tx.insertInto(tInboxThreads)
                       .set({
                           emailAccountId: account.id,
                           threadSubject,
@@ -272,7 +272,7 @@ async function executeSendInboxMessage(
                       .returningLastInsertedId()
                       .executeInsert();
 
-            const maxLocalUid = await dbInstance.selectFrom(tInboxEmail)
+            const maxLocalUid = await tx.selectFrom(tInboxEmail)
                 .where(tInboxEmail.emailAccountId.equals(account.id))
                     .and(tInboxEmail.inboxUidValidity.equals(0n))
                 .selectOneColumn(tInboxEmail.inboxUid)
@@ -280,7 +280,7 @@ async function executeSendInboxMessage(
                 .limit(1)
                 .executeSelectNoneOrOne();
 
-            await dbInstance.insertInto(tInboxEmail)
+            await tx.insertInto(tInboxEmail)
                 .set({
                     emailAccountId: account.id,
                     inboxThreadId,
@@ -310,7 +310,7 @@ async function executeSendInboxMessage(
                         ? now
                         : existingThread.latestDate;
 
-                await dbInstance.update(tInboxThreads)
+                await tx.update(tInboxThreads)
                     .set({
                         threadAssigneeUserId: existingThread.assigneeUserId ?? context.user.id,
                         threadLatestDate: updatedLatestDate,

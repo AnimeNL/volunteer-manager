@@ -96,8 +96,8 @@ export async function createScheduleEntry(eventSlug: string, teamSlug: string, s
             };
         }
 
-        await dbInstance.transaction(async () => {
-            const scheduleId = await dbInstance.insertInto(tSchedule)
+        await db.transaction(async tx => {
+            const scheduleId = await tx.insertInto(tSchedule)
                 .set({
                     userId: volunteer.id,
                     eventId: event.id,
@@ -105,12 +105,12 @@ export async function createScheduleEntry(eventSlug: string, teamSlug: string, s
                     scheduleTimeStart: shift.start,
                     scheduleTimeEnd: shift.end,
                     scheduleUpdatedBy: user.id,
-                    scheduleUpdated: dbInstance.currentZonedDateTime(),
+                    scheduleUpdated: tx.currentZonedDateTime(),
                 })
                 .returningLastInsertedId()
                 .executeInsert();
 
-            await dbInstance.insertInto(tScheduleLogs)
+            await tx.insertInto(tScheduleLogs)
                 .set({
                     eventId: event.id,
                     scheduleId,
@@ -169,17 +169,17 @@ export async function deleteScheduleEntry(
         if (!scheduledShift)
             notFound();
 
-        const affectedRows = await dbInstance.transaction(async () => {
-            const affectedRows = await dbInstance.update(tSchedule)
+        const affectedRows = await db.transaction(async tx => {
+            const affectedRows = await tx.update(tSchedule)
                 .set({
-                    scheduleDeleted: dbInstance.currentZonedDateTime(),
+                    scheduleDeleted: tx.currentZonedDateTime(),
                 })
                 .where(tSchedule.scheduleId.equals(scheduleId))
                     .and(tSchedule.eventId.equals(event.id))
                 .executeUpdate();
 
             if (!!affectedRows) {
-                await dbInstance.insertInto(tScheduleLogs)
+                await tx.insertInto(tScheduleLogs)
                     .set({
                         eventId: event.id,
                         scheduleId,
@@ -283,8 +283,8 @@ export async function updateScheduleEntry(
             };
         }
 
-        const affectedRows = await dbInstance.transaction(async () => {
-            const affectedRows = await dbInstance.update(tSchedule)
+        const affectedRows = await db.transaction(async tx => {
+            const affectedRows = await tx.update(tSchedule)
                 .setIfValue({
                     shiftId: data.shift.shiftId,
                 })
@@ -293,7 +293,7 @@ export async function updateScheduleEntry(
                     scheduleTimeStart: data.shift.start,
                     scheduleTimeEnd: data.shift.end,
                     scheduleUpdatedBy: user.id,
-                    scheduleUpdated: dbInstance.currentZonedDateTime(),
+                    scheduleUpdated: tx.currentZonedDateTime(),
                 })
                 .where(tSchedule.scheduleId.equals(scheduleId))
                     .and(tSchedule.eventId.equals(event.id))
@@ -327,7 +327,7 @@ export async function updateScheduleEntry(
                 if (shift.userId !== data.shift.userId)
                     mutationAfterUserId = data.shift.userId;
 
-                await dbInstance.insertInto(tScheduleLogs)
+                await tx.insertInto(tScheduleLogs)
                     .set({
                         eventId: event.id,
                         scheduleId,

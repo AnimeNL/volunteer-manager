@@ -178,10 +178,10 @@ export class CancelTicketTask extends TaskWithParams<TaskParams> {
 
         this.log.info(`Synchronising cancelled Weeztix order ${orderGuid} into the local database.`);
 
-        await dbInstance.transaction(async () => {
-            const now = dbInstance.currentZonedDateTime();
+        await db.transaction(async tx => {
+            const now = tx.currentZonedDateTime();
 
-            await dbInstance.update(tWeeztixOrders)
+            await tx.update(tWeeztixOrders)
                 .set({
                     weeztixOrderStatus: 'cancelled',
                     weeztixOrderUpdated: now,
@@ -191,7 +191,7 @@ export class CancelTicketTask extends TaskWithParams<TaskParams> {
                 .where(tWeeztixOrders.weeztixGuid.equals(orderGuid))
                 .executeUpdate();
 
-            await dbInstance.update(tWeeztixTickets)
+            await tx.update(tWeeztixTickets)
                 .set({
                     weeztixTicketUpdated: now,
                     weeztixTicketDeleted: now,
@@ -200,7 +200,7 @@ export class CancelTicketTask extends TaskWithParams<TaskParams> {
                     .and(tWeeztixTickets.weeztixTicketDeleted.isNull())
                 .executeUpdate();
 
-            await dbInstance.update(tWeeztixPurchases)
+            await tx.update(tWeeztixPurchases)
                 .set({
                     weeztixPurchaseUpdated: now,
                     weeztixPurchaseDeleted: now,

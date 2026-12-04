@@ -116,9 +116,8 @@ const eventTeamsDataSource = createDataSource('admin/event/settings/teams', with
 
         let contentCreated = false;
 
-        const dbInstance = db;
-        const success = await dbInstance.transaction(async () => {
-            const affectedRows = await dbInstance.insertInto(tEventsTeams)
+        const success = await db.transaction(async tx => {
+            const affectedRows = await tx.insertInto(tEventsTeams)
                 .set({
                     eventId: event.id,
                     teamId: updatedRow.id,
@@ -139,7 +138,7 @@ const eventTeamsDataSource = createDataSource('admin/event/settings/teams', with
                     { contentPath: 'application', contentTitle: 'Apply to join' },
                 ];
 
-                await dbInstance.insertInto(tContent)
+                await tx.insertInto(tContent)
                     .values(pages.map((pageProps) => ({
                         eventId: event.id,
                         teamId: updatedRow.id,

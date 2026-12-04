@@ -75,19 +75,18 @@ export async function acknowledgeHelpRequest(formData: unknown) {
             };
         }
 
-        const dbInstance = db;
-        await dbInstance.transaction(async () => {
-            await dbInstance.update(tDisplays)
+        await db.transaction(async tx => {
+            await tx.update(tDisplays)
                 .set({
                     displayHelpRequestStatus: kDisplayHelpRequestStatus.Acknowledged,
                 })
                 .where(tDisplays.displayId.equals(helpRequest.displayId))
                 .executeUpdate();
 
-            await dbInstance.update(tDisplaysRequests)
+            await tx.update(tDisplaysRequests)
                 .set({
                     requestAcknowledgedBy: props.user.id,
-                    requestAcknowledgedDate: dbInstance.currentZonedDateTime(),
+                    requestAcknowledgedDate: tx.currentZonedDateTime(),
                 })
                 .where(tDisplaysRequests.requestId.equals(data.requestId))
                 .executeUpdate();
@@ -142,19 +141,18 @@ export async function closeHelpRequest(formData: unknown) {
             };
         }
 
-        const dbInstance = db;
-        await dbInstance.transaction(async () => {
-            await dbInstance.update(tDisplays)
+        await db.transaction(async tx => {
+            await tx.update(tDisplays)
                 .set({
                     displayHelpRequestStatus: /* reset= */ null,
                 })
                 .where(tDisplays.displayId.equals(helpRequest.displayId))
                 .executeUpdate();
 
-            await dbInstance.update(tDisplaysRequests)
+            await tx.update(tDisplaysRequests)
                 .set({
                     requestClosedBy: props.user.id,
-                    requestClosedDate: dbInstance.currentZonedDateTime(),
+                    requestClosedDate: tx.currentZonedDateTime(),
                     requestClosedReason: data.reason,
                 })
                 .where(tDisplaysRequests.requestId.equals(data.requestId))

@@ -202,24 +202,23 @@ export class UpdateTicketTask extends TaskWithParams<TaskParams> {
 
         this.log.info(`Synchronising updated Weeztix order ${orderGuid} into the local database.`);
 
-        const dbInstance = db;
-        await dbInstance.transaction(async () => {
-            await dbInstance.update(tWeeztixOrders)
+        await db.transaction(async tx => {
+            await tx.update(tWeeztixOrders)
                 .set({
                     weeztixOrderName: params.details.name,
-                    weeztixOrderUpdated: dbInstance.currentZonedDateTime(),
+                    weeztixOrderUpdated: tx.currentZonedDateTime(),
                     weeztixOrderUpdatedManual: 1,
                 })
                 .where(tWeeztixOrders.weeztixGuid.equals(orderGuid))
                 .executeUpdate();
 
-            await dbInstance.update(tWeeztixTickets)
+            await tx.update(tWeeztixTickets)
                 .set({
                     weeztixTicketMetaFunction: params.details.function,
                     weeztixTicketMetaNickname: params.details.nickname || null,
                     weeztixTicketMetaOrganisation: params.details.organisation,
                     weeztixTicketName: params.details.name,
-                    weeztixTicketUpdated: dbInstance.currentZonedDateTime(),
+                    weeztixTicketUpdated: tx.currentZonedDateTime(),
                 })
                 .where(tWeeztixTickets.weeztixGuid.equals(ticketGuid))
                     .and(tWeeztixTickets.weeztixOrderGuid.equals(orderGuid))

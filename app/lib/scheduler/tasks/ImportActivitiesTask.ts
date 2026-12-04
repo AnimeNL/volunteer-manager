@@ -177,13 +177,9 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
         // information to make sure that the information in our database is up-to-date.
         const storedActivities = await this.fetchActivitiesFromDatabase(festivalId);
 
-        // Use a single database connection for all further operations...
-        const dbInstance = db;
-
         // Run the comparison. This yields the created, updated and deleted activities, together
         // with a list of mutations that will independently be written to the database.
-        const mutations = this.compareActivities(
-            currentActivities, storedActivities, festivalId, dbInstance);
+        const mutations = this.compareActivities(currentActivities, storedActivities, festivalId);
 
         this.log.info(`New program entries: ${mutations.created.length}`);
         this.log.info(`Updated program entries: ${mutations.updated.length}`);
@@ -197,17 +193,20 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
         if (totalUpdates > 0) {
             this.log.info(`Total updates: ${totalUpdates}`);
 
-            await dbInstance.transaction(async () => {
-                for (const createQuery of mutations.created)
+            await db.transaction(async tx => {
+                const txMutations =
+                    this.compareActivities(currentActivities, storedActivities, festivalId, tx);
+
+                for (const createQuery of txMutations.created)
                     await createQuery.executeInsert();
-                for (const updateQuery of mutations.updated)
+                for (const updateQuery of txMutations.updated)
                     await updateQuery.executeUpdate();
-                for (const deleteQuery of mutations.deleted)
+                for (const deleteQuery of txMutations.deleted)
                     await deleteQuery.executeUpdate();
 
-                if (!params.skipMutationLogs && mutations.mutations.length > 0) {
-                    await dbInstance.insertInto(tActivitiesLogs)
-                        .values(mutations.mutations.map(mutation => ({
+                if (!params.skipMutationLogs && txMutations.mutations.length > 0) {
+                    await tx.insertInto(tActivitiesLogs)
+                        .values(txMutations.mutations.map(mutation => ({
                             festivalId: festivalId!,
                             activityId: mutation.activityId,
                             areaId: mutation.areaId,
@@ -216,7 +215,7 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                             mutation: mutation.mutation,
                             mutationFields: mutation.mutatedFields?.join(', '),
                             mutationSeverity: mutation.severity,
-                            mutationDate: dbInstance.currentZonedDateTime(),
+                            mutationDate: tx.currentZonedDateTime(),
                         })))
                         .executeInsert();
                 }

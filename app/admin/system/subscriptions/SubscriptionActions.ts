@@ -71,7 +71,7 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
         const updated: string[] = [];
         const removed: string[] = [];
 
-        await dbInstance.transaction(async () => {
+        await db.transaction(async tx => {
             const consultedActiveSubscriptions: Set<number> = new Set();
 
             for (const subscriptionType of subscriptionTypes) {
@@ -93,7 +93,7 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
 
                 if (email === 0 && sms === 0 && whatsapp === 0) {
                     if (existing) {
-                        await dbInstance.deleteFrom(tSubscriptions)
+                        await tx.deleteFrom(tSubscriptions)
                             .where(tSubscriptions.subscriptionId.equals(existing.id))
                             .executeDelete();
 
@@ -103,7 +103,7 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
                     if (existing.channelEmail !== email || existing.channelSms !== sms ||
                             existing.channelWhatsapp !== whatsapp)
                     {
-                        await dbInstance.update(tSubscriptions)
+                        await tx.update(tSubscriptions)
                             .set({
                                 subscriptionChannelEmail: email,
                                 subscriptionChannelSms: sms,
@@ -115,7 +115,7 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
                         updated.push(subscriptionType.label);
                     }
                 } else {
-                    await dbInstance.insertInto(tSubscriptions)
+                    await tx.insertInto(tSubscriptions)
                         .set({
                             subscriptionUserId: userId,
                             subscriptionType: subscriptionType.type,
@@ -135,7 +135,7 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
                 if (consultedActiveSubscriptions.has(subscription.id))
                     continue;
 
-                await dbInstance.deleteFrom(tSubscriptions)
+                await tx.deleteFrom(tSubscriptions)
                     .where(tSubscriptions.subscriptionId.equals(subscription.id))
                     .executeDelete();
 

@@ -153,19 +153,21 @@ export async function createApplication(eventId: number, teamId: number, formDat
         const [ availabilityTimingStart, availabilityTimingEnd ] =
             data.serviceTiming.split('-').map(v => parseInt(v, 10));
 
-        const communicationId = await dbInstance.transaction(async () => {
-            await dbInstance.insertInto(tUsersEvents)
+        const roleAccount = await readSetting('system-role-account-user-id');
+
+        const communicationId = await db.transaction(async tx => {
+            await tx.insertInto(tUsersEvents)
                 .set({
                     userId: props.user!.id,
                     eventId,
                     teamId,
                     roleId: teamInfo.defaultRoleId,
-                    registrationDate: dbInstance.currentZonedDateTime(),
+                    registrationDate: tx.currentZonedDateTime(),
                     registrationStatus: kRegistrationStatus.Registered,
                 })
                 .executeInsert();
 
-            await dbInstance.update(tUsersEventsPreferencesAvailability)
+            await tx.update(tUsersEventsPreferencesAvailability)
                 .set({
                     preferenceVersionIsLatest: 0,
                 })
@@ -175,12 +177,12 @@ export async function createApplication(eventId: number, teamId: number, formDat
                     .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(1))
                 .executeUpdate();
 
-            await dbInstance.insertInto(tUsersEventsPreferencesAvailability)
+            await tx.insertInto(tUsersEventsPreferencesAvailability)
                 .set({
                     userId: props.user!.id,
                     eventId,
                     teamId,
-                    preferenceVersion: dbInstance.currentZonedDateTime(),
+                    preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: 1,
                     preferenceVersionUserId: props.user!.id,
                     availabilityFullyAvailable: data.availability ? 1 : 0,
@@ -190,7 +192,7 @@ export async function createApplication(eventId: number, teamId: number, formDat
                 })
                 .executeInsert();
 
-            await dbInstance.update(tUsersEventsPreferencesParticipation)
+            await tx.update(tUsersEventsPreferencesParticipation)
                 .set({
                     preferenceVersionIsLatest: 0,
                 })
@@ -199,11 +201,11 @@ export async function createApplication(eventId: number, teamId: number, formDat
                     .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
                 .executeUpdate();
 
-            await dbInstance.insertInto(tUsersEventsPreferencesParticipation)
+            await tx.insertInto(tUsersEventsPreferencesParticipation)
                 .set({
                     userId: props.user!.id,
                     eventId,
-                    preferenceVersion: dbInstance.currentZonedDateTime(),
+                    preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: 1,
                     preferenceVersionUserId: props.user!.id,
                     participationIncludeCreditReel: data.includeCreditReel ? 1 : 0,
@@ -213,15 +215,13 @@ export async function createApplication(eventId: number, teamId: number, formDat
                 })
                 .executeInsert();
 
-            const roleAccount = await readSetting('system-role-account-user-id');
-
-            return await dbInstance.insertInto(tUsersCommunication)
+            return await tx.insertInto(tUsersCommunication)
                 .set({
                     userId: props.user!.id,
                     communicationEventId: eventId,
                     communicationTeamId: teamId,
                     communicationSenderId: roleAccount ?? 0,
-                    communicationDate: dbInstance.currentZonedDateTime()
+                    communicationDate: tx.currentZonedDateTime()
                 })
                 .returningLastInsertedId()
                 .executeInsert();

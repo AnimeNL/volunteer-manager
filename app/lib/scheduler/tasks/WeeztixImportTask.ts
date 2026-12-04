@@ -372,7 +372,7 @@ export class WeeztixImportTask extends Task {
         }
 
         if (entriesToUpsert.length > 0 || guidsToDelete.length > 0) {
-            await dbInstance.transaction(async () => {
+            await db.transaction(async tx => {
                 for (const entry of entriesToUpsert) {
                     const values = {
                         weeztixTicketType: entry.type,
@@ -388,7 +388,7 @@ export class WeeztixImportTask extends Task {
                         weeztixTicketDeleted: null,
                     };
 
-                    await dbInstance.insertInto(tWeeztixTicketTypes)
+                    await tx.insertInto(tWeeztixTicketTypes)
                         .set({
                             weeztixGuid: entry.guid,
                             weeztixEventGuid: eventGuid,
@@ -399,9 +399,9 @@ export class WeeztixImportTask extends Task {
                 }
 
                 if (guidsToDelete.length > 0) {
-                    await dbInstance.update(tWeeztixTicketTypes)
+                    await tx.update(tWeeztixTicketTypes)
                         .set({
-                            weeztixTicketDeleted: dbInstance.currentZonedDateTime(),
+                            weeztixTicketDeleted: tx.currentZonedDateTime(),
                         })
                         .where(tWeeztixTicketTypes.weeztixEventGuid.equals(eventGuid))
                             .and(tWeeztixTicketTypes.weeztixGuid.in(guidsToDelete))
@@ -812,7 +812,7 @@ export class WeeztixImportTask extends Task {
         if (!hasDatabaseChanges)
             return;
 
-        await dbInstance.transaction(async () => {
+        await db.transaction(async tx => {
             for (const entry of changes.ordersToUpsert) {
                 const values = {
                     weeztixEventGuid: eventGuid,
@@ -828,7 +828,7 @@ export class WeeztixImportTask extends Task {
                     weeztixOrderDeleted: entry.deleted,
                 };
 
-                await dbInstance.insertInto(tWeeztixOrders)
+                await tx.insertInto(tWeeztixOrders)
                     .set({ weeztixGuid: entry.guid, ...values })
                     .onConflictDoUpdateSet(values)
                     .executeInsert();
@@ -850,15 +850,15 @@ export class WeeztixImportTask extends Task {
                     weeztixTicketDeleted: entry.deleted,
                 };
 
-                await dbInstance.insertInto(tWeeztixTickets)
+                await tx.insertInto(tWeeztixTickets)
                     .set({ weeztixGuid: entry.guid, ...values })
                     .onConflictDoUpdateSet(values)
                     .executeInsert();
             }
 
             if (changes.ticketGuidsToDelete.length > 0) {
-                await dbInstance.update(tWeeztixTickets)
-                    .set({ weeztixTicketDeleted: dbInstance.currentZonedDateTime() })
+                await tx.update(tWeeztixTickets)
+                    .set({ weeztixTicketDeleted: tx.currentZonedDateTime() })
                     .where(tWeeztixTickets.weeztixOrderGuid.in(orderGuids))
                         .and(tWeeztixTickets.weeztixGuid.in(changes.ticketGuidsToDelete))
                         .and(tWeeztixTickets.weeztixTicketDeleted.isNull())
@@ -878,15 +878,15 @@ export class WeeztixImportTask extends Task {
                     weeztixPurchaseDeleted: entry.deleted,
                 };
 
-                await dbInstance.insertInto(tWeeztixPurchases)
+                await tx.insertInto(tWeeztixPurchases)
                     .set({ weeztixGuid: entry.guid, ...values })
                     .onConflictDoUpdateSet(values)
                     .executeInsert();
             }
 
             if (changes.purchaseGuidsToDelete.length > 0) {
-                await dbInstance.update(tWeeztixPurchases)
-                    .set({ weeztixPurchaseDeleted: dbInstance.currentZonedDateTime() })
+                await tx.update(tWeeztixPurchases)
+                    .set({ weeztixPurchaseDeleted: tx.currentZonedDateTime() })
                     .where(tWeeztixPurchases.weeztixOrderGuid.in(orderGuids))
                         .and(tWeeztixPurchases.weeztixGuid.in(changes.purchaseGuidsToDelete))
                         .and(tWeeztixPurchases.weeztixPurchaseDeleted.isNull())

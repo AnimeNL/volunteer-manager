@@ -201,10 +201,9 @@ const rolesDataSource = createDataSource('organisation/structure/roles', withRow
     },
 
     async reorder(order) {
-        const dbInstance = db;
-        await dbInstance.transaction(async () => {
+        await db.transaction(async tx => {
             for (let index = 0; index < order.length; ++index) {
-                await dbInstance.update(tRoles)
+                await tx.update(tRoles)
                     .set({ roleOrder: index })
                     .where(tRoles.roleId.equals(order[index]))
                     .executeUpdate();

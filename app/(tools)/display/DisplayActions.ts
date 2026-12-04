@@ -544,18 +544,18 @@ export async function requestHelp(formData: unknown) {
         if (!Object.hasOwn(kTargetToTypeId, data.target))
             return { success: false, error: 'Cannot determine what type of help is required' };
 
-        const insertId = await dbInstance.transaction(async () => {
-            const insertId = await dbInstance.insertInto(tDisplaysRequests)
+        const insertId = await db.transaction(async tx => {
+            const insertId = await tx.insertInto(tDisplaysRequests)
                 .set({
                     displayId,
                     requestEventId: configuration.eventId,
-                    requestReceivedDate: dbInstance.currentZonedDateTime(),
+                    requestReceivedDate: tx.currentZonedDateTime(),
                     requestReceivedTarget: data.target,
                 })
                 .returningLastInsertedId()
                 .executeInsert();
 
-            await dbInstance.update(tDisplays)
+            await tx.update(tDisplays)
                 .set({
                     displayHelpRequestStatus: kDisplayHelpRequestStatus.Pending,
                 })

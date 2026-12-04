@@ -127,9 +127,8 @@ export async function updateAvailabilityPreferences(
         const [ availabilityTimingStart, availabilityTimingEnd ] =
             data.timing.split('-').map(timingValue => parseInt(timingValue, 10));
 
-        const dbInstance = db;
-        const updated = await dbInstance.transaction(async () => {
-            const existing = await dbInstance.selectFrom(tUsersEventsPreferencesAvailability)
+        const updated = await db.transaction(async tx => {
+            const existing = await tx.selectFrom(tUsersEventsPreferencesAvailability)
                 .where(tUsersEventsPreferencesAvailability.userId.equals(userId))
                     .and(tUsersEventsPreferencesAvailability.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesAvailability.teamId.equals(team.id))
@@ -163,7 +162,7 @@ export async function updateAvailabilityPreferences(
                 return false;  // no updates
             }
 
-            await dbInstance.update(tUsersEventsPreferencesAvailability)
+            await tx.update(tUsersEventsPreferencesAvailability)
                 .set({
                     preferenceVersionIsLatest: 0,
                 })
@@ -173,12 +172,12 @@ export async function updateAvailabilityPreferences(
                     .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(1))
                 .executeUpdate();
 
-            await dbInstance.insertInto(tUsersEventsPreferencesAvailability)
+            await tx.insertInto(tUsersEventsPreferencesAvailability)
                 .set({
                     userId,
                     eventId: event.id,
                     teamId: team.id,
-                    preferenceVersion: dbInstance.currentZonedDateTime(),
+                    preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: /* true= */ 1,
                     preferenceVersionUserId: props.user.id,
                     availabilityBuildUpTearDown: buildUpTearDown,
@@ -267,9 +266,8 @@ export async function updateHotelPreferences(
                 forbidden();
         }
 
-        const dbInstance = db;
-        const updated = await dbInstance.transaction(async () => {
-            const existing = await dbInstance.selectFrom(tUsersEventsPreferencesHotel)
+        const updated = await db.transaction(async tx => {
+            const existing = await tx.selectFrom(tUsersEventsPreferencesHotel)
                 .where(tUsersEventsPreferencesHotel.userId.equals(userId))
                     .and(tUsersEventsPreferencesHotel.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(1))
@@ -298,7 +296,7 @@ export async function updateHotelPreferences(
                 }
             }
 
-            await dbInstance.update(tUsersEventsPreferencesHotel)
+            await tx.update(tUsersEventsPreferencesHotel)
                 .set({
                     preferenceVersionIsLatest: 0,
                 })
@@ -307,11 +305,11 @@ export async function updateHotelPreferences(
                     .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(1))
                 .executeUpdate();
 
-            await dbInstance.insertInto(tUsersEventsPreferencesHotel)
+            await tx.insertInto(tUsersEventsPreferencesHotel)
                 .set({
                     userId,
                     eventId: event.id,
-                    preferenceVersion: dbInstance.currentZonedDateTime(),
+                    preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: /* true= */ 1,
                     preferenceVersionUserId: props.user.id,
                     hotelInterested: data.interested,
@@ -375,9 +373,8 @@ export async function updateParticipationPreferences(
                 });
         }
 
-        const dbInstance = db;
-        const updated = await dbInstance.transaction(async () => {
-            const existing = await dbInstance.selectFrom(tUsersEventsPreferencesParticipation)
+        const updated = await db.transaction(async tx => {
+            const existing = await tx.selectFrom(tUsersEventsPreferencesParticipation)
                 .where(tUsersEventsPreferencesParticipation.userId.equals(userId))
                     .and(tUsersEventsPreferencesParticipation.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
@@ -405,7 +402,7 @@ export async function updateParticipationPreferences(
                 return false;  // no updates
             }
 
-            await dbInstance.update(tUsersEventsPreferencesParticipation)
+            await tx.update(tUsersEventsPreferencesParticipation)
                 .set({
                     preferenceVersionIsLatest: 0,
                 })
@@ -414,11 +411,11 @@ export async function updateParticipationPreferences(
                     .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
                 .executeUpdate();
 
-            await dbInstance.insertInto(tUsersEventsPreferencesParticipation)
+            await tx.insertInto(tUsersEventsPreferencesParticipation)
                 .set({
                     userId,
                     eventId: event.id,
-                    preferenceVersion: dbInstance.currentZonedDateTime(),
+                    preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: /* true= */ 1,
                     preferenceVersionUserId: props.user.id,
                     participationDietary: data.dietary || null,
@@ -479,9 +476,8 @@ export async function updateRefundPreferences(
                 props.authenticationContext, event.slug, team.slug, 'volunteers.refunds');
         }
 
-        const dbInstance = db;
-        const updated = await dbInstance.transaction(async () => {
-            const existing = await dbInstance.selectFrom(tUsersEventsPreferencesRefunds)
+        const updated = await db.transaction(async tx => {
+            const existing = await tx.selectFrom(tUsersEventsPreferencesRefunds)
                 .where(tUsersEventsPreferencesRefunds.userId.equals(userId))
                     .and(tUsersEventsPreferencesRefunds.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(1))
@@ -500,7 +496,7 @@ export async function updateRefundPreferences(
                 return false;  // no updates
             }
 
-            await dbInstance.update(tUsersEventsPreferencesRefunds)
+            await tx.update(tUsersEventsPreferencesRefunds)
                 .set({
                     preferenceVersionIsLatest: 0,
                 })
@@ -509,11 +505,11 @@ export async function updateRefundPreferences(
                     .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(1))
                 .executeUpdate();
 
-            await dbInstance.insertInto(tUsersEventsPreferencesRefunds)
+            await tx.insertInto(tUsersEventsPreferencesRefunds)
                 .set({
                     userId,
                     eventId: event.id,
-                    preferenceVersion: dbInstance.currentZonedDateTime(),
+                    preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: /* true= */ 1,
                     preferenceVersionUserId: props.user.id,
                     refundAccountName: data.accountName,
@@ -586,9 +582,8 @@ export async function updateTrainingPreferences(
                 forbidden();
         }
 
-        const dbInstance = db;
-        const updated = await dbInstance.transaction(async () => {
-            const existing = await dbInstance.selectFrom(tUsersEventsPreferencesTraining)
+        const updated = await db.transaction(async tx => {
+            const existing = await tx.selectFrom(tUsersEventsPreferencesTraining)
                 .where(tUsersEventsPreferencesTraining.userId.equals(userId))
                     .and(tUsersEventsPreferencesTraining.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(1))
@@ -600,7 +595,7 @@ export async function updateTrainingPreferences(
             if (existing && existing.trainingId === data.trainingId)
                 return false;  // no updates
 
-            await dbInstance.update(tUsersEventsPreferencesTraining)
+            await tx.update(tUsersEventsPreferencesTraining)
                 .set({
                     preferenceVersionIsLatest: 0,
                 })
@@ -609,11 +604,11 @@ export async function updateTrainingPreferences(
                     .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(1))
                 .executeUpdate();
 
-            await dbInstance.insertInto(tUsersEventsPreferencesTraining)
+            await tx.insertInto(tUsersEventsPreferencesTraining)
                 .set({
                     userId,
                     eventId: event.id,
-                    preferenceVersion: dbInstance.currentZonedDateTime(),
+                    preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: /* true= */ 1,
                     preferenceVersionUserId: props.user.id,
                     trainingId: data.trainingId,

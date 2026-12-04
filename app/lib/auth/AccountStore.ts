@@ -183,9 +183,8 @@ export async function createAccountWithPassword(
     const sessionToken = 1;
     let userId: number | undefined;
 
-    const dbInstance = db;
-    await dbInstance.transaction(async () => {
-        userId = await dbInstance.insertInto(tUsers)
+    await db.transaction(async tx => {
+        userId = await tx.insertInto(tUsers)
             .set({
                 username: data.username,
                 firstName: data.firstName,
@@ -195,13 +194,13 @@ export async function createAccountWithPassword(
                 phoneNumber: data.phoneNumber,
                 discordHandle: data.discordHandle || null,
                 discordHandleUpdated:
-                    data.discordHandle ? dbInstance.currentZonedDateTime() : null,
+                    data.discordHandle ? tx.currentZonedDateTime() : null,
                 sessionToken,
             })
             .returningLastInsertedId()
             .executeInsert();
 
-        await dbInstance.insertInto(tUsersAuth)
+        await tx.insertInto(tUsersAuth)
             .set({
                 userId,
                 authType: kAuthType.password,
@@ -235,12 +234,11 @@ export async function setUserPassword(
     const rotateSessionToken =
         !!options?.revokeSessions || options?.expectedSessionToken !== undefined;
 
-    const dbInstance = db;
     let affectedUserIds: number[] = [];
 
-    const updated = await dbInstance.transaction(async () => {
+    const updated = await db.transaction(async tx => {
         if (rotateSessionToken) {
-            const affectedRows = await dbInstance.update(tUsers)
+            const affectedRows = await tx.update(tUsers)
                 .set({ sessionToken: tUsers.sessionToken.add(1) })
                 .where(tUsers.userId.equals(userId))
                     .and(tUsers.sessionToken.equalsIfValue(options?.expectedSessionToken))
@@ -250,12 +248,12 @@ export async function setUserPassword(
                 return false;
         }
 
-        await dbInstance.deleteFrom(tUsersAuth)
+        await tx.deleteFrom(tUsersAuth)
             .where(tUsersAuth.userId.equals(userId))
                 .and(tUsersAuth.authType.in([ kAuthType.code, kAuthType.password ]))
             .executeDelete();
 
-        await dbInstance.insertInto(tUsersAuth)
+        await tx.insertInto(tUsersAuth)
             .values({
                 userId,
                 authType: kAuthType.password,
@@ -265,7 +263,7 @@ export async function setUserPassword(
 
         if (options?.revokeSessions) {
             affectedUserIds = await deleteAllUserSessions(
-                dbInstance, userId, options.exceptSessionId);
+                tx, userId, options.exceptSessionId);
         }
 
         return true;
@@ -375,14 +373,13 @@ export async function createUserAccessCode(userId: number): Promise<string | und
     const expiresAt = Math.floor(Date.now() / 1000) + kAccessCodeExpirySeconds;
     const hashedAccessCode = `$exp=${expiresAt}${await hashPassword(accessCode)}`;
 
-    const dbInstance = db;
-    const inserted = await dbInstance.transaction(async () => {
-        await dbInstance.deleteFrom(tUsersAuth)
+    const inserted = await db.transaction(async tx => {
+        await tx.deleteFrom(tUsersAuth)
             .where(tUsersAuth.userId.equals(userId))
                 .and(tUsersAuth.authType.equals(kAuthType.code))
             .executeDelete();
 
-        return dbInstance.insertInto(tUsersAuth)
+        return tx.insertInto(tUsersAuth)
             .values({
                 userId,
                 authType: kAuthType.code,

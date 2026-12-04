@@ -1,6 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { DBConnection } from '@lib/database/Connection';
 import type { RegisteredTasks } from './TaskRegistry';
 import type { Scheduler } from './Scheduler';
 import { TemporalTypeAdapter } from '@lib/database/TemporalTypeAdapter';
@@ -41,17 +42,15 @@ export interface TaskRequest<ParamsType = unknown> {
  * Inserts a new task into the database and returns its generated `taskId`.
  */
 export async function insertTask<ParamsType = unknown>(
-    task: TaskRequest<ParamsType>): Promise<number>
+    task: TaskRequest<ParamsType>, connection: DBConnection = db): Promise<number>
 {
-    const dbInstance = db;
-
-    const delayMsConstant = dbInstance.const(task.delayMs * 1000, 'int');
+    const delayMsConstant = connection.const(task.delayMs * 1000, 'int');
     const taskScheduledDate =
-        dbInstance.fragmentWithType<Temporal.ZonedDateTime>(
+        connection.fragmentWithType<Temporal.ZonedDateTime>(
             'customLocalDateTime', 'timestamp', 'required', TemporalTypeAdapter).sql`
                 CURRENT_TIMESTAMP() + INTERVAL ${delayMsConstant} MICROSECOND`;
 
-    return await dbInstance.insertInto(tTasks)
+    return await connection.insertInto(tTasks)
         .set({
             taskName: task.taskName,
             taskParams: JSON.stringify(task.params),
@@ -68,9 +67,10 @@ export async function insertTask<ParamsType = unknown>(
  * the database and will enjoy full debugging information in the administration area.
  */
 export async function scheduleTask<ParamsType = unknown>(
-    task: TaskRequest<ParamsType>, scheduler?: Scheduler): Promise<number>
+    task: TaskRequest<ParamsType>, scheduler?: Scheduler, connection: DBConnection = db)
+    : Promise<number>
 {
-    const taskId = await insertTask(task);
+    const taskId = await insertTask(task, connection);
 
     const actualScheduler = scheduler ?? globalScheduler;
     actualScheduler.queueTask({ taskId }, task.delayMs);

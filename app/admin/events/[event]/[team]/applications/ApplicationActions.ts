@@ -231,19 +231,19 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
         const [ availabilityTimingStart, availabilityTimingEnd ] =
             data.serviceTiming.split('-').map(v => parseInt(v, 10));
 
-        await dbInstance.transaction(async () => {
-            await dbInstance.insertInto(tUsersEvents)
+        await db.transaction(async tx => {
+            await tx.insertInto(tUsersEvents)
                 .set({
                     userId: data.userId,
                     eventId: event.id,
                     teamId: team.id,
                     roleId: teamInfo.roleId,
-                    registrationDate: dbInstance.currentZonedDateTime(),
+                    registrationDate: tx.currentZonedDateTime(),
                     registrationStatus: kRegistrationStatus.Registered,
                 })
                 .executeInsert();
 
-            await dbInstance.update(tUsersEventsPreferencesAvailability)
+            await tx.update(tUsersEventsPreferencesAvailability)
                 .set({
                     preferenceVersionIsLatest: 0,
                 })
@@ -253,12 +253,12 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
                     .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(1))
                 .executeUpdate();
 
-            await dbInstance.insertInto(tUsersEventsPreferencesAvailability)
+            await tx.insertInto(tUsersEventsPreferencesAvailability)
                 .set({
                     userId: data.userId,
                     eventId: event.id,
                     teamId: team.id,
-                    preferenceVersion: dbInstance.currentZonedDateTime(),
+                    preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: 1,
                     preferenceVersionUserId: props.user!.id,
                     availabilityFullyAvailable: /* default= */ 1,
@@ -268,7 +268,7 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
                 })
                 .executeInsert();
 
-            await dbInstance.update(tUsersEventsPreferencesParticipation)
+            await tx.update(tUsersEventsPreferencesParticipation)
                 .set({
                     preferenceVersionIsLatest: 0,
                 })
@@ -277,11 +277,11 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
                     .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
                 .executeUpdate();
 
-            await dbInstance.insertInto(tUsersEventsPreferencesParticipation)
+            await tx.insertInto(tUsersEventsPreferencesParticipation)
                 .set({
                     userId: data.userId,
                     eventId: event.id,
-                    preferenceVersion: dbInstance.currentZonedDateTime(),
+                    preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: 1,
                     preferenceVersionUserId: props.user.id,
                     participationIncludeCreditReel: data.includeCreditReel,

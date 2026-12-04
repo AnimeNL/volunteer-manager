@@ -72,7 +72,7 @@ export async function updateVendorSchedule(
         const knownResourcesMap = new Map(
             knownResources.map(resource => [ resource.id, resource.schedule ]));
 
-        await dbInstance.transaction(async () => {
+        await db.transaction(async tx => {
             for (const resource of data.resources) {
                 const knownSchedule = knownResourcesMap.get(resource);
                 if (!knownSchedule)
@@ -87,13 +87,13 @@ export async function updateVendorSchedule(
 
                     // Step (1): Create new database entries for new work periods.
                     if (period.id === 0 || !knownPeriod) {
-                        await dbInstance.insertInto(tVendorsSchedule)
+                        await tx.insertInto(tVendorsSchedule)
                             .set({
                                 vendorId: resource,
                                 vendorsScheduleStart: period.start,
                                 vendorsScheduleEnd: period.end,
-                                vendorsScheduleCreated: dbInstance.currentZonedDateTime(),
-                                vendorsScheduleUpdated: dbInstance.currentZonedDateTime(),
+                                vendorsScheduleCreated: tx.currentZonedDateTime(),
+                                vendorsScheduleUpdated: tx.currentZonedDateTime(),
                             })
                             .executeInsert();
                     } else {
@@ -102,11 +102,11 @@ export async function updateVendorSchedule(
                         // Step (2): Update database entries where times have changed.
                         if (!knownPeriod.start.equals(period.start)
                                 || !knownPeriod.end.equals(period.end)) {
-                            await dbInstance.update(tVendorsSchedule)
+                            await tx.update(tVendorsSchedule)
                                 .set({
                                     vendorsScheduleStart: period.start,
                                     vendorsScheduleEnd: period.end,
-                                    vendorsScheduleUpdated: dbInstance.currentZonedDateTime(),
+                                    vendorsScheduleUpdated: tx.currentZonedDateTime(),
                                 })
                                 .where(tVendorsSchedule.vendorsScheduleId.equals(knownPeriod.id))
                                     .and(tVendorsSchedule.vendorsScheduleDeleted.isNull())
@@ -120,9 +120,9 @@ export async function updateVendorSchedule(
                     if (seenPeriods.has(knownPeriod.id))
                         continue;
 
-                    await dbInstance.update(tVendorsSchedule)
+                    await tx.update(tVendorsSchedule)
                         .set({
-                            vendorsScheduleDeleted: dbInstance.currentZonedDateTime(),
+                            vendorsScheduleDeleted: tx.currentZonedDateTime(),
                         })
                         .where(tVendorsSchedule.vendorsScheduleId.equals(knownPeriod.id))
                             .and(tVendorsSchedule.vendorsScheduleDeleted.isNull())
