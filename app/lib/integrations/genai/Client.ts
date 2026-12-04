@@ -7,6 +7,12 @@ import type { AiSupportedModel } from './Models';
 import { Instrumentation } from '../Instrumentation';
 
 /**
+ * Maximum duration, in milliseconds, to wait for a Google GenAI API request (including streaming
+ * reasoning and image generation responses) before aborting.
+ */
+const kGenAiFetchTimeoutMs = /* 2 minutes= */ 120_000;
+
+/**
  * Variant of the Gemini API to use when interacting with the service.
  */
 export type GeminiApi = 'Gemini' | 'GeminiEnterprise';
@@ -643,6 +649,7 @@ export class Client {
 
         return instrumentation.instrumentedFetch(input, init, {
             omitResponseBody: isImage,
+            timeoutMs: kGenAiFetchTimeoutMs,
         });
     }
 

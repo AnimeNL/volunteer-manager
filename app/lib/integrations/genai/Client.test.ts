@@ -222,7 +222,7 @@ describe('GenAI Client', () => {
         expect(imageSpy).toHaveBeenCalledWith(
             'https://generativelanguage.googleapis.com/v1beta/models/image:generate?key=secret',
             { method: 'POST' },
-            { omitResponseBody: true });
+            { omitResponseBody: true, timeoutMs: 120_000 });
     });
 
     it('lists available models advertised by the endpoint', async () => {
