@@ -86,6 +86,12 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
      */
     override allowEmptyString = true;
 
+    /**
+     * Pin generated SQL syntax to MariaDB 12.3.2 (`major * 1_000_000 + minor * 1_000 + patch`) so
+     * `ts-sql-query` does not emit dialect features requiring a newer server release.
+     */
+    override compatibilityVersion = 12_003_002;
+
     // ---------------------------------------------------------------------------------------------
 
     /**
