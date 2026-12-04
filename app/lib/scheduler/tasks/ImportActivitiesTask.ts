@@ -1,11 +1,10 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { ExecutableInsert } from 'ts-sql-query/__UNSUPPORTED__/expressions/insert';
-import type { ExecutableUpdate } from 'ts-sql-query/__UNSUPPORTED__/expressions/update';
 import { z } from 'zod/v4';
 
 import type { Activity, Location, Timeslot } from '@lib/integrations/animecon';
+import type { DBConnection } from '@lib/database';
 import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { TaskWithParams } from '../Task';
 import { createAnimeConClient } from '@lib/integrations/animecon';
@@ -39,20 +38,18 @@ const kImportActivitiesTaskParamScheme = z.object({
 type TaskParams = z.infer<typeof kImportActivitiesTaskParamScheme>;
 
 /**
- * What are the table definitions in which mutations can be made by this task?
+ * Callback that executes a single mutation query against the active transaction `tx`.
  */
-type MutationTableTypes =
-    typeof tActivities | typeof tActivitiesAreas | typeof tActivitiesLocations |
-    typeof tActivitiesTimeslots;
+type MutationQuery = (tx: DBConnection) => Promise<number>;
 
 /**
- * Mutations are expressed as a set of queries (created by the `compareActivities` method) together
- * with a list of changes. The list deliberately is inspectable to enable testing.
+ * Mutations are expressed as a set of deferred query callbacks (created by the `compareActivities`
+ * method) together with a list of changes. The list deliberately is inspectable to enable testing.
  */
 interface Mutations {
-    created: ExecutableInsert<MutationTableTypes, any>[],
-    updated: ExecutableUpdate<MutationTableTypes, any>[],
-    deleted: ExecutableUpdate<MutationTableTypes, any>[],
+    created: MutationQuery[];
+    updated: MutationQuery[];
+    deleted: MutationQuery[];
     mutations: {
         activityId?: number;
         activityTimeslotId?: number;
@@ -194,19 +191,16 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
             this.log.info(`Total updates: ${totalUpdates}`);
 
             await db.transaction(async tx => {
-                const txMutations =
-                    this.compareActivities(currentActivities, storedActivities, festivalId, tx);
+                for (const executeCreate of mutations.created)
+                    await executeCreate(tx);
+                for (const executeUpdate of mutations.updated)
+                    await executeUpdate(tx);
+                for (const executeDelete of mutations.deleted)
+                    await executeDelete(tx);
 
-                for (const createQuery of txMutations.created)
-                    await createQuery.executeInsert();
-                for (const updateQuery of txMutations.updated)
-                    await updateQuery.executeUpdate();
-                for (const deleteQuery of txMutations.deleted)
-                    await deleteQuery.executeUpdate();
-
-                if (!params.skipMutationLogs && txMutations.mutations.length > 0) {
+                if (!params.skipMutationLogs && mutations.mutations.length > 0) {
                     await tx.insertInto(tActivitiesLogs)
-                        .values(txMutations.mutations.map(mutation => ({
+                        .values(mutations.mutations.map(mutation => ({
                             festivalId: festivalId!,
                             activityId: mutation.activityId,
                             areaId: mutation.areaId,
@@ -229,10 +223,8 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
     }
 
     compareActivities(
-        currentActivities: Activity[], storedActivities: StoredActivity[], festivalId: number,
-        dbInstance?: typeof db)
+        currentActivities: Activity[], storedActivities: StoredActivity[], festivalId: number)
     {
-        dbInstance ??= db;
         const mutations: Mutations = {
             created: [],
             updated: [],
@@ -246,22 +238,23 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
         this.reconcileEntities(stored.activities, current.activities, {
             entityName: 'Activities',
             onCreate: (activityId, currentActivity) => {
-                mutations.created.push(dbInstance.insertInto(tActivities)
+                mutations.created.push(tx => tx.insertInto(tActivities)
                     .set({
                         activityId: currentActivity.id,
                         activityFestivalId: currentActivity.festivalId,
                         activityType: kActivityType.Program,
                         ...this.buildActivityFields(currentActivity),
-                        activityCreated: dbInstance.currentZonedDateTime(),
-                        activityUpdated: dbInstance.currentZonedDateTime(),
+                        activityCreated: tx.currentZonedDateTime(),
+                        activityUpdated: tx.currentZonedDateTime(),
                         activityDeleted: null,
                     })
                     .onConflictDoUpdateSet({
                         // The activity had been deleted and has now been re-added. All information
                         // will be updated with a one-cycle delay, but already mark it as recovered.
-                        activityUpdated: dbInstance.currentZonedDateTime(),
+                        activityUpdated: tx.currentZonedDateTime(),
                         activityDeleted: null,
-                    }));
+                    })
+                    .executeInsert());
 
                 mutations.mutations.push({
                     activityId,
@@ -271,11 +264,12 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 });
             },
             onDelete: (activityId, storedActivity) => {
-                mutations.deleted.push(dbInstance.update(tActivities)
+                mutations.deleted.push(tx => tx.update(tActivities)
                     .set({
-                        activityDeleted: dbInstance.currentZonedDateTime(),
+                        activityDeleted: tx.currentZonedDateTime(),
                     })
-                    .where(tActivities.activityId.equals(activityId)));
+                    .where(tActivities.activityId.equals(activityId))
+                    .executeUpdate());
 
                 mutations.mutations.push({
                     activityId,
@@ -289,14 +283,15 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 if (!update.fields.length)
                     return;  // the `storedActivity` is still up-to-date
 
-                mutations.updated.push(dbInstance.update(tActivities)
+                mutations.updated.push(tx => tx.update(tActivities)
                     .set({
                         ...this.buildActivityFields(currentActivity),
-                        activityUpdated: dbInstance.currentZonedDateTime(),
+                        activityUpdated: tx.currentZonedDateTime(),
                         activityDeleted: null,
                     })
                     .where(tActivities.activityId.equals(activityId))
-                        .and(tActivities.activityFestivalId.equals(festivalId)));
+                        .and(tActivities.activityFestivalId.equals(festivalId))
+                    .executeUpdate());
 
                 if (update.fields.length === 1 && update.fields[0] === 'report to (e-mail)')
                     return;  // do not write a changelog entry when only the e-mail address changed
@@ -313,22 +308,23 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
         this.reconcileEntities(stored.areas, current.areas, {
             entityName: 'Areas',
             onCreate: (areaId, currentArea) => {
-                mutations.created.push(dbInstance.insertInto(tActivitiesAreas)
+                mutations.created.push(tx => tx.insertInto(tActivitiesAreas)
                     .set({
                         areaId: currentArea.id,
                         areaFestivalId: festivalId,
                         areaType: kActivityType.Program,
                         areaName: currentArea.name,
-                        areaCreated: dbInstance.currentZonedDateTime(),
-                        areaUpdated: dbInstance.currentZonedDateTime(),
+                        areaCreated: tx.currentZonedDateTime(),
+                        areaUpdated: tx.currentZonedDateTime(),
                         areaDeleted: null,
                     })
                     .onConflictDoUpdateSet({
                         // The area had been deleted and has now been re-added. All information will
                         // be updated with a one-cycle delay, but already mark it as recovered.
-                        areaUpdated: dbInstance.currentZonedDateTime(),
+                        areaUpdated: tx.currentZonedDateTime(),
                         areaDeleted: null,
-                    }));
+                    })
+                    .executeInsert());
 
                 mutations.mutations.push({
                     areaId,
@@ -337,11 +333,12 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 });
             },
             onDelete: (areaId) => {
-                mutations.deleted.push(dbInstance.update(tActivitiesAreas)
+                mutations.deleted.push(tx => tx.update(tActivitiesAreas)
                     .set({
-                        areaDeleted: dbInstance.currentZonedDateTime(),
+                        areaDeleted: tx.currentZonedDateTime(),
                     })
-                    .where(tActivitiesAreas.areaId.equals(areaId)));
+                    .where(tActivitiesAreas.areaId.equals(areaId))
+                    .executeUpdate());
 
                 mutations.mutations.push({
                     areaId,
@@ -354,14 +351,15 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 if (!update.fields.length)
                     return;  // the `storedArea` is still up-to-date
 
-                mutations.updated.push(dbInstance.update(tActivitiesAreas)
+                mutations.updated.push(tx => tx.update(tActivitiesAreas)
                     .set({
                         areaName: currentArea.name,
-                        areaUpdated: dbInstance.currentZonedDateTime(),
+                        areaUpdated: tx.currentZonedDateTime(),
                         areaDeleted: null,
                     })
                     .where(tActivitiesAreas.areaId.equals(areaId))
-                        .and(tActivitiesAreas.areaFestivalId.equals(festivalId)));
+                        .and(tActivitiesAreas.areaFestivalId.equals(festivalId))
+                    .executeUpdate());
 
                 mutations.mutations.push({
                     areaId,
@@ -375,23 +373,24 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
         this.reconcileEntities(stored.locations, current.locations, {
             entityName: 'Locations',
             onCreate: (locationId, currentLocation) => {
-                mutations.created.push(dbInstance.insertInto(tActivitiesLocations)
+                mutations.created.push(tx => tx.insertInto(tActivitiesLocations)
                     .set({
                         locationId: currentLocation.id,
                         locationFestivalId: festivalId,
                         locationType: kActivityType.Program,
                         locationName: currentLocation.useName ?? currentLocation.name,
                         locationAreaId: currentLocation.floorId,
-                        locationCreated: dbInstance.currentZonedDateTime(),
-                        locationUpdated: dbInstance.currentZonedDateTime(),
+                        locationCreated: tx.currentZonedDateTime(),
+                        locationUpdated: tx.currentZonedDateTime(),
                         locationDeleted: null,
                     })
                     .onConflictDoUpdateSet({
                         // The location had been deleted and has now been re-added. All information
                         // will be updated with a one-cycle delay, but already mark it as recovered.
-                        locationUpdated: dbInstance.currentZonedDateTime(),
+                        locationUpdated: tx.currentZonedDateTime(),
                         locationDeleted: null,
-                    }));
+                    })
+                    .executeInsert());
 
                 mutations.mutations.push({
                     locationId,
@@ -400,11 +399,12 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 });
             },
             onDelete: (locationId) => {
-                mutations.deleted.push(dbInstance.update(tActivitiesLocations)
+                mutations.deleted.push(tx => tx.update(tActivitiesLocations)
                     .set({
-                        locationDeleted: dbInstance.currentZonedDateTime(),
+                        locationDeleted: tx.currentZonedDateTime(),
                     })
-                    .where(tActivitiesLocations.locationId.equals(locationId)));
+                    .where(tActivitiesLocations.locationId.equals(locationId))
+                    .executeUpdate());
 
                 mutations.mutations.push({
                     locationId,
@@ -417,14 +417,15 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 if (!update.fields.length)
                     return;  // the `storedLocation` is still up-to-date
 
-                mutations.updated.push(dbInstance.update(tActivitiesLocations)
+                mutations.updated.push(tx => tx.update(tActivitiesLocations)
                     .set({
                         locationName: currentLocation.useName ?? currentLocation.name,
-                        locationUpdated: dbInstance.currentZonedDateTime(),
+                        locationUpdated: tx.currentZonedDateTime(),
                         locationDeleted: null,
                     })
                     .where(tActivitiesLocations.locationId.equals(locationId))
-                        .and(tActivitiesLocations.locationFestivalId.equals(festivalId)));
+                        .and(tActivitiesLocations.locationFestivalId.equals(festivalId))
+                    .executeUpdate());
 
                 mutations.mutations.push({
                     locationId,
@@ -442,7 +443,7 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 if (!currentActivity)
                     throw new Error('Unrecognised new entry in seenTimeslotsInCurrentProgram');
 
-                mutations.created.push(dbInstance.insertInto(tActivitiesTimeslots)
+                mutations.created.push(tx => tx.insertInto(tActivitiesTimeslots)
                     .set({
                         activityId: currentActivity.id,
                         timeslotId: currentTimeslot.id,
@@ -450,16 +451,17 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                         timeslotStartTime: toZonedDateTime(currentTimeslot.dateStartsAt),
                         timeslotEndTime: toZonedDateTime(currentTimeslot.dateEndsAt),
                         timeslotLocationId: currentTimeslot.location.id,
-                        timeslotCreated: dbInstance.currentZonedDateTime(),
-                        timeslotUpdated: dbInstance.currentZonedDateTime(),
+                        timeslotCreated: tx.currentZonedDateTime(),
+                        timeslotUpdated: tx.currentZonedDateTime(),
                         timeslotDeleted: null,
                     })
                     .onConflictDoUpdateSet({
                         // The timeslot had been deleted and has now been re-added. All information
                         // will be updated with a one-cycle delay, but already mark it as recovered.
-                        timeslotUpdated: dbInstance.currentZonedDateTime(),
+                        timeslotUpdated: tx.currentZonedDateTime(),
                         timeslotDeleted: null,
-                    }));
+                    })
+                    .executeInsert());
 
                 mutations.mutations.push({
                     activityId: currentActivity.id,
@@ -478,11 +480,13 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 if (!!storedTimeslot.deleted)
                     return;  // the `storedTimeslot` has already been marked as deleted
 
-                mutations.deleted.push(dbInstance.update(tActivitiesTimeslots)
+                const storedTimeslotId = storedTimeslot.id;
+                mutations.deleted.push(tx => tx.update(tActivitiesTimeslots)
                     .set({
-                        timeslotDeleted: dbInstance.currentZonedDateTime(),
+                        timeslotDeleted: tx.currentZonedDateTime(),
                     })
-                    .where(tActivitiesTimeslots.timeslotId.equals(storedTimeslot.id)));
+                    .where(tActivitiesTimeslots.timeslotId.equals(storedTimeslotId))
+                    .executeUpdate());
 
                 mutations.mutations.push({
                     activityId: storedActivity.id,
@@ -498,15 +502,16 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 if (!update.fields.length)
                     return;  // the `storedTimeslot` is still up-to-date
 
-                mutations.updated.push(dbInstance.update(tActivitiesTimeslots)
+                mutations.updated.push(tx => tx.update(tActivitiesTimeslots)
                     .set({
                         timeslotStartTime: toZonedDateTime(currentTimeslot.dateStartsAt),
                         timeslotEndTime: toZonedDateTime(currentTimeslot.dateEndsAt),
                         timeslotLocationId: currentTimeslot.location.id,
-                        timeslotUpdated: dbInstance.currentZonedDateTime(),
+                        timeslotUpdated: tx.currentZonedDateTime(),
                         timeslotDeleted: null,
                     })
-                    .where(tActivitiesTimeslots.timeslotId.equals(timeslotId)));
+                    .where(tActivitiesTimeslots.timeslotId.equals(timeslotId))
+                    .executeUpdate());
 
                 mutations.mutations.push({
                     activityId: current.timeslotToActivity.get(currentTimeslot.id)?.id,
