@@ -89,10 +89,9 @@ const displaysDataSource = createDataSource('admin/organisation/displays', withR
     },
 
     async delete(row, props) {
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tDisplays)
+        const affectedRows = await db.update(tDisplays)
             .set({
-                displayDeleted: dbInstance.currentZonedDateTime(),
+                displayDeleted: db.currentZonedDateTime(),
             })
             .where(tDisplays.displayId.equals(row.id))
                 .and(tDisplays.displayDeleted.isNull())
@@ -120,8 +119,7 @@ const displaysDataSource = createDataSource('admin/organisation/displays', withR
         const eventsJoin = tEvents.forUseInLeftJoin();
         const locationsJoin = tActivitiesLocations.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const displays = await dbInstance.selectFrom(tDisplays)
+        const displays = await db.selectFrom(tDisplays)
             .leftJoin(eventsJoin)
                 .on(eventsJoin.eventId.equals(tDisplays.displayEventId))
             .leftJoin(locationsJoin)
@@ -137,7 +135,7 @@ const displaysDataSource = createDataSource('admin/organisation/displays', withR
                     locationsJoin.locationName),
                 color: tDisplays.displayColor,
                 helpRequestStatus: tDisplays.displayHelpRequestStatus,
-                lastCheckIn: dbInstance.dateTimeAsString(tDisplays.displayCheckIn),
+                lastCheckIn: db.dateTimeAsString(tDisplays.displayCheckIn),
                 lastCheckInIp: tDisplays.displayCheckInIp,
                 locked: tDisplays.displayLocked.equals(/* true= */ 1),
             })
@@ -161,8 +159,7 @@ const displaysDataSource = createDataSource('admin/organisation/displays', withR
         if (!!row.helpRequestStatus && row.helpRequestStatus !== ' ')
             displayHelpRequestStatus = row.helpRequestStatus;
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tDisplays)
+        const affectedRows = await db.update(tDisplays)
             .set({
                 displayLabel: row.label ?? null,
                 displayEventId: !!row.eventId ? row.eventId : null,
@@ -195,8 +192,7 @@ const displaysDataSource = createDataSource('admin/organisation/displays', withR
 export default async function DisplaysPage() {
     await requireAuthentication('organisation.displays');
 
-    const dbInstance = db;
-    const events = await dbInstance.selectFrom(tEvents)
+    const events = await db.selectFrom(tEvents)
         .where(tEvents.eventFestivalId.isNotNull())
         .select({
             value: tEvents.eventId,
@@ -205,7 +201,7 @@ export default async function DisplaysPage() {
         .orderBy(tEvents.eventStartTime, 'desc')
         .executeSelectMany();
 
-    const locations = await dbInstance.selectFrom(tActivitiesLocations)
+    const locations = await db.selectFrom(tActivitiesLocations)
         .innerJoin(tEvents)
             .on(tEvents.eventFestivalId.equals(tActivitiesLocations.locationFestivalId))
         .where(tActivitiesLocations.locationDeleted.isNull())

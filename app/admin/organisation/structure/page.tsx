@@ -72,8 +72,7 @@ const teamsDataSource = createDataSource('organisation/structure/teams', withRow
     async list(params) {
         const environmentsJoin = tEnvironments.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const teams = await dbInstance.selectFrom(tTeams)
+        const teams = await db.selectFrom(tTeams)
             .leftJoin(environmentsJoin)
                 .on(environmentsJoin.environmentId.equals(tTeams.teamEnvironmentId))
                     .and(environmentsJoin.environmentDeleted.isNull())

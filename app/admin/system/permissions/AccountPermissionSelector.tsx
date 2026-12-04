@@ -49,14 +49,13 @@ interface AccountPermissionSelectorProps {
  * given account, as indicated in the `props`. The settings can be updated in real time.
  */
 export async function AccountPermissionSelector(props: AccountPermissionSelectorProps) {
-    const dbInstance = db;
     const defaultValues: Record<string, any> = {
         events: [],
         roles: [],
         teams: [],
     };
 
-    const roles = await dbInstance.selectFrom(tPermissionsRoles)
+    const roles = await db.selectFrom(tPermissionsRoles)
         .where(tPermissionsRoles.permissionRoleId.notEquals('root'))
         .select({
             id: tPermissionsRoles.permissionRoleId,
@@ -65,7 +64,7 @@ export async function AccountPermissionSelector(props: AccountPermissionSelector
         .orderBy(tPermissionsRoles.permissionRoleName, 'asc')
         .executeSelectMany();
 
-    const events = await dbInstance.selectFrom(tEvents)
+    const events = await db.selectFrom(tEvents)
         .select({
             id: tEvents.eventSlug,
             label: tEvents.eventSlug,
@@ -78,7 +77,7 @@ export async function AccountPermissionSelector(props: AccountPermissionSelector
         ...events,
     ];
 
-    const teams = await dbInstance.selectFrom(tTeams)
+    const teams = await db.selectFrom(tTeams)
         .select({
             id: tTeams.teamSlug,
             label: tTeams.teamName,
@@ -96,7 +95,7 @@ export async function AccountPermissionSelector(props: AccountPermissionSelector
     const teamsJoin = tTeams.forUseInLeftJoin();
     const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
 
-    const userConfiguration = await dbInstance.selectFrom(tUsers)
+    const userConfiguration = await db.selectFrom(tUsers)
         .leftJoin(usersEventsJoin)
             .on(usersEventsJoin.userId.equals(tUsers.userId))
                 .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
@@ -118,7 +117,7 @@ export async function AccountPermissionSelector(props: AccountPermissionSelector
                 events: tUsers.permissionsEvents,
                 teams: tUsers.permissionsTeams,
             },
-            events: dbInstance.aggregateAsArray({
+            events: db.aggregateAsArray({
                 event: eventsJoin.eventSlug,
                 grant: rolesJoin.rolePermissionGrant,
                 label: eventsJoin.eventShortName,

@@ -92,8 +92,7 @@ const accountParticipationDataSource =
     },
 
     async list(params, props, context) {
-        const dbInstance = db;
-        const participation = await dbInstance.selectFrom(tUsersEvents)
+        const participation = await db.selectFrom(tUsersEvents)
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tUsersEvents.eventId))
             .innerJoin(tTeams)
@@ -163,8 +162,7 @@ export default async function AccountInformationPage(
     if (!Number.isSafeInteger(userId))
         notFound();
 
-    const dbInstance = db;
-    const account = await dbInstance.selectFrom(tUsers)
+    const account = await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))
             .and(tUsers.anonymized.isNull())
         .select({
@@ -176,7 +174,7 @@ export default async function AccountInformationPage(
                 lastName: tUsers.lastName,
                 displayName: tUsers.displayName,
                 language: tUsers.language,
-                birthdate: dbInstance.dateAsString(tUsers.birthdate),
+                birthdate: db.dateAsString(tUsers.birthdate),
                 gender: tUsers.gender,
                 username: tUsers.username,
                 phoneNumber: tUsers.phoneNumber,
@@ -195,7 +193,7 @@ export default async function AccountInformationPage(
     // Avatar overview section:
     // ---------------------------------------------------------------------------------------------
 
-    const avatars = await dbInstance.selectFrom(tStorage)
+    const avatars = await db.selectFrom(tStorage)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tStorage.userId))
         .where(tStorage.userId.equals(account.id))
@@ -257,7 +255,6 @@ export default async function AccountInformationPage(
         access.can('organisation.impersonation')
             ? actions.impersonate.bind(null, account.id)
             : undefined;
-
 
     const canUpdateAvatars = access.can('organisation.avatars');
     const readOnly = !access.can('organisation.accounts', 'update');

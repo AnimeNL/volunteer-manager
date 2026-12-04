@@ -153,8 +153,7 @@ const rolesDataSource = createDataSource('organisation/structure/roles', withRow
         const kDefaultAvailabilityEventLimit = 3;
         const kDefaultRoleName = partialRow.roleName || 'New role';
 
-        const dbInstance = db;
-        const insertId = await dbInstance.insertInto(tRoles)
+        const insertId = await db.insertInto(tRoles)
             .set({
                 roleName: kDefaultRoleName,
                 roleOrder: /* first= */ 0,

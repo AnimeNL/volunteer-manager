@@ -79,8 +79,7 @@ const helpRequestsDataSource = createDataSource('admin/organisation/displayReque
                 break;
         }
 
-        const dbInstance = db;
-        const requests = await dbInstance.selectFrom(tDisplaysRequests)
+        const requests = await db.selectFrom(tDisplaysRequests)
             .innerJoin(tDisplays)
                 .on(tDisplays.displayId.equals(tDisplaysRequests.displayId))
             .innerJoin(tEvents)
@@ -96,19 +95,19 @@ const helpRequestsDataSource = createDataSource('admin/organisation/displayReque
             )))
             .select({
                 id: tDisplaysRequests.requestId,
-                date: dbInstance.dateTimeAsString(tDisplaysRequests.requestReceivedDate),
+                date: db.dateTimeAsString(tDisplaysRequests.requestReceivedDate),
                 target: tDisplaysRequests.requestReceivedTarget,
                 display: tDisplays.displayLabel.valueWhenNull(tDisplays.displayIdentifier),
                 event: tEvents.eventShortName,
 
                 acknowledgedBy: acknowledgedUserJoin.name,
                 acknowledgedByUserId: acknowledgedUserJoin.userId,
-                acknowledgedDate: dbInstance.dateTimeAsString(
+                acknowledgedDate: db.dateTimeAsString(
                     tDisplaysRequests.requestAcknowledgedDate),
 
                 closedBy: closedUserJoin.name,
                 closedByUserId: closedUserJoin.userId,
-                closedDate: dbInstance.dateTimeAsString(tDisplaysRequests.requestClosedDate),
+                closedDate: db.dateTimeAsString(tDisplaysRequests.requestClosedDate),
                 closedReason: tDisplaysRequests.requestClosedReason,
             })
             .orderBy(sortField, params.sort.direction)

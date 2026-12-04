@@ -72,8 +72,7 @@ const environmentsDataSource = createDataSource('organisation/structure/environm
     async list(params) {
         const teamsJoin = tTeams.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const environments = await dbInstance.selectFrom(tEnvironments)
+        const environments = await db.selectFrom(tEnvironments)
             .leftJoin(teamsJoin)
                 .on(teamsJoin.teamEnvironmentId.equals(tEnvironments.environmentId))
                     .and(teamsJoin.teamDeleted.isNull())
@@ -83,7 +82,7 @@ const environmentsDataSource = createDataSource('organisation/structure/environm
                 domain: tEnvironments.environmentDomain,
                 title: tEnvironments.environmentTitle,
                 purpose: tEnvironments.environmentPurpose,
-                teams: dbInstance.aggregateAsArrayOfOneColumn(teamsJoin.teamId),
+                teams: db.aggregateAsArrayOfOneColumn(teamsJoin.teamId),
             })
             .groupBy(tEnvironments.environmentId)
             .orderBy(
@@ -116,22 +115,21 @@ export default async function EnvironmentsPage() {
 
     const teamsJoin = tTeams.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const environments = await dbInstance.selectFrom(tEnvironments)
+    const environments = await db.selectFrom(tEnvironments)
         .leftJoin(teamsJoin)
             .on(teamsJoin.teamEnvironmentId.equals(tEnvironments.environmentId))
                 .and(teamsJoin.teamDeleted.isNull())
         .where(tEnvironments.environmentDeleted.isNull())
         .select({
             domain: tEnvironments.environmentDomain,
-            teams: dbInstance.aggregateAsArray({
+            teams: db.aggregateAsArray({
                 flagManagesContent: teamsJoin.teamFlagManagesContent,
             }),
         })
         .groupBy(tEnvironments.environmentId)
         .executeSelectMany();
 
-    const teamValueOptions = await dbInstance.selectFrom(tTeams)
+    const teamValueOptions = await db.selectFrom(tTeams)
         .where(tTeams.teamDeleted.isNull())
         .select({
             value: tTeams.teamId,

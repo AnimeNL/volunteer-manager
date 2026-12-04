@@ -244,8 +244,7 @@ export async function resetTeamKey(teamId: number, formData: unknown) {
             operation: 'update',
         });
 
-        const dbInstance = db;
-        const teamName = await dbInstance.selectFrom(tTeams)
+        const teamName = await db.selectFrom(tTeams)
             .where(tTeams.teamId.equals(teamId))
             .selectOneColumn(tTeams.teamName)
             .executeSelectNoneOrOne();
@@ -287,8 +286,7 @@ export async function toggleTeamEnabled(teamId: number, enabled: boolean, formDa
             operation: 'update',
         });
 
-        const dbInstance = db;
-        const existingTeam = await dbInstance.selectFrom(tTeams)
+        const existingTeam = await db.selectFrom(tTeams)
             .where(tTeams.teamId.equals(teamId))
             .select({
                 enabled: tTeams.teamDeleted.isNull(),
@@ -304,7 +302,7 @@ export async function toggleTeamEnabled(teamId: number, enabled: boolean, formDa
 
         const affectedRows = await db.update(tTeams)
             .set({
-                teamDeleted: enabled ? null : dbInstance.currentZonedDateTime(),
+                teamDeleted: enabled ? null : db.currentZonedDateTime(),
             })
             .where(tTeams.teamId.equals(teamId))
             .executeUpdate();

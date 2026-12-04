@@ -41,8 +41,7 @@ export default async function EmailAccountPage(
     if (!Number.isSafeInteger(accountId))
         notFound();
 
-    const dbInstance = db;
-    const account = await dbInstance.selectFrom(tEmailAccounts)
+    const account = await db.selectFrom(tEmailAccounts)
         .where(tEmailAccounts.emailAccountId.equals(accountId))
             .and(tEmailAccounts.emailAccountDeleted.isNull())
         .select({
@@ -66,7 +65,7 @@ export default async function EmailAccountPage(
     const hasImapPassword = account.imapPassword !== null;
 
     const defaultAccountId = await readSetting('integration-email-default-account-id') ?? 1;
-    const linkedTeamCount = await dbInstance.selectFrom(tTeams)
+    const linkedTeamCount = await db.selectFrom(tTeams)
         .where(tTeams.teamEmailAccountId.equals(account.id))
             .and(tTeams.teamDeleted.isNull())
         .selectCountAll()

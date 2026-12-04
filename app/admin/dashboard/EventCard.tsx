@@ -54,12 +54,11 @@ export async function EventCard(props: EventCardProps) {
 
     const storageJoin = tStorage.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const events = await dbInstance.selectFrom(tEvents)
+    const events = await db.selectFrom(tEvents)
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tEvents.eventIdentityId))
         .where(tEvents.eventHidden.equals(/* false= */ 0))
-            .and(tEvents.eventEndTime.greaterOrEqual(dbInstance.currentZonedDateTime())
+            .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime())
                 .or(tEvents.eventEndTime.greaterOrEqual(previousEventCutoffDate)))
         .select({
             id: tEvents.eventId,
@@ -70,7 +69,7 @@ export async function EventCard(props: EventCardProps) {
             endTime: tEvents.eventEndTime,
             location: tEvents.eventLocation,
             identityHash: storageJoin.fileHash,
-            concluded: tEvents.eventEndTime.lessOrEqual(dbInstance.currentZonedDateTime()),
+            concluded: tEvents.eventEndTime.lessOrEqual(db.currentZonedDateTime()),
         })
         .orderBy(tEvents.eventEndTime, 'desc')
         .limit(/* ~two upcoming and ~two recent events= */ 4)

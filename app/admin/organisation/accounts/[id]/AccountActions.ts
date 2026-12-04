@@ -373,9 +373,7 @@ export async function deleteAvatar(userId: number, fileId: number, formData: unk
         if (!await canManageTargetAccount(adminAccess, userId))
             return { success: false, error: kRootAccountError };
 
-        const dbInstance = db;
-
-        const alternativeAvatar = await dbInstance.selectFrom(tStorage)
+        const alternativeAvatar = await db.selectFrom(tStorage)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tStorage.userId))
             .where(tStorage.userId.equals(userId))

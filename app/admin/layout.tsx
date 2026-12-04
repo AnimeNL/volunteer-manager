@@ -36,11 +36,10 @@ export default async function RootAdminLayout(props: LayoutProps<'/admin'>) {
 
     const unfilteredEvents =
         await Cache.getInstance('AdminNavigationActiveEvents').getOrInsert(async () => {
-            const dbInstance = db;
-            return await dbInstance.selectFrom(tEvents)
+            return await db.selectFrom(tEvents)
                 .where(tEvents.eventHidden.equals(/* false= */ 0))
                 .select({
-                    concluded: tEvents.eventEndTime.lessOrEqual(dbInstance.currentZonedDateTime()),
+                    concluded: tEvents.eventEndTime.lessOrEqual(db.currentZonedDateTime()),
                     label: tEvents.eventShortName,
                     slug: tEvents.eventSlug,
                 })

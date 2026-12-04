@@ -55,8 +55,7 @@ export async function queryTodoItems(userId: number, access: AccessControl): Pro
     if (access.can('organisation.feedback')) {
         const usersJoin = tUsers.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const feedback = await dbInstance.selectFrom(tFeedback)
+        const feedback = await db.selectFrom(tFeedback)
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(tFeedback.userId))
             .where(tFeedback.feedbackAssignedUserId.equals(userId))
@@ -64,7 +63,7 @@ export async function queryTodoItems(userId: number, access: AccessControl): Pro
             .select({
                 id: tFeedback.feedbackId,
                 author: usersJoin.name.valueWhenNull(tFeedback.feedbackName),
-                date: dbInstance.dateTimeAsString(tFeedback.feedbackDate),
+                date: db.dateTimeAsString(tFeedback.feedbackDate),
                 feedback: tFeedback.feedbackText,
             })
             .orderBy(tFeedback.feedbackDate, 'asc')

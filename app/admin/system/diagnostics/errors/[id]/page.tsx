@@ -46,13 +46,12 @@ export default async function ErrorPage(props: PageProps<'/admin/system/diagnost
 
     const usersJoin = tUsers.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const entry = await dbInstance.selectFrom(tErrorLogs)
+    const entry = await db.selectFrom(tErrorLogs)
         .leftJoin(usersJoin)
             .on(usersJoin.userId.equals(tErrorLogs.errorUserId))
         .where(tErrorLogs.errorId.equals(errorId))
         .select({
-            date: dbInstance.dateTimeAsString(tErrorLogs.errorDate),
+            date: db.dateTimeAsString(tErrorLogs.errorDate),
             severity: tErrorLogs.errorSeverity,
 
             error: {

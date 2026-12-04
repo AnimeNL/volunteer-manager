@@ -83,8 +83,7 @@ export default async function AccountInboxPermissionsPage(
     if (!Number.isSafeInteger(userId))
         notFound();
 
-    const dbInstance = db;
-    const user = await dbInstance.selectFrom(tUsers)
+    const user = await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))
             .and(tUsers.anonymized.isNull())
         .select({
@@ -101,7 +100,7 @@ export default async function AccountInboxPermissionsPage(
 
     const [ eligibleUsers, inboxes ] = await Promise.all([
         queryUsersWithPermission('system.inbox.eligible'),
-        dbInstance.selectFrom(tEmailAccounts)
+        db.selectFrom(tEmailAccounts)
             .leftJoin(permissionsJoin)
                 .on(permissionsJoin.emailAccountId.equals(tEmailAccounts.emailAccountId))
                     .and(permissionsJoin.userId.equals(user.id))

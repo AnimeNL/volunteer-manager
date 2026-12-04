@@ -51,13 +51,12 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
         if (!partialRow.advice)
             return false;
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.insertInto(tNardo)
+        const affectedRows = await db.insertInto(tNardo)
             .set({
                 nardoAdvice: partialRow.advice,
                 nardoAuthorId: props.user.id,
-                nardoAuthorDate: dbInstance.currentZonedDateTime(),
-                nardoUpdated: dbInstance.currentZonedDateTime(),
+                nardoAuthorDate: db.currentZonedDateTime(),
+                nardoUpdated: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -70,9 +69,8 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
     },
 
     async delete(row, props) {
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tNardo)
-            .set({ nardoDeleted: dbInstance.currentZonedDateTime() })
+        const affectedRows = await db.update(tNardo)
+            .set({ nardoDeleted: db.currentZonedDateTime() })
             .where(tNardo.nardoId.equals(row.id))
                 .and(tNardo.nardoVisible.equals(/* true= */ 1))
             .executeUpdate();
@@ -104,8 +102,7 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
                 break;
         }
 
-        const dbInstance = db;
-        const results = await dbInstance.selectFrom(tNardo)
+        const results = await db.selectFrom(tNardo)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tNardo.nardoAuthorId))
             .where(tNardo.nardoDeleted.isNull())
@@ -118,7 +115,7 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
                     id: tUsers.userId,
                     name: tUsers.name,
                 },
-                date: dbInstance.dateTimeAsString(tNardo.nardoUpdated),
+                date: db.dateTimeAsString(tNardo.nardoUpdated),
             })
             .orderBy(sortField, params.sort.direction)
             .limit(params.page.limit)
@@ -132,11 +129,10 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
     },
 
     async update(row, previousRow, props) {
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tNardo)
+        const affectedRows = await db.update(tNardo)
             .set({
                 nardoAdvice: row.advice,
-                nardoUpdated: dbInstance.currentZonedDateTime(),
+                nardoUpdated: db.currentZonedDateTime(),
             })
             .where(tNardo.nardoId.equals(row.id))
                 .and(tNardo.nardoVisible.equals(/* true= */ 1))

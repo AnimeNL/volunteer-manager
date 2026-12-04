@@ -310,10 +310,8 @@ function buildPrincipalRecord(
 export default async function PrincipalsPage() {
     await requireAuthentication('system.permissions');
 
-    const dbInstance = db;
-
     // 1. Fetch permissions and roles configured in the database
-    const permissions = await dbInstance.selectFrom(tPermissions)
+    const permissions = await db.selectFrom(tPermissions)
         .select({
             id: tPermissions.permissionId,
             name: tPermissions.permissionName,
@@ -324,7 +322,7 @@ export default async function PrincipalsPage() {
 
     const permissionMap = new Map(permissions.map(p => [ p.id, p ]));
 
-    const dbRoles = await dbInstance.selectFrom(tPermissionsRoles)
+    const dbRoles = await db.selectFrom(tPermissionsRoles)
         .where(tPermissionsRoles.permissionRoleId.notEquals('root'))
         .select({
             id: tPermissionsRoles.permissionRoleId,
@@ -348,7 +346,7 @@ export default async function PrincipalsPage() {
     const teamsJoin = tTeams.forUseInLeftJoin();
     const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
 
-    const users = await dbInstance.selectFrom(tUsers)
+    const users = await db.selectFrom(tUsers)
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tUsers.avatarId))
         .leftJoin(usersEventsJoin)
@@ -378,7 +376,7 @@ export default async function PrincipalsPage() {
                 events: tUsers.permissionsEvents,
                 teams: tUsers.permissionsTeams,
             },
-            events: dbInstance.aggregateAsArray({
+            events: db.aggregateAsArray({
                 eventSlug: eventsJoin.eventSlug,
                 eventShortName: eventsJoin.eventShortName,
                 roleGrant: rolesJoin.rolePermissionGrant,

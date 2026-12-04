@@ -80,8 +80,7 @@ export async function queryBirthdays(access: AccessControl, selectionWindow?: Bi
             (zeroBasedStartMonth + index) % 12);
     }
 
-    const dbInstance = db;
-    const birthdays = await dbInstance.selectFrom(tUsers)
+    const birthdays = await db.selectFrom(tUsers)
         .innerJoin(tUsersEvents)
             .on(tUsersEvents.userId.equals(tUsers.userId))
                 .and(tUsersEvents.registrationStatus.equals('Accepted'))
@@ -97,7 +96,7 @@ export async function queryBirthdays(access: AccessControl, selectionWindow?: Bi
             id: tUsers.userId,
             name: tUsers.name,
             birthday: tUsers.birthdate,
-            events: dbInstance.aggregateAsArray({
+            events: db.aggregateAsArray({
                 event: tEvents.eventSlug,
                 team: tTeams.teamSlug,
             }),

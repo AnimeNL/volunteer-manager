@@ -69,10 +69,9 @@ export const logsDataSource = createDataSource('system/diagnostics/logs', withCo
     },
 
     async delete(params, props, context) {
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tLogs)
+        const affectedRows = await db.update(tLogs)
             .set({
-                logDeleted: dbInstance.currentZonedDateTime(),
+                logDeleted: db.currentZonedDateTime(),
             })
             .where(tLogs.logId.equals(params.id))
             .executeUpdate();
@@ -105,8 +104,7 @@ export const logsDataSource = createDataSource('system/diagnostics/logs', withCo
                 break;
         }
 
-        const dbInstance = db;
-        const rows = await dbInstance.selectFrom(tLogs)
+        const rows = await db.selectFrom(tLogs)
             .leftJoin(formatJoin)
                 .on(formatJoin.logType.equals(tLogs.logType))
             .leftJoin(affectedUserJoin)
@@ -124,7 +122,7 @@ export const logsDataSource = createDataSource('system/diagnostics/logs', withCo
                     initiatorUserJoin.name.containsInsensitiveIfValue(params.search))))
             .select({
                 id: tLogs.logId,
-                date: dbInstance.dateTimeAsString(tLogs.logDate),
+                date: db.dateTimeAsString(tLogs.logDate),
                 severity: tLogs.logSeverity,
                 message: tLogs.logType,
                 affectedUser: {

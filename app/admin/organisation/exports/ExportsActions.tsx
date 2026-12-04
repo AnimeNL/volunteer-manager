@@ -30,8 +30,7 @@ export async function createSimpleExport(type: ExportType, formData: unknown) {
     return executeServerAction(formData, kCreateSimpleExportData, async (data, props) => {
         await requireAuthentication('organisation.exports');
 
-        const dbInstance = db;
-        const event = await dbInstance.selectFrom(tEvents)
+        const event = await db.selectFrom(tEvents)
             .where(tEvents.eventId.equals(data.event))
                 .and(tEvents.eventHidden.equals(/* false= */ 0))
             .select({
@@ -46,14 +45,14 @@ export async function createSimpleExport(type: ExportType, formData: unknown) {
         if (slug?.length !== 16)
             return { success: false, error: 'Unable to generate an export slug…' };
 
-        const insertId = await dbInstance.insertInto(tExports)
+        const insertId = await db.insertInto(tExports)
             .set({
                 exportSlug: slug,
                 exportEventId: data.event,
                 exportTeamId: data.team,
                 exportType: type,
                 exportJustification: data.justification,
-                exportCreatedDate: dbInstance.currentZonedDateTime(),
+                exportCreatedDate: db.currentZonedDateTime(),
                 exportCreatedUserId: props.user.id,
                 exportExpirationDate:
                     Temporal.Now.zonedDateTimeISO().add({ days: data.availability }),

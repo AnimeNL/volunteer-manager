@@ -73,8 +73,7 @@ export async function requireInboxAccess(
 
     const permissionsJoin = tEmailAccountsPermissions.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const row = await dbInstance.selectFrom(tEmailAccounts)
+    const row = await db.selectFrom(tEmailAccounts)
         .leftJoin(permissionsJoin)
             .on(permissionsJoin.emailAccountId.equals(tEmailAccounts.emailAccountId))
                 .and(permissionsJoin.userId.equals(context.user.id))
@@ -84,7 +83,7 @@ export async function requireInboxAccess(
         .select({
             id: tEmailAccounts.emailAccountId,
             address: tEmailAccounts.emailAccountAddress,
-            lastSynced: dbInstance.dateTimeAsString(tEmailAccounts.emailAccountImapLastSynced),
+            lastSynced: db.dateTimeAsString(tEmailAccounts.emailAccountImapLastSynced),
             canCreate: permissionsJoin.permissionCreate.equals(/* true= */ 1),
             canRead: permissionsJoin.permissionRead.equals(/* true= */ 1),
             canDelete: permissionsJoin.permissionDelete.equals(/* true= */ 1),

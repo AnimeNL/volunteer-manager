@@ -34,8 +34,7 @@ export async function createContent(scope: ContentScope, linkPrefix: string, row
         if (!data.path || !data.title)
             return { success: false, error: 'The content title and path must be included' };
 
-        const dbInstance = db;
-        const existingContent = await dbInstance.selectFrom(tContent)
+        const existingContent = await db.selectFrom(tContent)
             .where(tContent.eventId.equals(scope.eventId))
                 .and(tContent.teamId.equals(scope.teamId))
                 .and(tContent.contentType.equals(scope.type))
@@ -47,7 +46,7 @@ export async function createContent(scope: ContentScope, linkPrefix: string, row
         if (!!existingContent)
             return { success: false, error: 'There already exists a page with that path' };
 
-        const insertId = await dbInstance.insertInto(tContent)
+        const insertId = await db.insertInto(tContent)
             .set({
                 eventId: scope.eventId,
                 teamId: scope.teamId,
@@ -58,7 +57,7 @@ export async function createContent(scope: ContentScope, linkPrefix: string, row
                 contentProtected: 0,
                 content: '',
                 revisionAuthorId: props.user!.id,
-                revisionDate: dbInstance.currentZonedDateTime(),
+                revisionDate: db.currentZonedDateTime(),
                 revisionVisible: 1,
             })
             .returningLastInsertedId()
@@ -83,8 +82,7 @@ export async function fetchContent(scope: ContentScope, id: number) {
 
         const contentCategoriesJoin = tContentCategories.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const row = await dbInstance.selectFrom(tContent)
+        const row = await db.selectFrom(tContent)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tContent.revisionAuthorId))
             .leftJoin(contentCategoriesJoin)
@@ -100,7 +98,7 @@ export async function fetchContent(scope: ContentScope, id: number) {
                 path: tContent.contentPath,
                 categoryId: contentCategoriesJoin.categoryId,
                 title: tContent.contentTitle,
-                updatedOn: dbInstance.dateTimeAsString(tContent.revisionDate),
+                updatedOn: db.dateTimeAsString(tContent.revisionDate),
                 updatedBy: tUsers.name,
                 updatedByUserId: tUsers.userId,
                 protected: tContent.contentProtected.equals(1),
@@ -135,8 +133,7 @@ export async function updateContent(scope: ContentScope, id: number, row: unknow
     return executeServerAction(row, kUpdateContentData, async (data, props) => {
         await authorizeContentScope(props.authenticationContext, scope);
 
-        const dbInstance = db;
-        const existingContent = await dbInstance.selectFrom(tContent)
+        const existingContent = await db.selectFrom(tContent)
             .where(tContent.contentId.equals(id))
                 .and(tContent.eventId.equals(scope.eventId))
                 .and(tContent.teamId.equals(scope.teamId))
@@ -153,7 +150,7 @@ export async function updateContent(scope: ContentScope, id: number, row: unknow
             if (existingContent.protected)
                 return { success: false, error: 'You cannot change the path of protected content' };
 
-            const duplicatedContent = await dbInstance.selectFrom(tContent)
+            const duplicatedContent = await db.selectFrom(tContent)
                 .where(tContent.eventId.equals(scope.eventId))
                     .and(tContent.teamId.equals(scope.teamId))
                     .and(tContent.contentType.equals(scope.type))
@@ -166,14 +163,14 @@ export async function updateContent(scope: ContentScope, id: number, row: unknow
                 return { success: false, error: 'There already exists a page with that path' };
         }
 
-        const affectedRows = await dbInstance.update(tContent)
+        const affectedRows = await db.update(tContent)
             .set({
                 contentPath: contentPath,
                 contentCategoryId: data.categoryId ?? undefined,
                 contentTitle: data.title,
                 content: data.content ?? '',
                 revisionAuthorId: props.user!.id,
-                revisionDate: dbInstance.currentZonedDateTime(),
+                revisionDate: db.currentZonedDateTime(),
             })
             .where(tContent.contentId.equals(id))
                 .and(tContent.eventId.equals(scope.eventId))

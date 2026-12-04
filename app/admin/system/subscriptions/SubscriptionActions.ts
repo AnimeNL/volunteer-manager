@@ -54,8 +54,7 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
 
         const subscriptionTypes = await getSubscriptionTypes();
 
-        const dbInstance = db;
-        const activeSubscriptions = await dbInstance.selectFrom(tSubscriptions)
+        const activeSubscriptions = await db.selectFrom(tSubscriptions)
             .where(tSubscriptions.subscriptionUserId.equals(userId))
             .select({
                 id: tSubscriptions.subscriptionId,

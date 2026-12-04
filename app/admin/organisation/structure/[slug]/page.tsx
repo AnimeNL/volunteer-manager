@@ -43,10 +43,8 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
     const teamsRolesDefaultJoin = tTeamsRoles.forUseInLeftJoinAs('trdj');
     const teamsRolesJoin = tTeamsRoles.forUseInLeftJoinAs('trj');
 
-    const dbInstance = db;
-
     const params = await props.params;
-    const team = await dbInstance.selectFrom(tTeams)
+    const team = await db.selectFrom(tTeams)
         .leftJoin(teamsRolesJoin)
             .on(teamsRolesJoin.teamId.equals(tTeams.teamId))
         .leftJoin(teamsRolesDefaultJoin)
@@ -67,7 +65,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
             emailAccountId: tTeams.teamEmailAccountId,
 
             defaultRoleId: teamsRolesDefaultJoin.roleId,
-            availableRoleIds: dbInstance.aggregateAsArrayOfOneColumn(teamsRolesJoin.roleId),
+            availableRoleIds: db.aggregateAsArrayOfOneColumn(teamsRolesJoin.roleId),
 
             flagEnableDutyBook: tTeams.teamFlagEnableDutyBook.equals(/* true= */ 1),
             flagEnableScheduling: tTeams.teamFlagEnableScheduling.equals(/* true= */ 1),
@@ -88,7 +86,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
 
     // ---------------------------------------------------------------------------------------------
 
-    const emailAccounts = await dbInstance.selectFrom(tEmailAccounts)
+    const emailAccounts = await db.selectFrom(tEmailAccounts)
         .where(tEmailAccounts.emailAccountDeleted.isNull())
         .select({
             id: tEmailAccounts.emailAccountId,
@@ -97,7 +95,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
         .orderBy('label', 'asc')
         .executeSelectMany();
 
-    const roles = await dbInstance.selectFrom(tRoles)
+    const roles = await db.selectFrom(tRoles)
         .select({
             id: tRoles.roleId,
             label: tRoles.roleName,
@@ -106,7 +104,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
         .orderBy('label', 'asc')
         .executeSelectMany();
 
-    const environments = await dbInstance.selectFrom(tEnvironments)
+    const environments = await db.selectFrom(tEnvironments)
         .where(tEnvironments.environmentDeleted.isNull())
             .and(tEnvironments.environmentDeleted.isNull())
         .select({
@@ -119,7 +117,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
         .orderBy(tEnvironments.environmentTitle, 'asc')
         .executeSelectMany();
 
-    const visibleTeamIds = await dbInstance.selectFrom(tTeamsVisibility)
+    const visibleTeamIds = await db.selectFrom(tTeamsVisibility)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tTeamsVisibility.visibleTeamId))
                 .and(tTeams.teamDeleted.isNull())
@@ -127,7 +125,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
         .selectOneColumn(tTeamsVisibility.visibleTeamId)
         .executeSelectMany();
 
-    const visibleTeamOptions = await dbInstance.selectFrom(tTeams)
+    const visibleTeamOptions = await db.selectFrom(tTeams)
         .where(tTeams.teamId.notEquals(team.id))
             .and(tTeams.teamDeleted.isNull())
         .select({

@@ -84,8 +84,7 @@ const exportsDataSource = createDataSource('admin/organisation/exports', withRow
                 break;
         }
 
-        const dbInstance = db;
-        const results = await dbInstance.selectFrom(tExports)
+        const results = await db.selectFrom(tExports)
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tExports.exportEventId))
             .innerJoin(tUsers)
@@ -106,9 +105,9 @@ const exportsDataSource = createDataSource('admin/organisation/exports', withRow
                     id: tUsers.userId,
                     name: tUsers.name,
                 },
-                expirationDate: dbInstance.dateTimeAsString(tExports.exportExpirationDate),
+                expirationDate: db.dateTimeAsString(tExports.exportExpirationDate),
                 expirationViews: tExports.exportExpirationViews,
-                views: dbInstance.count(exportsLogsJoin.accessDate),
+                views: db.count(exportsLogsJoin.accessDate),
             })
             .groupBy(tExports.exportId)
             .orderBy(sortField, params.sort.direction)

@@ -53,9 +53,8 @@ export default async function FeedbackDetailPage(
     const usersAssignedJoin = tUsers.forUseInLeftJoinAs('uaj');
     const usersResponseJoin = tUsers.forUseInLeftJoinAs('urj');
 
-    const dbInstance = db;
     const [ feedback, eligibleUsers ] = await Promise.all([
-        dbInstance.selectFrom(tFeedback)
+        db.selectFrom(tFeedback)
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(tFeedback.userId))
             .leftJoin(usersAssignedJoin)
@@ -65,7 +64,7 @@ export default async function FeedbackDetailPage(
             .where(tFeedback.feedbackId.equals(feedbackId))
             .select({
                 id: tFeedback.feedbackId,
-                date: dbInstance.dateTimeAsString(tFeedback.feedbackDate),
+                date: db.dateTimeAsString(tFeedback.feedbackDate),
                 name: tFeedback.feedbackName,
                 user: {
                     id: usersJoin.userId,
@@ -82,7 +81,7 @@ export default async function FeedbackDetailPage(
                 },
 
                 response: tFeedback.feedbackResponse,
-                responseDate: dbInstance.dateTimeAsString(tFeedback.feedbackResponseDate),
+                responseDate: db.dateTimeAsString(tFeedback.feedbackResponseDate),
                 responseText: tFeedback.feedbackResponseText,
                 responseUser: {
                     id: usersResponseJoin.userId,

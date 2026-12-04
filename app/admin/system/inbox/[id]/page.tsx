@@ -92,10 +92,9 @@ const inboxThreadsDataSource = createDataSource('admin/system/inbox/threads', wi
         const volunteerUserJoin = tUsers.forUseInLeftJoinAs('vu');
         const assigneeUserJoin = tUsers.forUseInLeftJoinAs('au');
 
-        const dbInstance = db;
         const search = params.search?.trim() || undefined;
 
-        const matchingEmailsSubquery = dbInstance.selectFrom(tInboxEmail)
+        const matchingEmailsSubquery = db.selectFrom(tInboxEmail)
             .where(tInboxEmail.emailAccountId.equals(context.accountId))
                 .and(tInboxEmail.inboxDeleted.isNull())
                 .and(
@@ -125,7 +124,7 @@ const inboxThreadsDataSource = createDataSource('admin/system/inbox/threads', wi
                 break;
         }
 
-        const query = dbInstance.selectFrom(tInboxThreads)
+        const query = db.selectFrom(tInboxThreads)
             .leftJoin(volunteerUserJoin)
                 .on(volunteerUserJoin.userId.equals(tInboxThreads.threadFromUserId))
                     .and(volunteerUserJoin.anonymized.isNull())
@@ -133,7 +132,7 @@ const inboxThreadsDataSource = createDataSource('admin/system/inbox/threads', wi
                 .on(assigneeUserJoin.userId.equals(tInboxThreads.threadAssigneeUserId))
                     .and(eligibleAssigneeIds.length > 0
                         ? assigneeUserJoin.userId.in(eligibleAssigneeIds)
-                        : dbInstance.false())
+                        : db.false())
             .where(tInboxThreads.emailAccountId.equals(context.accountId))
                 .and(tInboxThreads.threadDeleted.isNull())
                 .and(
@@ -158,7 +157,7 @@ const inboxThreadsDataSource = createDataSource('admin/system/inbox/threads', wi
                     name: assigneeUserJoin.name,
                 },
                 subject: tInboxThreads.threadSubject,
-                latestDate: dbInstance.dateTimeAsString(tInboxThreads.threadLatestDate),
+                latestDate: db.dateTimeAsString(tInboxThreads.threadLatestDate),
             })
             .orderBy('resolved', sortField === 'resolved' ? params.sort.direction : 'asc');
 

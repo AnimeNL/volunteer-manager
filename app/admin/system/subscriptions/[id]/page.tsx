@@ -65,8 +65,7 @@ export default async function AccountSubscriptionPage(
 
     const subscriptionsJoin = tSubscriptions.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const user = await dbInstance.selectFrom(tUsers)
+    const user = await db.selectFrom(tUsers)
         .leftJoin(subscriptionsJoin)
             .on(subscriptionsJoin.subscriptionUserId.equals(tUsers.userId))
         .where(tUsers.userId.equals(userId))
@@ -77,7 +76,7 @@ export default async function AccountSubscriptionPage(
             email: tUsers.username,
             phoneNumber: tUsers.phoneNumber,
 
-            subscriptions: dbInstance.aggregateAsArray({
+            subscriptions: db.aggregateAsArray({
                 type: subscriptionsJoin.subscriptionType,
                 typeId: subscriptionsJoin.subscriptionTypeId,
                 channels: {

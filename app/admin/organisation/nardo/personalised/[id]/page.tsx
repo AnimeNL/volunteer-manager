@@ -30,13 +30,12 @@ export default async function NardoPersonalisedAdvicePage(
     if (!Number.isSafeInteger(adviceId))
         notFound();
 
-    const dbInstance = db;
-    const advice = await dbInstance.selectFrom(tNardoPersonalised)
+    const advice = await db.selectFrom(tNardoPersonalised)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tNardoPersonalised.nardoPersonalisedUserId))
         .where(tNardoPersonalised.nardoPersonalisedId.equals(adviceId))
         .select({
-            date: dbInstance.dateTimeAsString(tNardoPersonalised.nardoPersonalisedDate),
+            date: db.dateTimeAsString(tNardoPersonalised.nardoPersonalisedDate),
             user: {
                 id: tUsers.userId,
                 name: tUsers.name,

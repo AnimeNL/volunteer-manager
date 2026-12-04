@@ -196,7 +196,6 @@ export const contentDataSource = createDataSource('admin/system/content', withCo
     },
 
     async list(params, props, context) {
-        const dbInstance = db;
         const contentCategoriesJoin = tContentCategories.forUseInLeftJoin();
 
         let sortField: 'path' | 'title' | 'updatedOn' | 'updatedBy.name' | 'categoryOrder';
@@ -220,7 +219,7 @@ export const contentDataSource = createDataSource('admin/system/content', withCo
                 break;
         }
 
-        const { count, data } = await dbInstance.selectFrom(tContent)
+        const { count, data } = await db.selectFrom(tContent)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tContent.revisionAuthorId))
             .leftJoin(contentCategoriesJoin)
@@ -239,7 +238,7 @@ export const contentDataSource = createDataSource('admin/system/content', withCo
                 categoryName: contentCategoriesJoin.categoryTitle,
                 categoryOrder: contentCategoriesJoin.categoryOrder,
                 title: tContent.contentTitle,
-                updatedOn: dbInstance.dateTimeAsString(tContent.revisionDate),
+                updatedOn: db.dateTimeAsString(tContent.revisionDate),
                 updatedBy: {
                     id: tUsers.userId,
                     name: tUsers.name,

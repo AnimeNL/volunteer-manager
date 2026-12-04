@@ -35,8 +35,7 @@ export default async function OutboxEmailPage(props: PageProps<'/admin/system/ou
     const fromUserJoin = tUsers.forUseInLeftJoinAs('fuj');
     const toUserJoin = tUsers.forUseInLeftJoinAs('tuj');
 
-    const dbInstance = db;
-    const message = await dbInstance.selectFrom(tOutboxEmail)
+    const message = await db.selectFrom(tOutboxEmail)
         .innerJoin(tEmailAccounts)
             .on(tEmailAccounts.emailAccountId.equals(tOutboxEmail.outboxAccountId))
         .leftJoin(fromUserJoin)
@@ -46,7 +45,7 @@ export default async function OutboxEmailPage(props: PageProps<'/admin/system/ou
         .select({
             // Basic fields:
             id: tOutboxEmail.outboxEmailId,
-            date: dbInstance.dateTimeAsString(tOutboxEmail.outboxTimestamp),
+            date: db.dateTimeAsString(tOutboxEmail.outboxTimestamp),
             account: tEmailAccounts.emailAccountAddress,
             from: tOutboxEmail.outboxSender,
             fromUser: {

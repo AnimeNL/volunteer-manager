@@ -87,8 +87,7 @@ const twilioDataSource = createDataSource('admin/system/outbox/twilio', withCont
 
         const usersJoinForSender = tUsers.forUseInLeftJoinAs('ujfs');
 
-        const dbInstance = db;
-        const messages = await dbInstance.selectFrom(tOutboxTwilio)
+        const messages = await db.selectFrom(tOutboxTwilio)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tOutboxTwilio.outboxRecipientUserId))
             .leftJoin(usersJoinForSender)
@@ -102,7 +101,7 @@ const twilioDataSource = createDataSource('admin/system/outbox/twilio', withCont
                 ))))
             .select({
                 id: tOutboxTwilio.outboxTwilioId,
-                date: dbInstance.dateTimeAsString(tOutboxTwilio.outboxTimestamp),
+                date: db.dateTimeAsString(tOutboxTwilio.outboxTimestamp),
                 sender: {
                     id: tOutboxTwilio.outboxSenderUserId,
                     name: usersJoinForSender.name.valueWhenNull(tOutboxTwilio.outboxSender)
@@ -114,7 +113,7 @@ const twilioDataSource = createDataSource('admin/system/outbox/twilio', withCont
                 },
                 message: tOutboxTwilio.outboxMessage,
                 delivered: tOutboxTwilio.outboxResultStatus.in([ 'delivered', 'read', 'sent' ])
-                    .valueWhenNull(dbInstance.false()),
+                    .valueWhenNull(db.false()),
             })
             .orderBy(sortField, params.sort.direction)
             .limit(params.page.limit)

@@ -45,11 +45,10 @@ export default async function DefaultMenu() {
     if (access.can('system.logs', 'read') || access.can('system.internals.outbox')) {
         const cache = Cache.getInstance('AdminNavigationMenuCache')
         const counts = await cache.getOrInsert('system', async () => {
-            const dbInstance = db;
 
             const exactlyOneDayAgo = Temporal.Now.zonedDateTimeISO().subtract({ days: 1 });
 
-            const logsValue = dbInstance.selectFrom(tLogs)
+            const logsValue = db.selectFrom(tLogs)
                 .innerJoin(tLogsFormat)
                     .on(tLogsFormat.logType.equals(tLogs.logType))
                 .where(tLogs.logDate.greaterOrEqual(exactlyOneDayAgo))
@@ -58,22 +57,22 @@ export default async function DefaultMenu() {
                 .selectCountAll()
                 .forUseAsInlineQueryValue();
 
-            const outboxEmailValue = dbInstance.selectFrom(tOutboxEmail)
+            const outboxEmailValue = db.selectFrom(tOutboxEmail)
                 .where(tOutboxEmail.outboxTimestamp.greaterOrEqual(exactlyOneDayAgo))
                 .selectCountAll()
                 .forUseAsInlineQueryValue();
 
-            const outboxTwilioValue = dbInstance.selectFrom(tOutboxTwilio)
+            const outboxTwilioValue = db.selectFrom(tOutboxTwilio)
                 .where(tOutboxTwilio.outboxTimestamp.greaterOrEqual(exactlyOneDayAgo))
                 .selectCountAll()
                 .forUseAsInlineQueryValue();
 
-            const twilioWebhookValue = dbInstance.selectFrom(tTwilioWebhookCalls)
+            const twilioWebhookValue = db.selectFrom(tTwilioWebhookCalls)
                 .where(tTwilioWebhookCalls.webhookCallDate.greaterOrEqual(exactlyOneDayAgo))
                 .selectCountAll()
                 .forUseAsInlineQueryValue();
 
-            return await dbInstance.selectFromNoTable()
+            return await db.selectFromNoTable()
                 .select({
                     logs: logsValue,
                     outbox: outboxEmailValue.add(outboxTwilioValue),
@@ -109,14 +108,13 @@ export default async function DefaultMenu() {
             if (!inboxes.length)
                 return [];
 
-            const dbInstance = db;
-            const threadCounts = await dbInstance.selectFrom(tInboxThreads)
+            const threadCounts = await db.selectFrom(tInboxThreads)
                 .where(tInboxThreads.emailAccountId.in(inboxes.map(inbox => inbox.id)))
                     .and(tInboxThreads.threadResolved.isNull())
                     .and(tInboxThreads.threadDeleted.isNull())
                 .select({
                     accountId: tInboxThreads.emailAccountId,
-                    count: dbInstance.count(tInboxThreads.inboxThreadId),
+                    count: db.count(tInboxThreads.inboxThreadId),
                 })
                 .groupBy(tInboxThreads.emailAccountId)
                 .executeSelectMany();

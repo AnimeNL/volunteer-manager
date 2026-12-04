@@ -72,8 +72,7 @@ const webhookDataSource = createDataSource('admin/system/webhooks', withContext(
                 break;
         }
 
-        const dbInstance = db;
-        const data = await dbInstance.selectFrom(tTwilioWebhookCalls)
+        const data = await db.selectFrom(tTwilioWebhookCalls)
             .where(
                 tTwilioWebhookCalls.webhookMessageSid.equalsIfValue(context.twilioMessageSid).or(
                 tTwilioWebhookCalls.webhookMessageOriginalSid.equalsIfValue(
@@ -85,8 +84,8 @@ const webhookDataSource = createDataSource('admin/system/webhooks', withContext(
                         params.search)))
             .select({
                 id: tTwilioWebhookCalls.webhookCallId,
-                date: dbInstance.dateTimeAsString(tTwilioWebhookCalls.webhookCallDate),
-                service: dbInstance.const('twilio', 'string'),
+                date: db.dateTimeAsString(tTwilioWebhookCalls.webhookCallDate),
+                service: db.const('twilio', 'string'),
                 source: tTwilioWebhookCalls.webhookRequestSource,
                 destination: tTwilioWebhookCalls.webhookRequestUrl,
                 size: tTwilioWebhookCalls.webhookRequestBody.length(),

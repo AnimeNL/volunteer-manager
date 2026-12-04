@@ -56,14 +56,13 @@ const logsFormatDataSource = createDataSource(
         if (!row.id || !row.format)
             return false;  // required fields omitted
 
-        const dbInstance = db;
-        const success = await dbInstance.insertInto(tLogsFormat)
+        const success = await db.insertInto(tLogsFormat)
             .set({
                 logType: row.id,
                 logFormat: row.format,
                 logTypeDeprecated: row.active ? 0 : 1,
                 logTypeVisible: row.visible ? 1 : 0,
-                logFormatUpdated: dbInstance.currentZonedDateTime(),
+                logFormatUpdated: db.currentZonedDateTime(),
             })
             .executeInsert();
 
@@ -89,8 +88,7 @@ const logsFormatDataSource = createDataSource(
                 break;
         }
 
-        const dbInstance = db;
-        const formats = await dbInstance.selectFrom(tLogsFormat)
+        const formats = await db.selectFrom(tLogsFormat)
             .where(
                 tLogsFormat.logType.containsInsensitiveIfValue(params.search).or(
                 tLogsFormat.logFormat.containsInsensitiveIfValue(params.search)
@@ -100,7 +98,7 @@ const logsFormatDataSource = createDataSource(
                 active: tLogsFormat.logTypeDeprecated.equals(/* false= */ 0),
                 visible: tLogsFormat.logTypeVisible.equals(/* true= */ 1),
                 format: tLogsFormat.logFormat,
-                updated: dbInstance.dateTimeAsString(tLogsFormat.logFormatUpdated),
+                updated: db.dateTimeAsString(tLogsFormat.logFormatUpdated),
             })
             .orderBy('active', 'desc')
                 .orderBy(sortField, params.sort.direction)

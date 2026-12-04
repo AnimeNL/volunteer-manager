@@ -32,11 +32,10 @@ export async function NardoCard(props: NardoCardProps) {
     const seedBase = Math.round(Temporal.Now.instant().epochMilliseconds / 1000);
     const seed = Math.round(seedBase / timeLimitSeconds) * timeLimitSeconds;
 
-    const dbInstance = db;
-    const advice = await dbInstance.selectFrom(tNardo)
+    const advice = await db.selectFrom(tNardo)
         .where(tNardo.nardoVisible.equals(/* true= */ 1))
         .selectOneColumn(tNardo.nardoAdvice)
-        .orderBy(dbInstance.rawFragment`rand(${dbInstance.const(seed, 'int')})`)
+        .orderBy(db.rawFragment`rand(${db.const(seed, 'int')})`)
         .limit(1)
         .executeSelectNoneOrOne() ?? undefined;
 

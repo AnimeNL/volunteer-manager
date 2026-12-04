@@ -67,8 +67,7 @@ const emailAccountsDataSource = createDataSource('admin/system/inbox/accounts', 
 
         const teamsJoin = tTeams.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const accounts = await dbInstance.selectFrom(tEmailAccounts)
+        const accounts = await db.selectFrom(tEmailAccounts)
             .leftJoin(teamsJoin)
                 .on(teamsJoin.teamEmailAccountId.equals(tEmailAccounts.emailAccountId))
                     .and(teamsJoin.teamDeleted.isNull())
@@ -80,7 +79,7 @@ const emailAccountsDataSource = createDataSource('admin/system/inbox/accounts', 
                 smtpPort: tEmailAccounts.emailAccountSmtpPort,
                 imapHostname: tEmailAccounts.emailAccountImapHostname,
                 imapPort: tEmailAccounts.emailAccountImapPort,
-                teams: dbInstance.aggregateAsArrayOfOneColumn(teamsJoin.teamName),
+                teams: db.aggregateAsArrayOfOneColumn(teamsJoin.teamName),
             })
             .groupBy(tEmailAccounts.emailAccountId)
             .orderBy('address', 'asc')

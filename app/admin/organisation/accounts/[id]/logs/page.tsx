@@ -158,16 +158,15 @@ const accountSessionsDataSource =
                 break;
         }
 
-        const dbInstance = db;
-        const sessions = await dbInstance.selectFrom(tUsersSessions)
+        const sessions = await db.selectFrom(tUsersSessions)
             .leftJoin(impersonatorJoin)
                 .on(impersonatorJoin.userId.equals(tUsersSessions.impersonatorUserId))
             .where(tUsersSessions.userId.equals(context.userId))
-                .and(tUsersSessions.sessionExpires.greaterThan(dbInstance.currentZonedDateTime()))
+                .and(tUsersSessions.sessionExpires.greaterThan(db.currentZonedDateTime()))
             .select({
                 id: tUsersSessions.sessionId,
-                created: dbInstance.dateTimeAsString(tUsersSessions.sessionCreated),
-                lastSeen: dbInstance.dateTimeAsString(tUsersSessions.sessionLastSeen),
+                created: db.dateTimeAsString(tUsersSessions.sessionCreated),
+                lastSeen: db.dateTimeAsString(tUsersSessions.sessionLastSeen),
                 userAgent: tUsersSessions.sessionUserAgent,
                 ipAddress: tUsersSessions.sessionIp,
                 impersonator: {

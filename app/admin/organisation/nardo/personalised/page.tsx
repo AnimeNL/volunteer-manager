@@ -58,8 +58,7 @@ const nardoPersonalisedDataSource =
                     break;
             }
 
-            const dbInstance = db;
-            const results = await dbInstance.selectFrom(tNardoPersonalised)
+            const results = await db.selectFrom(tNardoPersonalised)
                 .innerJoin(tUsers)
                     .on(tUsers.userId.equals(tNardoPersonalised.nardoPersonalisedUserId))
                 .where(tUsers.name.containsInsensitiveIfValue(params.search).or(
@@ -67,7 +66,7 @@ const nardoPersonalisedDataSource =
                         params.search)))
                 .select({
                     id: tNardoPersonalised.nardoPersonalisedId,
-                    date: dbInstance.dateTimeAsString(tNardoPersonalised.nardoPersonalisedDate),
+                    date: db.dateTimeAsString(tNardoPersonalised.nardoPersonalisedDate),
                     user: {
                         id: tUsers.userId,
                         name: tUsers.name,

@@ -65,8 +65,7 @@ const feedbackDataSource = createDataSource('organisation/feedback', withRowMode
         const usersJoin = tUsers.forUseInLeftJoinAs('uj');
         const usersAssignedJoin = tUsers.forUseInLeftJoinAs('uaj');
 
-        const dbInstance = db;
-        const results = await dbInstance.selectFrom(tFeedback)
+        const results = await db.selectFrom(tFeedback)
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(tFeedback.userId))
             .leftJoin(usersAssignedJoin)
@@ -81,7 +80,7 @@ const feedbackDataSource = createDataSource('organisation/feedback', withRowMode
             ))))
             .select({
                 id: tFeedback.feedbackId,
-                date: dbInstance.dateTimeAsString(tFeedback.feedbackDate),
+                date: db.dateTimeAsString(tFeedback.feedbackDate),
                 user: {
                     id: tFeedback.userId,
                     name: usersJoin.name.valueWhenNull(tFeedback.feedbackName)

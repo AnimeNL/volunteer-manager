@@ -38,8 +38,7 @@ export async function createEmailAccount(formData: unknown) {
     return executeServerAction(formData, kCreateEmailAccountData, async (data, props) => {
         await requireAuthentication(props.authenticationContext, 'system.integrations');
 
-        const dbInstance = db;
-        const existingAccount = await dbInstance.selectFrom(tEmailAccounts)
+        const existingAccount = await db.selectFrom(tEmailAccounts)
             .where(tEmailAccounts.emailAccountAddress.equals(data.address))
                 .and(tEmailAccounts.emailAccountDeleted.isNull())
             .selectCountAll()
@@ -48,15 +47,15 @@ export async function createEmailAccount(formData: unknown) {
         if (!!existingAccount)
             return { success: false, error: 'An account with that e-mail address already exists…' };
 
-        const insertId = await dbInstance.insertInto(tEmailAccounts)
+        const insertId = await db.insertInto(tEmailAccounts)
             .set({
                 emailAccountAddress: data.address,
                 emailAccountSmtpHostname: '',
                 emailAccountSmtpPort: 587,
                 emailAccountSmtpUsername: '',
                 emailAccountSmtpPassword: '',
-                emailAccountCreated: dbInstance.currentZonedDateTime(),
-                emailAccountUpdated: dbInstance.currentZonedDateTime(),
+                emailAccountCreated: db.currentZonedDateTime(),
+                emailAccountUpdated: db.currentZonedDateTime(),
                 emailAccountDeleted: null,
             })
             .returningLastInsertedId()
@@ -93,8 +92,7 @@ export async function deleteEmailAccount(accountId: number, formData: unknown) {
         if (accountId === defaultAccountId)
             return { success: false, error: 'The default e-mail account cannot be deleted…' };
 
-        const dbInstance = db;
-        const linkedTeamCount = await dbInstance.selectFrom(tTeams)
+        const linkedTeamCount = await db.selectFrom(tTeams)
             .where(tTeams.teamEmailAccountId.equals(accountId))
                 .and(tTeams.teamDeleted.isNull())
             .selectCountAll()
@@ -107,7 +105,7 @@ export async function deleteEmailAccount(accountId: number, formData: unknown) {
             };
         }
 
-        const existingAddress = await dbInstance.selectFrom(tEmailAccounts)
+        const existingAddress = await db.selectFrom(tEmailAccounts)
             .where(tEmailAccounts.emailAccountId.equals(accountId))
                 .and(tEmailAccounts.emailAccountDeleted.isNull())
             .selectOneColumn(tEmailAccounts.emailAccountAddress)
@@ -116,9 +114,9 @@ export async function deleteEmailAccount(accountId: number, formData: unknown) {
         if (!existingAddress)
             return { success: false, error: 'The given e-mail account could not be found…' };
 
-        const affectedRows = await dbInstance.update(tEmailAccounts)
+        const affectedRows = await db.update(tEmailAccounts)
             .set({
-                emailAccountDeleted: dbInstance.currentZonedDateTime(),
+                emailAccountDeleted: db.currentZonedDateTime(),
             })
             .where(tEmailAccounts.emailAccountId.equals(accountId))
                 .and(tEmailAccounts.emailAccountDeleted.isNull())
@@ -164,8 +162,7 @@ export async function updateEmailAccountSmtp(accountId: number, formData: unknow
         if (!Number.isSafeInteger(accountId))
             notFound();
 
-        const dbInstance = db;
-        const existingAccount = await dbInstance.selectFrom(tEmailAccounts)
+        const existingAccount = await db.selectFrom(tEmailAccounts)
             .where(tEmailAccounts.emailAccountId.equals(accountId))
                 .and(tEmailAccounts.emailAccountDeleted.isNull())
             .select({
@@ -181,12 +178,12 @@ export async function updateEmailAccountSmtp(accountId: number, formData: unknow
         if (!passwordChanged && !existingAccount.hasSmtpPassword)
             return { success: false, error: 'An outgoing (SMTP) password must be provided…' };
 
-        const affectedRows = await dbInstance.update(tEmailAccounts)
+        const affectedRows = await db.update(tEmailAccounts)
             .set({
                 emailAccountSmtpHostname: data.smtpHostname,
                 emailAccountSmtpPort: data.smtpPort,
                 emailAccountSmtpUsername: data.smtpUsername,
-                emailAccountUpdated: dbInstance.currentZonedDateTime(),
+                emailAccountUpdated: db.currentZonedDateTime(),
             })
             .setIfValue({
                 emailAccountSmtpPassword: passwordChanged ? data.smtpPassword : undefined,
@@ -231,8 +228,7 @@ export async function updateEmailAccountImap(accountId: number, formData: unknow
         if (!Number.isSafeInteger(accountId))
             notFound();
 
-        const dbInstance = db;
-        const existingAccount = await dbInstance.selectFrom(tEmailAccounts)
+        const existingAccount = await db.selectFrom(tEmailAccounts)
             .where(tEmailAccounts.emailAccountId.equals(accountId))
                 .and(tEmailAccounts.emailAccountDeleted.isNull())
             .select({
@@ -272,12 +268,12 @@ export async function updateEmailAccountImap(accountId: number, formData: unknow
             hostname !== existingAccount.imapHostname ||
             username !== existingAccount.imapUsername;
 
-        const affectedRows = await dbInstance.update(tEmailAccounts)
+        const affectedRows = await db.update(tEmailAccounts)
             .set({
                 emailAccountImapHostname: disablingImap ? null : hostname,
                 emailAccountImapPort: disablingImap ? null : port,
                 emailAccountImapUsername: disablingImap ? null : username,
-                emailAccountUpdated: dbInstance.currentZonedDateTime(),
+                emailAccountUpdated: db.currentZonedDateTime(),
                 ...(disablingImap || passwordChanged
                     ? { emailAccountImapPassword: disablingImap ? null : data.imapPassword }
                     : {}),
@@ -389,8 +385,7 @@ export async function updateInboxPermissions(userId: number, formData: unknown) 
         if (!Number.isSafeInteger(userId))
             notFound();
 
-        const dbInstance = db;
-        const targetUserId = await dbInstance.selectFrom(tUsers)
+        const targetUserId = await db.selectFrom(tUsers)
             .where(tUsers.userId.equals(userId))
                 .and(tUsers.anonymized.isNull())
             .selectOneColumn(tUsers.userId)
@@ -399,7 +394,7 @@ export async function updateInboxPermissions(userId: number, formData: unknown) 
         if (!targetUserId)
             notFound();
 
-        const inboxIds = await dbInstance.selectFrom(tEmailAccounts)
+        const inboxIds = await db.selectFrom(tEmailAccounts)
             .where(tEmailAccounts.emailAccountDeleted.isNull())
                 .and(tEmailAccounts.emailAccountImapHostname.isNotNull())
             .selectOneColumn(tEmailAccounts.emailAccountId)

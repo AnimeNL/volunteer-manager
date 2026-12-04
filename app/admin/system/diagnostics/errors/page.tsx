@@ -87,8 +87,7 @@ const errorLogsDataSource = createDataSource('admin/system/diagnostics/errors', 
 
         const usersJoin = tUsers.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const errors = await dbInstance.selectFrom(tErrorLogs)
+        const errors = await db.selectFrom(tErrorLogs)
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(tErrorLogs.errorUserId))
             .where(
@@ -98,7 +97,7 @@ const errorLogsDataSource = createDataSource('admin/system/diagnostics/errors', 
                 !process.env.APP_ENVIRONMENT_OVERRIDE))
             .select({
                 id: tErrorLogs.errorId,
-                date: dbInstance.dateTimeAsString(tErrorLogs.errorDate),
+                date: db.dateTimeAsString(tErrorLogs.errorDate),
                 source: tErrorLogs.errorSource,
                 severity: tErrorLogs.errorSeverity,
                 message: tErrorLogs.errorMessage,

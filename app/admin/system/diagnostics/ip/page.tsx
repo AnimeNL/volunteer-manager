@@ -28,15 +28,14 @@ export default async function IpOverviewPage() {
 
     const oneMonthAgo = Temporal.Now.zonedDateTimeISO().subtract({ months: 1 });
 
-    const dbInstance = db;
-    const activeIps = await dbInstance.selectFrom(tLogs)
+    const activeIps = await db.selectFrom(tLogs)
         .where(tLogs.logDate.greaterOrEqual(oneMonthAgo))
             .and(tLogs.logDeleted.isNull())
             .and(tLogs.logSourceIpAddress.isNotNull())
             .and(tLogs.logSourceIpAddress.notEquals('::1'))
         .select({
             ipAddress: tLogs.logSourceIpAddress,
-            count: dbInstance.count(tLogs.logId),
+            count: db.count(tLogs.logId),
         })
         .groupBy(tLogs.logSourceIpAddress)
             .orderBy('count', 'desc')

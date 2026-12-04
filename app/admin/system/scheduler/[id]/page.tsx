@@ -44,13 +44,12 @@ export default async function TaskPage(props: PageProps<'/admin/system/scheduler
 
     const integrationsLogsJoin = tIntegrationsLogs.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const task = await dbInstance.selectFrom(tTasks)
+    const task = await db.selectFrom(tTasks)
         .leftJoin(integrationsLogsJoin)
             .on(integrationsLogsJoin.logTaskId.equals(tTasks.taskId))
         .select({
             taskId: tTasks.taskId,
-            taskDate: dbInstance.dateTimeAsString(tTasks.taskScheduledDate),
+            taskDate: db.dateTimeAsString(tTasks.taskScheduledDate),
             taskName: tTasks.taskName,
             taskParams: tTasks.taskParams,
             taskParentTaskId: tTasks.taskParentTaskId,
@@ -60,7 +59,7 @@ export default async function TaskPage(props: PageProps<'/admin/system/scheduler
             resultLogs: tTasks.taskInvocationLogs,
             resultTimeMs: tTasks.taskInvocationTimeMs,
 
-            apiCalls: dbInstance.aggregateAsArray({
+            apiCalls: db.aggregateAsArray({
                 id: integrationsLogsJoin.logId,
                 integration: integrationsLogsJoin.logIntegration,
                 operation: integrationsLogsJoin.logOperation,

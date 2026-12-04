@@ -136,8 +136,6 @@ async function executeSendInboxMessage(
             ccEntries = parsedCc;
         }
 
-        const dbInstance = db;
-
         let existingThread: {
             id: number;
             assigneeUserId?: number;
@@ -147,7 +145,7 @@ async function executeSendInboxMessage(
         let references: string[] = [];
 
         if (threadId !== undefined) {
-            existingThread = await dbInstance.selectFrom(tInboxThreads)
+            existingThread = await db.selectFrom(tInboxThreads)
                 .where(tInboxThreads.inboxThreadId.equals(threadId))
                     .and(tInboxThreads.emailAccountId.equals(account.id))
                     .and(tInboxThreads.threadDeleted.isNull())
@@ -161,7 +159,7 @@ async function executeSendInboxMessage(
             if (!existingThread)
                 return { success: false, error: 'The thread could not be found.' };
 
-            const priorMessages = await dbInstance.selectFrom(tInboxEmail)
+            const priorMessages = await db.selectFrom(tInboxEmail)
                 .where(tInboxEmail.emailAccountId.equals(account.id))
                     .and(tInboxEmail.inboxThreadId.equals(existingThread.id))
                     .and(tInboxEmail.inboxDeleted.isNull())
@@ -178,7 +176,7 @@ async function executeSendInboxMessage(
             references = threadingHeaders.references;
         }
 
-        const smtpSettings = await dbInstance.selectFrom(tEmailAccounts)
+        const smtpSettings = await db.selectFrom(tEmailAccounts)
             .where(tEmailAccounts.emailAccountId.equals(account.id))
                 .and(tEmailAccounts.emailAccountDeleted.isNull())
             .select({
@@ -194,7 +192,7 @@ async function executeSendInboxMessage(
             };
         }
 
-        const recipientUser = await dbInstance.selectFrom(tUsers)
+        const recipientUser = await db.selectFrom(tUsers)
             .where(tUsers.username.equals(recipient.address))
                 .and(tUsers.anonymized.isNull())
             .select({
@@ -511,8 +509,7 @@ export async function updateInboxThreadState(
         if (!Number.isSafeInteger(threadId))
             notFound();
 
-        const dbInstance = db;
-        const existingThreadId = await dbInstance.selectFrom(tInboxThreads)
+        const existingThreadId = await db.selectFrom(tInboxThreads)
             .where(tInboxThreads.inboxThreadId.equals(threadId))
                 .and(tInboxThreads.emailAccountId.equals(accountId))
                 .and(tInboxThreads.threadDeleted.isNull())
@@ -522,9 +519,9 @@ export async function updateInboxThreadState(
         if (!existingThreadId)
             return { success: false, error: 'The thread could not be found.' };
 
-        await dbInstance.update(tInboxThreads)
+        await db.update(tInboxThreads)
             .set({
-                threadResolved: data.resolved ? dbInstance.currentZonedDateTime() : null,
+                threadResolved: data.resolved ? db.currentZonedDateTime() : null,
             })
             .where(tInboxThreads.inboxThreadId.equals(threadId))
                 .and(tInboxThreads.emailAccountId.equals(accountId))

@@ -148,11 +148,10 @@ export async function getShiftsForEvent(eventId: number, festivalId?: number): P
     const scheduleJoin = tSchedule.forUseInLeftJoin();
     const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const scheduleDurationMinuteFragment = dbInstance.fragmentWithType('int', 'required').sql`
+    const scheduleDurationMinuteFragment = db.fragmentWithType('int', 'required').sql`
         TIMESTAMPDIFF(MINUTE, ${scheduleJoin.scheduleTimeStart}, ${scheduleJoin.scheduleTimeEnd})`;
 
-    const results = await dbInstance.selectFrom(tShifts)
+    const results = await db.selectFrom(tShifts)
         .innerJoin(tShiftsCategories)
             .on(tShiftsCategories.shiftCategoryId.equals(tShifts.shiftCategoryId))
         .innerJoin(tTeams)
@@ -190,7 +189,7 @@ export async function getShiftsForEvent(eventId: number, festivalId?: number): P
             },
             colour: tShifts.shiftColour,
             demand: tShifts.shiftDemand,
-            scheduledInMinutes: dbInstance.sum(scheduleDurationMinuteFragment),
+            scheduledInMinutes: db.sum(scheduleDurationMinuteFragment),
             description: tShifts.shiftDescription,
             excitement: tShifts.shiftExcitement,
         })

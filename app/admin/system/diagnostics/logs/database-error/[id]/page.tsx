@@ -34,14 +34,13 @@ export default async function DatabaseErrorLogPage(
     if (!Number.isSafeInteger(logId))
         notFound();
 
-    const dbInstance = db;
-    const entry = await dbInstance.selectFrom(tLogs)
+    const entry = await db.selectFrom(tLogs)
         .where(tLogs.logId.equals(logId))
             .and(tLogs.logType.in([ 'DatabaseError', /* legacy= */ 'database-error' ]))
             .and(tLogs.logDeleted.isNull())
         .select({
             id: tLogs.logId,
-            date: dbInstance.dateTimeAsString(tLogs.logDate),
+            date: db.dateTimeAsString(tLogs.logDate),
             data: tLogs.logData,
         })
         .executeSelectNoneOrOne();

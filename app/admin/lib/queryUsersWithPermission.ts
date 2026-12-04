@@ -30,14 +30,13 @@ type UserResult = {
 export async function queryUsersWithPermission(permission: PermissionAccessCheck)
     : Promise<UserResult[]>
 {
-    const dbInstance = db;
 
     const eventsJoin = tEvents.forUseInLeftJoin();
     const rolesJoin = tRoles.forUseInLeftJoin();
     const teamsJoin = tTeams.forUseInLeftJoin();
     const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
 
-    const users = await dbInstance.selectFrom(tUsers)
+    const users = await db.selectFrom(tUsers)
         .leftJoin(usersEventsJoin)
             .on(usersEventsJoin.userId.equals(tUsers.userId))
                 .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
@@ -59,7 +58,7 @@ export async function queryUsersWithPermission(permission: PermissionAccessCheck
                 events: tUsers.permissionsEvents,
                 teams: tUsers.permissionsTeams,
             },
-            events: dbInstance.aggregateAsArray({
+            events: db.aggregateAsArray({
                 permission: rolesJoin.rolePermissionGrant,
                 event: eventsJoin.eventSlug,
                 team: teamsJoin.teamSlug,

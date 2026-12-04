@@ -64,8 +64,7 @@ export default async function IntegrationLogDetailsPage(
     const tasksJoin = tTasks.forUseInLeftJoin();
     const usersJoin = tUsers.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const entry = await dbInstance.selectFrom(tIntegrationsLogs)
+    const entry = await db.selectFrom(tIntegrationsLogs)
         .leftJoin(tasksJoin)
             .on(tasksJoin.taskId.equals(tIntegrationsLogs.logTaskId))
         .leftJoin(usersJoin)
@@ -73,7 +72,7 @@ export default async function IntegrationLogDetailsPage(
         .where(tIntegrationsLogs.logId.equals(logId))
         .select({
             id: tIntegrationsLogs.logId,
-            date: dbInstance.dateTimeAsString(tIntegrationsLogs.logDate),
+            date: db.dateTimeAsString(tIntegrationsLogs.logDate),
             integration: tIntegrationsLogs.logIntegration,
             operation: tIntegrationsLogs.logOperation,
             status: tIntegrationsLogs.logStatus,

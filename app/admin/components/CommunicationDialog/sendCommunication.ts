@@ -65,7 +65,6 @@ interface SendCommunicationParams {
  * @returns Promise that resolves when the operation has completed, without a value.
  */
 export async function sendCommunication(params: SendCommunicationParams): Promise<void> {
-    const dbInstance = db;
 
     const senderUserId =
         typeof params.sender === 'number' ? params.sender : params.sender.id;
@@ -82,7 +81,7 @@ export async function sendCommunication(params: SendCommunicationParams): Promis
 
     const usersForRecipient = tUsers.forUseInLeftJoinAs('ufr');
 
-    const { sender, recipient } = await dbInstance.selectFrom(tUsers)
+    const { sender, recipient } = await db.selectFrom(tUsers)
         .leftJoin(usersForRecipient)
             .on(usersForRecipient.userId.equals(recipientUserId ?? -1))
         .where(tUsers.userId.equals(senderUserId))
@@ -113,14 +112,14 @@ export async function sendCommunication(params: SendCommunicationParams): Promis
 
     let communicationId: number | undefined;
     if (!!recipientUserId && !!params.metadata.eventId && !!params.metadata.teamId) {
-        communicationId = await dbInstance.insertInto(tUsersCommunication)
+        communicationId = await db.insertInto(tUsersCommunication)
             .values({
                 userId: recipientUserId,
                 communicationEventId: params.metadata.eventId,
                 communicationTeamId: params.metadata.teamId,
                 communicationPromptId: params.metadata.promptId,
                 communicationSenderId: senderUserId,
-                communicationDate: dbInstance.currentZonedDateTime(),
+                communicationDate: db.currentZonedDateTime(),
             })
             .returningLastInsertedId()
             .executeInsert();

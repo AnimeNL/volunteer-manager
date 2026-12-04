@@ -38,8 +38,7 @@ export async function TwilioDetailsPage(props: TwilioDetailsPageProps) {
     const recipientUserJoin = tUsers.forUseInLeftJoinAs('ruj');
     const senderUserJoin = tUsers.forUseInLeftJoinAs('suj');
 
-    const dbInstance = db;
-    const message = await dbInstance.selectFrom(tOutboxTwilio)
+    const message = await db.selectFrom(tOutboxTwilio)
         .leftJoin(senderUserJoin)
             .on(senderUserJoin.userId.equals(tOutboxTwilio.outboxSenderUserId))
         .leftJoin(recipientUserJoin)

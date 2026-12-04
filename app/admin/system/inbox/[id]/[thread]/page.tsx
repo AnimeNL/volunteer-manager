@@ -175,8 +175,7 @@ export default async function EmailInboxThreadPage(
     const senderUserJoin = tUsers.forUseInLeftJoinAs('tsu');
     const messageSenderJoin = tUsers.forUseInLeftJoinAs('msu');
 
-    const dbInstance = db;
-    const thread = await dbInstance.selectFrom(tInboxThreads)
+    const thread = await db.selectFrom(tInboxThreads)
         .leftJoin(senderUserJoin)
             .on(senderUserJoin.userId.equals(tInboxThreads.threadFromUserId))
                 .and(senderUserJoin.anonymized.isNull())
@@ -186,7 +185,7 @@ export default async function EmailInboxThreadPage(
         .select({
             id: tInboxThreads.inboxThreadId,
             subject: tInboxThreads.threadSubject,
-            resolvedDate: dbInstance.dateTimeAsString(tInboxThreads.threadResolved),
+            resolvedDate: db.dateTimeAsString(tInboxThreads.threadResolved),
             fromAddress: tInboxThreads.threadFromAddress,
             sender: {
                 id: senderUserJoin.userId,
@@ -201,7 +200,7 @@ export default async function EmailInboxThreadPage(
     if (!thread)
         notFound();
 
-    const messages = await dbInstance.selectFrom(tInboxEmail)
+    const messages = await db.selectFrom(tInboxEmail)
         .leftJoin(messageSenderJoin)
             .on(messageSenderJoin.userId.equals(tInboxEmail.inboxFromUserId))
                 .and(messageSenderJoin.anonymized.isNull())
@@ -210,7 +209,7 @@ export default async function EmailInboxThreadPage(
             .and(tInboxEmail.inboxDeleted.isNull())
         .select({
             id: tInboxEmail.inboxEmailId,
-            receivedDate: dbInstance.dateTimeAsString(tInboxEmail.inboxReceivedDate),
+            receivedDate: db.dateTimeAsString(tInboxEmail.inboxReceivedDate),
             fromAddress: tInboxEmail.inboxFromAddress,
             sender: {
                 id: messageSenderJoin.userId,
@@ -233,7 +232,7 @@ export default async function EmailInboxThreadPage(
     const attachmentsByEmailId = new Map<number, EmailMessageAttachment[]>();
     if (messages.length > 0) {
         const messageIds = messages.map(message => message.id);
-        const attachments = await dbInstance.selectFrom(tInboxEmailAttachments)
+        const attachments = await db.selectFrom(tInboxEmailAttachments)
             .where(tInboxEmailAttachments.inboxEmailId.in(messageIds))
             .select({
                 id: tInboxEmailAttachments.inboxAttachmentId,

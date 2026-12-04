@@ -35,8 +35,7 @@ export async function updateAccountPermissions(userId: number, formData: unknown
         const { access, user } = await requireAuthenticationContext(
             'system.permissions', { bypassCache: true });
 
-        const dbInstance = db;
-        const existingAccessInfo = await dbInstance.selectFrom(tUsers)
+        const existingAccessInfo = await db.selectFrom(tUsers)
             .where(tUsers.userId.equals(userId))
             .select({
                 id: tUsers.userId,  // to ensure that an object is returned
@@ -55,7 +54,7 @@ export async function updateAccountPermissions(userId: number, formData: unknown
         if (existingAccess.can('root') && !access.can('root'))
             return { success: false, error: 'You are not allowed to update these permissions…' };
 
-        const availableRoles = await dbInstance.selectFrom(tPermissionsRoles)
+        const availableRoles = await db.selectFrom(tPermissionsRoles)
             .where(tPermissionsRoles.permissionRoleId.notEquals('root'))
             .select({
                 id: tPermissionsRoles.permissionRoleId,
@@ -126,7 +125,7 @@ export async function updateAccountPermissions(userId: number, formData: unknown
         if (data.teams.length > 0)
             teams = data.teams.includes(kAnyTeam) ? kAnyTeam : data.teams.join(',');
 
-        const affectedRows = await dbInstance.update(tUsers)
+        const affectedRows = await db.update(tUsers)
             .set({
                 permissionsGrants: finalGrants,
                 permissionsRevokes: revokes,
@@ -190,8 +189,7 @@ export async function updateRolePermissions(roleId: string, formData: unknown) {
         if (roleId === 'root')
             return { success: false, error: 'The root role cannot be modified' };
 
-        const dbInstance = db;
-        const existingRoleInfo = await dbInstance.selectFrom(tPermissionsRoles)
+        const existingRoleInfo = await db.selectFrom(tPermissionsRoles)
             .where(tPermissionsRoles.permissionRoleId.equals(roleId))
             .select({
                 id: tPermissionsRoles.permissionRoleId,
@@ -221,7 +219,7 @@ export async function updateRolePermissions(roleId: string, formData: unknown) {
             return { success: false, error: error.message };
         }
 
-        const affectedRows = await dbInstance.update(tPermissionsRoles)
+        const affectedRows = await db.update(tPermissionsRoles)
             .set({
                 permissionRoleGrants: grants,
                 permissionRoleRevokes: revokes,

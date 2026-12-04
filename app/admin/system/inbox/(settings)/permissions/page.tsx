@@ -49,11 +49,10 @@ const dataSource = createDataSource('admin/system/inbox/permissions', withRowMod
         const eligibleUsers = await queryUsersWithPermission('system.inbox.eligible');
         const eligibleUserIds = new Set(eligibleUsers.map(user => user.id));
 
-        const dbInstance = db;
         const permissionsJoin = tEmailAccountsPermissions.forUseInLeftJoin();
         const emailAccountsJoin = tEmailAccounts.forUseInLeftJoin();
 
-        const allUsers = await dbInstance.selectFrom(tUsers)
+        const allUsers = await db.selectFrom(tUsers)
             .leftJoin(permissionsJoin)
                 .on(permissionsJoin.userId.equals(tUsers.userId))
                     .and(permissionsJoin.permissionCreate.equals(/* true= */ 1).or(
@@ -67,7 +66,7 @@ const dataSource = createDataSource('admin/system/inbox/permissions', withRowMod
             .select({
                 id: tUsers.userId,
                 name: tUsers.name,
-                inboxCount: dbInstance.count(emailAccountsJoin.emailAccountId),
+                inboxCount: db.count(emailAccountsJoin.emailAccountId),
             })
             .groupBy(tUsers.userId)
             .orderBy(tUsers.name, 'asc')

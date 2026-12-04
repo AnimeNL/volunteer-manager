@@ -31,20 +31,19 @@ export default async function OrganisationMenu() {
 
         const cache = Cache.getInstance('AdminNavigationMenuCache');
         const counts = await cache.getOrInsert('organisation', async () => {
-            const dbInstance = db;
 
-            const displaysValue = dbInstance.selectFrom(tDisplays)
+            const displaysValue = db.selectFrom(tDisplays)
                 .where(tDisplays.displayCheckIn.greaterOrEqual(exactlyOneDayAgo))
                     .and(tDisplays.displayDeleted.isNull())
                 .selectCountAll()
                 .forUseAsInlineQueryValue();
 
-            const feedbackValue = dbInstance.selectFrom(tFeedback)
+            const feedbackValue = db.selectFrom(tFeedback)
                 .where(tFeedback.feedbackResponse.isNull())
                 .selectCountAll()
                 .forUseAsInlineQueryValue();
 
-            return await dbInstance.selectFromNoTable()
+            return await db.selectFromNoTable()
                 .select({
                     displays: displaysValue,
                     feedback: feedbackValue,

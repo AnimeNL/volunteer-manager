@@ -75,14 +75,13 @@ const schedulerDataSource = createDataSource('admin/system/scheduler', withRowMo
                 break;
         }
 
-        const dbInstance = db;
-        const tasks = await dbInstance.selectFrom(tTasks)
+        const tasks = await db.selectFrom(tTasks)
             .where(tTasks.taskName.containsInsensitiveIfValue(params.search))
                 .or(tTasks.taskParams.containsInsensitiveIfValue(params.search))
             .select({
                 id: tTasks.taskId,
                 parentId: tTasks.taskParentTaskId,
-                date: dbInstance.dateTimeAsString(tTasks.taskScheduledDate),
+                date: db.dateTimeAsString(tTasks.taskScheduledDate),
                 task: tTasks.taskName,
                 params: tTasks.taskParams,
                 executionResult: tTasks.taskInvocationResult,

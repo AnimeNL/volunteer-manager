@@ -58,9 +58,8 @@ const accountsDataSource = createDataSource('admin/organisation/accounts', withR
     },
 
     async list(params) {
-        const dbInstance = db;
 
-        const pagedVolunteers = await dbInstance.selectFrom(tUsers)
+        const pagedVolunteers = await db.selectFrom(tUsers)
             .where(tUsers.anonymized.isNull())
                 .and(tUsers.name.containsInsensitiveIfValue(params.search).or(
                     tUsers.username.containsInsensitiveIfValue(params.search).or(

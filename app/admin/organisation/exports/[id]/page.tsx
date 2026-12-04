@@ -66,15 +66,14 @@ const exportAccessLogsDataSource = createDataSource('organisation/exports/access
     },
 
     async list(params, props, context) {
-        const dbInstance = db;
         const usersJoin = tUsers.forUseInLeftJoin();
-        const results = await dbInstance.selectFrom(tExportsLogs)
+        const results = await db.selectFrom(tExportsLogs)
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(tExportsLogs.accessUserId))
             .where(tExportsLogs.exportId.equals(context.exportId))
             .select({
                 id: tExportsLogs.exportLogId,
-                date: dbInstance.dateTimeAsString(tExportsLogs.accessDate),
+                date: db.dateTimeAsString(tExportsLogs.accessDate),
                 userIp: tExportsLogs.accessIpAddress,
                 userAgent: tExportsLogs.accessUserAgent,
                 user: {
@@ -123,8 +122,7 @@ export default async function OrganisationExportsLogPage(
 
     const exportsLogsJoin = tExportsLogs.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const data = await dbInstance.selectFrom(tExports)
+    const data = await db.selectFrom(tExports)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tExports.exportEventId))
         .innerJoin(tUsers)
@@ -134,7 +132,7 @@ export default async function OrganisationExportsLogPage(
         .where(tExports.exportId.equals(exportId))
         .select({
             id: tExports.exportId,
-            date: dbInstance.dateTimeAsString(tExports.exportCreatedDate),
+            date: db.dateTimeAsString(tExports.exportCreatedDate),
             slug: tExports.exportSlug,
             type: tExports.exportType,
             eventName: tEvents.eventShortName,
@@ -144,7 +142,7 @@ export default async function OrganisationExportsLogPage(
             justification: tExports.exportJustification,
             userId: tExports.exportCreatedUserId,
             userName: tUsers.name,
-            views: dbInstance.count(exportsLogsJoin.accessDate),
+            views: db.count(exportsLogsJoin.accessDate),
         })
         .groupBy(tExports.exportId)
         .executeSelectNoneOrOne();

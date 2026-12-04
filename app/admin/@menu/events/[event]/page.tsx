@@ -44,14 +44,13 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
 
     const cache = Cache.getInstance('AdminNavigationMenuCache');
     const context = await cache.getOrInsert(event.slug, async () => {
-        const dbInstance = db;
 
         const hotelsBookingsJoin = tHotelsBookings.forUseInLeftJoin();
         const shiftsJoin = tShifts.forUseInLeftJoin();
         const trainingsAssignmentsJoin = tTrainingsAssignments.forUseInLeftJoin();
         const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
 
-        const hotelsBadgeValue = dbInstance.selectFrom(tUsersEventsPreferencesHotel)
+        const hotelsBadgeValue = db.selectFrom(tUsersEventsPreferencesHotel)
             .innerJoin(tHotels)
                 .on(tHotels.hotelId.equals(tUsersEventsPreferencesHotel.hotelRoomId))
                     .and(tHotels.hotelRoomDeleted.isNull())
@@ -77,7 +76,7 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
             .selectCountAll()
             .forUseAsInlineQueryValue();
 
-        const programBadgeValue = dbInstance.selectFrom(tActivities)
+        const programBadgeValue = db.selectFrom(tActivities)
             .leftJoin(shiftsJoin)
                 .on(shiftsJoin.shiftActivityId.equals(tActivities.activityId))
                     .and(shiftsJoin.eventId.equals(event.id))
@@ -90,7 +89,7 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
             .selectCountAll()
             .forUseAsInlineQueryValue();
 
-        const volunteerTrainingsBadgeValue = dbInstance.selectFrom(tUsersEvents)
+        const volunteerTrainingsBadgeValue = db.selectFrom(tUsersEvents)
             .innerJoin(tRoles)
                 .on(tRoles.roleId.equals(tUsersEvents.roleId))
             .innerJoin(tUsersEventsPreferencesTraining)
@@ -106,10 +105,10 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
                 .and(tUsersEvents.trainingEligible.equals(/* true= */ 1).or(
                     tRoles.roleTrainingEligible.equals(/* true= */ 1)))
                 .and(trainingsAssignmentsJoin.assignmentUpdated.isNull())
-            .selectOneColumn(dbInstance.countDistinct(tUsersEvents.userId))
+            .selectOneColumn(db.countDistinct(tUsersEvents.userId))
             .forUseAsInlineQueryValue();
 
-        const extraTrainingsBadgeValue = dbInstance.selectFrom(tTrainingsExtra)
+        const extraTrainingsBadgeValue = db.selectFrom(tTrainingsExtra)
             .innerJoin(tTrainingsAssignments)
                 .on(tTrainingsAssignments.eventId.equals(tTrainingsExtra.eventId))
                     .and(tTrainingsAssignments.assignmentExtraId.equals(
@@ -124,7 +123,7 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
         const eventsTeamsJoin = tEventsTeams.forUseInLeftJoin();
         const teamsJoin = tTeams.forUseInLeftJoin();
 
-        const result = await dbInstance.selectFrom(tEvents)
+        const result = await db.selectFrom(tEvents)
             .leftJoin(eventsTeamsJoin)
                 .on(eventsTeamsJoin.eventId.equals(tEvents.eventId))
                     .and(eventsTeamsJoin.enableTeam.equals(/* true= */ 1))
@@ -147,7 +146,7 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
                     name: teamsJoin.teamName,
                     slug: teamsJoin.teamSlug,
                     color: teamsJoin.teamColourLightTheme,
-                    applications: dbInstance.count(usersEventsJoin.userId),
+                    applications: db.count(usersEventsJoin.userId),
 
                     flagEnableDutyBook: teamsJoin.teamFlagEnableDutyBook.equals(/* true= */ 1),
                     flagEnableScheduling: teamsJoin.teamFlagEnableScheduling.equals(/* true= */ 1),

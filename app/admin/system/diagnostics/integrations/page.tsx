@@ -90,12 +90,11 @@ const integrationLogsDataSource = createDataSource(
                 break;
         }
 
-        const dbInstance = db;
-        const logs = await dbInstance.selectFrom(tIntegrationsLogs)
+        const logs = await db.selectFrom(tIntegrationsLogs)
             .where(tIntegrationsLogs.logOperation.containsInsensitiveIfValue(params.search))
             .select({
                 id: tIntegrationsLogs.logId,
-                date: dbInstance.dateTimeAsString(tIntegrationsLogs.logDate),
+                date: db.dateTimeAsString(tIntegrationsLogs.logDate),
                 integration: tIntegrationsLogs.logIntegration,
                 operation: tIntegrationsLogs.logOperation,
                 durationTtfbMs: tIntegrationsLogs.logDurationTtfbMs,

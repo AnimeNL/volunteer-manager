@@ -27,12 +27,12 @@ const kProtectedRoles = new Set([ 'senior', 'staff' ]);
  * Counts the number of distinct users granted each role, either globally on their account or via
  * an accepted participation in a non-hidden event.
  */
-async function countUsersPerRole(dbInstance: typeof db): Promise<Map<string, number>> {
+async function countUsersPerRole(): Promise<Map<string, number>> {
     const eventsJoin = tEvents.forUseInLeftJoin();
     const rolesJoin = tRoles.forUseInLeftJoin();
     const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
 
-    const users = await dbInstance.selectFrom(tUsers)
+    const users = await db.selectFrom(tUsers)
         .leftJoin(usersEventsJoin)
             .on(usersEventsJoin.userId.equals(tUsers.userId))
                 .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
@@ -47,7 +47,7 @@ async function countUsersPerRole(dbInstance: typeof db): Promise<Map<string, num
             .or(rolesJoin.roleId.isNotNull()))
         .select({
             grants: tUsers.permissionsGrants,
-            eventGrants: dbInstance.aggregateAsArrayOfOneColumn(rolesJoin.rolePermissionGrant),
+            eventGrants: db.aggregateAsArrayOfOneColumn(rolesJoin.rolePermissionGrant),
         })
         .groupBy(tUsers.userId)
         .executeSelectMany();
@@ -135,8 +135,7 @@ const rolesDataSource = createDataSource('admin/system/permissions/roles', withR
         if (!roleId || roleId === 'root')
             return false;
 
-        const dbInstance = db;
-        const existing = await dbInstance.selectFrom(tPermissionsRoles)
+        const existing = await db.selectFrom(tPermissionsRoles)
             .where(tPermissionsRoles.permissionRoleId.equals(roleId))
             .selectOneColumn(tPermissionsRoles.permissionRoleId)
             .executeSelectNoneOrOne();
@@ -144,7 +143,7 @@ const rolesDataSource = createDataSource('admin/system/permissions/roles', withR
         if (existing)
             return false;
 
-        const insertedRows = await dbInstance.insertInto(tPermissionsRoles)
+        const insertedRows = await db.insertInto(tPermissionsRoles)
             .set({
                 permissionRoleId: roleId,
                 permissionRoleName: name,
@@ -177,12 +176,11 @@ const rolesDataSource = createDataSource('admin/system/permissions/roles', withR
         if (row.id === 'root' || kProtectedRoles.has(row.id))
             return false;
 
-        const dbInstance = db;
-        const roleCounts = await countUsersPerRole(dbInstance);
+        const roleCounts = await countUsersPerRole();
         if ((roleCounts.get(row.id) ?? 0) > 0)
             return false;
 
-        const affectedRows = await dbInstance.deleteFrom(tPermissionsRoles)
+        const affectedRows = await db.deleteFrom(tPermissionsRoles)
             .where(tPermissionsRoles.permissionRoleId.equals(row.id))
             .executeDelete();
 
@@ -203,10 +201,9 @@ const rolesDataSource = createDataSource('admin/system/permissions/roles', withR
     },
 
     async list() {
-        const dbInstance = db;
-        const roleCounts = await countUsersPerRole(dbInstance);
+        const roleCounts = await countUsersPerRole();
 
-        const dbRoles = await dbInstance.selectFrom(tPermissionsRoles)
+        const dbRoles = await db.selectFrom(tPermissionsRoles)
             .where(tPermissionsRoles.permissionRoleId.notEquals('root'))
             .select({
                 id: tPermissionsRoles.permissionRoleId,

@@ -82,8 +82,7 @@ const emailDataSource = createDataSource('admin/system/outbox/email', withRowMod
         const usersJoinForRecipient = tUsers.forUseInLeftJoinAs('ujfr');
         const usersJoinForSender = tUsers.forUseInLeftJoinAs('ujfs');
 
-        const dbInstance = db;
-        const messages = await dbInstance.selectFrom(tOutboxEmail)
+        const messages = await db.selectFrom(tOutboxEmail)
             .leftJoin(usersJoinForRecipient)
                 .on(usersJoinForRecipient.userId.equals(tOutboxEmail.outboxToUserId))
             .leftJoin(usersJoinForSender)
@@ -98,7 +97,7 @@ const emailDataSource = createDataSource('admin/system/outbox/email', withRowMod
             )))))
             .select({
                 id: tOutboxEmail.outboxEmailId,
-                date: dbInstance.dateTimeAsString(tOutboxEmail.outboxTimestamp),
+                date: db.dateTimeAsString(tOutboxEmail.outboxTimestamp),
                 sender: {
                     id: tOutboxEmail.outboxSenderUserId,
                     name: usersJoinForSender.name.valueWhenNull(tOutboxEmail.outboxSender),

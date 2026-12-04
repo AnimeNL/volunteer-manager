@@ -55,16 +55,15 @@ const subscriptionsDataSource = createDataSource('admin/system/subscriptions', w
         const eligibleUsers = await queryUsersWithPermission('system.subscriptions.eligible');
         const eligibleUserIds = new Set(eligibleUsers.map(user => user.id));
 
-        const dbInstance = db;
         const subscriptionsJoin = tSubscriptions.forUseInLeftJoin();
 
-        const allUsers = await dbInstance.selectFrom(tUsers)
+        const allUsers = await db.selectFrom(tUsers)
             .leftJoin(subscriptionsJoin)
                 .on(subscriptionsJoin.subscriptionUserId.equals(tUsers.userId))
             .select({
                 id: tUsers.userId,
                 name: tUsers.name,
-                subscriptionCount: dbInstance.count(subscriptionsJoin.subscriptionId),
+                subscriptionCount: db.count(subscriptionsJoin.subscriptionId),
             })
             .groupBy(tUsers.userId)
             .executeSelectMany();

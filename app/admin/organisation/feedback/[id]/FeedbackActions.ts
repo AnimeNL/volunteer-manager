@@ -84,11 +84,10 @@ export async function recordResponse(
     return executeServerAction(formData, kRecordResponseData, async (data, props) => {
         await requireAuthentication(props.authenticationContext, 'organisation.feedback');
 
-        const dbInstance = db;
-        const affectedRows = await dbInstance.update(tFeedback)
+        const affectedRows = await db.update(tFeedback)
             .set({
                 feedbackResponse: data.response,
-                feedbackResponseDate: dbInstance.currentZonedDateTime(),
+                feedbackResponseDate: db.currentZonedDateTime(),
                 feedbackResponseText: data.responseText,
                 feedbackResponseUserId: props.user.id,
             })
