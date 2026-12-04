@@ -6,7 +6,7 @@ import { MariaDBPoolQueryRunner } from 'ts-sql-query/queryRunners/MariaDBPoolQue
 import { createPool } from 'mariadb';
 
 import type { E2eDatabaseConfig } from './DatabaseSchema';
-import { DBConnection } from '@lib/database';
+import { DBConnection } from '@lib/database/Connection';
 import { getE2eDatabaseConfig } from './DatabaseSchema';
 
 /**
