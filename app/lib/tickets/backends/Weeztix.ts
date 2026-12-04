@@ -176,10 +176,9 @@ export class Weeztix implements TicketService {
     }
 
     async fetchPurchase(purchaseId: number | string): Promise<Purchase | undefined> {
-        const dbInstance = db;
         const orderGuid = String(purchaseId);
 
-        const order = await dbInstance.selectFrom(tWeeztixOrders)
+        const order = await db.selectFrom(tWeeztixOrders)
             .where(tWeeztixOrders.weeztixEventGuid.equals(this.#eventId))
                 .and(tWeeztixOrders.weeztixGuid.equals(orderGuid))
             .select({
@@ -198,7 +197,7 @@ export class Weeztix implements TicketService {
 
         const ticketTypesJoin = tWeeztixTicketTypes.forUseInLeftJoin();
 
-        const ticketRows = await dbInstance.selectFrom(tWeeztixTickets)
+        const ticketRows = await db.selectFrom(tWeeztixTickets)
             .leftJoin(ticketTypesJoin)
                 .on(ticketTypesJoin.weeztixEventGuid.equals(this.#eventId))
                     .and(ticketTypesJoin.weeztixGuid.equals(
@@ -219,7 +218,7 @@ export class Weeztix implements TicketService {
 
         const parentTicketsJoin = tWeeztixTickets.forUseInLeftJoin();
 
-        const purchaseRows = await dbInstance.selectFrom(tWeeztixPurchases)
+        const purchaseRows = await db.selectFrom(tWeeztixPurchases)
             .innerJoin(tWeeztixTicketTypes)
                 .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
                     .and(tWeeztixTicketTypes.weeztixGuid.equals(
@@ -305,15 +304,14 @@ export class Weeztix implements TicketService {
     }
 
     async getFinancialSummary(eventId: number): Promise<TicketFinancialSummary> {
-        const dbInstance = db;
         const eventsTicketsConfigurationJoin = tEventsTicketsConfiguration.forUseInLeftJoin();
 
-        const mostRecentUpdate = await dbInstance.selectFrom(tWeeztixOrders)
+        const mostRecentUpdate = await db.selectFrom(tWeeztixOrders)
             .where(tWeeztixOrders.weeztixEventGuid.equals(this.#eventId))
-            .selectOneColumn(dbInstance.max(tWeeztixOrders.weeztixOrderUpdated))
+            .selectOneColumn(db.max(tWeeztixOrders.weeztixOrderUpdated))
             .executeSelectNoneOrOne() ?? undefined;
 
-        const pendingCategorisationCount = await dbInstance.selectFrom(tWeeztixTicketTypes)
+        const pendingCategorisationCount = await db.selectFrom(tWeeztixTicketTypes)
             .leftJoin(eventsTicketsConfigurationJoin)
                 .on(eventsTicketsConfigurationJoin.eventId.equals(eventId))
                     .and(eventsTicketsConfigurationJoin.eventTicketWeeztixGuid.equals(
@@ -331,10 +329,9 @@ export class Weeztix implements TicketService {
     }
 
     async getStatistics(): Promise<TicketStatistics | undefined> {
-        const dbInstance = db;
         const cutoffDate = Temporal.Now.zonedDateTimeISO('UTC').subtract({ days: 7 });
 
-        const ticketRows = await dbInstance.selectFrom(tWeeztixTickets)
+        const ticketRows = await db.selectFrom(tWeeztixTickets)
             .innerJoin(tWeeztixOrders)
                 .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
             .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId))
@@ -344,14 +341,14 @@ export class Weeztix implements TicketService {
             .select({
                 complimentary: tWeeztixTickets.weeztixTicketPrice.equals(0),
                 inLastWeek: tWeeztixTickets.weeztixTicketCreated.greaterOrEqual(cutoffDate),
-                count: dbInstance.countAll(),
+                count: db.countAll(),
             })
             .groupBy('complimentary', 'inLastWeek')
             .executeSelectMany();
 
         const parentTicketsJoin = tWeeztixTickets.forUseInLeftJoin();
 
-        const purchaseRows = await dbInstance.selectFrom(tWeeztixPurchases)
+        const purchaseRows = await db.selectFrom(tWeeztixPurchases)
             .innerJoin(tWeeztixTicketTypes)
                 .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
                     .and(tWeeztixTicketTypes.weeztixGuid.equals(
@@ -369,7 +366,7 @@ export class Weeztix implements TicketService {
             .select({
                 complimentary: tWeeztixPurchases.weeztixPurchasePrice.equals(0),
                 inLastWeek: tWeeztixPurchases.weeztixPurchaseCreated.greaterOrEqual(cutoffDate),
-                count: dbInstance.countAll(),
+                count: db.countAll(),
             })
             .groupBy('complimentary', 'inLastWeek')
             .executeSelectMany();
@@ -438,10 +435,9 @@ export class Weeztix implements TicketService {
     }
 
     async listTicketsForType(id: number | string): Promise<Ticket[]> {
-        const dbInstance = db;
         const typeGuid = String(id);
 
-        const ticketType = await dbInstance.selectFrom(tWeeztixTicketTypes)
+        const ticketType = await db.selectFrom(tWeeztixTicketTypes)
             .where(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
                 .and(tWeeztixTicketTypes.weeztixGuid.equals(typeGuid))
             .selectOneColumn(tWeeztixTicketTypes.weeztixTicketType)
@@ -451,7 +447,7 @@ export class Weeztix implements TicketService {
             return [];
 
         if (ticketType === kWeeztixTicketType.Ticket) {
-            const rows = await dbInstance.selectFrom(tWeeztixTickets)
+            const rows = await db.selectFrom(tWeeztixTickets)
                 .innerJoin(tWeeztixOrders)
                     .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
                 .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId))
@@ -481,7 +477,7 @@ export class Weeztix implements TicketService {
 
         const ticketsJoin = tWeeztixTickets.forUseInLeftJoin();
 
-        const rows = await dbInstance.selectFrom(tWeeztixPurchases)
+        const rows = await db.selectFrom(tWeeztixPurchases)
             .innerJoin(tWeeztixOrders)
                 .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixPurchases.weeztixOrderGuid))
             .leftJoin(ticketsJoin)
@@ -518,10 +514,9 @@ export class Weeztix implements TicketService {
         if (userIds && !userIds.length)
             return new Map();
 
-        const dbInstance = db;
         const ticketsJoin = tWeeztixTickets.forUseInLeftJoin();
 
-        const rows = await dbInstance.selectFrom(tUsersEventsTickets)
+        const rows = await db.selectFrom(tUsersEventsTickets)
             .innerJoin(tWeeztixOrders)
                 .on(tWeeztixOrders.weeztixEventGuid.equals(this.#eventId))
                     .and(tWeeztixOrders.weeztixGuid.equals(
@@ -537,7 +532,7 @@ export class Weeztix implements TicketService {
                 userId: tUsersEventsTickets.userId,
                 purchaseId: tWeeztixOrders.weeztixGuid,
                 barcode: ticketsJoin.weeztixTicketBarcode,
-                paid: dbInstance.dateTimeAsString(tWeeztixOrders.weeztixOrderCreated),
+                paid: db.dateTimeAsString(tWeeztixOrders.weeztixOrderCreated),
                 orderStatus: tWeeztixOrders.weeztixOrderStatus,
                 cancelled: tWeeztixOrders.weeztixOrderDeleted.isNotNull().or(
                     tWeeztixOrders.weeztixOrderStatus.equals('cancelled')),
@@ -562,24 +557,23 @@ export class Weeztix implements TicketService {
     }
 
     async searchTickets(request: TicketSearchRequest): Promise<TicketSearchResults> {
-        const dbInstance = db;
         const { query } = request;
 
         const ticketTypesJoin = tWeeztixTicketTypes.forUseInLeftJoin();
 
-        const ticketHolder = dbInstance.fragmentWithType('string', 'optional').sql`
+        const ticketHolder = db.fragmentWithType('string', 'optional').sql`
             NULLIF(TRIM(COALESCE(
                 NULLIF(TRIM(${tWeeztixTickets.weeztixTicketName}), ''),
                 NULLIF(TRIM(${tWeeztixOrders.weeztixOrderName}), '')
             )), '')`;
 
-        const ticketPurchased = dbInstance.fragmentWithType('string', 'optional').sql`
+        const ticketPurchased = db.fragmentWithType('string', 'optional').sql`
             CASE WHEN ${tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses)}
-                THEN ${dbInstance.dateTimeAsString(tWeeztixTickets.weeztixTicketCreated)}
+                THEN ${db.dateTimeAsString(tWeeztixTickets.weeztixTicketCreated)}
                 ELSE NULL
             END`;
 
-        const ticketsQuery = dbInstance.selectFrom(tWeeztixTickets)
+        const ticketsQuery = db.selectFrom(tWeeztixTickets)
             .innerJoin(tWeeztixOrders)
                 .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
             .leftJoin(ticketTypesJoin)
@@ -611,20 +605,20 @@ export class Weeztix implements TicketService {
 
         const parentTicketsJoin = tWeeztixTickets.forUseInLeftJoin();
 
-        const purchaseHolder = dbInstance.fragmentWithType('string', 'optional').sql`
+        const purchaseHolder = db.fragmentWithType('string', 'optional').sql`
             NULLIF(TRIM(COALESCE(
                 NULLIF(TRIM(${tWeeztixPurchases.weeztixPurchaseName}), ''),
                 NULLIF(TRIM(${parentTicketsJoin.weeztixTicketName}), ''),
                 NULLIF(TRIM(${tWeeztixOrders.weeztixOrderName}), '')
             )), '')`;
 
-        const purchasePurchased = dbInstance.fragmentWithType('string', 'optional').sql`
+        const purchasePurchased = db.fragmentWithType('string', 'optional').sql`
             CASE WHEN ${tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses)}
-                THEN ${dbInstance.dateTimeAsString(tWeeztixPurchases.weeztixPurchaseCreated)}
+                THEN ${db.dateTimeAsString(tWeeztixPurchases.weeztixPurchaseCreated)}
                 ELSE NULL
             END`;
 
-        const purchasesQuery = dbInstance.selectFrom(tWeeztixPurchases)
+        const purchasesQuery = db.selectFrom(tWeeztixPurchases)
             .innerJoin(tWeeztixTicketTypes)
                 .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
                     .and(tWeeztixTicketTypes.weeztixGuid.equals(

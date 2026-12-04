@@ -30,8 +30,6 @@ export class TwilioLogger {
         if (!!this.#insertId)
             throw new Error('Twilio loggers may only be initialised once.');
 
-        const dbInstance = db;
-
         let body: string;
         if ('body' in message) {
             body = message.body;
@@ -40,9 +38,9 @@ export class TwilioLogger {
         }
 
         this.#startTime = process.hrtime.bigint();
-        this.#insertId = await dbInstance.insertInto(tOutboxTwilio)
+        this.#insertId = await db.insertInto(tOutboxTwilio)
             .set({
-                outboxTimestamp: dbInstance.currentZonedDateTime(),
+                outboxTimestamp: db.currentZonedDateTime(),
                 outboxType: this.#type,
                 outboxSenderUserId: message.attribution?.senderUserId,
                 outboxRecipient: message.to,

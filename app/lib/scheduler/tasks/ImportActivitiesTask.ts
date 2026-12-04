@@ -910,7 +910,6 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
     }
 
     async fetchActivitiesFromDatabase(festivalId: number) {
-        const dbInstance = db;
 
         const activitiesAreasJoin = tActivitiesAreas.forUseInLeftJoin();
         const activitiesLocationsJoin = tActivitiesLocations.forUseInLeftJoin();
@@ -959,7 +958,7 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                     video: tActivities.activityTypeVideo,
                 },
 
-                timeslots: dbInstance.aggregateAsArray({
+                timeslots: db.aggregateAsArray({
                     id: activitiesTimeslotsJoin.timeslotId,
                     deleted: activitiesTimeslotsJoin.timeslotDeleted,
                     startTime: activitiesTimeslotsJoin.timeslotStartTime,
@@ -1024,9 +1023,8 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
     private async selectCurrentOrUpcomingEventWithFestivalId(params: TaskParams)
         : Promise<{ festivalEndTime: Temporal.ZonedDateTime, festivalId?: number } | null>
     {
-        const dbInstance = db;
         if (!!params.festivalId) {
-            return dbInstance.selectFrom(tEvents)
+            return db.selectFrom(tEvents)
                 .select({
                     festivalEndTime: tEvents.eventEndTime,
                     festivalId: tEvents.eventFestivalId,
@@ -1035,13 +1033,13 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 .where(tEvents.eventFestivalId.equals(params.festivalId))
                 .executeSelectNoneOrOne();
         } else {
-            return dbInstance.selectFrom(tEvents)
+            return db.selectFrom(tEvents)
                 .select({
                     festivalEndTime: tEvents.eventEndTime,
                     festivalId: tEvents.eventFestivalId,
                 })
                 .where(tEvents.eventFestivalId.isNotNull())
-                    .and(tEvents.eventEndTime.greaterOrEqual(dbInstance.currentZonedDateTime()))
+                    .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime()))
                     .and(tEvents.eventHidden.equals(/* false= */ 0))
                 .limit(/* only the first (upcoming) event= */ 1)
                 .executeSelectNoneOrOne();

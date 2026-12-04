@@ -220,8 +220,7 @@ async function determineEventAccess(
     if (!environment.teams.length)
         return events;
 
-    const dbInstance = db;
-    const applicationsJoin = dbInstance.subSelectUsing(tEvents)
+    const applicationsJoin = db.subSelectUsing(tEvents)
         .from(tUsersEvents)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
@@ -235,7 +234,7 @@ async function determineEventAccess(
         })
         .forUseAsInlineAggregatedArrayValue();
 
-    const unfilteredEvents = await dbInstance.selectFrom(tEvents)
+    const unfilteredEvents = await db.selectFrom(tEvents)
         .innerJoin(tEnvironmentsEvents)
             .on(tEnvironmentsEvents.environmentId.equals(environment.id))
                 .and(tEnvironmentsEvents.eventId.equals(tEvents.eventId))
@@ -276,7 +275,7 @@ async function determineEventAccess(
                 end: tEnvironmentsEvents.environmentPublishPortalEnd,
             },
 
-            teams: dbInstance.aggregateAsArray({
+            teams: db.aggregateAsArray({
                 id: tTeams.teamId,
                 key: tTeams.teamInviteKey,
                 slug: tTeams.teamSlug,

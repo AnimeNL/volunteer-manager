@@ -183,17 +183,16 @@ export class WeeztixImportTask extends Task {
     override async execute(): Promise<boolean> {
         await this.initialise();
 
-        const dbInstance = db;
-        const mostRecentUpdateSubQuery = dbInstance.subSelectUsing(tEvents)
+        const mostRecentUpdateSubQuery = db.subSelectUsing(tEvents)
             .from(tWeeztixOrders)
                 .where(tWeeztixOrders.weeztixEventGuid.equals(tEvents.eventWeeztixGuid))
                     .and(tWeeztixOrders.weeztixOrderUpdatedManual.equals(/* false= */ 0))
-            .selectOneColumn(dbInstance.max(tWeeztixOrders.weeztixOrderUpdated))
+            .selectOneColumn(db.max(tWeeztixOrders.weeztixOrderUpdated))
             .forUseAsInlineQueryValue();
 
-        const applicableEvents = await dbInstance.selectFrom(tEvents)
+        const applicableEvents = await db.selectFrom(tEvents)
             .where(tEvents.eventHidden.equals(/* false= */ 0))
-                .and(tEvents.eventEndTime.greaterOrEqual(dbInstance.currentZonedDateTime()))
+                .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime()))
                 .and(tEvents.eventWeeztixGuid.isNotNull())
             .select({
                 slug: tEvents.eventSlug,
@@ -309,8 +308,7 @@ export class WeeztixImportTask extends Task {
             `[Tickets] Weeztix responded with ${tickets.length} ticket(s) and ` +
             `${productCount} product(s)`);
 
-        const dbInstance = db;
-        const knownEntries = await dbInstance.selectFrom(tWeeztixTicketTypes)
+        const knownEntries = await db.selectFrom(tWeeztixTicketTypes)
             .where(tWeeztixTicketTypes.weeztixEventGuid.equals(eventGuid))
             .select({
                 guid: tWeeztixTicketTypes.weeztixGuid,
@@ -437,10 +435,9 @@ export class WeeztixImportTask extends Task {
             this.extractLiveEntities(recentOrdersMap);
 
         const orderGuids = [ ...liveOrders.keys() ];
-        const dbInstance = db;
 
         const [ knownOrders, knownTickets, knownPurchases ] = await Promise.all([
-            dbInstance.selectFrom(tWeeztixOrders)
+            db.selectFrom(tWeeztixOrders)
                 .where(tWeeztixOrders.weeztixGuid.in(orderGuids))
                 .select({
                     guid: tWeeztixOrders.weeztixGuid,
@@ -457,7 +454,7 @@ export class WeeztixImportTask extends Task {
                     updatedManual: tWeeztixOrders.weeztixOrderUpdatedManual.equals(/* true= */ 1),
                 })
                 .executeSelectMany(),
-            dbInstance.selectFrom(tWeeztixTickets)
+            db.selectFrom(tWeeztixTickets)
                 .where(tWeeztixTickets.weeztixOrderGuid.in(orderGuids))
                 .select({
                     guid: tWeeztixTickets.weeztixGuid,
@@ -475,7 +472,7 @@ export class WeeztixImportTask extends Task {
                     deleted: tWeeztixTickets.weeztixTicketDeleted,
                 })
                 .executeSelectMany(),
-            dbInstance.selectFrom(tWeeztixPurchases)
+            db.selectFrom(tWeeztixPurchases)
                 .where(tWeeztixPurchases.weeztixOrderGuid.in(orderGuids))
                 .select({
                     guid: tWeeztixPurchases.weeztixGuid,
@@ -536,7 +533,7 @@ export class WeeztixImportTask extends Task {
                 !areTimestampsEqual(known.updated, live.updated) ||
                 !areOptionalTimestampsEqual(known.deleted, live.deleted));
 
-        await this.persistOrderChanges(dbInstance, eventGuid, orderGuids, {
+        await this.persistOrderChanges(eventGuid, orderGuids, {
             ordersToUpsert: ordersDiff.toUpsert,
             ticketsToUpsert: ticketsDiff.toUpsert,
             ticketGuidsToDelete: ticketsDiff.guidsToDelete,
@@ -791,7 +788,6 @@ export class WeeztixImportTask extends Task {
      * Persists order, ticket, and purchase upserts and soft-deletions in a single transaction.
      */
     private async persistOrderChanges(
-        dbInstance: typeof db,
         eventGuid: string,
         orderGuids: string[],
         changes: {

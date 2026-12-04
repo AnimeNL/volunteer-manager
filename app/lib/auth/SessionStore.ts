@@ -5,6 +5,7 @@ import 'server-only';
 import crypto from 'node:crypto';
 import type { cookies } from 'next/headers';
 
+import type { DBConnection } from '../database';
 import { getSessionFromCookieStore, writeEmptySessionCookieToStore,
     writeSealedSessionCookieToStore } from './Session';
 import { invalidateCache } from '@lib/cache';
@@ -131,10 +132,9 @@ export async function createUserSession(params: CreateSessionParams): Promise<Cr
 export async function verifyUserSession(
     sessionId: number, secret: string): Promise<VerifiedSession | undefined>
 {
-    const dbInstance = db;
-    const row = await dbInstance.selectFrom(tUsersSessions)
+    const row = await db.selectFrom(tUsersSessions)
         .where(tUsersSessions.sessionId.equals(sessionId))
-            .and(tUsersSessions.sessionExpires.greaterThan(dbInstance.currentZonedDateTime()))
+            .and(tUsersSessions.sessionExpires.greaterThan(db.currentZonedDateTime()))
         .select({
             sessionId: tUsersSessions.sessionId,
             userId: tUsersSessions.userId,
@@ -159,9 +159,8 @@ export async function verifyUserSession(
  * Updates `session_last_seen` for an active session (typically invoked on auth cache misses).
  */
 export async function touchUserSession(sessionId: number): Promise<void> {
-    const dbInstance = db;
-    await dbInstance.update(tUsersSessions)
-        .set({ sessionLastSeen: dbInstance.currentZonedDateTime() })
+    await db.update(tUsersSessions)
+        .set({ sessionLastSeen: db.currentZonedDateTime() })
         .where(tUsersSessions.sessionId.equals(sessionId))
         .executeUpdate();
 }
@@ -184,19 +183,19 @@ export async function revokeUserSession(sessionId: number, userId?: number): Pro
 
 /**
  * Deletes all sessions belonging to `userId` — including any impersonation sessions initiated by
- * `userId` — (optionally preserving `exceptSessionId`) using `dbInstance`, returning the user IDs
+ * `userId` — (optionally preserving `exceptSessionId`) using `connection`, returning the user IDs
  * whose auth cache entries should be invalidated after commit.
  */
 export async function deleteAllUserSessions(
-    dbInstance: typeof db, userId: number, exceptSessionId?: number): Promise<number[]>
+    connection: DBConnection, userId: number, exceptSessionId?: number): Promise<number[]>
 {
-    const impersonatedUserIds = await dbInstance.selectDistinctFrom(tUsersSessions)
+    const impersonatedUserIds = await connection.selectDistinctFrom(tUsersSessions)
         .where(tUsersSessions.impersonatorUserId.equals(userId))
             .and(tUsersSessions.sessionId.notEqualsIfValue(exceptSessionId))
         .selectOneColumn(tUsersSessions.userId)
         .executeSelectMany();
 
-    await dbInstance.deleteFrom(tUsersSessions)
+    await connection.deleteFrom(tUsersSessions)
         .where(tUsersSessions.userId.equals(userId)
             .or(tUsersSessions.impersonatorUserId.equals(userId)))
         .and(tUsersSessions.sessionId.notEqualsIfValue(exceptSessionId))

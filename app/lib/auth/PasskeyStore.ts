@@ -48,10 +48,9 @@ export async function retrieveUserPasskeys(
 export async function updatePasskeyCounter(
     userId: number, passkeyId: number, counter: bigint): Promise<void>
 {
-    const dbInstance = db;
-    await dbInstance.update(tUsersPasskeys)
+    await db.update(tUsersPasskeys)
         .set({
-            credentialLastUsed: dbInstance.currentZonedDateTime(),
+            credentialLastUsed: db.currentZonedDateTime(),
             counter,
         })
         .where(tUsersPasskeys.userId.equals(userId))

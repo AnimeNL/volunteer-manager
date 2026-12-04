@@ -35,9 +35,8 @@ export class CleanUpExpiredSessionsTask extends Task {
             return true;
         }
 
-        const dbInstance = db;
-        const prunedCount = await dbInstance.deleteFrom(tUsersSessions)
-            .where(tUsersSessions.sessionExpires.lessOrEqual(dbInstance.currentZonedDateTime()))
+        const prunedCount = await db.deleteFrom(tUsersSessions)
+            .where(tUsersSessions.sessionExpires.lessOrEqual(db.currentZonedDateTime()))
             .executeDelete();
 
         this.log.info(`Cleaned up ${prunedCount} expired session(s).`);

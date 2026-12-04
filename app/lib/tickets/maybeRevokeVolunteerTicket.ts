@@ -43,9 +43,8 @@ export async function maybeRevokeVolunteerTicket(
     options: MaybeRevokeVolunteerTicketOptions): Promise<void>
 {
     const { event, initiatorUserId, userId } = options;
-    const dbInstance = db;
 
-    const ticketRecord = await dbInstance.selectFrom(tUsersEventsTickets)
+    const ticketRecord = await db.selectFrom(tUsersEventsTickets)
         .where(tUsersEventsTickets.userId.equals(userId))
             .and(tUsersEventsTickets.eventId.equals(event.id))
         .select({
@@ -56,7 +55,7 @@ export async function maybeRevokeVolunteerTicket(
     if (!ticketRecord)
         return;
 
-    const remainingAcceptedTeamIds = await dbInstance.selectFrom(tUsersEvents)
+    const remainingAcceptedTeamIds = await db.selectFrom(tUsersEvents)
         .where(tUsersEvents.userId.equals(userId))
             .and(tUsersEvents.eventId.equals(event.id))
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
@@ -67,7 +66,7 @@ export async function maybeRevokeVolunteerTicket(
         if (ticketRecord.teamIdPrimary !== undefined &&
                 !remainingAcceptedTeamIds.includes(ticketRecord.teamIdPrimary))
         {
-            await dbInstance.update(tUsersEventsTickets)
+            await db.update(tUsersEventsTickets)
                 .set({
                     teamIdPrimary: null,
                 })
@@ -92,7 +91,7 @@ export async function maybeRevokeVolunteerTicket(
     if (!ticketInfo || ticketInfo.cancelled)
         return;
 
-    await dbInstance.deleteFrom(tUsersEventsTickets)
+    await db.deleteFrom(tUsersEventsTickets)
         .where(tUsersEventsTickets.userId.equals(userId))
             .and(tUsersEventsTickets.eventId.equals(event.id))
         .executeDelete();

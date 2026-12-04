@@ -61,10 +61,9 @@ export async function fetchYourTicketProviderProductSales(
 async function queryYourTicketProviderProducts(
     eventId: number, ytpEventId: number, productIds?: number[])
 {
-    const dbInstance = db;
     const activitiesJoin = tActivities.forUseInLeftJoin();
 
-    const products = await dbInstance.selectFrom(tEventsTicketsConfiguration)
+    const products = await db.selectFrom(tEventsTicketsConfiguration)
         .innerJoin(tYourTicketProviderTickets)
             .on(tYourTicketProviderTickets.ytpTicketEventId.equals(ytpEventId))
                 .and(tYourTicketProviderTickets.ytpTicketId.equals(
@@ -114,20 +113,19 @@ async function queryYourTicketProviderProducts(
 async function fetchYourTicketProviderSalesByTicketId(ytpEventId: number, ytpTicketIds: number[])
     : Promise<Map<number, ProviderSale[]>>
 {
-    const dbInstance = db;
 
-    const salesRows = await dbInstance.selectFrom(tYourTicketProviderPurchases)
+    const salesRows = await db.selectFrom(tYourTicketProviderPurchases)
         .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(ytpEventId))
             .and(tYourTicketProviderPurchases.ytpPurchaseItemTicketId.in(ytpTicketIds))
             .and(tYourTicketProviderPurchases.ytpPurchaseDateCancelled.isNull())
             .and(tYourTicketProviderPurchases.ytpPurchaseDatePaid.isNotNull())
         .select({
             ytpTicketId: tYourTicketProviderPurchases.ytpPurchaseItemTicketId,
-            date: dbInstance.dateTimeAsDateString(
+            date: db.dateTimeAsDateString(
                 tYourTicketProviderPurchases.ytpPurchaseDatePaid),
             complimentary:
                 tYourTicketProviderPurchases.ytpPurchaseComplimentary.equals(/* true= */ 1),
-            count: dbInstance.countAll(),
+            count: db.countAll(),
         })
         .groupBy('ytpTicketId', 'date', 'complimentary')
         .executeSelectMany();

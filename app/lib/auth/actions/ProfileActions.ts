@@ -132,8 +132,7 @@ export async function updateOwnAccountAction(
     if (!phoneNumber || phoneNumber.length < 8)
         return { success: false, error: 'You need to fill in your phone number.' };
 
-    const dbInstance = db;
-    const existing = await dbInstance.selectFrom(tUsers)
+    const existing = await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(user.id))
         .select({
             firstName: tUsers.firstName,
@@ -153,10 +152,10 @@ export async function updateOwnAccountAction(
 
     const normalizedDiscord = update.discordHandle?.trim() || null;
     const discordHandleUpdated = existing.discordHandle !== normalizedDiscord
-        ? (normalizedDiscord ? dbInstance.currentZonedDateTime() : null)
+        ? (normalizedDiscord ? db.currentZonedDateTime() : null)
         : existing.discordHandleUpdated;
 
-    await dbInstance.update(tUsers)
+    await db.update(tUsers)
         .set({
             firstName: update.firstName.trim(),
             lastName: update.lastName.trim(),

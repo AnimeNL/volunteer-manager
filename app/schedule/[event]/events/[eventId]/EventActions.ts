@@ -40,7 +40,7 @@ export async function updateFavourite(formData: unknown) {
             notFound();
 
         const dbInstance = db;
-        const activities = await FavouriteCache.read(dbInstance, event.id, props.user.id);
+        const activities = await FavouriteCache.read(event.id, props.user.id);
 
         let favourited: boolean;
         if (Object.hasOwn(activities, data.activityId)) {

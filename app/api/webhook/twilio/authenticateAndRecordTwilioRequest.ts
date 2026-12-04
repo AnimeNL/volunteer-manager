@@ -78,11 +78,9 @@ export async function authenticateAndRecordTwilioRequest(
         errorStack = error.stack;
     }
 
-
-    const dbInstance = db;
-    await dbInstance.insertInto(tTwilioWebhookCalls)
+    await db.insertInto(tTwilioWebhookCalls)
         .set({
-            webhookCallDate: dbInstance.currentZonedDateTime(),
+            webhookCallDate: db.currentZonedDateTime(),
             webhookCallEndpoint: endpoint,
             webhookRequestSource: request.headers.get('x-forwarded-for'),
             webhookRequestMethod: request.method,

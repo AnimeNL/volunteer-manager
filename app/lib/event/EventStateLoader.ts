@@ -65,10 +65,8 @@ export class EventStateLoader implements EventStateDataSource {
             };
         }
 
-        const dbInstance = db;
-
         const [ areas, locations, activities, rawTimeslots ] = await Promise.all([
-            dbInstance.selectFrom(tActivitiesAreas)
+            db.selectFrom(tActivitiesAreas)
                 .where(tActivitiesAreas.areaFestivalId.equals(festivalId))
                     .and(tActivitiesAreas.areaDeleted.isNull())
                 .select({
@@ -78,7 +76,7 @@ export class EventStateLoader implements EventStateDataSource {
                 })
                 .executeSelectMany(),
 
-            dbInstance.selectFrom(tActivitiesLocations)
+            db.selectFrom(tActivitiesLocations)
                 .where(tActivitiesLocations.locationFestivalId.equals(festivalId))
                     .and(tActivitiesLocations.locationDeleted.isNull())
                 .select({
@@ -90,7 +88,7 @@ export class EventStateLoader implements EventStateDataSource {
                 })
                 .executeSelectMany(),
 
-            dbInstance.selectFrom(tActivities)
+            db.selectFrom(tActivities)
                 .where(tActivities.activityFestivalId.equals(festivalId))
                     .and(tActivities.activityDeleted.isNull())
                 .select({
@@ -102,7 +100,7 @@ export class EventStateLoader implements EventStateDataSource {
                 })
                 .executeSelectMany(),
 
-            dbInstance.selectFrom(tActivitiesTimeslots)
+            db.selectFrom(tActivitiesTimeslots)
                 .innerJoin(tActivities)
                     .on(tActivities.activityId.equals(tActivitiesTimeslots.activityId))
                         .and(tActivities.activityFestivalId.equals(festivalId))
@@ -136,10 +134,9 @@ export class EventStateLoader implements EventStateDataSource {
      * Loads the `teams` slice (enabled teams for `eventId`, all roles, and standing visibility).
      */
     async loadTeams(eventId: number): Promise<TeamsSlice> {
-        const dbInstance = db;
 
         const [ teams, roles, visibilityRows ] = await Promise.all([
-            dbInstance.selectFrom(tEventsTeams)
+            db.selectFrom(tEventsTeams)
                 .innerJoin(tTeams)
                     .on(tTeams.teamId.equals(tEventsTeams.teamId))
                         .and(tTeams.teamDeleted.isNull())
@@ -157,7 +154,7 @@ export class EventStateLoader implements EventStateDataSource {
                 })
                 .executeSelectMany(),
 
-            dbInstance.selectFrom(tRoles)
+            db.selectFrom(tRoles)
                 .select({
                     id: tRoles.roleId,
                     name: tRoles.roleName,
@@ -166,7 +163,7 @@ export class EventStateLoader implements EventStateDataSource {
                 })
                 .executeSelectMany(),
 
-            dbInstance.selectFrom(tTeamsVisibility)
+            db.selectFrom(tTeamsVisibility)
                 .select({
                     teamId: tTeamsVisibility.teamId,
                     visibleTeamId: tTeamsVisibility.visibleTeamId,

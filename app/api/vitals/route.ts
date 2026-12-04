@@ -123,10 +123,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const origin = host.slice(0, kMaxOriginLength);
 
     try {
-        const dbInstance = db;
-        await dbInstance.insertInto(tWebVitals)
+        await db.insertInto(tWebVitals)
             .values(vitals.slice(0, acceptedCount).map(entry => ({
-                vitalDate: dbInstance.currentZonedDateTime(),
+                vitalDate: db.currentZonedDateTime(),
                 vitalOrigin: origin,
                 vitalRoute: normalizeVitalRoute(entry.pathname),
                 vitalMetric: entry.metric,

@@ -6,9 +6,10 @@ layout must begin with an access check, unless it's a public page (for example i
 directory).
 
 ## Database access
-Code interacting with the database must do so using `db` from `@lib/database`. When multiple queries
-or transactions are run in a single function or system, store `db` in a local `dbInstance` so that
-the same connection is used throughout.
+Code interacting with the database must do so using `db` from `@lib/database`. Standalone queries
+run directly against `db` (implicitly parallelized across the connection pool). When multiple
+statements must execute atomically on a single connection, use `db.transaction(async tx => ...)`
+and run all transactional queries against `tx`.
 
 ## Cached event and team data
 Prefer `getEvent()` and `getTeam()` from `@lib/cache` over manual database queries when obtaining

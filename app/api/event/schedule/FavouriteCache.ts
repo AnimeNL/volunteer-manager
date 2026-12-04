@@ -1,8 +1,7 @@
 // Copyright 2025 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { DBConnection } from '@lib/database';
-import { tUsersEventsFavourites } from '@lib/database';
+import db, { tUsersEventsFavourites } from '@lib/database';
 
 /**
  * Implementation of a mechanism that allows favourited events to be cached in this instance of the
@@ -22,14 +21,14 @@ export class FavouriteCache {
      * Obtains the favourited activities for the given { eventId, userId } pair. May run a database
      * query when the information has not been cached yet.
      */
-    static async read(dbInstance: DBConnection, eventId: number, userId: number) {
+    static async read(eventId: number, userId: number) {
         const key = `${userId}:${eventId}`;
 
         const cachedValue = FavouriteCache.#cache.get(key);
         if (cachedValue !== undefined)
             return cachedValue;
 
-        const favouriteActivities = await dbInstance.selectFrom(tUsersEventsFavourites)
+        const favouriteActivities = await db.selectFrom(tUsersEventsFavourites)
             .where(tUsersEventsFavourites.userId.equals(userId))
                 .and(tUsersEventsFavourites.eventId.equals(eventId))
             .selectOneColumn(tUsersEventsFavourites.activityId)

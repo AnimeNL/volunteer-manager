@@ -143,12 +143,11 @@ export class ImportEmailTask extends Task {
             const uidValidity = result.uidValidity ?? account.uidValidity ?? null;
             const lastUid = result.uidValidityReset ? null : (account.lastUid ?? null);
 
-            const dbInstance = db;
-            await dbInstance.update(tEmailAccounts)
+            await db.update(tEmailAccounts)
                 .set({
                     emailAccountImapUidValidity: uidValidity,
                     emailAccountImapLastUid: lastUid,
-                    emailAccountImapLastSynced: dbInstance.currentZonedDateTime(),
+                    emailAccountImapLastSynced: db.currentZonedDateTime(),
                 })
                 .where(tEmailAccounts.emailAccountId.equals(account.id))
                 .executeUpdate();

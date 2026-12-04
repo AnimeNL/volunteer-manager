@@ -128,15 +128,13 @@ export async function executeCommunicationPrompt(
             notFound();
         }
 
-        const dbInstance = db;
-
-        const author = await queryAuthorContext(dbInstance, props.user.id);
+        const author = await queryAuthorContext(db, props.user.id);
 
         let recipient: Awaited<ReturnType<typeof queryRecipientContext>>;
         switch (id) {
             case 'program-activity-check-in': {
                 const data = inputData as TypedPromptData<'program-activity-check-in'>;
-                recipient = await queryActivityRecipientContext(dbInstance, data.activityId);
+                recipient = await queryActivityRecipientContext(db, data.activityId);
                 break;
             }
 
@@ -144,7 +142,7 @@ export async function executeCommunicationPrompt(
                 if (!recipientId)
                     notFound();
 
-                recipient = await queryRecipientContext(dbInstance, recipientId);
+                recipient = await queryRecipientContext(db, recipientId);
                 break;
         }
 
@@ -164,13 +162,13 @@ export async function executeCommunicationPrompt(
                 const data = inputData as TypedPromptData<'participation-cancelled'>;
                 parameters = {
                     author,
-                    event: await queryEventContext(dbInstance, data.eventId),
+                    event: await queryEventContext(db, data.eventId),
                     recipient: {
                         ...recipient,
                         otherTeams: await queryRecipientOtherTeams(
-                            dbInstance, recipientId!, data.eventId, data.teamId),
+                            db, recipientId!, data.eventId, data.teamId),
                     },
-                    team: await queryTeamContext(dbInstance, data.eventId, data.teamId),
+                    team: await queryTeamContext(db, data.eventId, data.teamId),
                 } satisfies GetPromptParameters<prompts.ParticipationCancelledPrompt>;
 
                 break;
@@ -180,7 +178,7 @@ export async function executeCommunicationPrompt(
                 const data = inputData as TypedPromptData<'feedback-response'>;
                 parameters = {
                     author,
-                    feedback: await queryFeedbackContext(dbInstance, data.feedbackId),
+                    feedback: await queryFeedbackContext(db, data.feedbackId),
                     recipient,
                 } satisfies GetPromptParameters<prompts.FeedbackResponsePrompt>;
 
@@ -192,10 +190,10 @@ export async function executeCommunicationPrompt(
                 const data = inputData as TypedPromptData<'hotel-confirmation'>;
                 parameters = {
                     author,
-                    event: await queryEventContext(dbInstance, data.eventId),
-                    hotel: await queryHotelBookingContext(dbInstance, data.bookingId, recipientId!),
+                    event: await queryEventContext(db, data.eventId),
+                    hotel: await queryHotelBookingContext(db, data.bookingId, recipientId!),
                     recipient,
-                    team: await queryTeamContext(dbInstance, data.eventId, data.teamId),
+                    team: await queryTeamContext(db, data.eventId, data.teamId),
                 } satisfies GetPromptParameters<prompts.HotelConfirmationPrompt>;
 
                 break;
@@ -205,13 +203,13 @@ export async function executeCommunicationPrompt(
                 const data = inputData as TypedPromptData<'participation-reminder'>;
                 parameters = {
                     author,
-                    event: await queryEventContext(dbInstance, data.eventId),
+                    event: await queryEventContext(db, data.eventId),
                     recipient,
-                    team: await queryTeamContext(dbInstance, data.eventId, data.teamId),
+                    team: await queryTeamContext(db, data.eventId, data.teamId),
 
                     // TODO: Merge `teamInviteKey` back into `team`
                     teamInviteKey:
-                        await queryTeamInviteKeyContext(dbInstance, data.eventId, data.teamId),
+                        await queryTeamInviteKeyContext(db, data.eventId, data.teamId),
                 } satisfies GetPromptParameters<prompts.ParticipationReminderPrompt>;
 
                 break;
@@ -220,9 +218,9 @@ export async function executeCommunicationPrompt(
             case 'program-activity-check-in': {
                 const data = inputData as TypedPromptData<'program-activity-check-in'>;
                 parameters = {
-                    activity: await queryActivityContext(dbInstance, data.activityId),
+                    activity: await queryActivityContext(db, data.activityId),
                     author,
-                    event: await queryEventContext(dbInstance, data.eventId),
+                    event: await queryEventContext(db, data.eventId),
                     recipient,
                 } satisfies GetPromptParameters<prompts.ProgramActivityCheckInPrompt>;
 
@@ -233,10 +231,10 @@ export async function executeCommunicationPrompt(
                 const data = inputData as TypedPromptData<'team-change'>;
                 parameters = {
                     author,
-                    event: await queryEventContext(dbInstance, data.eventId),
+                    event: await queryEventContext(db, data.eventId),
                     recipient,
-                    oldTeam: await queryTeamContext(dbInstance, data.eventId, data.oldTeamId),
-                    newTeam: await queryTeamContext(dbInstance, data.eventId, data.newTeamId),
+                    oldTeam: await queryTeamContext(db, data.eventId, data.oldTeamId),
+                    newTeam: await queryTeamContext(db, data.eventId, data.newTeamId),
                 } satisfies GetPromptParameters<prompts.TeamChangePrompt>;
 
                 break;
@@ -247,10 +245,10 @@ export async function executeCommunicationPrompt(
                 const data = inputData as TypedPromptData<'training-confirmation'>;
                 parameters = {
                     author,
-                    event: await queryEventContext(dbInstance, data.eventId),
+                    event: await queryEventContext(db, data.eventId),
                     recipient,
-                    team: await queryTeamContext(dbInstance, data.eventId, data.teamId),
-                    training: await queryTrainingContext(dbInstance, data.trainingId),
+                    team: await queryTeamContext(db, data.eventId, data.teamId),
+                    training: await queryTrainingContext(db, data.trainingId),
                 } satisfies GetPromptParameters<prompts.TrainingConfirmationPrompt>;
 
                 break;

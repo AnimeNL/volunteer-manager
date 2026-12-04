@@ -87,11 +87,10 @@ export class YourTicketProvider implements TicketService {
     }
 
     async fetchPurchase(purchaseId: number | string): Promise<Purchase | undefined> {
-        const dbInstance = db;
 
         const yourTicketProviderTicketsJoin = tYourTicketProviderTickets.forUseInLeftJoin();
 
-        return await dbInstance.selectFrom(tYourTicketProviderPurchases)
+        return await db.selectFrom(tYourTicketProviderPurchases)
             .leftJoin(yourTicketProviderTicketsJoin)
                 .on(yourTicketProviderTicketsJoin.ytpTicketId.equals(
                     tYourTicketProviderPurchases.ytpPurchaseItemTicketId))
@@ -101,7 +100,7 @@ export class YourTicketProvider implements TicketService {
                 eventId: tYourTicketProviderPurchases.ytpPurchaseEventId,
                 cancelled: tYourTicketProviderPurchases.ytpPurchaseDateCancelled,
                 paid: tYourTicketProviderPurchases.ytpPurchaseDatePaid,
-                tickets: dbInstance.aggregateAsArray({
+                tickets: db.aggregateAsArray({
                     id: tYourTicketProviderPurchases.ytpPurchaseItemId,
                     ticketId: tYourTicketProviderPurchases.ytpPurchaseItemTicketId,
                     ticketName: yourTicketProviderTicketsJoin.ytpTicketName,
@@ -126,15 +125,14 @@ export class YourTicketProvider implements TicketService {
     }
 
     async getFinancialSummary(eventId: number): Promise<TicketFinancialSummary> {
-        const dbInstance = db;
         const eventsTicketsConfigurationJoin = tEventsTicketsConfiguration.forUseInLeftJoin();
 
-        const mostRecentUpdate = await dbInstance.selectFrom(tYourTicketProviderPurchases)
+        const mostRecentUpdate = await db.selectFrom(tYourTicketProviderPurchases)
             .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId))
-            .selectOneColumn(dbInstance.max(tYourTicketProviderPurchases.ytpPurchaseItemUpdated))
+            .selectOneColumn(db.max(tYourTicketProviderPurchases.ytpPurchaseItemUpdated))
             .executeSelectNoneOrOne() ?? undefined;
 
-        const pendingCategorisationCount = await dbInstance.selectFrom(tYourTicketProviderTickets)
+        const pendingCategorisationCount = await db.selectFrom(tYourTicketProviderTickets)
             .leftJoin(eventsTicketsConfigurationJoin)
                 .on(eventsTicketsConfigurationJoin.eventId.equals(eventId))
                     .and(eventsTicketsConfigurationJoin.eventTicketYtpId.equals(
@@ -259,12 +257,10 @@ export class YourTicketProvider implements TicketService {
         if (userIds && !userIds.length)
             return new Map();
 
-        const dbInstance = db;
-
-        const purchaseIdCast = dbInstance.fragmentWithType('int', 'optional')
+        const purchaseIdCast = db.fragmentWithType('int', 'optional')
             .sql`CAST(${tUsersEventsTickets.ticketProviderPurchaseId} AS INTEGER)`;
 
-        const rows = await dbInstance.selectFrom(tUsersEventsTickets)
+        const rows = await db.selectFrom(tUsersEventsTickets)
             .innerJoin(tYourTicketProviderPurchases)
                 .on(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId))
                     .and(tYourTicketProviderPurchases.ytpPurchaseId.equals(purchaseIdCast))
@@ -275,7 +271,7 @@ export class YourTicketProvider implements TicketService {
                 userId: tUsersEventsTickets.userId,
                 purchaseId: tYourTicketProviderPurchases.ytpPurchaseId,
                 barcode: tYourTicketProviderPurchases.ytpPurchaseItemBarcode,
-                paid: dbInstance.dateTimeAsString(
+                paid: db.dateTimeAsString(
                     tYourTicketProviderPurchases.ytpPurchaseDatePaid),
                 cancelled: tYourTicketProviderPurchases.ytpPurchaseDateCancelled.isNotNull(),
             })
@@ -296,17 +292,16 @@ export class YourTicketProvider implements TicketService {
     }
 
     async searchTickets(request: TicketSearchRequest): Promise<TicketSearchResults> {
-        const dbInstance = db;
 
-        const purchaseIdCast = dbInstance.fragmentWithType('string', 'required')
+        const purchaseIdCast = db.fragmentWithType('string', 'required')
             .sql`CAST(${tYourTicketProviderPurchases.ytpPurchaseId} AS CHAR)`;
-        const ticketIdCast = dbInstance.fragmentWithType('string', 'required')
+        const ticketIdCast = db.fragmentWithType('string', 'required')
             .sql`CAST(${tYourTicketProviderPurchases.ytpPurchaseItemId} AS CHAR)`;
 
         const sortField = kTicketSearchSortFieldMap[request.sort?.field ?? 'purchased'];
         const sortDirection = request.sort?.direction ?? 'desc';
 
-        const purchases = await dbInstance.selectFrom(tYourTicketProviderPurchases)
+        const purchases = await db.selectFrom(tYourTicketProviderPurchases)
             .innerJoin(tYourTicketProviderTickets)
                 .on(tYourTicketProviderTickets.ytpTicketId.equals(
                     tYourTicketProviderPurchases.ytpPurchaseItemTicketId))
@@ -323,7 +318,7 @@ export class YourTicketProvider implements TicketService {
                 ticketId: tYourTicketProviderPurchases.ytpPurchaseItemTicketId,
                 holder: tYourTicketProviderPurchases.ytpPurchaseItemHolder,
                 ticketName: tYourTicketProviderTickets.ytpTicketName,
-                purchased: dbInstance.dateTimeAsString(
+                purchased: db.dateTimeAsString(
                     tYourTicketProviderPurchases.ytpPurchaseDatePaid),
                 cancelled: tYourTicketProviderPurchases.ytpPurchaseDateCancelled.isNotNull(),
                 complimentary: tYourTicketProviderPurchases.ytpPurchaseComplimentary.equals(1),

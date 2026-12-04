@@ -60,9 +60,8 @@ export class DutyBookSummaryTask extends TaskWithParams<TaskParams> {
     }
 
     override async execute(params: TaskParams): Promise<boolean> {
-        const dbInstance = db;
 
-        const incident = await dbInstance.selectFrom(tDutyBook)
+        const incident = await db.selectFrom(tDutyBook)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
             .where(tDutyBook.dutyBookId.equals(params.id))
@@ -108,7 +107,7 @@ export class DutyBookSummaryTask extends TaskWithParams<TaskParams> {
             return false;
         }
 
-        await dbInstance.update(tDutyBook)
+        await db.update(tDutyBook)
             .set({
                 dutyBookAiSummary: summary.text,
             })

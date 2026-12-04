@@ -66,8 +66,7 @@ async function loadUserAuthenticationContext(userId: number): Promise<Authentica
 
     const storageJoin = tStorage.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const eventsSubSelect = dbInstance.subSelectUsing(tUsers)
+    const eventsSubSelect = db.subSelectUsing(tUsers)
         .from(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
@@ -86,7 +85,7 @@ async function loadUserAuthenticationContext(userId: number): Promise<Authentica
         })
         .forUseAsInlineAggregatedArrayValue();
 
-    const authenticationResult = await dbInstance.selectFrom(tUsers)
+    const authenticationResult = await db.selectFrom(tUsers)
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tUsers.avatarId))
         .where(tUsers.userId.equals(userId))

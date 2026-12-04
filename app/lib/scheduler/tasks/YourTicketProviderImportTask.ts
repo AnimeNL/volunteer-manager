@@ -136,20 +136,19 @@ export class YourTicketProviderImportTask extends Task {
 
         const ticketsJoin = tYourTicketProviderTickets.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const mostRecentUpdateSubQuery = dbInstance.subSelectUsing(tEvents)
+        const mostRecentUpdateSubQuery = db.subSelectUsing(tEvents)
             .from(tYourTicketProviderPurchases)
                 .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(
                     tEvents.eventYtpEventId))
-            .selectOneColumn(dbInstance.max(tYourTicketProviderPurchases.ytpPurchaseItemUpdated))
+            .selectOneColumn(db.max(tYourTicketProviderPurchases.ytpPurchaseItemUpdated))
             .forUseAsInlineQueryValue();
 
-        const applicableEvents = await dbInstance.selectFrom(tEvents)
+        const applicableEvents = await db.selectFrom(tEvents)
             .leftJoin(ticketsJoin)
                 .on(ticketsJoin.ytpTicketEventId.equals(tEvents.eventYtpEventId))
                     .and(ticketsJoin.ytpTicketDeleted.isNull())
             .where(tEvents.eventHidden.equals(/* false= */ 0))
-                .and(tEvents.eventEndTime.greaterOrEqual(dbInstance.currentZonedDateTime()))
+                .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime()))
                 .and(tEvents.eventYtpEventId.isNotNull())
             .select({
                 slug: tEvents.eventSlug,
@@ -160,7 +159,7 @@ export class YourTicketProviderImportTask extends Task {
                     externalEventId: tEvents.eventYtpExternalEventId,
                 },
                 mostRecentUpdate: mostRecentUpdateSubQuery,
-                tickets: dbInstance.aggregateAsArray({
+                tickets: db.aggregateAsArray({
                     id: ticketsJoin.ytpTicketId,
                     Name: ticketsJoin.ytpTicketName,
                     Price: ticketsJoin.ytpTicketPrice,
@@ -357,13 +356,12 @@ export class YourTicketProviderImportTask extends Task {
         const recentPurchaseIds = recentPurchases.map(purchase =>
             parseInt(purchase.reference.slice(3), /* radix= */ 10));
 
-        const dbInstance = db;
-        const knownPurchaseRecords = await dbInstance.selectFrom(tYourTicketProviderPurchases)
+        const knownPurchaseRecords = await db.selectFrom(tYourTicketProviderPurchases)
             .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(eventId))
                 .and(tYourTicketProviderPurchases.ytpPurchaseId.in(recentPurchaseIds))
             .select({
                 id: tYourTicketProviderPurchases.ytpPurchaseId,
-                tickets: dbInstance.aggregateAsArray({
+                tickets: db.aggregateAsArray({
                     barcode: tYourTicketProviderPurchases.ytpPurchaseItemBarcode,
                     complimentary:
                         tYourTicketProviderPurchases.ytpPurchaseComplimentary.equals(/* true= */ 1),

@@ -37,17 +37,16 @@ type Publication = PublicationBase & (
  * This method returns the unique Publication ID, in case a follow-up might be desired.
  */
 export async function Publish(publication: Publication): Promise<number> {
-    const dbInstance = db;
-    const publicationId = await dbInstance.insertInto(tSubscriptionsPublications)
+    const publicationId = await db.insertInto(tSubscriptionsPublications)
         .set({
             publicationUserId: publication.sourceUserId,
             publicationSubscriptionType: publication.type,
             publicationSubscriptionTypeId: publication.typeId,
-            publicationCreated: dbInstance.currentZonedDateTime(),
+            publicationCreated: db.currentZonedDateTime(),
         })
         .executeInsert();
 
-    const subscriptions = await dbInstance.selectFrom(tSubscriptions)
+    const subscriptions = await db.selectFrom(tSubscriptions)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tSubscriptions.subscriptionUserId))
         .where(tSubscriptions.subscriptionType.equals(publication.type))

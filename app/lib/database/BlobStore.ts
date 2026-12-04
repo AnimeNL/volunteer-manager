@@ -73,13 +73,12 @@ export async function storeBlobData(info: BlobInfo): Promise<number | false> {
 
     const hash = nanoid(/* size= */ 12);
 
-    const dbInstance = db;
-    const insertId = await dbInstance.insertInto(tStorage)
+    const insertId = await db.insertInto(tStorage)
         .values({
             fileHash: hash,
             fileType: info.type,
             fileMimeType: info.mimeType,
-            fileDate: dbInstance.currentZonedDateTime(),
+            fileDate: db.currentZonedDateTime(),
             fileData: info.bytes,
             userId: info.userId,
         })

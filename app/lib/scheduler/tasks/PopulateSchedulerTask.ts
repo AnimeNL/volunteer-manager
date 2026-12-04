@@ -12,8 +12,7 @@ import { globalScheduler } from '../SchedulerImpl';
  */
 export class PopulateSchedulerTask extends Task {
     override async execute(): Promise<boolean> {
-        const dbInstance = db;
-        const differenceFragment = dbInstance.fragmentWithType('double', 'required').sql`
+        const differenceFragment = db.fragmentWithType('double', 'required').sql`
             TIMESTAMPDIFF(MICROSECOND, NOW(3), ${tTasks.taskScheduledDate}) / 1000`;
 
         const tasks = await db.selectFrom(tTasks)

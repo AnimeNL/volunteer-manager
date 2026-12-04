@@ -2,7 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { AccessControl } from '@lib/auth/access';
-import type { DBConnection } from '@lib/database';
 import type { PublicSchedule } from './PublicSchedule';
 import type { UserAuthenticationContext } from '@lib/auth';
 import { AvailabilityTimeline } from '@lib/event';
@@ -127,8 +126,8 @@ function determineVolunteerUnavailability(
  * Populates the activities that the given `userId` has favourited in the `schedule`, specific to
  * the given `event`. Uses a cached mechanism that avoids running a database query.
  */
-async function populateFavourites(dbInstance: DBConnection, schedule: Response, eventId: number) {
-    schedule.favourites = await FavouriteCache.read(dbInstance, eventId, schedule.userId);
+async function populateFavourites(schedule: Response, eventId: number) {
+    schedule.favourites = await FavouriteCache.read(eventId, schedule.userId);
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -139,7 +138,7 @@ async function populateFavourites(dbInstance: DBConnection, schedule: Response, 
  * provided by the server when accessing the associated page.
  */
 async function populateKnowledgeBase(
-    dbInstance: DBConnection, access: AccessControl, schedule: Response, eventId: number)
+    access: AccessControl, schedule: Response, eventId: number)
 {
     const volunteerRoleIdStr = schedule.volunteers[`${schedule.userId}`]?.roleId;
     const volunteerTeamIdStr = schedule.volunteers[`${schedule.userId}`]?.team;
@@ -149,7 +148,7 @@ async function populateKnowledgeBase(
     });
 
     const knowledge = await ScheduleCache.for('knowledge', eventId).getOrCreate(() =>
-        dbInstance.selectFrom(tContentCategories)
+        db.selectFrom(tContentCategories)
             .innerJoin(tContent)
                 .on(tContent.contentCategoryId.equals(tContentCategories.categoryId))
                     .and(tContent.revisionVisible.equals(/* true= */ 1))
@@ -164,7 +163,7 @@ async function populateKnowledgeBase(
                 roles: tContentCategories.categoryRoles,
                 teams: tContentCategories.categoryTeams,
 
-                questions: dbInstance.aggregateAsArray({
+                questions: db.aggregateAsArray({
                     id: tContent.contentPath,
                     question: tContent.contentTitle,
                 }),
@@ -211,13 +210,13 @@ async function populateKnowledgeBase(
  * together in a single query, even though not all of it may be enabled per function arguments.
  */
 async function populateMetadata(
-    dbInstance: DBConnection, schedule: Response, eventId: number, includeAdvice: boolean,
+    schedule: Response, eventId: number, includeAdvice: boolean,
     adviceTimeLimitMinutes: number)
 {
     if (!schedule.config.enableHelpRequests && !includeAdvice)
         return;  // no information is requested to be provided to the schedule...
 
-    const helpRequestsPendingSubQuery = dbInstance.selectFrom(tDisplaysRequests)
+    const helpRequestsPendingSubQuery = db.selectFrom(tDisplaysRequests)
         .where(tDisplaysRequests.requestEventId.equals(eventId))
             .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
         .selectCountAll()
@@ -229,10 +228,10 @@ async function populateMetadata(
     const seedBase = Math.round(Temporal.Now.instant().epochMilliseconds / 1000);
     const seed = Math.round(seedBase / timeLimitSeconds) * timeLimitSeconds;
 
-    const nardoAdviceSubQuery = dbInstance.selectFrom(tNardo)
+    const nardoAdviceSubQuery = db.selectFrom(tNardo)
         .where(tNardo.nardoVisible.equals(/* true= */ 1))
         .selectOneColumn(tNardo.nardoAdvice)
-        .orderBy(dbInstance.rawFragment`rand(${dbInstance.const(seed, 'int')})`)
+        .orderBy(db.rawFragment`rand(${db.const(seed, 'int')})`)
         .limit(1)
         .forUseAsInlineQueryValue();
 
@@ -261,11 +260,11 @@ async function populateMetadata(
  * Duty Book they participate in.
  */
 async function populateDutyBooks(
-    dbInstance: DBConnection, access: AccessControl, schedule: Response, eventId: number)
+    access: AccessControl, schedule: Response, eventId: number)
 {
     const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
 
-    const teams = await dbInstance.selectFrom(tEventsTeams)
+    const teams = await db.selectFrom(tEventsTeams)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tEventsTeams.teamId))
                 .and(tTeams.teamFlagEnableDutyBook.equals(/* true= */ 1))
@@ -295,7 +294,7 @@ async function populateDutyBooks(
 
     const dutyBookViewersJoin = tDutyBookViewers.forUseInLeftJoin();
 
-    const unreadCounts = await dbInstance.selectFrom(tDutyBook)
+    const unreadCounts = await db.selectFrom(tDutyBook)
         .leftJoin(dutyBookViewersJoin)
             .on(dutyBookViewersJoin.dutyBookId.equals(tDutyBook.dutyBookId))
                 .and(dutyBookViewersJoin.dutyBookViewerUserId.equals(schedule.userId))
@@ -305,7 +304,7 @@ async function populateDutyBooks(
             .and(dutyBookViewersJoin.dutyBookId.isNull())
         .select({
             teamId: tDutyBook.dutyBookTeamId,
-            unread: dbInstance.countAll(),
+            unread: db.countAll(),
         })
         .groupBy(tDutyBook.dutyBookTeamId)
         .executeSelectMany();
@@ -327,7 +326,7 @@ async function populateDutyBooks(
  * based on the given `currentTime`.
  */
 async function populateProgram(
-    dbInstance: DBConnection, schedule: Response, salesPanel: boolean, soldOutWarning: boolean,
+    schedule: Response, salesPanel: boolean, soldOutWarning: boolean,
     currentTime: Temporal.ZonedDateTime, eventId: number, festivalId: number)
 {
     type ProductSalesInfo = {
@@ -341,7 +340,7 @@ async function populateProgram(
     const soldOut = new Set</* activityId= */ number>();
 
     if (salesPanel || soldOutWarning) {
-        const salesInformation = await dbInstance.selectFrom(tEventsSalesConfiguration)
+        const salesInformation = await db.selectFrom(tEventsSalesConfiguration)
             .innerJoin(tEventsSales)
                 .on(tEventsSales.eventId.equals(tEventsSalesConfiguration.eventId))
                     .and(tEventsSales.eventSaleId.equals(tEventsSalesConfiguration.saleId))
@@ -354,7 +353,7 @@ async function populateProgram(
                 limit: tEventsSalesConfiguration.saleCategoryLimit,
                 price: tEventsSalesConfiguration.salePrice,
                 product: tEventsSalesConfiguration.saleProduct,
-                sold: dbInstance.sum(tEventsSales.eventSaleCount).valueWhenNull(0),
+                sold: db.sum(tEventsSales.eventSaleCount).valueWhenNull(0),
             })
             .groupBy(tEventsSalesConfiguration.saleId)
             .orderBy(tEventsSalesConfiguration.saleProduct, 'asc')
@@ -389,7 +388,7 @@ async function populateProgram(
     }
 
     const activities = await ScheduleCache.for('program', festivalId).getOrCreate(() =>
-        dbInstance.selectFrom(tActivities)
+        db.selectFrom(tActivities)
             .innerJoin(tActivitiesTimeslots)
                 .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId))
                     .and(tActivitiesTimeslots.timeslotDeleted.isNull())
@@ -407,7 +406,7 @@ async function populateProgram(
                 title: tActivities.activityTitle,
                 visible: tActivities.activityVisible.equals(/* true= */ 1),
 
-                timeslots: dbInstance.aggregateAsArray({
+                timeslots: db.aggregateAsArray({
                     id: tActivitiesTimeslots.timeslotId,
                     start: tActivitiesTimeslots.timeslotStartTime,
                     end: tActivitiesTimeslots.timeslotEndTime,
@@ -508,7 +507,7 @@ async function populateProgram(
  * in addition to bare information for the overview card.
  */
 async function populateVendors(
-    dbInstance: DBConnection, schedule: Response, currentTime: Temporal.ZonedDateTime,
+    schedule: Response, currentTime: Temporal.ZonedDateTime,
     eventId: number, includeFirstAid: boolean, includeSecurity: boolean, fullAccess: boolean)
 {
     if (fullAccess || includeFirstAid)
@@ -518,7 +517,7 @@ async function populateVendors(
 
     const vendorsScheduleJoin = tVendorsSchedule.forUseInLeftJoin();
     const vendors = await ScheduleCache.for('vendors', eventId).getOrCreate(() =>
-        dbInstance.selectFrom(tVendors)
+        db.selectFrom(tVendors)
             .leftJoin(vendorsScheduleJoin)
                 .on(vendorsScheduleJoin.vendorId.equals(tVendors.vendorId))
                     .and(vendorsScheduleJoin.vendorsScheduleDeleted.isNull())
@@ -528,7 +527,7 @@ async function populateVendors(
                 id: tVendors.vendorId,
                 firstName: tVendors.vendorFirstName,
                 team: tVendors.vendorTeam,
-                shifts: dbInstance.aggregateAsArray({
+                shifts: db.aggregateAsArray({
                     start: vendorsScheduleJoin.vendorsScheduleStart,
                     end: vendorsScheduleJoin.vendorsScheduleEnd,
                 }),
@@ -568,14 +567,14 @@ async function populateVendors(
  * Registers participating volunteers and their teams in `schedule`.
  */
 async function registerVolunteers(
-    dbInstance: DBConnection, schedule: Response, eventId: number,
+    schedule: Response, eventId: number,
     unavailabilityFn: UnavailabilityFn, notesAccess: boolean, phoneNumberAccess: boolean,
     teamAccess: boolean, teams?: string[])
 {
     const availabilityPreferencesJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
     const storageJoin = tStorage.forUseInLeftJoin();
 
-    const volunteers = await dbInstance.selectFrom(tUsersEvents)
+    const volunteers = await db.selectFrom(tUsersEvents)
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .innerJoin(tTeams)
@@ -657,7 +656,7 @@ async function registerVolunteers(
 /**
  * Fetches all active shifts and their scheduled instances for `eventId`.
  */
-async function fetchScheduledShifts(dbInstance: DBConnection, eventId: number) {
+async function fetchScheduledShifts(eventId: number) {
     const activitiesJoin = tActivities.forUseInLeftJoinAs('aj');
     const activitiesAreasJoin = tActivitiesAreas.forUseInLeftJoinAs('aaj');
     const activitiesLocationsJoin = tActivitiesLocations.forUseInLeftJoinAs('alj');
@@ -667,7 +666,7 @@ async function fetchScheduledShifts(dbInstance: DBConnection, eventId: number) {
 
     const scheduleJoin = tSchedule.forUseInLeftJoin();
 
-    return dbInstance.selectFrom(tShifts)
+    return db.selectFrom(tShifts)
         .leftJoin(activitiesJoin)
             .on(activitiesJoin.activityId.equals(tShifts.shiftActivityId))
         .leftJoin(activitiesLocationsJoin)
@@ -713,7 +712,7 @@ async function fetchScheduledShifts(dbInstance: DBConnection, eventId: number) {
                     },
                 },
             },
-            schedule: dbInstance.aggregateAsArray({
+            schedule: db.aggregateAsArray({
                 id: scheduleJoin.scheduleId,
                 userId: scheduleJoin.userId,
                 start: scheduleJoin.scheduleTimeStart,
@@ -895,15 +894,15 @@ function ensureInternalShiftActivity(
  * relevant for the given `eventId` will be fetched.
  */
 async function populateVolunteers(
-    dbInstance: DBConnection, schedule: Response, currentTime: Temporal.ZonedDateTime,
+    schedule: Response, currentTime: Temporal.ZonedDateTime,
     eventId: number, unavailabilityFn: UnavailabilityFn, notesAccess: boolean,
     phoneNumberAccess: boolean, teamAccess: boolean, teams?: string[])
 {
     await registerVolunteers(
-        dbInstance, schedule, eventId, unavailabilityFn, notesAccess, phoneNumberAccess,
+        schedule, eventId, unavailabilityFn, notesAccess, phoneNumberAccess,
         teamAccess, teams);
 
-    const shifts = await fetchScheduledShifts(dbInstance, eventId);
+    const shifts = await fetchScheduledShifts(eventId);
 
     for (const shift of shifts) {
         // Bail out when the shift doesn't have any scheduled instances. There is no point in
@@ -1079,19 +1078,17 @@ export async function getSchedule(
     // be relatively stateless, enabling information to be cached or joined where possible.
     // ---------------------------------------------------------------------------------------------
 
-    const dbInstance = db;
-
-    await populateFavourites(dbInstance, schedule, event.id);
+    await populateFavourites(schedule, event.id);
 
     await populateMetadata(
-        dbInstance, schedule, event.id, !!settings['schedule-del-a-rie-advies'],
+        schedule, event.id, !!settings['schedule-del-a-rie-advies'],
         settings['schedule-del-a-rie-advies-time-limit'] ?? 5);
 
     const includeProductPanel =
         access.can('statistics.finances') ||
         (!!settings['schedule-sales-product-panel'] && !!teamAccess);
 
-    await populateProgram(dbInstance, schedule, includeProductPanel,
+    await populateProgram(schedule, includeProductPanel,
         !!settings['schedule-sales-sold-out'], currentTime, event.id,
         event.integrations.anPlanFestivalId);
 
@@ -1105,7 +1102,7 @@ export async function getSchedule(
 
     if (fullVendorAccess || includeFirstAidVendors || includeSecurityVendors) {
         await populateVendors(
-            dbInstance, schedule, currentTime, event.id, includeFirstAidVendors,
+            schedule, currentTime, event.id, includeFirstAidVendors,
             includeSecurityVendors, fullVendorAccess);
     }
 
@@ -1121,11 +1118,11 @@ export async function getSchedule(
     });
 
     await populateVolunteers(
-        dbInstance, schedule, currentTime, event.id, unavailabilityFn, notesAccess,
+        schedule, currentTime, event.id, unavailabilityFn, notesAccess,
         phoneNumberAccess, teamAccess, teams);
 
-    await populateDutyBooks(dbInstance, access, schedule, event.id);
-    await populateKnowledgeBase(dbInstance, access, schedule, event.id);
+    await populateDutyBooks(access, schedule, event.id);
+    await populateKnowledgeBase(access, schedule, event.id);
     await populateTicket(schedule, event.id);
 
     // ---------------------------------------------------------------------------------------------

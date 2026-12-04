@@ -36,9 +36,8 @@ interface RawWeeztixSaleRow {
  * the given `weeztixGuid`.
  */
 export async function hasWeeztixSales(weeztixGuid: string): Promise<boolean> {
-    const dbInstance = db;
 
-    const ticketSales = await dbInstance.selectFrom(tWeeztixTickets)
+    const ticketSales = await db.selectFrom(tWeeztixTickets)
         .innerJoin(tWeeztixOrders)
             .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
         .where(tWeeztixTickets.weeztixEventGuid.equals(weeztixGuid))
@@ -53,7 +52,7 @@ export async function hasWeeztixSales(weeztixGuid: string): Promise<boolean> {
 
     const parentTicketsJoin = tWeeztixTickets.forUseInLeftJoin();
 
-    const purchaseSales = await dbInstance.selectFrom(tWeeztixPurchases)
+    const purchaseSales = await db.selectFrom(tWeeztixPurchases)
         .innerJoin(tWeeztixOrders)
             .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixPurchases.weeztixOrderGuid))
         .leftJoin(parentTicketsJoin)
@@ -75,9 +74,8 @@ export async function hasWeeztixSales(weeztixGuid: string): Promise<boolean> {
 export async function fetchWeeztixFinancialFilterOptions(weeztixGuid: string)
     : Promise<FinancialFilterOptions>
 {
-    const dbInstance = db;
 
-    const rows = await dbInstance.selectFrom(tWeeztixOrders)
+    const rows = await db.selectFrom(tWeeztixOrders)
         .where(tWeeztixOrders.weeztixEventGuid.equals(weeztixGuid))
             .and(tWeeztixOrders.weeztixOrderDeleted.isNull())
             .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses))
@@ -146,10 +144,9 @@ export async function fetchWeeztixProductSales(
 async function queryWeeztixProducts(
     eventId: number, weeztixGuid: string, productIds?: number[], filter?: FinancialFilter)
 {
-    const dbInstance = db;
     const activitiesJoin = tActivities.forUseInLeftJoin();
 
-    const products = await dbInstance.selectFrom(tEventsTicketsConfiguration)
+    const products = await db.selectFrom(tEventsTicketsConfiguration)
         .innerJoin(tWeeztixTicketTypes)
             .on(tWeeztixTicketTypes.weeztixEventGuid.equals(weeztixGuid))
                 .and(tWeeztixTicketTypes.weeztixGuid.equals(
@@ -227,9 +224,7 @@ async function fetchWeeztixTicketSales(
     if (!typeGuids.length)
         return [];
 
-    const dbInstance = db;
-
-    return dbInstance.selectFrom(tWeeztixTickets)
+    return db.selectFrom(tWeeztixTickets)
         .innerJoin(tWeeztixOrders)
             .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
         .where(tWeeztixTickets.weeztixEventGuid.equals(weeztixGuid))
@@ -242,9 +237,9 @@ async function fetchWeeztixTicketSales(
                 filter?.utmCampaign || undefined))
         .select({
             typeGuid: tWeeztixTickets.weeztixTicketTypeGuid,
-            date: dbInstance.dateTimeAsDateString(tWeeztixTickets.weeztixTicketCreated),
+            date: db.dateTimeAsDateString(tWeeztixTickets.weeztixTicketCreated),
             complimentary: tWeeztixTickets.weeztixTicketPrice.equals(0),
-            count: dbInstance.countAll(),
+            count: db.countAll(),
         })
         .groupBy('typeGuid', 'date', 'complimentary')
         .executeSelectMany();
@@ -261,10 +256,9 @@ async function fetchWeeztixPurchaseSales(
     if (!typeGuids.length)
         return [];
 
-    const dbInstance = db;
     const parentTicketsJoin = tWeeztixTickets.forUseInLeftJoin();
 
-    return dbInstance.selectFrom(tWeeztixPurchases)
+    return db.selectFrom(tWeeztixPurchases)
         .innerJoin(tWeeztixOrders)
             .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixPurchases.weeztixOrderGuid))
         .leftJoin(parentTicketsJoin)
@@ -280,9 +274,9 @@ async function fetchWeeztixPurchaseSales(
                 filter?.utmCampaign || undefined))
         .select({
             typeGuid: tWeeztixPurchases.weeztixPurchaseTypeGuid,
-            date: dbInstance.dateTimeAsDateString(tWeeztixPurchases.weeztixPurchaseCreated),
+            date: db.dateTimeAsDateString(tWeeztixPurchases.weeztixPurchaseCreated),
             complimentary: tWeeztixPurchases.weeztixPurchasePrice.equals(0),
-            count: dbInstance.countAll(),
+            count: db.countAll(),
         })
         .groupBy('typeGuid', 'date', 'complimentary')
         .executeSelectMany();

@@ -406,10 +406,9 @@ export class Instrumentation {
             const exception = this.#status.exception;
             const cause = exception?.cause;
 
-            const dbInstance = db;
-            await dbInstance.insertInto(tIntegrationsLogs)
+            await db.insertInto(tIntegrationsLogs)
                 .set({
-                    logDate: dbInstance.currentZonedDateTime(),
+                    logDate: db.currentZonedDateTime(),
                     logIntegration: this.#context.integration,
                     logOperation: this.#context.operation,
                     logUserId: this.#context.userId,

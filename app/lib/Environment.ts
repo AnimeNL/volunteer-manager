@@ -69,8 +69,7 @@ async function loadCachedEnvironmentsFromDatabase() {
     return Cache.getInstance('Environments').getOrInsert(async () => {
         const teamsJoin = tTeams.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const environments = await dbInstance.selectFrom(tEnvironments)
+        const environments = await db.selectFrom(tEnvironments)
             .leftJoin(teamsJoin)
                 .on(teamsJoin.teamEnvironmentId.equals(tEnvironments.environmentId))
                     .and(teamsJoin.teamDeleted.isNull())
@@ -84,7 +83,7 @@ async function loadCachedEnvironmentsFromDatabase() {
                 description: tEnvironments.environmentDescription,
                 domain: tEnvironments.environmentDomain,
                 purpose: tEnvironments.environmentPurpose,
-                teams: dbInstance.aggregateAsArrayOfOneColumn(teamsJoin.teamSlug),
+                teams: db.aggregateAsArrayOfOneColumn(teamsJoin.teamSlug),
                 title: tEnvironments.environmentTitle,
             })
             .groupBy(tEnvironments.environmentId)
