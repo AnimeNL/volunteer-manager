@@ -15,7 +15,6 @@ import { kRegistrationStatus } from '@lib/database/Types';
  * volunteers frequently miss a year due to personal circumstances.
  */
 export async function getRetention(filters: Filters): Promise<LineGraphData> {
-    const dbInstance = db;
 
     const firstSubsequentEvent = tEvents.as('fse');
     const secondSunsequentEvent = tEvents.as('sse');
@@ -24,7 +23,7 @@ export async function getRetention(filters: Filters): Promise<LineGraphData> {
     const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
 
     // Select the Event ID of the event immediately after to the one being considered:
-    const selectFirstSubsequentEvent = dbInstance.subSelectUsing(tEvents)
+    const selectFirstSubsequentEvent = db.subSelectUsing(tEvents)
         .from(firstSubsequentEvent)
         .where(firstSubsequentEvent.eventStartTime.greaterThan(tEvents.eventStartTime))
         .selectOneColumn(firstSubsequentEvent.eventId)
@@ -33,7 +32,7 @@ export async function getRetention(filters: Filters): Promise<LineGraphData> {
         .forUseAsInlineQueryValue();
 
     // Select the Event ID of the event two festivals after the one being considered:
-    const selectSecondSubsequentEvent = dbInstance.subSelectUsing(tEvents)
+    const selectSecondSubsequentEvent = db.subSelectUsing(tEvents)
         .from(secondSunsequentEvent)
         .where(secondSunsequentEvent.eventStartTime.greaterThan(tEvents.eventStartTime))
         .selectOneColumn(secondSunsequentEvent.eventId)
@@ -64,7 +63,7 @@ export async function getRetention(filters: Filters): Promise<LineGraphData> {
                 label: tTeams.teamName,
             },
             previousEvent: priorUserEventsJoin.eventId,
-            volunteers: dbInstance.aggregateAsArrayOfOneColumn(usersEventsJoin.userId),
+            volunteers: db.aggregateAsArrayOfOneColumn(usersEventsJoin.userId),
         })
         .groupBy(tEvents.eventId, tTeams.teamId, priorUserEventsJoin.eventId)
         .orderBy(tEvents.eventStartTime)

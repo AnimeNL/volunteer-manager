@@ -226,17 +226,15 @@ export async function getDisplayContext() {
             seconds: settings['display-time-offset-seconds'] ?? 0,
         });
 
-        const dbInstance = db;
-
         // -----------------------------------------------------------------------------------------
         // Step 1: Ensure that the device that's checking in is represented in our system
         // -----------------------------------------------------------------------------------------
 
         let displayId = await getDisplayId();
         if (!!displayId) {
-            const affectedRows = await dbInstance.update(tDisplays)
+            const affectedRows = await db.update(tDisplays)
                 .set({
-                    displayCheckIn: dbInstance.currentZonedDateTime(),
+                    displayCheckIn: db.currentZonedDateTime(),
                     displayCheckInIp: props.ip,
                 })
                 .where(tDisplays.displayId.equals(displayId))
@@ -248,10 +246,10 @@ export async function getDisplayContext() {
         }
 
         if (!displayId) {
-            displayId = await dbInstance.insertInto(tDisplays)
+            displayId = await db.insertInto(tDisplays)
                 .set({
                     displayIdentifier: generateDisplayIdentifier(/* length= */ 4),
-                    displayCheckIn: dbInstance.currentZonedDateTime(),
+                    displayCheckIn: db.currentZonedDateTime(),
                     displayCheckInIp: props.ip,
                     displayLocked: /* true= */ 1,
                 })
@@ -268,7 +266,7 @@ export async function getDisplayContext() {
         const activitiesLocationsJoin = tActivitiesLocations.forUseInLeftJoin();
         const eventsJoin = tEvents.forUseInLeftJoin();
 
-        const configuration = await dbInstance.selectFrom(tDisplays)
+        const configuration = await db.selectFrom(tDisplays)
             .leftJoin(activitiesLocationsJoin)
                 .on(activitiesLocationsJoin.locationId.equals(tDisplays.displayLocationId))
             .leftJoin(eventsJoin)
@@ -284,8 +282,8 @@ export async function getDisplayContext() {
 
                 // Event information:
                 eventId: eventsJoin.eventId,
-                eventStart: dbInstance.dateTimeAsString(eventsJoin.eventStartTime),
-                eventEnd: dbInstance.dateTimeAsString(eventsJoin.eventEndTime),
+                eventStart: db.dateTimeAsString(eventsJoin.eventStartTime),
+                eventEnd: db.dateTimeAsString(eventsJoin.eventEndTime),
 
                 // Location information:
                 locationId: activitiesLocationsJoin.locationId,
@@ -362,10 +360,10 @@ export async function getDisplayContext() {
             const seedBase = Math.round(Temporal.Now.instant().epochMilliseconds / 1000);
             const seed = Math.round(seedBase / timeLimitSeconds) * timeLimitSeconds;
 
-            context.nardo = await dbInstance.selectFrom(tNardo)
+            context.nardo = await db.selectFrom(tNardo)
                 .where(tNardo.nardoVisible.equals(/* true= */ 1))
                 .selectOneColumn(tNardo.nardoAdvice)
-                .orderBy(dbInstance.rawFragment`rand(${dbInstance.const(seed, 'int')})`)
+                .orderBy(db.rawFragment`rand(${db.const(seed, 'int')})`)
                 .limit(1)
                 .executeSelectNoneOrOne() ?? undefined;
         }
@@ -378,7 +376,7 @@ export async function getDisplayContext() {
             const activitiesJoin = tActivities.forUseInLeftJoin();
             const activitiesTimeslotsJoin = tActivitiesTimeslots.forUseInLeftJoin();
 
-            const shifts = await dbInstance.selectDistinctFrom(tShifts)
+            const shifts = await db.selectDistinctFrom(tShifts)
                 .leftJoin(activitiesJoin)
                     .on(activitiesJoin.activityId.equals(tShifts.shiftActivityId))
                 .leftJoin(activitiesTimeslotsJoin)
@@ -395,7 +393,7 @@ export async function getDisplayContext() {
             if (shifts.length > 0) {
                 const storageJoin = tStorage.forUseInLeftJoin();
 
-                const schedule = await dbInstance.selectFrom(tSchedule)
+                const schedule = await db.selectFrom(tSchedule)
                     .innerJoin(tUsersEvents)
                         .on(tUsersEvents.userId.equals(tSchedule.userId))
                             .and(tUsersEvents.eventId.equals(tSchedule.eventId))
@@ -506,8 +504,7 @@ export async function requestHelp(formData: unknown) {
         if (!displayId)
             forbidden();
 
-        const dbInstance = db;
-        const configuration = await dbInstance.selectFrom(tDisplays)
+        const configuration = await db.selectFrom(tDisplays)
             .innerJoin(tActivitiesLocations)
                 .on(tActivitiesLocations.locationId.equals(tDisplays.displayLocationId))
             .innerJoin(tEvents)

@@ -40,8 +40,7 @@ export async function markIncidentAsRead(formData: unknown) {
         const { event, team } =
             await requireDutyBookAccess(props.authenticationContext, data.event, data.team);
 
-        const dbInstance = db;
-        const exists = await dbInstance.selectFrom(tDutyBook)
+        const exists = await db.selectFrom(tDutyBook)
             .where(tDutyBook.dutyBookId.equals(data.id))
                 .and(tDutyBook.dutyBookEventId.equals(event.id))
                 .and(tDutyBook.dutyBookTeamId.equals(team.id))
@@ -52,11 +51,11 @@ export async function markIncidentAsRead(formData: unknown) {
         if (!exists)
             notFound();
 
-        await dbInstance.insertInto(tDutyBookViewers)
+        await db.insertInto(tDutyBookViewers)
             .values({
                 dutyBookId: data.id,
                 dutyBookViewerUserId: props.user.id,
-                dutyBookViewerDate: dbInstance.currentZonedDateTime(),
+                dutyBookViewerDate: db.currentZonedDateTime(),
             })
             .onConflictDoNothing()
             .executeInsert();
@@ -93,28 +92,26 @@ export async function reportIncident(formData: unknown) {
         const { event, team } =
             await requireDutyBookAccess(props.authenticationContext, data.event, data.team);
 
-        const dbInstance = db;
-
         // Step 1: Store the incident in the database
-        const incidentId = await dbInstance.insertInto(tDutyBook)
+        const incidentId = await db.insertInto(tDutyBook)
             .values({
                 dutyBookUserId: props.user.id,
                 dutyBookEventId: event.id,
                 dutyBookTeamId: team.id,
                 dutyBookIncident: data.incident,
                 dutyBookAiSummary: /* will be asynchronously generated= */ null,
-                dutyBookCreated: dbInstance.currentZonedDateTime(),
-                dutyBookUpdated: dbInstance.currentZonedDateTime(),
+                dutyBookCreated: db.currentZonedDateTime(),
+                dutyBookUpdated: db.currentZonedDateTime(),
             })
             .returningLastInsertedId()
             .executeInsert();
 
         // Step 2: Mark the incident as read for the signed-in user
-        await dbInstance.insertInto(tDutyBookViewers)
+        await db.insertInto(tDutyBookViewers)
             .values({
                 dutyBookId: incidentId,
                 dutyBookViewerUserId: props.user.id,
-                dutyBookViewerDate: dbInstance.currentZonedDateTime(),
+                dutyBookViewerDate: db.currentZonedDateTime(),
             })
             .onConflictDoNothing()
             .executeInsert();

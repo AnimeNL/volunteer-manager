@@ -34,8 +34,7 @@ export default async function ScheduleKnowledgeCategoryPage(
     const params = await props.params;
     const searchParams = await props.searchParams;
 
-    const dbInstance = db;
-    const category = await dbInstance.selectFrom(tContentCategories)
+    const category = await db.selectFrom(tContentCategories)
         .innerJoin(tContent)
             .on(tContent.contentType.equals(kContentType.FAQ))
                 .and(tContent.contentCategoryId.equals(tContentCategories.categoryId))
@@ -51,7 +50,7 @@ export default async function ScheduleKnowledgeCategoryPage(
             roles: tContentCategories.categoryRoles,
             teams: tContentCategories.categoryTeams,
 
-            questions: dbInstance.aggregateAsArray({
+            questions: db.aggregateAsArray({
                 id: tContent.contentPath,
                 question: tContent.contentTitle,
                 answer: tContent.content,
@@ -69,7 +68,7 @@ export default async function ScheduleKnowledgeCategoryPage(
     if ((restrictedRoles.length > 0 || restrictedTeams.length > 0) &&
         !access.can('event.knowledge', { event: event.slug }))
     {
-        const participation = await dbInstance.selectFrom(tUsersEvents)
+        const participation = await db.selectFrom(tUsersEvents)
             .where(tUsersEvents.userId.equals(user.id))
                 .and(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))

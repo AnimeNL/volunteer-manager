@@ -31,13 +31,11 @@ export default async function EventApplicationRefundPage(
 {
     const { event, team, user } = await getApplicationContext(props);
 
-    const dbInstance = db;
-
     // ---------------------------------------------------------------------------------------------
     // Determine whether the signed in user already has (requested) a refund.
     // ---------------------------------------------------------------------------------------------
 
-    const request = await dbInstance.selectFrom(tUsersEventsPreferencesRefunds)
+    const request = await db.selectFrom(tUsersEventsPreferencesRefunds)
         .where(tUsersEventsPreferencesRefunds.userId.equals(user.id))
             .and(tUsersEventsPreferencesRefunds.eventId.equals(event.id))
             .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(/* true= */ 1))
@@ -61,7 +59,7 @@ export default async function EventApplicationRefundPage(
         markdown: React.ReactNode;
     };
 
-    const refundAvailability = await dbInstance.selectFrom(tEvents)
+    const refundAvailability = await db.selectFrom(tEvents)
         .where(tEvents.eventId.equals(event.id))
         .select({
             refundRequestsStart: tEvents.refundRequestsStart,

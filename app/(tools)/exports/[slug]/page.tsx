@@ -27,8 +27,7 @@ export default async function ExportsPage(props: PageProps<'/exports/[slug]'>) {
 
     const { slug } = await props.params;
 
-    const dbInstance = db;
-    const metadata = await dbInstance.selectFrom(tExports)
+    const metadata = await db.selectFrom(tExports)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tExports.exportEventId))
         .innerJoin(tUsers)
@@ -47,9 +46,9 @@ export default async function ExportsPage(props: PageProps<'/exports/[slug]'>) {
 
             enabled: tExports.exportEnabled.equals(/* true= */ 1),
             accessDateValid: tExports.exportExpirationDate.greaterThan(
-                dbInstance.currentZonedDateTime()),
+                db.currentZonedDateTime()),
             accessViewsValid: tExports.exportExpirationViews.greaterThan(
-                dbInstance.count(exportsLogsJoin.exportLogId)),
+                db.count(exportsLogsJoin.exportLogId)),
         })
         .groupBy(tExports.exportId)
         .executeSelectNoneOrOne();

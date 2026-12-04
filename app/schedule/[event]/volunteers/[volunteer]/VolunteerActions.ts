@@ -47,8 +47,7 @@ export async function updateVolunteerNotes(formData: unknown) {
                 operation: 'read',
             });
 
-        const dbInstance = db;
-        const teamId = await dbInstance.selectFrom(tUsersEvents)
+        const teamId = await db.selectFrom(tUsersEvents)
             .where(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.userId.equals(data.userId))
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
@@ -60,7 +59,7 @@ export async function updateVolunteerNotes(formData: unknown) {
         if (!team)
             notFound();
 
-        const affectedRows = await dbInstance.update(tUsersEvents)
+        const affectedRows = await db.update(tUsersEvents)
             .set({
                 registrationNotes: data.notes.length ? data.notes : null,
             })

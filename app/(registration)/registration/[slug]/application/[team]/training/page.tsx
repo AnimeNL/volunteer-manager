@@ -37,7 +37,6 @@ export default async function EventApplicationTrainingPage(
     const { access, event, team, user } = await getApplicationContext(props);
 
     const currentTime = Temporal.Now.zonedDateTimeISO('utc');
-    const dbInstance = db;
 
     // ---------------------------------------------------------------------------------------------
     // Fetch detailed information necessary to display this page, including settings in regards to
@@ -48,7 +47,7 @@ export default async function EventApplicationTrainingPage(
     const trainingsAssignmentsJoin = tTrainingsAssignments.forUseInLeftJoin();
     const trainingsJoin = tTrainings.forUseInLeftJoin();
 
-    const data = await dbInstance.selectFrom(tUsersEvents)
+    const data = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
         .innerJoin(tRoles)

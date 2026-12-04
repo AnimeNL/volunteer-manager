@@ -161,9 +161,9 @@ interface ExportMetadata {
  * threshold. Returns whether a new log entry was written.
  */
 async function recordExportAccess(
-    dbInstance: typeof db, exportId: number, ip: string, userId?: number): Promise<boolean>
+    exportId: number, ip: string, userId?: number): Promise<boolean>
 {
-    const lastLogEntryDateTime = await dbInstance.selectFrom(tExportsLogs)
+    const lastLogEntryDateTime = await db.selectFrom(tExportsLogs)
         .where(tExportsLogs.exportId.equals(exportId))
             .and(tExportsLogs.accessIpAddress.equals(ip))
         .selectOneColumn(tExportsLogs.accessDate)
@@ -181,10 +181,10 @@ async function recordExportAccess(
 
     const requestHeaders = await headers();
 
-    await dbInstance.insertInto(tExportsLogs)
+    await db.insertInto(tExportsLogs)
         .set({
             exportId,
-            accessDate: dbInstance.currentZonedDateTime(),
+            accessDate: db.currentZonedDateTime(),
             accessIpAddress: ip,
             accessUserAgent: requestHeaders.get('user-agent') ?? '(unknown)',
             accessUserId: userId,
@@ -198,13 +198,13 @@ async function recordExportAccess(
  * Exports volunteer availability for build-up or tear-down days.
  */
 async function exportBuildUpOrTearDown(
-    dbInstance: typeof db, metadata: ExportMetadata): Promise<BuildUpTearDownDataExport>
+    metadata: ExportMetadata): Promise<BuildUpTearDownDataExport>
 {
     const kNotAvailable = 'No';
 
     const availabilityJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
 
-    const volunteers = await dbInstance.selectFrom(tUsersEvents)
+    const volunteers = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .innerJoin(tRoles)
@@ -221,7 +221,7 @@ async function exportBuildUpOrTearDown(
             .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId))
         .select({
             name: tUsers.name,
-            availability: dbInstance.aggregateAsArray({
+            availability: db.aggregateAsArray({
                 availability: availabilityJoin.availabilityBuildUpTearDown,
                 role: tRoles.roleName,
                 team: tTeams.teamName,
@@ -316,12 +316,12 @@ async function exportBuildUpOrTearDown(
  * Exports credit reel consent grouped by role.
  */
 async function exportCredits(
-    dbInstance: typeof db, metadata: ExportMetadata): Promise<CreditsDataExport>
+    metadata: ExportMetadata): Promise<CreditsDataExport>
 {
     const credits: CreditsDataExport = { declined: [], included: [] };
     const preferencesJoin = tUsersEventsPreferencesParticipation.forUseInLeftJoin();
 
-    const volunteers = await dbInstance.selectFrom(tUsersEvents)
+    const volunteers = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .innerJoin(tRoles)
@@ -373,14 +373,14 @@ async function exportCredits(
  * Exports Discord handles split into granted and revoked lists.
  */
 async function exportDiscord(
-    dbInstance: typeof db, metadata: ExportMetadata): Promise<DiscordDataExport>
+    metadata: ExportMetadata): Promise<DiscordDataExport>
 {
     const discord: DiscordDataExport = { granted: [], revoked: [] };
 
     const rolesJoin = tRoles.forUseInLeftJoin();
     const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
 
-    const usersWithKnownDiscordHandle = await dbInstance.selectFrom(tUsers)
+    const usersWithKnownDiscordHandle = await db.selectFrom(tUsers)
         .leftJoin(usersEventsJoin)
             .on(usersEventsJoin.userId.equals(tUsers.userId))
                 .and(usersEventsJoin.eventId.equals(metadata.eventId))
@@ -414,9 +414,9 @@ async function exportDiscord(
  * Exports volunteer refund requests.
  */
 async function exportRefunds(
-    dbInstance: typeof db, metadata: ExportMetadata): Promise<RefundsDataExport>
+    metadata: ExportMetadata): Promise<RefundsDataExport>
 {
-    const refundRequests = await dbInstance.selectFrom(tUsersEvents)
+    const refundRequests = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsersEventsPreferencesRefunds)
             .on(tUsersEventsPreferencesRefunds.eventId.equals(tUsersEvents.eventId))
                 .and(tUsersEventsPreferencesRefunds.userId.equals(tUsersEvents.userId))
@@ -451,7 +451,7 @@ async function exportRefunds(
  * Exports confirmed training sessions grouped by date.
  */
 async function exportTrainings(
-    dbInstance: typeof db, metadata: ExportMetadata): Promise<TrainingsDataExport>
+    metadata: ExportMetadata): Promise<TrainingsDataExport>
 {
     const trainings: TrainingsDataExport = { sessions: [] };
 
@@ -459,7 +459,7 @@ async function exportTrainings(
     const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
     const usersJoin = tUsers.forUseInLeftJoin();
 
-    const participants = await dbInstance.selectFrom(tTrainingsAssignments)
+    const participants = await db.selectFrom(tTrainingsAssignments)
         .innerJoin(tTrainings)
             .on(tTrainings.trainingId.equals(tTrainingsAssignments.assignmentTrainingId))
         .leftJoin(trainingsExtraJoin)
@@ -513,7 +513,7 @@ async function exportTrainings(
  * Exports accepted volunteers and visible vendor personnel.
  */
 async function exportVolunteers(
-    dbInstance: typeof db, metadata: ExportMetadata): Promise<VolunteersDataExport>
+    metadata: ExportMetadata): Promise<VolunteersDataExport>
 {
     const volunteers: VolunteersDataExport = [];
 
@@ -529,7 +529,7 @@ async function exportVolunteers(
     let managesSecurity: boolean = true;
 
     if (!!metadata.teamId) {
-        const settings = await dbInstance.selectFrom(tTeams)
+        const settings = await db.selectFrom(tTeams)
             .where(tTeams.teamId.equals(metadata.teamId))
             .select({
                 managesFirstAid: tTeams.teamFlagManagesFirstAid,
@@ -541,7 +541,7 @@ async function exportVolunteers(
         managesSecurity = !!settings?.managesSecurity;
     }
 
-    const volunteerList = await dbInstance.selectFrom(tUsersEvents)
+    const volunteerList = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsersEventsPreferencesParticipation)
             .on(tUsersEventsPreferencesParticipation.userId.equals(tUsersEvents.userId))
                 .and(tUsersEventsPreferencesParticipation.eventId.equals(tUsersEvents.eventId))
@@ -593,7 +593,7 @@ async function exportVolunteers(
         });
     }
 
-    const vendorList = await dbInstance.selectFrom(tVendors)
+    const vendorList = await db.selectFrom(tVendors)
         .where(tVendors.eventId.equals(metadata.eventId))
             .and(tVendors.vendorVisible.equals(/* true= */ 1))
             .and(tVendors.vendorTeam.equals(kVendorTeam.FirstAid))
@@ -643,11 +643,11 @@ async function exportVolunteers(
  * Exports WhatsApp contact details for opted-in volunteers.
  */
 async function exportWhatsApp(
-    dbInstance: typeof db, metadata: ExportMetadata): Promise<WhatsAppDataExport>
+    metadata: ExportMetadata): Promise<WhatsAppDataExport>
 {
     const preferencesJoin = tUsersEventsPreferencesParticipation.forUseInLeftJoin();
 
-    return dbInstance.selectFrom(tUsersEvents)
+    return db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .innerJoin(tRoles)
@@ -680,15 +680,14 @@ export async function accessExport(formData: unknown) {
 
         const exportsLogsJoin = tExportsLogs.forUseInLeftJoin();
 
-        const dbInstance = db;
-        const metadata = await dbInstance.selectFrom(tExports)
+        const metadata = await db.selectFrom(tExports)
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tExports.exportEventId))
             .leftJoin(exportsLogsJoin)
                 .on(exportsLogsJoin.exportId.equals(tExports.exportId))
             .where(tExports.exportSlug.equals(data.slug))
                 .and(tExports.exportEnabled.equals(/* true= */ 1))
-                .and(tExports.exportExpirationDate.greaterThan(dbInstance.currentZonedDateTime()))
+                .and(tExports.exportExpirationDate.greaterThan(db.currentZonedDateTime()))
             .select({
                 id: tExports.exportId,
                 eventId: tExports.exportEventId,
@@ -699,17 +698,17 @@ export async function accessExport(formData: unknown) {
                 type: tExports.exportType,
 
                 maximumViews: tExports.exportExpirationViews,
-                views: dbInstance.count(exportsLogsJoin.exportLogId),
+                views: db.count(exportsLogsJoin.exportLogId),
             })
             .groupBy(tExports.exportId)
             .having(tExports.exportExpirationViews.greaterThan(
-                dbInstance.count(exportsLogsJoin.exportLogId)))
+                db.count(exportsLogsJoin.exportLogId)))
             .executeSelectNoneOrOne();
 
         if (!metadata)
             return { success: false, error: 'The data is no longer available, please refresh' };
 
-        if (await recordExportAccess(dbInstance, metadata.id, props.ip, props.user?.id)) {
+        if (await recordExportAccess(metadata.id, props.ip, props.user?.id)) {
             LogBuilder.for('AccessExport')
                 .withInitiatorUser(props.user)
                 .record({
@@ -720,21 +719,21 @@ export async function accessExport(formData: unknown) {
 
         switch (metadata.type) {
             case kExportType.BuildUp:
-                return { success: true, buildUp: await exportBuildUpOrTearDown(dbInstance, metadata) };
+                return { success: true, buildUp: await exportBuildUpOrTearDown(metadata) };
             case kExportType.TearDown:
-                return { success: true, tearDown: await exportBuildUpOrTearDown(dbInstance, metadata) };
+                return { success: true, tearDown: await exportBuildUpOrTearDown(metadata) };
             case kExportType.Credits:
-                return { success: true, credits: await exportCredits(dbInstance, metadata) };
+                return { success: true, credits: await exportCredits(metadata) };
             case kExportType.Discord:
-                return { success: true, discord: await exportDiscord(dbInstance, metadata) };
+                return { success: true, discord: await exportDiscord(metadata) };
             case kExportType.Refunds:
-                return { success: true, refunds: await exportRefunds(dbInstance, metadata) };
+                return { success: true, refunds: await exportRefunds(metadata) };
             case kExportType.Trainings:
-                return { success: true, trainings: await exportTrainings(dbInstance, metadata) };
+                return { success: true, trainings: await exportTrainings(metadata) };
             case kExportType.Volunteers:
-                return { success: true, volunteers: await exportVolunteers(dbInstance, metadata) };
+                return { success: true, volunteers: await exportVolunteers(metadata) };
             case kExportType.WhatsApp:
-                return { success: true, whatsapp: await exportWhatsApp(dbInstance, metadata) };
+                return { success: true, whatsapp: await exportWhatsApp(metadata) };
         }
     }, /* allowVisitors= */ true);
 }

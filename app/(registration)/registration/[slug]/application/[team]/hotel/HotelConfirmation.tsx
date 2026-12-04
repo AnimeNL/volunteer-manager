@@ -28,13 +28,12 @@ interface HotelConfirmationProps {
  * It's possible for there to be multiple bookings, in case they stay longer than the weekend.
  */
 export async function HotelConfirmation(props: HotelConfirmationProps) {
-    const dbInstance = db;
 
     const firstUserJoin = tUsers.forUseInLeftJoinAs('fu');
     const secondUserJoin = tUsers.forUseInLeftJoinAs('su');
     const thirdUserJoin = tUsers.forUseInLeftJoinAs('tu');
 
-    const bookings = await dbInstance.selectFrom(tHotelsBookings)
+    const bookings = await db.selectFrom(tHotelsBookings)
         .innerJoin(tHotels)
             .on(tHotels.hotelId.equals(tHotelsBookings.bookingHotelId))
                 .and(tHotels.hotelRoomDeleted.isNull())

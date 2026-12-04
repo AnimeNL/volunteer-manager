@@ -143,14 +143,12 @@ interface EventApplicationFormPageProps extends EventApplicationSpecialisedProps
 async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
     const { environment, context, event, team } = props;
 
-    const dbInstance = db;
-
     // ---------------------------------------------------------------------------------------------
     // Determine the team to whom the application should be made. This is, by default, the team that
     // manages the content, but can be overridden by special direct-apply links.
     // ---------------------------------------------------------------------------------------------
 
-    const applicationTeam = await dbInstance.selectFrom(tTeams)
+    const applicationTeam = await db.selectFrom(tTeams)
         .where(tTeams.teamSlug.in(environment.teams))
             .and(tTeams.teamId.equalsIfValue(team?.id))
             .and(tTeams.teamFlagManagesContent.equals(/* true= */ 1).onlyWhen(!team))
@@ -179,7 +177,7 @@ async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
     let partnerApplications: EventApplicationFormProps['partnerApplications'] = [ /* none yet */ ];
 
     if (!!context.user) {
-        historicPreferences = await dbInstance.selectFrom(tUsersEventsPreferencesParticipation)
+        historicPreferences = await db.selectFrom(tUsersEventsPreferencesParticipation)
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tUsersEventsPreferencesParticipation.eventId))
             .where(tUsersEventsPreferencesParticipation.userId.equals(context.user.id))
@@ -192,7 +190,7 @@ async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
             .limit(1)
             .executeSelectNoneOrOne() ?? undefined;
 
-        partnerApplications = await dbInstance.selectFrom(tUsersEvents)
+        partnerApplications = await db.selectFrom(tUsersEvents)
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tUsersEvents.teamId))
             .innerJoin(tEnvironments)
@@ -203,7 +201,7 @@ async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
                     [ kRegistrationStatus.Registered, kRegistrationStatus.Accepted ]))
             .select({
                 href:
-                    dbInstance.const('https://', 'string')
+                    db.const('https://', 'string')
                         .concat(tEnvironments.environmentDomain)
                         .concat('/registration/')
                         .concat(event.slug),
@@ -241,7 +239,6 @@ async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
                     <Alert severity="info" sx={{ mb: 2 }}>
                         You're applying to join the {applicationTeam.title}—how exciting!
                     </Alert> }
-
 
                 <EventApplicationForm eventShortName={event.shortName}
                                       partnerApplications={partnerApplications}

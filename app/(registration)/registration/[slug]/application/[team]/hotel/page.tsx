@@ -33,7 +33,6 @@ export default async function EventApplicationHotelsPage(
     const { access, event, team, user } = await getApplicationContext(props);
 
     const currentTime = Temporal.Now.zonedDateTimeISO('utc');
-    const dbInstance = db;
 
     // ---------------------------------------------------------------------------------------------
     // Fetch some detailed information necessary to process this page, specifically settings in
@@ -43,7 +42,7 @@ export default async function EventApplicationHotelsPage(
     const hotelBookingsJoin = tHotelsBookings.forUseInLeftJoin();
     const preferencesHotelJoin = tUsersEventsPreferencesHotel.forUseInLeftJoin();
 
-    const data = await dbInstance.selectFrom(tUsersEvents)
+    const data = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
         .innerJoin(tRoles)
@@ -63,15 +62,15 @@ export default async function EventApplicationHotelsPage(
             .and(tUsersEvents.eventId.equals(event.id))
             .and(tUsersEvents.teamId.equals(team.id))
         .select({
-            bookings: dbInstance.countDistinct(hotelBookingsJoin.bookingId),
-            bookedRoomIds: dbInstance.aggregateAsArrayOfOneColumn(hotelBookingsJoin.bookingHotelId),
+            bookings: db.countDistinct(hotelBookingsJoin.bookingId),
+            bookedRoomIds: db.aggregateAsArrayOfOneColumn(hotelBookingsJoin.bookingHotelId),
             preferences: {
                 interested: preferencesHotelJoin.hotelInterested,
                 roomId: preferencesHotelJoin.hotelRoomId,
                 occupants: preferencesHotelJoin.hotelRoomOccupants,
                 preferences: preferencesHotelJoin.hotelRoomPreferences,
-                checkIn: dbInstance.dateAsString(preferencesHotelJoin.hotelCheckIn),
-                checkOut: dbInstance.dateAsString(preferencesHotelJoin.hotelCheckOut),
+                checkIn: db.dateAsString(preferencesHotelJoin.hotelCheckIn),
+                checkOut: db.dateAsString(preferencesHotelJoin.hotelCheckOut),
             },
             settings: {
                 availability: {

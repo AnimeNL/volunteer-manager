@@ -252,8 +252,7 @@ async function HotelStatusButton(props: ApplicationStatusButtonProps) {
     const hotelPreferenceRoomJoin = tHotels.forUseInLeftJoinAs('hpr');
     const preferencesHotelJoin = tUsersEventsPreferencesHotel.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const data = await dbInstance.selectFrom(tUsersEvents)
+    const data = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
                 .and(tEvents.hotelEnabled.equals(/* true= */ 1))
@@ -282,7 +281,7 @@ async function HotelStatusButton(props: ApplicationStatusButtonProps) {
                 start: tEvents.hotelPreferencesStart,
                 end: tEvents.hotelPreferencesEnd,
             },
-            bookings: dbInstance.aggregateAsArray({
+            bookings: db.aggregateAsArray({
                 checkIn: hotelBookingsJoin.bookingCheckIn,
                 checkOut: hotelBookingsJoin.bookingCheckOut,
                 hotelName: hotelBookingRoomJoin.hotelName,

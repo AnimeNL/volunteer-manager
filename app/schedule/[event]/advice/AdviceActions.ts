@@ -50,17 +50,15 @@ export async function generateAdvice(formData: unknown) {
         const startDate = formatDate(event.startTime, 'dddd, MMMM Do, YYYY [at] h:mm A');
         const endDate = formatDate(event.endTime, 'dddd, MMMM Do, YYYY [at] h:mm A');
 
-        const dbInstance = db;
-
         const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
-        const userContext = await dbInstance.selectFrom(tUsers)
+        const userContext = await db.selectFrom(tUsers)
             .leftJoin(usersEventsJoin)
                 .on(usersEventsJoin.userId.equals(tUsers.userId))
                     .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
             .where(tUsers.userId.equals(props.user.id))
             .select({
                 name: tUsers.firstName,
-                events: dbInstance.count(usersEventsJoin.eventId),
+                events: db.count(usersEventsJoin.eventId),
             })
             .groupBy(tUsers.userId)
             .executeSelectNoneOrOne();
@@ -113,10 +111,10 @@ export async function generateAdvice(formData: unknown) {
         // Step (4): Store the returned prompt in the database for inspection.
         // -----------------------------------------------------------------------------------------
 
-        const insertId = await dbInstance.insertInto(tNardoPersonalised)
+        const insertId = await db.insertInto(tNardoPersonalised)
             .set({
                 nardoPersonalisedUserId: props.user.id,
-                nardoPersonalisedDate: dbInstance.currentZonedDateTime(),
+                nardoPersonalisedDate: db.currentZonedDateTime(),
                 nardoPersonalisedInput,
                 nardoPersonalisedOutput,
             })

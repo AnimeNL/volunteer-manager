@@ -39,12 +39,11 @@ export async function updateFavourite(formData: unknown) {
         if (!Number.isSafeInteger(activityId))
             notFound();
 
-        const dbInstance = db;
         const activities = await FavouriteCache.read(event.id, props.user.id);
 
         let favourited: boolean;
         if (Object.hasOwn(activities, data.activityId)) {
-            await dbInstance.deleteFrom(tUsersEventsFavourites)
+            await db.deleteFrom(tUsersEventsFavourites)
                 .where(tUsersEventsFavourites.userId.equals(props.user.id))
                     .and(tUsersEventsFavourites.eventId.equals(event.id))
                     .and(tUsersEventsFavourites.activityId.equals(activityId))
@@ -52,7 +51,7 @@ export async function updateFavourite(formData: unknown) {
 
             favourited = false;
         } else {
-            await dbInstance.insertInto(tUsersEventsFavourites)
+            await db.insertInto(tUsersEventsFavourites)
                 .set({
                     userId: props.user.id,
                     eventId: event.id,

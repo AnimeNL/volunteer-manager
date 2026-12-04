@@ -15,20 +15,19 @@ export default async function FeedbackServerPage(props: PageProps<'/schedule/[ev
 
     const usersJoin = tUsers.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const feedback = await dbInstance.selectFrom(tFeedback)
+    const feedback = await db.selectFrom(tFeedback)
         .leftJoin(usersJoin)
             .on(usersJoin.userId.equals(tFeedback.feedbackResponseUserId))
         .where(tFeedback.userId.equals(user.id))
         .select({
             id: tFeedback.feedbackId,
             feedback: {
-                date: dbInstance.dateTimeAsString(tFeedback.feedbackDate),
+                date: db.dateTimeAsString(tFeedback.feedbackDate),
                 text: tFeedback.feedbackText,
             },
             response: {
                 author: usersJoin.name,
-                date: dbInstance.dateTimeAsString(tFeedback.feedbackResponseDate),
+                date: db.dateTimeAsString(tFeedback.feedbackResponseDate),
                 text: tFeedback.feedbackResponseText,
             },
         })

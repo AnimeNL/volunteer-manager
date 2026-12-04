@@ -22,8 +22,7 @@ export default async function DutyBookTeamServerPage(
 
     const dutyBookViewersJoin = tDutyBookViewers.forUseInLeftJoin();
 
-    const dbInstance = db;
-    const incidents = await dbInstance.selectFrom(tDutyBook)
+    const incidents = await db.selectFrom(tDutyBook)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
         .leftJoin(dutyBookViewersJoin)
@@ -36,7 +35,7 @@ export default async function DutyBookTeamServerPage(
             id: tDutyBook.dutyBookId,
             author: tUsers.name,
             authorUserId: tUsers.userId,
-            date: dbInstance.dateTimeAsString(tDutyBook.dutyBookCreated),
+            date: db.dateTimeAsString(tDutyBook.dutyBookCreated),
             read: dutyBookViewersJoin.dutyBookViewerDate,
 
             hidden: tDutyBook.dutyBookHidden.isNotNull(),

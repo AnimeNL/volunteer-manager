@@ -26,7 +26,6 @@ import { kEventAvailabilityStatus } from '@lib/database/Types';
 import { updateAvailabilityPreferences }
     from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/PreferenceActions';
 
-
 /**
  * Parses a `"start-end"` timing preference string into numeric start and end hours.
  */
@@ -65,8 +64,6 @@ export default async function EventApplicationAvailabilityPage(
 {
     const { access, event, team, user } = await getApplicationContext(props);
 
-    const dbInstance = db;
-
     // ---------------------------------------------------------------------------------------------
     // Decide whether the volunteer has the ability to provide and/or see their availability
     // preferences, or whether they have the necessary permission to access this regardless.
@@ -74,7 +71,7 @@ export default async function EventApplicationAvailabilityPage(
 
     let locked: boolean = false;
     if (!access.can('event.visible', { event: event.slug, team: team.slug })) {
-        const availabilityStatus = await dbInstance.selectFrom(tEvents)
+        const availabilityStatus = await db.selectFrom(tEvents)
             .where(tEvents.eventId.equals(event.id))
             .selectOneColumn(tEvents.eventAvailabilityStatus)
             .executeSelectOne();
@@ -92,11 +89,11 @@ export default async function EventApplicationAvailabilityPage(
 
     const preferencesAvailabilityJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
 
-    const combinedTimingFragment = dbInstance.fragmentWithType('string', 'required').sql`
+    const combinedTimingFragment = db.fragmentWithType('string', 'required').sql`
         CONCAT_WS('-', ${preferencesAvailabilityJoin.availabilityTimingStart},
                        ${preferencesAvailabilityJoin.availabilityTimingEnd})`;
 
-    const detailedApplicationInfo = await dbInstance.selectFrom(tUsersEvents)
+    const detailedApplicationInfo = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
         .innerJoin(tRoles)

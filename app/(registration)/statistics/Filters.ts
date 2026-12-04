@@ -94,11 +94,9 @@ export async function determineFilters(params?: URLSearchParams): Promise<Filter
 
     // ---------------------------------------------------------------------------------------------
 
-    const dbInstance = db;
-
     const eventsSalesConfigurationJoin = tEventsSalesConfiguration.forUseInLeftJoin();
 
-    const eventsSubQuery = dbInstance.selectFrom(tEvents)
+    const eventsSubQuery = db.selectFrom(tEvents)
         .leftJoin(eventsSalesConfigurationJoin)
             .on(eventsSalesConfigurationJoin.eventId.equals(tEvents.eventId))
         .select({
@@ -106,13 +104,13 @@ export async function determineFilters(params?: URLSearchParams): Promise<Filter
             name: tEvents.eventShortName,
             slug: tEvents.eventSlug,
 
-            hasSales: dbInstance.count(eventsSalesConfigurationJoin.eventId).greaterThan(0),
+            hasSales: db.count(eventsSalesConfigurationJoin.eventId).greaterThan(0),
         })
         .groupBy(tEvents.eventId)
         .orderBy(tEvents.eventStartTime, 'desc')
         .forUseAsInlineAggregatedArrayValue();
 
-    const teamsSubQuery = dbInstance.selectFrom(tTeams)
+    const teamsSubQuery = db.selectFrom(tTeams)
         .select({
             id: tTeams.teamId,
             name: tTeams.teamName,
@@ -120,7 +118,7 @@ export async function determineFilters(params?: URLSearchParams): Promise<Filter
         })
         .forUseAsInlineAggregatedArrayValue();
 
-    const { events, teams } = await dbInstance.selectFromNoTable()
+    const { events, teams } = await db.selectFromNoTable()
         .select({
             events: eventsSubQuery,
             teams: teamsSubQuery,

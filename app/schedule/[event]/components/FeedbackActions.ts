@@ -27,11 +27,10 @@ export async function submitFeedback(formData: unknown) {
     return executeServerAction(formData, kSubmitFeedbackData, async (data, props) => {
         await requireVolunteerAuthentication(props.authenticationContext);
 
-        const dbInstance = db;
-        const insertId = await dbInstance.insertInto(tFeedback)
+        const insertId = await db.insertInto(tFeedback)
             .set({
                 userId: props.user.id,
-                feedbackDate: dbInstance.currentZonedDateTime(),
+                feedbackDate: db.currentZonedDateTime(),
                 feedbackText: data.feedback,
             })
             .returningLastInsertedId()

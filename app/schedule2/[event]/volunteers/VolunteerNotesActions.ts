@@ -60,11 +60,10 @@ export async function updateVolunteerNotesAction(formData: unknown) {
             });
         }
 
-        const dbInstance = db;
         let totalAffectedRows = 0;
 
         for (const { notes, team } of authorizedUpdates) {
-            const affectedRows = await dbInstance.update(tUsersEvents)
+            const affectedRows = await db.update(tUsersEvents)
                 .set({
                     registrationNotes: notes.length ? notes : null,
                 })

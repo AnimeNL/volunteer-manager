@@ -52,14 +52,12 @@ export async function createApplication(eventId: number, teamId: number, formDat
         if (!props.user)
             return { success: false, error: 'Please sign in or create an account first…' };
 
-        const dbInstance = db;
-
         // -----------------------------------------------------------------------------------------
         // Validate the |eventId| and the |teamId| to confirm that they exist and are associated
         // with each other, i.e. that the team participates in the event.
         // -----------------------------------------------------------------------------------------
 
-        const eventInfo = await dbInstance.selectFrom(tEvents)
+        const eventInfo = await db.selectFrom(tEvents)
             .where(tEvents.eventId.equals(eventId))
             .select({
                 endTime: tEvents.eventEndTime,
@@ -73,7 +71,7 @@ export async function createApplication(eventId: number, teamId: number, formDat
 
         const environmentsEventsJoin = tEnvironmentsEvents.forUseInLeftJoin();
 
-        const teamInfo = await dbInstance.selectFrom(tTeams)
+        const teamInfo = await db.selectFrom(tTeams)
             .innerJoin(tTeamsRoles)
                 .on(tTeamsRoles.teamId.equals(tTeams.teamId))
                     .and(tTeamsRoles.roleDefault.equals(/* true= */ 1))
@@ -136,7 +134,7 @@ export async function createApplication(eventId: number, teamId: number, formDat
         // Validate that the volunteer does not have an existing application with this team yet.
         // -----------------------------------------------------------------------------------------
 
-        const existingApplication = await dbInstance.selectFrom(tUsersEvents)
+        const existingApplication = await db.selectFrom(tUsersEvents)
             .where(tUsersEvents.userId.equals(props.user.id))
                 .and(tUsersEvents.eventId.equals(eventId))
                 .and(tUsersEvents.teamId.equals(teamId))

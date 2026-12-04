@@ -21,8 +21,7 @@ export default async function EventlessHelpRequestPageWithId(
 
     const params = await props.params;
 
-    const dbInstance = db;
-    const event = await dbInstance.selectFrom(tDisplaysRequests)
+    const event = await db.selectFrom(tDisplaysRequests)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tDisplaysRequests.requestEventId))
         .where(tDisplaysRequests.requestId.equals(parseInt(params.id, /* radix= */ 10)))
