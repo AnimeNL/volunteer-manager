@@ -48,6 +48,17 @@ commits, verify `git config user.name` and `git config user.email`, and ensure t
 user's actual Git identity (e.g., matching recent commits on `main` or the user's GitHub profile
 via `gh api user`).
 
+## Component READMEs
+
+Component `README.md` files (such as `app/lib/auth/README.md` and `app/lib/database/README.md`) are
+written for humans, not machines. Follow the style and structure of `app/lib/auth/README.md`:
+
+* Keep them concise and reasonably high-level, focusing on the **what** and **why** (responsibilities,
+  design properties, guarantees, and tradeoffs/comparisons) rather than the **how**.
+* Avoid file-by-file manifests, internal class/field names, implementation plumbing (such as
+  `globalThis` wiring), Mermaid diagrams, or boilerplate code snippets that go stale as code
+  evolves.
+
 <!-- BEGIN:nextjs-agent-upgrade -->
 
 ## Next.js upgrade reminders
