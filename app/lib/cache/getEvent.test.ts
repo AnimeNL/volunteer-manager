@@ -4,7 +4,7 @@
 import { Cache } from './Cache';
 import { getEvent } from './getEvent';
 import { invalidateCache } from './invalidateCache';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 describe('getEvent', () => {
     const mockConnection = useMockConnection();

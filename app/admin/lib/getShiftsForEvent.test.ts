@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { getShiftsForEvent } from './getShiftsForEvent';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 describe('getShiftsForEvent', () => {
     const mockConnection = useMockConnection();

@@ -13,7 +13,7 @@ import { requireAuthentication, requireAuthenticationWithEvent,
     requireAuthenticationWithEventAndTeam, requireVolunteerAuthentication,
     requireVolunteerAuthenticationWithEvent, requireVolunteerAuthenticationWithEventAndTeam }
     from './RequireAuthentication';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 let mockAuthContext: AuthenticationContext | undefined;
 

@@ -3,7 +3,7 @@
 
 import { CleanUpExpiredSessionsTask } from './CleanUpExpiredSessionsTask';
 import { TaskContext } from '../TaskContext';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 const mockReadSetting = vi.fn();
 

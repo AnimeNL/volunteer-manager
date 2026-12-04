@@ -3,7 +3,7 @@
 
 import { YourTicketProviderImportTask } from './YourTicketProviderImportTask';
 import { TaskContext } from '../TaskContext';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 const mockListTicketsAndProducts = vi.fn();
 const mockQueryVisitorInformation = vi.fn();

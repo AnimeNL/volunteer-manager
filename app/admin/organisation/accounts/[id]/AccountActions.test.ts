@@ -3,7 +3,7 @@
 
 import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { activateAccount, anonymizeAccount, deactivateAccount, impersonate, resetPassword,
     updateAccountSuspension } from './AccountActions';

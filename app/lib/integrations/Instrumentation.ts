@@ -4,7 +4,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import type { IntegrationLogStatus, IntegrationLogTarget } from '@lib/database/Types';
-import { isMockConnection } from '@lib/database/Connection';
+import { isMockConnection } from '@lib/database';
 import db, { tIntegrationsLogs, truncateToByteLength } from '@lib/database';
 
 /**

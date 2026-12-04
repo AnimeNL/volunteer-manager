@@ -5,7 +5,7 @@ import { computeWeeztixTicketCapacity } from '@lib/integrations/weeztix';
 import { fetchFinancialData } from './FinancialData';
 import { fetchWeeztixFinancialFilterOptions } from '@lib/tickets/backends/WeeztixFinancialData';
 import { formatDate } from '@lib/Temporal';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 describe('FinancialData', () => {
     const mockConnection = useMockConnection();

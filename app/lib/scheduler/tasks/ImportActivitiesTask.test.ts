@@ -5,7 +5,7 @@ import type { Activity, Floor, Location, Timeslot } from '@lib/integrations/anim
 import { ImportActivitiesTask, type StoredActivity, type StoredTimeslot } from './ImportActivitiesTask';
 import { TaskContext } from '../TaskContext';
 import { formatDate } from '@lib/Temporal';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { kMutationSeverity } from '@lib/database/Types';
 

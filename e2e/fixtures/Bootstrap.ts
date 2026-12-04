@@ -5,7 +5,7 @@ import type { InsertableRow } from 'ts-sql-query/extras/types';
 import type { Table } from 'ts-sql-query/Table';
 import crypto from 'node:crypto';
 
-import type { DBConnection } from '@lib/database/Connection';
+import type { DBConnection } from '@lib/database';
 import type { E2eDatabase } from './Database';
 import {
     tContent, tEnvironments, tEnvironmentsEvents, tEvents, tEventsTeams, tLogs, tRoles, tTasks,

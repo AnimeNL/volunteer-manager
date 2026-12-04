@@ -135,8 +135,3 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
 export const globalConnection = new DBConnection(
     new DispatchingPoolQueryRunner(),
     getOrCreateConnectionPool);
-
-export { ErrorReportingQueryRunner, getQueryCount, getQueryLog, setDatabaseQueryErrorListener }
-    from './ErrorReportingQueryRunner';
-export { getConnectionPool } from './PoolQueryRunner';
-export { isMockConnection, useMockConnection } from './ConnectionMock';

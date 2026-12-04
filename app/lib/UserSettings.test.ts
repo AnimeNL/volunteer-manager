@@ -3,7 +3,7 @@
 
 import { Cache } from '@lib/cache/Cache';
 import { readUserSetting, writeUserSetting, writeUserSettings } from './UserSettings';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 describe('UserSettings', () => {
     const mockConnection = useMockConnection();

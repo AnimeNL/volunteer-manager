@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { AccessControl } from '@lib/auth/access';
-import type { DBConnection } from '@lib/database/Connection';
+import type { DBConnection } from '@lib/database';
 import type { PublicSchedule } from './PublicSchedule';
 import type { UserAuthenticationContext } from '@lib/auth';
 import { AvailabilityTimeline } from '@lib/event';

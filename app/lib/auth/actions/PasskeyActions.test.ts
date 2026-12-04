@@ -37,7 +37,7 @@ vi.mock('@lib/log/LogRecorder', () => ({
 import { createPasskeyChallengeAction, deletePasskeyAction, listPasskeysAction,
     registerPasskeyAction } from './PasskeyActions';
 import { mockCookieJar, resetAuthActionTestState, signInTestUser } from './ActionTestHelpers';
-import { useMockConnection } from '../../database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { kLogSeverity } from '@lib/ErrorLog';
 

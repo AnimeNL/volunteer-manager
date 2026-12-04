@@ -19,7 +19,7 @@ import { hashPassword } from '../Password';
 import { hashSessionSecret } from '../SessionStore';
 import { kSessionCookieName, unsealSession } from '../Session';
 import { sealPasswordResetRequest, unsealPasswordResetRequest } from '../Tokens';
-import { useMockConnection } from '../../database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { kAuthRateLimits } from '../RateLimit';
 import { kAuthType } from '../../database/Types';

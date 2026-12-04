@@ -6,7 +6,7 @@ import { createAndWriteUserSessionCookie, createUserSession, hashSessionSecret,
     revokeAllUserSessions, revokeAndClearCurrentSessionCookie, revokeUserSession,
     verifyUserSession } from './SessionStore';
 import { kSessionCookieName, sealSession, unsealSession } from './Session';
-import { useMockConnection } from '../database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 describe('SessionStore', () => {
     const mockConnection = useMockConnection();

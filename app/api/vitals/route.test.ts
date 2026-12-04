@@ -9,7 +9,7 @@ vi.mock('@lib/Settings', () => ({
 }));
 
 import { POST } from './route';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 function createRequest(body: string, headers: Record<string, string> = {}): NextRequest {
     return new NextRequest('https://stewards.team/api/vitals', {

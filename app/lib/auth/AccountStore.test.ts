@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 import { createPasswordResetToken, createUserAccessCode, verifyUserCredentials }
     from './AccountStore';
 import { hashPassword } from './Password';
-import { useMockConnection } from '../database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { kAuthType } from '../database/Types';
 

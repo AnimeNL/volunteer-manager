@@ -3,7 +3,7 @@
 
 import type { AuthenticationResult } from './AuthenticationContext';
 import type { User } from './User';
-import type { useMockConnection } from '@lib/database/Connection';
+import type { useMockConnection } from '@lib/database/ConnectionMock';
 import { AccessControl } from './access/AccessControl';
 
 /**

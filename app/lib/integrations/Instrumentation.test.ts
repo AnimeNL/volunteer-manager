@@ -4,7 +4,7 @@
 import { vi } from 'vitest';
 
 import { Instrumentation, runWithTaskContext, runWithUserContext } from './Instrumentation';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 describe('Instrumentation', () => {
     const mockConnection = useMockConnection();

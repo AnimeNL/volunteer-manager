@@ -18,7 +18,7 @@ export async function register() {
 
     // Wire database query error reporting into the application log without introducing a circular
     // dependency between `@lib/database` and `@lib/log`.
-    const { setDatabaseQueryErrorListener } = await import('@lib/database/Connection');
+    const { setDatabaseQueryErrorListener } = await import('@lib/database');
     const { LogBuilder } = await import('@lib/log');
 
     setDatabaseQueryErrorListener((_queryType, query, params, error) => {

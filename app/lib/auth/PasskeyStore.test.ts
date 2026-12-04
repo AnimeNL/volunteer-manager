@@ -3,7 +3,7 @@
 
 import { deleteUserPasskey, retrieveUserPasskeys, storeUserPasskey, updatePasskeyCounter }
     from './PasskeyStore';
-import { useMockConnection } from '../database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 describe('PasskeyStore', () => {
     const mockConnection = useMockConnection();

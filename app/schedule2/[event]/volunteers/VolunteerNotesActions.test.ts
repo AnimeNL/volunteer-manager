@@ -5,7 +5,7 @@ import { AccessControl } from '@lib/auth/access';
 import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { VolunteerAccess } from '../lib/access/VolunteerAccess';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateVolunteerNotesAction } from './VolunteerNotesActions';
 

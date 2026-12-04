@@ -4,7 +4,7 @@
 import type { User } from '@lib/auth';
 import { SmtpLoggerImpl } from './SmtpLogger';
 import { SmtpMessage } from './SmtpMessage';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 describe('SmtpLoggerImpl', () => {
     const mockConnection = useMockConnection();

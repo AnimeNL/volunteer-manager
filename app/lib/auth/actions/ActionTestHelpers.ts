@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { useMockConnection } from '@lib/database/Connection';
+import type { useMockConnection } from '@lib/database/ConnectionMock';
 import { Cache } from '@lib/cache';
 import { clearRateLimits } from '../RateLimit';
 import { expectAuthenticationQuery } from '../AuthenticationTestHelpers';

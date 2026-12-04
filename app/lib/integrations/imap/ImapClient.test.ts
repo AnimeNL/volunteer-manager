@@ -10,7 +10,7 @@ import { ImapClient, type ImapClientSettings } from './ImapClient';
 import { Instrumentation } from '../Instrumentation';
 import { createImapClient } from './index';
 import { milliseconds } from '@lib/wait';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 /**
  * State and mocked methods exposed by the fake `ImapFlow` instance in each test.

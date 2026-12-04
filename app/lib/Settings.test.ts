@@ -5,7 +5,7 @@ import { cacheLife, cacheTag, updateTag } from 'next/cache';
 
 import { Cache } from '@lib/cache/Cache';
 import { readCachedSetting, readSetting, readSettings, writeSetting } from './Settings';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 vi.mock('next/cache', () => ({
     cacheLife: vi.fn(),

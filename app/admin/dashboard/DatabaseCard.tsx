@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 
 import { DashboardCard } from './DashboardCard';
 import { DashboardCardHeader } from './DashboardCardHeader';
-import { getConnectionPool, getQueryCount } from '@lib/database/Connection';
+import { getConnectionPool, getQueryCount } from '@lib/database';
 
 /**
  * Helper to format numbers in a human readable manner.

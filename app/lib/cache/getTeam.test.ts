@@ -4,7 +4,7 @@
 import { Cache } from './Cache';
 import { getTeam } from './getTeam';
 import { invalidateCache } from './invalidateCache';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 describe('getTeam', () => {
     const mockConnection = useMockConnection();

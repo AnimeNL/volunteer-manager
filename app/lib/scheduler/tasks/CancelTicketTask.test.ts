@@ -3,7 +3,7 @@
 
 import { CancelTicketTask } from './CancelTicketTask';
 import { TaskContext } from '../TaskContext';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 const mockCreateTicketService = vi.fn();
 const mockCancelOrder = vi.fn();

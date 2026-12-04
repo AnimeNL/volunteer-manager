@@ -5,7 +5,7 @@ import type { Order } from '@lib/integrations/weeztix/WeeztixTypes';
 import { TaskContext } from '../TaskContext';
 import { WeeztixImportTask } from './WeeztixImportTask';
 import { formatDate } from '@lib/Temporal';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 const mockListOrders = vi.fn();
 const mockListTicketTypes = vi.fn();

@@ -4,7 +4,7 @@
 import { Cache } from '@lib/cache';
 import { ImportEmailTask, normalizeThreadSubject } from './ImportEmailTask';
 import { TaskContext } from '../TaskContext';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 const mockCreateImapClient = vi.fn();
 

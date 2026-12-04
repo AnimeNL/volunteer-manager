@@ -45,7 +45,7 @@ import { hashPassword } from '../Password';
 import { kSessionCookieName, unsealSession } from '../Session';
 import { sanitizeRelativeRedirectUrl } from '../SessionStore';
 import { sealPasswordResetRequest, sealRegistrationRequest } from '../Tokens';
-import { useMockConnection } from '../../database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { kAuthRateLimits } from '../RateLimit';
 import { kAuthType } from '../../database/Types';

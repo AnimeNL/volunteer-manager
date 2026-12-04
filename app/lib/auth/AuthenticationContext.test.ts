@@ -29,7 +29,7 @@ import { getAuthenticationContext, impersonateUser, requireAuthenticationContext
 import { hashSessionSecret } from './SessionStore';
 import { initialisePermissionRoles } from './access/PermissionRoles';
 import { kSessionCookieName, sealSession, unsealSession } from './Session';
-import { useMockConnection } from '../database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 async function expectHttpStatus(fn: () => unknown, status: 401 | 403): Promise<void> {
     try {

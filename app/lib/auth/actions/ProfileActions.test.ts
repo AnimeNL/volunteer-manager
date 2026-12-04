@@ -20,7 +20,7 @@ vi.mock('@lib/database/BlobStore', () => ({
 import { checkRateLimit } from '../RateLimit';
 import { getOwnAccountAction, updateAvatarAction, updateOwnAccountAction } from './ProfileActions';
 import { resetAuthActionTestState, signInTestUser } from './ActionTestHelpers';
-import { useMockConnection } from '../../database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { kAuthRateLimits } from '../RateLimit';
 

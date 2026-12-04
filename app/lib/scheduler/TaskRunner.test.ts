@@ -4,7 +4,7 @@
 import type { TaskResult } from './Task';
 import { MockScheduler } from './MockScheduler';
 import { TaskRunner } from './TaskRunner';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { kTaskResult } from '@lib/database/Types';
 

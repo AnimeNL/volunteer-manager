@@ -4,7 +4,7 @@
 import { vi } from 'vitest';
 
 import { Driver, type Message, type Recipient } from './Driver';
-import { useMockConnection } from '@lib/database/Connection';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 vi.mock('../Environment', () => ({
     determineEnvironment: vi.fn().mockResolvedValue({ domain: 'animecon.team' }),
