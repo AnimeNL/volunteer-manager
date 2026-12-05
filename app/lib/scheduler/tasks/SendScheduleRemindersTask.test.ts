@@ -1,0 +1,225 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import { SendScheduleRemindersTask } from './SendScheduleRemindersTask';
+import { TaskContext } from '../TaskContext';
+import { useMockConnection } from '@lib/database/ConnectionMock';
+
+import { kReminderTargetType } from '@lib/database/Types';
+
+const mockLoadEvents = vi.fn();
+const mockLoadOptedIn = vi.fn();
+const mockLoadUpcoming = vi.fn();
+const mockPublish = vi.fn();
+const mockPublisherInit = vi.fn();
+const mockReadSettings = vi.fn();
+const mockResolveDomain = vi.fn();
+
+vi.mock('@lib/Settings', () => ({
+    readSettings: (...args: unknown[]) => mockReadSettings(...args),
+}));
+
+vi.mock('./reminders/loadUpcomingReminders', () => ({
+    loadActiveAndUpcomingEvents: (...args: unknown[]) => mockLoadEvents(...args),
+    loadOptedInVolunteers: (...args: unknown[]) => mockLoadOptedIn(...args),
+    loadUpcomingRemindersForEvent: (...args: unknown[]) => mockLoadUpcoming(...args),
+}));
+
+vi.mock('@lib/reminders/resolveEventDomain', () => ({
+    resolveEventDomain: (...args: unknown[]) => mockResolveDomain(...args),
+}));
+
+vi.mock('@lib/reminders/ReminderPublisher', () => ({
+    ReminderPublisher: class {
+        initialise() { return mockPublisherInit(); }
+        publish(...args: unknown[]) { return mockPublish(...args); }
+    },
+}));
+
+describe('SendScheduleRemindersTask', () => {
+    const mockConnection = useMockConnection();
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockPublisherInit.mockResolvedValue(undefined);
+        mockPublish.mockResolvedValue(true);
+        mockResolveDomain.mockResolvedValue('crew.animecon.nl');
+    });
+
+    function createTaskContext() {
+        const context = TaskContext.forEphemeralTask('SendScheduleRemindersTask', {});
+        context.setIntervalForRepeatingTask(/* initial= */ 1000, /* force= */ true);
+        return context;
+    }
+
+    it('skips execution and sleeps for 1 hour when reminders are disabled', async () => {
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-enabled': false,
+            'schedule-reminders-include-favourites': false,
+            'schedule-reminders-lead-minutes': 30,
+        });
+
+        const context = createTaskContext();
+        const task = new SendScheduleRemindersTask(context);
+
+        expect(await task.execute()).toBe(true);
+        expect(context.intervalMsForTesting).toBe(60 * 60 * 1000);
+        expect(mockLoadEvents).not.toHaveBeenCalled();
+    });
+
+    it('scales the interval up to 24 hours when no events are currently active', async () => {
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-enabled': true,
+            'schedule-reminders-include-favourites': false,
+            'schedule-reminders-lead-minutes': 30,
+        });
+
+        mockLoadEvents.mockResolvedValue({
+            activeEvents: [],
+            nextEventStartTime: Temporal.Now.zonedDateTimeISO('UTC').add({ days: 10 }),
+        });
+
+        const context = createTaskContext();
+        const task = new SendScheduleRemindersTask(context);
+
+        expect(await task.execute()).toBe(true);
+        expect(context.intervalMsForTesting).toBe(24 * 60 * 60 * 1000);
+        expect(mockLoadOptedIn).not.toHaveBeenCalled();
+    });
+
+    it('dispatches unsent reminders, skips duplicates, and handles rescheduled start times',
+        async () =>
+    {
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-enabled': true,
+            'schedule-reminders-include-favourites': true,
+            'schedule-reminders-lead-minutes': 30,
+        });
+
+        const startTime1 = Temporal.ZonedDateTime.from('2026-06-13T08:00:00Z[UTC]');
+        const startTime2 = Temporal.ZonedDateTime.from('2026-06-13T08:15:00Z[UTC]');
+
+        mockLoadEvents.mockResolvedValue({
+            activeEvents: [
+                {
+                    eventId: 1,
+                    festivalId: 100,
+                    name: 'AnimeCon 2026',
+                    slug: '2026',
+                    timeZone: 'Europe/Amsterdam',
+                    startTime: startTime1.subtract({ days: 1 }),
+                    endTime: startTime1.add({ days: 1 }),
+                },
+            ],
+        });
+
+        mockLoadOptedIn.mockResolvedValue(new Map([
+            [ 10, {
+                userId: 10,
+                shortName: 'Sara',
+                emailAddress: 'sara@animecon.nl',
+                phoneNumber: '+31612345678',
+                channel: 'sms',
+            } ],
+            [ 11, {
+                userId: 11,
+                shortName: 'Max',
+                emailAddress: 'max@animecon.nl',
+                channel: 'email',
+            } ],
+        ]));
+
+        mockLoadUpcoming.mockResolvedValue([
+            // Already sent for startTime1 — should be skipped.
+            {
+                eventId: 1,
+                eventName: 'AnimeCon 2026',
+                eventSlug: '2026',
+                eventTimeZone: 'Europe/Amsterdam',
+                userId: 10,
+                shortName: 'Sara',
+                phoneNumber: '+31612345678',
+                channel: 'sms',
+                targetType: kReminderTargetType.Shift,
+                targetId: 501,
+                targetStartTime: startTime1,
+                title: 'Main Stage Doors',
+                location: 'Amazon Room',
+            },
+            // Same shift rescheduled to startTime2 — should be sent.
+            {
+                eventId: 1,
+                eventName: 'AnimeCon 2026',
+                eventSlug: '2026',
+                eventTimeZone: 'Europe/Amsterdam',
+                userId: 10,
+                shortName: 'Sara',
+                phoneNumber: '+31612345678',
+                channel: 'sms',
+                targetType: kReminderTargetType.Shift,
+                targetId: 501,
+                targetStartTime: startTime2,
+                title: 'Main Stage Doors',
+                location: 'Amazon Room',
+            },
+            // Favourited event for Max via email — should be sent.
+            {
+                eventId: 1,
+                eventName: 'AnimeCon 2026',
+                eventSlug: '2026',
+                eventTimeZone: 'Europe/Amsterdam',
+                userId: 11,
+                shortName: 'Max',
+                emailAddress: 'max@animecon.nl',
+                channel: 'email',
+                targetType: kReminderTargetType.Favourite,
+                targetId: 902,
+                targetStartTime: startTime2,
+                title: 'Cosplay Competition',
+                location: 'Main Hall',
+            },
+        ]);
+
+        // Already-sent lookup returns shift 501 at startTime1 only.
+        mockConnection.expect('selectManyRows', () => [
+            {
+                userId: 10,
+                targetType: kReminderTargetType.Shift,
+                targetId: 501,
+                targetStartTime: '2026-06-13 08:00:00',
+            },
+        ]);
+
+        // Two inserts for the two pending reminders.
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('insert', () => 1);
+
+        const context = createTaskContext();
+        const task = new SendScheduleRemindersTask(context);
+
+        expect(await task.execute()).toBe(true);
+        expect(context.intervalMsForTesting).toBe(2 * 60 * 1000);
+        expect(mockPublish).toHaveBeenCalledTimes(2);
+
+        // 08:15 UTC = 10:15 Europe/Amsterdam (CEST)
+        expect(mockPublish).toHaveBeenNthCalledWith(
+            1,
+            'sms',
+            expect.objectContaining({ userId: 10, phoneNumber: '+31612345678' }),
+            expect.objectContaining({
+                kind: 'shift',
+                startTime: '10:15',
+                title: 'Main Stage Doors',
+            }));
+
+        expect(mockPublish).toHaveBeenNthCalledWith(
+            2,
+            'email',
+            expect.objectContaining({ userId: 11, emailAddress: 'max@animecon.nl' }),
+            expect.objectContaining({
+                kind: 'favourited event',
+                startTime: '10:15',
+                title: 'Cosplay Competition',
+            }));
+    });
+});
