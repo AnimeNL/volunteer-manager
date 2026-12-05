@@ -2,14 +2,20 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { DefaultTypeAdapter, TypeAdapter } from 'ts-sql-query/TypeAdapter';
-import { formatDate } from '@lib/Temporal';
 
 /**
  * Regular expressions used to interpret received dates as either dates or times.
  */
-const kDateRegExp = /^\d{4}\-\d{2}\-\d{2}$/;
-const kDateTimeRegExp = /^\d{4}\-\d{2}\-\d{2} \d{2}:\d{2}:\d{2}$/;
+const kDateRegExp = /^\d{4}-\d{2}-\d{2}$/;
+const kDateTimeRegExp = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 const kTimeRegExp = /^\d{2}:\d{2}:\d{2}$/;
+
+/**
+ * Zero-pads a two-digit temporal component (month, day, hour, minute, or second).
+ */
+function pad2(value: number): string {
+    return value < 10 ? `0${value}` : `${value}`;
+}
 
 /**
  * Type adapter to translate between DATE, DATETIME, TIME and TIMESTAMP fields in the database, and
@@ -18,7 +24,7 @@ const kTimeRegExp = /^\d{2}:\d{2}:\d{2}$/;
  */
 export const TemporalTypeAdapter = new class implements TypeAdapter {
     transformValueFromDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
-        if (![ 'date', 'dateTime', 'time', 'timestamp' ].includes(type))
+        if (type !== 'date' && type !== 'dateTime' && type !== 'time' && type !== 'timestamp')
             return next.transformValueFromDB(value, type);
 
         if (value === null || value === undefined)
@@ -46,9 +52,7 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
                         `Unexpected date+time format received by TemporalTypeAdapter: ${value}`);
                 }
 
-                return Temporal.PlainDateTime.from(value).toZonedDateTime('UTC', {
-                    disambiguation: 'earlier',
-                });
+                return Temporal.ZonedDateTime.from(`${value}Z[UTC]`);
             }
 
             case 'time': {
@@ -63,7 +67,7 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
     }
 
     transformValueToDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
-        if (![ 'date', 'dateTime', 'time', 'timestamp' ].includes(type))
+        if (type !== 'date' && type !== 'dateTime' && type !== 'time' && type !== 'timestamp')
             return next.transformValueToDB(value, type);
 
         if (value === null || value === undefined)
@@ -76,7 +80,7 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
                         `Unexpected value received by TemporalTypeAdapter::toDB: ${typeof value}`);
                 }
 
-                return formatDate(value, 'YYYY-MM-DD');
+                return value.toString();
             }
 
             case 'dateTime':
@@ -86,7 +90,9 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
                         `Unexpected value received by TemporalTypeAdapter::toDB: ${typeof value}`);
                 }
 
-                return formatDate(value.withTimeZone('UTC'), 'YYYY-MM-DD HH:mm:ss');
+                const utc = value.timeZoneId === 'UTC' ? value : value.withTimeZone('UTC');
+                return `${String(utc.year).padStart(4, '0')}-${pad2(utc.month)}-${pad2(utc.day)} ` +
+                    `${pad2(utc.hour)}:${pad2(utc.minute)}:${pad2(utc.second)}`;
             }
 
             case 'time': {
@@ -95,8 +101,8 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
                         `Unexpected value received by TemporalTypeAdapter::toDB: ${typeof value}`);
                 }
 
-                return formatDate(value, 'HH:mm:ss');
+                return `${pad2(value.hour)}:${pad2(value.minute)}:${pad2(value.second)}`;
             }
         }
     }
-}
+};
