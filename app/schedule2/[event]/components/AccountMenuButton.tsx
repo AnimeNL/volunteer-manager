@@ -31,6 +31,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useColorScheme } from '@mui/material/styles';
 
+import { clearOfflineScheduleCache } from './ScheduleOfflineSync';
 import { determineInitials } from '@components/Avatar';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { useInstallPrompt } from '../lib/installPrompt';
@@ -142,10 +143,12 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
 
         try {
             const response = await signOutAction();
-            if (response.success)
+            if (response.success) {
+                await clearOfflineScheduleCache();
                 window.location.href = response.returnUrl ?? '/';
-            else
+            } else {
                 setFeedback('Unable to sign out.');
+            }
         } catch {
             setFeedback('Unable to sign out.');
         }
