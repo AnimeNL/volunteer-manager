@@ -29,6 +29,8 @@ import { parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
 import { sortEventVolunteerShifts } from './eventVolunteers';
 
+import { kInternalActivityOffset } from '../../lib/data/scheduleProgram';
+
 /**
  * Resolves visible volunteer shift assignments for `activityId`, sorted chronologically.
  */
@@ -40,8 +42,11 @@ function resolveEventVolunteerShifts(
     nowMs: number): EventVolunteerShift[]
 {
     const shifts: EventVolunteerShift[] = [];
+    const assignments = activityId >= kInternalActivityOffset
+        ? eventState.shifts.getAssignmentsForShift(activityId - kInternalActivityOffset)
+        : eventState.shifts.getAssignmentsForActivity(activityId);
 
-    for (const assignment of eventState.shifts.getAssignmentsForActivity(activityId)) {
+    for (const assignment of assignments) {
         if (!volunteerAccess.canSeeShift(assignment.id))
             continue;
 
