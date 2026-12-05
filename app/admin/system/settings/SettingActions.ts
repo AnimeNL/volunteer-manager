@@ -29,6 +29,7 @@ const kNumberSettings = new Set([
     'schedule-event-view-end-hours',
     'schedule-event-view-start-hours',
     'schedule-recent-shift-count',
+    'schedule-reminders-lead-minutes',
     'schedule-search-candidate-fuzziness',
     'schedule-search-candidate-minimum-score',
     'schedule-search-result-limit',

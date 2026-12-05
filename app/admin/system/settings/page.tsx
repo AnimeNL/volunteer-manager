@@ -373,6 +373,36 @@ export default async function SettingsPage() {
                         'the previous day',
                 },
                 {
+                    setting: 'schedule-reminders-enabled',
+                    type: 'boolean',
+                    defaultValue: false,
+
+                    label: 'Reminders: Enabled',
+                    description:
+                        'Whether volunteers can opt in to receive upcoming shift reminders via ' +
+                        'SMS or e-mail',
+                },
+                {
+                    setting: 'schedule-reminders-include-favourites',
+                    type: 'boolean',
+                    defaultValue: false,
+
+                    label: 'Reminders: Include favourited events',
+                    description:
+                        'Whether opted-in volunteers also receive reminders for their favourited ' +
+                        'program events',
+                },
+                {
+                    setting: 'schedule-reminders-lead-minutes',
+                    type: 'number',
+                    defaultValue: 30,
+
+                    label: 'Reminders: Lead time (minutes)',
+                    description:
+                        'Number of minutes before a shift or favourited event starts to send ' +
+                        'the reminder',
+                },
+                {
                     setting: 'schedule-sales-product-panel',
                     type: 'boolean',
                     defaultValue: false,
