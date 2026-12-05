@@ -26,6 +26,46 @@ interface VolunteerScheduleParams {
 }
 
 /**
+ * Loads the signed-in volunteer's reminder configuration when the feature is enabled and the
+ * volunteer has eligible shifts (or favourited events when included).
+ */
+async function loadVolunteerRemindersConfig(
+    userId: number,
+    emailAddress: string | undefined,
+    phoneNumber: string | undefined,
+    hasShifts: boolean,
+    hasFavourites: boolean): Promise<VolunteerRemindersConfig | undefined>
+{
+    const [ globalSettings, userSettings ] = await Promise.all([
+        readSettings([
+            'schedule-reminders-enabled',
+            'schedule-reminders-include-favourites',
+            'schedule-reminders-lead-minutes',
+        ]),
+        readUserSettings(userId, [
+            'user-schedule-expand-reminders',
+            'user-schedule-reminder-channel',
+        ], /* disableFallback= */ true),
+    ]);
+
+    const enabled = !!globalSettings['schedule-reminders-enabled'];
+    const includeFavourites = !!globalSettings['schedule-reminders-include-favourites'];
+    const isEligible = hasShifts || (includeFavourites && hasFavourites);
+
+    if (!enabled || !isEligible)
+        return undefined;
+
+    return {
+        channel: userSettings['user-schedule-reminder-channel'] ?? 'off',
+        defaultExpanded: userSettings['user-schedule-expand-reminders'] ?? true,
+        emailAddress,
+        includeFavourites,
+        leadMinutes: globalSettings['schedule-reminders-lead-minutes'] ?? 30,
+        phoneNumber,
+    };
+}
+
+/**
  * Shared page shell rendering a volunteer's profile header and day-grouped schedule, used by both
  * `/volunteers/[id]` and `/schedule` (for the signed-in volunteer).
  */
@@ -45,35 +85,14 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
     if (!schedule)
         notFound();
 
-    let reminders: VolunteerRemindersConfig | undefined;
-    if (schedule.isSelf) {
-        const [ globalSettings, userSettings ] = await Promise.all([
-            readSettings([
-                'schedule-reminders-enabled',
-                'schedule-reminders-include-favourites',
-                'schedule-reminders-lead-minutes',
-            ]),
-            readUserSettings(scheduleContext.user.id, [
-                'user-schedule-expand-reminders',
-                'user-schedule-reminder-channel',
-            ], /* disableFallback= */ true),
-        ]);
-
-        const enabled = !!globalSettings['schedule-reminders-enabled'];
-        const includeFavourites = !!globalSettings['schedule-reminders-include-favourites'];
-        const isEligible = schedule.hasShifts || (includeFavourites && schedule.hasFavourites);
-
-        if (enabled && isEligible) {
-            reminders = {
-                channel: userSettings['user-schedule-reminder-channel'] ?? 'off',
-                defaultExpanded: userSettings['user-schedule-expand-reminders'] ?? true,
-                emailAddress: scheduleContext.user.username,
-                includeFavourites,
-                leadMinutes: globalSettings['schedule-reminders-lead-minutes'] ?? 30,
-                phoneNumber: schedule.phoneNumber,
-            };
-        }
-    }
+    const reminders = schedule.isSelf
+        ? await loadVolunteerRemindersConfig(
+            scheduleContext.user.id,
+            scheduleContext.user.username,
+            schedule.phoneNumber,
+            schedule.hasShifts,
+            schedule.hasFavourites)
+        : undefined;
 
     const actions = !schedule.isSelf && schedule.phoneNumber ? (
         <VolunteerContactActions name={schedule.name} phoneNumber={schedule.phoneNumber} />

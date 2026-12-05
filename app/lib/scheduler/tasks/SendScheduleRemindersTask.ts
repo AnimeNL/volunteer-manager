@@ -112,8 +112,13 @@ export class SendScheduleRemindersTask extends Task {
 
         let dispatchedCount = 0;
         for (const event of activeEvents) {
-            dispatchedCount += await this.processEvent(
-                event, optedIn, now, windowEnd, includeFavourites);
+            try {
+                dispatchedCount += await this.processEvent(
+                    event, optedIn, now, windowEnd, includeFavourites);
+            } catch (error: any) {
+                this.log.error(
+                    `Failed to process reminders for event ${event.slug}: ${error?.message ?? error}`);
+            }
         }
 
         this.log.info(`Dispatched ${dispatchedCount} schedule reminder(s).`);
@@ -167,43 +172,49 @@ export class SendScheduleRemindersTask extends Task {
             if (!this.hasContactAddress(reminder))
                 continue;
 
-            const inserted = await db.insertInto(tScheduleReminders)
-                .set({
-                    eventId: reminder.eventId,
+            try {
+                const inserted = await db.insertInto(tScheduleReminders)
+                    .set({
+                        eventId: reminder.eventId,
+                        userId: reminder.userId,
+                        targetType: reminder.targetType,
+                        targetId: reminder.targetId,
+                        targetStartTime: reminder.targetStartTime,
+                        reminderChannel: reminder.channel === 'sms'
+                            ? kReminderChannel.Sms
+                            : kReminderChannel.Email,
+                        reminderSent: db.currentZonedDateTime(),
+                    })
+                    .onConflictDoNothing()
+                    .executeInsert();
+
+                if (!inserted)
+                    continue;
+
+                const published = await publisher.publish(reminder.channel, {
                     userId: reminder.userId,
-                    targetType: reminder.targetType,
-                    targetId: reminder.targetId,
-                    targetStartTime: reminder.targetStartTime,
-                    reminderChannel: reminder.channel === 'sms'
-                        ? kReminderChannel.Sms
-                        : kReminderChannel.Email,
-                    reminderSent: db.currentZonedDateTime(),
-                })
-                .onConflictDoNothing()
-                .executeInsert();
+                    shortName: reminder.shortName,
+                    emailAddress: reminder.emailAddress,
+                    phoneNumber: reminder.phoneNumber,
+                }, {
+                    event: reminder.eventName,
+                    eventSlug: reminder.eventSlug,
+                    kind: reminder.targetType === kReminderTargetType.Shift
+                        ? 'shift'
+                        : 'favourited event',
+                    location: reminder.location,
+                    startTime: formatDate(
+                        reminder.targetStartTime.withTimeZone(reminder.eventTimeZone), 'HH:mm'),
+                    title: reminder.title,
+                });
 
-            if (!inserted)
-                continue;
-
-            const published = await publisher.publish(reminder.channel, {
-                userId: reminder.userId,
-                shortName: reminder.shortName,
-                emailAddress: reminder.emailAddress,
-                phoneNumber: reminder.phoneNumber,
-            }, {
-                event: reminder.eventName,
-                eventSlug: reminder.eventSlug,
-                kind: reminder.targetType === kReminderTargetType.Shift
-                    ? 'shift'
-                    : 'favourited event',
-                location: reminder.location,
-                startTime: formatDate(
-                    reminder.targetStartTime.withTimeZone(reminder.eventTimeZone), 'HH:mm'),
-                title: reminder.title,
-            });
-
-            if (published)
-                dispatched++;
+                if (published)
+                    dispatched++;
+            } catch (error: any) {
+                this.log.error(
+                    `Failed to dispatch ${reminder.channel} reminder for user ` +
+                    `${reminder.userId}: ${error?.message ?? error}`);
+            }
         }
 
         return dispatched;
