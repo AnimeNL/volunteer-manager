@@ -85,6 +85,11 @@ function NotesFormFields(props: {
                         onChange={event => onChange(entry.teamSlug, event.target.value)}
                         placeholder={`Notes for ${entry.teamName}…`}
                         size="small"
+                        slotProps={{
+                            htmlInput: {
+                                'aria-label': `Notes for ${entry.teamName}`,
+                            },
+                        }}
                         value={values[entry.teamSlug] ?? ''} />
                 </Stack>
             )) }
