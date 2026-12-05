@@ -14,6 +14,7 @@ import { DesktopNavigation } from './components/DesktopNavigation';
 import { MobileNavigation } from './components/MobileNavigation';
 import { MuiLicense } from '@components/MuiLicense';
 import { ScheduleAutoRefresh } from './components/ScheduleAutoRefresh';
+import { ScheduleOfflineSync } from './components/ScheduleOfflineSync';
 import { ScheduleTheme } from './ScheduleTheme';
 import { computeM3ColorScheme } from './lib/m3ColorScheme';
 import { getAuthenticationContext } from '@lib/auth';
@@ -59,14 +60,18 @@ async function AuthenticatedAccountMenu(props: { eventSlug: string }) {
         (hasTicket && !!userSettings?.['user-schedule-hide-ticket-tile']);
 
     return (
-        <AccountMenuButton avatarUrl={user?.avatarUrl}
-                           eventSlug={scheduleContext?.event.slug}
-                           hasDevelopment={hasDevelopment}
-                           hasDismissedTiles={hasDismissedTiles}
-                           hasHotelRoom={hasHotelRoom}
-                           hasTicket={hasTicket}
-                           signedIn={!!user}
-                           userName={user?.name} />
+        <>
+            { !!scheduleContext &&
+                <ScheduleOfflineSync eventSlug={scheduleContext.event.slug} /> }
+            <AccountMenuButton avatarUrl={user?.avatarUrl}
+                               eventSlug={scheduleContext?.event.slug}
+                               hasDevelopment={hasDevelopment}
+                               hasDismissedTiles={hasDismissedTiles}
+                               hasHotelRoom={hasHotelRoom}
+                               hasTicket={hasTicket}
+                               signedIn={!!user}
+                               userName={user?.name} />
+        </>
     );
 }
 
