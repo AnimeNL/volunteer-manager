@@ -80,12 +80,13 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
         : 'assigned shifts';
 
     const destination = channel === 'sms' ? config.phoneNumber : config.emailAddress;
+    const missingAddressLabel = channel === 'sms' ? 'phone number' : 'e-mail address';
 
     function handleToggleExpanded() {
         const nextExpanded = !expanded;
         setExpanded(nextExpanded);
 
-        void updateReminderExpanded(eventSlug, nextExpanded);
+        void updateReminderExpanded(eventSlug, nextExpanded).catch(() => {});
     }
 
     function handleSelectChannel(nextChannel: ReminderChannel) {
@@ -163,7 +164,7 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                             Get notified {config.leadMinutes} minutes before {scopeLabel}.
                         </Typography> }
 
-                    { channel !== 'off' &&
+                    { channel !== 'off' && !!destination &&
                         <Typography color="textSecondary" variant="caption">
                             Sending to{' '}
                             <Box component="span" sx={{ color: 'text.primary', fontWeight: 500 }}>
@@ -172,7 +173,13 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                             {' '}· {config.leadMinutes} min before {scopeLabel}.
                         </Typography> }
 
-                    { !config.phoneNumber &&
+                    { channel !== 'off' && !destination &&
+                        <Typography color="warning.main" variant="caption">
+                            No {missingAddressLabel} on file — reminders are paused until you
+                            update your profile or switch channel.
+                        </Typography> }
+
+                    { !config.phoneNumber && channel !== 'sms' &&
                         <Typography color="textSecondary" variant="caption">
                             Add a phone number to your profile to enable SMS reminders.
                         </Typography> }
