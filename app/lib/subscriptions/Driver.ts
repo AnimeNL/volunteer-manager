@@ -3,7 +3,7 @@
 
 import type { SubscriptionType } from '@lib/database/Types';
 import { createGlobalScope } from '@app/admin/system/content/ContentScope';
-import { determineEnvironment, type Environment } from '../Environment';
+import { determineEnvironment } from '../Environment';
 import db, { tContent } from '@lib/database';
 
 /**
@@ -67,9 +67,9 @@ type Template = {
  */
 export abstract class Driver<MessageType extends Message> {
     /**
-     * The environment in which the driver has been created, if any.
+     * Domain name of the environment in which the driver has been created, if any.
      */
-    private environment?: Environment;
+    private domain?: string;
 
     /**
      * Message templates as they have been loaded from the database.
@@ -78,13 +78,14 @@ export abstract class Driver<MessageType extends Message> {
 
     /**
      * Initialises this driver by loading message templates from the database for each of the
-     * supported channels. They are expected to be included as global content.
+     * supported channels. They are expected to be included as global content. When invoked outside
+     * an HTTP request (e.g., from a background scheduler task), pass `domain` explicitly.
      */
-    async initialise(subscriptionType: SubscriptionType): Promise<void> {
+    async initialise(subscriptionType: SubscriptionType, domain?: string): Promise<void> {
         const pathPrefix = `subscription/${subscriptionType.toLowerCase()}/`;
         const scope = createGlobalScope();
 
-        this.environment = await determineEnvironment();
+        this.domain = domain ?? (await determineEnvironment())?.domain;
 
         const content = await db.selectFrom(tContent)
             .where(tContent.eventId.equals(scope.eventId))
@@ -130,7 +131,7 @@ export abstract class Driver<MessageType extends Message> {
      */
     protected getSubstitutions(recipient: Recipient, message: MessageType) {
         const substitutions: Record<string, string | number> = {
-            environment: this.environment?.domain ?? 'animecon.team',
+            environment: this.domain ?? 'animecon.team',
         };
 
         for (const [ key, value ] of Object.entries(recipient))

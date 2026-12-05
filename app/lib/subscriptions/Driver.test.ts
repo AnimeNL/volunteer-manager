@@ -74,4 +74,25 @@ describe('Driver', () => {
 
         expect(driver.populateSms(firstRecipient, message)).toBeUndefined();
     });
+
+    it('uses an explicit domain override without calling determineEnvironment()', async () => {
+        mockConnection.expect('selectManyRows', () => [
+            {
+                type: 'sms',
+                subject: '',
+                body: 'Visit https://{environment}/schedule2/2026',
+            },
+        ]);
+
+        const driver = new TestDriver();
+        await driver.initialise('Application', 'crew.animecon.nl');
+
+        const template = driver.populateSms({
+            userId: 1,
+            fullName: 'Alice Example',
+            shortName: 'Alice',
+        }, { event: 'AnimeCon 2026' });
+
+        expect(template?.body).toBe('Visit https://crew.animecon.nl/schedule2/2026');
+    });
 });
