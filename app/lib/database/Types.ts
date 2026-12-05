@@ -356,6 +356,26 @@ export const kSubscriptionType = {
 } as const;
 
 /**
+ * Delivery channel used when dispatching a schedule reminder.
+ * @see Table `schedule_reminders`
+ */
+export type ReminderChannel = Values<typeof kReminderChannel>;
+export const kReminderChannel = {
+    Email: 'Email',
+    Sms: 'Sms',
+} as const;
+
+/**
+ * Target entity type for a dispatched schedule reminder.
+ * @see Table `schedule_reminders`
+ */
+export type ReminderTargetType = Values<typeof kReminderTargetType>;
+export const kReminderTargetType = {
+    Shift: 'Shift',
+    Favourite: 'Favourite',
+} as const;
+
+/**
  * Possible results that can occur when running tasks.
  */
 export type TaskResult = Values<typeof kTaskResult>;

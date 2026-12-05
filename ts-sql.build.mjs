@@ -251,6 +251,8 @@ do {
                 { field: [ 'permissions', 'permission_type' ], type: 'PermissionType' },
                 { field: [ 'retention', 'retention_status' ], type: 'RetentionStatus' },
                 { field: [ 'schedule_logs', 'mutation' ], type: 'Mutation' },
+                { field: [ 'schedule_reminders', 'reminder_channel' ], type: 'ReminderChannel' },
+                { field: [ 'schedule_reminders', 'target_type' ], type: 'ReminderTargetType' },
                 { field: [ 'shifts', 'shift_demand_overlap' ], type: 'ShiftDemandOverlap' },
                 { field: [ 'storage', 'file_type' ], type: 'FileType' },
                 { field: [ 'subscriptions', 'subscription_type' ], type: 'SubscriptionType' },
