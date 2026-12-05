@@ -3,6 +3,7 @@
 
 import { notFound } from 'next/navigation';
 
+import type { VolunteerRemindersConfig } from './VolunteerRemindersCard';
 import { Avatar } from '@components/Avatar';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
@@ -11,6 +12,8 @@ import { VolunteerContactActions } from './VolunteerContactActions';
 import { VolunteerSchedule } from './VolunteerSchedule';
 import { getVolunteerSchedule } from '../lib/data/volunteerScheduleData';
 import { parsePositiveId } from '../lib/format';
+import { readSettings } from '@lib/Settings';
+import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from '../lib/access';
 
 /**
@@ -42,6 +45,36 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
     if (!schedule)
         notFound();
 
+    let reminders: VolunteerRemindersConfig | undefined;
+    if (schedule.isSelf) {
+        const [ globalSettings, userSettings ] = await Promise.all([
+            readSettings([
+                'schedule-reminders-enabled',
+                'schedule-reminders-include-favourites',
+                'schedule-reminders-lead-minutes',
+            ]),
+            readUserSettings(scheduleContext.user.id, [
+                'user-schedule-expand-reminders',
+                'user-schedule-reminder-channel',
+            ], /* disableFallback= */ true),
+        ]);
+
+        const enabled = !!globalSettings['schedule-reminders-enabled'];
+        const includeFavourites = !!globalSettings['schedule-reminders-include-favourites'];
+        const isEligible = schedule.hasShifts || (includeFavourites && schedule.hasFavourites);
+
+        if (enabled && isEligible) {
+            reminders = {
+                channel: userSettings['user-schedule-reminder-channel'] ?? 'off',
+                defaultExpanded: userSettings['user-schedule-expand-reminders'] ?? true,
+                emailAddress: scheduleContext.user.username,
+                includeFavourites,
+                leadMinutes: globalSettings['schedule-reminders-lead-minutes'] ?? 30,
+                phoneNumber: schedule.phoneNumber,
+            };
+        }
+    }
+
     const actions = !schedule.isSelf && schedule.phoneNumber ? (
         <VolunteerContactActions name={schedule.name} phoneNumber={schedule.phoneNumber} />
     ) : undefined;
@@ -63,7 +96,10 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
                     leading={leading}
                     title={schedule.name} />
             }>
-            <VolunteerSchedule eventSlug={scheduleContext.event.slug} schedule={schedule} />
+            <VolunteerSchedule
+                eventSlug={scheduleContext.event.slug}
+                reminders={reminders}
+                schedule={schedule} />
         </Page>
     );
 }
