@@ -122,7 +122,7 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                 onClick={handleToggleExpanded}
                 type="button">
                 <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-                    <IconBadge size="sm" tone={channel !== 'off' ? 'primary' : 'secondary'}>
+                    <IconBadge size="sm" tone={channel !== 'off' ? 'secondary' : 'muted'}>
                         { channel !== 'off' && <NotificationsActiveOutlinedIcon fontSize="small" /> }
                         { channel === 'off' && <NotificationsNoneOutlinedIcon fontSize="small" /> }
                     </IconBadge>

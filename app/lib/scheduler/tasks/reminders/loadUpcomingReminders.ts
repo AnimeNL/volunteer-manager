@@ -156,13 +156,15 @@ export async function loadUpcomingRemindersForEvent(
 
     const userIds = [ ...optedIn.keys() ];
 
+    const activitiesLocationsJoin = tActivitiesLocations.forUseInLeftJoin();
+
     const shiftRows = await db.selectFrom(tSchedule)
         .innerJoin(tShifts)
             .on(tShifts.shiftId.equals(tSchedule.shiftId))
                 .and(tShifts.shiftDeleted.isNull())
-        .leftJoin(tActivitiesLocations)
-            .on(tActivitiesLocations.locationId.equals(tShifts.shiftLocationId))
-                .and(tActivitiesLocations.locationDeleted.isNull())
+        .leftJoin(activitiesLocationsJoin)
+            .on(activitiesLocationsJoin.locationId.equals(tShifts.shiftLocationId))
+                .and(activitiesLocationsJoin.locationDeleted.isNull())
         .where(tSchedule.eventId.equals(event.eventId))
             .and(tSchedule.userId.in(userIds))
             .and(tSchedule.scheduleDeleted.isNull())
@@ -174,8 +176,8 @@ export async function loadUpcomingRemindersForEvent(
             startTime: tSchedule.scheduleTimeStart,
             shiftName: tShifts.shiftName,
             activityId: tShifts.shiftActivityId,
-            locationName: tActivitiesLocations.locationDisplayName.valueWhenNull(
-                tActivitiesLocations.locationName),
+            locationName: activitiesLocationsJoin.locationDisplayName.valueWhenNull(
+                activitiesLocationsJoin.locationName),
         })
         .executeSelectMany();
 
@@ -219,9 +221,9 @@ export async function loadUpcomingRemindersForEvent(
         .innerJoin(tActivitiesTimeslots)
             .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId))
                 .and(tActivitiesTimeslots.timeslotDeleted.isNull())
-        .leftJoin(tActivitiesLocations)
-            .on(tActivitiesLocations.locationId.equals(tActivitiesTimeslots.timeslotLocationId))
-                .and(tActivitiesLocations.locationDeleted.isNull())
+        .leftJoin(activitiesLocationsJoin)
+            .on(activitiesLocationsJoin.locationId.equals(tActivitiesTimeslots.timeslotLocationId))
+                .and(activitiesLocationsJoin.locationDeleted.isNull())
         .where(tUsersEventsFavourites.eventId.equals(event.eventId))
             .and(tUsersEventsFavourites.userId.in(userIds))
             .and(tActivitiesTimeslots.timeslotStartTime.greaterOrEqual(windowStart))
@@ -232,8 +234,8 @@ export async function loadUpcomingRemindersForEvent(
             userId: tUsersEventsFavourites.userId,
             startTime: tActivitiesTimeslots.timeslotStartTime,
             title: tActivities.activityTitle,
-            locationName: tActivitiesLocations.locationDisplayName.valueWhenNull(
-                tActivitiesLocations.locationName),
+            locationName: activitiesLocationsJoin.locationDisplayName.valueWhenNull(
+                activitiesLocationsJoin.locationName),
         })
         .executeSelectMany();
 
