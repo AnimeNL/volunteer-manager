@@ -3,17 +3,12 @@
 
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 /**
  * Cache Storage name shared with `public/sw.js` for the volunteer's offline schedule snapshot.
  */
 const kOfflineScheduleCacheName = 'schedule-offline-v1';
-
-/**
- * Minimum interval between background snapshot refreshes while the volunteer uses the portal.
- */
-const kMinRefreshIntervalMs = 5 * 60 * 1000;
 
 /**
  * Removes any locally cached offline schedule snapshots (for example, when signing out).
@@ -36,12 +31,11 @@ interface ScheduleOfflineSyncProps {
 
 /**
  * Renderless client leaf mounted only for signed-in volunteers. Registers the root service worker
- * (`public/sw.js`) and keeps the volunteer's pure-HTML offline schedule snapshot up to date in
- * Cache Storage for both browser visits and installed PWAs.
+ * (`public/sw.js`) and requests background refreshes of the volunteer's pure-HTML offline schedule
+ * snapshot (throttled inside the service worker across tabs and PWA launches).
  */
 export function ScheduleOfflineSync(props: ScheduleOfflineSyncProps) {
     const { eventSlug } = props;
-    const lastRefreshAtRef = useRef<number>(0);
 
     useEffect(() => {
         if (typeof navigator === 'undefined' || !('serviceWorker' in navigator))
@@ -53,16 +47,11 @@ export function ScheduleOfflineSync(props: ScheduleOfflineSyncProps) {
             if (cancelled || navigator.onLine === false)
                 return;
 
-            const now = Date.now();
-            if (!force && now - lastRefreshAtRef.current < kMinRefreshIntervalMs)
-                return;
-
-            lastRefreshAtRef.current = now;
-
             try {
                 const registration = await navigator.serviceWorker.ready;
                 registration.active?.postMessage({
                     eventSlug,
+                    force,
                     type: 'REFRESH_OFFLINE_SCHEDULE',
                 });
             } catch {
@@ -76,7 +65,7 @@ export function ScheduleOfflineSync(props: ScheduleOfflineSyncProps) {
                     scope: '/',
                     updateViaCache: 'none',
                 });
-                await refreshSnapshot(/* force= */ true);
+                await refreshSnapshot(/* force= */ false);
             } catch {
                 // Service workers may be disabled (e.g. private browsing); degrade silently.
             }

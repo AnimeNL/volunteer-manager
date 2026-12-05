@@ -3,6 +3,7 @@
 
 const kCacheName = 'schedule-offline-v1';
 const kLatestKey = '/__offline-schedule-latest';
+const kMinRefreshIntervalMs = 5 * 60 * 1000;
 const kSchedulePathRegex = /^\/schedule2\/([^/]+)(?:\/|$)/;
 
 self.addEventListener('install', () => {
@@ -23,15 +24,10 @@ self.addEventListener('message', event => {
     if (!data || typeof data !== 'object')
         return;
 
-    if (data.type === 'CLEAR_OFFLINE_SCHEDULE') {
-        event.waitUntil(caches.delete(kCacheName));
-        return;
-    }
-
     if (data.type === 'REFRESH_OFFLINE_SCHEDULE' && typeof data.eventSlug === 'string') {
         const slug = encodeURIComponent(data.eventSlug);
         const snapshotUrl = `/schedule2/${slug}/offline`;
-        event.waitUntil(refreshSnapshot(snapshotUrl));
+        event.waitUntil(refreshSnapshot(snapshotUrl, Boolean(data.force)));
     }
 });
 
@@ -51,22 +47,35 @@ self.addEventListener('fetch', event => {
 
     event.respondWith(
         fetch(event.request).catch(async () => {
-            const cache = await caches.open(kCacheName);
-
-            if (scheduleMatch) {
-                const eventSnapshot = await cache.match(`/schedule2/${scheduleMatch[1]}/offline`);
-                if (eventSnapshot)
-                    return eventSnapshot;
-            }
-
-            const latestSnapshot = await cache.match(kLatestKey);
-            return latestSnapshot ?? Response.error();
+            const snapshot = await matchOfflineSnapshot(scheduleMatch?.[1]);
+            return snapshot ?? Response.error();
         }),
     );
 });
 
-async function refreshSnapshot(snapshotUrl) {
+async function matchOfflineSnapshot(eventSlug) {
+    const cache = await caches.open(kCacheName);
+
+    if (eventSlug) {
+        const eventSnapshot = await cache.match(`/schedule2/${eventSlug}/offline`);
+        if (eventSnapshot)
+            return eventSnapshot;
+    }
+
+    return cache.match(kLatestKey);
+}
+
+async function refreshSnapshot(snapshotUrl, force) {
     try {
+        const cache = await caches.open(kCacheName);
+
+        if (!force) {
+            const existing = await cache.match(snapshotUrl);
+            const savedAt = existing ? Date.parse(existing.headers.get('date') || '') : Number.NaN;
+            if (Number.isFinite(savedAt) && Date.now() - savedAt < kMinRefreshIntervalMs)
+                return;
+        }
+
         const response = await fetch(snapshotUrl, {
             cache: 'no-store',
             credentials: 'same-origin',
@@ -80,7 +89,6 @@ async function refreshSnapshot(snapshotUrl) {
         if (!response.ok)
             return;
 
-        const cache = await caches.open(kCacheName);
         await Promise.all([
             cache.put(snapshotUrl, response.clone()),
             cache.put(kLatestKey, response),
