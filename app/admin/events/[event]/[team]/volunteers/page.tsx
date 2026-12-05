@@ -3,7 +3,9 @@
 
 import Link from '@app/LinkProxy';
 
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import Divider from '@mui/material/Divider';
+import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
@@ -14,13 +16,16 @@ import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import PersonOffIcon from '@mui/icons-material/PersonOff';
 import ShareIcon from '@mui/icons-material/Share';
 import Tooltip from '@mui/material/Tooltip';
+import { TextFieldElement } from '@proxy/react-hook-form-mui';
 
 import type { Column } from '@app/admin/components/DataTable';
 import type { CommunicationCellContext } from './CommunicationCell';
 import type { VolunteerRowModel } from './dataSource';
 import { CommunicationCell, CommunicationHeaderCell } from './CommunicationCell';
 import { DataTable } from '@app/admin/components/DataTable';
+import { ExpandableSection } from '@app/admin/components/ExpandableSection';
 import { ExperienceCell, ExperienceHeaderCell } from './ExperienceCell';
+import { FormGrid } from '@app/admin/components/FormGrid';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { ShiftsCell } from './ShiftsCell';
@@ -29,11 +34,11 @@ import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { volunteerDataSource } from './dataSource';
-import db, { tUsers, tUsersEvents } from '@lib/database';
+import db, { tEventsTeams, tUsers, tUsersEvents } from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database/Types';
 
-import { sendCommunicationToVolunteer } from './VolunteerActions';
+import { sendCommunicationToVolunteer, updateTeamAnnouncement } from './VolunteerActions';
 
 /**
  * The <EventVolunteersPage> page lists the volunteers who signed up to participate in the |event|
@@ -152,6 +157,21 @@ export default async function EventVolunteersPage(
         .selectCountAll()
         .executeSelectOne();
 
+    const canUpdateAnnouncement = access.can('volunteers.participation', 'update', {
+        event: event.slug,
+        team: team.slug,
+    });
+
+    const teamAnnouncement = canUpdateAnnouncement
+        ? await db.selectFrom(tEventsTeams)
+            .where(tEventsTeams.eventId.equals(event.id))
+                .and(tEventsTeams.teamId.equals(team.id))
+            .selectOneColumn(tEventsTeams.teamAnnouncement)
+            .executeSelectNoneOrOne()
+        : undefined;
+
+    const updateAnnouncementFn = updateTeamAnnouncement.bind(null, event.id, team.id);
+
     // ---------------------------------------------------------------------------------------------
 
     let headerAction: React.ReactNode;
@@ -192,6 +212,27 @@ export default async function EventVolunteersPage(
                                linkTemplate: './volunteers/{id}',
                            }} />
             </Section>
+            { canUpdateAnnouncement &&
+                <ExpandableSection icon={ <CampaignOutlinedIcon color="primary" /> }
+                                   subtitle={teamAnnouncement ? 'Active' : undefined}
+                                   title="Team announcement">
+                    <SectionIntroduction>
+                        Displayed at the top of the schedule portal overview for {team.name}{' '}
+                        volunteers; leave empty to hide.
+                    </SectionIntroduction>
+                    <FormGrid action={updateAnnouncementFn}
+                              defaultValues={{ announcement: teamAnnouncement ?? '' }}>
+                        <Grid size={{ xs: 12 }}>
+                            <TextFieldElement
+                                fullWidth
+                                label="Announcement"
+                                minRows={2}
+                                multiline
+                                name="announcement"
+                                size="small" />
+                        </Grid>
+                    </FormGrid>
+                </ExpandableSection> }
             { cancelledVolunteers.length > 0 &&
                 <Section icon={ <NotInterestedIcon /> } title="Cancellations">
                     <SectionIntroduction>
