@@ -10,6 +10,14 @@ import { readSetting } from '@lib/Settings';
 import { renderOfflineSchedule } from './renderOfflineSchedule';
 import { resolveScheduleAccess } from '../lib/access';
 
+const kNoStoreHeaders = {
+    'Cache-Control': 'private, no-store',
+};
+
+function emptyResponse(status: number): Response {
+    return new Response(null, { status, headers: kNoStoreHeaders });
+}
+
 /**
  * Serves a self-contained pure-HTML schedule snapshot for the signed-in volunteer, intended to be
  * cached by the root service worker (`public/sw.js`) for offline fallback.
@@ -26,12 +34,7 @@ export async function GET(
             ? 401
             : accessResult.status === 'not-found' ? 404 : 403;
 
-        return new Response(null, {
-            status,
-            headers: {
-                'Cache-Control': 'private, no-store',
-            },
-        });
+        return emptyResponse(status);
     }
 
     const scheduleContext = accessResult.context;
@@ -41,14 +44,8 @@ export async function GET(
         readSetting('theme-color'),
     ]);
 
-    if (!schedule) {
-        return new Response(null, {
-            status: 404,
-            headers: {
-                'Cache-Control': 'private, no-store',
-            },
-        });
-    }
+    if (!schedule)
+        return emptyResponse(404);
 
     const scheme = computeM3ColorScheme(resolveThemeColor(configuredThemeColor));
     const savedAtLabel = formatDate(
@@ -65,7 +62,7 @@ export async function GET(
     return new Response(html, {
         status: 200,
         headers: {
-            'Cache-Control': 'private, no-store',
+            ...kNoStoreHeaders,
             'Content-Type': 'text/html; charset=utf-8',
         },
     });

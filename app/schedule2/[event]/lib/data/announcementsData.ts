@@ -66,18 +66,9 @@ export function selectVolunteerAnnouncements(
     if (!matching.length)
         return undefined;
 
-    let latestUpdatedAtMs: number | undefined;
-    for (const entry of matching) {
-        if (entry.updatedAtMs !== undefined &&
-            (latestUpdatedAtMs === undefined || entry.updatedAtMs > latestUpdatedAtMs))
-        {
-            latestUpdatedAtMs = entry.updatedAtMs;
-        }
-    }
-
     return {
         announcements: matching,
-        latestUpdatedAtMs,
+        latestUpdatedAtMs: matching[0].updatedAtMs,
         showTeamHeaders: volunteerTeamIds.size > 1,
     };
 }

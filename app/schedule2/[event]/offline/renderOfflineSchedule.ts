@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { M3TonalPalette } from '../lib/m3ColorScheme';
+import type { M3ColorScheme } from '../lib/m3ColorScheme';
 import type { VolunteerScheduleData, VolunteerScheduleEntry } from '../lib/data/volunteerScheduleData';
 
 /**
@@ -12,10 +12,7 @@ export interface OfflineScheduleRenderInput {
     eventSlug: string;
     savedAtLabel: string;
     schedule: VolunteerScheduleData;
-    scheme: {
-        dark: M3TonalPalette;
-        light: M3TonalPalette;
-    };
+    scheme: M3ColorScheme;
 }
 
 /**

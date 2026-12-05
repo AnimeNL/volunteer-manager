@@ -191,6 +191,15 @@ export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
     const primaryChroma = isAchromatic ? 0 : Math.min(Math.max(baseChroma * 0.9, 36), 60);
     const tileChroma = isAchromatic ? 0 : Math.min(Math.max(baseChroma * 0.65, 30), 42);
 
+    const computeTileAccents = (dark: boolean) => ({
+        tileAccentA: computeTileTone(hue + 10, tileChroma, dark, /* calm= */ true),
+        tileAccentB: computeTileTone(hue + 52, tileChroma, dark),
+        tileAccentC: computeTileTone(hue + 108, tileChroma, dark),
+        tileAccentD: computeTileTone(hue + 165, tileChroma, dark),
+        tileAccentE: computeTileTone(hue - 75, tileChroma, dark, /* calm= */ true),
+        tileAccentF: computeTileTone(hue - 50, tileChroma, dark),
+    });
+
     const dark: M3TonalPalette = {
         shell: hclToHex(hue, neutralChroma, 12.5),
         sheet: hclToHex(hue, neutralChroma, 7),
@@ -208,12 +217,7 @@ export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
         outlineVariant: hclToHex(hue, neutralVariantChroma, 28),
         ambientGlow: hclToRgba(hue, secondaryChroma * 0.85, 48, 0.2),
         ambientGlowSoft: hclToRgba(hue, secondaryChroma * 0.65, 34, 0.08),
-        tileAccentA: computeTileTone(hue + 10, tileChroma, /* dark= */ true, /* calm= */ true),
-        tileAccentB: computeTileTone(hue + 52, tileChroma, /* dark= */ true),
-        tileAccentC: computeTileTone(hue + 108, tileChroma, /* dark= */ true),
-        tileAccentD: computeTileTone(hue + 165, tileChroma, /* dark= */ true),
-        tileAccentE: computeTileTone(hue - 75, tileChroma, /* dark= */ true, /* calm= */ true),
-        tileAccentF: computeTileTone(hue - 50, tileChroma, /* dark= */ true),
+        ...computeTileAccents(/* dark= */ true),
     };
 
     const light: M3TonalPalette = {
@@ -233,12 +237,7 @@ export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
         outlineVariant: hclToHex(hue, neutralVariantChroma, 84),
         ambientGlow: hclToRgba(hue, secondaryChroma * 0.85, 58, 0.14),
         ambientGlowSoft: hclToRgba(hue, secondaryChroma * 0.65, 70, 0.06),
-        tileAccentA: computeTileTone(hue + 10, tileChroma, /* dark= */ false, /* calm= */ true),
-        tileAccentB: computeTileTone(hue + 52, tileChroma, /* dark= */ false),
-        tileAccentC: computeTileTone(hue + 108, tileChroma, /* dark= */ false),
-        tileAccentD: computeTileTone(hue + 165, tileChroma, /* dark= */ false),
-        tileAccentE: computeTileTone(hue - 75, tileChroma, /* dark= */ false, /* calm= */ true),
-        tileAccentF: computeTileTone(hue - 50, tileChroma, /* dark= */ false),
+        ...computeTileAccents(/* dark= */ false),
     };
 
     return { dark, light };

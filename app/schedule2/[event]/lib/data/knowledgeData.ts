@@ -29,6 +29,7 @@ interface CachedKnowledgeCategory {
     description?: string;
     icon: string;
     id: number;
+    limited: boolean;
     questions: KnowledgeBaseQuestion[];
     roles: string[];
     teams: string[];
@@ -104,16 +105,21 @@ const loadKnowledgeBase = cache(
 
                     return rows
                         .filter(row => row.questions.length > 0)
-                        .map(row => ({
-                            description: row.description,
-                            icon: row.icon,
-                            id: row.id,
-                            questions: [ ...row.questions ].sort(
-                                (lhs, rhs) => lhs.question.localeCompare(rhs.question)),
-                            roles: parseRestrictionList(row.roles),
-                            teams: parseRestrictionList(row.teams),
-                            title: row.title,
-                        }));
+                        .map(row => {
+                            const roles = parseRestrictionList(row.roles);
+                            const teams = parseRestrictionList(row.teams);
+                            return {
+                                description: row.description,
+                                icon: row.icon,
+                                id: row.id,
+                                limited: roles.length > 0 || teams.length > 0,
+                                questions: [ ...row.questions ].sort(
+                                    (lhs, rhs) => lhs.question.localeCompare(rhs.question)),
+                                roles,
+                                teams,
+                                title: row.title,
+                            };
+                        });
                 });
 
         return categories ?? [];
@@ -128,10 +134,7 @@ export async function getUnrestrictedKnowledgeCategoryTitle(
 {
     const categories = await loadKnowledgeBase(eventId);
     const category = categories.find(entry => entry.id === categoryId);
-    if (!category || category.roles.length > 0 || category.teams.length > 0)
-        return null;
-
-    return category.title;
+    return category && !category.limited ? category.title : null;
 }
 
 /**
@@ -144,8 +147,7 @@ export async function getKnowledgeBaseCategories(
     if (!categories.length)
         return [];
 
-    const hasRestrictedCategory = categories.some(
-        category => category.roles.length > 0 || category.teams.length > 0);
+    const hasRestrictedCategory = categories.some(category => category.limited);
     const volunteerAccess = hasRestrictedCategory ? await getVolunteerAccess(context) : undefined;
 
     return categories
@@ -155,7 +157,7 @@ export async function getKnowledgeBaseCategories(
             description: category.description,
             icon: category.icon,
             id: category.id,
-            limited: category.roles.length > 0 || category.teams.length > 0,
+            limited: category.limited,
             questionCount: category.questions.length,
             title: category.title,
         }));
@@ -167,17 +169,7 @@ export async function getKnowledgeBaseCategories(
 export async function hasKnowledgeBaseAccess(
     context: VolunteerAccessContext): Promise<boolean>
 {
-    const categories = await loadKnowledgeBase(context.event.id);
-    if (!categories.length)
-        return false;
-
-    const hasUnrestrictedCategory = categories.some(
-        category => !category.roles.length && !category.teams.length);
-    if (hasUnrestrictedCategory)
-        return true;
-
-    const volunteerAccess = await getVolunteerAccess(context);
-    return categories.some(category => volunteerAccess.canSeeKnowledgeCategory(category));
+    return (await getKnowledgeBaseCategories(context)).length > 0;
 }
 
 /**
@@ -197,8 +189,7 @@ export async function getKnowledgeBaseCategory(
     if (!category)
         return undefined;
 
-    const limited = category.roles.length > 0 || category.teams.length > 0;
-    if (limited) {
+    if (category.limited) {
         const volunteerAccess = await getVolunteerAccess(context);
         if (!volunteerAccess.canSeeKnowledgeCategory(category))
             return undefined;
@@ -208,7 +199,7 @@ export async function getKnowledgeBaseCategory(
         description: category.description,
         icon: category.icon,
         id: category.id,
-        limited,
+        limited: category.limited,
         questions: category.questions,
         title: category.title,
     };

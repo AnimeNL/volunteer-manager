@@ -21,96 +21,55 @@ import { kVendorTitles } from './vendorMetadata';
 const kFallbackEventName = 'AnimeCon';
 
 /**
- * Resolves the short name for a published event identified by `slug`.
+ * Loads a public program entity label using `select` for a positive numeric `value`.
  */
-async function resolveEventName(
-    slug: string, event: CachedEvent | undefined): Promise<string | null>
+async function resolveProgramEntity(
+    value: string,
+    event: CachedEvent | undefined,
+    select: (eventState: NonNullable<Awaited<ReturnType<typeof getEventState>>>, id: number) =>
+        string | null): Promise<string | null>
 {
-    if (event && event.slug === slug)
-        return event.shortName;
-
-    const loaded = await getEvent(slug);
-    return loaded?.published ? loaded.shortName : null;
-}
-
-/**
- * Loads the display name for a program area identified by canonical numeric `areaId`.
- */
-async function resolveAreaName(
-    value: string, event: CachedEvent | undefined): Promise<string | null>
-{
-    const areaId = parsePositiveId(value);
-    if (!areaId || !event)
+    const id = parsePositiveId(value);
+    if (!id || !event)
         return null;
 
     const eventState = await getEventState(event);
-    const area = eventState?.program.getArea(areaId);
-    return area && area.type === kActivityType.Program ? area.name : null;
-}
-
-/**
- * Loads the display name for a program location identified by canonical numeric `locationId`.
- */
-async function resolveLocationName(
-    value: string, event: CachedEvent | undefined): Promise<string | null>
-{
-    const locationId = parsePositiveId(value);
-    if (!locationId || !event)
-        return null;
-
-    const eventState = await getEventState(event);
-    const location = eventState?.program.getLocation(locationId);
-    return location && location.type === kActivityType.Program ? location.name : null;
-}
-
-/**
- * Loads the title for a public program activity identified by canonical `activityId`.
- */
-async function resolveActivityTitle(
-    value: string, event: CachedEvent | undefined): Promise<string | null>
-{
-    const activityId = parsePositiveId(value);
-    if (!activityId || !event)
-        return null;
-
-    const eventState = await getEventState(event);
-    const activity = eventState?.program.getActivity(activityId);
-    return activity && activity.type === kActivityType.Program && activity.visible
-        ? activity.title
-        : null;
-}
-
-/**
- * Loads the title for an unrestricted Knowledge Base category identified by `categoryId`.
- */
-async function resolveCategoryTitle(
-    value: string, event: CachedEvent | undefined): Promise<string | null>
-{
-    const categoryId = parsePositiveId(value);
-    if (!categoryId || !event)
-        return null;
-
-    return await getUnrestrictedKnowledgeCategoryTitle(event.id, categoryId);
-}
-
-/**
- * Resolves the human-readable title for a vendor team route parameter.
- */
-async function resolveVendorTitle(team: string): Promise<string | null> {
-    const vendorTeam = parseVendorTeam(team);
-    return vendorTeam ? kVendorTitles[vendorTeam] : null;
+    return eventState ? select(eventState, id) : null;
 }
 
 /**
  * Resolvers that obtain a human-readable entity label for schedule portal metadata generation.
  */
 const kEntityResolvers = {
-    activity: resolveActivityTitle,
-    area: resolveAreaName,
-    category: resolveCategoryTitle,
-    event: resolveEventName,
-    location: resolveLocationName,
-    vendor: resolveVendorTitle,
+    activity: (value: string, event: CachedEvent | undefined) =>
+        resolveProgramEntity(value, event, (state, id) => {
+            const activity = state.program.getActivity(id);
+            return activity?.type === kActivityType.Program && activity.visible
+                ? activity.title
+                : null;
+        }),
+    area: (value: string, event: CachedEvent | undefined) =>
+        resolveProgramEntity(value, event, (state, id) => {
+            const area = state.program.getArea(id);
+            return area?.type === kActivityType.Program ? area.name : null;
+        }),
+    category: async (value: string, event: CachedEvent | undefined) => {
+        const categoryId = parsePositiveId(value);
+        return categoryId && event
+            ? await getUnrestrictedKnowledgeCategoryTitle(event.id, categoryId)
+            : null;
+    },
+    event: async (slug: string, event: CachedEvent | undefined) =>
+        event?.slug === slug ? event.shortName : null,
+    location: (value: string, event: CachedEvent | undefined) =>
+        resolveProgramEntity(value, event, (state, id) => {
+            const location = state.program.getLocation(id);
+            return location?.type === kActivityType.Program ? location.name : null;
+        }),
+    vendor: async (team: string) => {
+        const vendorTeam = parseVendorTeam(team);
+        return vendorTeam ? kVendorTitles[vendorTeam] : null;
+    },
 } as const;
 
 type EntityType = keyof typeof kEntityResolvers;
@@ -141,25 +100,17 @@ async function resolvePathComponent(
     if (typeof component === 'string')
         return component;
 
-    for (const [ key, resolver ] of Object.entries(kEntityResolvers)) {
-        const typedKey = key as EntityType;
-        if (!(typedKey in component))
-            continue;
+    const entry = Object.entries(component)[0] as [ EntityType, string ] | undefined;
+    if (!entry)
+        return undefined;
 
-        const paramName = (component as Record<EntityType, string>)[typedKey];
-        const rawValue = params?.[paramName];
-        const paramValue = typeof rawValue === 'string' ? rawValue : undefined;
-        if (!paramValue)
-            return undefined;
+    const [ key, paramName ] = entry;
+    const rawValue = params?.[paramName];
+    if (typeof rawValue !== 'string' || !rawValue)
+        return undefined;
 
-        const resolved = await resolver(paramValue, event);
-        if (resolved)
-            return resolved;
-
-        return typedKey === 'event' ? kFallbackEventName : undefined;
-    }
-
-    return undefined;
+    const resolved = await kEntityResolvers[key](rawValue, event);
+    return resolved ?? (key === 'event' ? kFallbackEventName : undefined);
 }
 
 async function generateScheduleMetadata(

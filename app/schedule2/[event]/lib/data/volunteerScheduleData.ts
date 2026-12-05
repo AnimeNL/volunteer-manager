@@ -332,28 +332,25 @@ function collectShiftColleaguesAndRelief(
         }
     }
 
-    const colleagues: VolunteerShiftPerson[] = [];
-    for (const other of colleagueByUser.values()) {
-        const person = buildShiftPerson(eventState, volunteerAccess, other, assignment, 'from');
-        if (person)
-            colleagues.push(person);
-    }
+    const buildSortedPeople = (
+        entries: Iterable<EventShiftAssignment>,
+        mode: 'from' | 'until'): VolunteerShiftPerson[] =>
+    {
+        const people: VolunteerShiftPerson[] = [];
+        for (const other of entries) {
+            const person = buildShiftPerson(eventState, volunteerAccess, other, assignment, mode);
+            if (person)
+                people.push(person);
+        }
+        return people.sort((lhs, rhs) =>
+            Number(lhs.isCrossTeam) - Number(rhs.isCrossTeam) ||
+            lhs.name.localeCompare(rhs.name));
+    };
 
-    const after: VolunteerShiftPerson[] = [];
-    for (const other of afterByUser.values()) {
-        const person = buildShiftPerson(eventState, volunteerAccess, other, assignment, 'until');
-        if (person)
-            after.push(person);
-    }
-
-    const comparePeople = (lhs: VolunteerShiftPerson, rhs: VolunteerShiftPerson) =>
-        Number(lhs.isCrossTeam) - Number(rhs.isCrossTeam) ||
-        lhs.name.localeCompare(rhs.name);
-
-    colleagues.sort(comparePeople);
-    after.sort(comparePeople);
-
-    return { after, colleagues };
+    return {
+        after: buildSortedPeople(afterByUser.values(), 'until'),
+        colleagues: buildSortedPeople(colleagueByUser.values(), 'from'),
+    };
 }
 
 /**
@@ -522,14 +519,13 @@ const resolveVolunteerSchedule = cache(
         const scheduleProgram = getScheduleProgram(eventState);
         const accessResult = volunteerAccess.queryVolunteer(targetUserId);
         const volunteer = eventState.volunteers.getVolunteer(targetUserId);
+        const favouriteEntries = isSelf && favouritedActivityIds
+            ? collectFavouriteEntries(eventState, scheduleProgram, favouritedActivityIds, nowMs)
+            : [];
 
         if (!accessResult || !volunteer) {
             if (!isSelf)
                 return undefined;
-
-            const favouriteEntries = favouritedActivityIds
-                ? collectFavouriteEntries(eventState, scheduleProgram, favouritedActivityIds, nowMs)
-                : [];
 
             return {
                 accessLevel: 'full',
@@ -539,16 +535,13 @@ const resolveVolunteerSchedule = cache(
                 hasShifts: false,
                 isSelf: true,
                 name: 'Your schedule',
-                notes: [],
                 subtitle: event.shortName,
+                notes: [],
             };
         }
 
         const shiftEntries = collectVisibleShiftEntries(
             eventState, scheduleProgram, volunteerAccess, targetUserId, nowMs);
-        const favouriteEntries = isSelf && favouritedActivityIds
-            ? collectFavouriteEntries(eventState, scheduleProgram, favouritedActivityIds, nowMs)
-            : [];
 
         const sharedTeamIds = accessResult.level === 'shared-shift'
             ? accessResult.sharedTeamIds
