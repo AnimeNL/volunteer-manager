@@ -114,7 +114,7 @@ async function canAccessSchedulePortal(
  * Request-cached resolver shared by `getScheduleAccess()` and `requireScheduleAccess()` so layout
  * chrome and page content never duplicate auth or database lookups in the same render.
  */
-const resolveScheduleAccess = cache(
+export const resolveScheduleAccess = cache(
     async (slug: string): Promise<ScheduleAccessResult> => {
         const authenticationContext = await getAuthenticationContext();
         if (!authenticationContext.user)

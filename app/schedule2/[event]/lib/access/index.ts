@@ -7,6 +7,6 @@ export type { ShiftColleagues, VolunteerAccessParams, VolunteerAccessResult }
 export type { VolunteerAccessContext } from './loadVolunteerAccess';
 
 export { VolunteerAccess } from './VolunteerAccess';
-export { getScheduleAccess, requireScheduleAccess, requireScheduleActionAccess }
-    from './getScheduleAccess';
+export { getScheduleAccess, requireScheduleAccess, requireScheduleActionAccess,
+    resolveScheduleAccess } from './getScheduleAccess';
 export { getVolunteerAccess } from './loadVolunteerAccess';

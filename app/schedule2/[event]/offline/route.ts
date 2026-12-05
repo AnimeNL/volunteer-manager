@@ -5,11 +5,10 @@ import type { NextRequest } from 'next/server';
 
 import { computeM3ColorScheme } from '../lib/m3ColorScheme';
 import { formatDate } from '@lib/Temporal';
-import { getAuthenticationContext } from '@lib/auth';
-import { getScheduleAccess } from '../lib/access';
 import { getVolunteerSchedule } from '../lib/data/volunteerScheduleData';
 import { readSetting } from '@lib/Settings';
 import { renderOfflineSchedule } from './renderOfflineSchedule';
+import { resolveScheduleAccess } from '../lib/access';
 
 import { kDefaultThemeColor } from '../Constants';
 
@@ -28,16 +27,21 @@ export async function GET(
 {
     const { event: eventSlug } = await context.params;
 
-    const scheduleContext = await getScheduleAccess(eventSlug);
-    if (!scheduleContext) {
-        const authenticationContext = await getAuthenticationContext();
+    const accessResult = await resolveScheduleAccess(eventSlug);
+    if (accessResult.status !== 'ok') {
+        const status = accessResult.status === 'unauthorized'
+            ? 401
+            : accessResult.status === 'not-found' ? 404 : 403;
+
         return new Response(null, {
-            status: authenticationContext.user ? 403 : 401,
+            status,
             headers: {
                 'Cache-Control': 'private, no-store',
             },
         });
     }
+
+    const scheduleContext = accessResult.context;
 
     const [ schedule, configuredThemeColor ] = await Promise.all([
         getVolunteerSchedule(scheduleContext, scheduleContext.user.id),
