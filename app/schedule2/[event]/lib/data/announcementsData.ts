@@ -135,7 +135,7 @@ export async function getOverviewAnnouncements(
 {
     const [ allAnnouncements, eventState ] = await Promise.all([
         loadEventTeamAnnouncements(context.event.id),
-        getEventState(context.event.id),
+        getEventState(context.event),
     ]);
 
     if (!allAnnouncements.length || !eventState)
