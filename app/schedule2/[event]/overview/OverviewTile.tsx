@@ -297,11 +297,11 @@ const DismissButton = styled(IconButton, {
     shouldForwardProp: prop => prop !== 'compact',
 })<{ compact?: boolean }>(({ theme }) => ({
     color: 'var(--tile-text)',
-    opacity: 0.4,
-    padding: theme.spacing(0.75),
+    opacity: 0.72,
+    padding: theme.spacing(1.25),
     position: 'absolute',
-    right: theme.spacing(0.75),
-    top: theme.spacing(0.75),
+    right: theme.spacing(0.25),
+    top: theme.spacing(0.25),
     zIndex: 1,
 
     '&:hover, &:focus-visible': {
