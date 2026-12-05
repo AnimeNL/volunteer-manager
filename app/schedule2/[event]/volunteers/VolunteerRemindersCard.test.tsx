@@ -76,10 +76,10 @@ describe('VolunteerRemindersCard', () => {
 
         expect(getByText(/30 minutes before shifts and favourited events/i)).toBeTruthy();
 
-        fireEvent.click(getByRole('radio', { name: 'SMS' }));
+        fireEvent.click(getByRole('button', { name: 'SMS' }));
         await waitFor(() => {
             expect(mockUpdateReminderChannel).toHaveBeenCalledWith('2026', 'sms');
-            expect((getByRole('radio', { name: 'Off' }) as HTMLButtonElement).disabled).toBe(false);
+            expect((getByRole('button', { name: 'Off' }) as HTMLButtonElement).disabled).toBe(false);
         });
         expect(getByText(/\+31612345678/)).toBeTruthy();
 
@@ -88,18 +88,18 @@ describe('VolunteerRemindersCard', () => {
             error: 'Server rejected update',
         });
 
-        fireEvent.click(getByRole('radio', { name: 'Off' }));
+        fireEvent.click(getByRole('button', { name: 'Off' }));
         await waitFor(() => {
             expect(getByText('Server rejected update')).toBeTruthy();
         });
-        expect(getByRole('radio', { name: 'SMS' }).getAttribute('aria-checked')).toBe('true');
+        expect(getByRole('button', { name: 'SMS' }).getAttribute('aria-pressed')).toBe('true');
     });
 
     it('disables SMS and displays an inline hint when no phone number is on file', () => {
         const { getByRole, getByText } = renderCard({ phoneNumber: undefined });
 
-        const smsRadio = getByRole('radio', { name: 'SMS' }) as HTMLButtonElement;
-        expect(smsRadio.disabled).toBe(true);
+        const smsButton = getByRole('button', { name: 'SMS' }) as HTMLButtonElement;
+        expect(smsButton.disabled).toBe(true);
         expect(getByText(/Add a phone number to your profile/i)).toBeTruthy();
     });
 });

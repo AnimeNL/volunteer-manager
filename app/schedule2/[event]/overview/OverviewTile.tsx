@@ -158,7 +158,6 @@ export function OverviewTile(props: OverviewTileProps) {
                             <Icon fontSize="small" />
                         </TileBadge>
                         {labelBlock}
-                        {countBadge}
                     </TileBody> }
                 { !isHorizontal &&
                     <TileBody spacing={1.25}>
@@ -178,7 +177,6 @@ export function OverviewTile(props: OverviewTileProps) {
             { onDismiss &&
                 <DismissButton
                     aria-label={`Dismiss ${label}`}
-                    compact={isCompact}
                     onClick={onDismiss}
                     size="small">
                     <CloseIcon fontSize="small" />
@@ -293,9 +291,7 @@ const TileSubtitle = styled(Typography, {
 /**
  * Top-right dismiss icon button inheriting the tile's tonal foreground colour.
  */
-const DismissButton = styled(IconButton, {
-    shouldForwardProp: prop => prop !== 'compact',
-})<{ compact?: boolean }>(({ theme }) => ({
+const DismissButton = styled(IconButton)(({ theme }) => ({
     color: 'var(--tile-text)',
     opacity: 0.72,
     padding: theme.spacing(1.25),
@@ -308,16 +304,6 @@ const DismissButton = styled(IconButton, {
         backgroundColor: (theme.vars || theme).palette.action.hover,
         opacity: 1,
     },
-
-    variants: [
-        {
-            props: { compact: true },
-            style: {
-                top: '50%',
-                transform: 'translateY(-50%)',
-            },
-        },
-    ],
 }));
 
 /**

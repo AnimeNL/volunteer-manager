@@ -12,6 +12,8 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import Stack from '@mui/material/Stack';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
@@ -19,7 +21,7 @@ import { IconBadge } from '../components/IconBadge';
 import { PillBadge } from '../components/PillBadge';
 import { mixColor } from '../lib/scheduleStyles';
 
-import { kCardBorderRadiusPx, kPillBorderRadius } from '../Constants';
+import { kCardBorderRadiusPx } from '../Constants';
 
 import { updateReminderChannel, updateReminderExpanded } from './VolunteerReminderActions';
 
@@ -90,8 +92,8 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
         void updateReminderExpanded(eventSlug, nextExpanded).catch(() => {});
     }
 
-    function handleSelectChannel(nextChannel: ReminderChannel) {
-        if (nextChannel === channel || isPending)
+    function handleSelectChannel(_event: unknown, nextChannel: ReminderChannel | null) {
+        if (!nextChannel || nextChannel === channel || isPending)
             return;
 
         const previousChannel = channel;
@@ -110,31 +112,6 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                 setError('Unable to update your reminder preference.');
             }
         });
-    }
-
-    const channelOptions: {
-        disabled: boolean;
-        label: string;
-        value: ReminderChannel;
-    }[] = [
-        { disabled: false, label: 'Off', value: 'off' },
-        { disabled: !config.emailAddress, label: 'Email', value: 'email' },
-        { disabled: !config.phoneNumber, label: 'SMS', value: 'sms' },
-    ];
-
-    function handleRadioKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
-            return;
-
-        const enabledOptions = channelOptions.filter(option => !option.disabled);
-        const currentIndex = enabledOptions.findIndex(option => option.value === channel);
-        if (currentIndex === -1 || enabledOptions.length <= 1)
-            return;
-
-        event.preventDefault();
-        const delta = event.key === 'ArrowRight' ? 1 : -1;
-        const nextIndex = (currentIndex + delta + enabledOptions.length) % enabledOptions.length;
-        handleSelectChannel(enabledOptions[nextIndex].value);
     }
 
     return (
@@ -166,22 +143,22 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
 
             <Collapse id={panelId} in={expanded}>
                 <Stack spacing={1.25} sx={{ px: 1.5, pb: 1.5, pt: 0.25 }}>
-                    <SegmentedTrack aria-label="Reminder channel" role="radiogroup">
-                        { channelOptions.map(option => (
-                            <SegmentButton
-                                key={option.value}
-                                aria-checked={channel === option.value}
-                                disabled={option.disabled || isPending}
-                                onClick={() => handleSelectChannel(option.value)}
-                                onKeyDown={handleRadioKeyDown}
-                                role="radio"
-                                selected={channel === option.value}
-                                tabIndex={channel === option.value ? 0 : -1}
-                                type="button">
-                                {option.label}
-                            </SegmentButton>
-                        )) }
-                    </SegmentedTrack>
+                    <ToggleButtonGroup
+                        aria-label="Reminder channel"
+                        disabled={isPending}
+                        exclusive
+                        fullWidth
+                        onChange={handleSelectChannel}
+                        size="small"
+                        value={channel}>
+                        <ToggleButton value="off">Off</ToggleButton>
+                        <ToggleButton disabled={!config.emailAddress} value="email">
+                            Email
+                        </ToggleButton>
+                        <ToggleButton disabled={!config.phoneNumber} value="sms">
+                            SMS
+                        </ToggleButton>
+                    </ToggleButtonGroup>
 
                     { channel === 'off' &&
                         <Typography color="textSecondary" variant="caption">
@@ -255,47 +232,3 @@ const ChevronIcon = styled(ExpandMoreIcon, {
         },
     ],
 }));
-
-const SegmentedTrack = styled('div')(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: palette.background.paper,
-        borderRadius: kPillBorderRadius,
-        display: 'grid',
-        gap: theme.spacing(0.5),
-        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-        padding: theme.spacing(0.5),
-    };
-});
-
-const SegmentButton = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'selected',
-})<{ selected: boolean }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        ...theme.typography.caption,
-        backgroundColor: 'transparent',
-        borderRadius: kPillBorderRadius,
-        color: palette.text.secondary,
-        fontWeight: 600,
-        paddingBlock: theme.spacing(0.75),
-        paddingInline: theme.spacing(1.5),
-        transition: theme.transitions.create([ 'background-color', 'color' ], {
-            duration: theme.transitions.duration.shortest,
-        }),
-        '&:disabled': {
-            opacity: 0.4,
-        },
-        variants: [
-            {
-                props: { selected: true },
-                style: {
-                    backgroundColor: palette.primary.main,
-                    color: palette.primary.contrastText,
-                },
-            },
-        ],
-    };
-});

@@ -60,9 +60,9 @@ interface NavigationLinkProps {
     hasAction?: boolean;
 
     /**
-     * Destination URL. When omitted, renders a non-interactive placeholder item.
+     * Destination URL for the navigation item.
      */
-    href?: string;
+    href: string;
 
     /**
      * Default icon rendered when the item is inactive.
@@ -97,9 +97,8 @@ export function NavigationLink(props: NavigationLinkProps) {
     const sheet = useContext(NavigationSheetContext);
 
     return (
-        <NavigationPill component={props.href ? Link : 'div'} hasAction={props.hasAction}
-                        href={props.href} onClick={props.onClick} selected={props.selected}
-                        sheet={sheet}>
+        <NavigationPill component={Link} hasAction={props.hasAction} href={props.href}
+                        onClick={props.onClick} selected={props.selected} sheet={sheet}>
             <ListItemIcon>
                 { props.selected && props.activeIcon ? props.activeIcon : props.icon }
             </ListItemIcon>

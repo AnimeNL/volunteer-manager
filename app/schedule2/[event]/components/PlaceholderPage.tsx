@@ -3,7 +3,7 @@
 
 import { forbidden, notFound } from 'next/navigation';
 
-import type { BooleanPermission, CRUDPermission } from '@lib/auth/access/Access';
+import type { BooleanPermission } from '@lib/auth/access/Access';
 import { EmptyStateCard } from './EmptyStateCard';
 import { Header } from './Header';
 import { Page } from './Page';
@@ -14,12 +14,6 @@ import { requireScheduleAccess } from '../lib/access';
  * Props accepted by the <PlaceholderPage> component.
  */
 interface PlaceholderPageProps {
-    /**
-     * Optional event-scoped CRUD permission required (for `'read'`) to access this placeholder
-     * page.
-     */
-    crudPermission?: CRUDPermission;
-
     /**
      * Optional single-line description shown beneath the header title.
      */
@@ -66,9 +60,6 @@ export async function PlaceholderPage(props: PlaceholderPageProps) {
     }
 
     if (props.permission && !access.can(props.permission, { event: event.slug }))
-        forbidden();
-
-    if (props.crudPermission && !access.can(props.crudPermission, 'read', { event: event.slug }))
         forbidden();
 
     const title = props.title ?? event.shortName;

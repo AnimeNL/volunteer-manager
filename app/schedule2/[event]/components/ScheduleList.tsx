@@ -11,7 +11,6 @@ import type { ScheduleListVariant } from './ScheduleListContext';
 import { ScheduleListVariantContext } from './ScheduleListContext';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 
-export { ExpandableScheduleRow } from './ExpandableScheduleRow';
 export { ScheduleListRow } from './ScheduleListRow';
 
 /**
