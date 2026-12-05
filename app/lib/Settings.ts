@@ -183,6 +183,9 @@ export type Settings = {
     'schedule-del-a-rie-advies-time-limit': number;
     'schedule-enable-scanner': boolean;
     'schedule-logical-days': boolean;
+    'schedule-reminders-enabled': boolean;
+    'schedule-reminders-include-favourites': boolean;
+    'schedule-reminders-lead-minutes': number;
     'schedule-sales-product-panel': boolean;
     'schedule-sales-sold-out': boolean;
     'schedule-search-candidate-fuzziness': number;
