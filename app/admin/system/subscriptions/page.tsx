@@ -3,11 +3,13 @@
 
 import { z } from 'zod/v4';
 
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import StreamIcon from '@mui/icons-material/Stream';
 
 import { DataTable, createDataSource, withRowModel, type Column, type ExtractRowModel }
     from '@app/admin/components/DataTable';
 import { EligibilityCell, EligibilityHeader } from './SubscriptionCells';
+import { ReminderSignUpAction } from './ReminderSignUpAction';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { SubscriptionTestAction } from './SubscriptionTestAction';
@@ -15,7 +17,8 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { publishSubscriptionTest } from './SubscriptionActions';
 import { queryUsersWithPermission } from '@app/admin/lib/queryUsersWithPermission';
 import { requireAuthentication } from '@lib/auth';
-import db, { tSubscriptions, tUsers } from '@lib/database';
+import { scheduleRemindersDataSource } from './ScheduleRemindersDataSource';
+import db, { tSubscriptions, tUsers, tUsersSettings } from '@lib/database';
 
 /**
  * Data source through which subscriptions can be retrieved.
@@ -160,6 +163,60 @@ export default async function SubscriptionPage() {
         },
     ];
 
+    const reminderOptInCount = await db.selectFrom(tUsersSettings)
+        .where(tUsersSettings.settingName.equals('user-schedule-reminder-channel'))
+            .and(tUsersSettings.settingValue.isNotNull())
+        .selectCountAll()
+        .executeSelectOne();
+
+    const reminderColumns: Column<ExtractRowModel<typeof scheduleRemindersDataSource>>[] = [
+        {
+            field: 'name',
+            headerName: 'Volunteer',
+            flex: 1.5,
+            sortable: true,
+
+            template: 'text',
+            templateProps: {
+                href: '/admin/organisation/accounts/{id}',
+            },
+        },
+        {
+            field: 'channel',
+            headerName: 'Channel',
+            flex: 0.75,
+            sortable: true,
+            editable: true,
+
+            type: 'singleSelect',
+            valueOptions: [
+                { value: 'email', label: 'Email' },
+                { value: 'sms', label: 'SMS' },
+            ],
+
+            editorProps: {
+                required: true,
+            },
+        },
+        {
+            field: 'destination',
+            headerName: 'Destination',
+            flex: 1.5,
+            sortable: true,
+
+            template: 'text',
+        },
+        {
+            field: 'sentCount',
+            headerName: 'Sent',
+            flex: 0.6,
+            sortable: true,
+
+            template: 'number',
+            templateProps: {},
+        },
+    ];
+
     return (
         <>
             <Section icon={ <StreamIcon color="primary" /> } headerAction={action}
@@ -183,6 +240,28 @@ export default async function SubscriptionPage() {
                         secondaryField: 'subscriptionLabel',
                         linkTemplate: './subscriptions/{id}',
                         startComponent: EligibilityCell,
+                    }}
+                />
+            </Section>
+            <Section icon={ <NotificationsActiveOutlinedIcon color="primary" /> }
+                     headerAction={ <ReminderSignUpAction /> }
+                     title="Schedule reminders">
+                <SectionIntroduction>
+                    Volunteers who have opted in to upcoming shift and favourited-event reminders.
+                    Edit a row to switch between Email and SMS, or remove a row to opt them out.
+                </SectionIntroduction>
+                <DataTable
+                    key={reminderOptInCount}
+                    columns={reminderColumns}
+                    source={scheduleRemindersDataSource}
+                    defaultSort={{ field: 'name', sort: 'asc' }}
+                    disableQueryParams
+                    pageSize={100}
+                    subject="reminder opt-in"
+                    listViewProps={{
+                        primaryField: 'name',
+                        secondaryField: 'destination',
+                        linkTemplate: '/admin/organisation/accounts/{id}',
                     }}
                 />
             </Section>
