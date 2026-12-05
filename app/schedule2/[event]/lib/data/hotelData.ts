@@ -14,6 +14,7 @@ interface VolunteerHotelBooking {
     checkIn: Temporal.PlainDate;
     checkOut: Temporal.PlainDate;
     hotelName: string;
+    id: number;
     reservation?: string;
     roomName: string;
     sharingWith: string[];
@@ -45,6 +46,7 @@ const loadVolunteerHotelBookings = cache(
                     tHotelsBookings.bookingSecondUserId.equals(userId)).or(
                     tHotelsBookings.bookingThirdUserId.equals(userId)))
             .select({
+                id: tHotelsBookings.bookingId,
                 checkIn: tHotelsBookings.bookingCheckIn,
                 checkOut: tHotelsBookings.bookingCheckOut,
                 hotelName: tHotels.hotelName,
@@ -73,6 +75,7 @@ const loadVolunteerHotelBookings = cache(
                 checkIn: row.checkIn,
                 checkOut: row.checkOut,
                 hotelName: row.hotelName,
+                id: row.id,
                 reservation: row.reservation,
                 roomName: row.roomName,
                 sharingWith,

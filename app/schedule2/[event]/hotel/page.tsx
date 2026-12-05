@@ -123,10 +123,7 @@ export default async function ScheduleHotelPage(props: PageProps<'/schedule2/[ev
                     }
                     title="No hotel room assigned" /> }
             { bookings.map(booking =>
-                <Card
-                    key={
-                        `${booking.hotelName}:${booking.roomName}:${booking.checkIn.toString()}`
-                    }>
+                <Card key={booking.id}>
                     <HotelBookingDetails booking={booking} />
                 </Card> ) }
         </Page>
