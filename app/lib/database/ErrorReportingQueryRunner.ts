@@ -10,14 +10,28 @@ import { type QueryType, getQueryExecutionStack } from 'ts-sql-query/queryRunner
 type DatabaseQueryErrorListener = (
     queryType: QueryType, query: string, params: any[], error: Error, queryStack?: string) => void;
 
+/**
+ * Raw entry stored in the bounded query log ring buffer.
+ */
+interface RawQueryLogEntry {
+    queryType: QueryType;
+    query: string;
+    timestampMs: number;
+}
+
+/**
+ * Fixed-capacity ring buffer storing the most recent database queries in O(1) time.
+ */
+interface QueryLogRingBuffer {
+    entries: (RawQueryLogEntry | undefined)[];
+    head: number;
+    count: number;
+}
+
 declare namespace globalThis {
     let animeConQueryCount: number | undefined;
     let animeConQueryErrorListener: DatabaseQueryErrorListener | undefined;
-    let animeConQueryLog: {
-        queryType: QueryType;
-        query: string;
-        timestamp: Temporal.Instant;
-    }[];
+    let animeConQueryLog: QueryLogRingBuffer | undefined;
 }
 
 /**
@@ -35,14 +49,22 @@ export class ErrorReportingQueryRunner extends InterceptorQueryRunner<undefined>
         globalThis.animeConQueryCount++;
 
         if (kQueryLogSize > 0) {
-            globalThis.animeConQueryLog ??= [];
-            globalThis.animeConQueryLog.unshift({
-                queryType, query,
-                timestamp: Temporal.Now.instant(),
-            });
+            globalThis.animeConQueryLog ??= {
+                entries: new Array(kQueryLogSize),
+                head: 0,
+                count: 0,
+            };
 
-            if (globalThis.animeConQueryLog.length > kQueryLogSize)
-                globalThis.animeConQueryLog.pop();
+            const log = globalThis.animeConQueryLog;
+            log.entries[log.head] = {
+                queryType,
+                query,
+                timestampMs: Date.now(),
+            };
+
+            log.head = (log.head + 1) % kQueryLogSize;
+            if (log.count < kQueryLogSize)
+                log.count++;
         }
 
         return undefined;
@@ -82,5 +104,24 @@ export function getQueryCount(): number {
  * Returns the most recently executed queries when environment configuration has enabled this.
  */
 export function getQueryLog() {
-    return globalThis.animeConQueryLog ?? [];
+    const log = globalThis.animeConQueryLog;
+    if (!log || log.count === 0)
+        return [];
+
+    const capacity = log.entries.length;
+    const result: { queryType: QueryType; query: string; timestamp: Temporal.Instant }[] =
+        new Array(log.count);
+
+    for (let i = 0; i < log.count; ++i) {
+        const index = (log.head - 1 - i + capacity) % capacity;
+        const entry = log.entries[index]!;
+
+        result[i] = {
+            queryType: entry.queryType,
+            query: entry.query,
+            timestamp: Temporal.Instant.fromEpochMilliseconds(entry.timestampMs),
+        };
+    }
+
+    return result;
 }

@@ -291,4 +291,32 @@ describe('ConcurrentMariaDBPoolQueryRunner & transactions', () => {
         await expect(connection.rollback()).rejects.toThrow(kPoolTransactionErrorMessage);
         expect(fakePool.getConnection).not.toHaveBeenCalled();
     });
+
+    it('records recent queries newest-first in a bounded ring buffer', async () => {
+        vi.stubEnv('APP_DATABASE_QUERY_LOG', '3');
+        vi.resetModules();
+
+        const previousLog = (globalThis as any).animeConQueryLog;
+        (globalThis as any).animeConQueryLog = undefined;
+
+        try {
+            const { ErrorReportingQueryRunner: Runner, getQueryLog } =
+                await import('./ErrorReportingQueryRunner');
+            const runner = new Runner(new MockQueryRunner(() => []));
+
+            await runner.executeSelectManyRows('SELECT 1', []);
+            await runner.executeSelectManyRows('SELECT 2', []);
+            expect(getQueryLog().map(entry => entry.query)).toEqual([ 'SELECT 2', 'SELECT 1' ]);
+
+            await runner.executeSelectManyRows('SELECT 3', []);
+            await runner.executeSelectManyRows('SELECT 4', []);
+
+            const log = getQueryLog();
+            expect(log.map(entry => entry.query)).toEqual([ 'SELECT 4', 'SELECT 3', 'SELECT 2' ]);
+            expect(log[0].timestamp).toBeInstanceOf(Temporal.Instant);
+        } finally {
+            (globalThis as any).animeConQueryLog = previousLog;
+            vi.unstubAllEnvs();
+        }
+    });
 });
