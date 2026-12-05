@@ -61,7 +61,7 @@ async function loadVolunteerRemindersConfig(
 
     return {
         channel: userSettings['user-schedule-reminder-channel'] ?? 'off',
-        defaultExpanded: userSettings['user-schedule-expand-reminders'] ?? true,
+        defaultExpanded: userSettings['user-schedule-expand-reminders'] ?? false,
         emailAddress,
         includeFavourites,
         leadMinutes,
