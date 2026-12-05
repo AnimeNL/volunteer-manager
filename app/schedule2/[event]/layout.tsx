@@ -16,7 +16,7 @@ import { MuiLicense } from '@components/MuiLicense';
 import { ScheduleAutoRefresh } from './components/ScheduleAutoRefresh';
 import { ScheduleOfflineSync } from './components/ScheduleOfflineSync';
 import { ScheduleTheme } from './ScheduleTheme';
-import { computeM3ColorScheme } from './lib/m3ColorScheme';
+import { computeM3ColorScheme, resolveThemeColor } from './lib/m3ColorScheme';
 import { getAuthenticationContext } from '@lib/auth';
 import { getScheduleAccess } from './lib/access';
 import { getVolunteerHotelBookings } from './lib/data/hotelData';
@@ -26,11 +26,6 @@ import { readUserSettings } from '@lib/UserSettings';
 
 import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx, kDesktopMenuWidthPx,
     kSheetBorderRadiusPx } from './Constants';
-
-/**
- * Regular expression validating a 6-digit RGB hex colour string.
- */
-const kHexColorRegex = /^#[0-9a-fA-F]{6}$/;
 
 /**
  * Loads the signed-in user's avatar and event-scoped account links for `<AccountMenuButton>`.
@@ -79,10 +74,7 @@ async function AuthenticatedAccountMenu(props: { eventSlug: string }) {
  * Reads and validates the cached `theme-color` setting, falling back to `kDefaultThemeColor`.
  */
 async function readValidatedThemeColor(): Promise<string> {
-    const configuredThemeColor = await readCachedSetting('theme-color', kDefaultThemeColor);
-    return kHexColorRegex.test(configuredThemeColor)
-        ? configuredThemeColor
-        : kDefaultThemeColor;
+    return resolveThemeColor(await readCachedSetting('theme-color', kDefaultThemeColor));
 }
 
 /**

@@ -3,19 +3,12 @@
 
 import type { NextRequest } from 'next/server';
 
-import { computeM3ColorScheme } from '../lib/m3ColorScheme';
+import { computeM3ColorScheme, resolveThemeColor } from '../lib/m3ColorScheme';
 import { formatDate } from '@lib/Temporal';
 import { getVolunteerSchedule } from '../lib/data/volunteerScheduleData';
 import { readSetting } from '@lib/Settings';
 import { renderOfflineSchedule } from './renderOfflineSchedule';
 import { resolveScheduleAccess } from '../lib/access';
-
-import { kDefaultThemeColor } from '../Constants';
-
-/**
- * Regular expression validating a 6-digit RGB hex colour string.
- */
-const kHexColorRegex = /^#[0-9a-fA-F]{6}$/;
 
 /**
  * Serves a self-contained pure-HTML schedule snapshot for the signed-in volunteer, intended to be
@@ -57,11 +50,7 @@ export async function GET(
         });
     }
 
-    const themeColor = configuredThemeColor && kHexColorRegex.test(configuredThemeColor)
-        ? configuredThemeColor
-        : kDefaultThemeColor;
-
-    const scheme = computeM3ColorScheme(themeColor);
+    const scheme = computeM3ColorScheme(resolveThemeColor(configuredThemeColor));
     const savedAtLabel = formatDate(
         Temporal.Now.zonedDateTimeISO(scheduleContext.event.timeZone), 'ddd HH:mm');
 

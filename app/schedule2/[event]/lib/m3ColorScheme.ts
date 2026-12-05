@@ -3,6 +3,20 @@
 
 import { hcl } from 'd3-color';
 
+import { kDefaultThemeColor } from '../Constants';
+
+/**
+ * Regular expression validating a 6-digit RGB hex colour string.
+ */
+const kHexColorRegex = /^#[0-9a-fA-F]{6}$/;
+
+/**
+ * Validates `configured` as a 6-digit RGB hex colour, falling back to `kDefaultThemeColor`.
+ */
+export function resolveThemeColor(configured?: string): string {
+    return configured && kHexColorRegex.test(configured) ? configured : kDefaultThemeColor;
+}
+
 /**
  * Tonal surface and foreground tokens for an analogous overview action tile.
  */
