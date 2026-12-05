@@ -24,6 +24,15 @@ interface NativeBarcodeDetectorConstructor {
 
 let cachedDetectorPromise: Promise<QrDetector> | undefined;
 
+function wrapBarcodeDetector(detector: NativeBarcodeDetector): QrDetector {
+    return {
+        async detect(source) {
+            const results = await detector.detect(source);
+            return results[0]?.rawValue || undefined;
+        },
+    };
+}
+
 /**
  * Checks whether the browser provides a native `BarcodeDetector` that supports QR codes.
  */
@@ -39,13 +48,7 @@ async function createNativeQrDetector(): Promise<QrDetector | undefined> {
         if (!formats.includes('qr_code'))
             return undefined;
 
-        const detector = new NativeCtor({ formats: [ 'qr_code' ] });
-        return {
-            async detect(source) {
-                const results = await detector.detect(source);
-                return results[0]?.rawValue || undefined;
-            },
-        };
+        return wrapBarcodeDetector(new NativeCtor({ formats: [ 'qr_code' ] }));
     } catch {
         return undefined;
     }
@@ -66,13 +69,7 @@ async function createPonyfillQrDetector(): Promise<QrDetector> {
         },
     });
 
-    const detector = new BarcodeDetector({ formats: [ 'qr_code' ] });
-    return {
-        async detect(source) {
-            const results = await detector.detect(source);
-            return results[0]?.rawValue || undefined;
-        },
-    };
+    return wrapBarcodeDetector(new BarcodeDetector({ formats: [ 'qr_code' ] }));
 }
 
 /**

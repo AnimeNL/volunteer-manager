@@ -5,15 +5,19 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import Button from '@mui/material/Button';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
+import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import NoPhotographyOutlinedIcon from '@mui/icons-material/NoPhotographyOutlined';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import VideocamOffOutlinedIcon from '@mui/icons-material/VideocamOffOutlined';
+import { styled } from '@mui/material/styles';
 
 import { Alert } from '../components/Alert';
+import { IconBadge } from '../components/IconBadge';
 import { MonospaceText } from '../components/MonospaceText';
-import { ScannerBlockedState } from './ScannerBlockedState';
 import { ScannerViewfinder } from './ScannerViewfinder';
 import { useQrScanner } from './useQrScanner';
 
@@ -105,6 +109,29 @@ export function QrScanner(props: QrScannerProps) {
 
     const triggerFilePicker = () => fileInputRef.current?.click();
 
+    const blockedState = scanner.status === 'permission-denied'
+        ? {
+            description:
+                'Camera access was declined. To scan QR codes directly, allow camera access for ' +
+                'this site in your browser settings and try again, or scan a QR code from a photo.',
+            icon: <NoPhotographyOutlinedIcon fontSize="large" />,
+            title: 'Camera permission declined',
+        }
+        : scanner.status === 'unavailable' || scanner.status === 'error'
+            ? {
+                description:
+                    scanner.errorMessage ??
+                    'Unable to access the camera on this device. You can try again or scan a QR ' +
+                    'code from a photo.',
+                icon: scanner.status === 'unavailable'
+                    ? <VideocamOffOutlinedIcon fontSize="large" />
+                    : <ErrorOutlinedIcon fontSize="large" />,
+                title: scanner.status === 'unavailable'
+                    ? 'Camera unavailable'
+                    : 'Unable to start scanner',
+            }
+            : undefined;
+
     return (
         <>
             <input
@@ -115,39 +142,39 @@ export function QrScanner(props: QrScannerProps) {
                 type="file" />
 
             <Stack spacing={2} useFlexGap>
-                { scanner.status === 'permission-denied' &&
-                    <ScannerBlockedState
-                        description={
-                            'Camera access was declined. To scan QR codes directly, allow camera ' +
-                            'access for this site in your browser settings and try again, or ' +
-                            'scan a QR code from a photo.'
-                        }
-                        icon={ <NoPhotographyOutlinedIcon fontSize="large" /> }
-                        onPickPhoto={triggerFilePicker}
-                        onRetry={scanner.retry}
-                        title="Camera permission declined" /> }
+                { blockedState &&
+                    <BlockedStateRoot spacing={2}>
+                        <IconBadge size="xl">
+                            {blockedState.icon}
+                        </IconBadge>
+                        <Stack spacing={0.5} sx={{ maxWidth: 380 }}>
+                            <Typography variant="subtitle1">
+                                {blockedState.title}
+                            </Typography>
+                            <Typography variant="body2" color="textSecondary">
+                                {blockedState.description}
+                            </Typography>
+                        </Stack>
+                        <Stack
+                            direction="row"
+                            spacing={1}
+                            sx={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+                            <Button
+                                onClick={scanner.retry}
+                                startIcon={ <RefreshIcon /> }
+                                variant="contained">
+                                Try again
+                            </Button>
+                            <Button
+                                onClick={triggerFilePicker}
+                                startIcon={ <ImageOutlinedIcon /> }
+                                variant="outlined">
+                                Scan from photo
+                            </Button>
+                        </Stack>
+                    </BlockedStateRoot> }
 
-                { (scanner.status === 'unavailable' || scanner.status === 'error') &&
-                    <ScannerBlockedState
-                        description={
-                            scanner.errorMessage ??
-                            'Unable to access the camera on this device. You can try again or ' +
-                            'scan a QR code from a photo.'
-                        }
-                        icon={
-                            scanner.status === 'unavailable'
-                                ? <VideocamOffOutlinedIcon fontSize="large" />
-                                : <ErrorOutlinedIcon fontSize="large" />
-                        }
-                        onPickPhoto={triggerFilePicker}
-                        onRetry={scanner.retry}
-                        title={
-                            scanner.status === 'unavailable'
-                                ? 'Camera unavailable'
-                                : 'Unable to start scanner'
-                        } /> }
-
-                { (scanner.status === 'initializing' || scanner.status === 'scanning') &&
+                { !blockedState &&
                     <ScannerViewfinder
                         canSwitchCamera={scanner.canSwitchCamera}
                         flashActive={flashActive}
@@ -178,3 +205,11 @@ export function QrScanner(props: QrScannerProps) {
         </>
     );
 }
+
+const BlockedStateRoot = styled(Stack)(({ theme }) => ({
+    alignItems: 'center',
+    backgroundColor: (theme.vars || theme).palette.background.default,
+    borderRadius: theme.shape.borderRadius,
+    padding: theme.spacing(4, 2.5),
+    textAlign: 'center',
+}));

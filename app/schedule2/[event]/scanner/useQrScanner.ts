@@ -23,31 +23,18 @@ const kDuplicateCooldownMs = 2500;
 type ScannerStatus =
     'initializing' | 'scanning' | 'permission-denied' | 'unavailable' | 'error';
 
-/**
- * Options accepted by the `useQrScanner` hook.
- */
-interface UseQrScannerOptions {
-    /**
-     * Callback invoked whenever a new (non-duplicate) QR code value is decoded.
-     */
-    onScan: (barcode: string) => void;
-}
-
-/**
- * Return value of the `useQrScanner` hook.
- */
-interface UseQrScannerResult {
-    canSwitchCamera: boolean;
+interface ScannerState {
     errorMessage?: string;
     hasTorch: boolean;
-    retry: () => void;
-    scanFile: (file: File) => Promise<string | undefined>;
     status: ScannerStatus;
-    switchCamera: () => void;
-    toggleTorch: () => Promise<void>;
     torchEnabled: boolean;
-    videoRef: React.RefObject<HTMLVideoElement | null>;
 }
+
+const kInitialScannerState: ScannerState = {
+    hasTorch: false,
+    status: 'initializing',
+    torchEnabled: false,
+};
 
 /**
  * Maps a `getUserMedia()` error to a user-facing `ScannerStatus` and optional message.
@@ -229,7 +216,7 @@ function startFramePolling(options: {
  * Manages camera acquisition, QR code detection polling, torch/camera controls, and clean teardown
  * across mobile (Android/iOS) and desktop browsers.
  */
-export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
+export function useQrScanner(options: { onScan: (barcode: string) => void }) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
     const onScanRef = useRef(options.onScan);
@@ -243,16 +230,7 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
         timestamp: 0,
     });
 
-    const [ scannerState, setScannerState ] = useState<{
-        errorMessage?: string;
-        hasTorch: boolean;
-        status: ScannerStatus;
-        torchEnabled: boolean;
-    }>({
-        hasTorch: false,
-        status: 'initializing',
-        torchEnabled: false,
-    });
+    const [ scannerState, setScannerState ] = useState<ScannerState>(kInitialScannerState);
     const [ videoDevices, setVideoDevices ] = useState<MediaDeviceInfo[]>([]);
     const [ session, setSession ] = useState<{ attempt: number; deviceId?: string }>({
         attempt: 0,
@@ -264,13 +242,8 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
         function handleVisibilityChange() {
             const visible = document.visibilityState === 'visible';
             setPageVisible(visible);
-            if (!visible) {
-                setScannerState({
-                    hasTorch: false,
-                    status: 'initializing',
-                    torchEnabled: false,
-                });
-            }
+            if (!visible)
+                setScannerState(kInitialScannerState);
         }
 
         document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -286,20 +259,15 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
         let stopPolling: (() => void) | undefined;
 
         async function startScanner() {
-            setScannerState({
-                hasTorch: false,
-                status: 'initializing',
-                torchEnabled: false,
-            });
+            setScannerState(kInitialScannerState);
 
             if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
                 setScannerState({
+                    ...kInitialScannerState,
                     errorMessage:
                         'Camera access is unavailable in this browser or requires a secure ' +
                         '(HTTPS) connection.',
-                    hasTorch: false,
                     status: 'unavailable',
-                    torchEnabled: false,
                 });
                 return;
             }
@@ -314,10 +282,9 @@ export function useQrScanner(options: UseQrScannerOptions): UseQrScannerResult {
 
                 const classified = classifyCameraError(error);
                 setScannerState({
+                    ...kInitialScannerState,
                     errorMessage: classified.message,
-                    hasTorch: false,
                     status: classified.status,
-                    torchEnabled: false,
                 });
                 return;
             }
