@@ -167,7 +167,7 @@ function ExpandableScheduleRowView(props: React.PropsWithChildren<ExpandableSche
             rowState={state}
             segmented={segmented}>
             <HeaderButton
-                aria-controls={panelId}
+                aria-controls={expanded ? panelId : undefined}
                 aria-expanded={expanded}
                 expanded={expanded}
                 onClick={onToggle}

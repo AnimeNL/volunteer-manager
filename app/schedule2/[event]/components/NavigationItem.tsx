@@ -206,7 +206,7 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                 sx={{ mb: sheet ? 0.5 : 0.25 }}
                 secondaryAction={
                     <ExpandButton
-                        aria-controls={collapseId}
+                        aria-controls={expanded ? collapseId : undefined}
                         aria-expanded={expanded}
                         aria-label={expandAriaLabel}
                         edge="end"
