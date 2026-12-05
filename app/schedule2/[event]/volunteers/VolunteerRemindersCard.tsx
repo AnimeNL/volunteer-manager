@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -70,6 +70,7 @@ function getChannelLabel(channel: ReminderChannel): string {
 export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
     const { config, eventSlug } = props;
 
+    const panelId = useId();
     const [ channel, setChannel ] = useState<ReminderChannel>(config.channel);
     const [ expanded, setExpanded ] = useState<boolean>(config.defaultExpanded);
     const [ error, setError ] = useState<string | undefined>();
@@ -121,9 +122,25 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
         { disabled: !config.phoneNumber, label: 'SMS', value: 'sms' },
     ];
 
+    function handleRadioKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
+            return;
+
+        const enabledOptions = channelOptions.filter(option => !option.disabled);
+        const currentIndex = enabledOptions.findIndex(option => option.value === channel);
+        if (currentIndex === -1 || enabledOptions.length <= 1)
+            return;
+
+        event.preventDefault();
+        const delta = event.key === 'ArrowRight' ? 1 : -1;
+        const nextIndex = (currentIndex + delta + enabledOptions.length) % enabledOptions.length;
+        handleSelectChannel(enabledOptions[nextIndex].value);
+    }
+
     return (
         <CardRoot>
             <CardHeaderButton
+                aria-controls={panelId}
                 aria-expanded={expanded}
                 onClick={handleToggleExpanded}
                 type="button">
@@ -147,7 +164,7 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                 </Stack>
             </CardHeaderButton>
 
-            <Collapse in={expanded}>
+            <Collapse id={panelId} in={expanded}>
                 <Stack spacing={1.25} sx={{ px: 1.5, pb: 1.5, pt: 0.25 }}>
                     <SegmentedTrack aria-label="Reminder channel" role="radiogroup">
                         { channelOptions.map(option => (
@@ -156,8 +173,10 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                                 aria-checked={channel === option.value}
                                 disabled={option.disabled || isPending}
                                 onClick={() => handleSelectChannel(option.value)}
+                                onKeyDown={handleRadioKeyDown}
                                 role="radio"
                                 selected={channel === option.value}
+                                tabIndex={channel === option.value ? 0 : -1}
                                 type="button">
                                 {option.label}
                             </SegmentButton>
