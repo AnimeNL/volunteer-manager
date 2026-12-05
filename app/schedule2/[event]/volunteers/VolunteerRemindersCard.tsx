@@ -98,10 +98,15 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
         setError(undefined);
 
         startTransition(async () => {
-            const result = await updateReminderChannel(eventSlug, nextChannel);
-            if (!result.success) {
+            try {
+                const result = await updateReminderChannel(eventSlug, nextChannel);
+                if (!result.success) {
+                    setChannel(previousChannel);
+                    setError(result.error ?? 'Unable to update your reminder preference.');
+                }
+            } catch {
                 setChannel(previousChannel);
-                setError(result.error ?? 'Unable to update your reminder preference.');
+                setError('Unable to update your reminder preference.');
             }
         });
     }
