@@ -6,6 +6,7 @@ import type { OverviewVendorEntry } from './overview/OverviewVendorCard';
 import type { ScheduleAccessContext } from './lib/access';
 import { MobileEventBanner } from './components/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
+import { OverviewAnnouncements } from './overview/OverviewAnnouncements';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
 import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
@@ -16,6 +17,7 @@ import { getActiveVendors, hasVendorSchedule } from './lib/data/vendorData';
 import { getDutyBookUnreadSummary } from './lib/data/dutyBookData';
 import { getNardoAdvice } from './lib/data/adviceData';
 import { getNavigationData } from './lib/data/navigationData';
+import { getOverviewAnnouncements } from './lib/data/announcementsData';
 import { getOverviewShifts } from './lib/data/volunteerScheduleData';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerAccess, requireScheduleAccess } from './lib/access';
@@ -204,6 +206,22 @@ async function OverviewAdvice(props: { context: ScheduleAccessContext }) {
 }
 
 /**
+ * Renders active per-team announcements for the signed-in volunteer when any are set.
+ */
+async function OverviewAnnouncementsSection(props: { context: ScheduleAccessContext }) {
+    const data = await getOverviewAnnouncements(props.context);
+    if (!data)
+        return null;
+
+    const updatedLabel = data.latestUpdatedAtMs !== undefined
+        ? formatShortRelativeTime(
+            data.latestUpdatedAtMs, props.context.currentTime.epochMilliseconds)
+        : undefined;
+
+    return <OverviewAnnouncements data={data} updatedLabel={updatedLabel} />;
+}
+
+/**
  * Overview landing page for the event schedule portal.
  */
 export default async function ScheduleLandingPage(props: PageProps<'/schedule2/[event]'>) {
@@ -212,6 +230,7 @@ export default async function ScheduleLandingPage(props: PageProps<'/schedule2/[
 
     return (
         <Page banner={ <MobileEventBanner eventSlug={context.event.slug} /> }>
+            <OverviewAnnouncementsSection context={context} />
             <OverviewActions context={context} />
             <OverviewShifts context={context} />
             <OverviewVendors context={context} />
