@@ -45,13 +45,17 @@ const loadDutyBookUnreadSummary = cache(
         const unrestrictedIds = parseTeamIdsKey(unrestrictedTeamIdsKey);
         const dutyBookViewersJoin = tDutyBookViewers.forUseInLeftJoin();
 
-        const restrictedFilter = tDutyBook.dutyBookTeamId.in(restrictedIds).and(
-            tDutyBook.dutyBookHidden.isNull().or(tDutyBook.dutyBookUserId.equals(userId)));
-        const unrestrictedFilter = tDutyBook.dutyBookTeamId.in(unrestrictedIds);
+        const restrictedFilter = restrictedIds.length
+            ? tDutyBook.dutyBookTeamId.in(restrictedIds).and(
+                tDutyBook.dutyBookHidden.isNull().or(tDutyBook.dutyBookUserId.equals(userId)))
+            : undefined;
+        const unrestrictedFilter = unrestrictedIds.length
+            ? tDutyBook.dutyBookTeamId.in(unrestrictedIds)
+            : undefined;
 
-        const visibilityFilter = restrictedIds.length && unrestrictedIds.length
+        const visibilityFilter = restrictedFilter && unrestrictedFilter
             ? unrestrictedFilter.or(restrictedFilter)
-            : (unrestrictedIds.length ? unrestrictedFilter : restrictedFilter);
+            : (unrestrictedFilter ?? restrictedFilter)!;
 
         const row = await db.selectFrom(tDutyBook)
             .leftJoin(dutyBookViewersJoin)
