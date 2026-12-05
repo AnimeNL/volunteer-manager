@@ -117,6 +117,54 @@ function formatToken(dt: FormattableTemporal, token: string, format: string): st
 }
 
 /**
+ * Maximum number of compiled format strings retained in `kFormatCache`.
+ */
+const kMaxCachedFormats = 128;
+
+/**
+ * Segment of a pre-parsed `formatDate()` format string: either a literal or a token.
+ */
+type FormatPart = { literal: string } | { token: string };
+
+/**
+ * Bounded cache mapping format strings to their compiled token/literal segments.
+ */
+const kFormatCache = new Map<string, FormatPart[]>();
+
+/**
+ * Compiles `format` into an array of literal and token segments, caching up to `kMaxCachedFormats`
+ * distinct format strings.
+ */
+function getCompiledFormat(format: string): FormatPart[] {
+    const cached = kFormatCache.get(format);
+    if (cached)
+        return cached;
+
+    const parts: FormatPart[] = [];
+    let lastIndex = 0;
+
+    for (const match of format.matchAll(kFormatRegexp)) {
+        if (match.index > lastIndex)
+            parts.push({ literal: format.slice(lastIndex, match.index) });
+
+        if (match[1] !== undefined)
+            parts.push({ literal: match[1] });
+        else
+            parts.push({ token: match[0] });
+
+        lastIndex = match.index + match[0].length;
+    }
+
+    if (lastIndex < format.length)
+        parts.push({ literal: format.slice(lastIndex) });
+
+    if (kFormatCache.size < kMaxCachedFormats)
+        kFormatCache.set(format, parts);
+
+    return parts;
+}
+
+/**
  * Formats the given `dateTime` to a string according to the indicated `format`. The implementation
  * of this formatter follows the basic formatting rules of the DayJS library.
  *
@@ -168,8 +216,15 @@ export function formatDate(dateTime: any, format: string): string {
         throw new Error(`Invalid value passed for DateTime (t=${typeof dateTime}, v=${dateTime})`);
     }
 
-    return format.replace(
-        kFormatRegexp, (match, escaped) => escaped ?? formatToken(dt, match, format));
+    const parts = getCompiledFormat(format);
+
+    let result = '';
+    for (let i = 0; i < parts.length; ++i) {
+        const part = parts[i];
+        result += 'literal' in part ? part.literal : formatToken(dt, part.token, format);
+    }
+
+    return result;
 }
 
 /**
