@@ -9,29 +9,6 @@ import db, { tEnvironments, tEnvironmentsEvents } from '@lib/database';
 const kDefaultEventDomain = 'animecon.team';
 
 /**
- * Default reminder templates used when no custom `subscription/reminder/*` content entries have
- * been configured in `tContent`.
- */
-export const kDefaultReminderTemplates = {
-    email: {
-        subject: 'Reminder: {message.title} starts at {message.startTime}',
-        body: [
-            'Hi {recipient.shortName},',
-            '',
-            'Your upcoming {message.kind}, **{message.title}**, starts at **{message.startTime}**' +
-                '{message.locationSuffix}.',
-            '',
-            '[Open your schedule]({message.url})',
-        ].join('\n'),
-    },
-    sms: {
-        subject: '',
-        body: '{message.event}: {message.title} ({message.kind}) starts at {message.startTime}' +
-            '{message.locationSuffix}.',
-    },
-} as const;
-
-/**
  * Resolves the canonical portal hostname for `eventId` from `tEnvironmentsEvents`, falling back to
  * `animecon.team` when none is configured.
  */

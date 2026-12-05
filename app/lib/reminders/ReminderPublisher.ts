@@ -7,8 +7,6 @@ import { createGlobalScope } from '@app/admin/system/content/ContentScope';
 import { readSetting } from '@lib/Settings';
 import db, { tContent } from '@lib/database';
 
-import { kDefaultReminderTemplates } from './resolveEventDomain';
-
 /**
  * Channel supported for schedule reminders.
  */
@@ -45,6 +43,29 @@ interface ReminderTemplate {
  * Path prefix in global `tContent` where optional reminder template overrides may be stored.
  */
 const kReminderTemplatePrefix = 'subscription/reminder/';
+
+/**
+ * Default reminder templates used when no custom `subscription/reminder/*` content entries have
+ * been configured in `tContent`.
+ */
+const kDefaultReminderTemplates: Record<ReminderDeliveryChannel, ReminderTemplate> = {
+    email: {
+        subject: 'Reminder: {message.title} starts at {message.startTime}',
+        body: [
+            'Hi {recipient.shortName},',
+            '',
+            'Your upcoming {message.kind}, **{message.title}**, starts at **{message.startTime}**' +
+                '{message.locationSuffix}.',
+            '',
+            '[Open your schedule]({message.url})',
+        ].join('\n'),
+    },
+    sms: {
+        subject: '',
+        body: '{message.event}: {message.title} ({message.kind}) starts at {message.startTime}' +
+            '{message.locationSuffix}.',
+    },
+};
 
 /**
  * Loads optional template overrides from global `tContent` and dispatches individual Email or SMS
