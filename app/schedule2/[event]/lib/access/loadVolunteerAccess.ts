@@ -9,7 +9,6 @@ import type { CachedEvent } from '@lib/cache';
 import type { User } from '@lib/auth';
 import { VolunteerAccess } from './VolunteerAccess';
 import { getEventState } from '@lib/event';
-import { requireScheduleAccess } from './getScheduleAccess';
 
 /**
  * Minimal viewer and event context accepted by `getVolunteerAccess()`. Compatible with both
@@ -40,16 +39,10 @@ const resolveVolunteerAccess = cache(
     });
 
 /**
- * Resolves the `VolunteerAccess` deciding unit for the signed-in user in the given event. Accepts
- * either an already-authenticated context (from `requireScheduleAccess()` or a Server Action) or
- * an event slug (which authenticates via `requireScheduleAccess()`).
+ * Resolves the `VolunteerAccess` deciding unit for the signed-in user in the given event.
  */
 export async function getVolunteerAccess(
-    contextOrEventSlug: VolunteerAccessContext | string): Promise<VolunteerAccess>
+    context: VolunteerAccessContext): Promise<VolunteerAccess>
 {
-    const context = typeof contextOrEventSlug === 'string'
-        ? await requireScheduleAccess(contextOrEventSlug)
-        : contextOrEventSlug;
-
     return await resolveVolunteerAccess(context.event, context.user.id, context.access);
 }

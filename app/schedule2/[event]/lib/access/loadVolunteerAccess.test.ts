@@ -181,8 +181,9 @@ describe('loadVolunteerAccess', () => {
             user: { id: 10 },
         });
 
-        expect([ ...policy.memberTeams ]).toEqual([ 2 ]);
-        expect(policy.visibleTeams).toEqual(new Set([ 1, 2 ]));
+        expect(policy.isMemberTeam('crew-care')).toBe(true);
+        expect(policy.isMemberTeam('crew')).toBe(false);
+        expect(policy.canSeeTeam('crew-care')).toBe(true);
         expect(policy.canSeeTeam('crew')).toBe(true);
         expect(policy.canSeeTeam('stewards')).toBe(false);
         expect(policy.canSeeDutyBook('crew-care')).toBe(true);
@@ -207,11 +208,7 @@ describe('loadVolunteerAccess', () => {
             canEditAvatar: false,
             canViewPhoneNumber: false,
         });
-        expect(policy.queryShiftColleagues(100)).toEqual({
-            outgoing: [],
-            overlapping: [],
-            incoming: [ 101 ],
-        });
+        expect(policy.canSeeShift(101)).toBe(true);
     });
 
     it('fails closed with an empty policy when EventState is unavailable', async () => {
@@ -224,7 +221,7 @@ describe('loadVolunteerAccess', () => {
             user: { id: 10 },
         });
 
-        expect(policy.visibleTeams.size).toBe(0);
+        expect(policy.canSeeTeam('crew')).toBe(false);
         expect(policy.queryVolunteer(20)).toBeUndefined();
     });
 });

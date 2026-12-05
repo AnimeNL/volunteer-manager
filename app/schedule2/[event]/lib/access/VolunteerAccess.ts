@@ -1,14 +1,21 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { notFound } from 'next/navigation';
-
 import type { AccessControl } from '@lib/auth/access';
 import type { EventState } from '@lib/event';
-import type { ShiftColleagues, VolunteerAccessShift } from './SharedShiftIndex';
-import { SharedShiftIndex } from './SharedShiftIndex';
 
-export type { ShiftColleagues } from './SharedShiftIndex';
+/**
+ * Active scheduled shift instance for an event.
+ */
+interface VolunteerAccessShift {
+    scheduleId: number;
+    userId: number;
+    shiftId: number;
+    shiftTeamId: number;
+    activityId?: number;
+    startMs: number;
+    endMs: number;
+}
 
 /**
  * Enabled team participating in the event.
@@ -116,7 +123,9 @@ export class VolunteerAccess {
     #editableNoteTeams = new Set<number>();
 
     #participationsByUser = new Map<number, VolunteerAccessParticipation[]>();
-    #sharedShifts: SharedShiftIndex;
+    #shiftsById = new Map<number, VolunteerAccessShift>();
+    #coShiftTeamIdsByUser = new Map<number, Set<number>>();
+    #coShiftScheduleIds = new Set<number>();
 
     /**
      * Constructs an empty, fail-closed `VolunteerAccess` policy when event operational state is
@@ -229,22 +238,7 @@ export class VolunteerAccess {
         }
 
         this.#computeVisibleTeams(params.teams, params.teamVisibility);
-        this.#sharedShifts = new SharedShiftIndex(
-            this.#viewerUserId, params.shifts, this.#participationsByUser);
-    }
-
-    /**
-     * Enabled event team IDs in which the signed-in viewer has an accepted registration.
-     */
-    get memberTeams(): ReadonlySet<number> {
-        return this.#memberTeams;
-    }
-
-    /**
-     * Enabled event team IDs visible to the signed-in viewer in the directory and search.
-     */
-    get visibleTeams(): ReadonlySet<number> {
-        return this.#visibleTeams;
+        this.#indexShifts(params.shifts);
     }
 
     /**
@@ -261,18 +255,6 @@ export class VolunteerAccess {
     canSeeTeam(team: number | string): boolean {
         const teamId = this.#resolveTeamId(team);
         return teamId !== undefined && this.#visibleTeams.has(teamId);
-    }
-
-    /**
-     * Resolves `team` (ID or slug) to its numeric team ID, throwing `notFound()` if it does not
-     * exist in the event or is not visible to the signed-in viewer.
-     */
-    requireTeam(team: number | string): number {
-        const teamId = this.#resolveTeamId(team);
-        if (teamId === undefined || !this.#visibleTeams.has(teamId))
-            notFound();
-
-        return teamId;
     }
 
     /**
@@ -295,8 +277,8 @@ export class VolunteerAccess {
         if (visibleTeamIds.size > 0)
             return this.#buildFullAccessResult(isSelf, participations, visibleTeamIds);
 
-        if (this.#sharedShifts.hasColleague(targetUserId)) {
-            const sharedTeamIds = this.#sharedShifts.getColleagueTeamIds(targetUserId);
+        const sharedTeamIds = this.#coShiftTeamIdsByUser.get(targetUserId);
+        if (sharedTeamIds) {
             return {
                 level: 'shared-shift',
                 isSelf: false,
@@ -308,18 +290,6 @@ export class VolunteerAccess {
         }
 
         return undefined;
-    }
-
-    /**
-     * Evaluates access to `targetUserId`, throwing `notFound()` when the volunteer is invisible so
-     * direct URLs cannot distinguish non-participants from hidden volunteers.
-     */
-    requireVolunteer(targetUserId: number): VolunteerAccessResult {
-        const result = this.queryVolunteer(targetUserId);
-        if (!result)
-            notFound();
-
-        return result;
     }
 
     /**
@@ -371,14 +341,14 @@ export class VolunteerAccess {
      * Returns whether the scheduled shift identified by `scheduleId` is visible to the viewer.
      */
     canSeeShift(scheduleId: number): boolean {
-        const shift = this.#sharedShifts.getShift(scheduleId);
+        const shift = this.#shiftsById.get(scheduleId);
         if (!shift)
             return false;
 
         if (shift.userId === this.#viewerUserId)
             return true;
 
-        if (this.#sharedShifts.isColleagueShift(scheduleId))
+        if (this.#coShiftScheduleIds.has(scheduleId))
             return true;
 
         const participations = this.#participationsByUser.get(shift.userId);
@@ -393,12 +363,63 @@ export class VolunteerAccess {
         return !participations.some(participation => participation.teamId === shift.shiftTeamId);
     }
 
-    /**
-     * Returns visible colleague schedule IDs (outgoing, overlapping, and incoming) for one of the
-     * signed-in viewer's own shifts.
-     */
-    queryShiftColleagues(viewerScheduleId: number): ShiftColleagues {
-        return this.#sharedShifts.getColleagues(viewerScheduleId);
+    #indexShifts(shifts: readonly VolunteerAccessShift[]): void {
+        const viewerShifts: VolunteerAccessShift[] = [];
+        const otherByShiftId = new Map<number, VolunteerAccessShift[]>();
+        const otherByActivityId = new Map<number, VolunteerAccessShift[]>();
+
+        for (const shift of shifts) {
+            this.#shiftsById.set(shift.scheduleId, shift);
+
+            if (shift.userId === this.#viewerUserId) {
+                viewerShifts.push(shift);
+                continue;
+            }
+            if (!this.#participationsByUser.has(shift.userId))
+                continue;
+
+            let shiftGroup = otherByShiftId.get(shift.shiftId);
+            if (!shiftGroup) {
+                shiftGroup = [];
+                otherByShiftId.set(shift.shiftId, shiftGroup);
+            }
+            shiftGroup.push(shift);
+
+            if (shift.activityId !== undefined) {
+                let activityGroup = otherByActivityId.get(shift.activityId);
+                if (!activityGroup) {
+                    activityGroup = [];
+                    otherByActivityId.set(shift.activityId, activityGroup);
+                }
+                activityGroup.push(shift);
+            }
+        }
+
+        for (const viewerShift of viewerShifts) {
+            const candidates = [
+                ...(otherByShiftId.get(viewerShift.shiftId) ?? []),
+                ...(viewerShift.activityId !== undefined
+                    ? (otherByActivityId.get(viewerShift.activityId) ?? [])
+                    : []),
+            ];
+
+            for (const otherShift of candidates) {
+                if (otherShift.startMs > viewerShift.endMs ||
+                    viewerShift.startMs > otherShift.endMs)
+                {
+                    continue;
+                }
+
+                this.#coShiftScheduleIds.add(otherShift.scheduleId);
+
+                let colleagueTeams = this.#coShiftTeamIdsByUser.get(otherShift.userId);
+                if (!colleagueTeams) {
+                    colleagueTeams = new Set();
+                    this.#coShiftTeamIdsByUser.set(otherShift.userId, colleagueTeams);
+                }
+                colleagueTeams.add(otherShift.shiftTeamId);
+            }
+        }
     }
 
     #resolveTeamId(team: number | string): number | undefined {

@@ -70,9 +70,6 @@ describe('VolunteerAccess', () => {
                 ],
             });
 
-            expect([ ...policy.memberTeams ]).toEqual([ kTeamCrew.id ]);
-            expect([ ...policy.visibleTeams ]).toEqual([ kTeamCrew.id ]);
-
             expect(policy.isMemberTeam(kTeamCrew.id)).toBe(true);
             expect(policy.isMemberTeam('crew')).toBe(true);
             expect(policy.isMemberTeam('stewards')).toBe(false);
@@ -81,9 +78,6 @@ describe('VolunteerAccess', () => {
             expect(policy.canSeeTeam('crew')).toBe(true);
             expect(policy.canSeeTeam('stewards')).toBe(false);
             expect(policy.canSeeTeam('unknown')).toBe(false);
-            expect(policy.requireTeam('crew')).toBe(kTeamCrew.id);
-            expect(() => policy.requireTeam('stewards')).toThrow(/404/);
-            expect(() => policy.requireTeam('unknown')).toThrow(/404/);
 
             // Self: sees own phone number, can edit own avatar, sees own shift on any team.
             expect(policy.queryVolunteer(1)).toEqual({
@@ -111,7 +105,6 @@ describe('VolunteerAccess', () => {
 
             // Unrelated team volunteer: completely hidden.
             expect(policy.queryVolunteer(3)).toBeUndefined();
-            expect(() => policy.requireVolunteer(3)).toThrow(/404/);
             expect(policy.canSeeShift(12)).toBe(false);
             expect(policy.canSeeShift(999)).toBe(false);
         });
@@ -129,7 +122,8 @@ describe('VolunteerAccess', () => {
                 ]),
             });
 
-            expect([ ...policy.visibleTeams ]).toEqual([ kTeamCrew.id ]);
+            expect(policy.canSeeTeam(kTeamCrew.id)).toBe(true);
+            expect(policy.canSeeTeam(kTeamHosts.id)).toBe(false);
             expect(policy.queryVolunteer(2)).toBeUndefined();
         });
     });
@@ -153,10 +147,9 @@ describe('VolunteerAccess', () => {
                 teamVisibility,
                 participations,
             });
-            expect([ ...crewCarePolicy.memberTeams ]).toEqual([ kTeamCrewCare.id ]);
-            expect(crewCarePolicy.visibleTeams).toEqual(
-                new Set([ kTeamCrewCare.id, kTeamCrew.id ]));
+            expect(crewCarePolicy.isMemberTeam('crew-care')).toBe(true);
             expect(crewCarePolicy.isMemberTeam('crew')).toBe(false);
+            expect(crewCarePolicy.canSeeTeam('crew-care')).toBe(true);
             expect(crewCarePolicy.canSeeTeam('crew')).toBe(true);
             expect(crewCarePolicy.canSeeTeam('stewards')).toBe(false);
 
@@ -178,7 +171,8 @@ describe('VolunteerAccess', () => {
                 teamVisibility,
                 participations,
             });
-            expect(crewPolicy.visibleTeams).toEqual(new Set([ kTeamCrew.id, kTeamStewards.id ]));
+            expect(crewPolicy.canSeeTeam('crew')).toBe(true);
+            expect(crewPolicy.canSeeTeam('stewards')).toBe(true);
             expect(crewPolicy.canSeeTeam('crew-care')).toBe(false);
             expect(crewPolicy.queryVolunteer(1)).toBeUndefined();
         });
@@ -212,8 +206,10 @@ describe('VolunteerAccess', () => {
                 ],
             });
 
-            expect(policy.memberTeams.size).toBe(0);
-            expect(policy.visibleTeams).toEqual(new Set([ kTeamCrew.id, kTeamStewards.id ]));
+            expect(policy.isMemberTeam('crew')).toBe(false);
+            expect(policy.canSeeTeam('crew')).toBe(true);
+            expect(policy.canSeeTeam('stewards')).toBe(true);
+            expect(policy.canSeeTeam('hosts')).toBe(false);
             expect(policy.queryVolunteer(99)).toBeUndefined();
 
             // Crew: participation:read grants phone number and note read, not note update.
@@ -264,8 +260,9 @@ describe('VolunteerAccess', () => {
                 ],
             });
 
-            expect(policy.visibleTeams).toEqual(
-                new Set([ kTeamCrew.id, kTeamCrewCare.id, kTeamStewards.id ]));
+            expect(policy.canSeeTeam('crew')).toBe(true);
+            expect(policy.canSeeTeam('crew-care')).toBe(true);
+            expect(policy.canSeeTeam('stewards')).toBe(true);
             expect(policy.canSeeTeam('hosts')).toBe(false);
             expect(policy.queryVolunteer(2)).toBeUndefined();
 
@@ -378,28 +375,9 @@ describe('VolunteerAccess', () => {
             });
 
             // Out-of-team shifts do not expose their teams in the directory.
-            expect([ ...policy.visibleTeams ]).toEqual([ kTeamCrew.id ]);
-
-            // Colleagues relative to viewer's 12:00-15:00 shift (100):
-            expect(policy.queryShiftColleagues(100)).toEqual({
-                outgoing: [ 201 ],
-                overlapping: [ 203 ],
-                incoming: [ 202 ],
-            });
-
-            // Relative to viewer's 15:00-17:00 shift (101), shift 202 (15:00-18:00) overlaps:
-            expect(policy.queryShiftColleagues(101)).toEqual({
-                outgoing: [],
-                overlapping: [ 202 ],
-                incoming: [],
-            });
-
-            // Unknown or non-viewer schedule IDs return empty groupings.
-            expect(policy.queryShiftColleagues(201)).toEqual({
-                outgoing: [],
-                overlapping: [],
-                incoming: [],
-            });
+            expect(policy.canSeeTeam('crew')).toBe(true);
+            expect(policy.canSeeTeam('stewards')).toBe(false);
+            expect(policy.canSeeTeam('hosts')).toBe(false);
 
             // Regular shared-shift colleague gets restricted profile without phone number.
             expect(policy.queryVolunteer(2)).toEqual({
@@ -409,7 +387,6 @@ describe('VolunteerAccess', () => {
                 canEditAvatar: false,
                 canViewPhoneNumber: false,
             });
-            expect(policy.requireVolunteer(2).level).toBe('shared-shift');
 
             // Leader shared-shift colleague gets restricted profile with phone number visible.
             expect(policy.queryVolunteer(3)).toEqual({
@@ -481,11 +458,7 @@ describe('VolunteerAccess', () => {
                 ],
             });
 
-            expect(policy.queryShiftColleagues(100)).toEqual({
-                outgoing: [],
-                overlapping: [],
-                incoming: [ 201 ],
-            });
+            expect(policy.canSeeShift(201)).toBe(true);
             expect(policy.queryVolunteer(2)?.level).toBe('shared-shift');
             expect(policy.queryVolunteer(3)).toBeUndefined();
             expect(policy.queryVolunteer(4)).toBeUndefined();

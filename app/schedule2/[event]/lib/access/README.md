@@ -29,8 +29,7 @@ remains visible on their schedule.
 Volunteers scheduled on the same shift, or on different shifts attached to the same program
 activity, can see one another whenever their assignments overlap or meet back-to-back (for example,
 an outgoing shift ending at 15:00 and an incoming shift starting at 15:00). Internal shifts not
-linked to a program activity match only within the same shift. Matched shifts are classified as
-outgoing handoffs, overlapping shifts, or incoming handoffs.
+linked to a program activity match only within the same shift.
 
 ### Volunteer visibility tiers & non-enumeration
 Every volunteer resolves to one of three access tiers for a given viewer:
