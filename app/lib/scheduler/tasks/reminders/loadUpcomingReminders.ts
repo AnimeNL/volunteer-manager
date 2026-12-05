@@ -1,0 +1,268 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderPublisher';
+import type { ReminderTargetType } from '@lib/database/Types';
+import db, {
+    tActivities, tActivitiesLocations, tActivitiesTimeslots, tEvents, tSchedule, tShifts, tUsers,
+    tUsersEventsFavourites, tUsersSettings,
+} from '@lib/database';
+
+import { kReminderTargetType } from '@lib/database/Types';
+
+/**
+ * Active or upcoming event considered by the reminder sweeper.
+ */
+export interface ReminderEvent {
+    eventId: number;
+    festivalId?: number;
+    name: string;
+    slug: string;
+    timeZone: string;
+    startTime: Temporal.ZonedDateTime;
+    endTime: Temporal.ZonedDateTime;
+}
+
+/**
+ * Volunteer who has opted in to receive schedule reminders.
+ */
+export interface OptedInVolunteer {
+    userId: number;
+    shortName: string;
+    emailAddress?: string;
+    phoneNumber?: string;
+    channel: ReminderDeliveryChannel;
+}
+
+/**
+ * Candidate reminder ready for deduplication and delivery.
+ */
+export interface UpcomingReminder {
+    eventId: number;
+    eventName: string;
+    eventSlug: string;
+    eventTimeZone: string;
+    userId: number;
+    shortName: string;
+    emailAddress?: string;
+    phoneNumber?: string;
+    channel: ReminderDeliveryChannel;
+    targetType: ReminderTargetType;
+    targetId: number;
+    targetStartTime: Temporal.ZonedDateTime;
+    title: string;
+    location?: string;
+}
+
+/**
+ * Loads all events that have not yet ended, split into events currently overlapping
+ * `[now, windowEnd]` (plus a 24-hour pre-event margin) and the earliest future event start time.
+ */
+export async function loadActiveAndUpcomingEvents(
+    now: Temporal.ZonedDateTime,
+    windowEnd: Temporal.ZonedDateTime): Promise<{
+        activeEvents: ReminderEvent[];
+        nextEventStartTime?: Temporal.ZonedDateTime;
+    }>
+{
+    const events = await db.selectFrom(tEvents)
+        .where(tEvents.eventEndTime.greaterOrEqual(now))
+        .select({
+            eventId: tEvents.eventId,
+            festivalId: tEvents.eventFestivalId,
+            name: tEvents.eventShortName,
+            slug: tEvents.eventSlug,
+            timeZone: tEvents.eventTimezone,
+            startTime: tEvents.eventStartTime,
+            endTime: tEvents.eventEndTime,
+        })
+        .orderBy(tEvents.eventStartTime, 'asc')
+        .executeSelectMany();
+
+    const activeCutoffMs = windowEnd.add({ hours: 24 }).epochMilliseconds;
+    const activeEvents: ReminderEvent[] = [];
+    let nextEventStartTime: Temporal.ZonedDateTime | undefined;
+
+    for (const event of events) {
+        if (event.startTime.epochMilliseconds <= activeCutoffMs) {
+            activeEvents.push({
+                ...event,
+                festivalId: event.festivalId ?? undefined,
+            });
+        } else if (!nextEventStartTime) {
+            nextEventStartTime = event.startTime;
+        }
+    }
+
+    return { activeEvents, nextEventStartTime };
+}
+
+/**
+ * Loads all volunteers who currently have `'user-schedule-reminder-channel'` set to `'email'` or
+ * `'sms'` in `tUsersSettings`.
+ */
+export async function loadOptedInVolunteers(): Promise<Map<number, OptedInVolunteer>> {
+    const rows = await db.selectFrom(tUsersSettings)
+        .innerJoin(tUsers)
+            .on(tUsers.userId.equals(tUsersSettings.userId))
+        .where(tUsersSettings.settingName.equals('user-schedule-reminder-channel'))
+            .and(tUsersSettings.settingValue.isNotNull())
+        .select({
+            userId: tUsers.userId,
+            shortName: tUsers.displayName.valueWhenNull(tUsers.firstName),
+            emailAddress: tUsers.username,
+            phoneNumber: tUsers.phoneNumber,
+            rawValue: tUsersSettings.settingValue,
+        })
+        .executeSelectMany();
+
+    const optedIn = new Map<number, OptedInVolunteer>();
+    for (const row of rows) {
+        let parsed: unknown;
+        try {
+            parsed = row.rawValue ? JSON.parse(row.rawValue) : undefined;
+        } catch {
+            continue;
+        }
+
+        if (parsed !== 'email' && parsed !== 'sms')
+            continue;
+
+        optedIn.set(row.userId, {
+            userId: row.userId,
+            shortName: row.shortName,
+            emailAddress: row.emailAddress ?? undefined,
+            phoneNumber: row.phoneNumber ?? undefined,
+            channel: parsed,
+        });
+    }
+
+    return optedIn;
+}
+
+/**
+ * Loads upcoming shifts (and optionally favourited program timeslots) starting within
+ * `[windowStart, windowEnd]` for opted-in volunteers in `event`.
+ */
+export async function loadUpcomingRemindersForEvent(
+    event: ReminderEvent,
+    optedIn: ReadonlyMap<number, OptedInVolunteer>,
+    windowStart: Temporal.ZonedDateTime,
+    windowEnd: Temporal.ZonedDateTime,
+    includeFavourites: boolean): Promise<UpcomingReminder[]>
+{
+    if (!optedIn.size)
+        return [];
+
+    const userIds = [ ...optedIn.keys() ];
+
+    const shiftRows = await db.selectFrom(tSchedule)
+        .innerJoin(tShifts)
+            .on(tShifts.shiftId.equals(tSchedule.shiftId))
+                .and(tShifts.shiftDeleted.isNull())
+        .leftJoin(tActivitiesLocations)
+            .on(tActivitiesLocations.locationId.equals(tShifts.shiftLocationId))
+                .and(tActivitiesLocations.locationDeleted.isNull())
+        .where(tSchedule.eventId.equals(event.eventId))
+            .and(tSchedule.userId.in(userIds))
+            .and(tSchedule.scheduleDeleted.isNull())
+            .and(tSchedule.scheduleTimeStart.greaterOrEqual(windowStart))
+            .and(tSchedule.scheduleTimeStart.lessOrEqual(windowEnd))
+        .select({
+            scheduleId: tSchedule.scheduleId,
+            userId: tSchedule.userId,
+            startTime: tSchedule.scheduleTimeStart,
+            shiftName: tShifts.shiftName,
+            activityId: tShifts.shiftActivityId,
+            locationName: tActivitiesLocations.locationDisplayName.valueWhenNull(
+                tActivitiesLocations.locationName),
+        })
+        .executeSelectMany();
+
+    const reminders: UpcomingReminder[] = [];
+    const shiftActivityKeys = new Set<string>();
+
+    for (const row of shiftRows) {
+        const volunteer = optedIn.get(row.userId);
+        if (!volunteer)
+            continue;
+
+        if (row.activityId !== undefined && row.activityId !== null)
+            shiftActivityKeys.add(`${row.userId}:${row.activityId}:${row.startTime.epochMilliseconds}`);
+
+        reminders.push({
+            eventId: event.eventId,
+            eventName: event.name,
+            eventSlug: event.slug,
+            eventTimeZone: event.timeZone,
+            userId: volunteer.userId,
+            shortName: volunteer.shortName,
+            emailAddress: volunteer.emailAddress,
+            phoneNumber: volunteer.phoneNumber,
+            channel: volunteer.channel,
+            targetType: kReminderTargetType.Shift,
+            targetId: row.scheduleId,
+            targetStartTime: row.startTime,
+            title: row.shiftName,
+            location: row.locationName ?? undefined,
+        });
+    }
+
+    if (!includeFavourites || event.festivalId === undefined)
+        return reminders;
+
+    const favouriteRows = await db.selectFrom(tUsersEventsFavourites)
+        .innerJoin(tActivities)
+            .on(tActivities.activityId.equals(tUsersEventsFavourites.activityId))
+                .and(tActivities.activityFestivalId.equals(event.festivalId))
+                .and(tActivities.activityDeleted.isNull())
+        .innerJoin(tActivitiesTimeslots)
+            .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId))
+                .and(tActivitiesTimeslots.timeslotDeleted.isNull())
+        .leftJoin(tActivitiesLocations)
+            .on(tActivitiesLocations.locationId.equals(tActivitiesTimeslots.timeslotLocationId))
+                .and(tActivitiesLocations.locationDeleted.isNull())
+        .where(tUsersEventsFavourites.eventId.equals(event.eventId))
+            .and(tUsersEventsFavourites.userId.in(userIds))
+            .and(tActivitiesTimeslots.timeslotStartTime.greaterOrEqual(windowStart))
+            .and(tActivitiesTimeslots.timeslotStartTime.lessOrEqual(windowEnd))
+        .select({
+            activityId: tActivities.activityId,
+            timeslotId: tActivitiesTimeslots.timeslotId,
+            userId: tUsersEventsFavourites.userId,
+            startTime: tActivitiesTimeslots.timeslotStartTime,
+            title: tActivities.activityTitle,
+            locationName: tActivitiesLocations.locationDisplayName.valueWhenNull(
+                tActivitiesLocations.locationName),
+        })
+        .executeSelectMany();
+
+    for (const row of favouriteRows) {
+        const volunteer = optedIn.get(row.userId);
+        if (!volunteer)
+            continue;
+
+        // Avoid double-reminding when the volunteer already has a shift on this exact activity.
+        if (shiftActivityKeys.has(`${row.userId}:${row.activityId}:${row.startTime.epochMilliseconds}`))
+            continue;
+
+        reminders.push({
+            eventId: event.eventId,
+            eventName: event.name,
+            eventSlug: event.slug,
+            eventTimeZone: event.timeZone,
+            userId: volunteer.userId,
+            shortName: volunteer.shortName,
+            emailAddress: volunteer.emailAddress,
+            phoneNumber: volunteer.phoneNumber,
+            channel: volunteer.channel,
+            targetType: kReminderTargetType.Favourite,
+            targetId: row.timeslotId,
+            targetStartTime: row.startTime,
+            title: row.title,
+            location: row.locationName ?? undefined,
+        });
+    }
+
+    return reminders;
+}
