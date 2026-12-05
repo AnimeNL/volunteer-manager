@@ -2,9 +2,19 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 /**
- * Locale to use in textual date representations.
+ * Static English month and weekday names used by `formatDate()`, avoiding per-call `Intl` overhead.
  */
-const kEffectiveLocale = 'en-GB';
+const kMonthsShort = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+const kMonthsLong = [
+    'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+    'October', 'November', 'December',
+];
+const kWeekdaysShort = [ 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun' ];
+const kWeekdaysLong = [
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+];
 
 /**
  * Regular expression using which we parse the format passed to the `format` function. It combines
@@ -96,9 +106,9 @@ export function formatDate(dateTime: any, format: string): string {
             case 'MM':
                 return `0${zonedDateTime.month}`.substr(-2);
             case 'MMM':
-                return zonedDateTime.toLocaleString(kEffectiveLocale, { month: 'short' });
+                return kMonthsShort[zonedDateTime.month - 1];
             case 'MMMM':
-                return zonedDateTime.toLocaleString(kEffectiveLocale, { month: 'long' });
+                return kMonthsLong[zonedDateTime.month - 1];
 
             case 'D':
                 return `${zonedDateTime.day}`;
@@ -107,9 +117,9 @@ export function formatDate(dateTime: any, format: string): string {
             case 'Do':  // advancedFormat plugin
                 return withOrdinal(zonedDateTime.day);
             case 'ddd':
-                return zonedDateTime.toLocaleString(kEffectiveLocale, { weekday: 'short' });
+                return kWeekdaysShort[zonedDateTime.dayOfWeek - 1];
             case 'dddd':
-                return zonedDateTime.toLocaleString(kEffectiveLocale, { weekday: 'long' });
+                return kWeekdaysLong[zonedDateTime.dayOfWeek - 1];
 
             case 'H':
                 return `${zonedDateTime.hour}`;
