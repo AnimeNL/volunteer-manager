@@ -36,16 +36,10 @@ async function loadVolunteerRemindersConfig(
     hasShifts: boolean,
     hasFavourites: boolean): Promise<VolunteerRemindersConfig | undefined>
 {
-    const [ globalSettings, userSettings ] = await Promise.all([
-        readSettings([
-            'schedule-reminders-enabled',
-            'schedule-reminders-include-favourites',
-            'schedule-reminders-lead-minutes',
-        ]),
-        readUserSettings(userId, [
-            'user-schedule-expand-reminders',
-            'user-schedule-reminder-channel',
-        ], /* disableFallback= */ true),
+    const globalSettings = await readSettings([
+        'schedule-reminders-enabled',
+        'schedule-reminders-include-favourites',
+        'schedule-reminders-lead-minutes',
     ]);
 
     const enabled = !!globalSettings['schedule-reminders-enabled'];
@@ -55,12 +49,22 @@ async function loadVolunteerRemindersConfig(
     if (!enabled || !isEligible)
         return undefined;
 
+    const userSettings = await readUserSettings(userId, [
+        'user-schedule-expand-reminders',
+        'user-schedule-reminder-channel',
+    ], /* disableFallback= */ true);
+
+    const configuredLeadMinutes = globalSettings['schedule-reminders-lead-minutes'];
+    const leadMinutes = configuredLeadMinutes && configuredLeadMinutes > 0
+        ? configuredLeadMinutes
+        : 30;
+
     return {
         channel: userSettings['user-schedule-reminder-channel'] ?? 'off',
         defaultExpanded: userSettings['user-schedule-expand-reminders'] ?? true,
         emailAddress,
         includeFavourites,
-        leadMinutes: globalSettings['schedule-reminders-lead-minutes'] ?? 30,
+        leadMinutes,
         phoneNumber,
     };
 }
