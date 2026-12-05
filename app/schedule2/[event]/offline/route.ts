@@ -1,0 +1,79 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import type { NextRequest } from 'next/server';
+
+import { computeM3ColorScheme } from '../lib/m3ColorScheme';
+import { formatDate } from '@lib/Temporal';
+import { getAuthenticationContext } from '@lib/auth';
+import { getScheduleAccess } from '../lib/access';
+import { getVolunteerSchedule } from '../lib/data/volunteerScheduleData';
+import { readSetting } from '@lib/Settings';
+import { renderOfflineSchedule } from './renderOfflineSchedule';
+
+import { kDefaultThemeColor } from '../Constants';
+
+/**
+ * Regular expression validating a 6-digit RGB hex colour string.
+ */
+const kHexColorRegex = /^#[0-9a-fA-F]{6}$/;
+
+/**
+ * Serves a self-contained pure-HTML schedule snapshot for the signed-in volunteer, intended to be
+ * cached by the root service worker (`public/sw.js`) for offline fallback.
+ */
+export async function GET(
+    _request: NextRequest,
+    context: RouteContext<'/schedule2/[event]/offline'>): Promise<Response>
+{
+    const { event: eventSlug } = await context.params;
+
+    const scheduleContext = await getScheduleAccess(eventSlug);
+    if (!scheduleContext) {
+        const authenticationContext = await getAuthenticationContext();
+        return new Response(null, {
+            status: authenticationContext.user ? 403 : 401,
+            headers: {
+                'Cache-Control': 'private, no-store',
+            },
+        });
+    }
+
+    const [ schedule, configuredThemeColor ] = await Promise.all([
+        getVolunteerSchedule(scheduleContext, scheduleContext.user.id),
+        readSetting('theme-color'),
+    ]);
+
+    if (!schedule) {
+        return new Response(null, {
+            status: 404,
+            headers: {
+                'Cache-Control': 'private, no-store',
+            },
+        });
+    }
+
+    const themeColor = configuredThemeColor && kHexColorRegex.test(configuredThemeColor)
+        ? configuredThemeColor
+        : kDefaultThemeColor;
+
+    const scheme = computeM3ColorScheme(themeColor);
+    const savedAtLabel = formatDate(
+        Temporal.Now.zonedDateTimeISO(scheduleContext.event.timezone), 'ddd HH:mm');
+
+    const html = renderOfflineSchedule({
+        eventName: scheduleContext.event.shortName,
+        eventSlug: scheduleContext.event.slug,
+        savedAtLabel,
+        schedule,
+        scheme,
+    });
+
+    return new Response(html, {
+        status: 200,
+        headers: {
+            'Cache-Control': 'private, no-store',
+            'Content-Type': 'text/html; charset=utf-8',
+        },
+    });
+}
