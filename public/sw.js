@@ -45,12 +45,18 @@ self.addEventListener('fetch', event => {
     if (!scheduleMatch && !isRootLaunch)
         return;
 
-    event.respondWith(
-        fetch(event.request).catch(async () => {
+    event.respondWith((async () => {
+        try {
+            const response = await fetch(event.request);
+            if (response.status >= 500)
+                return (await matchOfflineSnapshot(scheduleMatch?.[1])) ?? response;
+
+            return response;
+        } catch {
             const snapshot = await matchOfflineSnapshot(scheduleMatch?.[1]);
             return snapshot ?? Response.error();
-        }),
-    );
+        }
+    })());
 });
 
 async function matchOfflineSnapshot(eventSlug) {
