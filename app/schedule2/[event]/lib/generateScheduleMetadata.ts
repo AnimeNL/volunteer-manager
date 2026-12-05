@@ -121,12 +121,16 @@ type EntityPathValue = {
 
 type PathValue = string | EntityPathValue;
 
+interface ScheduleMetadataProps {
+    params: Promise<Record<string, string | string[] | undefined>>;
+}
+
 /**
  * Creates a Next.js `generateMetadata` function for a schedule portal page, modeled on
  * `app/admin/lib/generatePageMetadata.ts`.
  */
 export function createScheduleMetadataFn(...path: PathValue[]) {
-    return (props: PageProps<any>) => generateScheduleMetadata(props, path);
+    return (props: ScheduleMetadataProps) => generateScheduleMetadata(props, path);
 }
 
 async function resolvePathComponent(
@@ -159,7 +163,7 @@ async function resolvePathComponent(
 }
 
 async function generateScheduleMetadata(
-    props: PageProps<any>, path: PathValue[]): Promise<Metadata>
+    props: ScheduleMetadataProps, path: PathValue[]): Promise<Metadata>
 {
     const needsParams = path.some(component => typeof component !== 'string');
     if (needsParams)
