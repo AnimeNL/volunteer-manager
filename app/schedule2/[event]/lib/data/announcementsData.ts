@@ -86,7 +86,7 @@ export function selectVolunteerAnnouncements(
  * Loads all active per-team announcements for `eventId`, backed by the `VolunteerPortal` cache.
  */
 async function loadEventTeamAnnouncements(eventId: number): Promise<OverviewAnnouncement[]> {
-    return Cache.getInstance('VolunteerPortal').getOrInsert<OverviewAnnouncement[]>(
+    const cached = await Cache.getInstance('VolunteerPortal').getOrInsert<OverviewAnnouncement[]>(
         announcementsCacheKey(eventId),
         async () => {
             const rows = await db.selectFrom(tEventsTeams)
@@ -122,6 +122,8 @@ async function loadEventTeamAnnouncements(eventId: number): Promise<OverviewAnno
 
             return announcements;
         });
+
+    return cached ?? [];
 }
 
 /**
@@ -136,10 +138,10 @@ export async function getOverviewAnnouncements(
         getEventState(context.event.id),
     ]);
 
-    if (!allAnnouncements.length)
+    if (!allAnnouncements.length || !eventState)
         return undefined;
 
-    const volunteer = eventState.volunteers.get(context.user.id);
+    const volunteer = eventState.volunteers.getVolunteer(context.user.id);
     if (!volunteer)
         return undefined;
 

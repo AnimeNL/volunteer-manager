@@ -180,7 +180,7 @@ interface CacheDescriptorMap {
     VolunteerPortal: {
         Parameters: {
             eventId: number;
-            type: 'knowledge' | 'portal-windows' | 'vendors';
+            type: 'knowledge' | 'portal-windows' | 'team-announcements' | 'vendors';
         };
         Contents: any;  // portal-specific
     };
