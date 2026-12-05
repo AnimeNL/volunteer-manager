@@ -82,6 +82,7 @@ export function ScannerViewfinder(props: ScannerViewfinderProps) {
                                 aria-label={
                                     torchEnabled ? 'Turn off flashlight' : 'Turn on flashlight'
                                 }
+                                aria-pressed={torchEnabled}
                                 onClick={onToggleTorch}
                                 size="small">
                                 { torchEnabled && <FlashlightOffOutlinedIcon fontSize="small" /> }
