@@ -38,6 +38,85 @@ function withOrdinal(number: number): string {
 }
 
 /**
+ * Zero-pads a two-digit temporal component (month, day, hour, minute, or second).
+ */
+function pad2(value: number): string {
+    return value < 10 ? `0${value}` : `${value}`;
+}
+
+/**
+ * Structural subset of Temporal date/time fields accessed by `formatDate()`.
+ */
+interface FormattableTemporal {
+    year?: number;
+    month?: number;
+    day?: number;
+    dayOfWeek?: number;
+    hour?: number;
+    minute?: number;
+    second?: number;
+}
+
+/**
+ * Formats a single formatting token against `dt`.
+ */
+function formatToken(dt: FormattableTemporal, token: string, format: string): string {
+    switch (token) {
+        case 'YY':
+            return pad2((dt.year ?? 1970) % 100);
+        case 'YYYY':
+            return `${dt.year ?? 1970}`;
+
+        case 'M':
+            return `${dt.month ?? 1}`;
+        case 'MM':
+            return pad2(dt.month ?? 1);
+        case 'MMM':
+            return kMonthsShort[(dt.month ?? 1) - 1];
+        case 'MMMM':
+            return kMonthsLong[(dt.month ?? 1) - 1];
+
+        case 'D':
+            return `${dt.day ?? 1}`;
+        case 'DD':
+            return pad2(dt.day ?? 1);
+        case 'Do':  // advancedFormat plugin
+            return withOrdinal(dt.day ?? 1);
+        case 'ddd':
+            return kWeekdaysShort[(dt.dayOfWeek ?? 4) - 1];
+        case 'dddd':
+            return kWeekdaysLong[(dt.dayOfWeek ?? 4) - 1];
+
+        case 'H':
+            return `${dt.hour ?? 0}`;
+        case 'HH':
+            return pad2(dt.hour ?? 0);
+        case 'h':
+            return `${((dt.hour ?? 0) % 12) || 12}`;
+        case 'hh':
+            return pad2(((dt.hour ?? 0) % 12) || 12);
+
+        case 'm':
+            return `${dt.minute ?? 0}`;
+        case 'mm':
+            return pad2(dt.minute ?? 0);
+
+        case 's':
+            return `${dt.second ?? 0}`;
+        case 'ss':
+            return pad2(dt.second ?? 0);
+
+        case 'A':
+            return (dt.hour ?? 0) < 12 ? 'AM' : 'PM';
+        case 'a':
+            return (dt.hour ?? 0) < 12 ? 'am' : 'pm';
+
+        default:
+            throw new Error(`Invalid formatting parameter received (f=${format}, v=${token})`);
+    }
+}
+
+/**
  * Formats the given `dateTime` to a string according to the indicated `format`. The implementation
  * of this formatter follows the basic formatting rules of the DayJS library.
  *
@@ -71,19 +150,6 @@ function withOrdinal(number: number): string {
  * @see https://day.js.org/docs/en/display/format
  * @see https://day.js.org/docs/en/plugin/advanced-format
  */
-/**
- * Structural subset of Temporal date/time fields accessed by `formatDate()`.
- */
-interface FormattableTemporal {
-    year?: number;
-    month?: number;
-    day?: number;
-    dayOfWeek?: number;
-    hour?: number;
-    minute?: number;
-    second?: number;
-}
-
 export function formatDate(
     dateTime: Temporal.Instant | Temporal.PlainDate | Temporal.PlainDateTime | Temporal.PlainTime |
               Temporal.ZonedDateTime,
@@ -102,63 +168,8 @@ export function formatDate(dateTime: any, format: string): string {
         throw new Error(`Invalid value passed for DateTime (t=${typeof dateTime}, v=${dateTime})`);
     }
 
-    const matches = (match: string) => {
-        switch (match) {
-            case 'YY':
-                return `${dt.year ?? 1970}`.substr(2);
-            case 'YYYY':
-                return `${dt.year ?? 1970}`;
-
-            case 'M':
-                return `${dt.month ?? 1}`;
-            case 'MM':
-                return `0${dt.month ?? 1}`.substr(-2);
-            case 'MMM':
-                return kMonthsShort[(dt.month ?? 1) - 1];
-            case 'MMMM':
-                return kMonthsLong[(dt.month ?? 1) - 1];
-
-            case 'D':
-                return `${dt.day ?? 1}`;
-            case 'DD':
-                return `0${dt.day ?? 1}`.substr(-2);
-            case 'Do':  // advancedFormat plugin
-                return withOrdinal(dt.day ?? 1);
-            case 'ddd':
-                return kWeekdaysShort[(dt.dayOfWeek ?? 4) - 1];
-            case 'dddd':
-                return kWeekdaysLong[(dt.dayOfWeek ?? 4) - 1];
-
-            case 'H':
-                return `${dt.hour ?? 0}`;
-            case 'HH':
-                return `0${dt.hour ?? 0}`.substr(-2);
-            case 'h':
-                return `${((dt.hour ?? 0) % 12) || 12}`;
-            case 'hh':
-                return `0${((dt.hour ?? 0) % 12) || 12}`.substr(-2);
-
-            case 'm':
-                return `${dt.minute ?? 0}`;
-            case 'mm':
-                return `0${dt.minute ?? 0}`.substr(-2);
-
-            case 's':
-                return `${dt.second ?? 0}`;
-            case 'ss':
-                return `0${dt.second ?? 0}`.substr(-2);
-
-            case 'A':
-                return (dt.hour ?? 0) < 12 ? 'AM' : 'PM';
-            case 'a':
-                return (dt.hour ?? 0) < 12 ? 'am' : 'pm';
-
-            default:
-                throw new Error(`Invalid formatting parameter received (f=${format}, v=${match})`);
-        }
-    };
-
-    return format.replace(kFormatRegexp, (match, $1) => $1 || matches(match));
+    return format.replace(
+        kFormatRegexp, (match, escaped) => escaped ?? formatToken(dt, match, format));
 }
 
 /**
