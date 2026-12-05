@@ -221,12 +221,20 @@ const CardHeaderButton = styled(ButtonBase)(({ theme }) => ({
 
 const ChevronIcon = styled(ExpandMoreIcon, {
     shouldForwardProp: prop => prop !== 'expanded',
-})<{ expanded: boolean }>(({ expanded, theme }) => ({
+})<{ expanded: boolean }>(({ theme }) => ({
     color: (theme.vars || theme).palette.text.secondary,
-    transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+    transform: 'rotate(0deg)',
     transition: theme.transitions.create('transform', {
         duration: theme.transitions.duration.shorter,
     }),
+    variants: [
+        {
+            props: { expanded: true },
+            style: {
+                transform: 'rotate(180deg)',
+            },
+        },
+    ],
 }));
 
 const SegmentedTrack = styled('div')(({ theme }) => {
@@ -244,14 +252,14 @@ const SegmentedTrack = styled('div')(({ theme }) => {
 
 const SegmentButton = styled(ButtonBase, {
     shouldForwardProp: prop => prop !== 'selected',
-})<{ selected: boolean }>(({ selected, theme }) => {
+})<{ selected: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
         ...theme.typography.caption,
-        backgroundColor: selected ? palette.primary.main : 'transparent',
+        backgroundColor: 'transparent',
         borderRadius: kPillBorderRadius,
-        color: selected ? palette.primary.contrastText : palette.text.secondary,
+        color: palette.text.secondary,
         fontWeight: 600,
         paddingBlock: theme.spacing(0.75),
         paddingInline: theme.spacing(1.5),
@@ -261,5 +269,14 @@ const SegmentButton = styled(ButtonBase, {
         '&:disabled': {
             opacity: 0.4,
         },
+        variants: [
+            {
+                props: { selected: true },
+                style: {
+                    backgroundColor: palette.primary.main,
+                    color: palette.primary.contrastText,
+                },
+            },
+        ],
     };
 });
