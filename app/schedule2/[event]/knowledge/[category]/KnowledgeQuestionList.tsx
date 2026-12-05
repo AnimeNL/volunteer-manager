@@ -3,7 +3,7 @@
 
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
+import { createContext, useCallback, useContext, useMemo } from 'react';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
@@ -15,6 +15,7 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import { mixColor } from '../../lib/scheduleStyles';
+import { useScrollIntoViewOnExpand } from '../../lib/useScrollIntoViewOnExpand';
 
 /**
  * Shared accordion state lifted once per category list so individual `<KnowledgeQuestionItem>`
@@ -75,33 +76,15 @@ export function KnowledgeQuestionItem(
 {
     const { children, id, question } = props;
 
-    const rootRef = useRef<HTMLDivElement>(null);
-    const toggledByUserRef = useRef(false);
     const context = useContext(KnowledgeQuestionListContext);
 
     const expanded = context?.activeQuestion === id;
     const panelId = `kb-panel-${id}`;
-
-    useEffect(() => {
-        if (!expanded)
-            return;
-
-        if (toggledByUserRef.current) {
-            toggledByUserRef.current = false;
-            return;
-        }
-
-        const frameId = window.requestAnimationFrame(() => {
-            rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
-
-        return () => window.cancelAnimationFrame(frameId);
-    }, [ expanded ]);
+    const { elementRef: rootRef, markUserToggle } =
+        useScrollIntoViewOnExpand<HTMLDivElement>(expanded);
 
     function handleToggle() {
-        if (!expanded)
-            toggledByUserRef.current = true;
-
+        markUserToggle();
         context?.toggleQuestion(id);
     }
 

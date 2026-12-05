@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
@@ -19,6 +19,7 @@ import { ScheduleRowContent, scheduleRowHoverVariants,
     scheduleRowSurfaceVariants } from './ScheduleRowPrimitives';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 import { useScheduleListVariant } from './ScheduleListContext';
+import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
 /**
  * Props accepted by the `<ExpandableScheduleRow>` component.
@@ -97,32 +98,13 @@ function QuerySyncedExpandableScheduleRow(
 {
     const { queryParam, queryValue, ...viewProps } = props;
 
-    const rootRef = useRef<HTMLDivElement>(null);
-    const toggledByUserRef = useRef(false);
     const [ activeValue, setActiveValue ] = useQueryState(queryParam, parseAsString);
-
     const expanded = activeValue === queryValue;
-
-    useEffect(() => {
-        if (!expanded)
-            return;
-
-        if (toggledByUserRef.current) {
-            toggledByUserRef.current = false;
-            return;
-        }
-
-        const frameId = window.requestAnimationFrame(() => {
-            rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
-
-        return () => window.cancelAnimationFrame(frameId);
-    }, [ expanded ]);
+    const { elementRef: rootRef, markUserToggle } =
+        useScrollIntoViewOnExpand<HTMLDivElement>(expanded);
 
     const handleToggle = () => {
-        if (!expanded)
-            toggledByUserRef.current = true;
-
+        markUserToggle();
         void setActiveValue(expanded ? null : queryValue);
     };
 
