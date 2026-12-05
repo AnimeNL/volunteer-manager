@@ -20,6 +20,7 @@ vi.mock('@lib/Settings', () => ({
 }));
 
 vi.mock('./reminders/loadUpcomingReminders', () => ({
+    kReminderPreEventMarginHours: 24,
     loadActiveAndUpcomingEvents: (...args: unknown[]) => mockLoadEvents(...args),
     loadOptedInVolunteers: (...args: unknown[]) => mockLoadOptedIn(...args),
     loadUpcomingRemindersForEvent: (...args: unknown[]) => mockLoadUpcoming(...args),
@@ -85,6 +86,26 @@ describe('SendScheduleRemindersTask', () => {
         expect(await task.execute()).toBe(true);
         expect(context.intervalMsForTesting).toBe(24 * 60 * 60 * 1000);
         expect(mockLoadOptedIn).not.toHaveBeenCalled();
+    });
+
+    it('wakes up as soon as the next event enters the 24-hour pre-event margin', async () => {
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-enabled': true,
+            'schedule-reminders-include-favourites': false,
+            'schedule-reminders-lead-minutes': 30,
+        });
+
+        mockLoadEvents.mockResolvedValue({
+            activeEvents: [],
+            nextEventStartTime: Temporal.Now.zonedDateTimeISO('UTC').add({ hours: 25 }),
+        });
+
+        const context = createTaskContext();
+        const task = new SendScheduleRemindersTask(context);
+
+        expect(await task.execute()).toBe(true);
+        expect(context.intervalMsForTesting).toBeGreaterThan(55 * 60 * 1000);
+        expect(context.intervalMsForTesting).toBeLessThanOrEqual(60 * 60 * 1000);
     });
 
     it('dispatches unsent reminders, skips duplicates, and handles rescheduled start times',

@@ -13,6 +13,7 @@ import { resolveEventDomain } from '@lib/reminders/resolveEventDomain';
 import db, { tScheduleReminders } from '@lib/database';
 
 import { kReminderChannel, kReminderTargetType } from '@lib/database/Types';
+import { kReminderPreEventMarginHours } from './reminders/loadUpcomingReminders';
 
 /**
  * Interval between sweeper runs while an event is active (2 minutes).
@@ -46,7 +47,8 @@ function reminderKey(
 }
 
 /**
- * Computes the next repeating task interval when no events are currently active.
+ * Computes the next repeating task interval when no events are currently active, waking up as soon
+ * as the next event enters `kReminderPreEventMarginHours`.
  */
 function computeIdleIntervalMs(
     now: Temporal.ZonedDateTime, nextEventStartTime?: Temporal.ZonedDateTime): number
@@ -54,9 +56,11 @@ function computeIdleIntervalMs(
     if (!nextEventStartTime)
         return kIdleIntervalMs;
 
-    const wakeAtMs = nextEventStartTime.subtract({ hours: 1 }).epochMilliseconds;
-    const delayMs = wakeAtMs - now.epochMilliseconds;
+    const wakeAtMs = nextEventStartTime.subtract({
+        hours: kReminderPreEventMarginHours,
+    }).epochMilliseconds;
 
+    const delayMs = wakeAtMs - now.epochMilliseconds;
     if (delayMs <= kActiveIntervalMs)
         return kActiveIntervalMs;
 

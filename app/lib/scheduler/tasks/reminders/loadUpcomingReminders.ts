@@ -55,8 +55,15 @@ export interface UpcomingReminder {
 }
 
 /**
+ * Number of hours before `eventStartTime` that an event is considered active by the reminder
+ * sweeper, ensuring pre-event setup shifts are covered.
+ */
+export const kReminderPreEventMarginHours = 24;
+
+/**
  * Loads all events that have not yet ended, split into events currently overlapping
- * `[now, windowEnd]` (plus a 24-hour pre-event margin) and the earliest future event start time.
+ * `[now, windowEnd]` (plus `kReminderPreEventMarginHours` before start) and the earliest future
+ * event start time.
  */
 export async function loadActiveAndUpcomingEvents(
     now: Temporal.ZonedDateTime,
@@ -79,7 +86,7 @@ export async function loadActiveAndUpcomingEvents(
         .orderBy(tEvents.eventStartTime, 'asc')
         .executeSelectMany();
 
-    const activeCutoffMs = windowEnd.add({ hours: 24 }).epochMilliseconds;
+    const activeCutoffMs = windowEnd.add({ hours: kReminderPreEventMarginHours }).epochMilliseconds;
     const activeEvents: ReminderEvent[] = [];
     let nextEventStartTime: Temporal.ZonedDateTime | undefined;
 
