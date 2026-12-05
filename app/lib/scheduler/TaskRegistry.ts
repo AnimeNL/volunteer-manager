@@ -35,6 +35,8 @@ export const kTaskRegistry = {
         import('./tasks/PopulateSchedulerTask').then(m => m.PopulateSchedulerTask),
     SendEmailTask: () =>
         import('./tasks/SendEmailTask').then(m => m.SendEmailTask),
+    SendScheduleRemindersTask: () =>
+        import('./tasks/SendScheduleRemindersTask').then(m => m.SendScheduleRemindersTask),
     SendSmsTask: () =>
         import('./tasks/SendSmsTask').then(m => m.SendSmsTask),
     SendWhatsappTask: () =>
@@ -76,6 +78,7 @@ export const kTaskFormatFn: { [k in RegisteredTasks | DeprecatedTasks]: TaskForm
     NoopTask: () => 'No-op task',
     PopulateSchedulerTask: () => 'Populate scheduler task',
     SendEmailTask: params => `Send e-mail task (to: ${params.message.to})`,
+    SendScheduleRemindersTask: () => 'Send upcoming volunteer schedule reminders',
     SendSmsTask: params => `Send SMS task (to: ${params.to})`,
     SendWhatsappTask: params => `Send WhatsApp task (to: ${params.to})`,
     UpdateTicketTask: params => `Update ticket (order: ${params.orderId})`,
