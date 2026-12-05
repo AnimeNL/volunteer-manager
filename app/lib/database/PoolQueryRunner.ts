@@ -3,8 +3,7 @@
 
 import type { Connection, Pool } from 'mariadb';
 
-import type { DatabaseType, QueryRunner } from 'ts-sql-query/queryRunners/QueryRunner';
-import { InterceptorQueryRunner } from 'ts-sql-query/queryRunners/InterceptorQueryRunner';
+import type { DatabaseType, QueryRunner, QueryType } from 'ts-sql-query/queryRunners/QueryRunner';
 import { MariaDBQueryRunner } from 'ts-sql-query/queryRunners/MariaDBQueryRunner';
 
 import { ErrorReportingQueryRunner } from './ErrorReportingQueryRunner';
@@ -53,9 +52,11 @@ export class ConcurrentMariaDBPoolQueryRunner extends MariaDBQueryRunner {
 }
 
 /**
- * InterceptorQueryRunner that dispatches queries to an active test override if present, or
- * otherwise lazily initializes and delegates to an ErrorReportingQueryRunner wrapping a
- * ConcurrentMariaDBPoolQueryRunner.
+ * `ErrorReportingQueryRunner` that dispatches queries to an active test override if present, or
+ * otherwise lazily initializes and delegates directly to a `ConcurrentMariaDBPoolQueryRunner`.
+ * Extending `ErrorReportingQueryRunner` directly avoids nesting two `InterceptorQueryRunner`
+ * wrappers on every standalone pooled query while skipping metrics and error reporting when a test
+ * override is active.
  *
  * `useDatabase()`, `get database()`, and `addParam()` are deliberately handled directly on this
  * runner rather than delegating to an actual pool runner:
@@ -70,7 +71,7 @@ export class ConcurrentMariaDBPoolQueryRunner extends MariaDBQueryRunner {
  *   first query actually executes, and guarantees consistent MariaDB dialect metadata and `?`
  *   placeholders even when a `MockQueryRunner` override is active.
  */
-export class DispatchingPoolQueryRunner extends InterceptorQueryRunner<undefined> {
+export class DispatchingPoolQueryRunner extends ErrorReportingQueryRunner {
     #poolProvider: () => Pool;
 
     #poolQueryRunner?: QueryRunner;
@@ -89,9 +90,17 @@ export class DispatchingPoolQueryRunner extends InterceptorQueryRunner<undefined
         });
     }
 
-    override onQuery() { return undefined; }
-    override onQueryResult() {}
-    override onQueryError() {}
+    override onQuery(queryType: QueryType, query: string, params: any[]) {
+        if (!this.#poolQueryRunnerOverride)
+            return super.onQuery(queryType, query, params);
+
+        return undefined;
+    }
+
+    override onQueryError(queryType: QueryType, query: string, params: any[], error: Error) {
+        if (!this.#poolQueryRunnerOverride)
+            super.onQueryError(queryType, query, params, error);
+    }
 
     override get database(): DatabaseType {
         return 'mariaDB';
@@ -122,9 +131,7 @@ export class DispatchingPoolQueryRunner extends InterceptorQueryRunner<undefined
         if (this.#poolQueryRunnerOverride)
             return this.#poolQueryRunnerOverride;
 
-        this.#poolQueryRunner ??= new ErrorReportingQueryRunner(
-            new ConcurrentMariaDBPoolQueryRunner(this.#poolProvider()));
-
+        this.#poolQueryRunner ??= new ConcurrentMariaDBPoolQueryRunner(this.#poolProvider());
         return this.#poolQueryRunner;
     }
 }
