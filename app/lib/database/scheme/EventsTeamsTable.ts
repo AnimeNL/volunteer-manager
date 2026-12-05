@@ -8,6 +8,9 @@
  */
 import { Table } from "ts-sql-query/Table";
 import type { DBConnection } from "../Connection";
+import {
+    TemporalTypeAdapter,
+} from "../TemporalTypeAdapter";
 
 export class EventsTeamsTable extends Table<DBConnection, 'EventsTeamsTable'> {
     eventId = this.column('event_id', 'int');
@@ -16,6 +19,8 @@ export class EventsTeamsTable extends Table<DBConnection, 'EventsTeamsTable'> {
     teamMaximumSize = this.optionalColumnWithDefaultValue('team_maximum_size', 'int');
     enableTeam = this.columnWithDefaultValue('enable_team', 'int');
     whatsappLink = this.optionalColumnWithDefaultValue('whatsapp_link', 'string');
+    teamAnnouncement = this.optionalColumnWithDefaultValue('team_announcement', 'string');
+    teamAnnouncementUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('team_announcement_updated', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);
 
     constructor() {
         super('events_teams');
