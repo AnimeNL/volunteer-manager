@@ -179,7 +179,7 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                         </Typography> }
 
                     { channel !== 'off' && !destination &&
-                        <Typography color="warning.main" variant="caption">
+                        <Typography color="warning" variant="caption">
                             No {missingAddressLabel} on file — reminders are paused until you
                             update your profile or switch channel.
                         </Typography> }
