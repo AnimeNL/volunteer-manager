@@ -71,25 +71,33 @@ function withOrdinal(number: number): string {
  * @see https://day.js.org/docs/en/display/format
  * @see https://day.js.org/docs/en/plugin/advanced-format
  */
+/**
+ * Structural subset of Temporal date/time fields accessed by `formatDate()`.
+ */
+interface FormattableTemporal {
+    year?: number;
+    month?: number;
+    day?: number;
+    dayOfWeek?: number;
+    hour?: number;
+    minute?: number;
+    second?: number;
+}
+
 export function formatDate(
     dateTime: Temporal.Instant | Temporal.PlainDate | Temporal.PlainDateTime | Temporal.PlainTime |
               Temporal.ZonedDateTime,
     format: string): string;
 export function formatDate(dateTime: any, format: string): string {
-    let zonedDateTime: Temporal.ZonedDateTime;
+    let dt: FormattableTemporal;
 
     if (dateTime instanceof Temporal.Instant) {
-        zonedDateTime = dateTime.toZonedDateTimeISO('UTC');
-    } else if (dateTime instanceof Temporal.PlainDate) {
-        zonedDateTime = dateTime.toZonedDateTime('UTC');
-    } else if (dateTime instanceof Temporal.PlainDateTime) {
-        zonedDateTime = dateTime.toZonedDateTime('UTC', { disambiguation: 'earlier' });
-    } else if (dateTime instanceof Temporal.PlainTime) {
-        zonedDateTime = Temporal.PlainDate.from('1970-01-01')
-            .toZonedDateTime('UTC')
-            .withPlainTime(dateTime);
-    } else if (dateTime instanceof Temporal.ZonedDateTime) {
-        zonedDateTime = dateTime;
+        dt = dateTime.toZonedDateTimeISO('UTC');
+    } else if (dateTime instanceof Temporal.ZonedDateTime ||
+               dateTime instanceof Temporal.PlainDate ||
+               dateTime instanceof Temporal.PlainDateTime ||
+               dateTime instanceof Temporal.PlainTime) {
+        dt = dateTime;
     } else {
         throw new Error(`Invalid value passed for DateTime (t=${typeof dateTime}, v=${dateTime})`);
     }
@@ -97,53 +105,53 @@ export function formatDate(dateTime: any, format: string): string {
     const matches = (match: string) => {
         switch (match) {
             case 'YY':
-                return `${zonedDateTime.year}`.substr(2);
+                return `${dt.year ?? 1970}`.substr(2);
             case 'YYYY':
-                return zonedDateTime.year;
+                return `${dt.year ?? 1970}`;
 
             case 'M':
-                return `${zonedDateTime.month}`;
+                return `${dt.month ?? 1}`;
             case 'MM':
-                return `0${zonedDateTime.month}`.substr(-2);
+                return `0${dt.month ?? 1}`.substr(-2);
             case 'MMM':
-                return kMonthsShort[zonedDateTime.month - 1];
+                return kMonthsShort[(dt.month ?? 1) - 1];
             case 'MMMM':
-                return kMonthsLong[zonedDateTime.month - 1];
+                return kMonthsLong[(dt.month ?? 1) - 1];
 
             case 'D':
-                return `${zonedDateTime.day}`;
+                return `${dt.day ?? 1}`;
             case 'DD':
-                return `0${zonedDateTime.day}`.substr(-2);
+                return `0${dt.day ?? 1}`.substr(-2);
             case 'Do':  // advancedFormat plugin
-                return withOrdinal(zonedDateTime.day);
+                return withOrdinal(dt.day ?? 1);
             case 'ddd':
-                return kWeekdaysShort[zonedDateTime.dayOfWeek - 1];
+                return kWeekdaysShort[(dt.dayOfWeek ?? 4) - 1];
             case 'dddd':
-                return kWeekdaysLong[zonedDateTime.dayOfWeek - 1];
+                return kWeekdaysLong[(dt.dayOfWeek ?? 4) - 1];
 
             case 'H':
-                return `${zonedDateTime.hour}`;
+                return `${dt.hour ?? 0}`;
             case 'HH':
-                return `0${zonedDateTime.hour}`.substr(-2);
+                return `0${dt.hour ?? 0}`.substr(-2);
             case 'h':
-                return `${(zonedDateTime.hour % 12) || 12}`;
+                return `${((dt.hour ?? 0) % 12) || 12}`;
             case 'hh':
-                return `0${(zonedDateTime.hour % 12) || 12}`.substr(-2);
+                return `0${((dt.hour ?? 0) % 12) || 12}`.substr(-2);
 
             case 'm':
-                return `${zonedDateTime.minute}`;
+                return `${dt.minute ?? 0}`;
             case 'mm':
-                return `0${zonedDateTime.minute}`.substr(-2);
+                return `0${dt.minute ?? 0}`.substr(-2);
 
             case 's':
-                return `${zonedDateTime.second}`;
+                return `${dt.second ?? 0}`;
             case 'ss':
-                return `0${zonedDateTime.second}`.substr(-2);
+                return `0${dt.second ?? 0}`.substr(-2);
 
             case 'A':
-                return zonedDateTime.hour < 12 ? 'AM' : 'PM';
+                return (dt.hour ?? 0) < 12 ? 'AM' : 'PM';
             case 'a':
-                return zonedDateTime.hour < 12 ? 'am' : 'pm';
+                return (dt.hour ?? 0) < 12 ? 'am' : 'pm';
 
             default:
                 throw new Error(`Invalid formatting parameter received (f=${format}, v=${match})`);
