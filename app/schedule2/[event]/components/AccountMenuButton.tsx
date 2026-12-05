@@ -227,33 +227,25 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                   slotProps={{ list: { dense: true }, paper: { sx: { minWidth: 175 } } }}>
                 <ColorSchemeToggle />
                 <Divider sx={{ my: 1 }} />
-                { !!eventSlug && personalItems.length > 0 && (
-                    <>
-                        { personalItems.map(item => renderEventMenuItem(eventSlug, item)) }
-                        <Divider sx={{ my: 1 }} />
-                    </>
+                { !!eventSlug && personalItems.map(item => renderEventMenuItem(eventSlug, item)) }
+                { !!eventSlug && personalItems.length > 0 && <Divider sx={{ my: 1 }} /> }
+                { showUtilitySection && canInstall && (
+                    <MenuItem onClick={handleInstall}>
+                        <ListItemIcon>
+                            <InstallMobileIcon fontSize="small" />
+                        </ListItemIcon>
+                        <ListItemText primary="Install app…" />
+                    </MenuItem>
                 ) }
-                { showUtilitySection && (
-                    <>
-                        { canInstall && (
-                            <MenuItem onClick={handleInstall}>
-                                <ListItemIcon>
-                                    <InstallMobileIcon fontSize="small" />
-                                </ListItemIcon>
-                                <ListItemText primary="Install app…" />
-                            </MenuItem>
-                        ) }
-                        { showResetDashboard && (
-                            <MenuItem disabled={resetting} onClick={handleResetDashboard}>
-                                <ListItemIcon>
-                                    <RestartAltIcon fontSize="small" />
-                                </ListItemIcon>
-                                <ListItemText primary="Reset dashboard" />
-                            </MenuItem>
-                        ) }
-                        <Divider sx={{ my: 1 }} />
-                    </>
+                { showUtilitySection && showResetDashboard && (
+                    <MenuItem disabled={resetting} onClick={handleResetDashboard}>
+                        <ListItemIcon>
+                            <RestartAltIcon fontSize="small" />
+                        </ListItemIcon>
+                        <ListItemText primary="Reset dashboard" />
+                    </MenuItem>
                 ) }
+                { showUtilitySection && <Divider sx={{ my: 1 }} /> }
                 { !!eventSlug && portalItems.map(item => renderEventMenuItem(eventSlug, item)) }
                 { signedIn && (
                     <MenuItem onClick={handleSignOut}>
