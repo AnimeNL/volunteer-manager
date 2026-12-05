@@ -5,7 +5,8 @@ import { after } from 'next/server';
 import { headers } from 'next/headers';
 
 import type { LogMessage } from './LogMessage';
-import db, { tLogs, truncateToByteLength } from '@lib/database';
+import { truncateToByteLength } from '@lib/database/Utilities';
+import db, { tLogs } from '@lib/database';
 
 import { kLogDifferencesSchema, kLogPayloadRecord } from './LogTypes';
 

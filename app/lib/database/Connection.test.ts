@@ -10,9 +10,10 @@ import { ErrorReportingQueryRunner, getQueryCount, setDatabaseQueryErrorListener
     from './ErrorReportingQueryRunner';
 import { LogBuilder } from '@lib/log';
 import { useMockConnection } from './ConnectionMock';
-import db, { kMaxTextColumnByteLength, tHotels, tLogs } from './index';
+import db, { tHotels, tLogs } from './index';
 
 import { kLogSeverity } from '@lib/ErrorLog';
+import { kMaxTextColumnByteLength } from './Utilities';
 import { kPoolTransactionErrorMessage } from './PoolQueryRunner';
 
 describe('Connection', () => {

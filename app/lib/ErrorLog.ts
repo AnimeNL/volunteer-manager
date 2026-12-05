@@ -5,7 +5,8 @@ import { after } from 'next/server';
 import { headers } from 'next/headers';
 
 import type { User } from '@lib/auth';
-import db, { tErrorLogs, truncateToByteLength } from '@lib/database';
+import { truncateToByteLength } from '@lib/database/Utilities';
+import db, { tErrorLogs } from '@lib/database';
 
 import { kErrorSource, type ErrorSource } from './database/Types';
 

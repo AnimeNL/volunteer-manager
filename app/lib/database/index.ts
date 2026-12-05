@@ -92,4 +92,3 @@ export const tUsers = new class extends UsersTable {
 export type { DBConnection } from './Connection';
 
 export { globalConnection as default } from './Connection';
-export { kMaxTextColumnByteLength, truncateToByteLength } from './Utilities';

@@ -4,7 +4,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import type { IntegrationLogStatus, IntegrationLogTarget } from '@lib/database/Types';
-import db, { tIntegrationsLogs, truncateToByteLength } from '@lib/database';
+import { truncateToByteLength } from '@lib/database/Utilities';
+import db, { tIntegrationsLogs } from '@lib/database';
 
 /**
  * Default timeout, in milliseconds, applied to `instrumentedFetch()` calls when no explicit
