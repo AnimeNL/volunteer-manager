@@ -143,7 +143,9 @@ function MobileFloatingPill(props: MobileFloatingPillProps) {
                         <NavPillButton
                             key={tab.id}
                             active={active}
-                            aria-current={active ? 'page' : undefined}
+                            aria-current={href && active ? 'page' : undefined}
+                            aria-expanded={!href && handleMore ? active : undefined}
+                            aria-haspopup={!href && handleMore ? 'dialog' : undefined}
                             aria-label={tab.ariaLabel ?? tab.label}
                             disabled={!href && !handleMore}
                             {...(href
