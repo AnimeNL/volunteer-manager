@@ -36,10 +36,12 @@ vi.mock('@lib/auth', async importOriginal => {
     return {
         ...actual,
         getAuthenticationContext: async () => context,
-        requireVolunteerAuthenticationWithEvent: (...args: unknown[]) =>
-            mockRequireAuth(...args),
     };
 });
+
+vi.mock('../lib/access', () => ({
+    requireScheduleActionAccess: (...args: unknown[]) => mockRequireAuth(...args),
+}));
 
 vi.mock('@lib/Settings', () => ({
     readSetting: (...args: unknown[]) => mockReadSetting(...args),

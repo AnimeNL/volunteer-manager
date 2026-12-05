@@ -8,7 +8,7 @@ import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
 import { readSetting } from '@lib/Settings';
-import { requireVolunteerAuthenticationWithEvent } from '@lib/auth';
+import { requireScheduleActionAccess } from '../lib/access';
 import { writeUserSetting } from '@lib/UserSettings';
 import db, { tUsers } from '@lib/database';
 
@@ -36,7 +36,7 @@ export async function updateReminderChannel(event: string, channel: 'off' | 'ema
     return executeServerAction(
         { channel, event }, kUpdateReminderChannelData, async (data, props) =>
     {
-        const { event } = await requireVolunteerAuthenticationWithEvent(
+        const { event } = await requireScheduleActionAccess(
             props.authenticationContext, data.event);
 
         const enabled = await readSetting('schedule-reminders-enabled');
@@ -70,6 +70,7 @@ export async function updateReminderChannel(event: string, channel: 'off' | 'ema
             data.channel === 'off' ? undefined : data.channel);
 
         revalidatePath(`/schedule2/${event.slug}/schedule`);
+        revalidatePath(`/schedule2/${event.slug}/volunteers/${props.user.id}`);
         return { success: true };
     });
 }
@@ -81,7 +82,7 @@ export async function updateReminderExpanded(event: string, expanded: boolean) {
     return executeServerAction(
         { event, expanded }, kUpdateReminderExpandedData, async (data, props) =>
     {
-        await requireVolunteerAuthenticationWithEvent(props.authenticationContext, data.event);
+        await requireScheduleActionAccess(props.authenticationContext, data.event);
         await writeUserSetting(props.user.id, 'user-schedule-expand-reminders', data.expanded);
 
         return { success: true };
