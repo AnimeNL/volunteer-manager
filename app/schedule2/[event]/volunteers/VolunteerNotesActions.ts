@@ -22,9 +22,9 @@ import { kRegistrationStatus } from '@lib/database/Types';
 const kUpdateVolunteerNotesData = z.object({
     event: z.string().nonempty(),
     updates: z.array(z.object({
-        notes: z.string(),
+        notes: z.string().max(10_000),
         team: z.string().nonempty(),
-    })).min(1),
+    })).min(1).max(20),
     userId: z.number().int().positive(),
 });
 
@@ -48,7 +48,7 @@ export async function updateVolunteerNotesAction(formData: unknown) {
         if (!eventState || accessResult?.level !== 'full')
             forbidden();
 
-        const authorizedUpdates = [];
+        const authorizedUpdates: { notes: string; team: { id: number; title: string } }[] = [];
         for (const update of data.updates) {
             const team = eventState.volunteers.getTeam(update.team);
             if (!team || !accessResult.editableNoteTeamIds.has(team.id))
@@ -60,32 +60,36 @@ export async function updateVolunteerNotesAction(formData: unknown) {
             });
         }
 
-        let totalAffectedRows = 0;
+        const updatedTeams: string[] = [];
 
-        for (const { notes, team } of authorizedUpdates) {
-            const affectedRows = await db.update(tUsersEvents)
-                .set({
-                    registrationNotes: notes.length ? notes : null,
-                })
-                .where(tUsersEvents.eventId.equals(event.id))
-                    .and(tUsersEvents.userId.equals(data.userId))
-                    .and(tUsersEvents.teamId.equals(team.id))
-                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-                .executeUpdate();
+        await db.transaction(async tx => {
+            for (const { notes, team } of authorizedUpdates) {
+                const affectedRows = await tx.update(tUsersEvents)
+                    .set({
+                        registrationNotes: notes.length ? notes : null,
+                    })
+                    .where(tUsersEvents.eventId.equals(event.id))
+                        .and(tUsersEvents.userId.equals(data.userId))
+                        .and(tUsersEvents.teamId.equals(team.id))
+                        .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                    .executeUpdate();
 
-            totalAffectedRows += affectedRows;
+                if (affectedRows > 0)
+                    updatedTeams.push(team.title);
+            }
+        });
 
+        for (const team of updatedTeams) {
             LogBuilder.for('UpdateVolunteerNotes')
-                .withCondition(!!affectedRows)
                 .withInitiatorUser(props.user)
                 .withAffectedUser(data.userId)
                 .record({
                     event: event.shortName,
-                    team: team.title,
+                    team,
                 });
         }
 
-        if (totalAffectedRows > 0) {
+        if (updatedTeams.length > 0) {
             invalidateCache('event.volunteer', {
                 eventId: event.id,
                 userId: data.userId,

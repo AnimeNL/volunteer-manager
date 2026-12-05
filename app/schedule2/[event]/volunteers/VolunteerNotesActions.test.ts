@@ -130,6 +130,7 @@ describe('VolunteerNotesActions', () => {
         setupAccess([ 'crew', 'stewards' ]);
 
         const executedParams: unknown[][] = [];
+        mockConnection.expect('beginTransaction', () => undefined);
         mockConnection.expect('update', (_query, params) => {
             executedParams.push(params);
             return 1;
@@ -138,6 +139,7 @@ describe('VolunteerNotesActions', () => {
             executedParams.push(params);
             return 1;
         });
+        mockConnection.expect('commit', () => undefined);
 
         const result = await updateVolunteerNotesAction({
             event: '2026',
