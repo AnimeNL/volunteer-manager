@@ -3,6 +3,7 @@
 
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
@@ -10,7 +11,8 @@ import { Publish } from '@lib/subscriptions';
 import { executeServerAction } from '@lib/serverAction';
 import { getSubscriptionTypes } from './getSubscriptionTypes';
 import { requireAuthentication } from '@lib/auth';
-import db, { tSubscriptions } from '@lib/database';
+import { writeUserSetting } from '@lib/UserSettings';
+import db, { tSubscriptions, tUsers } from '@lib/database';
 
 import { kSubscriptionType } from '@lib/subscriptions';
 
@@ -148,6 +150,114 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
             .withSeverity('Warning')
             .record({ added, updated, removed });
 
+        return { success: true };
+    });
+}
+
+/**
+ * Volunteer candidate returned by `searchVolunteersForReminders`.
+ */
+export interface ReminderVolunteerCandidate {
+    emailAddress?: string;
+    id: number;
+    name: string;
+    phoneNumber?: string;
+}
+
+const kSearchVolunteersData = z.object({
+    query: z.string(),
+});
+
+/**
+ * Server Action searching active accounts so administrators can sign a volunteer up for schedule
+ * reminders from the Subscriptions page.
+ */
+export async function searchVolunteersForReminders(query: string) {
+    return executeServerAction({ query }, kSearchVolunteersData, async (data, props) => {
+        await requireAuthentication(props.authenticationContext, 'system.subscriptions.management');
+
+        const trimmed = data.query.trim();
+        const rows = await db.selectFrom(tUsers)
+            .where(tUsers.anonymized.isNull())
+                .and(tUsers.activated.equals(/* true= */ 1))
+                .and(tUsers.name.containsInsensitiveIfValue(trimmed || undefined))
+            .select({
+                id: tUsers.userId,
+                name: tUsers.name,
+                emailAddress: tUsers.username,
+                phoneNumber: tUsers.phoneNumber,
+            })
+            .orderBy(tUsers.name, 'asc')
+            .limit(25)
+            .executeSelectMany();
+
+        const candidates: ReminderVolunteerCandidate[] = rows.map(row => ({
+            id: row.id,
+            name: row.name,
+            emailAddress: row.emailAddress?.trim() || undefined,
+            phoneNumber: row.phoneNumber?.trim() || undefined,
+        }));
+
+        return { success: true, candidates };
+    });
+}
+
+const kSignUpVolunteerForRemindersData = z.object({
+    channel: z.enum([ 'email', 'sms' ]),
+    userId: z.number().int().positive(),
+});
+
+/**
+ * Server Action enrolling a volunteer in schedule reminders via Email or SMS.
+ */
+export async function signUpVolunteerForReminders(
+    userId: number, channel: 'email' | 'sms')
+{
+    return executeServerAction(
+        { channel, userId }, kSignUpVolunteerForRemindersData, async (data, props) =>
+    {
+        await requireAuthentication(props.authenticationContext, 'system.subscriptions.management');
+
+        const account = await db.selectFrom(tUsers)
+            .where(tUsers.userId.equals(data.userId))
+                .and(tUsers.anonymized.isNull())
+            .select({
+                id: tUsers.userId,
+                emailAddress: tUsers.username,
+                phoneNumber: tUsers.phoneNumber,
+            })
+            .executeSelectNoneOrOne();
+
+        if (!account)
+            return { success: false, error: 'That volunteer account could not be found.' };
+
+        if (data.channel === 'sms' && !account.phoneNumber?.trim()) {
+            return {
+                success: false,
+                error: 'That volunteer does not have a phone number on file for SMS reminders.',
+            };
+        }
+
+        if (data.channel === 'email' && !account.emailAddress?.trim()) {
+            return {
+                success: false,
+                error: 'That volunteer does not have an e-mail address on file.',
+            };
+        }
+
+        await writeUserSetting(data.userId, 'user-schedule-reminder-channel', data.channel);
+
+        LogBuilder.for('UpdateAccountSubscriptions')
+            .withInitiatorUser(props.user)
+            .withAffectedUser(data.userId)
+            .withSeverity('Warning')
+            .record({
+                added: [ `Schedule reminders (${data.channel})` ],
+                updated: [],
+                removed: [],
+            });
+
+        revalidatePath('/admin/system/subscriptions');
         return { success: true };
     });
 }
