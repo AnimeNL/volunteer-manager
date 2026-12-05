@@ -13,7 +13,7 @@ import { LocalDateDuration } from '@app/admin/components/LocalDateDuration';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { getQueryLog } from '@lib/database';
+import { getQueryLog } from '@lib/database/Diagnostics';
 import { requireAuthentication } from '@lib/auth';
 
 /**

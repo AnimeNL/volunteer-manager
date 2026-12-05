@@ -6,11 +6,11 @@ import { MockQueryRunner } from 'ts-sql-query/queryRunners/MockQueryRunner';
 
 import { ConcurrentMariaDBPoolQueryRunner } from './PoolQueryRunner';
 import { DBConnection } from './Connection';
-import { ErrorReportingQueryRunner, setDatabaseQueryErrorListener }
+import { ErrorReportingQueryRunner, getQueryCount, setDatabaseQueryErrorListener }
     from './ErrorReportingQueryRunner';
 import { LogBuilder } from '@lib/log';
 import { useMockConnection } from './ConnectionMock';
-import db, { getQueryCount, kMaxTextColumnByteLength, tHotels, tLogs } from './index';
+import db, { kMaxTextColumnByteLength, tHotels, tLogs } from './index';
 
 import { kLogSeverity } from '@lib/ErrorLog';
 import { kPoolTransactionErrorMessage } from './PoolQueryRunner';

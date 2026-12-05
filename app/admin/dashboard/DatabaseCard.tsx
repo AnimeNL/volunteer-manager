@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 
 import { DashboardCard } from './DashboardCard';
 import { DashboardCardHeader } from './DashboardCardHeader';
-import { getConnectionPool, getQueryCount } from '@lib/database';
+import { getDatabaseStats } from '@lib/database/Diagnostics';
 
 /**
  * Helper to format numbers in a human readable manner.
@@ -25,14 +25,12 @@ const kNumberFormatter = new Intl.NumberFormat('en-GB');
  * is not of interest to most users, but it fills up a little bit of screen estate so why not.
  */
 export async function DatabaseCard() {
-    const connectionPool = getConnectionPool();
-    if (!connectionPool)
+    const stats = getDatabaseStats();
+    if (!stats)
         return null;
 
-    const taskQueueSize = connectionPool.taskQueueSize();
-    const taskQueueSuffix = taskQueueSize === 1 ? '' : 's';
-
-    const formattedQueryCount = kNumberFormatter.format(getQueryCount());
+    const taskQueueSuffix = stats.taskQueueSize === 1 ? '' : 's';
+    const formattedQueryCount = kNumberFormatter.format(stats.queryCount);
 
     return (
         <DashboardCard>
@@ -49,10 +47,10 @@ export async function DatabaseCard() {
                         </ListItemIcon>
                         <ListItemText primary={
                             <Typography variant="inherit">
-                                {connectionPool.activeConnections()} connections
+                                {stats.activeConnections} connections
                                 <Typography component="span" variant="inherit"
                                             color="textDisabled">
-                                    {' '}/ {connectionPool.idleConnections()} idle
+                                    {' '}/ {stats.idleConnections} idle
                                 </Typography>
                             </Typography>
                         } />
@@ -67,7 +65,8 @@ export async function DatabaseCard() {
                         <ListItemIcon>
                             <HourglassBottomIcon fontSize="small" />
                         </ListItemIcon>
-                        <ListItemText primary={`${taskQueueSize} pending task${taskQueueSuffix}`} />
+                        <ListItemText
+                            primary={`${stats.taskQueueSize} pending task${taskQueueSuffix}`} />
                     </ListItem>
                 </List>
             </Stack>
