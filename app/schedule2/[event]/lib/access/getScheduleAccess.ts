@@ -19,6 +19,7 @@ import db, { tEnvironmentsEvents, tEventsTeams, tTeams } from '@lib/database';
 export interface ScheduleAccessContext extends UserAuthenticationContext {
     currentTime: Temporal.ZonedDateTime;
     event: CachedEvent;
+    hasTimeOffset: boolean;
 }
 
 /**
@@ -130,13 +131,14 @@ export const resolveScheduleAccess = cache(
         if (!await canAccessSchedulePortal(authenticationContext, event, wallClockNow))
             return { status: 'forbidden' };
 
-        const timeOffsetSeconds = access.can('event.settings', { event: event.slug })
+        const configuredOffset = access.can('event.settings', { event: event.slug })
             ? (await readUserSettings(
                 user.id, [ 'user-schedule-time-offset-seconds' ], /* disableFallback= */ true))
-                ['user-schedule-time-offset-seconds'] ?? 0
-            : 0;
-        const effectiveInstant = timeOffsetSeconds
-            ? wallClockNow.toInstant().add({ seconds: timeOffsetSeconds })
+                ['user-schedule-time-offset-seconds']
+            : undefined;
+        const hasTimeOffset = typeof configuredOffset === 'number';
+        const effectiveInstant = configuredOffset
+            ? wallClockNow.toInstant().add({ seconds: configuredOffset })
             : wallClockNow.toInstant();
 
         return {
@@ -145,6 +147,7 @@ export const resolveScheduleAccess = cache(
                 ...authenticationContext,
                 currentTime: effectiveInstant.toZonedDateTimeISO(event.timeZone),
                 event,
+                hasTimeOffset,
             },
         };
     });

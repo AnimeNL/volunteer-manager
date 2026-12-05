@@ -12,7 +12,6 @@ import { Page } from '../components/Page';
 import { TimeOffsetForm } from './TimeOffsetForm';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
-import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from '../lib/access';
 
 /**
@@ -22,14 +21,10 @@ export default async function ScheduleSettingsPage(
     props: PageProps<'/schedule2/[event]/settings'>)
 {
     const { event: eventSlug } = await props.params;
-    const { access, currentTime, event, user } = await requireScheduleAccess(eventSlug);
+    const { access, currentTime, event, hasTimeOffset } = await requireScheduleAccess(eventSlug);
     if (!access.can('event.settings', { event: event.slug }))
         forbidden();
 
-    const userSettings = await readUserSettings(
-        user.id, [ 'user-schedule-time-offset-seconds' ], /* disableFallback= */ true);
-
-    const hasOverride = typeof userSettings['user-schedule-time-offset-seconds'] === 'number';
     const initialDateTime = formatDate(currentTime, 'YYYY-MM-DD[T]HH:mm');
 
     return (
@@ -44,7 +39,7 @@ export default async function ScheduleSettingsPage(
                 <CardContent>
                     <TimeOffsetForm
                         eventSlug={event.slug}
-                        hasOverride={hasOverride}
+                        hasOverride={hasTimeOffset}
                         initialDateTime={initialDateTime}
                         timeZone={event.timeZone} />
                 </CardContent>
