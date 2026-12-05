@@ -51,9 +51,11 @@ export type UserSettingsMap = {
 
     'user-schedule-expand-duty-book': boolean;
     'user-schedule-expand-events': boolean;
+    'user-schedule-expand-reminders': boolean;
     'user-schedule-expand-volunteers': boolean;
     'user-schedule-hide-hotel-tile': boolean;
     'user-schedule-hide-ticket-tile': boolean;
+    'user-schedule-reminder-channel': 'email' | 'sms';
     'user-schedule-time-offset-seconds': number;
 };
 
