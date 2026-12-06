@@ -26,7 +26,11 @@ When any of the requirements are not clear, ask the user for confirmation.
 
 You first implement the data source (using `createDataSource`). Do this in the same file as the page
 that embeds it, unless there are reasons this is not possible, for example because the data source
-has to be used by multiple pages. Ask the user for confirmation if so.
+has to be used by multiple pages. Ask the user for confirmation if so. Keep the variable name short
+(e.g. `dataSource` or `<short>DataSource`) so the `createDataSource('...', withRowModel({` or
+`withContext({` header fits on one line without introducing an extra level of indentation; if a
+longer identifier or path is unavoidable, extract `const kRowModel = withRowModel({ ... })` (or
+`kContext`) above `createDataSource()` instead of wrapping its arguments.
 
 You then implement the `<DataTable>` component. There are a few considerations here:
 
