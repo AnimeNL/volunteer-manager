@@ -75,6 +75,9 @@ describe('renderOfflineSchedule', () => {
         });
 
         expect(html).toContain('<!DOCTYPE html>');
+        expect(html).toContain(`--sheet:${scheme.light.sheet};`);
+        expect(html).toContain('.card-fav');
+        expect(html).not.toContain('{{');
         expect(html).toContain('AnimeCon 2026 · Saved Fri 14:20');
         expect(html).toContain('Friday, 12 June');
         expect(html).toContain('Main Stage Doors');

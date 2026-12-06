@@ -112,8 +112,11 @@ const nextConfig: NextConfig = {
         'ts-sql-query',
         'twilio',
     ],
-    turbopack: hasTimelinePackage ? undefined : {
-        resolveAlias: {
+    turbopack: {
+        rules: {
+            '*.html': { condition: { query: '?raw' }, type: 'raw' },
+        },
+        resolveAlias: hasTimelinePackage ? undefined : {
             '@AnimeNL/volunteer-manager-timeline':
                 './app/components/proxy/volunteer-manager-timeline.tsx',
             '@AnimeNL/volunteer-manager-timeline/dist/volunteer-manager-timeline.css':
