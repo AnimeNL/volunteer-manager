@@ -16,25 +16,45 @@ import { kReminderChannel, kReminderTargetType } from '@lib/database/Types';
 import { kReminderPreEventMarginHours } from './reminders/loadUpcomingReminders';
 
 /**
- * Interval between sweeper runs while an event is active (2 minutes).
+ * Default interval between sweeper runs while an event is active (2 minutes).
  */
-const kActiveIntervalMs = 2 * 60 * 1000;
+const kDefaultActiveIntervalMs = 2 * 60 * 1000;
 
 /**
- * Interval between sweeper runs when reminders are disabled or no event is scheduled (1 hour).
+ * Default interval between sweeper runs when reminders are disabled or no event is scheduled
+ * (1 hour).
  */
-const kIdleIntervalMs = 60 * 60 * 1000;
+const kDefaultIdleIntervalMs = 60 * 60 * 1000;
 
 /**
- * Maximum sleep interval when waiting for a future event so newly created events are noticed
- * promptly (24 hours).
+ * Default maximum sleep interval when waiting for a future event so newly created events are
+ * noticed promptly (24 hours).
  */
-const kMaxSleepIntervalMs = 24 * 60 * 60 * 1000;
+const kDefaultMaxSleepIntervalMs = 24 * 60 * 60 * 1000;
 
 /**
  * Default lead time in minutes when `schedule-reminders-lead-minutes` is unset or invalid.
  */
 const kDefaultLeadMinutes = 30;
+
+/**
+ * Interval configuration resolved from system settings (with defaults applied).
+ */
+interface SweeperIntervals {
+    activeIntervalMs: number;
+    idleIntervalMs: number;
+    maxSleepIntervalMs: number;
+}
+
+/**
+ * Converts a positive configured value to milliseconds, falling back to `defaultMs` when unset or
+ * non-positive.
+ */
+function resolveIntervalMs(
+    configured: number | undefined, unitMs: number, defaultMs: number): number
+{
+    return configured && configured > 0 ? configured * unitMs : defaultMs;
+}
 
 /**
  * Builds a stable deduplication key for a reminder occurrence.
@@ -51,20 +71,22 @@ function reminderKey(
  * as the next event enters `kReminderPreEventMarginHours`.
  */
 function computeIdleIntervalMs(
-    now: Temporal.ZonedDateTime, nextEventStartTime?: Temporal.ZonedDateTime): number
+    now: Temporal.ZonedDateTime,
+    intervals: SweeperIntervals,
+    nextEventStartTime?: Temporal.ZonedDateTime): number
 {
     if (!nextEventStartTime)
-        return kIdleIntervalMs;
+        return intervals.idleIntervalMs;
 
     const wakeAtMs = nextEventStartTime.subtract({
         hours: kReminderPreEventMarginHours,
     }).epochMilliseconds;
 
     const delayMs = wakeAtMs - now.epochMilliseconds;
-    if (delayMs <= kActiveIntervalMs)
-        return kActiveIntervalMs;
+    if (delayMs <= intervals.activeIntervalMs)
+        return intervals.activeIntervalMs;
 
-    return Math.min(delayMs, kMaxSleepIntervalMs);
+    return Math.min(delayMs, intervals.maxSleepIntervalMs);
 }
 
 /**
@@ -76,13 +98,31 @@ function computeIdleIntervalMs(
 export class SendScheduleRemindersTask extends Task {
     override async execute(): Promise<boolean> {
         const settings = await readSettings([
+            'schedule-reminders-active-interval-seconds',
             'schedule-reminders-enabled',
+            'schedule-reminders-idle-interval-minutes',
             'schedule-reminders-include-favourites',
             'schedule-reminders-lead-minutes',
+            'schedule-reminders-max-sleep-interval-hours',
         ]);
 
+        const intervals: SweeperIntervals = {
+            activeIntervalMs: resolveIntervalMs(
+                settings['schedule-reminders-active-interval-seconds'],
+                1000,
+                kDefaultActiveIntervalMs),
+            idleIntervalMs: resolveIntervalMs(
+                settings['schedule-reminders-idle-interval-minutes'],
+                60 * 1000,
+                kDefaultIdleIntervalMs),
+            maxSleepIntervalMs: resolveIntervalMs(
+                settings['schedule-reminders-max-sleep-interval-hours'],
+                60 * 60 * 1000,
+                kDefaultMaxSleepIntervalMs),
+        };
+
         if (!settings['schedule-reminders-enabled']) {
-            this.setIntervalForRepeatingTask(kIdleIntervalMs);
+            this.setIntervalForRepeatingTask(intervals.idleIntervalMs);
             this.log.info('Schedule reminders are disabled; skipping.');
             return true;
         }
@@ -101,12 +141,13 @@ export class SendScheduleRemindersTask extends Task {
             await loadActiveAndUpcomingEvents(now, windowEnd);
 
         if (!activeEvents.length) {
-            this.setIntervalForRepeatingTask(computeIdleIntervalMs(now, nextEventStartTime));
+            this.setIntervalForRepeatingTask(
+                computeIdleIntervalMs(now, intervals, nextEventStartTime));
             this.log.info('No active events within the reminder window; sleeping.');
             return true;
         }
 
-        this.setIntervalForRepeatingTask(kActiveIntervalMs);
+        this.setIntervalForRepeatingTask(intervals.activeIntervalMs);
 
         const optedIn = await loadOptedInVolunteers();
         if (!optedIn.size) {

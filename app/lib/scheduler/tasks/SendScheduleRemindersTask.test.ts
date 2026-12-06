@@ -243,4 +243,53 @@ describe('SendScheduleRemindersTask', () => {
                 title: 'Cosplay Competition',
             }));
     });
+
+    it('respects configured active, idle, and max-sleep interval settings', async () => {
+        // Custom idle interval when disabled:
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-enabled': false,
+            'schedule-reminders-idle-interval-minutes': 15,
+        });
+
+        let context = createTaskContext();
+        expect(await new SendScheduleRemindersTask(context).execute()).toBe(true);
+        expect(context.intervalMsForTesting).toBe(15 * 60 * 1000);
+
+        // Custom max sleep interval when waiting for a distant future event:
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-enabled': true,
+            'schedule-reminders-max-sleep-interval-hours': 6,
+        });
+        mockLoadEvents.mockResolvedValue({
+            activeEvents: [],
+            nextEventStartTime: Temporal.Now.zonedDateTimeISO('UTC').add({ days: 10 }),
+        });
+
+        context = createTaskContext();
+        expect(await new SendScheduleRemindersTask(context).execute()).toBe(true);
+        expect(context.intervalMsForTesting).toBe(6 * 60 * 60 * 1000);
+
+        // Custom active interval when an event is active:
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-enabled': true,
+            'schedule-reminders-active-interval-seconds': 45,
+        });
+        mockLoadEvents.mockResolvedValue({
+            activeEvents: [
+                {
+                    eventId: 1,
+                    name: 'AnimeCon 2026',
+                    slug: '2026',
+                    timeZone: 'Europe/Amsterdam',
+                    startTime: Temporal.Now.zonedDateTimeISO('UTC').subtract({ hours: 1 }),
+                    endTime: Temporal.Now.zonedDateTimeISO('UTC').add({ hours: 12 }),
+                },
+            ],
+        });
+        mockLoadOptedIn.mockResolvedValue(new Map());
+
+        context = createTaskContext();
+        expect(await new SendScheduleRemindersTask(context).execute()).toBe(true);
+        expect(context.intervalMsForTesting).toBe(45 * 1000);
+    });
 });

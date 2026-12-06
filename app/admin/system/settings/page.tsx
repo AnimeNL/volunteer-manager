@@ -373,6 +373,16 @@ export default async function SettingsPage() {
                         'the previous day',
                 },
                 {
+                    setting: 'schedule-reminders-active-interval-seconds',
+                    type: 'number',
+                    defaultValue: 120,
+
+                    label: 'Reminders: Active interval (seconds)',
+                    description:
+                        'Interval, in seconds, between reminder sweeper runs while an event is ' +
+                        'active',
+                },
+                {
                     setting: 'schedule-reminders-enabled',
                     type: 'boolean',
                     defaultValue: false,
@@ -381,6 +391,16 @@ export default async function SettingsPage() {
                     description:
                         'Whether volunteers can opt in to receive upcoming shift reminders via ' +
                         'SMS or e-mail',
+                },
+                {
+                    setting: 'schedule-reminders-idle-interval-minutes',
+                    type: 'number',
+                    defaultValue: 60,
+
+                    label: 'Reminders: Idle interval (minutes)',
+                    description:
+                        'Interval, in minutes, between reminder sweeper runs when reminders are ' +
+                        'disabled or no event is scheduled',
                 },
                 {
                     setting: 'schedule-reminders-include-favourites',
@@ -401,6 +421,16 @@ export default async function SettingsPage() {
                     description:
                         'Number of minutes before a shift or favourited event starts to send ' +
                         'the reminder',
+                },
+                {
+                    setting: 'schedule-reminders-max-sleep-interval-hours',
+                    type: 'number',
+                    defaultValue: 24,
+
+                    label: 'Reminders: Max sleep interval (hours)',
+                    description:
+                        'Maximum number of hours the reminder sweeper may sleep while waiting ' +
+                        'for a future event',
                 },
                 {
                     setting: 'schedule-sales-product-panel',
