@@ -23,9 +23,6 @@ import Snackbar from '@mui/material/Snackbar';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
-import { styled } from '@mui/material/styles';
-
-import { mixColor } from '../lib/scheduleStyles';
 
 import { updateReminderChannel } from './VolunteerReminderActions';
 
@@ -194,21 +191,29 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
         <>
             <Tooltip title={`Reminders: ${getChannelLabel(channel)}`}>
                 <span>
-                    <ReminderIconButton
-                        active={channel !== 'off'}
+                    <IconButton
                         aria-controls={menuOpen ? menuId : undefined}
                         aria-expanded={menuOpen}
                         aria-haspopup="menu"
                         aria-label={`Reminders: ${getChannelLabel(channel)}`}
+                        color={channel !== 'off' ? 'primary' : 'default'}
                         disabled={isPending}
                         onClick={handleOpenMenu}>
                         <Badge
                             anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-                            badgeContent={channel !== 'off' ? <ActiveBadgeIcon /> : undefined}
+                            badgeContent={channel !== 'off' ? (
+                                <CheckCircleIcon
+                                    color="primary"
+                                    sx={{
+                                        bgcolor: 'm3.sheet',
+                                        borderRadius: '50%',
+                                        fontSize: '0.85rem',
+                                    }} />
+                            ) : undefined}
                             overlap="circular">
                             <AlarmOutlinedIcon />
                         </Badge>
-                    </ReminderIconButton>
+                    </IconButton>
                 </span>
             </Tooltip>
 
@@ -240,7 +245,7 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                 <Divider sx={{ mb: 0.5 }} />
 
                 { options.map(option => (
-                    <ChannelMenuItem
+                    <MenuItem
                         disabled={option.disabled}
                         key={option.value}
                         onClick={() => handleSelectChannel(option.value)}
@@ -253,7 +258,7 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                             secondary={option.disabled ? option.missingHint : undefined} />
                         { channel === option.value &&
                             <CheckIcon color="primary" fontSize="small" sx={{ ml: 1.5 }} /> }
-                    </ChannelMenuItem>
+                    </MenuItem>
                 )) }
             </Menu>
 
@@ -265,59 +270,3 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
         </>
     );
 }
-
-const ActiveBadgeIcon = styled(CheckCircleIcon)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: palette.m3.sheet,
-        borderRadius: '50%',
-        color: palette.primary.main,
-        fontSize: '0.85rem',
-    };
-});
-
-const ReminderIconButton = styled(IconButton, {
-    shouldForwardProp: prop => prop !== 'active',
-})<{ active: boolean }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        color: palette.text.secondary,
-        '&:hover': {
-            backgroundColor: mixColor(palette.primary.main, 12),
-            color: palette.text.primary,
-        },
-        variants: [
-            {
-                props: { active: true },
-                style: {
-                    color: palette.primary.main,
-                    '&:hover': {
-                        backgroundColor: mixColor(palette.primary.main, 12),
-                        color: palette.primary.main,
-                    },
-                },
-            },
-        ],
-    };
-});
-
-const ChannelMenuItem = styled(MenuItem)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        transition: theme.transitions.create('background-color', {
-            duration: theme.transitions.duration.shorter,
-        }),
-        '&:hover': {
-            backgroundColor: mixColor(palette.primary.main, 12),
-        },
-        '&.Mui-selected': {
-            backgroundColor: mixColor(palette.primary.main, 18),
-        },
-        '&.Mui-selected:hover': {
-            backgroundColor: mixColor(palette.primary.main, 24),
-        },
-    };
-});
