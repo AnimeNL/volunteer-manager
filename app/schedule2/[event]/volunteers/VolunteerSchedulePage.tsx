@@ -39,16 +39,18 @@ async function loadVolunteerRemindersConfig(
     const globalSettings = await readSettings([
         'schedule-reminders-channel-email',
         'schedule-reminders-channel-sms',
+        'schedule-reminders-channel-whatsapp',
         'schedule-reminders-include-favourites',
         'schedule-reminders-lead-minutes',
     ]);
 
     const emailEnabled = !!globalSettings['schedule-reminders-channel-email'];
     const smsEnabled = !!globalSettings['schedule-reminders-channel-sms'];
+    const whatsappEnabled = !!globalSettings['schedule-reminders-channel-whatsapp'];
     const includeFavourites = !!globalSettings['schedule-reminders-include-favourites'];
     const isEligible = hasShifts || (includeFavourites && hasFavourites);
 
-    if ((!emailEnabled && !smsEnabled) || !isEligible)
+    if ((!emailEnabled && !smsEnabled && !whatsappEnabled) || !isEligible)
         return undefined;
 
     const userSettings = await readUserSettings(userId, [
@@ -67,7 +69,9 @@ async function loadVolunteerRemindersConfig(
             ? 'email'
             : storedChannel === 'sms' && smsEnabled
                 ? 'sms'
-                : 'off';
+                : storedChannel === 'whatsapp' && whatsappEnabled
+                    ? 'whatsapp'
+                    : 'off';
 
     return {
         channel,
@@ -78,6 +82,7 @@ async function loadVolunteerRemindersConfig(
         leadMinutes,
         phoneNumber,
         smsEnabled,
+        whatsappEnabled,
     };
 }
 

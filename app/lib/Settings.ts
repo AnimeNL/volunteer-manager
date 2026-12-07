@@ -179,6 +179,7 @@ export type Settings = {
     'schedule-reminders-active-interval-minutes': number;
     'schedule-reminders-channel-email': boolean;
     'schedule-reminders-channel-sms': boolean;
+    'schedule-reminders-channel-whatsapp': boolean;
     'schedule-reminders-idle-interval-minutes': number;
     'schedule-reminders-include-favourites': boolean;
     'schedule-reminders-lead-minutes': number;

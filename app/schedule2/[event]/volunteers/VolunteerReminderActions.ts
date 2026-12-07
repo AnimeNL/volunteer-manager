@@ -16,7 +16,7 @@ import db, { tUsers } from '@lib/database';
  * Zod schema describing the data accepted by `updateReminderChannel`.
  */
 const kUpdateReminderChannelData = z.object({
-    channel: z.enum([ 'off', 'email', 'sms' ]),
+    channel: z.enum([ 'off', 'email', 'sms', 'whatsapp' ]),
     event: z.string().nonempty(),
 });
 
@@ -30,9 +30,11 @@ const kUpdateReminderExpandedData = z.object({
 
 /**
  * Server Action persisting or clearing the signed-in volunteer's preferred reminder delivery
- * channel (`'email'` or `'sms'`, or `'off'` to opt out).
+ * channel (`'email'`, `'sms'`, or `'whatsapp'`, or `'off'` to opt out).
  */
-export async function updateReminderChannel(event: string, channel: 'off' | 'email' | 'sms') {
+export async function updateReminderChannel(
+    event: string, channel: 'off' | 'email' | 'sms' | 'whatsapp')
+{
     return executeServerAction(
         { channel, event }, kUpdateReminderChannelData, async (data, props) =>
     {
@@ -42,12 +44,14 @@ export async function updateReminderChannel(event: string, channel: 'off' | 'ema
         const settings = await readSettings([
             'schedule-reminders-channel-email',
             'schedule-reminders-channel-sms',
+            'schedule-reminders-channel-whatsapp',
         ]);
 
         const emailEnabled = !!settings['schedule-reminders-channel-email'];
         const smsEnabled = !!settings['schedule-reminders-channel-sms'];
+        const whatsappEnabled = !!settings['schedule-reminders-channel-whatsapp'];
 
-        if (!emailEnabled && !smsEnabled)
+        if (!emailEnabled && !smsEnabled && !whatsappEnabled)
             return { success: false, error: 'Reminders are currently disabled.' };
 
         if (data.channel === 'email' && !emailEnabled)
@@ -56,16 +60,20 @@ export async function updateReminderChannel(event: string, channel: 'off' | 'ema
         if (data.channel === 'sms' && !smsEnabled)
             return { success: false, error: 'SMS reminders are currently disabled.' };
 
-        if (data.channel === 'sms') {
+        if (data.channel === 'whatsapp' && !whatsappEnabled)
+            return { success: false, error: 'WhatsApp reminders are currently disabled.' };
+
+        if (data.channel === 'sms' || data.channel === 'whatsapp') {
             const phoneNumber = await db.selectFrom(tUsers)
                 .where(tUsers.userId.equals(props.user.id))
                 .selectOneColumn(tUsers.phoneNumber)
                 .executeSelectNoneOrOne();
 
             if (!phoneNumber?.trim()) {
+                const channelLabel = data.channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
                 return {
                     success: false,
-                    error: 'Add a phone number to your profile to enable SMS reminders.',
+                    error: `Add a phone number to your profile to enable ${channelLabel} reminders.`,
                 };
             }
         }

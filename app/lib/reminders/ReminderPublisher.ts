@@ -3,6 +3,7 @@
 
 import { SendEmailTask } from '@lib/scheduler/tasks/SendEmailTask';
 import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
+import { SendWhatsappTask } from '@lib/scheduler/tasks/SendWhatsappTask';
 import { createGlobalScope } from '@app/admin/system/content/ContentScope';
 import { readSetting } from '@lib/Settings';
 import db, { tContent } from '@lib/database';
@@ -10,7 +11,7 @@ import db, { tContent } from '@lib/database';
 /**
  * Channel supported for schedule reminders.
  */
-export type ReminderDeliveryChannel = 'email' | 'sms';
+export type ReminderDeliveryChannel = 'email' | 'sms' | 'whatsapp';
 
 /**
  * Recipient metadata required to dispatch a schedule reminder.
@@ -44,11 +45,13 @@ interface ReminderTemplate {
  */
 const kReminderTemplatePrefix = 'subscription/reminder/';
 
+type TextReminderChannel = 'email' | 'sms';
+
 /**
  * Default reminder templates used when no custom `subscription/reminder/*` content entries have
  * been configured in `tContent`.
  */
-const kDefaultReminderTemplates: Record<ReminderDeliveryChannel, ReminderTemplate> = {
+const kDefaultReminderTemplates: Record<TextReminderChannel, ReminderTemplate> = {
     email: {
         subject: 'Reminder: {message.title} starts at {message.startTime}',
         body: [
@@ -68,16 +71,17 @@ const kDefaultReminderTemplates: Record<ReminderDeliveryChannel, ReminderTemplat
 };
 
 /**
- * Loads optional template overrides from global `tContent` and dispatches individual Email or SMS
- * reminder tasks through the scheduler.
+ * Loads optional template overrides from global `tContent` and dispatches individual Email, SMS,
+ * or WhatsApp reminder tasks through the scheduler.
  */
 export class ReminderPublisher {
     #domain: string;
     #sourceUserId: number = 1;
-    #templates = new Map<ReminderDeliveryChannel, ReminderTemplate>([
+    #templates = new Map<TextReminderChannel, ReminderTemplate>([
         [ 'email', kDefaultReminderTemplates.email ],
         [ 'sms', kDefaultReminderTemplates.sms ],
     ]);
+    #whatsappTemplates = new Map<ReminderPayload['kind'], string>();
 
     constructor(domain: string) {
         this.#domain = domain;
@@ -109,20 +113,51 @@ export class ReminderPublisher {
             this.#sourceUserId = systemRoleAccountUserId;
 
         for (const { channel, subject, body } of content) {
-            if (channel === 'email' || channel === 'sms')
+            if (channel === 'email' || channel === 'sms') {
                 this.#templates.set(channel, { subject, body });
+            } else if (channel === 'whatsapp-shift' && body.trim()) {
+                this.#whatsappTemplates.set('shift', body.trim());
+            } else if (channel === 'whatsapp-favourite' && body.trim()) {
+                this.#whatsappTemplates.set('favourited event', body.trim());
+            }
         }
     }
 
     /**
      * Renders and schedules a reminder for `recipient` on `channel`. Returns `true` if a delivery
-     * task was scheduled, or `false` if the recipient lacks the required contact address.
+     * task was scheduled, or `false` if the recipient lacks the required contact address or
+     * WhatsApp template SID.
      */
     async publish(
         channel: ReminderDeliveryChannel,
         recipient: ReminderRecipient,
         payload: ReminderPayload): Promise<boolean>
     {
+        if (channel === 'whatsapp') {
+            const contentSid = this.#whatsappTemplates.get(payload.kind);
+            if (!contentSid || !recipient.phoneNumber)
+                return false;
+
+            const startTimeAndLocation = payload.location
+                ? `${payload.startTime} at ${payload.location}`
+                : payload.startTime;
+
+            await SendWhatsappTask.Schedule({
+                to: recipient.phoneNumber,
+                contentSid,
+                contentVariables: {
+                    '1': payload.title,
+                    '2': startTimeAndLocation,
+                },
+                attribution: {
+                    sourceUserId: this.#sourceUserId,
+                    targetUserId: recipient.userId,
+                },
+            });
+
+            return true;
+        }
+
         const populated = this.populateTemplate(channel, recipient, payload);
 
         if (channel === 'email') {
@@ -161,7 +196,7 @@ export class ReminderPublisher {
     }
 
     private populateTemplate(
-        channel: ReminderDeliveryChannel,
+        channel: TextReminderChannel,
         recipient: ReminderRecipient,
         payload: ReminderPayload): ReminderTemplate
     {

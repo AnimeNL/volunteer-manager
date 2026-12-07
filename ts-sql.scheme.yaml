@@ -3984,7 +3984,7 @@ tables:
     type: datetime
     nullable: false
   - name: reminder_channel
-    type: enum('Email','Sms')
+    type: enum('Email','Sms','WhatsApp')
     nullable: false
   - name: reminder_sent
     type: datetime
@@ -4035,7 +4035,7 @@ tables:
       `target_type` enum('Shift','Favourite') NOT NULL,
       `target_id` int(8) unsigned NOT NULL,
       `target_start_time` datetime NOT NULL,
-      `reminder_channel` enum('Email','Sms') NOT NULL,
+      `reminder_channel` enum('Email','Sms','WhatsApp') NOT NULL,
       `reminder_sent` datetime NOT NULL,
       PRIMARY KEY (`reminder_id`),
       UNIQUE KEY `schedule_reminders_unique` (`event_id`,`user_id`,`target_type`,`target_id`,`target_start_time`),

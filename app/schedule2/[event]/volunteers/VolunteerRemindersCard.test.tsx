@@ -40,6 +40,7 @@ function renderCard(overrides: Partial<VolunteerRemindersConfig> = {}) {
         leadMinutes: 30,
         phoneNumber: '+31612345678',
         smsEnabled: true,
+        whatsappEnabled: false,
         ...overrides,
     };
 
@@ -105,16 +106,34 @@ describe('VolunteerRemindersCard', () => {
         expect(getByText(/Add a phone number to your profile/i)).toBeTruthy();
     });
 
-    it('hides disabled channels and suppresses the SMS phone hint when SMS is disabled', () => {
+    it('hides disabled channels and suppresses the phone hint when SMS and WhatsApp are disabled',
+        () =>
+    {
         const { queryByRole, queryByText } = renderCard({
             emailEnabled: true,
             phoneNumber: undefined,
             smsEnabled: false,
+            whatsappEnabled: false,
         });
 
         expect(queryByRole('button', { name: 'Off' })).toBeTruthy();
         expect(queryByRole('button', { name: 'Email' })).toBeTruthy();
         expect(queryByRole('button', { name: 'SMS' })).toBeNull();
+        expect(queryByRole('button', { name: 'WhatsApp' })).toBeNull();
         expect(queryByText(/Add a phone number to your profile/i)).toBeNull();
+    });
+
+    it('supports WhatsApp selection and disables it when no phone number is on file', () => {
+        const { getByRole, getByText } = renderCard({
+            phoneNumber: undefined,
+            smsEnabled: false,
+            whatsappEnabled: true,
+        });
+
+        const whatsappButton = getByRole('button', { name: 'WhatsApp' }) as HTMLButtonElement;
+        expect(whatsappButton.disabled).toBe(true);
+        expect(
+            getByText(/Add a phone number to your profile to enable WhatsApp reminders/i),
+        ).toBeTruthy();
     });
 });

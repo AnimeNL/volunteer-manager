@@ -55,7 +55,7 @@ export type UserSettingsMap = {
     'user-schedule-expand-volunteers': boolean;
     'user-schedule-hide-hotel-tile': boolean;
     'user-schedule-hide-ticket-tile': boolean;
-    'user-schedule-reminder-channel': 'email' | 'sms';
+    'user-schedule-reminder-channel': 'email' | 'sms' | 'whatsapp';
     'user-schedule-time-offset-seconds': number;
 };
 

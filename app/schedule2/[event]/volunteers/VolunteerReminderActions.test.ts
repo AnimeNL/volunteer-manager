@@ -61,6 +61,7 @@ describe('VolunteerReminderActions', () => {
         mockReadSettings.mockResolvedValue({
             'schedule-reminders-channel-email': true,
             'schedule-reminders-channel-sms': true,
+            'schedule-reminders-channel-whatsapp': true,
         });
         mockRequireAuth.mockResolvedValue({
             event: { id: 10, slug: '2026' },
@@ -79,6 +80,12 @@ describe('VolunteerReminderActions', () => {
         expect(smsResult).toEqual({ success: true });
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-channel', 'sms');
+
+        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
+        const whatsappResult = await updateReminderChannel('2026', 'whatsapp');
+        expect(whatsappResult).toEqual({ success: true });
+        expect(mockWriteUserSetting).toHaveBeenCalledWith(
+            42, 'user-schedule-reminder-channel', 'whatsapp');
 
         const offResult = await updateReminderChannel('2026', 'off');
         expect(offResult).toEqual({ success: true });
@@ -119,11 +126,18 @@ describe('VolunteerReminderActions', () => {
         mockReadSettings.mockResolvedValue({
             'schedule-reminders-channel-email': true,
             'schedule-reminders-channel-sms': false,
+            'schedule-reminders-channel-whatsapp': false,
         });
         const smsDisabled = await updateReminderChannel('2026', 'sms');
         expect(smsDisabled).toEqual({
             success: false,
             error: 'SMS reminders are currently disabled.',
+        });
+
+        const whatsappDisabled = await updateReminderChannel('2026', 'whatsapp');
+        expect(whatsappDisabled).toEqual({
+            success: false,
+            error: 'WhatsApp reminders are currently disabled.',
         });
         expect(mockWriteUserSetting).not.toHaveBeenCalled();
     });

@@ -203,15 +203,15 @@ export async function searchVolunteersForReminders(query: string) {
 }
 
 const kSignUpVolunteerForRemindersData = z.object({
-    channel: z.enum([ 'email', 'sms' ]),
+    channel: z.enum([ 'email', 'sms', 'whatsapp' ]),
     userId: z.number().int().positive(),
 });
 
 /**
- * Server Action enrolling a volunteer in schedule reminders via Email or SMS.
+ * Server Action enrolling a volunteer in schedule reminders via Email, SMS, or WhatsApp.
  */
 export async function signUpVolunteerForReminders(
-    userId: number, channel: 'email' | 'sms')
+    userId: number, channel: 'email' | 'sms' | 'whatsapp')
 {
     return executeServerAction(
         { channel, userId }, kSignUpVolunteerForRemindersData, async (data, props) =>
@@ -231,10 +231,14 @@ export async function signUpVolunteerForReminders(
         if (!account)
             return { success: false, error: 'That volunteer account could not be found.' };
 
-        if (data.channel === 'sms' && !account.phoneNumber?.trim()) {
+        if ((data.channel === 'sms' || data.channel === 'whatsapp') && !account.phoneNumber?.trim())
+        {
+            const channelLabel = data.channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
             return {
                 success: false,
-                error: 'That volunteer does not have a phone number on file for SMS reminders.',
+                error:
+                    `That volunteer does not have a phone number on file for ${channelLabel} ` +
+                    'reminders.',
             };
         }
 

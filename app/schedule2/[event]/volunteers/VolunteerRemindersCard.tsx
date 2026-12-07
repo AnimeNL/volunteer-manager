@@ -28,7 +28,7 @@ import { updateReminderChannel, updateReminderExpanded } from './VolunteerRemind
 /**
  * Reminder delivery channel selectable by a volunteer.
  */
-export type ReminderChannel = 'off' | 'email' | 'sms';
+export type ReminderChannel = 'off' | 'email' | 'sms' | 'whatsapp';
 
 /**
  * Configuration passed from `<VolunteerSchedulePage>` to `<VolunteerRemindersCard>`.
@@ -42,6 +42,7 @@ export interface VolunteerRemindersConfig {
     leadMinutes: number;
     phoneNumber?: string;
     smsEnabled: boolean;
+    whatsappEnabled: boolean;
 }
 
 /**
@@ -61,6 +62,8 @@ function getChannelLabel(channel: ReminderChannel): string {
             return 'Email';
         case 'sms':
             return 'SMS';
+        case 'whatsapp':
+            return 'WhatsApp';
         case 'off':
             return 'Off';
     }
@@ -84,8 +87,15 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
         ? 'shifts and favourited events'
         : 'assigned shifts';
 
-    const destination = channel === 'sms' ? config.phoneNumber : config.emailAddress;
-    const missingAddressLabel = channel === 'sms' ? 'phone number' : 'e-mail address';
+    const usesPhone = channel === 'sms' || channel === 'whatsapp';
+    const destination = usesPhone ? config.phoneNumber : config.emailAddress;
+    const missingAddressLabel = usesPhone ? 'phone number' : 'e-mail address';
+
+    const phoneChannelLabel = config.smsEnabled && config.whatsappEnabled
+        ? 'SMS or WhatsApp'
+        : config.whatsappEnabled
+            ? 'WhatsApp'
+            : 'SMS';
 
     function handleToggleExpanded() {
         const nextExpanded = !expanded;
@@ -162,6 +172,10 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                             <ToggleButton disabled={!config.phoneNumber} value="sms">
                                 SMS
                             </ToggleButton> }
+                        { config.whatsappEnabled &&
+                            <ToggleButton disabled={!config.phoneNumber} value="whatsapp">
+                                WhatsApp
+                            </ToggleButton> }
                     </ToggleButtonGroup>
 
                     { channel === 'off' &&
@@ -184,9 +198,11 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                             update your profile or switch channel.
                         </Typography> }
 
-                    { config.smsEnabled && !config.phoneNumber && channel !== 'sms' &&
+                    { (config.smsEnabled || config.whatsappEnabled) && !config.phoneNumber &&
+                            !usesPhone &&
                         <Typography color="textSecondary" variant="caption">
-                            Add a phone number to your profile to enable SMS reminders.
+                            Add a phone number to your profile to enable {phoneChannelLabel}{' '}
+                            reminders.
                         </Typography> }
 
                     { !!error &&

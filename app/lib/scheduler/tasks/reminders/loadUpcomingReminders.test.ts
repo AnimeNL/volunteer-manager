@@ -61,6 +61,13 @@ describe('loadUpcomingReminders', () => {
                 rawValue: '"email"',
             },
             {
+                userId: 14,
+                shortName: 'Lina',
+                emailAddress: 'lina@animecon.nl',
+                phoneNumber: '+31687654321',
+                rawValue: '"whatsapp"',
+            },
+            {
                 userId: 12,
                 shortName: 'Invalid',
                 emailAddress: 'bad@animecon.nl',
@@ -77,9 +84,10 @@ describe('loadUpcomingReminders', () => {
         ]);
 
         const optedIn = await loadOptedInVolunteers();
-        expect(optedIn.size).toBe(2);
+        expect(optedIn.size).toBe(3);
         expect(optedIn.get(10)?.channel).toBe('sms');
         expect(optedIn.get(11)?.channel).toBe('email');
+        expect(optedIn.get(14)?.channel).toBe('whatsapp');
 
         mockConnection.expect('selectManyRows', () => [
             {

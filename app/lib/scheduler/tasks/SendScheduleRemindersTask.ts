@@ -101,6 +101,7 @@ export class SendScheduleRemindersTask extends Task {
             'schedule-reminders-active-interval-minutes',
             'schedule-reminders-channel-email',
             'schedule-reminders-channel-sms',
+            'schedule-reminders-channel-whatsapp',
             'schedule-reminders-idle-interval-minutes',
             'schedule-reminders-include-favourites',
             'schedule-reminders-lead-minutes',
@@ -127,6 +128,8 @@ export class SendScheduleRemindersTask extends Task {
             enabledChannels.add('email');
         if (settings['schedule-reminders-channel-sms'])
             enabledChannels.add('sms');
+        if (settings['schedule-reminders-channel-whatsapp'])
+            enabledChannels.add('whatsapp');
 
         if (!enabledChannels.size) {
             this.setIntervalForRepeatingTask(intervals.idleIntervalMs);
@@ -233,9 +236,11 @@ export class SendScheduleRemindersTask extends Task {
                         targetType: reminder.targetType,
                         targetId: reminder.targetId,
                         targetStartTime: reminder.targetStartTime,
-                        reminderChannel: reminder.channel === 'sms'
-                            ? kReminderChannel.Sms
-                            : kReminderChannel.Email,
+                        reminderChannel: reminder.channel === 'whatsapp'
+                            ? kReminderChannel.WhatsApp
+                            : reminder.channel === 'sms'
+                                ? kReminderChannel.Sms
+                                : kReminderChannel.Email,
                         reminderSent: db.currentZonedDateTime(),
                     })
                     .onConflictDoNothing()
@@ -274,7 +279,7 @@ export class SendScheduleRemindersTask extends Task {
     }
 
     private hasContactAddress(reminder: UpcomingReminder): boolean {
-        return reminder.channel === 'sms'
+        return reminder.channel === 'sms' || reminder.channel === 'whatsapp'
             ? !!reminder.phoneNumber
             : !!reminder.emailAddress;
     }

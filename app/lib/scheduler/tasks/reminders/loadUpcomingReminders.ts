@@ -106,7 +106,7 @@ export async function loadActiveAndUpcomingEvents(
 
 /**
  * Loads all volunteers who currently have `'user-schedule-reminder-channel'` set to an enabled
- * channel (`'email'` or `'sms'`) in `tUsersSettings`.
+ * channel (`'email'`, `'sms'`, or `'whatsapp'`) in `tUsersSettings`.
  */
 export async function loadOptedInVolunteers(
     enabledChannels?: ReadonlySet<ReminderDeliveryChannel>): Promise<Map<number, OptedInVolunteer>>
@@ -134,7 +134,7 @@ export async function loadOptedInVolunteers(
             continue;
         }
 
-        if (parsed !== 'email' && parsed !== 'sms')
+        if (parsed !== 'email' && parsed !== 'sms' && parsed !== 'whatsapp')
             continue;
 
         if (enabledChannels && !enabledChannels.has(parsed))

@@ -363,6 +363,7 @@ export type ReminderChannel = Values<typeof kReminderChannel>;
 export const kReminderChannel = {
     Email: 'Email',
     Sms: 'Sms',
+    WhatsApp: 'WhatsApp',
 } as const;
 
 /**

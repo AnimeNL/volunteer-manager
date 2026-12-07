@@ -7,6 +7,7 @@ import { useMockConnection } from '@lib/database/ConnectionMock';
 const mockReadSetting = vi.fn();
 const mockScheduleEmail = vi.fn();
 const mockScheduleSms = vi.fn();
+const mockScheduleWhatsapp = vi.fn();
 
 vi.mock('@lib/Settings', () => ({
     readSetting: (...args: unknown[]) => mockReadSetting(...args),
@@ -24,6 +25,12 @@ vi.mock('@lib/scheduler/tasks/SendSmsTask', () => ({
     },
 }));
 
+vi.mock('@lib/scheduler/tasks/SendWhatsappTask', () => ({
+    SendWhatsappTask: {
+        Schedule: (...args: unknown[]) => mockScheduleWhatsapp(...args),
+    },
+}));
+
 describe('ReminderPublisher', () => {
     const mockConnection = useMockConnection();
 
@@ -32,6 +39,7 @@ describe('ReminderPublisher', () => {
         mockReadSetting.mockResolvedValue(99);
         mockScheduleEmail.mockResolvedValue(1);
         mockScheduleSms.mockResolvedValue(2);
+        mockScheduleWhatsapp.mockResolvedValue(3);
     });
 
     it('renders fallback Email and SMS templates and schedules delivery tasks', async () => {
@@ -131,5 +139,112 @@ describe('ReminderPublisher', () => {
         expect(mockScheduleSms).toHaveBeenCalledWith(expect.objectContaining({
             message: 'Hi Sara: Gopher Desk @ 10:00',
         }));
+    });
+
+    it('dispatches separate WhatsApp shift and favourite templates with content variables',
+        async () =>
+    {
+        mockConnection.expect('selectManyRows', () => [
+            {
+                channel: 'whatsapp-shift',
+                subject: 'Shift reminder',
+                body: '  HXshift123  ',
+            },
+            {
+                channel: 'whatsapp-favourite',
+                subject: 'Event reminder',
+                body: 'HXfav456',
+            },
+        ]);
+
+        const publisher = new ReminderPublisher('crew.animecon.nl');
+        await publisher.initialise();
+
+        const shiftSent = await publisher.publish('whatsapp', {
+            userId: 42,
+            shortName: 'Sara',
+            phoneNumber: '+31612345678',
+        }, {
+            event: 'AnimeCon 2026',
+            eventSlug: '2026',
+            kind: 'shift',
+            location: 'VIP Room',
+            startTime: '10:30',
+            title: 'Briefing',
+        });
+
+        expect(shiftSent).toBe(true);
+        expect(mockScheduleWhatsapp).toHaveBeenCalledWith({
+            to: '+31612345678',
+            contentSid: 'HXshift123',
+            contentVariables: {
+                '1': 'Briefing',
+                '2': '10:30 at VIP Room',
+            },
+            attribution: {
+                sourceUserId: 99,
+                targetUserId: 42,
+            },
+        });
+
+        const favouriteSent = await publisher.publish('whatsapp', {
+            userId: 42,
+            shortName: 'Sara',
+            phoneNumber: '+31612345678',
+        }, {
+            event: 'AnimeCon 2026',
+            eventSlug: '2026',
+            kind: 'favourited event',
+            startTime: '10:15',
+            title: 'Lumi - Signing / Meet & Greet',
+        });
+
+        expect(favouriteSent).toBe(true);
+        expect(mockScheduleWhatsapp).toHaveBeenCalledWith({
+            to: '+31612345678',
+            contentSid: 'HXfav456',
+            contentVariables: {
+                '1': 'Lumi - Signing / Meet & Greet',
+                '2': '10:15',
+            },
+            attribution: {
+                sourceUserId: 99,
+                targetUserId: 42,
+            },
+        });
+
+        const missingPhone = await publisher.publish('whatsapp', {
+            userId: 42,
+            shortName: 'Sara',
+        }, {
+            event: 'AnimeCon 2026',
+            eventSlug: '2026',
+            kind: 'shift',
+            startTime: '10:30',
+            title: 'Briefing',
+        });
+        expect(missingPhone).toBe(false);
+    });
+
+    it('skips WhatsApp delivery when the corresponding template SID is not configured', async () => {
+        mockConnection.expect('selectManyRows', () => []);
+
+        const publisher = new ReminderPublisher('crew.animecon.nl');
+        await publisher.initialise();
+
+        const sent = await publisher.publish('whatsapp', {
+            userId: 42,
+            shortName: 'Sara',
+            phoneNumber: '+31612345678',
+        }, {
+            event: 'AnimeCon 2026',
+            eventSlug: '2026',
+            kind: 'shift',
+            startTime: '10:30',
+            title: 'Briefing',
+        });
+
+        expect(sent).toBe(false);
+        expect(mockScheduleWhatsapp).not.toHaveBeenCalled();
     });
 });

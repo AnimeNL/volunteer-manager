@@ -132,7 +132,7 @@ const remindersDataSource = createDataSource('admin/system/subscriptions/reminde
     /**
      * Selected reminder delivery channel.
      */
-    channel: z.enum([ 'email', 'sms' ]),
+    channel: z.enum([ 'email', 'sms', 'whatsapp' ]),
 
     /**
      * Contact address used for the selected channel (e-mail address or phone number).
@@ -179,7 +179,7 @@ const remindersDataSource = createDataSource('admin/system/subscriptions/reminde
         const rows: {
             id: number;
             name: string;
-            channel: 'email' | 'sms';
+            channel: 'email' | 'sms' | 'whatsapp';
             destination: string;
             sentCount: number;
         }[] = [];
@@ -192,10 +192,10 @@ const remindersDataSource = createDataSource('admin/system/subscriptions/reminde
                 continue;
             }
 
-            if (parsed !== 'email' && parsed !== 'sms')
+            if (parsed !== 'email' && parsed !== 'sms' && parsed !== 'whatsapp')
                 continue;
 
-            const destination = parsed === 'sms'
+            const destination = parsed === 'sms' || parsed === 'whatsapp'
                 ? (row.phoneNumber?.trim() || 'Missing phone number')
                 : (row.emailAddress?.trim() || 'Missing e-mail address');
 
@@ -254,7 +254,7 @@ const remindersDataSource = createDataSource('admin/system/subscriptions/reminde
         if (!contact)
             return false;
 
-        const destination = row.channel === 'sms'
+        const destination = row.channel === 'sms' || row.channel === 'whatsapp'
             ? contact.phoneNumber?.trim()
             : contact.emailAddress?.trim();
 
@@ -376,6 +376,7 @@ export default async function SubscriptionPage() {
             valueOptions: [
                 { value: 'email', label: 'Email' },
                 { value: 'sms', label: 'SMS' },
+                { value: 'whatsapp', label: 'WhatsApp' },
             ],
 
             editorProps: {
@@ -432,7 +433,7 @@ export default async function SubscriptionPage() {
                      title="Schedule reminders">
                 <SectionIntroduction>
                     Volunteers who have opted in to upcoming shift and favourited-event reminders.
-                    Edit a row to switch between Email and SMS, or remove a row to opt them out.
+                    Edit a row to switch channels, or remove a row to opt them out.
                 </SectionIntroduction>
                 <DataTable
                     key={reminderOptInCount}

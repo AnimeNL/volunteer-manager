@@ -37,7 +37,7 @@ export function ReminderSignUpAction() {
     const [ loadingOptions, setLoadingOptions ] = useState<boolean>(false);
 
     const [ selected, setSelected ] = useState<ReminderVolunteerCandidate | null>(null);
-    const [ channel, setChannel ] = useState<'email' | 'sms'>('email');
+    const [ channel, setChannel ] = useState<'email' | 'sms' | 'whatsapp'>('email');
     const [ submitting, setSubmitting ] = useState<boolean>(false);
     const [ error, setError ] = useState<string | undefined>();
 
@@ -81,10 +81,15 @@ export function ReminderSignUpAction() {
         setSelected(volunteer);
         setError(undefined);
 
-        if (volunteer && channel === 'sms' && !volunteer.phoneNumber && volunteer.emailAddress)
+        if (volunteer && (channel === 'sms' || channel === 'whatsapp') && !volunteer.phoneNumber &&
+                volunteer.emailAddress)
+        {
             setChannel('email');
-        else if (volunteer && channel === 'email' && !volunteer.emailAddress && volunteer.phoneNumber)
+        } else if (volunteer && channel === 'email' && !volunteer.emailAddress &&
+                volunteer.phoneNumber)
+        {
             setChannel('sms');
+        }
     }
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -147,7 +152,8 @@ export function ReminderSignUpAction() {
                                 label="Delivery channel"
                                 size="small"
                                 value={channel}
-                                onChange={event => setChannel(event.target.value as 'email' | 'sms')}>
+                                onChange={event =>
+                                    setChannel(event.target.value as 'email' | 'sms' | 'whatsapp')}>
                                 <MenuItem
                                     disabled={!!selected && !selected.emailAddress}
                                     value="email">
@@ -158,6 +164,14 @@ export function ReminderSignUpAction() {
                                     disabled={!!selected && !selected.phoneNumber}
                                     value="sms">
                                     SMS
+                                    { selected?.phoneNumber
+                                        ? ` (${selected.phoneNumber})`
+                                        : (selected ? ' (no phone number)' : '') }
+                                </MenuItem>
+                                <MenuItem
+                                    disabled={!!selected && !selected.phoneNumber}
+                                    value="whatsapp">
+                                    WhatsApp
                                     { selected?.phoneNumber
                                         ? ` (${selected.phoneNumber})`
                                         : (selected ? ' (no phone number)' : '') }

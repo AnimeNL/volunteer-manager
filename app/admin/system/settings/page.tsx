@@ -330,6 +330,16 @@ export default async function SettingsPage() {
                         'via RCS / SMS',
                 },
                 {
+                    setting: 'schedule-reminders-channel-whatsapp',
+                    type: 'boolean',
+                    defaultValue: false,
+
+                    label: 'Channel: WhatsApp',
+                    description:
+                        'Whether volunteers can opt in to receive upcoming schedule reminders ' +
+                        'via WhatsApp',
+                },
+                {
                     setting: 'schedule-reminders-include-favourites',
                     type: 'boolean',
                     defaultValue: false,

@@ -248,10 +248,13 @@ describe('SendScheduleRemindersTask', () => {
             }));
     });
 
-    it('skips reminders on disabled channels during fan-out', async () => {
+    it('skips reminders on disabled channels during fan-out and dispatches WhatsApp when enabled',
+        async () =>
+    {
         mockReadSettings.mockResolvedValue({
             'schedule-reminders-channel-email': true,
             'schedule-reminders-channel-sms': false,
+            'schedule-reminders-channel-whatsapp': true,
             'schedule-reminders-include-favourites': false,
             'schedule-reminders-lead-minutes': 30,
         });
@@ -277,6 +280,12 @@ describe('SendScheduleRemindersTask', () => {
                 shortName: 'Max',
                 emailAddress: 'max@animecon.nl',
                 channel: 'email',
+            } ],
+            [ 12, {
+                userId: 12,
+                shortName: 'Lina',
+                phoneNumber: '+31687654321',
+                channel: 'whatsapp',
             } ],
         ]));
 
@@ -309,19 +318,41 @@ describe('SendScheduleRemindersTask', () => {
                 targetStartTime: startTime,
                 title: 'Info Desk',
             },
+            {
+                eventId: 1,
+                eventName: 'AnimeCon 2026',
+                eventSlug: '2026',
+                eventTimeZone: 'Europe/Amsterdam',
+                userId: 12,
+                shortName: 'Lina',
+                phoneNumber: '+31687654321',
+                channel: 'whatsapp',
+                targetType: kReminderTargetType.Shift,
+                targetId: 503,
+                targetStartTime: startTime,
+                title: 'Briefing',
+                location: 'VIP Room',
+            },
         ]);
 
         mockConnection.expect('selectManyRows', () => []);
         mockConnection.expect('insert', () => 1);
+        mockConnection.expect('insert', () => 1);
 
         const context = createTaskContext();
         expect(await new SendScheduleRemindersTask(context).execute()).toBe(true);
-        expect(mockLoadOptedIn).toHaveBeenCalledWith(new Set([ 'email' ]));
-        expect(mockPublish).toHaveBeenCalledTimes(1);
-        expect(mockPublish).toHaveBeenCalledWith(
+        expect(mockLoadOptedIn).toHaveBeenCalledWith(new Set([ 'email', 'whatsapp' ]));
+        expect(mockPublish).toHaveBeenCalledTimes(2);
+        expect(mockPublish).toHaveBeenNthCalledWith(
+            1,
             'email',
             expect.objectContaining({ userId: 11 }),
             expect.objectContaining({ title: 'Info Desk' }));
+        expect(mockPublish).toHaveBeenNthCalledWith(
+            2,
+            'whatsapp',
+            expect.objectContaining({ userId: 12, phoneNumber: '+31687654321' }),
+            expect.objectContaining({ title: 'Briefing', location: 'VIP Room' }));
     });
 
     it('respects configured minute-based active, idle, and max-sleep interval settings',
