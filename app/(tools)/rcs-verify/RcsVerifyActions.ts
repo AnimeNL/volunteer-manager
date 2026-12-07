@@ -11,6 +11,7 @@ import { executeServerAction } from '@lib/serverAction';
 import { readRcsStaticMessage } from '@lib/reminders/readRcsStaticMessage';
 import { readSetting } from '@lib/Settings';
 
+import { kE164PhoneNumberRegex } from '@lib/PhoneNumber';
 import { kRcsContentPaths } from '@lib/reminders/readRcsStaticMessage';
 
 /**
@@ -56,9 +57,11 @@ export async function verifyAccessCode(formData: unknown) {
  */
 const kSendRcsMessageData = z.object({
     code: z.string().trim().min(1),
-    phoneNumber: z.string().trim().regex(
-        /^[+]{1}(?:[0-9]\s?){6,15}[0-9]{1}$/,
-        'Please enter a valid international phone number (e.g. +31612345678).'),
+    phoneNumber: z.string().trim()
+        .transform(value => value.replace(/\s+/g, ''))
+        .pipe(z.string().regex(
+            kE164PhoneNumberRegex,
+            'Please enter a valid international phone number (e.g. +31612345678).')),
     action: z.enum([ 'opt-in', 'example', 'opt-out' ]),
 });
 
