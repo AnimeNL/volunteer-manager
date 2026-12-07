@@ -67,10 +67,15 @@ h1 {
     font-weight: 700;
 }
 
-.sub {
-    margin-top: 2px;
+.sub,
+.time,
+.meta {
     font-size: 13px;
     color: var(--muted);
+}
+
+.sub {
+    margin-top: 2px;
 }
 
 .pill {
@@ -111,12 +116,10 @@ h1 {
     background: transparent;
     border: 1px dashed var(--outline);
     flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
 }
 
-.row {
+.row,
+.card-fav {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -135,16 +138,9 @@ h1 {
 }
 
 .time {
-    font-size: 13px;
-    color: var(--muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     flex-shrink: 0;
-}
-
-.meta {
-    font-size: 13px;
-    color: var(--muted);
 }
 
 .empty {
