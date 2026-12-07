@@ -74,7 +74,7 @@ describe('VolunteerRemindersCard', () => {
             expect(mockUpdateReminderChannel).toHaveBeenCalledWith('2026', 'sms');
             expect((trigger as HTMLButtonElement).disabled).toBe(false);
         });
-        expect(trigger.textContent).toContain('SMS');
+        expect(trigger.getAttribute('aria-label')).toBe('Reminders: SMS');
 
         mockUpdateReminderChannel.mockResolvedValueOnce({
             success: false,
@@ -86,7 +86,7 @@ describe('VolunteerRemindersCard', () => {
         await waitFor(() => {
             expect(getByText('Server rejected update')).toBeTruthy();
         });
-        expect(trigger.textContent).toContain('SMS');
+        expect(trigger.getAttribute('aria-label')).toBe('Reminders: SMS');
     });
 
     it('disables SMS and WhatsApp menu items when no phone number is on file', () => {

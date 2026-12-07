@@ -5,25 +5,26 @@
 
 import { useId, useState, useTransition } from 'react';
 
+import AlarmOffOutlinedIcon from '@mui/icons-material/AlarmOffOutlined';
+import AlarmOutlinedIcon from '@mui/icons-material/AlarmOutlined';
+import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CheckIcon from '@mui/icons-material/Check';
 import Divider from '@mui/material/Divider';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import IconButton from '@mui/material/IconButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
-import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
-import NotificationsOffOutlinedIcon from '@mui/icons-material/NotificationsOffOutlined';
 import SmsOutlinedIcon from '@mui/icons-material/SmsOutlined';
 import Snackbar from '@mui/material/Snackbar';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { styled } from '@mui/material/styles';
 
-import { OverflowPillButton } from '../components/OverflowPillButton';
 import { mixColor } from '../lib/scheduleStyles';
 
 import { updateReminderChannel } from './VolunteerReminderActions';
@@ -90,7 +91,7 @@ function ChannelIcon(props: { channel: ReminderChannel }) {
         case 'whatsapp':
             return <WhatsAppIcon fontSize="small" />;
         case 'off':
-            return <NotificationsOffOutlinedIcon fontSize="small" />;
+            return <AlarmOffOutlinedIcon fontSize="small" />;
     }
 }
 
@@ -191,23 +192,25 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
 
     return (
         <>
-            <ChannelTriggerButton
-                active={channel !== 'off'}
-                aria-controls={menuOpen ? menuId : undefined}
-                aria-expanded={menuOpen}
-                aria-haspopup="menu"
-                aria-label={`Reminders: ${getChannelLabel(channel)}`}
-                disabled={isPending}
-                onClick={handleOpenMenu}
-                type="button">
-                { channel !== 'off' && <NotificationsActiveOutlinedIcon fontSize="small" /> }
-                { channel === 'off' && <NotificationsNoneOutlinedIcon fontSize="small" /> }
-                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                    Reminders:{' '}
-                </Box>
-                <span>{getChannelLabel(channel)}</span>
-                <ChevronIcon expanded={menuOpen} fontSize="small" />
-            </ChannelTriggerButton>
+            <Tooltip title={`Reminders: ${getChannelLabel(channel)}`}>
+                <span>
+                    <ReminderIconButton
+                        active={channel !== 'off'}
+                        aria-controls={menuOpen ? menuId : undefined}
+                        aria-expanded={menuOpen}
+                        aria-haspopup="menu"
+                        aria-label={`Reminders: ${getChannelLabel(channel)}`}
+                        disabled={isPending}
+                        onClick={handleOpenMenu}>
+                        <Badge
+                            anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+                            badgeContent={channel !== 'off' ? <ActiveBadgeIcon /> : undefined}
+                            overlap="circular">
+                            <AlarmOutlinedIcon />
+                        </Badge>
+                    </ReminderIconButton>
+                </span>
+            </Tooltip>
 
             <Menu
                 anchorEl={anchorEl}
@@ -263,27 +266,36 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
     );
 }
 
-const ChannelTriggerButton = styled(OverflowPillButton, {
+const ActiveBadgeIcon = styled(CheckCircleIcon)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        backgroundColor: palette.m3.sheet,
+        borderRadius: '50%',
+        color: palette.primary.main,
+        fontSize: '0.85rem',
+    };
+});
+
+const ReminderIconButton = styled(IconButton, {
     shouldForwardProp: prop => prop !== 'active',
 })<{ active: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
-        flexShrink: 0,
-        gap: theme.spacing(0.5),
-        padding: theme.spacing(0.625, 1, 0.625, 1.25),
-        '& .MuiSvgIcon-root': {
-            fontSize: '1rem',
+        color: palette.text.secondary,
+        '&:hover': {
+            backgroundColor: mixColor(palette.primary.main, 12),
+            color: palette.text.primary,
         },
         variants: [
             {
-                props: { active: false },
+                props: { active: true },
                 style: {
-                    backgroundColor: mixColor(palette.text.secondary, 12),
-                    color: palette.text.secondary,
+                    color: palette.primary.main,
                     '&:hover': {
-                        backgroundColor: mixColor(palette.text.secondary, 20),
-                        color: palette.text.primary,
+                        backgroundColor: mixColor(palette.primary.main, 12),
+                        color: palette.primary.main,
                     },
                 },
             },
@@ -309,21 +321,3 @@ const ChannelMenuItem = styled(MenuItem)(({ theme }) => {
         },
     };
 });
-
-const ChevronIcon = styled(ExpandMoreIcon, {
-    shouldForwardProp: prop => prop !== 'expanded',
-})<{ expanded: boolean }>(({ theme }) => ({
-    opacity: 0.8,
-    transform: 'rotate(0deg)',
-    transition: theme.transitions.create('transform', {
-        duration: theme.transitions.duration.shorter,
-    }),
-    variants: [
-        {
-            props: { expanded: true },
-            style: {
-                transform: 'rotate(180deg)',
-            },
-        },
-    ],
-}));
