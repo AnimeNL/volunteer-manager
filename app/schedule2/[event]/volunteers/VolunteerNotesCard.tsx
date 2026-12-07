@@ -49,7 +49,7 @@ export function VolunteerNotesCard(props: VolunteerNotesCardProps) {
             direction="row"
             spacing={1.5}
             sx={{
-                alignItems: 'flex-start',
+                alignItems: populatedNotes.length ? 'flex-start' : 'center',
                 bgcolor: mixColor(
                     'var(--mui-palette-primary-main)', 14, 'var(--mui-palette-m3-sheet)'),
                 borderRadius: 1,
@@ -59,19 +59,9 @@ export function VolunteerNotesCard(props: VolunteerNotesCardProps) {
                 <NotesOutlinedIcon fontSize="small" />
             </IconBadge>
             <Stack spacing={hasTeamSections ? 1 : 0} sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                <Stack direction="row" spacing={1} sx={{
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    minWidth: 0,
-                }}>
-                    <Typography color="primary" component="div" variant="subtitle2">
-                        Notes
-                    </Typography>
-                    {action}
-                </Stack>
                 { !populatedNotes.length &&
                     <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
-                        No notes have been written yet.
+                        No notes have been written yet…
                     </Typography> }
                 { populatedNotes.length > 0 && !showTeamHeaders &&
                     <Markdown content={populatedNotes[0].notes!} variant="body2" /> }
@@ -94,6 +84,7 @@ export function VolunteerNotesCard(props: VolunteerNotesCardProps) {
                         </Fragment>
                     )) }
             </Stack>
+            {action}
         </Stack>
     );
 }
