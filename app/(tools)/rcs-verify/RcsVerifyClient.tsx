@@ -20,9 +20,15 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
-import { kLogoContainerStyles } from '@app/(registration)/registration/RegistrationLayout';
-
 import { sendRcsVerificationMessage, verifyAccessCode } from './RcsVerifyActions';
+
+/**
+ * Static SVG logo URL rendered in the RCS verification header.
+ */
+const kLogoUrl = '/images/logo.svg?' + new URLSearchParams([
+    [ 'color', /* AnimeCon blue= */ '#06213b' ],
+    [ 'title', 'Volunteering Teams' ],
+]);
 
 /**
  * Interactive 3-step workflow for carrier RCS registration verification:
@@ -139,10 +145,6 @@ export function RcsVerifyClient() {
     }, [ phoneNumber, verificationCode ]);
 
     const isBusy = pendingAction !== undefined;
-    const logoParams = new URLSearchParams([
-        [ 'color', /* AnimeCon blue= */ '#06213b' ],
-        [ 'title', 'Volunteering Teams' ],
-    ]);
 
     return (
         <Stack direction="column" sx={{
@@ -150,8 +152,8 @@ export function RcsVerifyClient() {
             justifyContent: 'center',
             p: 2,
             minHeight: '100vh',
-            backgroundColor:
-                theme => theme.palette.mode === 'light' ? '#ECEFF1' : '#424242',
+            backgroundColor: theme =>
+                theme.palette.mode === 'light' ? theme.palette.grey[100] : theme.palette.grey[800],
         }}>
             <Stack direction="column" spacing={2} sx={{
                 alignItems: 'stretch',
@@ -161,9 +163,16 @@ export function RcsVerifyClient() {
             }}>
                 <Box component="header" sx={{ alignSelf: 'center' }}>
                     <Link href="/" style={{ display: 'inline-block' }}>
-                        <object type="image/svg+xml" style={kLogoContainerStyles}
-                                aria-label="Volunteering Teams"
-                                data={'/images/logo.svg?' + logoParams} />
+                        <Box component="object"
+                             type="image/svg+xml"
+                             aria-label="Volunteering Teams"
+                             data={kLogoUrl}
+                             sx={{
+                                 cursor: 'pointer',
+                                 pointerEvents: 'none',
+                                 width: 256,
+                                 maxWidth: '40vw',
+                             }} />
                     </Link>
                 </Box>
 
