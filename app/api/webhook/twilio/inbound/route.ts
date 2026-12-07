@@ -24,9 +24,12 @@ export async function POST(request: NextRequest) {
         });
     }
 
-    await handleInboundMessage(body);
+    const reply = await handleInboundMessage(body);
 
     const response = new twilio.twiml.MessagingResponse();
+    if (reply)
+        response.message(reply);
+
     return new Response(response.toString(), {
         headers: [
             [ 'Content-Type', 'text/xml' ],

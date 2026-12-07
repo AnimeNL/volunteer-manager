@@ -18,6 +18,11 @@ interface LogTypeParameterMap {
 
     PublishSubscriptionTest: NoParameters;
 
+    ReminderOptOut: {
+        channel: 'sms' | 'whatsapp';
+        recipient: string;
+    };
+
     SendCommunication: {
         communicationId?: number;
         regarding: string;

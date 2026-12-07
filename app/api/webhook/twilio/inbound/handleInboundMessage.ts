@@ -2,8 +2,14 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { LogBuilder } from '@lib/log';
+import { getStaticContent } from '@lib/Content';
 import { readUserSetting, writeUserSetting } from '@lib/UserSettings';
 import db, { tSubscriptions, tUsers } from '@lib/database';
+
+/**
+ * Static content path containing the SMS/RCS opt-out confirmation message.
+ */
+const kRcsOptOutContentPath = [ 'communication', 'rcs', 'opt-out' ];
 
 /**
  * Messaging channel associated with an inbound Twilio message. SMS and RCS share the `'sms'`
@@ -60,11 +66,34 @@ export function isStopMessage(message: string): boolean {
 }
 
 /**
+ * Loads the `"communication/rcs/opt-out"` static content entry for replying to an SMS/RCS opt-out
+ * via TwiML. Records a log entry when a confirmation message is returned.
+ */
+async function getSmsOptOutConfirmation(
+    recipient: string, targetUserId: number): Promise<string | undefined>
+{
+    const content = await getStaticContent(kRcsOptOutContentPath, { disableJsx: true });
+    const message = content?.markdown.trim();
+    if (!message)
+        return undefined;
+
+    LogBuilder.for('ReminderOptOut')
+        .withInitiatorUser(targetUserId)
+        .withAffectedUser(targetUserId)
+        .record({
+            channel: 'sms',
+            recipient,
+        });
+
+    return message;
+}
+
+/**
  * Removes all subscriptions and schedule reminders on `channel` for any active user account
- * matching `sender`.
+ * matching `sender`. Returns a TwiML reply message when an opt-out confirmation should be sent.
  */
 async function unsubscribeSenderFromChannel(
-    sender: string, channel: TwilioInboundChannel): Promise<void>
+    sender: string, channel: TwilioInboundChannel): Promise<string | undefined>
 {
     const userIds = await db.selectFrom(tUsers)
         .where(tUsers.phoneNumber.replaceAll(' ', '').replaceAll('-', '').equals(sender))
@@ -73,7 +102,7 @@ async function unsubscribeSenderFromChannel(
         .executeSelectMany();
 
     if (!userIds.length)
-        return;
+        return undefined;
 
     const channelColumn = channel === 'whatsapp'
         ? tSubscriptions.subscriptionChannelWhatsapp
@@ -128,6 +157,7 @@ async function unsubscribeSenderFromChannel(
         }
     }
 
+    let unsubscribedUserId: number | undefined;
     for (const userId of userIds) {
         const removed = [ ...(removedSubscriptionsByUser.get(userId) ?? []) ];
         if (removedRemindersByUser.has(userId))
@@ -135,6 +165,8 @@ async function unsubscribeSenderFromChannel(
 
         if (!removed.length)
             continue;
+
+        unsubscribedUserId ??= userId;
 
         LogBuilder.for('UpdateAccountSubscriptions')
             .withInitiatorUser(userId)
@@ -146,19 +178,25 @@ async function unsubscribeSenderFromChannel(
                 removed,
             });
     }
+
+    if (channel === 'sms' && unsubscribedUserId !== undefined)
+        return await getSmsOptOutConfirmation(sender, unsubscribedUserId);
+
+    return undefined;
 }
 
 /**
- * Processes an authenticated inbound Twilio webhook payload.
+ * Processes an authenticated inbound Twilio webhook payload. Returns an optional reply message to
+ * include in the TwiML webhook response.
  */
-export async function handleInboundMessage(body: URLSearchParams): Promise<void> {
+export async function handleInboundMessage(body: URLSearchParams): Promise<string | undefined> {
     const inbound = normaliseInboundMessage(body);
     if (!inbound)
-        return;
+        return undefined;
 
-    if (isStopMessage(inbound.message)) {
-        await unsubscribeSenderFromChannel(inbound.sender, inbound.channel);
-    } else {
-        // TODO: Route non-STOP inbound messages to an inbox.
-    }
+    if (isStopMessage(inbound.message))
+        return await unsubscribeSenderFromChannel(inbound.sender, inbound.channel);
+
+    // TODO: Route non-STOP inbound messages to an inbox.
+    return undefined;
 }
