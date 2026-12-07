@@ -20,9 +20,11 @@ import { DiscordIcon } from '@app/admin/components/icons/DiscordIcon';
 import db, { tUsers } from '@lib/database';
 
 /**
- * Regular expression to verify that phone numbers are stored in a E.164-compatible format.
+ * Regular expression to verify that phone numbers are stored in a valid E.164 format (7–15 digits,
+ * rejecting embedded trunk zeroes after common prefix-free country codes such as +31, +32, +44,
+ * and +49).
  */
-const kPhoneNumberRegex = /^\+[1-9]\d{1,14}$/;
+const kPhoneNumberRegex = /^\+(?!(?:1|3[1-3]|4[1349])0)[1-9]\d{6,14}$/;
 
 /**
  * The <AccountWarningCard> component is a card that visualises warnings related to accounts known
