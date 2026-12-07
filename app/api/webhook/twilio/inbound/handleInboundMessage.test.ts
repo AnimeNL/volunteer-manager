@@ -251,7 +251,7 @@ describe('handleInboundMessage', () => {
         expect(mockGetStaticContent).not.toHaveBeenCalled();
     });
 
-    it('removes only WhatsApp subscriptions and leaves SMS reminders untouched on WhatsApp STOP', async () => {
+    it('removes WhatsApp subscriptions and leaves SMS reminders untouched on WhatsApp STOP', async () => {
         let updateQuery = '';
 
         mockConnection.expect('selectOneColumnManyRows', (_query, params) => {
@@ -269,6 +269,8 @@ describe('handleInboundMessage', () => {
         mockConnection.expect('delete', () => 1);
         mockConnection.expect('commit');
 
+        mockReadUserSetting.mockResolvedValue('sms');
+
         const reply = await handleInboundMessage(new URLSearchParams({
             From: 'whatsapp:+447427457387',
             Body: 'Stop',
@@ -276,7 +278,7 @@ describe('handleInboundMessage', () => {
 
         expect(reply).toBeUndefined();
         expect(updateQuery).toContain('subscription_channel_whatsapp');
-        expect(mockReadUserSetting).not.toHaveBeenCalled();
+        expect(mockReadUserSetting).toHaveBeenCalledWith(7, 'user-schedule-reminder-channel');
         expect(mockWriteUserSetting).not.toHaveBeenCalled();
         expect(mockRecordLog).toHaveBeenCalledWith({
             type: 'UpdateAccountSubscriptions',
@@ -287,6 +289,36 @@ describe('handleInboundMessage', () => {
                 added: [],
                 updated: [],
                 removed: [ 'Registration (whatsapp)' ],
+            },
+        });
+        expect(mockGetStaticContent).not.toHaveBeenCalled();
+    });
+
+    it('removes WhatsApp schedule reminders when receiving STOP over WhatsApp', async () => {
+        mockConnection.expect('selectOneColumnManyRows', () => [ 7 ]);
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectManyRows', () => []);
+        mockConnection.expect('commit');
+
+        mockReadUserSetting.mockResolvedValue('whatsapp');
+
+        const reply = await handleInboundMessage(new URLSearchParams({
+            From: 'whatsapp:+447427457387',
+            Body: 'STOP',
+        }));
+
+        expect(reply).toBeUndefined();
+        expect(mockWriteUserSetting).toHaveBeenCalledWith(
+            7, 'user-schedule-reminder-channel', undefined);
+        expect(mockRecordLog).toHaveBeenCalledWith({
+            type: 'UpdateAccountSubscriptions',
+            initiatorUserId: 7,
+            affectedUserId: 7,
+            severity: 'Warning',
+            params: {
+                added: [],
+                updated: [],
+                removed: [ 'Schedule reminders (whatsapp)' ],
             },
         });
         expect(mockGetStaticContent).not.toHaveBeenCalled();

@@ -151,21 +151,24 @@ async function unsubscribeUsersFromChannel(
     });
 
     const removedRemindersByUser = new Set<number>();
-    if (channel === 'sms') {
-        for (const userId of userIds) {
-            const reminderChannel = await readUserSetting(userId, 'user-schedule-reminder-channel');
-            if (reminderChannel === 'sms') {
-                await writeUserSetting(userId, 'user-schedule-reminder-channel', undefined);
-                removedRemindersByUser.add(userId);
-            }
-        }
-    }
+    const reminderChannels = await Promise.all(
+        userIds.map(async userId => ({
+            userId,
+            reminderChannel: await readUserSetting(userId, 'user-schedule-reminder-channel'),
+        })));
+
+    await Promise.all(reminderChannels
+        .filter(({ reminderChannel }) => reminderChannel === channel)
+        .map(async ({ userId }) => {
+            await writeUserSetting(userId, 'user-schedule-reminder-channel', undefined);
+            removedRemindersByUser.add(userId);
+        }));
 
     let unsubscribedUserId: number | undefined;
     for (const userId of userIds) {
         const removed = [ ...(removedSubscriptionsByUser.get(userId) ?? []) ];
         if (removedRemindersByUser.has(userId))
-            removed.push('Schedule reminders (sms)');
+            removed.push(`Schedule reminders (${channel})`);
 
         if (!removed.length)
             continue;
