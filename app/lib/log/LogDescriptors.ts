@@ -24,8 +24,9 @@ interface LogTypeParameterMap {
     };
 
     ReminderOptOut: {
-        channel: 'sms' | 'whatsapp';
+        channel: 'email' | 'sms' | 'whatsapp';
         recipient: string;
+        suffix: string;
     };
 
     SendCommunication: {

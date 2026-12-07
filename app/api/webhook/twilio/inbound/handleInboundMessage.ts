@@ -83,6 +83,7 @@ async function getSmsOptOutConfirmation(
         .record({
             channel: 'sms',
             recipient,
+            suffix: ' (external)',
         });
 
     return message;

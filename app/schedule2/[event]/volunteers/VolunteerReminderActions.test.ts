@@ -161,12 +161,39 @@ describe('VolunteerReminderActions', () => {
             params: { channel: 'whatsapp', recipient: '+31612345678' },
         }));
 
+        mockReadUserSettings.mockResolvedValueOnce({
+            'user-schedule-reminder-channel': 'whatsapp',
+        });
+        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
         const offResult = await updateReminderChannel('2026', 'off');
         expect(offResult).toEqual({ success: true });
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-channel', undefined);
         expect(mockScheduleSms).toHaveBeenCalledTimes(1);
-        expect(mockRecordLog).toHaveBeenCalledTimes(3);
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'ReminderOptOut',
+            params: { channel: 'whatsapp', recipient: '+31612345678', suffix: '' },
+        }));
+        expect(mockRecordLog).toHaveBeenCalledTimes(4);
+    });
+
+    it('logs email opt-out and skips logging when already opted out', async () => {
+        mockReadUserSettings.mockResolvedValueOnce({
+            'user-schedule-reminder-channel': 'email',
+        });
+        const emailOffResult = await updateReminderChannel('2026', 'off');
+        expect(emailOffResult).toEqual({ success: true });
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'ReminderOptOut',
+            params: { channel: 'email', recipient: 'sara@animecon.nl', suffix: '' },
+        }));
+
+        mockReadUserSettings.mockResolvedValueOnce({
+            'user-schedule-reminder-channel': undefined,
+        });
+        const alreadyOffResult = await updateReminderChannel('2026', 'off');
+        expect(alreadyOffResult).toEqual({ success: true });
+        expect(mockRecordLog).toHaveBeenCalledTimes(1);
     });
 
     it('throttles SMS welcome messages to at most once every 10 minutes', async () => {

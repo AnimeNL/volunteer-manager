@@ -6,7 +6,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod/v4';
 
-import type { ReminderChannel } from '@lib/reminders/ReminderChannels';
+import type { ReminderChannel, ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
 import { LogBuilder } from '@lib/log';
 import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
 import { executeServerAction } from '@lib/serverAction';
@@ -112,6 +112,14 @@ export async function updateReminderChannel(event: string, channel: ReminderChan
             };
         }
 
+        let previousChannel: ReminderDeliveryChannel | undefined;
+        if (data.channel === 'off') {
+            const { 'user-schedule-reminder-channel': storedChannel } = await readUserSettings(
+                props.user.id, [ 'user-schedule-reminder-channel' ], /* disableFallback= */ true);
+
+            previousChannel = storedChannel;
+        }
+
         await writeUserSetting(
             props.user.id,
             'user-schedule-reminder-channel',
@@ -128,6 +136,27 @@ export async function updateReminderChannel(event: string, channel: ReminderChan
                 .record({
                     channel: data.channel,
                     recipient,
+                });
+        } else if (previousChannel) {
+            let recipient: string | undefined;
+            if (previousChannel === 'email') {
+                recipient = props.user.username;
+            } else {
+                const storedPhoneNumber = await db.selectFrom(tUsers)
+                    .where(tUsers.userId.equals(props.user.id))
+                    .selectOneColumn(tUsers.phoneNumber)
+                    .executeSelectNoneOrOne();
+
+                recipient = storedPhoneNumber?.trim() || undefined;
+            }
+
+            LogBuilder.for('ReminderOptOut')
+                .withInitiatorUser(props.user)
+                .withAffectedUser(props.user)
+                .record({
+                    channel: previousChannel,
+                    recipient: recipient ?? '',
+                    suffix: '',
                 });
         }
 

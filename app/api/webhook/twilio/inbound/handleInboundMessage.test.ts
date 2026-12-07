@@ -202,6 +202,7 @@ describe('handleInboundMessage', () => {
             params: {
                 channel: 'sms',
                 recipient: '+447427457387',
+                suffix: ' (external)',
             },
         });
     });
