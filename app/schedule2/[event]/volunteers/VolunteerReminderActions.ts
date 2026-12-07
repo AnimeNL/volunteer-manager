@@ -9,6 +9,7 @@ import { z } from 'zod/v4';
 import { LogBuilder } from '@lib/log';
 import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
 import { executeServerAction } from '@lib/serverAction';
+import { getSchedulePath } from '../lib/navigationTypes';
 import { getStaticContent } from '@lib/Content';
 import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings, writeUserSetting } from '@lib/UserSettings';
@@ -144,8 +145,8 @@ export async function updateReminderChannel(
                 });
         }
 
-        revalidatePath(`/schedule2/${event.slug}/schedule`);
-        revalidatePath(`/schedule2/${event.slug}/volunteers/${props.user.id}`);
+        revalidatePath(getSchedulePath(event.slug, '/schedule'));
+        revalidatePath(getSchedulePath(event.slug, `/volunteers/${props.user.id}`));
         return { success: true };
     });
 }

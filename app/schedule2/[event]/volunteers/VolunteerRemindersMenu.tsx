@@ -32,7 +32,7 @@ import { updateReminderChannel } from './VolunteerReminderActions';
 export type ReminderChannel = 'off' | 'email' | 'sms' | 'whatsapp';
 
 /**
- * Configuration passed from `<VolunteerSchedulePage>` to `<VolunteerRemindersCard>`.
+ * Configuration passed from `<VolunteerSchedulePage>` to `<VolunteerRemindersMenu>`.
  */
 export interface VolunteerRemindersConfig {
     channel: ReminderChannel;
@@ -46,9 +46,9 @@ export interface VolunteerRemindersConfig {
 }
 
 /**
- * Props accepted by the `<VolunteerRemindersCard>` component.
+ * Props accepted by the `<VolunteerRemindersMenu>` component.
  */
-interface VolunteerRemindersCardProps {
+interface VolunteerRemindersMenuProps {
     config: VolunteerRemindersConfig;
     eventSlug: string;
 }
@@ -131,10 +131,10 @@ function buildChannelOptions(config: VolunteerRemindersConfig): ChannelOption[] 
 }
 
 /**
- * Header action pill and anchored channel-picker menu allowing the signed-in volunteer to opt in
+ * Header icon button and anchored channel-picker menu allowing the signed-in volunteer to opt in
  * to (or opt out of) upcoming shift and favourited-event reminders.
  */
-export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
+export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
     const { config, eventSlug } = props;
 
     const menuId = useId();

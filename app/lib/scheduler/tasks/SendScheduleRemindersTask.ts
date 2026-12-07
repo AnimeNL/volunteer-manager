@@ -90,7 +90,7 @@ function computeIdleIntervalMs(
 }
 
 /**
- * Repeating sweeper task that dispatches opt-in Email and SMS reminders shortly before a
+ * Repeating sweeper task that dispatches opt-in Email, SMS, and WhatsApp reminders shortly before a
  * volunteer's upcoming shifts (and optionally favourited program events). Deduplicates deliveries
  * via `tScheduleReminders` so edits, deletions, and opt-outs take effect automatically without
  * needing per-shift task cancellation.

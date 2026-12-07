@@ -8,7 +8,7 @@ import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 import { VolunteerAvatar } from './VolunteerAvatar';
 import { VolunteerContactActions } from './VolunteerContactActions';
-import { VolunteerRemindersCard, type VolunteerRemindersConfig } from './VolunteerRemindersCard';
+import { VolunteerRemindersMenu, type VolunteerRemindersConfig } from './VolunteerRemindersMenu';
 import { VolunteerSchedule } from './VolunteerSchedule';
 import { getVolunteerSchedule } from '../lib/data/volunteerScheduleData';
 import { parsePositiveId } from '../lib/format';
@@ -114,7 +114,7 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
         : undefined;
 
     const actions = reminders ? (
-        <VolunteerRemindersCard config={reminders} eventSlug={scheduleContext.event.slug} />
+        <VolunteerRemindersMenu config={reminders} eventSlug={scheduleContext.event.slug} />
     ) : !schedule.isSelf && schedule.phoneNumber ? (
         <VolunteerContactActions name={schedule.name} phoneNumber={schedule.phoneNumber} />
     ) : undefined;

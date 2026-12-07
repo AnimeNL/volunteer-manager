@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
-import { VolunteerRemindersCard, type VolunteerRemindersConfig } from './VolunteerRemindersCard';
+import { VolunteerRemindersMenu, type VolunteerRemindersConfig } from './VolunteerRemindersMenu';
 import { computeM3ColorScheme } from '../lib/m3ColorScheme';
 
 import { kDefaultThemeColor } from '../Constants';
@@ -28,7 +28,7 @@ function createTestTheme() {
     });
 }
 
-function renderCard(overrides: Partial<VolunteerRemindersConfig> = {}) {
+function renderMenu(overrides: Partial<VolunteerRemindersConfig> = {}) {
     const config: VolunteerRemindersConfig = {
         channel: 'off',
         emailEnabled: true,
@@ -43,11 +43,11 @@ function renderCard(overrides: Partial<VolunteerRemindersConfig> = {}) {
 
     return render(
         <ThemeProvider theme={createTestTheme()}>
-            <VolunteerRemindersCard config={config} eventSlug="2026" />
+            <VolunteerRemindersMenu config={config} eventSlug="2026" />
         </ThemeProvider>);
 }
 
-describe('VolunteerRemindersCard', () => {
+describe('VolunteerRemindersMenu', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUpdateReminderChannel.mockResolvedValue({ success: true });
@@ -60,7 +60,7 @@ describe('VolunteerRemindersCard', () => {
     it('opens the channel picker menu, switches optimistically, and reverts on failure',
         async () =>
     {
-        const { getByRole, getByText } = renderCard({ includeFavourites: true });
+        const { getByRole, getByText } = renderMenu({ includeFavourites: true });
 
         const trigger = getByRole('button', { name: /Reminders: Off/i });
         expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -90,7 +90,7 @@ describe('VolunteerRemindersCard', () => {
     });
 
     it('disables SMS and WhatsApp menu items when no phone number is on file', () => {
-        const { getByRole } = renderCard({
+        const { getByRole } = renderMenu({
             hasPhoneNumber: false,
             smsEnabled: true,
             whatsappEnabled: true,
@@ -107,7 +107,7 @@ describe('VolunteerRemindersCard', () => {
     });
 
     it('hides disabled channels from the menu', () => {
-        const { getByRole, queryByRole } = renderCard({
+        const { getByRole, queryByRole } = renderMenu({
             emailEnabled: true,
             smsEnabled: false,
             whatsappEnabled: false,
@@ -122,7 +122,7 @@ describe('VolunteerRemindersCard', () => {
     });
 
     it('shows a paused warning in the menu when the active channel lacks a contact address', () => {
-        const { getByRole, getByText } = renderCard({
+        const { getByRole, getByText } = renderMenu({
             channel: 'sms',
             hasPhoneNumber: false,
         });

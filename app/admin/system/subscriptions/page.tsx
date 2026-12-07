@@ -115,8 +115,8 @@ const subscriptionsDataSource = createDataSource('admin/system/subscriptions', w
 
 /**
  * Data source backing the volunteer schedule reminders `<DataTable>` on the Subscriptions page.
- * Lists opted-in volunteers, supports inline channel updates (`email` / `sms`), and allows admins
- * to opt volunteers out.
+ * Lists opted-in volunteers, supports inline channel updates (`email` / `sms` / `whatsapp`), and
+ * allows admins to opt volunteers out.
  */
 const remindersDataSource = createDataSource('admin/system/subscriptions/reminders', withRowModel({
     /**

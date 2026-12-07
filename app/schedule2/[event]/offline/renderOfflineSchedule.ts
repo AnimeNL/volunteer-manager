@@ -3,6 +3,7 @@
 
 import type { M3ColorScheme } from '../lib/m3ColorScheme';
 import type { VolunteerScheduleData, VolunteerScheduleEntry } from '../lib/data/volunteerScheduleData';
+import { getSchedulePath } from '../lib/navigationTypes';
 import offlineScheduleTemplate from './offlineSchedule.html?raw';
 
 /**
@@ -134,7 +135,7 @@ export function renderOfflineSchedule(input: OfflineScheduleRenderInput): string
         eventName: escapeHtml(input.eventName),
         lightThemeColor: escapeHtml(light.sheet),
         savedAt: escapeHtml(input.savedAtLabel),
-        scheduleHref: `/schedule2/${encodeURIComponent(input.eventSlug)}/schedule`,
+        scheduleHref: getSchedulePath(encodeURIComponent(input.eventSlug), '/schedule'),
         themeStyles: renderThemeStyles(input.scheme),
     });
 }
