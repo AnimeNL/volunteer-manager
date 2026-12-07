@@ -1,112 +1,87 @@
 # AnimeCon Volunteer Manager
-This repository contains the [AnimeCon](https://animecon.nl/) Volunteer Manager, through which the
-Crew, Crew Care, Festival Host and Steward teams are managed. The following features are available
-in the current version:
 
-  * Multi-tenant landing page referring visitors to all active events,
-  * Registration portal backed by a CMS, allowing visitors to apply and manage their participation,
-    * Secure authentication with passkeys or Argon2id passwords and per-device session management,
-    * Versioned preferences for hotels, trainings, availability, language and ticket refunds.
-  * Volunteer schedule portal and venue displays for use during the event,
-    * Personal schedules, festival ticket QR codes, categorised Knowledge Base and feedback tracking,
-    * Venue displays showing live schedules with integrated help-request support.
-  * Responsive, Dark Mode-enabled administration area for managing events and volunteers,
-    * Overview dashboards covering event status, deadlines, recent changes, finances and diagnostics,
-    * Flexible event management for any number of in-flight events at once,
-      * Automatic program sync with AnimeCon's AnPlan tool, including history and owner outreach,
-      * AI-assisted, personalised volunteer outreach across e-mail, SMS and WhatsApp,
-      * Shift definition and cross-team scheduling aligned with the event's program,
-      * Separated application (with claiming), volunteer, retention and vendor management,
-      * Hotel and training management with preference history, payment tracking and non-volunteers,
-      * Ticketing and financial dashboards (volunteer, associate and visitor tickets, QR codes,
-        UTM filtering and anonymisation),
-      * Duty Book with AI-generated summaries and Knowledge Base management,
-    * Multi-account team e-mail management with integrated threaded inboxes (SMTP & IMAP),
-    * Full accountability through structured logging, API instrumentation and outbound message logs,
-    * Dynamic role-based permission management supporting scoped grants and revokes,
-    * Direct integration with our friends at [Del a Rie Advies](https://delarieadvies.nl).
-  * GDPR-compliant data export tool with strict availability, time and request limits.
+The [AnimeCon](https://animecon.nl/) Volunteer Manager powers our volunteering teams—from a
+volunteer's first application all the way through live shift schedules on the festival floor.
 
-The Volunteer Manager integrates with [AnPlan](https://animecon.nl/) for program data, the
-[Google Gemini API](https://ai.google.dev/) for AI-assisted content generation and decisions,
-[Weeztix](https://weeztix.com/) and [YourTicketProvider](https://www.yourticketprovider.nl/) for
-ticketing and financial data, [Twilio](https://www.twilio.com/) for SMS and WhatsApp messaging, and
-SMTP/IMAP servers for team e-mail. A MySQL (or MariaDB) database is used via
-[ts-sql-query](https://ts-sql-query.readthedocs.io/en/stable/).
+## Convention Management
 
-A [purpose-built scheduler](app/lib/scheduler/) is included to execute one-off and repeating tasks
-outside of user requests, enabling the Volunteer Manager to optimise for immediate responsiveness.
+A responsive, dark-mode-enabled administration area built to run multiple festivals in parallel,
+backed by overview dashboards for event readiness, deadlines, finances, and system health.
 
-## Building and deploying
+### Event Management
 
-### Checking out the repository
-This project requires Node.js `>=26.0.0`. The `@AnimeNL/volunteer-manager-timeline` package is an
-optional private dependency fetched over Git from GitHub: if you do not have access, `npm install`,
-`npm ci` and `npm run build` will still succeed and the calendar/timeline views will degrade
-gracefully. Talk to one of the maintainers of this repository if you need access to the timeline
-package, and ensure your local Git configuration (SSH key or personal access token) can clone
-private `AnimeNL` repositories before running `npm install`.
+Everything needed to plan and run an edition in one place:
 
-### Building a developer environment
-Developing the AnimeCon Volunteer Manager follows Next.js' best practices. The following commands
-are enabled and actively supported:
+- **Program & Scheduling**: Automatic program sync with AnimeCon's AnPlan tool (with change history
+  and owner outreach), shift definitions, and cross-team scheduling aligned with the festival
+  program.
+- **Volunteers & Applications**: Dedicated workflows for incoming applications (including claiming),
+  active volunteer rosters, retention tracking, and external vendors.
+- **Logistics & Finances**: Hotel and training management (with versioned preference history,
+  payment tracking, and non-volunteer guests), ticket refunds, and ticketing/financial dashboards
+  covering volunteer, associate, and visitor tickets with QR codes, UTM filtering, and
+  anonymisation.
+- **Operations**: On-site Duty Book with AI-generated summaries, and a categorised Knowledge Base.
 
-```
-$ npm run dev                 # Local dev server with Turbopack and hot reload
-$ npm run dev-with-scheduler  # Local dev server with the background scheduler enabled
-$ npm run build               # Production Next.js build
-$ npm run lint                # Biome lint and code quality checks
-$ npm run test                # Vitest unit and component test suite
-```
+### Organisation Management
 
-It is recommended to run `build`, `lint` and `test` prior to committing a change.
+Cross-event tooling that keeps the wider organisation running smoothly:
 
-To run the local server, copy [`.env.development.sample`](.env.development.sample) to
-`.env.development` and fill in the details of a MySQL (or MariaDB) database as well as the
-encryption secrets. Each of the sealing passwords (`APP_COOKIE_PASSWORD`, `APP_PASSRESET_PASSWORD`,
-and `APP_REGISTRATION_PASSWORD`) must be at least 32 characters in length.
+- **Structure & Access**: Multi-tenant team and environment configuration paired with dynamic,
+  role-based permissions supporting scoped grants and revokes.
+- **Communications**: Multi-account threaded team e-mail inboxes (SMTP & IMAP) alongside
+  AI-assisted, personalised volunteer outreach over e-mail, SMS, and WhatsApp.
+- **Accountability & Privacy**: Structured audit logging, outbound message logs, API
+  instrumentation, and a GDPR-compliant data export tool with strict time and request limits.
+- **Venue Displays & Feedback**: Central management for physical venue screens, volunteer feedback,
+  and direct integration with our friends at [Del a Rie Advies](https://delarieadvies.nl).
 
-### Building and deploying to production
-Deployment of the AnimeCon Volunteer Manager happens via a multi-stage standalone Next.js Docker
-image defined in our [Dockerfile](Dockerfile). Pass a GitHub token with read access to the private
-timeline dependency as a build argument:
+## Volunteer Registration
 
-```
-$ docker build --build-arg GH_TOKEN=<token> -t volunteer-manager .
-```
+A multi-tenant landing page directs visitors to all active events and into a CMS-backed registration
+portal where they can apply and manage their participation:
 
-The container serves the application on port `3000`, exposes a `/statusz` health check endpoint
-(used by [`healthcheck.mjs`](healthcheck.mjs)), and requires environment variables matching
-[`.env.production.sample`](.env.production.sample).
+- Passwordless sign-in with passkeys or Argon2id passwords, complete with per-device session
+  management.
+- Self-service, versioned preferences for hotels, trainings, availability, language, and ticket
+  refunds.
 
-## Testing and linting
-We use [Vitest](https://vitest.dev/) for unit and component tests across both `node` (server-side
-logic) and `jsdom` (React Testing Library) environments, and [Biome](https://biomejs.dev/) for
-linting and cognitive complexity checks. Adding unit tests is cheap and fast, and should be the
-default for anything involving non-trivial logic.
+## Volunteer Schedules
 
-```
-$ npm run test
-$ npm run test:watch
-$ npm run lint
-```
+When the festival doors open, volunteers switch to a dedicated on-site schedule portal (with offline
+support) complemented by live venue displays:
 
-## Debugging
+- Personal shift schedules, festival ticket QR codes, a searchable Knowledge Base, Duty Book access,
+  and feedback tracking.
+- Physical venue displays showing live schedules with integrated help-request support so teams can
+  respond quickly on the floor.
 
-### TypeScript performance tracing
-Our project relies heavily on TypeScript for typing, and type-checking can become a bottleneck when
-complex or recursive types are introduced. The
-[TypeScript Performance](https://github.com/microsoft/TypeScript/wiki/Performance) page contains a
-wealth of information on how to debug this. Tracing can be generated as follows:
+## Architecture
 
-```
-$ npx tsc -p ./tsconfig.json --generateTrace trace
-```
+Built with Next.js, React, and TypeScript on top of a MySQL (or MariaDB) database accessed through
+[ts-sql-query](https://ts-sql-query.readthedocs.io/en/stable/). A
+[purpose-built scheduler](app/lib/scheduler/) runs one-off and recurring tasks outside of user
+requests so interactive pages stay fast and responsive.
 
-The generated `trace.json` file in `trace/` can be inspected with
-[Perfetto](https://ui.perfetto.dev/#!/viewer) (anything over 100ms is worth investigating), or
-summarised with [@typescript/analyze-trace](https://www.npmjs.com/package/@typescript/analyze-trace):
+More detailed design notes live alongside the core subsystems:
+[Authentication](app/lib/auth/README.md), [Database](app/lib/database/README.md),
+[Events](app/lib/event/README.md), [Scheduler](app/lib/scheduler/README.md), and
+[Subscriptions](app/lib/subscriptions/README.md).
 
-```
-$ npx --yes @typescript/analyze-trace trace
-```
+## Integrations
+
+- **[AnPlan](https://animecon.nl/)**: Automatic festival program synchronisation.
+- **[Del a Rie Advies](https://delarieadvies.nl)**: On-site advice and guidance integration.
+- **[Google Gemini](https://ai.google.dev/)**: AI-assisted outreach, Duty Book summaries, and
+  content generation.
+- **SMTP / IMAP**: Multi-account team e-mail delivery and threaded inboxes.
+- **[Twilio](https://www.twilio.com/)**: SMS and WhatsApp messaging.
+- **[Weeztix](https://weeztix.com/) & [YourTicketProvider](https://www.yourticketprovider.nl/)**:
+  Ticketing and financial data.
+
+## Contributing
+
+Interested in running the Volunteer Manager locally, running the test suites, cutting a release, or
+deploying to production? See [CONTRIBUTE.md](CONTRIBUTE.md).
+
+This project is licensed under the [MIT License](LICENSE).
