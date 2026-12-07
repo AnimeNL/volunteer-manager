@@ -37,6 +37,18 @@ const kDefaultIdleIntervalMs = 60 * 60 * 1000;
 const kDefaultMaxSleepIntervalMs = 24 * 60 * 60 * 1000;
 
 /**
+ * Mapping from reminder delivery channel strings to database enum values.
+ */
+const kDatabaseReminderChannel: Record<
+    ReminderDeliveryChannel,
+    (typeof kReminderChannel)[keyof typeof kReminderChannel]
+> = {
+    email: kReminderChannel.Email,
+    sms: kReminderChannel.Sms,
+    whatsapp: kReminderChannel.WhatsApp,
+};
+
+/**
  * Interval configuration resolved from system settings (with defaults applied).
  */
 interface SweeperIntervals {
@@ -148,11 +160,21 @@ export class SendScheduleRemindersTask extends Task {
             return true;
         }
 
+        let publisher: ReminderPublisher | undefined;
+        const getPublisher = async () => {
+            if (!publisher) {
+                publisher = new ReminderPublisher();
+                await publisher.initialise();
+            }
+            return publisher;
+        };
+
         let dispatchedCount = 0;
         for (const event of activeEvents) {
             try {
                 dispatchedCount += await this.processEvent(
-                    event, optedIn, enabledChannels, now, windowEnd, includeFavourites);
+                    event, optedIn, enabledChannels, getPublisher, now, windowEnd,
+                    includeFavourites);
             } catch (error: any) {
                 this.log.error(
                     `Failed to process reminders for event ${event.slug}: ${error?.message ?? error}`);
@@ -167,6 +189,7 @@ export class SendScheduleRemindersTask extends Task {
         event: ReminderEvent,
         optedIn: Awaited<ReturnType<typeof loadOptedInVolunteers>>,
         enabledChannels: ReadonlySet<ReminderDeliveryChannel>,
+        getPublisher: () => Promise<ReminderPublisher>,
         now: Temporal.ZonedDateTime,
         windowEnd: Temporal.ZonedDateTime,
         includeFavourites: boolean): Promise<number>
@@ -202,9 +225,10 @@ export class SendScheduleRemindersTask extends Task {
         if (!pending.length)
             return 0;
 
-        const domain = await resolveEventDomain(event.eventId);
-        const publisher = new ReminderPublisher(domain);
-        await publisher.initialise();
+        const [ domain, publisher ] = await Promise.all([
+            resolveEventDomain(event.eventId),
+            getPublisher(),
+        ]);
 
         let dispatched = 0;
         for (const reminder of pending) {
@@ -219,11 +243,7 @@ export class SendScheduleRemindersTask extends Task {
                         targetType: reminder.targetType,
                         targetId: reminder.targetId,
                         targetStartTime: reminder.targetStartTime,
-                        reminderChannel: reminder.channel === 'whatsapp'
-                            ? kReminderChannel.WhatsApp
-                            : reminder.channel === 'sms'
-                                ? kReminderChannel.Sms
-                                : kReminderChannel.Email,
+                        reminderChannel: kDatabaseReminderChannel[reminder.channel],
                         reminderSent: db.currentZonedDateTime(),
                     })
                     .onConflictDoNothing()
@@ -238,6 +258,7 @@ export class SendScheduleRemindersTask extends Task {
                     emailAddress: reminder.emailAddress,
                     phoneNumber: reminder.phoneNumber,
                 }, {
+                    domain,
                     event: reminder.eventName,
                     eventSlug: reminder.eventSlug,
                     kind: reminder.targetType === kReminderTargetType.Shift

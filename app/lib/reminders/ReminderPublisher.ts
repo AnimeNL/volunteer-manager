@@ -25,6 +25,7 @@ export interface ReminderRecipient {
  * Context describing the upcoming shift or favourited event being reminded.
  */
 export interface ReminderPayload {
+    domain?: string;
     event: string;
     eventSlug: string;
     kind: 'shift' | 'favourited event';
@@ -81,7 +82,7 @@ export class ReminderPublisher {
     ]);
     #whatsappTemplates = new Map<ReminderPayload['kind'], string>();
 
-    constructor(domain: string) {
+    constructor(domain = '') {
         this.#domain = domain;
     }
 
@@ -131,6 +132,11 @@ export class ReminderPublisher {
         recipient: ReminderRecipient,
         payload: ReminderPayload): Promise<boolean>
     {
+        const attribution = {
+            sourceUserId: this.#sourceUserId,
+            targetUserId: recipient.userId,
+        };
+
         if (channel === 'whatsapp') {
             const contentSid = this.#whatsappTemplates.get(payload.kind);
             if (!contentSid || !recipient.phoneNumber)
@@ -147,21 +153,17 @@ export class ReminderPublisher {
                     '1': payload.title,
                     '2': startTimeAndLocation,
                 },
-                attribution: {
-                    sourceUserId: this.#sourceUserId,
-                    targetUserId: recipient.userId,
-                },
+                attribution,
             });
 
             return true;
         }
 
-        const populated = this.populateTemplate(channel, recipient, payload);
-
         if (channel === 'email') {
             if (!recipient.emailAddress)
                 return false;
 
+            const populated = this.populateTemplate(channel, recipient, payload);
             await SendEmailTask.Schedule({
                 sender: payload.event,
                 message: {
@@ -169,10 +171,7 @@ export class ReminderPublisher {
                     subject: populated.subject,
                     markdown: populated.body,
                 },
-                attribution: {
-                    sourceUserId: this.#sourceUserId,
-                    targetUserId: recipient.userId,
-                },
+                attribution,
             });
 
             return true;
@@ -181,13 +180,11 @@ export class ReminderPublisher {
         if (!recipient.phoneNumber)
             return false;
 
+        const populated = this.populateTemplate(channel, recipient, payload);
         await SendSmsTask.Schedule({
             to: recipient.phoneNumber,
             message: populated.body,
-            attribution: {
-                sourceUserId: this.#sourceUserId,
-                targetUserId: recipient.userId,
-            },
+            attribution,
         });
 
         return true;
@@ -198,12 +195,13 @@ export class ReminderPublisher {
         recipient: ReminderRecipient,
         payload: ReminderPayload): ReminderTemplate
     {
+        const domain = payload.domain ?? this.#domain;
         const template = this.#templates.get(channel)!;
         const locationSuffix = payload.location ? ` in ${payload.location}` : '';
-        const url = `https://${this.#domain}/schedule2/${payload.eventSlug}/schedule`;
+        const url = `https://${domain}/schedule2/${payload.eventSlug}/schedule`;
 
         const substitutions: Record<string, string> = {
-            environment: this.#domain,
+            environment: domain,
             'message.event': payload.event,
             'message.kind': payload.kind,
             'message.location': payload.location ?? '',
