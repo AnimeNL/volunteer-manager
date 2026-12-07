@@ -12,10 +12,12 @@ import {
 } from './reminders/loadUpcomingReminders';
 import { readSettings } from '@lib/Settings';
 import { resolveEventDomain } from '@lib/reminders/resolveEventDomain';
+import { resolveReminderSettings } from '@lib/reminders/ReminderSettings';
 import db, { tScheduleReminders } from '@lib/database';
 
 import { kReminderChannel, kReminderTargetType } from '@lib/database/Types';
 import { kReminderPreEventMarginHours } from './reminders/loadUpcomingReminders';
+import { kReminderSettingsKeys } from '@lib/reminders/ReminderSettings';
 
 /**
  * Default interval between sweeper runs while an event is active (2 minutes).
@@ -33,11 +35,6 @@ const kDefaultIdleIntervalMs = 60 * 60 * 1000;
  * noticed promptly (24 hours).
  */
 const kDefaultMaxSleepIntervalMs = 24 * 60 * 60 * 1000;
-
-/**
- * Default lead time in minutes when `schedule-reminders-lead-minutes` is unset or invalid.
- */
-const kDefaultLeadMinutes = 30;
 
 /**
  * Interval configuration resolved from system settings (with defaults applied).
@@ -100,13 +97,9 @@ function computeIdleIntervalMs(
 export class SendScheduleRemindersTask extends Task {
     override async execute(): Promise<boolean> {
         const settings = await readSettings([
+            ...kReminderSettingsKeys,
             'schedule-reminders-active-interval-minutes',
-            'schedule-reminders-channel-email',
-            'schedule-reminders-channel-sms',
-            'schedule-reminders-channel-whatsapp',
             'schedule-reminders-idle-interval-minutes',
-            'schedule-reminders-include-favourites',
-            'schedule-reminders-lead-minutes',
             'schedule-reminders-max-sleep-interval-minutes',
         ]);
 
@@ -125,26 +118,14 @@ export class SendScheduleRemindersTask extends Task {
                 kDefaultMaxSleepIntervalMs),
         };
 
-        const enabledChannels = new Set<ReminderDeliveryChannel>();
-        if (settings['schedule-reminders-channel-email'])
-            enabledChannels.add('email');
-        if (settings['schedule-reminders-channel-sms'])
-            enabledChannels.add('sms');
-        if (settings['schedule-reminders-channel-whatsapp'])
-            enabledChannels.add('whatsapp');
+        const { enabledChannels, includeFavourites, leadMinutes } =
+            resolveReminderSettings(settings);
 
         if (!enabledChannels.size) {
             this.setIntervalForRepeatingTask(intervals.idleIntervalMs);
             this.log.info('No schedule reminder channels are enabled; skipping.');
             return true;
         }
-
-        const configuredLeadMinutes = settings['schedule-reminders-lead-minutes'];
-        const leadMinutes = configuredLeadMinutes && configuredLeadMinutes > 0
-            ? configuredLeadMinutes
-            : kDefaultLeadMinutes;
-
-        const includeFavourites = !!settings['schedule-reminders-include-favourites'];
 
         const now = Temporal.Now.zonedDateTimeISO('UTC');
         const windowEnd = now.add({ minutes: leadMinutes });

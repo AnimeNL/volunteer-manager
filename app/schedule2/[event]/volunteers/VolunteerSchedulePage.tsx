@@ -12,7 +12,7 @@ import { VolunteerRemindersMenu, type VolunteerRemindersConfig } from './Volunte
 import { VolunteerSchedule } from './VolunteerSchedule';
 import { getVolunteerSchedule } from '../lib/data/volunteerScheduleData';
 import { parsePositiveId } from '../lib/format';
-import { readSettings } from '@lib/Settings';
+import { readReminderSettings } from '@lib/reminders/ReminderSettings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from '../lib/access';
 
@@ -36,41 +36,22 @@ async function loadVolunteerRemindersConfig(
     hasShifts: boolean,
     hasFavourites: boolean): Promise<VolunteerRemindersConfig | undefined>
 {
-    const globalSettings = await readSettings([
-        'schedule-reminders-channel-email',
-        'schedule-reminders-channel-sms',
-        'schedule-reminders-channel-whatsapp',
-        'schedule-reminders-include-favourites',
-        'schedule-reminders-lead-minutes',
-    ]);
+    const {
+        emailEnabled, enabledChannels, includeFavourites, leadMinutes, smsEnabled, whatsappEnabled,
+    } = await readReminderSettings();
 
-    const emailEnabled = !!globalSettings['schedule-reminders-channel-email'];
-    const smsEnabled = !!globalSettings['schedule-reminders-channel-sms'];
-    const whatsappEnabled = !!globalSettings['schedule-reminders-channel-whatsapp'];
-    const includeFavourites = !!globalSettings['schedule-reminders-include-favourites'];
     const isEligible = hasShifts || (includeFavourites && hasFavourites);
-
-    if ((!emailEnabled && !smsEnabled && !whatsappEnabled) || !isEligible)
+    if (!enabledChannels.size || !isEligible)
         return undefined;
 
     const userSettings = await readUserSettings(userId, [
         'user-schedule-reminder-channel',
     ], /* disableFallback= */ true);
 
-    const configuredLeadMinutes = globalSettings['schedule-reminders-lead-minutes'];
-    const leadMinutes = configuredLeadMinutes && configuredLeadMinutes > 0
-        ? configuredLeadMinutes
-        : 30;
-
     const storedChannel = userSettings['user-schedule-reminder-channel'];
-    const channel =
-        storedChannel === 'email' && emailEnabled
-            ? 'email'
-            : storedChannel === 'sms' && smsEnabled
-                ? 'sms'
-                : storedChannel === 'whatsapp' && whatsappEnabled
-                    ? 'whatsapp'
-                    : 'off';
+    const channel = storedChannel && enabledChannels.has(storedChannel)
+        ? storedChannel
+        : 'off';
 
     return {
         channel,

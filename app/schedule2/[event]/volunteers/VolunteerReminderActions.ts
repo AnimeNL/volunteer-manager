@@ -13,7 +13,8 @@ import { executeServerAction } from '@lib/serverAction';
 import { getReminderChannelLabel, isPhoneReminderChannel } from '@lib/reminders/ReminderChannels';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { getStaticContent } from '@lib/Content';
-import { readSetting, readSettings } from '@lib/Settings';
+import { readReminderSettings } from '@lib/reminders/ReminderSettings';
+import { readSetting } from '@lib/Settings';
 import { readUserSettings, writeUserSetting } from '@lib/UserSettings';
 import { requireScheduleActionAccess } from '../lib/access';
 import db, { tUsers } from '@lib/database';
@@ -82,27 +83,16 @@ export async function updateReminderChannel(event: string, channel: ReminderChan
         const { event } = await requireScheduleActionAccess(
             props.authenticationContext, data.event);
 
-        const settings = await readSettings([
-            'schedule-reminders-channel-email',
-            'schedule-reminders-channel-sms',
-            'schedule-reminders-channel-whatsapp',
-        ]);
-
-        const emailEnabled = !!settings['schedule-reminders-channel-email'];
-        const smsEnabled = !!settings['schedule-reminders-channel-sms'];
-        const whatsappEnabled = !!settings['schedule-reminders-channel-whatsapp'];
-
-        if (!emailEnabled && !smsEnabled && !whatsappEnabled)
+        const { enabledChannels } = await readReminderSettings();
+        if (!enabledChannels.size)
             return { success: false, error: 'Reminders are currently disabled.' };
 
-        if (data.channel === 'email' && !emailEnabled)
-            return { success: false, error: 'E-mail reminders are currently disabled.' };
-
-        if (data.channel === 'sms' && !smsEnabled)
-            return { success: false, error: 'SMS reminders are currently disabled.' };
-
-        if (data.channel === 'whatsapp' && !whatsappEnabled)
-            return { success: false, error: 'WhatsApp reminders are currently disabled.' };
+        if (data.channel !== 'off' && !enabledChannels.has(data.channel)) {
+            return {
+                success: false,
+                error: `${getReminderChannelLabel(data.channel)} reminders are currently disabled.`,
+            };
+        }
 
         let phoneNumber: string | undefined;
         if (isPhoneReminderChannel(data.channel)) {
