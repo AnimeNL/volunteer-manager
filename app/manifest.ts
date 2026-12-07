@@ -58,8 +58,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
 
     return {
         id: '/',
-        name: event?.name || 'AnimeCon',
-        short_name: event?.name || 'AnimeCon',
+        name: 'AnimeCon',
+        short_name: 'AnimeCon',
         description: `Volunteer Portal for ${event?.fullName || 'AnimeCon events'}`,
         start_url: '/?app',
         scope: '/',
@@ -74,26 +74,43 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
                 src: `/images/${environment.domain}/launchericon-512.png`,
                 sizes: '512x512',
                 type: 'image/png',
+                purpose: 'any',
             },
             {
                 src: `/images/${environment.domain}/launchericon-256.png`,
                 sizes: '256x256',
                 type: 'image/png',
+                purpose: 'any',
             },
             {
                 src: `/images/${environment.domain}/launchericon-192.png`,
                 sizes: '192x192',
                 type: 'image/png',
+                purpose: 'any',
             },
             {
                 src: `/images/${environment.domain}/launchericon-144.png`,
                 sizes: '144x144',
                 type: 'image/png',
+                purpose: 'any',
             },
             {
                 src: `/images/${environment.domain}/launchericon-96.png`,
                 sizes: '96x96',
                 type: 'image/png',
+                purpose: 'any',
+            },
+            {
+                src: `/images/${environment.domain}/launchericon-maskable-512.png`,
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'maskable',
+            },
+            {
+                src: `/images/${environment.domain}/launchericon-maskable-192.png`,
+                sizes: '192x192',
+                type: 'image/png',
+                purpose: 'maskable',
             },
         ],
         screenshots: [
