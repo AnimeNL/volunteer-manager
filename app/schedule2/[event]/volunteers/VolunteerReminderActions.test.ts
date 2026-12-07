@@ -7,7 +7,7 @@ import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateReminderChannel, updateReminderExpanded } from './VolunteerReminderActions';
 
-const mockReadSetting = vi.fn();
+const mockReadSettings = vi.fn();
 const mockRequireAuth = vi.fn();
 const mockRevalidatePath = vi.fn();
 const mockWriteUserSetting = vi.fn();
@@ -44,7 +44,7 @@ vi.mock('../lib/access', () => ({
 }));
 
 vi.mock('@lib/Settings', () => ({
-    readSetting: (...args: unknown[]) => mockReadSetting(...args),
+    readSettings: (...args: unknown[]) => mockReadSettings(...args),
 }));
 
 vi.mock('@lib/UserSettings', () => ({
@@ -58,7 +58,10 @@ describe('VolunteerReminderActions', () => {
         SetRecordErrorLogDeferDelegate(() => { /* no-op in tests */ });
         vi.clearAllMocks();
 
-        mockReadSetting.mockResolvedValue(true);
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-channel-email': true,
+            'schedule-reminders-channel-sms': true,
+        });
         mockRequireAuth.mockResolvedValue({
             event: { id: 10, slug: '2026' },
         });
@@ -92,11 +95,35 @@ describe('VolunteerReminderActions', () => {
         });
         expect(mockWriteUserSetting).not.toHaveBeenCalled();
 
-        mockReadSetting.mockResolvedValue(false);
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-channel-email': false,
+            'schedule-reminders-channel-sms': false,
+        });
         const disabled = await updateReminderChannel('2026', 'email');
         expect(disabled).toEqual({
             success: false,
             error: 'Reminders are currently disabled.',
+        });
+        expect(mockWriteUserSetting).not.toHaveBeenCalled();
+
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-channel-email': false,
+            'schedule-reminders-channel-sms': true,
+        });
+        const emailDisabled = await updateReminderChannel('2026', 'email');
+        expect(emailDisabled).toEqual({
+            success: false,
+            error: 'E-mail reminders are currently disabled.',
+        });
+
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-channel-email': true,
+            'schedule-reminders-channel-sms': false,
+        });
+        const smsDisabled = await updateReminderChannel('2026', 'sms');
+        expect(smsDisabled).toEqual({
+            success: false,
+            error: 'SMS reminders are currently disabled.',
         });
         expect(mockWriteUserSetting).not.toHaveBeenCalled();
     });

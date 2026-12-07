@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { ReminderPublisher } from '@lib/reminders/ReminderPublisher';
+import { type ReminderDeliveryChannel, ReminderPublisher } from '@lib/reminders/ReminderPublisher';
 import { Task } from '../Task';
 import { formatDate } from '@lib/Temporal';
 import {
@@ -98,32 +98,39 @@ function computeIdleIntervalMs(
 export class SendScheduleRemindersTask extends Task {
     override async execute(): Promise<boolean> {
         const settings = await readSettings([
-            'schedule-reminders-active-interval-seconds',
-            'schedule-reminders-enabled',
+            'schedule-reminders-active-interval-minutes',
+            'schedule-reminders-channel-email',
+            'schedule-reminders-channel-sms',
             'schedule-reminders-idle-interval-minutes',
             'schedule-reminders-include-favourites',
             'schedule-reminders-lead-minutes',
-            'schedule-reminders-max-sleep-interval-hours',
+            'schedule-reminders-max-sleep-interval-minutes',
         ]);
 
         const intervals: SweeperIntervals = {
             activeIntervalMs: resolveIntervalMs(
-                settings['schedule-reminders-active-interval-seconds'],
-                1000,
+                settings['schedule-reminders-active-interval-minutes'],
+                60 * 1000,
                 kDefaultActiveIntervalMs),
             idleIntervalMs: resolveIntervalMs(
                 settings['schedule-reminders-idle-interval-minutes'],
                 60 * 1000,
                 kDefaultIdleIntervalMs),
             maxSleepIntervalMs: resolveIntervalMs(
-                settings['schedule-reminders-max-sleep-interval-hours'],
-                60 * 60 * 1000,
+                settings['schedule-reminders-max-sleep-interval-minutes'],
+                60 * 1000,
                 kDefaultMaxSleepIntervalMs),
         };
 
-        if (!settings['schedule-reminders-enabled']) {
+        const enabledChannels = new Set<ReminderDeliveryChannel>();
+        if (settings['schedule-reminders-channel-email'])
+            enabledChannels.add('email');
+        if (settings['schedule-reminders-channel-sms'])
+            enabledChannels.add('sms');
+
+        if (!enabledChannels.size) {
             this.setIntervalForRepeatingTask(intervals.idleIntervalMs);
-            this.log.info('Schedule reminders are disabled; skipping.');
+            this.log.info('No schedule reminder channels are enabled; skipping.');
             return true;
         }
 
@@ -149,9 +156,9 @@ export class SendScheduleRemindersTask extends Task {
 
         this.setIntervalForRepeatingTask(intervals.activeIntervalMs);
 
-        const optedIn = await loadOptedInVolunteers();
+        const optedIn = await loadOptedInVolunteers(enabledChannels);
         if (!optedIn.size) {
-            this.log.info('No volunteers have opted in to reminders; skipping.');
+            this.log.info('No volunteers have opted in to enabled reminder channels; skipping.');
             return true;
         }
 
@@ -159,7 +166,7 @@ export class SendScheduleRemindersTask extends Task {
         for (const event of activeEvents) {
             try {
                 dispatchedCount += await this.processEvent(
-                    event, optedIn, now, windowEnd, includeFavourites);
+                    event, optedIn, enabledChannels, now, windowEnd, includeFavourites);
             } catch (error: any) {
                 this.log.error(
                     `Failed to process reminders for event ${event.slug}: ${error?.message ?? error}`);
@@ -173,6 +180,7 @@ export class SendScheduleRemindersTask extends Task {
     private async processEvent(
         event: ReminderEvent,
         optedIn: Awaited<ReturnType<typeof loadOptedInVolunteers>>,
+        enabledChannels: ReadonlySet<ReminderDeliveryChannel>,
         now: Temporal.ZonedDateTime,
         windowEnd: Temporal.ZonedDateTime,
         includeFavourites: boolean): Promise<number>
@@ -214,7 +222,7 @@ export class SendScheduleRemindersTask extends Task {
 
         let dispatched = 0;
         for (const reminder of pending) {
-            if (!this.hasContactAddress(reminder))
+            if (!enabledChannels.has(reminder.channel) || !this.hasContactAddress(reminder))
                 continue;
 
             try {

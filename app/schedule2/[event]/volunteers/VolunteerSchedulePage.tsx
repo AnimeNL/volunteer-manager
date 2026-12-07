@@ -37,16 +37,18 @@ async function loadVolunteerRemindersConfig(
     hasFavourites: boolean): Promise<VolunteerRemindersConfig | undefined>
 {
     const globalSettings = await readSettings([
-        'schedule-reminders-enabled',
+        'schedule-reminders-channel-email',
+        'schedule-reminders-channel-sms',
         'schedule-reminders-include-favourites',
         'schedule-reminders-lead-minutes',
     ]);
 
-    const enabled = !!globalSettings['schedule-reminders-enabled'];
+    const emailEnabled = !!globalSettings['schedule-reminders-channel-email'];
+    const smsEnabled = !!globalSettings['schedule-reminders-channel-sms'];
     const includeFavourites = !!globalSettings['schedule-reminders-include-favourites'];
     const isEligible = hasShifts || (includeFavourites && hasFavourites);
 
-    if (!enabled || !isEligible)
+    if ((!emailEnabled && !smsEnabled) || !isEligible)
         return undefined;
 
     const userSettings = await readUserSettings(userId, [
@@ -59,13 +61,23 @@ async function loadVolunteerRemindersConfig(
         ? configuredLeadMinutes
         : 30;
 
+    const storedChannel = userSettings['user-schedule-reminder-channel'];
+    const channel =
+        storedChannel === 'email' && emailEnabled
+            ? 'email'
+            : storedChannel === 'sms' && smsEnabled
+                ? 'sms'
+                : 'off';
+
     return {
-        channel: userSettings['user-schedule-reminder-channel'] ?? 'off',
+        channel,
         defaultExpanded: userSettings['user-schedule-expand-reminders'] ?? false,
         emailAddress,
+        emailEnabled,
         includeFavourites,
         leadMinutes,
         phoneNumber,
+        smsEnabled,
     };
 }
 

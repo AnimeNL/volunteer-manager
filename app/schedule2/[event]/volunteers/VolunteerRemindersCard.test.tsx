@@ -35,9 +35,11 @@ function renderCard(overrides: Partial<VolunteerRemindersConfig> = {}) {
         channel: 'off',
         defaultExpanded: true,
         emailAddress: 'sara@animecon.nl',
+        emailEnabled: true,
         includeFavourites: false,
         leadMinutes: 30,
         phoneNumber: '+31612345678',
+        smsEnabled: true,
         ...overrides,
     };
 
@@ -101,5 +103,18 @@ describe('VolunteerRemindersCard', () => {
         const smsButton = getByRole('button', { name: 'SMS' }) as HTMLButtonElement;
         expect(smsButton.disabled).toBe(true);
         expect(getByText(/Add a phone number to your profile/i)).toBeTruthy();
+    });
+
+    it('hides disabled channels and suppresses the SMS phone hint when SMS is disabled', () => {
+        const { queryByRole, queryByText } = renderCard({
+            emailEnabled: true,
+            phoneNumber: undefined,
+            smsEnabled: false,
+        });
+
+        expect(queryByRole('button', { name: 'Off' })).toBeTruthy();
+        expect(queryByRole('button', { name: 'Email' })).toBeTruthy();
+        expect(queryByRole('button', { name: 'SMS' })).toBeNull();
+        expect(queryByText(/Add a phone number to your profile/i)).toBeNull();
     });
 });

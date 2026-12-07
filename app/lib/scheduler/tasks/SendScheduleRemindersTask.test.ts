@@ -53,9 +53,10 @@ describe('SendScheduleRemindersTask', () => {
         return context;
     }
 
-    it('skips execution and sleeps for 1 hour when reminders are disabled', async () => {
+    it('skips execution and sleeps for 1 hour when no reminder channels are enabled', async () => {
         mockReadSettings.mockResolvedValue({
-            'schedule-reminders-enabled': false,
+            'schedule-reminders-channel-email': false,
+            'schedule-reminders-channel-sms': false,
             'schedule-reminders-include-favourites': false,
             'schedule-reminders-lead-minutes': 30,
         });
@@ -70,7 +71,8 @@ describe('SendScheduleRemindersTask', () => {
 
     it('scales the interval up to 24 hours when no events are currently active', async () => {
         mockReadSettings.mockResolvedValue({
-            'schedule-reminders-enabled': true,
+            'schedule-reminders-channel-email': true,
+            'schedule-reminders-channel-sms': false,
             'schedule-reminders-include-favourites': false,
             'schedule-reminders-lead-minutes': 30,
         });
@@ -90,7 +92,8 @@ describe('SendScheduleRemindersTask', () => {
 
     it('wakes up as soon as the next event enters the 24-hour pre-event margin', async () => {
         mockReadSettings.mockResolvedValue({
-            'schedule-reminders-enabled': true,
+            'schedule-reminders-channel-email': false,
+            'schedule-reminders-channel-sms': true,
             'schedule-reminders-include-favourites': false,
             'schedule-reminders-lead-minutes': 30,
         });
@@ -112,7 +115,8 @@ describe('SendScheduleRemindersTask', () => {
         async () =>
     {
         mockReadSettings.mockResolvedValue({
-            'schedule-reminders-enabled': true,
+            'schedule-reminders-channel-email': true,
+            'schedule-reminders-channel-sms': true,
             'schedule-reminders-include-favourites': true,
             'schedule-reminders-lead-minutes': 30,
         });
@@ -244,10 +248,89 @@ describe('SendScheduleRemindersTask', () => {
             }));
     });
 
-    it('respects configured active, idle, and max-sleep interval settings', async () => {
-        // Custom idle interval when disabled:
+    it('skips reminders on disabled channels during fan-out', async () => {
         mockReadSettings.mockResolvedValue({
-            'schedule-reminders-enabled': false,
+            'schedule-reminders-channel-email': true,
+            'schedule-reminders-channel-sms': false,
+            'schedule-reminders-include-favourites': false,
+            'schedule-reminders-lead-minutes': 30,
+        });
+
+        const startTime = Temporal.ZonedDateTime.from('2026-06-13T08:15:00Z[UTC]');
+
+        mockLoadEvents.mockResolvedValue({
+            activeEvents: [
+                {
+                    eventId: 1,
+                    name: 'AnimeCon 2026',
+                    slug: '2026',
+                    timeZone: 'Europe/Amsterdam',
+                    startTime: startTime.subtract({ days: 1 }),
+                    endTime: startTime.add({ days: 1 }),
+                },
+            ],
+        });
+
+        mockLoadOptedIn.mockResolvedValue(new Map([
+            [ 11, {
+                userId: 11,
+                shortName: 'Max',
+                emailAddress: 'max@animecon.nl',
+                channel: 'email',
+            } ],
+        ]));
+
+        mockLoadUpcoming.mockResolvedValue([
+            {
+                eventId: 1,
+                eventName: 'AnimeCon 2026',
+                eventSlug: '2026',
+                eventTimeZone: 'Europe/Amsterdam',
+                userId: 10,
+                shortName: 'Sara',
+                phoneNumber: '+31612345678',
+                channel: 'sms',
+                targetType: kReminderTargetType.Shift,
+                targetId: 501,
+                targetStartTime: startTime,
+                title: 'Main Stage Doors',
+            },
+            {
+                eventId: 1,
+                eventName: 'AnimeCon 2026',
+                eventSlug: '2026',
+                eventTimeZone: 'Europe/Amsterdam',
+                userId: 11,
+                shortName: 'Max',
+                emailAddress: 'max@animecon.nl',
+                channel: 'email',
+                targetType: kReminderTargetType.Shift,
+                targetId: 502,
+                targetStartTime: startTime,
+                title: 'Info Desk',
+            },
+        ]);
+
+        mockConnection.expect('selectManyRows', () => []);
+        mockConnection.expect('insert', () => 1);
+
+        const context = createTaskContext();
+        expect(await new SendScheduleRemindersTask(context).execute()).toBe(true);
+        expect(mockLoadOptedIn).toHaveBeenCalledWith(new Set([ 'email' ]));
+        expect(mockPublish).toHaveBeenCalledTimes(1);
+        expect(mockPublish).toHaveBeenCalledWith(
+            'email',
+            expect.objectContaining({ userId: 11 }),
+            expect.objectContaining({ title: 'Info Desk' }));
+    });
+
+    it('respects configured minute-based active, idle, and max-sleep interval settings',
+        async () =>
+    {
+        // Custom idle interval when no channels are enabled:
+        mockReadSettings.mockResolvedValue({
+            'schedule-reminders-channel-email': false,
+            'schedule-reminders-channel-sms': false,
             'schedule-reminders-idle-interval-minutes': 15,
         });
 
@@ -257,8 +340,8 @@ describe('SendScheduleRemindersTask', () => {
 
         // Custom max sleep interval when waiting for a distant future event:
         mockReadSettings.mockResolvedValue({
-            'schedule-reminders-enabled': true,
-            'schedule-reminders-max-sleep-interval-hours': 6,
+            'schedule-reminders-channel-email': true,
+            'schedule-reminders-max-sleep-interval-minutes': 360,
         });
         mockLoadEvents.mockResolvedValue({
             activeEvents: [],
@@ -267,12 +350,12 @@ describe('SendScheduleRemindersTask', () => {
 
         context = createTaskContext();
         expect(await new SendScheduleRemindersTask(context).execute()).toBe(true);
-        expect(context.intervalMsForTesting).toBe(6 * 60 * 60 * 1000);
+        expect(context.intervalMsForTesting).toBe(360 * 60 * 1000);
 
         // Custom active interval when an event is active:
         mockReadSettings.mockResolvedValue({
-            'schedule-reminders-enabled': true,
-            'schedule-reminders-active-interval-seconds': 45,
+            'schedule-reminders-channel-sms': true,
+            'schedule-reminders-active-interval-minutes': 5,
         });
         mockLoadEvents.mockResolvedValue({
             activeEvents: [
@@ -290,6 +373,6 @@ describe('SendScheduleRemindersTask', () => {
 
         context = createTaskContext();
         expect(await new SendScheduleRemindersTask(context).execute()).toBe(true);
-        expect(context.intervalMsForTesting).toBe(45 * 1000);
+        expect(context.intervalMsForTesting).toBe(5 * 60 * 1000);
     });
 });

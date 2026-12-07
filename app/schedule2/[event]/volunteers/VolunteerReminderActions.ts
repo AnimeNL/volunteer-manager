@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
-import { readSetting } from '@lib/Settings';
+import { readSettings } from '@lib/Settings';
 import { requireScheduleActionAccess } from '../lib/access';
 import { writeUserSetting } from '@lib/UserSettings';
 import db, { tUsers } from '@lib/database';
@@ -39,9 +39,22 @@ export async function updateReminderChannel(event: string, channel: 'off' | 'ema
         const { event } = await requireScheduleActionAccess(
             props.authenticationContext, data.event);
 
-        const enabled = await readSetting('schedule-reminders-enabled');
-        if (!enabled)
+        const settings = await readSettings([
+            'schedule-reminders-channel-email',
+            'schedule-reminders-channel-sms',
+        ]);
+
+        const emailEnabled = !!settings['schedule-reminders-channel-email'];
+        const smsEnabled = !!settings['schedule-reminders-channel-sms'];
+
+        if (!emailEnabled && !smsEnabled)
             return { success: false, error: 'Reminders are currently disabled.' };
+
+        if (data.channel === 'email' && !emailEnabled)
+            return { success: false, error: 'E-mail reminders are currently disabled.' };
+
+        if (data.channel === 'sms' && !smsEnabled)
+            return { success: false, error: 'SMS reminders are currently disabled.' };
 
         if (data.channel === 'sms') {
             const phoneNumber = await db.selectFrom(tUsers)

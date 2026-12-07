@@ -80,6 +80,27 @@ describe('loadUpcomingReminders', () => {
         expect(optedIn.size).toBe(2);
         expect(optedIn.get(10)?.channel).toBe('sms');
         expect(optedIn.get(11)?.channel).toBe('email');
+
+        mockConnection.expect('selectManyRows', () => [
+            {
+                userId: 10,
+                shortName: 'Sara',
+                emailAddress: 'sara@animecon.nl',
+                phoneNumber: '+31612345678',
+                rawValue: '"sms"',
+            },
+            {
+                userId: 11,
+                shortName: 'Max',
+                emailAddress: 'max@animecon.nl',
+                phoneNumber: null,
+                rawValue: '"email"',
+            },
+        ]);
+
+        const emailOnly = await loadOptedInVolunteers(new Set([ 'email' ]));
+        expect(emailOnly.size).toBe(1);
+        expect(emailOnly.get(11)?.channel).toBe('email');
     });
 
     it('merges shifts and favourited events while preferring shifts on identical activity/time',

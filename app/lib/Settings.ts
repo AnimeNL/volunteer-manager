@@ -173,6 +173,18 @@ export type Settings = {
     'integration-ytp-endpoint': string;
 
     // ---------------------------------------------------------------------------------------------
+    // Reminder settings
+    // ---------------------------------------------------------------------------------------------
+
+    'schedule-reminders-active-interval-minutes': number;
+    'schedule-reminders-channel-email': boolean;
+    'schedule-reminders-channel-sms': boolean;
+    'schedule-reminders-idle-interval-minutes': number;
+    'schedule-reminders-include-favourites': boolean;
+    'schedule-reminders-lead-minutes': number;
+    'schedule-reminders-max-sleep-interval-minutes': number;
+
+    // ---------------------------------------------------------------------------------------------
     // Schedule settings:
     // ---------------------------------------------------------------------------------------------
 
@@ -183,12 +195,6 @@ export type Settings = {
     'schedule-del-a-rie-advies-time-limit': number;
     'schedule-enable-scanner': boolean;
     'schedule-logical-days': boolean;
-    'schedule-reminders-active-interval-seconds': number;
-    'schedule-reminders-enabled': boolean;
-    'schedule-reminders-idle-interval-minutes': number;
-    'schedule-reminders-include-favourites': boolean;
-    'schedule-reminders-lead-minutes': number;
-    'schedule-reminders-max-sleep-interval-hours': number;
     'schedule-sales-product-panel': boolean;
     'schedule-sales-sold-out': boolean;
     'schedule-search-candidate-fuzziness': number;

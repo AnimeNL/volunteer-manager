@@ -5,6 +5,7 @@ import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined
 import CelebrationOutlinedIcon from '@mui/icons-material/CelebrationOutlined';
 import DesktopWindowsOutlinedIcon from '@mui/icons-material/DesktopWindowsOutlined';
 import GraphicEqIcon from '@mui/icons-material/GraphicEq';
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 
 import { Section } from '@app/admin/components/Section';
@@ -302,6 +303,84 @@ export default async function SettingsPage() {
                 },
             ],
         },
+        'Reminder settings': {
+            icon: <NotificationsActiveOutlinedIcon />,
+            description:
+                'Settings controlling the notification channels, scope, and automation of ' +
+                'schedule reminders.',
+            settings: [
+                {
+                    setting: 'schedule-reminders-channel-email',
+                    type: 'boolean',
+                    defaultValue: false,
+
+                    label: 'Channel: e-mail',
+                    description:
+                        'Whether volunteers can opt in to receive upcoming schedule reminders ' +
+                        'via e-mail',
+                },
+                {
+                    setting: 'schedule-reminders-channel-sms',
+                    type: 'boolean',
+                    defaultValue: false,
+
+                    label: 'Channel: RCS / SMS',
+                    description:
+                        'Whether volunteers can opt in to receive upcoming schedule reminders ' +
+                        'via RCS / SMS',
+                },
+                {
+                    setting: 'schedule-reminders-include-favourites',
+                    type: 'boolean',
+                    defaultValue: false,
+
+                    label: 'Scope: Favourited events',
+                    description:
+                        'Whether opted-in volunteers also receive reminders for their favourited ' +
+                        'program events',
+                },
+                {
+                    setting: 'schedule-reminders-lead-minutes',
+                    type: 'number',
+                    defaultValue: 30,
+
+                    label: 'Scope: Reminder lead time',
+                    description:
+                        'Number of minutes before a shift or favourited event starts to send ' +
+                        'the reminder',
+                },
+                {
+                    setting: 'schedule-reminders-active-interval-minutes',
+                    type: 'number',
+                    defaultValue: 2,
+
+                    label: 'Task: Active interval (minutes)',
+                    description:
+                        'Interval, in minutes, between reminder sweeper runs while an event is ' +
+                        'active',
+                },
+                {
+                    setting: 'schedule-reminders-idle-interval-minutes',
+                    type: 'number',
+                    defaultValue: 60,
+
+                    label: 'Task: Idle interval (minutes)',
+                    description:
+                        'Interval, in minutes, between reminder sweeper runs when no channels ' +
+                        'are enabled or no event is scheduled',
+                },
+                {
+                    setting: 'schedule-reminders-max-sleep-interval-minutes',
+                    type: 'number',
+                    defaultValue: 24 * 60,
+
+                    label: 'Task: Maximum interval (minutes)',
+                    description:
+                        'Maximum number of minutes the reminder sweeper may sleep while waiting ' +
+                        'for a future event',
+                },
+            ],
+        },
         'Schedule settings': {
             icon: <CalendarMonthOutlinedIcon />,
             description: 'Settings relevant to the Volunteer Portal, where folks get their shifts.',
@@ -371,66 +450,6 @@ export default async function SettingsPage() {
                     description:
                         'Whether shifts that finish before 4am should be counted as part of ' +
                         'the previous day',
-                },
-                {
-                    setting: 'schedule-reminders-active-interval-seconds',
-                    type: 'number',
-                    defaultValue: 120,
-
-                    label: 'Reminders: Active interval (seconds)',
-                    description:
-                        'Interval, in seconds, between reminder sweeper runs while an event is ' +
-                        'active',
-                },
-                {
-                    setting: 'schedule-reminders-enabled',
-                    type: 'boolean',
-                    defaultValue: false,
-
-                    label: 'Reminders: Enabled',
-                    description:
-                        'Whether volunteers can opt in to receive upcoming shift reminders via ' +
-                        'SMS or e-mail',
-                },
-                {
-                    setting: 'schedule-reminders-idle-interval-minutes',
-                    type: 'number',
-                    defaultValue: 60,
-
-                    label: 'Reminders: Idle interval (minutes)',
-                    description:
-                        'Interval, in minutes, between reminder sweeper runs when reminders are ' +
-                        'disabled or no event is scheduled',
-                },
-                {
-                    setting: 'schedule-reminders-include-favourites',
-                    type: 'boolean',
-                    defaultValue: false,
-
-                    label: 'Reminders: Include favourited events',
-                    description:
-                        'Whether opted-in volunteers also receive reminders for their favourited ' +
-                        'program events',
-                },
-                {
-                    setting: 'schedule-reminders-lead-minutes',
-                    type: 'number',
-                    defaultValue: 30,
-
-                    label: 'Reminders: Lead time (minutes)',
-                    description:
-                        'Number of minutes before a shift or favourited event starts to send ' +
-                        'the reminder',
-                },
-                {
-                    setting: 'schedule-reminders-max-sleep-interval-hours',
-                    type: 'number',
-                    defaultValue: 24,
-
-                    label: 'Reminders: Max sleep interval (hours)',
-                    description:
-                        'Maximum number of hours the reminder sweeper may sleep while waiting ' +
-                        'for a future event',
                 },
                 {
                     setting: 'schedule-sales-product-panel',

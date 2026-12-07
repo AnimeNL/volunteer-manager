@@ -37,9 +37,11 @@ export interface VolunteerRemindersConfig {
     channel: ReminderChannel;
     defaultExpanded: boolean;
     emailAddress?: string;
+    emailEnabled: boolean;
     includeFavourites: boolean;
     leadMinutes: number;
     phoneNumber?: string;
+    smsEnabled: boolean;
 }
 
 /**
@@ -152,12 +154,14 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                         size="small"
                         value={channel}>
                         <ToggleButton value="off">Off</ToggleButton>
-                        <ToggleButton disabled={!config.emailAddress} value="email">
-                            Email
-                        </ToggleButton>
-                        <ToggleButton disabled={!config.phoneNumber} value="sms">
-                            SMS
-                        </ToggleButton>
+                        { config.emailEnabled &&
+                            <ToggleButton disabled={!config.emailAddress} value="email">
+                                Email
+                            </ToggleButton> }
+                        { config.smsEnabled &&
+                            <ToggleButton disabled={!config.phoneNumber} value="sms">
+                                SMS
+                            </ToggleButton> }
                     </ToggleButtonGroup>
 
                     { channel === 'off' &&
@@ -180,7 +184,7 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                             update your profile or switch channel.
                         </Typography> }
 
-                    { !config.phoneNumber && channel !== 'sms' &&
+                    { config.smsEnabled && !config.phoneNumber && channel !== 'sms' &&
                         <Typography color="textSecondary" variant="caption">
                             Add a phone number to your profile to enable SMS reminders.
                         </Typography> }

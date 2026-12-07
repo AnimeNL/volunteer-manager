@@ -105,10 +105,12 @@ export async function loadActiveAndUpcomingEvents(
 }
 
 /**
- * Loads all volunteers who currently have `'user-schedule-reminder-channel'` set to `'email'` or
- * `'sms'` in `tUsersSettings`.
+ * Loads all volunteers who currently have `'user-schedule-reminder-channel'` set to an enabled
+ * channel (`'email'` or `'sms'`) in `tUsersSettings`.
  */
-export async function loadOptedInVolunteers(): Promise<Map<number, OptedInVolunteer>> {
+export async function loadOptedInVolunteers(
+    enabledChannels?: ReadonlySet<ReminderDeliveryChannel>): Promise<Map<number, OptedInVolunteer>>
+{
     const rows = await db.selectFrom(tUsersSettings)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersSettings.userId))
@@ -133,6 +135,9 @@ export async function loadOptedInVolunteers(): Promise<Map<number, OptedInVolunt
         }
 
         if (parsed !== 'email' && parsed !== 'sms')
+            continue;
+
+        if (enabledChannels && !enabledChannels.has(parsed))
             continue;
 
         optedIn.set(row.userId, {
