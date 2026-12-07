@@ -53,6 +53,8 @@ support) complemented by live venue displays:
 
 - Personal shift schedules, festival ticket QR codes, a searchable Knowledge Base, Duty Book access,
   and feedback tracking.
+- Opt-in reminders for upcoming shifts and favourited events delivered over e-mail, SMS, or
+  WhatsApp, with self-service opt-out.
 - Physical venue displays showing live schedules with integrated help-request support so teams can
   respond quickly on the floor.
 
