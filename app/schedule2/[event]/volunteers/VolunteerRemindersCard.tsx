@@ -5,7 +5,9 @@
 
 import { useId, useState, useTransition } from 'react';
 
+import Box from '@mui/material/Box';
 import CheckIcon from '@mui/icons-material/Check';
+import Divider from '@mui/material/Divider';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -16,12 +18,11 @@ import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsAc
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import NotificationsOffOutlinedIcon from '@mui/icons-material/NotificationsOffOutlined';
 import SmsOutlinedIcon from '@mui/icons-material/SmsOutlined';
-import Stack from '@mui/material/Stack';
+import Snackbar from '@mui/material/Snackbar';
 import Typography from '@mui/material/Typography';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { styled } from '@mui/material/styles';
 
-import { IconBadge } from '../components/IconBadge';
 import { OverflowPillButton } from '../components/OverflowPillButton';
 import { mixColor } from '../lib/scheduleStyles';
 
@@ -67,7 +68,7 @@ interface ChannelOption {
 function getChannelLabel(channel: ReminderChannel): string {
     switch (channel) {
         case 'email':
-            return 'Email';
+            return 'E-mail';
         case 'sms':
             return 'SMS';
         case 'whatsapp':
@@ -78,7 +79,7 @@ function getChannelLabel(channel: ReminderChannel): string {
 }
 
 /**
- * Icon representing a reminder delivery channel in the picker pill and menu.
+ * Icon representing a reminder delivery channel inside the picker menu.
  */
 function ChannelIcon(props: { channel: ReminderChannel }) {
     switch (props.channel) {
@@ -104,7 +105,7 @@ function buildChannelOptions(config: VolunteerRemindersConfig): ChannelOption[] 
     if (config.emailEnabled) {
         options.push({
             disabled: !config.hasEmail,
-            label: 'Email',
+            label: 'E-mail',
             missingHint: 'No e-mail address on file',
             value: 'email',
         });
@@ -132,8 +133,8 @@ function buildChannelOptions(config: VolunteerRemindersConfig): ChannelOption[] 
 }
 
 /**
- * Compact Material Design 3 card matching `<VolunteerNotesCard>` and `<Alert>`, allowing the
- * signed-in volunteer to pick a reminder delivery channel via an anchored menu.
+ * Header action pill and anchored channel-picker menu allowing the signed-in volunteer to opt in
+ * to (or opt out of) upcoming shift and favourited-event reminders.
  */
 export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
     const { config, eventSlug } = props;
@@ -189,54 +190,24 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
     }
 
     return (
-        <CardRoot direction="row" spacing={1.5}>
-            <IconBadge size="sm" tone={channel !== 'off' ? 'secondary' : 'muted'}>
+        <>
+            <ChannelTriggerButton
+                active={channel !== 'off'}
+                aria-controls={menuOpen ? menuId : undefined}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                aria-label={`Reminders: ${getChannelLabel(channel)}`}
+                disabled={isPending}
+                onClick={handleOpenMenu}
+                type="button">
                 { channel !== 'off' && <NotificationsActiveOutlinedIcon fontSize="small" /> }
                 { channel === 'off' && <NotificationsNoneOutlinedIcon fontSize="small" /> }
-            </IconBadge>
-
-            <Stack spacing={0} sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        minWidth: 0,
-                    }}>
-                    <Typography color="primary" component="div" variant="subtitle2">
-                        Reminders
-                    </Typography>
-
-                    <ChannelTriggerButton
-                        aria-controls={menuOpen ? menuId : undefined}
-                        aria-expanded={menuOpen}
-                        aria-haspopup="menu"
-                        aria-label={`Reminder channel: ${getChannelLabel(channel)}`}
-                        disabled={isPending}
-                        onClick={handleOpenMenu}
-                        type="button">
-                        <ChannelIcon channel={channel} />
-                        <span>{getChannelLabel(channel)}</span>
-                        <ChevronIcon expanded={menuOpen} fontSize="small" />
-                    </ChannelTriggerButton>
-                </Stack>
-
-                { (channel === 'off' || hasDestination) &&
-                    <Typography component="div" variant="body2">
-                        {config.leadMinutes} {minuteLabel} before {scopeLabel}.
-                    </Typography> }
-
-                { channel !== 'off' && !hasDestination &&
-                    <Typography color="warning" component="div" variant="body2">
-                        No {missingAddressLabel} on file — reminders are paused.
-                    </Typography> }
-
-                { !!error &&
-                    <Typography color="error" component="div" sx={{ mt: 0.5 }} variant="body2">
-                        {error}
-                    </Typography> }
-            </Stack>
+                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                    Reminders:{' '}
+                </Box>
+                <span>{getChannelLabel(channel)}</span>
+                <ChevronIcon expanded={menuOpen} fontSize="small" />
+            </ChannelTriggerButton>
 
             <Menu
                 anchorEl={anchorEl}
@@ -244,8 +215,27 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                 id={menuId}
                 onClose={handleCloseMenu}
                 open={menuOpen}
-                slotProps={{ list: { dense: true }, paper: { sx: { minWidth: 190 } } }}
+                slotProps={{ list: { dense: true }, paper: { sx: { width: 240 } } }}
                 transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
+                <Box sx={{ px: 2, py: 1 }}>
+                    <Typography color="primary" component="div" variant="subtitle2">
+                        Reminders
+                    </Typography>
+                    <Typography color="textSecondary" component="div" variant="caption">
+                        {config.leadMinutes} {minuteLabel} before {scopeLabel}.
+                    </Typography>
+                    { channel !== 'off' && !hasDestination &&
+                        <Typography
+                            color="warning"
+                            component="div"
+                            sx={{ mt: 0.5 }}
+                            variant="caption">
+                            No {missingAddressLabel} on file — reminders are paused.
+                        </Typography> }
+                </Box>
+
+                <Divider sx={{ mb: 0.5 }} />
+
                 { options.map(option => (
                     <ChannelMenuItem
                         disabled={option.disabled}
@@ -263,30 +253,43 @@ export function VolunteerRemindersCard(props: VolunteerRemindersCardProps) {
                     </ChannelMenuItem>
                 )) }
             </Menu>
-        </CardRoot>
+
+            <Snackbar
+                autoHideDuration={4000}
+                message={error}
+                onClose={() => setError(undefined)}
+                open={!!error} />
+        </>
     );
 }
 
-const CardRoot = styled(Stack)(({ theme }) => {
+const ChannelTriggerButton = styled(OverflowPillButton, {
+    shouldForwardProp: prop => prop !== 'active',
+})<{ active: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
-        alignItems: 'flex-start',
-        backgroundColor: mixColor(palette.primary.main, 14, palette.m3.sheet),
-        borderRadius: theme.shape.borderRadius,
-        padding: theme.spacing(1.5),
+        flexShrink: 0,
+        gap: theme.spacing(0.5),
+        padding: theme.spacing(0.625, 1, 0.625, 1.25),
+        '& .MuiSvgIcon-root': {
+            fontSize: '1rem',
+        },
+        variants: [
+            {
+                props: { active: false },
+                style: {
+                    backgroundColor: mixColor(palette.text.secondary, 12),
+                    color: palette.text.secondary,
+                    '&:hover': {
+                        backgroundColor: mixColor(palette.text.secondary, 20),
+                        color: palette.text.primary,
+                    },
+                },
+            },
+        ],
     };
 });
-
-const ChannelTriggerButton = styled(OverflowPillButton)(({ theme }) => ({
-    flexShrink: 0,
-    gap: theme.spacing(0.5),
-    paddingLeft: theme.spacing(1),
-    paddingRight: theme.spacing(0.75),
-    '& .MuiSvgIcon-root': {
-        fontSize: '0.95rem',
-    },
-}));
 
 const ChannelMenuItem = styled(MenuItem)(({ theme }) => {
     const palette = (theme.vars || theme).palette;

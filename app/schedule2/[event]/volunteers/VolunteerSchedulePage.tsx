@@ -3,12 +3,12 @@
 
 import { notFound } from 'next/navigation';
 
-import type { VolunteerRemindersConfig } from './VolunteerRemindersCard';
 import { Avatar } from '@components/Avatar';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 import { VolunteerAvatar } from './VolunteerAvatar';
 import { VolunteerContactActions } from './VolunteerContactActions';
+import { VolunteerRemindersCard, type VolunteerRemindersConfig } from './VolunteerRemindersCard';
 import { VolunteerSchedule } from './VolunteerSchedule';
 import { getVolunteerSchedule } from '../lib/data/volunteerScheduleData';
 import { parsePositiveId } from '../lib/format';
@@ -113,7 +113,9 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
             schedule.hasFavourites)
         : undefined;
 
-    const actions = !schedule.isSelf && schedule.phoneNumber ? (
+    const actions = reminders ? (
+        <VolunteerRemindersCard config={reminders} eventSlug={scheduleContext.event.slug} />
+    ) : !schedule.isSelf && schedule.phoneNumber ? (
         <VolunteerContactActions name={schedule.name} phoneNumber={schedule.phoneNumber} />
     ) : undefined;
 
@@ -136,7 +138,6 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
             }>
             <VolunteerSchedule
                 eventSlug={scheduleContext.event.slug}
-                reminders={reminders}
                 schedule={schedule} />
         </Page>
     );

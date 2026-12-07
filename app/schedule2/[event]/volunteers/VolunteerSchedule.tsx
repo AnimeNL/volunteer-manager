@@ -6,7 +6,6 @@ import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
 
-import type { VolunteerRemindersConfig } from './VolunteerRemindersCard';
 import type { VolunteerScheduleData, VolunteerScheduleEntry } from '../lib/data/volunteerScheduleData';
 import { Alert } from '../components/Alert';
 import { EmptyStateCard } from '../components/EmptyStateCard';
@@ -15,7 +14,6 @@ import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { VolunteerNotesCard } from './VolunteerNotesCard';
 import { VolunteerNotesEditor } from './VolunteerNotesEditor';
-import { VolunteerRemindersCard } from './VolunteerRemindersCard';
 import { VolunteerShiftDetails } from './VolunteerShiftDetails';
 import { getSchedulePath } from '../lib/navigationTypes';
 
@@ -24,7 +22,6 @@ import { getSchedulePath } from '../lib/navigationTypes';
  */
 interface VolunteerScheduleProps {
     eventSlug: string;
-    reminders?: VolunteerRemindersConfig;
     schedule: VolunteerScheduleData;
 }
 
@@ -74,7 +71,7 @@ function renderEntryTitle(entry: VolunteerScheduleEntry): React.ReactNode {
  * interleaved favourited program events.
  */
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
-    const { eventSlug, reminders, schedule } = props;
+    const { eventSlug, schedule } = props;
     const { accessLevel, days, hasFavourites, hasShifts, id, isSelf, name, notes } = schedule;
 
     const editableNotes = notes.filter(entry => entry.canEdit);
@@ -109,8 +106,6 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
     return (
         <Stack spacing={2} useFlexGap>
             <VolunteerNotesCard action={notesAction} notes={notes} />
-            { !!reminders &&
-                <VolunteerRemindersCard config={reminders} eventSlug={eventSlug} /> }
             { accessLevel === 'shared-shift' &&
                 <Alert severity="info" title="Shared shift view">
                     Only shifts you share or hand off with {name} are shown here.

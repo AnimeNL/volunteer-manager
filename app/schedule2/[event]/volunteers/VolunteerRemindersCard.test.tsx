@@ -62,13 +62,12 @@ describe('VolunteerRemindersCard', () => {
     {
         const { getByRole, getByText } = renderCard({ includeFavourites: true });
 
-        expect(getByText(/30 minutes before shifts and favourited events\./i)).toBeTruthy();
-
-        const trigger = getByRole('button', { name: /Reminder channel: Off/i });
+        const trigger = getByRole('button', { name: /Reminders: Off/i });
         expect(trigger.getAttribute('aria-expanded')).toBe('false');
 
         fireEvent.click(trigger);
         expect(trigger.getAttribute('aria-expanded')).toBe('true');
+        expect(getByText(/30 minutes before shifts and favourited events\./i)).toBeTruthy();
 
         fireEvent.click(getByRole('menuitem', { name: /SMS/i }));
         await waitFor(() => {
@@ -97,7 +96,7 @@ describe('VolunteerRemindersCard', () => {
             whatsappEnabled: true,
         });
 
-        fireEvent.click(getByRole('button', { name: /Reminder channel: Off/i }));
+        fireEvent.click(getByRole('button', { name: /Reminders: Off/i }));
 
         const smsItem = getByRole('menuitem', { name: /SMS/i });
         const whatsappItem = getByRole('menuitem', { name: /WhatsApp/i });
@@ -114,20 +113,21 @@ describe('VolunteerRemindersCard', () => {
             whatsappEnabled: false,
         });
 
-        fireEvent.click(getByRole('button', { name: /Reminder channel: Off/i }));
+        fireEvent.click(getByRole('button', { name: /Reminders: Off/i }));
 
         expect(queryByRole('menuitem', { name: /Off/i })).toBeTruthy();
-        expect(queryByRole('menuitem', { name: /Email/i })).toBeTruthy();
+        expect(queryByRole('menuitem', { name: /E-mail/i })).toBeTruthy();
         expect(queryByRole('menuitem', { name: /SMS/i })).toBeNull();
         expect(queryByRole('menuitem', { name: /WhatsApp/i })).toBeNull();
     });
 
-    it('shows a paused warning when the active channel lacks a contact address', () => {
-        const { getByText } = renderCard({
+    it('shows a paused warning in the menu when the active channel lacks a contact address', () => {
+        const { getByRole, getByText } = renderCard({
             channel: 'sms',
             hasPhoneNumber: false,
         });
 
+        fireEvent.click(getByRole('button', { name: /Reminders: SMS/i }));
         expect(getByText(/No phone number on file — reminders are paused\./i)).toBeTruthy();
     });
 });
