@@ -15,15 +15,16 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import Grid from '@mui/material/Grid';
+import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
 import type { VolunteerTeamNote } from '../lib/data/volunteerScheduleData';
 import { Alert } from '../components/Alert';
 import { BottomSheet } from '../components/BottomSheet';
-import { OverflowPillButton } from '../components/OverflowPillButton';
 import { TeamDot } from '../components/TeamDot';
 
 import { updateVolunteerNotesAction } from './VolunteerNotesActions';
@@ -103,8 +104,8 @@ function NotesFormFields(props: {
 }
 
 /**
- * Card-level Edit/Add pill and responsive volunteer notes editor — renders a centered `<Dialog>`
- * on desktop (`md+`) and a bottom `<Drawer>` on mobile (`xs–sm`).
+ * Card-level edit icon button and responsive volunteer notes editor — renders a centered
+ * `<Dialog>` on desktop (`md+`) and a bottom `<Drawer>` on mobile (`xs–sm`).
  */
 export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
     const { editableNotes, eventSlug, hasExistingNotes, userId, volunteerName } = props;
@@ -202,15 +203,20 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
         ? Object.values(activeOverrides).some(value => value.length > 0)
         : hasExistingNotes;
 
+    const actionLabel = effectiveHasExistingNotes ? 'Edit notes' : 'Add notes';
+
     return (
         <>
-            <OverflowPillButton
-                onClick={handleOpen}
-                sx={{ flexShrink: 0, gap: 0.5, py: 0.25 }}
-                type="button">
-                <EditOutlinedIcon fontSize="inherit" />
-                <span>{effectiveHasExistingNotes ? 'Edit' : 'Add'}</span>
-            </OverflowPillButton>
+            <Tooltip title={actionLabel}>
+                <IconButton
+                    aria-label={actionLabel}
+                    color="primary"
+                    onClick={handleOpen}
+                    size="small"
+                    sx={{ flexShrink: 0, mr: -0.5 }}>
+                    <EditOutlinedIcon fontSize="small" />
+                </IconButton>
+            </Tooltip>
 
             { !isMobile &&
                 <Dialog fullWidth maxWidth="sm" onClose={handleClose} open={open}>
