@@ -69,80 +69,53 @@ export function RcsVerifyClient() {
         }
     }, [ verificationCode ]);
 
+    const sendVerificationAction = useCallback(async (
+        action: 'opt-in' | 'example' | 'opt-out',
+        successPrefix: string,
+        fallbackError: string,
+        nextOptedIn?: boolean) =>
+    {
+        setError(undefined);
+        setStatusMessage(undefined);
+        setPendingAction(action);
+
+        try {
+            const response = await sendRcsVerificationMessage({
+                code: verificationCode,
+                phoneNumber,
+                action,
+            });
+
+            if (response.success) {
+                if (nextOptedIn !== undefined)
+                    setOptedIn(nextOptedIn);
+
+                setStatusMessage(`${successPrefix} sent to ${phoneNumber.trim()}.`);
+            } else {
+                setError(response.error ?? fallbackError);
+            }
+        } catch (err: any) {
+            setError(err?.message ?? fallbackError);
+        } finally {
+            setPendingAction(undefined);
+        }
+    }, [ phoneNumber, verificationCode ]);
+
     const handleOptInSubmit = useCallback(async (event: React.FormEvent) => {
         event.preventDefault();
-        setError(undefined);
-        setStatusMessage(undefined);
-        setPendingAction('opt-in');
-
-        try {
-            const response = await sendRcsVerificationMessage({
-                code: verificationCode,
-                phoneNumber,
-                action: 'opt-in',
-            });
-
-            if (response.success) {
-                setOptedIn(true);
-                setStatusMessage(`Opt-in confirmation message sent to ${phoneNumber.trim()}.`);
-            } else {
-                setError(response.error ?? 'Unable to send opt-in message.');
-            }
-        } catch (err: any) {
-            setError(err?.message ?? 'Unable to send opt-in message.');
-        } finally {
-            setPendingAction(undefined);
-        }
-    }, [ phoneNumber, verificationCode ]);
+        await sendVerificationAction(
+            'opt-in', 'Opt-in confirmation message', 'Unable to send opt-in message.', true);
+    }, [ sendVerificationAction ]);
 
     const handleSendReminder = useCallback(async () => {
-        setError(undefined);
-        setStatusMessage(undefined);
-        setPendingAction('example');
-
-        try {
-            const response = await sendRcsVerificationMessage({
-                code: verificationCode,
-                phoneNumber,
-                action: 'example',
-            });
-
-            if (response.success) {
-                setStatusMessage(`Reminder message sent to ${phoneNumber.trim()}.`);
-            } else {
-                setError(response.error ?? 'Unable to send reminder message.');
-            }
-        } catch (err: any) {
-            setError(err?.message ?? 'Unable to send reminder message.');
-        } finally {
-            setPendingAction(undefined);
-        }
-    }, [ phoneNumber, verificationCode ]);
+        await sendVerificationAction(
+            'example', 'Reminder message', 'Unable to send reminder message.');
+    }, [ sendVerificationAction ]);
 
     const handleOptOut = useCallback(async () => {
-        setError(undefined);
-        setStatusMessage(undefined);
-        setPendingAction('opt-out');
-
-        try {
-            const response = await sendRcsVerificationMessage({
-                code: verificationCode,
-                phoneNumber,
-                action: 'opt-out',
-            });
-
-            if (response.success) {
-                setOptedIn(false);
-                setStatusMessage(`Opt-out confirmation message sent to ${phoneNumber.trim()}.`);
-            } else {
-                setError(response.error ?? 'Unable to send opt-out message.');
-            }
-        } catch (err: any) {
-            setError(err?.message ?? 'Unable to send opt-out message.');
-        } finally {
-            setPendingAction(undefined);
-        }
-    }, [ phoneNumber, verificationCode ]);
+        await sendVerificationAction(
+            'opt-out', 'Opt-out confirmation message', 'Unable to send opt-out message.', false);
+    }, [ sendVerificationAction ]);
 
     const isBusy = pendingAction !== undefined;
 
