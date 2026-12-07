@@ -2,14 +2,9 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { LogBuilder } from '@lib/log';
-import { getStaticContent } from '@lib/Content';
+import { readRcsStaticMessage } from '@lib/reminders/readRcsStaticMessage';
 import { readUserSetting, writeUserSetting } from '@lib/UserSettings';
 import db, { tSubscriptions, tUsers } from '@lib/database';
-
-/**
- * Static content path containing the SMS/RCS opt-out confirmation message.
- */
-const kRcsOptOutContentPath = [ 'communication', 'rcs', 'opt-out' ];
 
 /**
  * Messaging channel associated with an inbound Twilio message. SMS and RCS share the `'sms'`
@@ -78,8 +73,7 @@ export function isOptOutMessage(message: string): boolean {
 async function getSmsOptOutConfirmation(
     recipient: string, targetUserId: number): Promise<string | undefined>
 {
-    const content = await getStaticContent(kRcsOptOutContentPath, { disableJsx: true });
-    const message = content?.markdown.trim();
+    const message = await readRcsStaticMessage('opt-out');
     if (!message)
         return undefined;
 

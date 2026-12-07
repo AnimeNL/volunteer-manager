@@ -8,17 +8,10 @@ import { z } from 'zod/v4';
 
 import { createTwilioClient } from '@lib/integrations/twilio';
 import { executeServerAction } from '@lib/serverAction';
-import { getStaticContent } from '@lib/Content';
+import { readRcsStaticMessage } from '@lib/reminders/readRcsStaticMessage';
 import { readSetting } from '@lib/Settings';
 
-/**
- * Content paths in global `tContent` corresponding to each RCS verification action.
- */
-const kRcsContentPaths = {
-    'opt-in': [ 'communication', 'rcs', 'opt-in' ],
-    'example': [ 'communication', 'rcs', 'example' ],
-    'opt-out': [ 'communication', 'rcs', 'opt-out' ],
-} as const;
+import { kRcsContentPaths } from '@lib/reminders/readRcsStaticMessage';
 
 /**
  * Verifies the provided `code` against the configured `APP_RCS_VERIFICATION_CODE` environment
@@ -78,11 +71,9 @@ export async function sendRcsVerificationMessage(formData: unknown) {
         if (!isValidVerificationCode(data.code))
             return { success: false, error: 'The verification code is invalid.' };
 
-        const contentPath = kRcsContentPaths[data.action];
-        const content = await getStaticContent([ ...contentPath ], { disableJsx: true });
-
-        const body = content?.markdown.trim();
+        const body = await readRcsStaticMessage(data.action);
         if (!body) {
+            const contentPath = kRcsContentPaths[data.action];
             return {
                 success: false,
                 error: `The "${contentPath.join('/')}" message template is not configured.`,

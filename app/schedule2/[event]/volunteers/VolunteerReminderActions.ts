@@ -12,7 +12,7 @@ import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
 import { executeServerAction } from '@lib/serverAction';
 import { getReminderChannelLabel, isPhoneReminderChannel } from '@lib/reminders/ReminderChannels';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { getStaticContent } from '@lib/Content';
+import { readRcsStaticMessage } from '@lib/reminders/readRcsStaticMessage';
 import { readReminderSettings } from '@lib/reminders/ReminderSettings';
 import { readSetting } from '@lib/Settings';
 import { readUserSettings, writeUserSetting } from '@lib/UserSettings';
@@ -25,11 +25,6 @@ import { kReminderDeliveryChannels } from '@lib/reminders/ReminderChannels';
  * Minimum interval between SMS welcome messages sent to the same volunteer (10 minutes).
  */
 const kSmsWelcomeCooldownMs = 10 * 60 * 1000;
-
-/**
- * Global `tContent` path containing the SMS/RCS opt-in welcome message.
- */
-const kSmsWelcomeContentPath = [ 'communication', 'rcs', 'opt-in' ] as const;
 
 /**
  * Zod schema describing the data accepted by `updateReminderChannel`.
@@ -54,8 +49,7 @@ async function maybeSendSmsWelcome(userId: number, phoneNumber: string): Promise
     if (lastWelcomeTime !== undefined && now - lastWelcomeTime < kSmsWelcomeCooldownMs)
         return;
 
-    const content = await getStaticContent([ ...kSmsWelcomeContentPath ], { disableJsx: true });
-    const body = content?.markdown.trim();
+    const body = await readRcsStaticMessage('opt-in');
     if (!body)
         return;
 
