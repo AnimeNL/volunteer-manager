@@ -19,6 +19,12 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 
 import {
+    type ReminderDeliveryChannel, getReminderChannelLabel, isPhoneReminderChannel,
+} from '@lib/reminders/ReminderChannels';
+
+import { kReminderDeliveryChannels } from '@lib/reminders/ReminderChannels';
+
+import {
     type ReminderVolunteerCandidate,
     searchVolunteersForReminders,
     signUpVolunteerForReminders,
@@ -26,7 +32,7 @@ import {
 
 /**
  * Header action button and modal dialog allowing administrators to sign a volunteer up for
- * schedule reminders via Email or SMS.
+ * schedule reminders via Email, SMS, or WhatsApp.
  */
 export function ReminderSignUpAction() {
     const router = useRouter();
@@ -37,7 +43,7 @@ export function ReminderSignUpAction() {
     const [ loadingOptions, setLoadingOptions ] = useState<boolean>(false);
 
     const [ selected, setSelected ] = useState<ReminderVolunteerCandidate | null>(null);
-    const [ channel, setChannel ] = useState<'email' | 'sms' | 'whatsapp'>('email');
+    const [ channel, setChannel ] = useState<ReminderDeliveryChannel>('email');
     const [ submitting, setSubmitting ] = useState<boolean>(false);
     const [ error, setError ] = useState<string | undefined>();
 
@@ -81,7 +87,7 @@ export function ReminderSignUpAction() {
         setSelected(volunteer);
         setError(undefined);
 
-        if (volunteer && (channel === 'sms' || channel === 'whatsapp') && !volunteer.phoneNumber &&
+        if (volunteer && isPhoneReminderChannel(channel) && !volunteer.phoneNumber &&
                 volunteer.emailAddress)
         {
             setChannel('email');
@@ -153,29 +159,28 @@ export function ReminderSignUpAction() {
                                 size="small"
                                 value={channel}
                                 onChange={event =>
-                                    setChannel(event.target.value as 'email' | 'sms' | 'whatsapp')}>
-                                <MenuItem
-                                    disabled={!!selected && !selected.emailAddress}
-                                    value="email">
-                                    Email
-                                    { selected?.emailAddress ? ` (${selected.emailAddress})` : '' }
-                                </MenuItem>
-                                <MenuItem
-                                    disabled={!!selected && !selected.phoneNumber}
-                                    value="sms">
-                                    SMS
-                                    { selected?.phoneNumber
-                                        ? ` (${selected.phoneNumber})`
-                                        : (selected ? ' (no phone number)' : '') }
-                                </MenuItem>
-                                <MenuItem
-                                    disabled={!!selected && !selected.phoneNumber}
-                                    value="whatsapp">
-                                    WhatsApp
-                                    { selected?.phoneNumber
-                                        ? ` (${selected.phoneNumber})`
-                                        : (selected ? ' (no phone number)' : '') }
-                                </MenuItem>
+                                    setChannel(event.target.value as ReminderDeliveryChannel)}>
+                                { kReminderDeliveryChannels.map(option => {
+                                    const usesPhone = isPhoneReminderChannel(option);
+                                    const contact = usesPhone
+                                        ? selected?.phoneNumber
+                                        : selected?.emailAddress;
+                                    const missingLabel = usesPhone
+                                        ? 'no phone number'
+                                        : 'no e-mail address';
+                                    const detail = contact
+                                        ? ` (${contact})`
+                                        : (selected ? ` (${missingLabel})` : '');
+
+                                    return (
+                                        <MenuItem
+                                            disabled={!!selected && !contact}
+                                            key={option}
+                                            value={option}>
+                                            {getReminderChannelLabel(option)}{detail}
+                                        </MenuItem>
+                                    );
+                                }) }
                             </TextField>
 
                             { !!error && <Alert severity="error">{error}</Alert> }
