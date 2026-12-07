@@ -11,6 +11,7 @@ const mockGetStaticContent = vi.fn();
 const mockReadSetting = vi.fn();
 const mockReadSettings = vi.fn();
 const mockReadUserSettings = vi.fn();
+const mockRecordLog = vi.fn();
 const mockRequireAuth = vi.fn();
 const mockRevalidatePath = vi.fn();
 const mockScheduleSms = vi.fn();
@@ -61,6 +62,28 @@ vi.mock('@lib/UserSettings', () => ({
     writeUserSetting: (...args: unknown[]) => mockWriteUserSetting(...args),
 }));
 
+vi.mock('@lib/log', () => ({
+    LogBuilder: {
+        for: (type: string) => {
+            const entry: Record<string, unknown> = { type };
+            const builder = {
+                withInitiatorUser: (user: unknown) => {
+                    entry.initiatorUser = user;
+                    return builder;
+                },
+                withAffectedUser: (user: unknown) => {
+                    entry.affectedUser = user;
+                    return builder;
+                },
+                record: (params: unknown) => {
+                    mockRecordLog({ ...entry, params });
+                },
+            };
+            return builder;
+        },
+    },
+}));
+
 vi.mock('@lib/scheduler/tasks/SendSmsTask', () => ({
     SendSmsTask: {
         Schedule: (...args: unknown[]) => mockScheduleSms(...args),
@@ -103,6 +126,10 @@ describe('VolunteerReminderActions', () => {
             42, 'user-schedule-reminder-channel', 'email');
         expect(mockRevalidatePath).toHaveBeenCalledWith('/schedule2/2026/schedule');
         expect(mockScheduleSms).not.toHaveBeenCalled();
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'ReminderOptIn',
+            params: { channel: 'email', recipient: 'sara@animecon.nl' },
+        }));
 
         mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
         const smsResult = await updateReminderChannel('2026', 'sms');
@@ -118,6 +145,10 @@ describe('VolunteerReminderActions', () => {
                 targetUserId: 42,
             },
         });
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'ReminderOptIn',
+            params: { channel: 'sms', recipient: '+31612345678' },
+        }));
 
         mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
         const whatsappResult = await updateReminderChannel('2026', 'whatsapp');
@@ -125,12 +156,17 @@ describe('VolunteerReminderActions', () => {
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-channel', 'whatsapp');
         expect(mockScheduleSms).toHaveBeenCalledTimes(1);
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'ReminderOptIn',
+            params: { channel: 'whatsapp', recipient: '+31612345678' },
+        }));
 
         const offResult = await updateReminderChannel('2026', 'off');
         expect(offResult).toEqual({ success: true });
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-channel', undefined);
         expect(mockScheduleSms).toHaveBeenCalledTimes(1);
+        expect(mockRecordLog).toHaveBeenCalledTimes(3);
     });
 
     it('throttles SMS welcome messages to at most once every 10 minutes', async () => {

@@ -6,6 +6,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod/v4';
 
+import { LogBuilder } from '@lib/log';
 import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
 import { executeServerAction } from '@lib/serverAction';
 import { getStaticContent } from '@lib/Content';
@@ -131,6 +132,17 @@ export async function updateReminderChannel(
 
         if (data.channel === 'sms' && phoneNumber)
             await maybeSendSmsWelcome(props.user.id, phoneNumber);
+
+        if (data.channel !== 'off') {
+            const recipient = data.channel === 'email' ? props.user.username! : phoneNumber!;
+            LogBuilder.for('ReminderOptIn')
+                .withInitiatorUser(props.user)
+                .withAffectedUser(props.user)
+                .record({
+                    channel: data.channel,
+                    recipient,
+                });
+        }
 
         revalidatePath(`/schedule2/${event.slug}/schedule`);
         revalidatePath(`/schedule2/${event.slug}/volunteers/${props.user.id}`);
