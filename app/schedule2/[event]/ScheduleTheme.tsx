@@ -140,7 +140,8 @@ function ScheduleThemeColorSync(props: { darkColor: string; lightColor: string }
 function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOptions {
     return {
         action: {
-            hover: dark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+            hover: dark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.08)',
+            hoverOpacity: dark ? 0.12 : 0.10,
         },
         background: {
             default: palette.shell,
@@ -251,6 +252,17 @@ function createScheduleTheme(scheme: M3ColorScheme) {
                 root: {
                     backgroundImage: 'none',
                 },
+            },
+        },
+        MuiTooltip: {
+            styleOverrides: {
+                arrow: ({ theme }) => ({
+                    color: (theme.vars || theme).palette.primary.main,
+                }),
+                tooltip: ({ theme }) => ({
+                    backgroundColor: (theme.vars || theme).palette.primary.main,
+                    color: (theme.vars || theme).palette.primary.contrastText,
+                }),
             },
         },
     };
