@@ -163,15 +163,14 @@ export async function loadUpcomingRemindersForEvent(
 
     const userIds = [ ...optedIn.keys() ];
 
-    const activitiesLocationsJoin = tActivitiesLocations.forUseInLeftJoin();
-
-    const shiftRows = await db.selectFrom(tSchedule)
+    const shiftLocationsJoin = tActivitiesLocations.forUseInLeftJoin();
+    const shiftRowsPromise = db.selectFrom(tSchedule)
         .innerJoin(tShifts)
             .on(tShifts.shiftId.equals(tSchedule.shiftId))
                 .and(tShifts.shiftDeleted.isNull())
-        .leftJoin(activitiesLocationsJoin)
-            .on(activitiesLocationsJoin.locationId.equals(tShifts.shiftLocationId))
-                .and(activitiesLocationsJoin.locationDeleted.isNull())
+        .leftJoin(shiftLocationsJoin)
+            .on(shiftLocationsJoin.locationId.equals(tShifts.shiftLocationId))
+                .and(shiftLocationsJoin.locationDeleted.isNull())
         .where(tSchedule.eventId.equals(event.eventId))
             .and(tSchedule.userId.in(userIds))
             .and(tSchedule.scheduleDeleted.isNull())
@@ -183,10 +182,45 @@ export async function loadUpcomingRemindersForEvent(
             startTime: tSchedule.scheduleTimeStart,
             shiftName: tShifts.shiftName,
             activityId: tShifts.shiftActivityId,
-            locationName: activitiesLocationsJoin.locationDisplayName.valueWhenNull(
-                activitiesLocationsJoin.locationName),
+            locationName: shiftLocationsJoin.locationDisplayName.valueWhenNull(
+                shiftLocationsJoin.locationName),
         })
         .executeSelectMany();
+
+    const favouriteLocationsJoin = tActivitiesLocations.forUseInLeftJoin();
+    const favouriteRowsPromise = includeFavourites && event.festivalId !== undefined
+        ? db.selectFrom(tUsersEventsFavourites)
+            .innerJoin(tActivities)
+                .on(tActivities.activityId.equals(tUsersEventsFavourites.activityId))
+                    .and(tActivities.activityFestivalId.equals(event.festivalId))
+                    .and(tActivities.activityDeleted.isNull())
+            .innerJoin(tActivitiesTimeslots)
+                .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId))
+                    .and(tActivitiesTimeslots.timeslotDeleted.isNull())
+            .leftJoin(favouriteLocationsJoin)
+                .on(favouriteLocationsJoin.locationId.equals(
+                    tActivitiesTimeslots.timeslotLocationId))
+                    .and(favouriteLocationsJoin.locationDeleted.isNull())
+            .where(tUsersEventsFavourites.eventId.equals(event.eventId))
+                .and(tUsersEventsFavourites.userId.in(userIds))
+                .and(tActivitiesTimeslots.timeslotStartTime.greaterOrEqual(windowStart))
+                .and(tActivitiesTimeslots.timeslotStartTime.lessOrEqual(windowEnd))
+            .select({
+                activityId: tActivities.activityId,
+                timeslotId: tActivitiesTimeslots.timeslotId,
+                userId: tUsersEventsFavourites.userId,
+                startTime: tActivitiesTimeslots.timeslotStartTime,
+                title: tActivities.activityTitle,
+                locationName: favouriteLocationsJoin.locationDisplayName.valueWhenNull(
+                    favouriteLocationsJoin.locationName),
+            })
+            .executeSelectMany()
+        : Promise.resolve([]);
+
+    const [ shiftRows, favouriteRows ] = await Promise.all([
+        shiftRowsPromise,
+        favouriteRowsPromise,
+    ]);
 
     const reminders: UpcomingReminder[] = [];
     const shiftActivityKeys = new Set<string>();
@@ -216,35 +250,6 @@ export async function loadUpcomingRemindersForEvent(
             location: row.locationName ?? undefined,
         });
     }
-
-    if (!includeFavourites || event.festivalId === undefined)
-        return reminders;
-
-    const favouriteRows = await db.selectFrom(tUsersEventsFavourites)
-        .innerJoin(tActivities)
-            .on(tActivities.activityId.equals(tUsersEventsFavourites.activityId))
-                .and(tActivities.activityFestivalId.equals(event.festivalId))
-                .and(tActivities.activityDeleted.isNull())
-        .innerJoin(tActivitiesTimeslots)
-            .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId))
-                .and(tActivitiesTimeslots.timeslotDeleted.isNull())
-        .leftJoin(activitiesLocationsJoin)
-            .on(activitiesLocationsJoin.locationId.equals(tActivitiesTimeslots.timeslotLocationId))
-                .and(activitiesLocationsJoin.locationDeleted.isNull())
-        .where(tUsersEventsFavourites.eventId.equals(event.eventId))
-            .and(tUsersEventsFavourites.userId.in(userIds))
-            .and(tActivitiesTimeslots.timeslotStartTime.greaterOrEqual(windowStart))
-            .and(tActivitiesTimeslots.timeslotStartTime.lessOrEqual(windowEnd))
-        .select({
-            activityId: tActivities.activityId,
-            timeslotId: tActivitiesTimeslots.timeslotId,
-            userId: tUsersEventsFavourites.userId,
-            startTime: tActivitiesTimeslots.timeslotStartTime,
-            title: tActivities.activityTitle,
-            locationName: activitiesLocationsJoin.locationDisplayName.valueWhenNull(
-                activitiesLocationsJoin.locationName),
-        })
-        .executeSelectMany();
 
     for (const row of favouriteRows) {
         const volunteer = optedIn.get(row.userId);
