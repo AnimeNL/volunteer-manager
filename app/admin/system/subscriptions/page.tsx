@@ -6,6 +6,7 @@ import { z } from 'zod/v4';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import StreamIcon from '@mui/icons-material/Stream';
 
+import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
 import { DataTable, createDataSource, withRowModel, type Column, type ExtractRowModel }
     from '@app/admin/components/DataTable';
 import { EligibilityCell, EligibilityHeader } from './SubscriptionCells';
@@ -15,11 +16,16 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { SubscriptionTestAction } from './SubscriptionTestAction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import {
+    getReminderChannelLabel, isPhoneReminderChannel, parseReminderChannel,
+} from '@lib/reminders/ReminderChannels';
 import { publishSubscriptionTest } from './SubscriptionActions';
 import { queryUsersWithPermission } from '@app/admin/lib/queryUsersWithPermission';
 import { requireAuthentication } from '@lib/auth';
 import { writeUserSetting } from '@lib/UserSettings';
 import db, { tScheduleReminders, tSubscriptions, tUsers, tUsersSettings } from '@lib/database';
+
+import { kReminderDeliveryChannels } from '@lib/reminders/ReminderChannels';
 
 /**
  * Data source through which subscriptions can be retrieved.
@@ -132,7 +138,7 @@ const remindersDataSource = createDataSource('admin/system/subscriptions/reminde
     /**
      * Selected reminder delivery channel.
      */
-    channel: z.enum([ 'email', 'sms', 'whatsapp' ]),
+    channel: z.enum(kReminderDeliveryChannels),
 
     /**
      * Contact address used for the selected channel (e-mail address or phone number).
@@ -179,30 +185,24 @@ const remindersDataSource = createDataSource('admin/system/subscriptions/reminde
         const rows: {
             id: number;
             name: string;
-            channel: 'email' | 'sms' | 'whatsapp';
+            channel: ReminderDeliveryChannel;
             destination: string;
             sentCount: number;
         }[] = [];
 
         for (const row of rawRows) {
-            let parsed: unknown;
-            try {
-                parsed = row.rawChannel ? JSON.parse(row.rawChannel) : undefined;
-            } catch {
-                continue;
-            }
-
-            if (parsed !== 'email' && parsed !== 'sms' && parsed !== 'whatsapp')
+            const channel = parseReminderChannel(row.rawChannel);
+            if (!channel)
                 continue;
 
-            const destination = parsed === 'sms' || parsed === 'whatsapp'
+            const destination = isPhoneReminderChannel(channel)
                 ? (row.phoneNumber?.trim() || 'Missing phone number')
                 : (row.emailAddress?.trim() || 'Missing e-mail address');
 
             rows.push({
                 id: row.id,
                 name: row.name,
-                channel: parsed,
+                channel,
                 destination,
                 sentCount: row.sentCount,
             });
@@ -254,7 +254,7 @@ const remindersDataSource = createDataSource('admin/system/subscriptions/reminde
         if (!contact)
             return false;
 
-        const destination = row.channel === 'sms' || row.channel === 'whatsapp'
+        const destination = isPhoneReminderChannel(row.channel)
             ? contact.phoneNumber?.trim()
             : contact.emailAddress?.trim();
 
@@ -373,11 +373,10 @@ export default async function SubscriptionPage() {
             editable: true,
 
             type: 'singleSelect',
-            valueOptions: [
-                { value: 'email', label: 'Email' },
-                { value: 'sms', label: 'SMS' },
-                { value: 'whatsapp', label: 'WhatsApp' },
-            ],
+            valueOptions: kReminderDeliveryChannels.map(value => ({
+                value,
+                label: getReminderChannelLabel(value),
+            })),
 
             editorProps: {
                 required: true,

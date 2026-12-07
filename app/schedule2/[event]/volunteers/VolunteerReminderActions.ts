@@ -6,15 +6,19 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod/v4';
 
+import type { ReminderChannel } from '@lib/reminders/ReminderChannels';
 import { LogBuilder } from '@lib/log';
 import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
 import { executeServerAction } from '@lib/serverAction';
+import { getReminderChannelLabel, isPhoneReminderChannel } from '@lib/reminders/ReminderChannels';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { getStaticContent } from '@lib/Content';
 import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings, writeUserSetting } from '@lib/UserSettings';
 import { requireScheduleActionAccess } from '../lib/access';
 import db, { tUsers } from '@lib/database';
+
+import { kReminderDeliveryChannels } from '@lib/reminders/ReminderChannels';
 
 /**
  * Minimum interval between SMS welcome messages sent to the same volunteer (10 minutes).
@@ -30,7 +34,7 @@ const kSmsWelcomeContentPath = [ 'communication', 'rcs', 'opt-in' ] as const;
  * Zod schema describing the data accepted by `updateReminderChannel`.
  */
 const kUpdateReminderChannelData = z.object({
-    channel: z.enum([ 'off', 'email', 'sms', 'whatsapp' ]),
+    channel: z.enum([ 'off', ...kReminderDeliveryChannels ]),
     event: z.string().nonempty(),
 });
 
@@ -71,9 +75,7 @@ async function maybeSendSmsWelcome(userId: number, phoneNumber: string): Promise
  * Server Action persisting or clearing the signed-in volunteer's preferred reminder delivery
  * channel (`'email'`, `'sms'`, or `'whatsapp'`, or `'off'` to opt out).
  */
-export async function updateReminderChannel(
-    event: string, channel: 'off' | 'email' | 'sms' | 'whatsapp')
-{
+export async function updateReminderChannel(event: string, channel: ReminderChannel) {
     return executeServerAction(
         { channel, event }, kUpdateReminderChannelData, async (data, props) =>
     {
@@ -103,7 +105,7 @@ export async function updateReminderChannel(
             return { success: false, error: 'WhatsApp reminders are currently disabled.' };
 
         let phoneNumber: string | undefined;
-        if (data.channel === 'sms' || data.channel === 'whatsapp') {
+        if (isPhoneReminderChannel(data.channel)) {
             const storedPhoneNumber = await db.selectFrom(tUsers)
                 .where(tUsers.userId.equals(props.user.id))
                 .selectOneColumn(tUsers.phoneNumber)
@@ -111,7 +113,7 @@ export async function updateReminderChannel(
 
             phoneNumber = storedPhoneNumber?.trim() || undefined;
             if (!phoneNumber) {
-                const channelLabel = data.channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
+                const channelLabel = getReminderChannelLabel(data.channel);
                 return {
                     success: false,
                     error: `Add a phone number to your profile to enable ${channelLabel} reminders.`,

@@ -1,8 +1,9 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderPublisher';
+import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
 import type { ReminderTargetType } from '@lib/database/Types';
+import { parseReminderChannel } from '@lib/reminders/ReminderChannels';
 import db, {
     tActivities, tActivitiesLocations, tActivitiesTimeslots, tEvents, tSchedule, tShifts, tUsers,
     tUsersEventsFavourites, tUsersSettings,
@@ -127,17 +128,11 @@ export async function loadOptedInVolunteers(
 
     const optedIn = new Map<number, OptedInVolunteer>();
     for (const row of rows) {
-        let parsed: unknown;
-        try {
-            parsed = row.rawValue ? JSON.parse(row.rawValue) : undefined;
-        } catch {
-            continue;
-        }
-
-        if (parsed !== 'email' && parsed !== 'sms' && parsed !== 'whatsapp')
+        const channel = parseReminderChannel(row.rawValue);
+        if (!channel)
             continue;
 
-        if (enabledChannels && !enabledChannels.has(parsed))
+        if (enabledChannels && !enabledChannels.has(channel))
             continue;
 
         optedIn.set(row.userId, {
@@ -145,7 +140,7 @@ export async function loadOptedInVolunteers(
             shortName: row.shortName,
             emailAddress: row.emailAddress ?? undefined,
             phoneNumber: row.phoneNumber ?? undefined,
-            channel: parsed,
+            channel,
         });
     }
 

@@ -6,14 +6,17 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod/v4';
 
+import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
 import { LogBuilder } from '@lib/log';
 import { Publish } from '@lib/subscriptions';
 import { executeServerAction } from '@lib/serverAction';
+import { getReminderChannelLabel, isPhoneReminderChannel } from '@lib/reminders/ReminderChannels';
 import { getSubscriptionTypes } from './getSubscriptionTypes';
 import { requireAuthentication } from '@lib/auth';
 import { writeUserSetting } from '@lib/UserSettings';
 import db, { tSubscriptions, tUsers } from '@lib/database';
 
+import { kReminderDeliveryChannels } from '@lib/reminders/ReminderChannels';
 import { kSubscriptionType } from '@lib/subscriptions';
 
 /**
@@ -203,7 +206,7 @@ export async function searchVolunteersForReminders(query: string) {
 }
 
 const kSignUpVolunteerForRemindersData = z.object({
-    channel: z.enum([ 'email', 'sms', 'whatsapp' ]),
+    channel: z.enum(kReminderDeliveryChannels),
     userId: z.number().int().positive(),
 });
 
@@ -211,7 +214,7 @@ const kSignUpVolunteerForRemindersData = z.object({
  * Server Action enrolling a volunteer in schedule reminders via Email, SMS, or WhatsApp.
  */
 export async function signUpVolunteerForReminders(
-    userId: number, channel: 'email' | 'sms' | 'whatsapp')
+    userId: number, channel: ReminderDeliveryChannel)
 {
     return executeServerAction(
         { channel, userId }, kSignUpVolunteerForRemindersData, async (data, props) =>
@@ -231,9 +234,8 @@ export async function signUpVolunteerForReminders(
         if (!account)
             return { success: false, error: 'That volunteer account could not be found.' };
 
-        if ((data.channel === 'sms' || data.channel === 'whatsapp') && !account.phoneNumber?.trim())
-        {
-            const channelLabel = data.channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
+        if (isPhoneReminderChannel(data.channel) && !account.phoneNumber?.trim()) {
+            const channelLabel = getReminderChannelLabel(data.channel);
             return {
                 success: false,
                 error:

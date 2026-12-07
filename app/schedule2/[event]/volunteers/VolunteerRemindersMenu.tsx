@@ -24,12 +24,11 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 
-import { updateReminderChannel } from './VolunteerReminderActions';
+import {
+    type ReminderChannel, getReminderChannelLabel, isPhoneReminderChannel,
+} from '@lib/reminders/ReminderChannels';
 
-/**
- * Reminder delivery channel selectable by a volunteer.
- */
-export type ReminderChannel = 'off' | 'email' | 'sms' | 'whatsapp';
+import { updateReminderChannel } from './VolunteerReminderActions';
 
 /**
  * Configuration passed from `<VolunteerSchedulePage>` to `<VolunteerRemindersMenu>`.
@@ -58,22 +57,6 @@ interface ChannelOption {
     label: string;
     missingHint?: string;
     value: ReminderChannel;
-}
-
-/**
- * Human-readable label for a reminder delivery channel.
- */
-function getChannelLabel(channel: ReminderChannel): string {
-    switch (channel) {
-        case 'email':
-            return 'E-mail';
-        case 'sms':
-            return 'SMS';
-        case 'whatsapp':
-            return 'WhatsApp';
-        case 'off':
-            return 'Off';
-    }
 }
 
 /**
@@ -151,7 +134,7 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
         ? 'shifts and favourited events'
         : 'assigned shifts';
 
-    const usesPhone = channel === 'sms' || channel === 'whatsapp';
+    const usesPhone = isPhoneReminderChannel(channel);
     const hasDestination = usesPhone ? config.hasPhoneNumber : config.hasEmail;
     const missingAddressLabel = usesPhone ? 'phone number' : 'e-mail address';
 
@@ -189,13 +172,13 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
 
     return (
         <>
-            <Tooltip title={`Reminders: ${getChannelLabel(channel)}`}>
+            <Tooltip title={`Reminders: ${getReminderChannelLabel(channel)}`}>
                 <span>
                     <IconButton
                         aria-controls={menuOpen ? menuId : undefined}
                         aria-expanded={menuOpen}
                         aria-haspopup="menu"
-                        aria-label={`Reminders: ${getChannelLabel(channel)}`}
+                        aria-label={`Reminders: ${getReminderChannelLabel(channel)}`}
                         color={channel !== 'off' ? 'primary' : 'default'}
                         disabled={isPending}
                         onClick={handleOpenMenu}>

@@ -1,9 +1,11 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { type ReminderDeliveryChannel, ReminderPublisher } from '@lib/reminders/ReminderPublisher';
+import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
+import { ReminderPublisher } from '@lib/reminders/ReminderPublisher';
 import { Task } from '../Task';
 import { formatDate } from '@lib/Temporal';
+import { isPhoneReminderChannel } from '@lib/reminders/ReminderChannels';
 import {
     loadActiveAndUpcomingEvents, loadOptedInVolunteers, loadUpcomingRemindersForEvent,
     type ReminderEvent, type UpcomingReminder,
@@ -279,7 +281,7 @@ export class SendScheduleRemindersTask extends Task {
     }
 
     private hasContactAddress(reminder: UpcomingReminder): boolean {
-        return reminder.channel === 'sms' || reminder.channel === 'whatsapp'
+        return isPhoneReminderChannel(reminder.channel)
             ? !!reminder.phoneNumber
             : !!reminder.emailAddress;
     }

@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { ReminderDeliveryChannel } from './ReminderChannels';
 import { SendEmailTask } from '@lib/scheduler/tasks/SendEmailTask';
 import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
 import { SendWhatsappTask } from '@lib/scheduler/tasks/SendWhatsappTask';
@@ -8,10 +9,7 @@ import { createGlobalScope } from '@app/admin/system/content/ContentScope';
 import { readSetting } from '@lib/Settings';
 import db, { tContent } from '@lib/database';
 
-/**
- * Channel supported for schedule reminders.
- */
-export type ReminderDeliveryChannel = 'email' | 'sms' | 'whatsapp';
+export type { ReminderDeliveryChannel };
 
 /**
  * Recipient metadata required to dispatch a schedule reminder.

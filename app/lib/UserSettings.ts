@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
 import { Cache } from '@lib/cache';
 import { readSettings, type Setting } from './Settings';
 import db, { tUsersSettings } from '@lib/database';
@@ -54,7 +55,7 @@ export type UserSettingsMap = {
     'user-schedule-expand-volunteers': boolean;
     'user-schedule-hide-hotel-tile': boolean;
     'user-schedule-hide-ticket-tile': boolean;
-    'user-schedule-reminder-channel': 'email' | 'sms' | 'whatsapp';
+    'user-schedule-reminder-channel': ReminderDeliveryChannel;
     'user-schedule-reminder-sms-welcome-time': number;
     'user-schedule-time-offset-seconds': number;
 };
