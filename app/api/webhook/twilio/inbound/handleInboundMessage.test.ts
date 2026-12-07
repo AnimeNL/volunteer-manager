@@ -331,4 +331,46 @@ describe('handleInboundMessage', () => {
         expect(mockWriteUserSetting).not.toHaveBeenCalled();
         expect(mockRecordLog).not.toHaveBeenCalled();
     });
+
+    it('allows multiple matching accounts for opt-out but ignores them otherwise', async () => {
+        mockConnection.expect('selectOneColumnManyRows', () => [ 42, 43 ]);
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectManyRows', () => [
+            { userId: 42, type: 'Help' },
+            { userId: 43, type: 'Incident' },
+        ]);
+        mockConnection.expect('update', () => 2);
+        mockConnection.expect('delete', () => 2);
+        mockConnection.expect('commit');
+
+        mockReadUserSetting.mockResolvedValue(undefined);
+
+        const optOutReply = await handleInboundMessage(new URLSearchParams({
+            From: '+447427457387',
+            Body: 'STOP',
+        }));
+
+        expect(optOutReply).toBe('You have been unsubscribed from SMS and RCS messages.');
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'UpdateAccountSubscriptions',
+            affectedUserId: 42,
+        }));
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'UpdateAccountSubscriptions',
+            affectedUserId: 43,
+        }));
+
+        vi.clearAllMocks();
+        mockConnection.expect('selectOneColumnManyRows', () => [ 42, 43 ]);
+
+        const regularReply = await handleInboundMessage(new URLSearchParams({
+            From: '+447427457387',
+            Body: 'Hello',
+        }));
+
+        expect(regularReply).toBeUndefined();
+        expect(mockReadUserSetting).not.toHaveBeenCalled();
+        expect(mockWriteUserSetting).not.toHaveBeenCalled();
+        expect(mockRecordLog).not.toHaveBeenCalled();
+    });
 });

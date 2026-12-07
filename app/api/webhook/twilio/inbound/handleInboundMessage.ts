@@ -210,7 +210,11 @@ export async function handleInboundMessage(body: URLSearchParams): Promise<strin
     if (isOptOutMessage(inbound.message))
         return await unsubscribeUsersFromChannel(userIds, inbound.sender, inbound.channel);
 
-    // TODO: Determine how to handle inbound messages from recognised senders that are not opt-out
-    // requests.
+    // Only opt-out requests may apply across multiple accounts sharing a phone number.
+    if (userIds.length > 1)
+        return undefined;
+
+    // TODO: Determine how to handle inbound messages from the recognised sender (`userIds[0]`)
+    // that are not opt-out requests.
     return undefined;
 }
