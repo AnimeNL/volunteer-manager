@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography';
 
 import type { OverviewAnnouncementsData } from '../lib/data/announcementsData';
 import { Markdown } from '@components/Markdown';
-import { TeamDot } from '../components/TeamDot';
+import { TeamLabel } from '../components/TeamLabel';
 import { mixColor } from '../lib/scheduleStyles';
 
 /**
@@ -80,15 +80,7 @@ export function OverviewAnnouncements(props: OverviewAnnouncementsProps) {
                         { index > 0 && <Divider /> }
                         <Stack spacing={0.5}>
                             { showTeamHeaders &&
-                                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                                    <TeamDot color={entry.teamColour} />
-                                    <Typography
-                                        color="textSecondary"
-                                        sx={{ lineHeight: 1.4 }}
-                                        variant="overline">
-                                        {entry.teamName}
-                                    </Typography>
-                                </Stack> }
+                                <TeamLabel color={entry.teamColour} name={entry.teamName} /> }
                             <Markdown content={entry.message} variant="body2" />
                         </Stack>
                     </Fragment>

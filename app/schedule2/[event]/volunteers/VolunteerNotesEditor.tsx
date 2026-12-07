@@ -25,7 +25,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import type { VolunteerTeamNote } from '../lib/data/volunteerScheduleData';
 import { Alert } from '../components/Alert';
 import { BottomSheet } from '../components/BottomSheet';
-import { TeamDot } from '../components/TeamDot';
+import { TeamLabel } from '../components/TeamLabel';
 
 import { updateVolunteerNotesAction } from './VolunteerNotesActions';
 
@@ -72,12 +72,7 @@ function NotesFormFields(props: {
             </Typography>
             { editableNotes.map(entry => (
                 <Stack key={entry.teamId} spacing={0.75}>
-                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                        <TeamDot color={entry.teamColour} />
-                        <Typography color="textSecondary" sx={{ lineHeight: 1.4 }} variant="overline">
-                            {entry.teamName}
-                        </Typography>
-                    </Stack>
+                    <TeamLabel color={entry.teamColour} name={entry.teamName} />
                     <TextField
                         disabled={saving}
                         fullWidth
