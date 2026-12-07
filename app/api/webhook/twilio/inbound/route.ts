@@ -6,12 +6,13 @@ import type { NextRequest } from 'next/server';
 import twilio from 'twilio';
 
 import { authenticateAndRecordTwilioRequest } from '../authenticateAndRecordTwilioRequest';
+import { handleInboundMessage } from './handleInboundMessage';
 
 import { kTwilioWebhookEndpoint } from '@lib/database/Types';
 
 /**
  * Webhook invoked when an inbound message has been received over one of our communication channels,
- * generally either SMS or WhatsApp. An immediate response is expected.
+ * generally SMS, RCS, or WhatsApp. An immediate response is expected.
  */
 export async function POST(request: NextRequest) {
     const { authenticated, body } =
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
         });
     }
 
-    // TODO: Do something with the `body`
+    await handleInboundMessage(body);
 
     const response = new twilio.twiml.MessagingResponse();
     return new Response(response.toString(), {

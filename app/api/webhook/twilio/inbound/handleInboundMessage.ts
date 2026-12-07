@@ -1,0 +1,164 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import { LogBuilder } from '@lib/log';
+import { readUserSetting, writeUserSetting } from '@lib/UserSettings';
+import db, { tSubscriptions, tUsers } from '@lib/database';
+
+/**
+ * Messaging channel associated with an inbound Twilio message. SMS and RCS share the `'sms'`
+ * channel in the Volunteer Manager, whereas WhatsApp uses `'whatsapp'`.
+ */
+type TwilioInboundChannel = 'sms' | 'whatsapp';
+
+/**
+ * Normalised representation of an inbound Twilio message.
+ */
+interface NormalisedInboundMessage {
+    channel: TwilioInboundChannel;
+    sender: string;
+    message: string;
+}
+
+/**
+ * Normalises the `From` and `Body` parameters received from a Twilio inbound webhook. Returns
+ * `undefined` when no sender address is present.
+ */
+export function normaliseInboundMessage(
+    body: URLSearchParams): NormalisedInboundMessage | undefined
+{
+    const rawFrom = body.get('From')?.trim();
+    if (!rawFrom)
+        return undefined;
+
+    let channel: TwilioInboundChannel = 'sms';
+    let rawSender = rawFrom;
+
+    const prefixMatch = /^([a-z]+):(.*)$/i.exec(rawFrom);
+    if (prefixMatch) {
+        const prefix = prefixMatch[1].toLowerCase();
+        if (prefix === 'whatsapp')
+            channel = 'whatsapp';
+
+        rawSender = prefixMatch[2];
+    }
+
+    const sender = rawSender.replace(/[\s-]+/g, '');
+    if (!sender)
+        return undefined;
+
+    const message = (body.get('Body') ?? '').trim();
+    return { channel, sender, message };
+}
+
+/**
+ * Returns whether the normalised inbound `message` is a STOP opt-out request (equals or starts
+ * with "stop", case-insensitive).
+ */
+export function isStopMessage(message: string): boolean {
+    return /^stop\b/i.test(message);
+}
+
+/**
+ * Removes all subscriptions and schedule reminders on `channel` for any active user account
+ * matching `sender`.
+ */
+async function unsubscribeSenderFromChannel(
+    sender: string, channel: TwilioInboundChannel): Promise<void>
+{
+    const userIds = await db.selectFrom(tUsers)
+        .where(tUsers.phoneNumber.replaceAll(' ', '').replaceAll('-', '').equals(sender))
+            .and(tUsers.anonymized.isNull())
+        .selectOneColumn(tUsers.userId)
+        .executeSelectMany();
+
+    if (!userIds.length)
+        return;
+
+    const channelColumn = channel === 'whatsapp'
+        ? tSubscriptions.subscriptionChannelWhatsapp
+        : tSubscriptions.subscriptionChannelSms;
+
+    const removedSubscriptionsByUser = new Map<number, string[]>();
+
+    await db.transaction(async tx => {
+        const affectedSubscriptions = await tx.selectFrom(tSubscriptions)
+            .where(tSubscriptions.subscriptionUserId.in(userIds))
+                .and(channelColumn.equals(/* true= */ 1))
+            .select({
+                userId: tSubscriptions.subscriptionUserId,
+                type: tSubscriptions.subscriptionType,
+            })
+            .executeSelectMany();
+
+        if (!affectedSubscriptions.length)
+            return;
+
+        for (const subscription of affectedSubscriptions) {
+            const list = removedSubscriptionsByUser.get(subscription.userId) ?? [];
+            list.push(`${subscription.type} (${channel})`);
+            removedSubscriptionsByUser.set(subscription.userId, list);
+        }
+
+        await tx.update(tSubscriptions)
+            .set(channel === 'whatsapp'
+                ? { subscriptionChannelWhatsapp: 0 }
+                : { subscriptionChannelSms: 0 })
+            .where(tSubscriptions.subscriptionUserId.in(userIds))
+                .and(channelColumn.equals(/* true= */ 1))
+            .executeUpdate();
+
+        await tx.deleteFrom(tSubscriptions)
+            .where(tSubscriptions.subscriptionUserId.in(userIds))
+                .and(tSubscriptions.subscriptionChannelEmail.equals(0))
+                .and(tSubscriptions.subscriptionChannelNotification.equals(0))
+                .and(tSubscriptions.subscriptionChannelSms.equals(0))
+                .and(tSubscriptions.subscriptionChannelWhatsapp.equals(0))
+            .executeDelete();
+    });
+
+    const removedRemindersByUser = new Set<number>();
+    if (channel === 'sms') {
+        for (const userId of userIds) {
+            const reminderChannel = await readUserSetting(userId, 'user-schedule-reminder-channel');
+            if (reminderChannel === 'sms') {
+                await writeUserSetting(userId, 'user-schedule-reminder-channel', undefined);
+                removedRemindersByUser.add(userId);
+            }
+        }
+    }
+
+    for (const userId of userIds) {
+        const removed = [ ...(removedSubscriptionsByUser.get(userId) ?? []) ];
+        if (removedRemindersByUser.has(userId))
+            removed.push('Schedule reminders (sms)');
+
+        if (!removed.length)
+            continue;
+
+        LogBuilder.for('UpdateAccountSubscriptions')
+            .withInitiatorUser(userId)
+            .withAffectedUser(userId)
+            .withSeverity('Warning')
+            .record({
+                added: [],
+                updated: [],
+                removed,
+            });
+    }
+}
+
+/**
+ * Processes an authenticated inbound Twilio webhook payload.
+ */
+export async function handleInboundMessage(body: URLSearchParams): Promise<void> {
+    const inbound = normaliseInboundMessage(body);
+    if (!inbound)
+        return;
+
+    if (isStopMessage(inbound.message)) {
+        await unsubscribeSenderFromChannel(inbound.sender, inbound.channel);
+    } else {
+        // TODO: Route non-STOP inbound messages to an inbox.
+    }
+}
