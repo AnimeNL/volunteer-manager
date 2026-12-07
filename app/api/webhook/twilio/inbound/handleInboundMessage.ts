@@ -58,11 +58,17 @@ export function normaliseInboundMessage(
 }
 
 /**
- * Returns whether the normalised inbound `message` is a STOP opt-out request (equals or starts
- * with "stop", case-insensitive).
+ * Regular expression matching standard opt-out keywords at the start of an inbound message
+ * (case-insensitive, whole word).
  */
-export function isStopMessage(message: string): boolean {
-    return /^stop\b/i.test(message);
+const kOptOutKeywordPattern = /^(?:stop|unsubscribe|cancel|end|quit)\b/i;
+
+/**
+ * Returns whether the normalised inbound `message` is an opt-out request (equals or starts with
+ * one of the recognised opt-out keywords, case-insensitive).
+ */
+export function isOptOutMessage(message: string): boolean {
+    return kOptOutKeywordPattern.test(message);
 }
 
 /**
@@ -194,9 +200,9 @@ export async function handleInboundMessage(body: URLSearchParams): Promise<strin
     if (!inbound)
         return undefined;
 
-    if (isStopMessage(inbound.message))
+    if (isOptOutMessage(inbound.message))
         return await unsubscribeSenderFromChannel(inbound.sender, inbound.channel);
 
-    // TODO: Route non-STOP inbound messages to an inbox.
+    // TODO: Route non-opt-out inbound messages to an inbox.
     return undefined;
 }

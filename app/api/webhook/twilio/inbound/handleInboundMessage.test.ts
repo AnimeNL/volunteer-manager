@@ -44,7 +44,7 @@ vi.mock('@lib/log', () => ({
 }));
 
 import {
-    handleInboundMessage, isStopMessage, normaliseInboundMessage,
+    handleInboundMessage, isOptOutMessage, normaliseInboundMessage,
 } from './handleInboundMessage';
 
 describe('normaliseInboundMessage', () => {
@@ -92,22 +92,42 @@ describe('normaliseInboundMessage', () => {
     });
 });
 
-describe('isStopMessage', () => {
-    it('matches messages equal to or starting with "stop" case-insensitively', () => {
-        expect(isStopMessage('stop')).toBe(true);
-        expect(isStopMessage('STOP')).toBe(true);
-        expect(isStopMessage('Stop')).toBe(true);
-        expect(isStopMessage('stop please')).toBe(true);
-        expect(isStopMessage('STOP!')).toBe(true);
-        expect(isStopMessage('stop. no more messages')).toBe(true);
+describe('isOptOutMessage', () => {
+    it('matches messages equal to or starting with an opt-out keyword case-insensitively', () => {
+        expect(isOptOutMessage('stop')).toBe(true);
+        expect(isOptOutMessage('STOP')).toBe(true);
+        expect(isOptOutMessage('Stop')).toBe(true);
+        expect(isOptOutMessage('stop please')).toBe(true);
+        expect(isOptOutMessage('STOP!')).toBe(true);
+        expect(isOptOutMessage('stop. no more messages')).toBe(true);
+
+        expect(isOptOutMessage('unsubscribe')).toBe(true);
+        expect(isOptOutMessage('UNSUBSCRIBE')).toBe(true);
+        expect(isOptOutMessage('Unsubscribe me')).toBe(true);
+
+        expect(isOptOutMessage('cancel')).toBe(true);
+        expect(isOptOutMessage('CANCEL!')).toBe(true);
+
+        expect(isOptOutMessage('end')).toBe(true);
+        expect(isOptOutMessage('END please')).toBe(true);
+
+        expect(isOptOutMessage('quit')).toBe(true);
+        expect(isOptOutMessage('Quit.')).toBe(true);
     });
 
-    it('does not match unrelated messages or words that merely begin with "stop"', () => {
-        expect(isStopMessage('')).toBe(false);
-        expect(isStopMessage('Thanks!')).toBe(false);
-        expect(isStopMessage('Please stop')).toBe(false);
-        expect(isStopMessage('stopping by the desk')).toBe(false);
-        expect(isStopMessage('stopwatch')).toBe(false);
+    it('does not match unrelated messages or words that merely begin with a keyword', () => {
+        expect(isOptOutMessage('')).toBe(false);
+        expect(isOptOutMessage('Thanks!')).toBe(false);
+        expect(isOptOutMessage('START')).toBe(false);
+        expect(isOptOutMessage('UNSTOP')).toBe(false);
+        expect(isOptOutMessage('Please stop')).toBe(false);
+        expect(isOptOutMessage('Please unsubscribe')).toBe(false);
+        expect(isOptOutMessage('stopping by the desk')).toBe(false);
+        expect(isOptOutMessage('stopwatch')).toBe(false);
+        expect(isOptOutMessage('unsubscribed')).toBe(false);
+        expect(isOptOutMessage('cancelled')).toBe(false);
+        expect(isOptOutMessage('ending soon')).toBe(false);
+        expect(isOptOutMessage('quitting time')).toBe(false);
     });
 });
 
