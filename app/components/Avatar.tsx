@@ -6,7 +6,6 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
 
-import type { Theme } from '@mui/material/styles';
 import type { AvatarProps as MuiAvatarProps } from '@mui/material/Avatar';
 import { default as MuiAvatar } from '@mui/material/Avatar';
 import Badge from '@mui/material/Badge';
@@ -155,7 +154,6 @@ export function Avatar(props: AvatarProps) {
 
     const [ editorOpen, setEditorOpen ] = useState<boolean>(false);
 
-    const color = (theme: Theme) => theme.palette.getContrastText(backgroundColor);
     const { avatarSize, badgeSize } = kAvatarSizeMap[props.size ?? 'medium'];
 
     // The <MuiAvatar> of the main content. May be wrapped in a <Badge> component when a badge has
@@ -163,13 +161,15 @@ export function Avatar(props: AvatarProps) {
     let avatar = (
         <MuiAvatar alt={`Avatar associated with ${name}`}
                    src={props.src}
-                   sx={{
-                       backgroundColor,
-                       color,
+                   sx={theme => ({
+                       '&.MuiAvatar-colorDefault': {
+                           backgroundColor,
+                           color: theme.palette.getContrastText(backgroundColor),
+                       },
                        width: avatarSize,
                        height: avatarSize,
                        fontSize: badgeSize,
-                   }}
+                   })}
                    variant={props.variant}>
             {initials}
         </MuiAvatar>

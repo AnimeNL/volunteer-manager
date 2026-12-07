@@ -210,8 +210,10 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                         onClick={event => setAnchorEl(event.currentTarget)}
                         sx={{ flexShrink: 0, p: 0 }}>
                 <Avatar alt={userName} src={avatarUrl} sx={{
-                    bgcolor: 'secondary.main',
-                    color: 'secondary.contrastText',
+                    '&.MuiAvatar-colorDefault': {
+                        bgcolor: 'secondary.main',
+                        color: 'secondary.contrastText',
+                    },
                     height: kHeaderBarHeightPx,
                     width: kHeaderBarHeightPx,
                 }}>
