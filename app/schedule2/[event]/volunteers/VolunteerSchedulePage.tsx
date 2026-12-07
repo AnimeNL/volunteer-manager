@@ -31,8 +31,8 @@ interface VolunteerScheduleParams {
  */
 async function loadVolunteerRemindersConfig(
     userId: number,
-    emailAddress: string | undefined,
-    phoneNumber: string | undefined,
+    hasEmail: boolean,
+    hasPhoneNumber: boolean,
     hasShifts: boolean,
     hasFavourites: boolean): Promise<VolunteerRemindersConfig | undefined>
 {
@@ -54,7 +54,6 @@ async function loadVolunteerRemindersConfig(
         return undefined;
 
     const userSettings = await readUserSettings(userId, [
-        'user-schedule-expand-reminders',
         'user-schedule-reminder-channel',
     ], /* disableFallback= */ true);
 
@@ -75,12 +74,11 @@ async function loadVolunteerRemindersConfig(
 
     return {
         channel,
-        defaultExpanded: userSettings['user-schedule-expand-reminders'] ?? false,
-        emailAddress,
         emailEnabled,
+        hasEmail,
+        hasPhoneNumber,
         includeFavourites,
         leadMinutes,
-        phoneNumber,
         smsEnabled,
         whatsappEnabled,
     };
@@ -109,8 +107,8 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
     const reminders = schedule.isSelf
         ? await loadVolunteerRemindersConfig(
             scheduleContext.user.id,
-            scheduleContext.user.username,
-            schedule.phoneNumber,
+            !!scheduleContext.user.username,
+            !!schedule.phoneNumber,
             schedule.hasShifts,
             schedule.hasFavourites)
         : undefined;

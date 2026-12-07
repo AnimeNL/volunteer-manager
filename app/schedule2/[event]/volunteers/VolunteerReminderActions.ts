@@ -6,11 +6,23 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod/v4';
 
+import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
 import { executeServerAction } from '@lib/serverAction';
-import { readSettings } from '@lib/Settings';
+import { getStaticContent } from '@lib/Content';
+import { readSetting, readSettings } from '@lib/Settings';
+import { readUserSettings, writeUserSetting } from '@lib/UserSettings';
 import { requireScheduleActionAccess } from '../lib/access';
-import { writeUserSetting } from '@lib/UserSettings';
 import db, { tUsers } from '@lib/database';
+
+/**
+ * Minimum interval between SMS welcome messages sent to the same volunteer (10 minutes).
+ */
+const kSmsWelcomeCooldownMs = 10 * 60 * 1000;
+
+/**
+ * Global `tContent` path containing the SMS/RCS opt-in welcome message.
+ */
+const kSmsWelcomeContentPath = [ 'communication', 'rcs', 'opt-in' ] as const;
 
 /**
  * Zod schema describing the data accepted by `updateReminderChannel`.
@@ -21,12 +33,37 @@ const kUpdateReminderChannelData = z.object({
 });
 
 /**
- * Zod schema describing the data accepted by `updateReminderExpanded`.
+ * Schedules the SMS/RCS welcome message for `userId` if no welcome message has been sent within
+ * `kSmsWelcomeCooldownMs` and the `communication/rcs/opt-in` content entry is configured.
  */
-const kUpdateReminderExpandedData = z.object({
-    event: z.string().nonempty(),
-    expanded: z.boolean(),
-});
+async function maybeSendSmsWelcome(userId: number, phoneNumber: string): Promise<void> {
+    const { 'user-schedule-reminder-sms-welcome-time': lastWelcomeTime } =
+        await readUserSettings(
+            userId,
+            [ 'user-schedule-reminder-sms-welcome-time' ],
+            /* disableFallback= */ true);
+
+    const now = Date.now();
+    if (lastWelcomeTime !== undefined && now - lastWelcomeTime < kSmsWelcomeCooldownMs)
+        return;
+
+    const content = await getStaticContent([ ...kSmsWelcomeContentPath ], { disableJsx: true });
+    const body = content?.markdown.trim();
+    if (!body)
+        return;
+
+    const sourceUserId = (await readSetting('system-role-account-user-id')) ?? 1;
+
+    await writeUserSetting(userId, 'user-schedule-reminder-sms-welcome-time', now);
+    await SendSmsTask.Schedule({
+        to: phoneNumber,
+        message: body,
+        attribution: {
+            sourceUserId,
+            targetUserId: userId,
+        },
+    });
+}
 
 /**
  * Server Action persisting or clearing the signed-in volunteer's preferred reminder delivery
@@ -63,13 +100,15 @@ export async function updateReminderChannel(
         if (data.channel === 'whatsapp' && !whatsappEnabled)
             return { success: false, error: 'WhatsApp reminders are currently disabled.' };
 
+        let phoneNumber: string | undefined;
         if (data.channel === 'sms' || data.channel === 'whatsapp') {
-            const phoneNumber = await db.selectFrom(tUsers)
+            const storedPhoneNumber = await db.selectFrom(tUsers)
                 .where(tUsers.userId.equals(props.user.id))
                 .selectOneColumn(tUsers.phoneNumber)
                 .executeSelectNoneOrOne();
 
-            if (!phoneNumber?.trim()) {
+            phoneNumber = storedPhoneNumber?.trim() || undefined;
+            if (!phoneNumber) {
                 const channelLabel = data.channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
                 return {
                     success: false,
@@ -90,22 +129,11 @@ export async function updateReminderChannel(
             'user-schedule-reminder-channel',
             data.channel === 'off' ? undefined : data.channel);
 
+        if (data.channel === 'sms' && phoneNumber)
+            await maybeSendSmsWelcome(props.user.id, phoneNumber);
+
         revalidatePath(`/schedule2/${event.slug}/schedule`);
         revalidatePath(`/schedule2/${event.slug}/volunteers/${props.user.id}`);
-        return { success: true };
-    });
-}
-
-/**
- * Server Action persisting whether the Reminders card on the volunteer's schedule page is expanded.
- */
-export async function updateReminderExpanded(event: string, expanded: boolean) {
-    return executeServerAction(
-        { event, expanded }, kUpdateReminderExpandedData, async (data, props) =>
-    {
-        await requireScheduleActionAccess(props.authenticationContext, data.event);
-        await writeUserSetting(props.user.id, 'user-schedule-expand-reminders', data.expanded);
-
         return { success: true };
     });
 }

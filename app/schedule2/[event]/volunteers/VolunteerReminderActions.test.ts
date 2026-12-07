@@ -5,11 +5,15 @@ import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { updateReminderChannel, updateReminderExpanded } from './VolunteerReminderActions';
+import { updateReminderChannel } from './VolunteerReminderActions';
 
+const mockGetStaticContent = vi.fn();
+const mockReadSetting = vi.fn();
 const mockReadSettings = vi.fn();
+const mockReadUserSettings = vi.fn();
 const mockRequireAuth = vi.fn();
 const mockRevalidatePath = vi.fn();
+const mockScheduleSms = vi.fn();
 const mockWriteUserSetting = vi.fn();
 
 vi.mock('next/cache', () => ({
@@ -43,12 +47,24 @@ vi.mock('../lib/access', () => ({
     requireScheduleActionAccess: (...args: unknown[]) => mockRequireAuth(...args),
 }));
 
+vi.mock('@lib/Content', () => ({
+    getStaticContent: (...args: unknown[]) => mockGetStaticContent(...args),
+}));
+
 vi.mock('@lib/Settings', () => ({
+    readSetting: (...args: unknown[]) => mockReadSetting(...args),
     readSettings: (...args: unknown[]) => mockReadSettings(...args),
 }));
 
 vi.mock('@lib/UserSettings', () => ({
+    readUserSettings: (...args: unknown[]) => mockReadUserSettings(...args),
     writeUserSetting: (...args: unknown[]) => mockWriteUserSetting(...args),
+}));
+
+vi.mock('@lib/scheduler/tasks/SendSmsTask', () => ({
+    SendSmsTask: {
+        Schedule: (...args: unknown[]) => mockScheduleSms(...args),
+    },
 }));
 
 describe('VolunteerReminderActions', () => {
@@ -58,39 +74,109 @@ describe('VolunteerReminderActions', () => {
         SetRecordErrorLogDeferDelegate(() => { /* no-op in tests */ });
         vi.clearAllMocks();
 
+        mockGetStaticContent.mockResolvedValue({
+            title: 'RCS Opt-in',
+            markdown: 'Welcome to AnimeCon SMS reminders!',
+        });
+        mockReadSetting.mockResolvedValue(18);
         mockReadSettings.mockResolvedValue({
             'schedule-reminders-channel-email': true,
             'schedule-reminders-channel-sms': true,
             'schedule-reminders-channel-whatsapp': true,
+        });
+        mockReadUserSettings.mockResolvedValue({
+            'user-schedule-reminder-sms-welcome-time': undefined,
         });
         mockRequireAuth.mockResolvedValue({
             event: { id: 10, slug: '2026' },
         });
     });
 
-    it('opts in via email, opts in via SMS when a phone number exists, and opts out cleanly', async () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('opts in via email, SMS, and WhatsApp, and opts out cleanly', async () => {
         const emailResult = await updateReminderChannel('2026', 'email');
         expect(emailResult).toEqual({ success: true });
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-channel', 'email');
         expect(mockRevalidatePath).toHaveBeenCalledWith('/schedule2/2026/schedule');
+        expect(mockScheduleSms).not.toHaveBeenCalled();
 
         mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
         const smsResult = await updateReminderChannel('2026', 'sms');
         expect(smsResult).toEqual({ success: true });
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-channel', 'sms');
+        expect(mockScheduleSms).toHaveBeenCalledTimes(1);
+        expect(mockScheduleSms).toHaveBeenCalledWith({
+            to: '+31612345678',
+            message: 'Welcome to AnimeCon SMS reminders!',
+            attribution: {
+                sourceUserId: 18,
+                targetUserId: 42,
+            },
+        });
 
         mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
         const whatsappResult = await updateReminderChannel('2026', 'whatsapp');
         expect(whatsappResult).toEqual({ success: true });
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-channel', 'whatsapp');
+        expect(mockScheduleSms).toHaveBeenCalledTimes(1);
 
         const offResult = await updateReminderChannel('2026', 'off');
         expect(offResult).toEqual({ success: true });
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-channel', undefined);
+        expect(mockScheduleSms).toHaveBeenCalledTimes(1);
+    });
+
+    it('throttles SMS welcome messages to at most once every 10 minutes', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-06-05T12:00:00Z'));
+
+        const firstTimestamp = Date.now();
+
+        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
+        await updateReminderChannel('2026', 'sms');
+        expect(mockScheduleSms).toHaveBeenCalledTimes(1);
+        expect(mockWriteUserSetting).toHaveBeenCalledWith(
+            42, 'user-schedule-reminder-sms-welcome-time', firstTimestamp);
+
+        // Within 10 minutes: welcome message should be skipped.
+        vi.advanceTimersByTime(9 * 60 * 1000);
+        mockReadUserSettings.mockResolvedValueOnce({
+            'user-schedule-reminder-sms-welcome-time': firstTimestamp,
+        });
+        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
+        await updateReminderChannel('2026', 'sms');
+        expect(mockScheduleSms).toHaveBeenCalledTimes(1);
+
+        // After 10 minutes: welcome message should be sent again.
+        vi.advanceTimersByTime(60 * 1000);
+        mockReadUserSettings.mockResolvedValueOnce({
+            'user-schedule-reminder-sms-welcome-time': firstTimestamp,
+        });
+        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
+        await updateReminderChannel('2026', 'sms');
+        expect(mockScheduleSms).toHaveBeenCalledTimes(2);
+    });
+
+    it('succeeds without scheduling a welcome SMS when communication/rcs/opt-in is missing',
+        async () =>
+    {
+        mockGetStaticContent.mockResolvedValueOnce(undefined);
+        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
+
+        const result = await updateReminderChannel('2026', 'sms');
+        expect(result).toEqual({ success: true });
+        expect(mockWriteUserSetting).toHaveBeenCalledWith(
+            42, 'user-schedule-reminder-channel', 'sms');
+        expect(mockWriteUserSetting).not.toHaveBeenCalledWith(
+            42, 'user-schedule-reminder-sms-welcome-time', expect.anything());
+        expect(mockScheduleSms).not.toHaveBeenCalled();
     });
 
     it('rejects SMS opt-in when no phone number is on file and rejects when disabled', async () => {
@@ -140,12 +226,5 @@ describe('VolunteerReminderActions', () => {
             error: 'WhatsApp reminders are currently disabled.',
         });
         expect(mockWriteUserSetting).not.toHaveBeenCalled();
-    });
-
-    it('persists the Reminders card expansion state', async () => {
-        const result = await updateReminderExpanded('2026', false);
-        expect(result).toEqual({ success: true });
-        expect(mockWriteUserSetting).toHaveBeenCalledWith(
-            42, 'user-schedule-expand-reminders', false);
     });
 });

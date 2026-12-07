@@ -14,11 +14,9 @@ import { computeM3ColorScheme } from '../lib/m3ColorScheme';
 import { kDefaultThemeColor } from '../Constants';
 
 const mockUpdateReminderChannel = vi.fn();
-const mockUpdateReminderExpanded = vi.fn();
 
 vi.mock('./VolunteerReminderActions', () => ({
     updateReminderChannel: (...args: unknown[]) => mockUpdateReminderChannel(...args),
-    updateReminderExpanded: (...args: unknown[]) => mockUpdateReminderExpanded(...args),
 }));
 
 function createTestTheme() {
@@ -33,12 +31,11 @@ function createTestTheme() {
 function renderCard(overrides: Partial<VolunteerRemindersConfig> = {}) {
     const config: VolunteerRemindersConfig = {
         channel: 'off',
-        defaultExpanded: true,
-        emailAddress: 'sara@animecon.nl',
         emailEnabled: true,
+        hasEmail: true,
+        hasPhoneNumber: true,
         includeFavourites: false,
         leadMinutes: 30,
-        phoneNumber: '+31612345678',
         smsEnabled: true,
         whatsappEnabled: false,
         ...overrides,
@@ -54,86 +51,83 @@ describe('VolunteerRemindersCard', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUpdateReminderChannel.mockResolvedValue({ success: true });
-        mockUpdateReminderExpanded.mockResolvedValue({ success: true });
     });
 
     afterEach(() => {
         cleanup();
     });
 
-    it('remembers initial expansion state and persists toggles', () => {
-        const { getByRole } = renderCard({ defaultExpanded: false });
-        const headerButton = getByRole('button', { name: /Reminders/i });
-
-        expect(headerButton.getAttribute('aria-expanded')).toBe('false');
-
-        fireEvent.click(headerButton);
-        expect(headerButton.getAttribute('aria-expanded')).toBe('true');
-        expect(mockUpdateReminderExpanded).toHaveBeenCalledWith('2026', true);
-    });
-
-    it('switches channels optimistically, persists opt-in/opt-out, and reverts on failure',
+    it('opens the channel picker menu, switches optimistically, and reverts on failure',
         async () =>
     {
         const { getByRole, getByText } = renderCard({ includeFavourites: true });
 
-        expect(getByText(/30 minutes before shifts and favourited events/i)).toBeTruthy();
+        expect(getByText(/30 minutes before shifts and favourited events\./i)).toBeTruthy();
 
-        fireEvent.click(getByRole('button', { name: 'SMS' }));
+        const trigger = getByRole('button', { name: /Reminder channel: Off/i });
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+        fireEvent.click(trigger);
+        expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+        fireEvent.click(getByRole('menuitem', { name: /SMS/i }));
         await waitFor(() => {
             expect(mockUpdateReminderChannel).toHaveBeenCalledWith('2026', 'sms');
-            expect((getByRole('button', { name: 'Off' }) as HTMLButtonElement).disabled).toBe(false);
+            expect((trigger as HTMLButtonElement).disabled).toBe(false);
         });
-        expect(getByText(/\+31612345678/)).toBeTruthy();
+        expect(trigger.textContent).toContain('SMS');
 
         mockUpdateReminderChannel.mockResolvedValueOnce({
             success: false,
             error: 'Server rejected update',
         });
 
-        fireEvent.click(getByRole('button', { name: 'Off' }));
+        fireEvent.click(trigger);
+        fireEvent.click(getByRole('menuitem', { name: /Off/i }));
         await waitFor(() => {
             expect(getByText('Server rejected update')).toBeTruthy();
         });
-        expect(getByRole('button', { name: 'SMS' }).getAttribute('aria-pressed')).toBe('true');
+        expect(trigger.textContent).toContain('SMS');
     });
 
-    it('disables SMS and displays an inline hint when no phone number is on file', () => {
-        const { getByRole, getByText } = renderCard({ phoneNumber: undefined });
+    it('disables SMS and WhatsApp menu items when no phone number is on file', () => {
+        const { getByRole } = renderCard({
+            hasPhoneNumber: false,
+            smsEnabled: true,
+            whatsappEnabled: true,
+        });
 
-        const smsButton = getByRole('button', { name: 'SMS' }) as HTMLButtonElement;
-        expect(smsButton.disabled).toBe(true);
-        expect(getByText(/Add a phone number to your profile/i)).toBeTruthy();
+        fireEvent.click(getByRole('button', { name: /Reminder channel: Off/i }));
+
+        const smsItem = getByRole('menuitem', { name: /SMS/i });
+        const whatsappItem = getByRole('menuitem', { name: /WhatsApp/i });
+
+        expect(smsItem.getAttribute('aria-disabled')).toBe('true');
+        expect(whatsappItem.getAttribute('aria-disabled')).toBe('true');
+        expect(smsItem.textContent).toContain('No phone number on file');
     });
 
-    it('hides disabled channels and suppresses the phone hint when SMS and WhatsApp are disabled',
-        () =>
-    {
-        const { queryByRole, queryByText } = renderCard({
+    it('hides disabled channels from the menu', () => {
+        const { getByRole, queryByRole } = renderCard({
             emailEnabled: true,
-            phoneNumber: undefined,
             smsEnabled: false,
             whatsappEnabled: false,
         });
 
-        expect(queryByRole('button', { name: 'Off' })).toBeTruthy();
-        expect(queryByRole('button', { name: 'Email' })).toBeTruthy();
-        expect(queryByRole('button', { name: 'SMS' })).toBeNull();
-        expect(queryByRole('button', { name: 'WhatsApp' })).toBeNull();
-        expect(queryByText(/Add a phone number to your profile/i)).toBeNull();
+        fireEvent.click(getByRole('button', { name: /Reminder channel: Off/i }));
+
+        expect(queryByRole('menuitem', { name: /Off/i })).toBeTruthy();
+        expect(queryByRole('menuitem', { name: /Email/i })).toBeTruthy();
+        expect(queryByRole('menuitem', { name: /SMS/i })).toBeNull();
+        expect(queryByRole('menuitem', { name: /WhatsApp/i })).toBeNull();
     });
 
-    it('supports WhatsApp selection and disables it when no phone number is on file', () => {
-        const { getByRole, getByText } = renderCard({
-            phoneNumber: undefined,
-            smsEnabled: false,
-            whatsappEnabled: true,
+    it('shows a paused warning when the active channel lacks a contact address', () => {
+        const { getByText } = renderCard({
+            channel: 'sms',
+            hasPhoneNumber: false,
         });
 
-        const whatsappButton = getByRole('button', { name: 'WhatsApp' }) as HTMLButtonElement;
-        expect(whatsappButton.disabled).toBe(true);
-        expect(
-            getByText(/Add a phone number to your profile to enable WhatsApp reminders/i),
-        ).toBeTruthy();
+        expect(getByText(/No phone number on file — reminders are paused\./i)).toBeTruthy();
     });
 });
