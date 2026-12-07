@@ -291,7 +291,7 @@ describe('handleInboundMessage', () => {
         expect(mockGetStaticContent).not.toHaveBeenCalled();
     });
 
-    it('does nothing for unknown senders or non-STOP messages', async () => {
+    it('ignores inbound messages from unknown senders', async () => {
         mockConnection.expect('selectOneColumnManyRows', () => []);
 
         const stopReply = await handleInboundMessage(new URLSearchParams({
@@ -300,15 +300,35 @@ describe('handleInboundMessage', () => {
         }));
 
         expect(stopReply).toBeUndefined();
-        expect(mockReadUserSetting).not.toHaveBeenCalled();
-        expect(mockWriteUserSetting).not.toHaveBeenCalled();
-        expect(mockRecordLog).not.toHaveBeenCalled();
 
-        // Non-STOP messages should not issue any database queries at all.
+        mockConnection.expect('selectOneColumnManyRows', () => []);
+
         const messageReply = await handleInboundMessage(new URLSearchParams({
             From: 'whatsapp:+447427457387',
             Body: 'Thanks!',
         }));
+
         expect(messageReply).toBeUndefined();
+        expect(mockReadUserSetting).not.toHaveBeenCalled();
+        expect(mockWriteUserSetting).not.toHaveBeenCalled();
+        expect(mockRecordLog).not.toHaveBeenCalled();
+    });
+
+    it('returns undefined for non-opt-out messages from recognised senders', async () => {
+        mockConnection.expect('selectOneColumnManyRows', (query, params) => {
+            expect(query).toContain('activated');
+            expect(params).toContain('+447427457387');
+            return [ 42 ];
+        });
+
+        const messageReply = await handleInboundMessage(new URLSearchParams({
+            From: 'whatsapp:+447427457387',
+            Body: 'Thanks!',
+        }));
+
+        expect(messageReply).toBeUndefined();
+        expect(mockReadUserSetting).not.toHaveBeenCalled();
+        expect(mockWriteUserSetting).not.toHaveBeenCalled();
+        expect(mockRecordLog).not.toHaveBeenCalled();
     });
 });

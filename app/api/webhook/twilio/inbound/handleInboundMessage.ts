@@ -95,21 +95,24 @@ async function getSmsOptOutConfirmation(
 }
 
 /**
- * Removes all subscriptions and schedule reminders on `channel` for any active user account
- * matching `sender`. Returns a TwiML reply message when an opt-out confirmation should be sent.
+ * Finds all active (activated, non-anonymized) user IDs whose phone number matches `sender`.
  */
-async function unsubscribeSenderFromChannel(
-    sender: string, channel: TwilioInboundChannel): Promise<string | undefined>
-{
-    const userIds = await db.selectFrom(tUsers)
+async function findActiveUserIdsByPhoneNumber(sender: string): Promise<number[]> {
+    return await db.selectFrom(tUsers)
         .where(tUsers.phoneNumber.replaceAll(' ', '').replaceAll('-', '').equals(sender))
+            .and(tUsers.activated.equals(/* true= */ 1))
             .and(tUsers.anonymized.isNull())
         .selectOneColumn(tUsers.userId)
         .executeSelectMany();
+}
 
-    if (!userIds.length)
-        return undefined;
-
+/**
+ * Removes all subscriptions and schedule reminders on `channel` for `userIds`. Returns a TwiML
+ * reply message when an opt-out confirmation should be sent.
+ */
+async function unsubscribeUsersFromChannel(
+    userIds: number[], sender: string, channel: TwilioInboundChannel): Promise<string | undefined>
+{
     const channelColumn = channel === 'whatsapp'
         ? tSubscriptions.subscriptionChannelWhatsapp
         : tSubscriptions.subscriptionChannelSms;
@@ -200,9 +203,14 @@ export async function handleInboundMessage(body: URLSearchParams): Promise<strin
     if (!inbound)
         return undefined;
 
-    if (isOptOutMessage(inbound.message))
-        return await unsubscribeSenderFromChannel(inbound.sender, inbound.channel);
+    const userIds = await findActiveUserIdsByPhoneNumber(inbound.sender);
+    if (!userIds.length)
+        return undefined;
 
-    // TODO: Route non-opt-out inbound messages to an inbox.
+    if (isOptOutMessage(inbound.message))
+        return await unsubscribeUsersFromChannel(userIds, inbound.sender, inbound.channel);
+
+    // TODO: Determine how to handle inbound messages from recognised senders that are not opt-out
+    // requests.
     return undefined;
 }
