@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
-    "@mdxeditor/editor": "^4.5.0",
+    "@mdxeditor/editor": "^4.6.2",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@mui/material-nextjs": "^9.6.0",
@@ -59,8 +59,8 @@
     "mariadb": "^3.5.5",
     "mui-color-input": "^9.0.0",
     "mui-markdown": "^3.0.1",
-    "next": "16.5.0",
-    "nodemailer": "^10.6.3",
+    "next": "16.5.1",
+    "nodemailer": "^10.6.4",
     "nuqs": "^2.10.3",
     "qrcode-with-logos": "^1.2.1",
     "react": "^19.3.1",
@@ -78,7 +78,7 @@
     "swr": "^2.5.1",
     "temporal-polyfill": "^1.0.9",
     "ts-sql-query": "2.0.0-beta.2",
-    "twilio": "^6.3.1",
+    "twilio": "^6.4.0",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",
     "zod": "^4.6.7"
@@ -88,7 +88,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
-    "@next/bundle-analyzer": "16.5.0",
+    "@next/bundle-analyzer": "16.5.1",
     "@playwright/test": "^1.65.2",
     "@simplewebauthn/typescript-types": "^8.3.4",
     "@testing-library/dom": "^10.4.2",
