@@ -55,7 +55,7 @@ export async function createSimpleExport(type: ExportType, formData: unknown) {
                 exportCreatedDate: db.currentZonedDateTime(),
                 exportCreatedUserId: props.user.id,
                 exportExpirationDate:
-                    Temporal.Now.zonedDateTimeISO().add({ days: data.availability }),
+                    Temporal.Now.zonedDateTimeISO().add({ hours: data.availability }),
                 exportExpirationViews: data.views,
                 exportEnabled: /* true= */ 1,
             })
