@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useId } from 'react';
+import { createContext, useCallback, useContext, useId, useMemo } from 'react';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
@@ -20,10 +20,47 @@ import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 import { useScheduleListVariant } from './ScheduleListContext';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
+interface ExpandableScheduleGroupContextValue {
+    activeValue: string | null;
+    toggleValue: (value: string) => void;
+}
+
+const ExpandableScheduleGroupContext =
+    createContext<ExpandableScheduleGroupContextValue | undefined>(undefined);
+
+/**
+ * Provides a single Nuqs `useQueryState` subscription shared by all `<ExpandableScheduleRow>`
+ * descendants in a list so N rows do not each subscribe independently.
+ */
+export function ExpandableScheduleGroup(
+    props: React.PropsWithChildren<{ queryParam: string }>)
+{
+    const [ activeValue, setActiveValue ] = useQueryState(props.queryParam, parseAsString);
+
+    const toggleValue = useCallback((value: string) => {
+        void setActiveValue(current => (current === value ? null : value));
+    }, [ setActiveValue ]);
+
+    const value = useMemo(
+        () => ({ activeValue, toggleValue }),
+        [ activeValue, toggleValue ]);
+
+    return (
+        <ExpandableScheduleGroupContext.Provider value={value}>
+            {props.children}
+        </ExpandableScheduleGroupContext.Provider>
+    );
+}
+
 /**
  * Props accepted by the `<ExpandableScheduleRow>` component.
  */
 interface ExpandableScheduleRowProps {
+    /**
+     * Optional DOM element ID for anchor linking.
+     */
+    id?: string;
+
     /**
      * Optional leading adornment rendered before the title.
      */
@@ -36,10 +73,10 @@ interface ExpandableScheduleRowProps {
     progress?: number;
 
     /**
-     * URL query parameter name managed via Nuqs. Syncs the row's expanded state with
-     * `?<queryParam>=<queryValue>` and scrolls the row into view on navigation.
+     * URL query parameter name managed via Nuqs. Optional when nested inside an
+     * `<ExpandableScheduleGroup queryParam="...">`.
      */
-    queryParam: string;
+    queryParam?: string;
 
     /**
      * URL query parameter value identifying this row.
@@ -63,15 +100,49 @@ interface ExpandableScheduleRowProps {
 }
 
 /**
+ * Individual `<ExpandableScheduleRow>` fallback when rendered outside `<ExpandableScheduleGroup>`.
+ */
+function StandaloneExpandableScheduleRow(
+    props: React.PropsWithChildren<ExpandableScheduleRowProps & { queryParam: string }>)
+{
+    const [ activeValue, setActiveValue ] = useQueryState(props.queryParam, parseAsString);
+
+    const toggleValue = useCallback((value: string) => {
+        void setActiveValue(current => (current === value ? null : value));
+    }, [ setActiveValue ]);
+
+    const value = useMemo(
+        () => ({ activeValue, toggleValue }),
+        [ activeValue, toggleValue ]);
+
+    return (
+        <ExpandableScheduleGroupContext.Provider value={value}>
+            <ExpandableScheduleRowInner {...props} />
+        </ExpandableScheduleGroupContext.Provider>
+    );
+}
+
+/**
  * Reusable M3 Expressive expandable schedule row that pops out smoothly into a rounded tonal card
  * when expanded inside a segmented `<ScheduleList>`, while keeping a consistent single-line header.
  */
 export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableScheduleRowProps>) {
+    const groupContext = useContext(ExpandableScheduleGroupContext);
+    if (!groupContext && props.queryParam) {
+        return (
+            <StandaloneExpandableScheduleRow {...props} queryParam={props.queryParam} />
+        );
+    }
+
+    return <ExpandableScheduleRowInner {...props} />;
+}
+
+function ExpandableScheduleRowInner(props: React.PropsWithChildren<ExpandableScheduleRowProps>) {
     const {
         children,
+        id,
         leading,
         progress,
-        queryParam,
         queryValue,
         state = 'default',
         title,
@@ -81,21 +152,22 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
     const panelId = useId();
     const segmented = useScheduleListVariant() === 'segmented';
     const isPast = state === 'past';
+    const groupContext = useContext(ExpandableScheduleGroupContext);
 
-    const [ activeValue, setActiveValue ] = useQueryState(queryParam, parseAsString);
-    const expanded = activeValue === queryValue;
+    const expanded = groupContext?.activeValue === queryValue;
     const { elementRef: rootRef, markUserToggle } =
         useScrollIntoViewOnExpand<HTMLDivElement>(expanded);
 
     const handleToggle = () => {
         markUserToggle();
-        void setActiveValue(expanded ? null : queryValue);
+        groupContext?.toggleValue(queryValue);
     };
 
     return (
         <ExpandableRoot
             data-active={state === 'active' || undefined}
             expanded={expanded}
+            id={id}
             ref={rootRef}
             rowState={state}
             segmented={segmented}>

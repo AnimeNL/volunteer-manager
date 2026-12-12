@@ -10,7 +10,7 @@ import StarIcon from '@mui/icons-material/Star';
 
 import type { VolunteerScheduleData, VolunteerScheduleEntry } from './volunteerScheduleData';
 import { EmptyStateCard } from '../components/EmptyStateCard';
-import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
+import { ExpandableScheduleGroup, ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { VolunteerNotesCard } from './VolunteerNotesCard';
@@ -123,53 +123,54 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     Your schedule contains both assigned shifts and favourited events — take care
                     not to confuse them.
                 </Alert> }
-            { days.map(day => (
-                <ScheduleSection
-                    key={day.dateKey}
-                    muted={day.isPast}
-                    showPastDivider={day.showPastDivider}
-                    title={day.label}
-                    variant="segmented">
-                    { day.entries.map(entry => {
-                        const leading = hasMixedEntries || entry.type === 'favourite'
-                            ? renderEntryIcon(entry)
-                            : undefined;
-                        if (entry.type === 'shift' && entry.shiftDetails) {
+            <ExpandableScheduleGroup queryParam="shift">
+                { days.map(day => (
+                    <ScheduleSection
+                        key={day.dateKey}
+                        muted={day.isPast}
+                        showPastDivider={day.showPastDivider}
+                        title={day.label}
+                        variant="segmented">
+                        { day.entries.map(entry => {
+                            const leading = hasMixedEntries || entry.type === 'favourite'
+                                ? renderEntryIcon(entry)
+                                : undefined;
+                            if (entry.type === 'shift' && entry.shiftDetails) {
+                                return (
+                                    <ExpandableScheduleRow
+                                        key={entry.id}
+                                        leading={leading}
+                                        progress={entry.progress}
+                                        queryValue={entry.id.replace(/^s\//, '')}
+                                        state={entry.state}
+                                        title={entry.title}
+                                        trailing={entry.time}>
+                                        <VolunteerShiftDetails
+                                            activityId={entry.activityId}
+                                            details={entry.shiftDetails}
+                                            eventSlug={eventSlug}
+                                            isSelf={isSelf} />
+                                    </ExpandableScheduleRow>
+                                );
+                            }
+
                             return (
-                                <ExpandableScheduleRow
+                                <ScheduleListRow
                                     key={entry.id}
+                                    chevron={entry.activityId !== undefined}
+                                    href={entry.activityId !== undefined
+                                        ? getSchedulePath(eventSlug, `/events/${entry.activityId}`)
+                                        : undefined}
                                     leading={leading}
                                     progress={entry.progress}
-                                    queryParam="shift"
-                                    queryValue={entry.id.replace(/^s\//, '')}
                                     state={entry.state}
-                                    title={entry.title}
-                                    trailing={entry.time}>
-                                    <VolunteerShiftDetails
-                                        activityId={entry.activityId}
-                                        details={entry.shiftDetails}
-                                        eventSlug={eventSlug}
-                                        isSelf={isSelf} />
-                                </ExpandableScheduleRow>
+                                    title={renderEntryTitle(entry)}
+                                    trailing={entry.time} />
                             );
-                        }
-
-                        return (
-                            <ScheduleListRow
-                                key={entry.id}
-                                chevron={entry.activityId !== undefined}
-                                href={entry.activityId !== undefined
-                                    ? getSchedulePath(eventSlug, `/events/${entry.activityId}`)
-                                    : undefined}
-                                leading={leading}
-                                progress={entry.progress}
-                                state={entry.state}
-                                title={renderEntryTitle(entry)}
-                                trailing={entry.time} />
-                        );
-                    }) }
-                </ScheduleSection>
-            )) }
+                        }) }
+                    </ScheduleSection>
+                )) }
+            </ExpandableScheduleGroup>
         </Stack>
     );
 }
