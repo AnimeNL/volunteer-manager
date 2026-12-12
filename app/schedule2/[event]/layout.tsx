@@ -19,7 +19,7 @@ import { ScheduleTheme } from './ScheduleTheme';
 import { computeM3ColorScheme, resolveThemeColor } from './lib/m3ColorScheme';
 import { getAuthenticationContext } from '@lib/auth';
 import { getScheduleAccess } from './lib/access';
-import { getVolunteerHotelBookings } from './lib/data/hotelData';
+import { getVolunteerHotelBookings } from './hotel/hotelData';
 import { getVolunteerTicket } from './lib/data/ticketData';
 import { readCachedSetting } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';

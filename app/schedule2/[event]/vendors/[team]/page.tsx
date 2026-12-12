@@ -9,8 +9,8 @@ import { Header } from '../../components/Header';
 import { Page } from '../../components/Page';
 import { VendorScheduleCalendar } from './VendorScheduleCalendar';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
-import { getVendorSchedule } from '../../lib/data/vendorData';
-import { parseVendorTeam } from '../../lib/vendorMetadata';
+import { getVendorSchedule } from '../vendorData';
+import { parseVendorTeam } from '../vendorPresentation';
 import { requireScheduleAccess } from '../../lib/access';
 
 import { kVendorPresentation } from '../vendorPresentation';

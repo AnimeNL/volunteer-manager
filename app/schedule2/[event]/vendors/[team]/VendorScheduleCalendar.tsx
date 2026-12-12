@@ -11,9 +11,9 @@ import Box from '@mui/material/Box';
 import { StandaloneCompactThreeDayViewPremium }
     from '@mui/x-scheduler-premium/compact-three-day-view-premium';
 
-import type { VendorScheduleMember, VendorScheduleShift } from '../../lib/data/vendorData';
+import type { VendorScheduleMember, VendorScheduleShift } from '../vendorData';
 
-import { kVendorCalendarHeightPx } from '../../lib/vendorMetadata';
+import { kVendorCalendarHeightPx } from '../vendorPresentation';
 
 /**
  * Distinct MUI scheduler colour palettes cycled across vendor resources.

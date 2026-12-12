@@ -10,10 +10,10 @@ import { getEvent } from '@lib/cache';
 import { getEventState } from '@lib/event';
 import { getUnrestrictedKnowledgeCategoryTitle } from './data/knowledgeData';
 import { parsePositiveId } from './format';
-import { parseVendorTeam } from './vendorMetadata';
+import { parseVendorTeam } from '../vendors/vendorPresentation';
 
 import { kActivityType } from '@lib/database/Types';
-import { kVendorTitles } from './vendorMetadata';
+import { kVendorTitles } from '../vendors/vendorPresentation';
 
 /**
  * Fallback application title appended when an event short name cannot be resolved.

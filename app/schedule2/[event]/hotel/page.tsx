@@ -21,7 +21,7 @@ import { MonospaceText } from '../components/MonospaceText';
 import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
-import { getVolunteerHotelBookings } from '../lib/data/hotelData';
+import { getVolunteerHotelBookings } from './hotelData';
 import { requireScheduleAccess } from '../lib/access';
 
 /**
