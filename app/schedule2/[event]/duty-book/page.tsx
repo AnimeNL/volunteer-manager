@@ -8,6 +8,7 @@ import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
 import { DutyBookList } from './DutyBookList';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
+import { ReportIncidentButton } from './ReportIncidentButton';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getDutyBookPageData } from './dutyBookData';
 import { requireScheduleAccess } from '../lib/access';
@@ -33,6 +34,12 @@ export default async function ScheduleDutyBookPage(
         <Page
             header={
                 <Header
+                    actions={
+                        <ReportIncidentButton
+                            defaultTeamSlug={data.defaultTeamSlug}
+                            eventSlug={context.event.slug}
+                            teams={data.teams} />
+                    }
                     description={description}
                     icon={ <BookOutlinedIcon /> }
                     title="Duty book" />

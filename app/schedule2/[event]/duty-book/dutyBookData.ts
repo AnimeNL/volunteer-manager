@@ -45,6 +45,7 @@ export interface DutyBookIncident {
  * Page payload for the unified Duty Book view.
  */
 export interface DutyBookPageData {
+    defaultTeamSlug: string;
     incidents: DutyBookIncident[];
     teams: DutyBookTeam[];
 }
@@ -159,7 +160,10 @@ export async function getDutyBookPageData(
         });
     }
 
-    return { incidents, teams };
+    const defaultTeamSlug =
+        teams.find(team => volunteers.isMemberTeam(team.id))?.slug ?? teams[0].slug;
+
+    return { defaultTeamSlug, incidents, teams };
 }
 
 /**

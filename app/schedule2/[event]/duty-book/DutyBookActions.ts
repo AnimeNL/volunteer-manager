@@ -3,12 +3,19 @@
 
 'use server';
 
-import { notFound } from 'next/navigation';
+import { forbidden, notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
+import { DutyBookSummaryTask } from '@lib/scheduler/tasks/DutyBookSummaryTask';
+import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { requireScheduleAccess } from '../lib/access';
 import db, { tDutyBook, tDutyBookViewers } from '@lib/database';
+
+/**
+ * Minimum number of characters required for a Duty Book incident report.
+ */
+const kMinimumIncidentLength = 8;
 
 /**
  * Zod schema describing the data required to mark a Duty Book incident as read.
@@ -65,5 +72,80 @@ export async function markIncidentAsRead(formData: unknown) {
             .executeInsert();
 
         return { success: true };
+    });
+}
+
+/**
+ * Zod schema describing the data required when reporting a new Duty Book incident.
+ */
+const kReportIncidentData = z.object({
+    /**
+     * Unique slug of the event for which the incident is being reported.
+     */
+    event: z.string().nonempty(),
+
+    /**
+     * Incident description provided by the signed-in volunteer.
+     */
+    incident: z.string().trim().min(
+        kMinimumIncidentLength,
+        `Reports must have at least ${kMinimumIncidentLength} characters.`),
+
+    /**
+     * Unique slug of the team to which the Duty Book entry belongs.
+     */
+    team: z.string().nonempty(),
+});
+
+/**
+ * Server Action through which volunteers can report new Duty Book incidents.
+ */
+export async function reportIncident(formData: unknown) {
+    return executeServerAction(formData, kReportIncidentData, async (data, props) => {
+        const { event, eventState, user, volunteers } =
+            await requireScheduleAccess(props.authenticationContext, data.event);
+
+        const team = eventState?.volunteers.getTeam(data.team);
+        if (!team || !volunteers.canSeeDutyBook(team.id))
+            forbidden();
+
+        const incidentId = await db.insertInto(tDutyBook)
+            .values({
+                dutyBookUserId: user.id,
+                dutyBookEventId: event.id,
+                dutyBookTeamId: team.id,
+                dutyBookIncident: data.incident,
+                dutyBookAiSummary: /* generated asynchronously= */ null,
+                dutyBookCreated: db.currentZonedDateTime(),
+                dutyBookUpdated: db.currentZonedDateTime(),
+            })
+            .returningLastInsertedId()
+            .executeInsert();
+
+        await db.insertInto(tDutyBookViewers)
+            .values({
+                dutyBookId: incidentId,
+                dutyBookViewerUserId: user.id,
+                dutyBookViewerDate: db.currentZonedDateTime(),
+            })
+            .onConflictDoNothing()
+            .executeInsert();
+
+        await DutyBookSummaryTask.Schedule({
+            id: incidentId,
+        });
+
+        LogBuilder.for('CreateDutyBookIncident')
+            .withInitiatorUser(user)
+            .withSeverity('Warning')
+            .record({
+                event: event.shortName,
+                incidentId,
+            });
+
+        return {
+            incidentId,
+            success: true,
+        };
     });
 }

@@ -372,9 +372,9 @@ const FilterStrip = styled(Stack)({
     paddingBottom: 2,
 });
 
-const TeamFilterChip = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'active',
-})<{ active: boolean }>(({ theme }) => {
+export const TeamFilterChip = styled(ButtonBase, {
+    shouldForwardProp: prop => prop !== 'active' && prop !== 'surface',
+})<{ active: boolean; surface?: 'dialog' | 'sheet' }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -400,6 +400,12 @@ const TeamFilterChip = styled(ButtonBase, {
         },
 
         variants: [
+            {
+                props: { surface: 'dialog' },
+                style: {
+                    backgroundColor: palette.m3.sheet,
+                },
+            },
             {
                 props: { active: true },
                 style: {
