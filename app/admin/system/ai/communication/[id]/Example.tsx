@@ -10,7 +10,7 @@ import { SelectElement } from '@proxy/react-hook-form-mui';
 import Grid from '@mui/material/Grid';
 
 import type { ServerAction } from '@lib/serverAction';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { GenerateButton } from '../../GenerateButton';
 import { HiddenInput } from '@components/HiddenInput';
 import { MarkdownContainer } from '@components/Markdown/MarkdownContainer';

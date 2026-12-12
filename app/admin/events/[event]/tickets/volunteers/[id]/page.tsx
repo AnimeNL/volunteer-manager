@@ -16,7 +16,7 @@ import TextField from '@mui/material/TextField';
 import { ActionBar } from '@app/admin/components/ActionBar';
 import { CancelPurchaseQuickAction, ResendConfirmationQuickAction }
     from '../../PurchaseQuickActions';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { PurchaseSummary } from '../../PurchaseSummary';
 import { QuickActionButton } from '@app/admin/components/QuickActionButton';
 import { Section } from '@app/admin/components/Section';

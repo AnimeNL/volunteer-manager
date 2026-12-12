@@ -9,7 +9,7 @@ import Grid from '@mui/material/Grid';
 
 import type { ServerAction } from '@lib/serverAction';
 import type { TimelineEvent } from '@AnimeNL/volunteer-manager-timeline';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { ShiftDemandTimeline, type ShiftDemandTeamInfo } from './ShiftDemandTimeline';
 
 /**

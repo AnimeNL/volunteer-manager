@@ -3,7 +3,7 @@
 
 import type { SectionHeaderProps } from './SectionHeader';
 
-import { FormGrid, type FormGridProps } from './FormGrid';
+import { FormGrid, type FormGridProps } from '@components/FormGrid';
 import { Section } from './Section';
 
 /**

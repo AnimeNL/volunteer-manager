@@ -9,7 +9,7 @@ import Grid from '@mui/material/Grid';
 
 import type { Prompt } from '@lib/ai/Prompt';
 import { Example } from './Example';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { HiddenInput } from '@components/HiddenInput';
 import { PromptIcon } from '../../PromptIcon';
 import { Section } from '@app/admin/components/Section';

@@ -9,7 +9,7 @@ import Grid from '@mui/material/Grid';
 
 import type { TextGenerationComplexity } from '@lib/integrations/genai/Client';
 import { Example } from './Example';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { HiddenInput } from '@components/HiddenInput';
 import { PromptIcon } from '../../PromptIcon';
 import { Section } from '@app/admin/components/Section';

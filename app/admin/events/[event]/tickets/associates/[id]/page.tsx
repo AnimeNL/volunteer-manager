@@ -15,7 +15,7 @@ import { AssociateOrderSection } from './AssociateOrderSection';
 import { AssociateQuickAction } from './AssociateQuickAction';
 import { CancelPurchaseQuickAction, ResendConfirmationQuickAction }
     from '../../PurchaseQuickActions';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { FreeSoloAutocompleteElement } from '@app/admin/components/FreeSoloAutocompleteElement';
 import { PurchaseSummary } from '../../PurchaseSummary';
 import { Section } from '@app/admin/components/Section';

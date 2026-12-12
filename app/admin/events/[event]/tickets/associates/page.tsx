@@ -11,7 +11,7 @@ import Grid from '@mui/material/Grid';
 
 import { DataTable, createDataSource, kEventTransformer, withContext, withRowModel, type Column,
     type ExtractRowModel } from '@app/admin/components/DataTable';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { ValidityCell, ValidityHeaderCell } from '../TicketCells';

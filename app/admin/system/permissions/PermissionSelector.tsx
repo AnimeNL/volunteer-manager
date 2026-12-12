@@ -9,7 +9,7 @@ import type { AccessDescriptor, AccessResult, BooleanPermission, CRUDPermission 
 import type { PermissionSelectorStatus } from './PermissionSelectorTable';
 import type { ServerAction } from '@lib/serverAction';
 import { AccessControl } from '@lib/auth/access';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { PermissionSelectorTable } from './PermissionSelectorTable';
 import { isRestricted, parseCrudOperations } from './toPermissionList';
 import db, { tPermissions } from '@lib/database';

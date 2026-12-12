@@ -5,7 +5,7 @@ import Alert from '@mui/material/Alert';
 import TopicOutlinedIcon from '@mui/icons-material/TopicOutlined';
 
 import { ExpandableSection } from '@app/admin/components/ExpandableSection';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { LocalDateTime } from '@app/admin/components/LocalDateTime';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';

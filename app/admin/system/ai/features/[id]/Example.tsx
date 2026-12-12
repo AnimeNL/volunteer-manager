@@ -8,7 +8,7 @@ import { useCallback, useMemo, useState } from 'react';
 import Grid from '@mui/material/Grid';
 
 import type { ServerAction } from '@lib/serverAction';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { GenerateButton } from '../../GenerateButton';
 import { HiddenInput } from '@components/HiddenInput';
 import { MarkdownContainer } from '@components/Markdown/MarkdownContainer';

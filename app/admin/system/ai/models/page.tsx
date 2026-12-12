@@ -10,7 +10,7 @@ import Typography from '@mui/material/Typography';
 
 import type { GeminiApi, TextGenerationThinkingLevel } from '@lib/integrations/genai/Client';
 import { DecisionPlayground } from './DecisionPlayground';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { GeminiIcon } from '@app/admin/components/icons/GeminiIcon';
 import { GeminiModelSelect } from './GeminiModelSelect';
 import { MaskedTextFieldElement } from '@app/admin/components/MaskedTextFieldElement';

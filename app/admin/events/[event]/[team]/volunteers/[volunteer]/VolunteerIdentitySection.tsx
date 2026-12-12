@@ -23,7 +23,7 @@ import Typography from '@mui/material/Typography';
 
 import type { ServerAction } from '@lib/serverAction';
 import { Avatar } from '@components/Avatar';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 

@@ -25,7 +25,7 @@ import { CommunicationCell, CommunicationHeaderCell } from './CommunicationCell'
 import { DataTable } from '@app/admin/components/DataTable';
 import { ExpandableSection } from '@app/admin/components/ExpandableSection';
 import { ExperienceCell, ExperienceHeaderCell } from './ExperienceCell';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { ShiftsCell } from './ShiftsCell';

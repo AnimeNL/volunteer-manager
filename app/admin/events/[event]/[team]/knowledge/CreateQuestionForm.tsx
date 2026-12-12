@@ -9,7 +9,7 @@ import type { ValueOptions } from '@mui/x-data-grid-premium';
 import Grid from '@mui/material/Grid';
 
 import type { ServerAction } from '@lib/serverAction';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 
 /**
  * Props accepted by the <CreateQuestionForm> component.

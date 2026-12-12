@@ -10,7 +10,7 @@ import Grid from '@mui/material/Grid';
 import InputAdornment from '@mui/material/InputAdornment';
 
 import type { ServerAction } from '@lib/serverAction';
-import { FormGrid } from '../../components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 
 /**
  * Validates the path for content that should be added to the scope. We only validate syntax here,

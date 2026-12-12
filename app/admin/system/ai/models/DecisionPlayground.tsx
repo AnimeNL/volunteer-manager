@@ -13,7 +13,7 @@ import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 
 import type { ServerAction, ServerActionResult } from '@lib/serverAction';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { HiddenInput } from '@components/HiddenInput';
 
 /**

@@ -10,7 +10,7 @@ import { useForm } from '@app/components/proxy/react-hook-form-mui';
 import Grid from '@mui/material/Grid';
 
 import type { ServerAction } from '@lib/serverAction';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { Schedule, type ScheduleEvent, type ScheduleMarker, type ScheduleResource }
     from '@app/admin/components/Schedule';
 

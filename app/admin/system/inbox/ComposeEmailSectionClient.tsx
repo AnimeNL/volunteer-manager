@@ -15,7 +15,7 @@ import OutboxOutlinedIcon from '@mui/icons-material/OutboxOutlined';
 import TextField from '@mui/material/TextField';
 
 import type { ServerAction } from '@lib/serverAction';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { Section } from '@app/admin/components/Section';
 
 /**

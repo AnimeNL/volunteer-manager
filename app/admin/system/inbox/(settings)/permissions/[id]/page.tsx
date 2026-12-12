@@ -18,7 +18,7 @@ import ListItemText from '@mui/material/ListItemText';
 import LockPersonOutlinedIcon from '@mui/icons-material/LockPersonOutlined';
 import Tooltip from '@mui/material/Tooltip';
 
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { InboxAccountIcon } from './InboxAccountIcon';
 import { InlineAccountLink } from '@app/admin/components/InlineAccountLink';
 import { Section } from '@app/admin/components/Section';

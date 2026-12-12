@@ -12,7 +12,7 @@ import OutlinedFlagIcon from '@mui/icons-material/OutlinedFlag';
 import { DataTable, createDataSource, kEventTransformer, kTeamTransformer, withContext,
     withRowModel, type Column, type ExtractRowModel } from '@app/admin/components/DataTable';
 import { DeleteIncidentAction } from './DeleteIncidentAction';
-import { FormGrid } from '@app/admin/components/FormGrid';
+import { FormGrid } from '@components/FormGrid';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { VisibilityToggle } from './VisibilityToggle';
