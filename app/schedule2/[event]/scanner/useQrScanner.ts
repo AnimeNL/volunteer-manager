@@ -107,8 +107,8 @@ async function acquireCameraAndDetector(
     deviceId: string | undefined): Promise<{ detector: QrDetector; stream: MediaStream }>
 {
     const videoConstraints: MediaTrackConstraints = deviceId
-        ? { deviceId: { exact: deviceId } }
-        : { facingMode: { ideal: 'environment' } };
+        ? { deviceId: { exact: deviceId }, height: { ideal: 720 }, width: { ideal: 1280 } }
+        : { facingMode: { ideal: 'environment' }, height: { ideal: 720 }, width: { ideal: 1280 } };
 
     const [ streamResult, detectorResult ] = await Promise.allSettled([
         navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints }),
@@ -132,7 +132,7 @@ async function acquireCameraAndDetector(
  * Attaches `stream` to `video` and starts playback, tolerating autoplay interruptions.
  */
 async function attachStreamToVideo(video: HTMLVideoElement | null, stream: MediaStream) {
-    if (!video)
+    if (!video || video.srcObject === stream)
         return;
 
     video.srcObject = stream;
@@ -220,6 +220,8 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
     const onScanRef = useRef(options.onScan);
+    const terminalErrorRef = useRef(false);
+    const lastAttemptRef = useRef(-1);
 
     useEffect(() => {
         onScanRef.current = options.onScan;
@@ -240,10 +242,7 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
 
     useEffect(() => {
         function handleVisibilityChange() {
-            const visible = document.visibilityState === 'visible';
-            setPageVisible(visible);
-            if (!visible)
-                setScannerState(kInitialScannerState);
+            setPageVisible(document.visibilityState === 'visible');
         }
 
         document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -251,8 +250,19 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
     }, []);
 
     useEffect(() => {
+        if (scannerState.status === 'scanning' && streamRef.current)
+            void attachStreamToVideo(videoRef.current, streamRef.current);
+    }, [ scannerState.status ]);
+
+    useEffect(() => {
         if (!pageVisible)
             return;
+
+        if (terminalErrorRef.current && session.attempt === lastAttemptRef.current)
+            return;
+
+        lastAttemptRef.current = session.attempt;
+        terminalErrorRef.current = false;
 
         const { deviceId } = session;
         let cancelled = false;
@@ -262,6 +272,7 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
             setScannerState(kInitialScannerState);
 
             if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+                terminalErrorRef.current = true;
                 setScannerState({
                     ...kInitialScannerState,
                     errorMessage:
@@ -280,6 +291,7 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
                 if (cancelled)
                     return;
 
+                terminalErrorRef.current = true;
                 const classified = classifyCameraError(error);
                 setScannerState({
                     ...kInitialScannerState,
