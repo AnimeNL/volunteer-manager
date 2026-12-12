@@ -63,6 +63,11 @@ export const kHeaderBarHeightPx = 38;
 export const kPillBorderRadius = 9999;
 
 /**
+ * Shared Collapse transition duration, in milliseconds, for expandable schedule rows and cards.
+ */
+export const kCollapseTimeoutMs = 220;
+
+/**
  * Maps dismissible overview action tiles to their backing user settings.
  */
 export const kDismissibleOverviewTileSettings = {

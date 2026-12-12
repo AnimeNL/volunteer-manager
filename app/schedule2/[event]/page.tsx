@@ -8,6 +8,7 @@ import { MobileEventBanner } from './layout/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewAnnouncements } from './overview/OverviewAnnouncements';
 import { OverviewBackupCard } from './overview/OverviewBackupCard';
+import { OverviewBackupSelector } from './overview/OverviewBackupSelector';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
 import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
@@ -17,7 +18,6 @@ import { formatShortRelativeTime } from './lib/format';
 import { getActiveVendors, hasVendorSchedule } from './vendors/vendorData';
 import { getDutyBookUnreadSummary } from './duty-book/dutyBookData';
 import { getNardoAdvice } from './advice/adviceData';
-import { getOverviewBackup } from './overview/overviewBackup';
 import { getOverviewShifts } from './overview/overviewShifts';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
@@ -100,7 +100,7 @@ async function OverviewShifts(props: { context: ScheduleAccessContext }) {
  * Renders the expandable backup volunteers card when any visible volunteers are on backup.
  */
 function OverviewBackup(props: { context: ScheduleAccessContext }) {
-    const backup = getOverviewBackup(props.context);
+    const backup = new OverviewBackupSelector(props.context).select();
     if (!backup)
         return null;
 

@@ -13,21 +13,23 @@ import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { OverviewBackupData, OverviewBackupTeamSummary,
-    OverviewBackupVolunteer, OverviewUpcomingBackupVolunteer } from './overviewBackup';
+    OverviewBackupVolunteer, OverviewUpcomingBackupVolunteer } from './OverviewBackupSelector';
 import { Avatar } from '@components/Avatar';
+import { ExpandChevron } from '../components/ScheduleRowPrimitives';
 import { IconBadge } from '../components/IconBadge';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { TeamDot } from '../components/TeamDot';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
+
+import { kCollapseTimeoutMs } from '../Constants';
 
 /**
  * List formatter joining backup volunteer first names as English prose (e.g. "A, B and C").
@@ -38,7 +40,7 @@ const kNameFormatter = new Intl.ListFormat('en-GB', {
 });
 
 /**
- * Threshold (in minutes) at which an ending or starting backup shift is highlighted as imminent.
+ * Threshold (in minutes) at which a starting backup shift is highlighted as imminent.
  */
 const kImminentThresholdMinutes = 15;
 
@@ -46,91 +48,105 @@ const kImminentThresholdMinutes = 15;
  * Props accepted by `<OverviewBackupCard>`.
  */
 interface OverviewBackupCardProps {
-    /**
-     * Resolved active and upcoming backup volunteer data.
-     */
     data: OverviewBackupData;
-
-    /**
-     * Slug of the active event used to build volunteer profile deep-links.
-     */
     eventSlug: string;
 }
 
-/**
- * Renders the subtitle for an expanded volunteer row, prefixing the team colour dot and name when
- * multiple teams are represented in the card.
- */
-function renderVolunteerSubtitle(
-    timing: string,
-    teamColourLight: string,
-    teamName: string,
-    showTeam: boolean): React.ReactNode
-{
-    if (!showTeam)
-        return timing;
+function BackupVolunteerRow(props: {
+    eventSlug: string;
+    showTeam: boolean;
+    timing: string;
+    volunteer: OverviewBackupVolunteer;
+}) {
+    const { eventSlug, showTeam, timing, volunteer } = props;
 
-    return (
-        <Stack
-            component="span"
-            direction="row"
-            spacing={0.75}
-            sx={{ alignItems: 'center', display: 'inline-flex', maxWidth: '100%' }}>
-            <TeamDot color={teamColourLight} size={6} />
-            <Box
+    const subtitle = showTeam
+        ? (
+            <Stack
                 component="span"
-                sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {teamName} · {timing}
-            </Box>
-        </Stack>
-    );
-}
-
-/**
- * Renders a single active backup volunteer row inside the expanded drawer.
- */
-function renderActiveRow(
-    volunteer: OverviewBackupVolunteer,
-    eventSlug: string,
-    showTeam: boolean): React.ReactNode
-{
-    const timing = showTeam ? `until ${volunteer.until}` : `Until ${volunteer.until}`;
+                direction="row"
+                spacing={0.75}
+                sx={{ alignItems: 'center', display: 'inline-flex', maxWidth: '100%' }}>
+                <TeamDot color={volunteer.teamColourLight} size={6} />
+                <Box
+                    component="span"
+                    sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {volunteer.teamName} · {timing}
+                </Box>
+            </Stack>
+        )
+        : timing;
 
     return (
         <ScheduleListRow
-            key={volunteer.id}
             chevron
             href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
             leading={ <Avatar src={volunteer.avatar}>{volunteer.name}</Avatar> }
-            subtitle={renderVolunteerSubtitle(
-                timing,
-                volunteer.teamColourLight,
-                volunteer.teamName,
-                showTeam)}
+            subtitle={subtitle}
             title={volunteer.name} />
     );
 }
 
-/**
- * Renders a single upcoming backup volunteer row inside the expanded drawer.
- */
-function renderUpcomingRow(
-    volunteer: OverviewUpcomingBackupVolunteer,
-    eventSlug: string,
-    showTeam: boolean): React.ReactNode
-{
+function TeamCountChip(props: { team: OverviewBackupTeamSummary }) {
+    const { team } = props;
+    const label = `${team.name}: ${pluralize(team.count, 'volunteer')}`;
+
     return (
-        <ScheduleListRow
-            key={`upcoming-${volunteer.id}`}
-            chevron
-            href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
-            leading={ <Avatar src={volunteer.avatar}>{volunteer.name}</Avatar> }
-            subtitle={renderVolunteerSubtitle(
-                `${volunteer.from} until ${volunteer.until}`,
-                volunteer.teamColourLight,
-                volunteer.teamName,
-                showTeam)}
-            title={volunteer.name} />
+        <Tooltip title={label}>
+            <StyledTeamChip
+                aria-label={label}
+                colourDark={team.colourDark}
+                colourLight={team.colourLight}
+                label={
+                    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                        <TeamDot color="currentColor" size={6} />
+                        <span>{team.count}</span>
+                    </Stack>
+                }
+                size="small" />
+        </Tooltip>
+    );
+}
+
+function BackupUpNextFooter(props: {
+    onToggle: () => void;
+    upcoming: readonly OverviewUpcomingBackupVolunteer[];
+}) {
+    const { onToggle, upcoming } = props;
+    const earliest = upcoming[0];
+    const imminent = earliest.minutesUntil <= kImminentThresholdMinutes;
+
+    return (
+        <>
+            <Divider />
+            <FooterRow onClick={onToggle}>
+                <Stack
+                    direction="row"
+                    spacing={1.5}
+                    sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
+                    <FooterIconSlot>
+                        <ArrowForwardIcon fontSize="small" />
+                    </FooterIconSlot>
+                    <Typography
+                        color="textPrimary"
+                        noWrap
+                        sx={{ flex: '1 1 auto', minWidth: 0 }}
+                        variant="body2">
+                        {kNameFormatter.format(upcoming.map(volunteer => volunteer.firstName))}
+                    </Typography>
+                    <Typography
+                        color={imminent ? 'warning.main' : 'textSecondary'}
+                        sx={{
+                            flexShrink: 0,
+                            fontVariantNumeric: 'tabular-nums',
+                            whiteSpace: 'nowrap',
+                        }}
+                        variant="caption">
+                        at {earliest.from}
+                    </Typography>
+                </Stack>
+            </FooterRow>
+        </>
     );
 }
 
@@ -155,14 +171,7 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
         : undefined;
 
     const activeNames = kNameFormatter.format(active.map(volunteer => volunteer.firstName));
-
-    const earliestUpcoming = upcoming[0];
-    const footerImminent =
-        !!earliestUpcoming && earliestUpcoming.minutesUntil <= kImminentThresholdMinutes;
-
-    function handleToggle() {
-        setExpanded(current => !current);
-    }
+    const handleToggle = () => setExpanded(current => !current);
 
     return (
         <Card>
@@ -195,51 +204,23 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
                 </Stack>
             </ToggleRow>
 
-            { !!earliestUpcoming && (
-                <Collapse in={!expanded} timeout={220}>
-                    <Divider />
-                    <FooterRow onClick={handleToggle}>
-                        <Stack
-                            direction="row"
-                            spacing={1.5}
-                            sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
-                            <Box sx={{
-                                alignItems: 'center',
-                                color: 'text.secondary',
-                                display: 'flex',
-                                flexShrink: 0,
-                                justifyContent: 'center',
-                                width: 32,
-                            }}>
-                                <ArrowForwardIcon fontSize="small" />
-                            </Box>
-                            <Typography
-                                color="textPrimary"
-                                noWrap
-                                sx={{ flex: '1 1 auto', minWidth: 0 }}
-                                variant="body2">
-                                {kNameFormatter.format(upcoming.map(v => v.firstName))}
-                            </Typography>
-                            <Typography
-                                color={footerImminent ? 'warning.main' : 'textSecondary'}
-                                sx={{
-                                    flexShrink: 0,
-                                    fontVariantNumeric: 'tabular-nums',
-                                    whiteSpace: 'nowrap',
-                                }}
-                                variant="caption">
-                                at {earliestUpcoming.from}
-                            </Typography>
-                        </Stack>
-                    </FooterRow>
-                </Collapse>
-            ) }
+            { upcoming.length > 0 &&
+                <Collapse in={!expanded} timeout={kCollapseTimeoutMs}>
+                    <BackupUpNextFooter onToggle={handleToggle} upcoming={upcoming} />
+                </Collapse> }
 
-            <Collapse id={drawerId} in={expanded} timeout={220}>
+            <Collapse id={drawerId} in={expanded} timeout={kCollapseTimeoutMs}>
                 <Divider />
-                { active.map(volunteer => renderActiveRow(volunteer, eventSlug, isMultiTeam)) }
+                { active.map(volunteer => (
+                    <BackupVolunteerRow
+                        key={volunteer.id}
+                        eventSlug={eventSlug}
+                        showTeam={isMultiTeam}
+                        timing={isMultiTeam ? `until ${volunteer.until}` : `Until ${volunteer.until}`}
+                        volunteer={volunteer} />
+                )) }
 
-                { upcoming.length > 0 && (
+                { upcoming.length > 0 &&
                     <>
                         <Divider />
                         <Typography
@@ -249,36 +230,17 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
                             variant="overline">
                             Up next
                         </Typography>
-                        { upcoming.map(volunteer =>
-                            renderUpcomingRow(volunteer, eventSlug, isMultiTeam)) }
-                    </>
-                ) }
+                        { upcoming.map(volunteer => (
+                            <BackupVolunteerRow
+                                key={`upcoming-${volunteer.id}`}
+                                eventSlug={eventSlug}
+                                showTeam={isMultiTeam}
+                                timing={`${volunteer.from} until ${volunteer.until}`}
+                                volunteer={volunteer} />
+                        )) }
+                    </> }
             </Collapse>
         </Card>
-    );
-}
-
-/**
- * Compact team-tinted count pill rendered on the right-hand side of the collapsed summary row.
- */
-function TeamCountChip(props: { team: OverviewBackupTeamSummary }) {
-    const { team } = props;
-    const label = `${team.name}: ${pluralize(team.count, 'volunteer')}`;
-
-    return (
-        <Tooltip title={label}>
-            <StyledTeamChip
-                aria-label={label}
-                colourDark={team.colourDark}
-                colourLight={team.colourLight}
-                label={
-                    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                        <TeamDot color="currentColor" size={6} />
-                        <span>{team.count}</span>
-                    </Stack>
-                }
-                size="small" />
-        </Tooltip>
     );
 }
 
@@ -300,19 +262,13 @@ const FooterRow = styled(ToggleRow)(({ theme }) => ({
     padding: theme.spacing(1, 1.5),
 }));
 
-const ExpandChevron = styled(KeyboardArrowDownIcon, {
-    shouldForwardProp: prop => prop !== 'expanded',
-})<{ expanded: boolean }>(({ expanded, theme }) => ({
-    color: (theme.vars || theme).palette.text.disabled,
+const FooterIconSlot = styled(Box)(({ theme }) => ({
+    alignItems: 'center',
+    color: (theme.vars || theme).palette.text.secondary,
+    display: 'flex',
     flexShrink: 0,
-    transform: expanded ? 'rotate(180deg)' : 'none',
-    transition: theme.transitions.create('transform', {
-        duration: theme.transitions.duration.shorter,
-    }),
-
-    '@media (prefers-reduced-motion: reduce)': {
-        transition: 'none',
-    },
+    justifyContent: 'center',
+    width: 32,
 }));
 
 const StyledTeamChip = styled(Chip, {

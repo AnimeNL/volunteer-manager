@@ -10,15 +10,16 @@ import { parseAsString, useQueryState } from 'nuqs';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Collapse from '@mui/material/Collapse';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { styled } from '@mui/material/styles';
 
 import type { ScheduleListRowState } from './ScheduleListContext';
-import { ScheduleRowContent, scheduleRowHoverVariants, scheduleRowStripeVariants,
+import { ExpandChevron, ScheduleRowContent, scheduleRowHoverVariants, scheduleRowStripeVariants,
     scheduleRowSurfaceVariants } from './ScheduleRowPrimitives';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 import { useScheduleListVariant } from './ScheduleListContext';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
+
+import { kCollapseTimeoutMs } from '../Constants';
 
 interface ExpandableScheduleGroupContextValue {
     activeValue: string | null;
@@ -196,7 +197,7 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
                     trailing={trailing}
                     trailingAdornment={trailingAdornment} />
             </HeaderButton>
-            <Collapse id={panelId} in={expanded} timeout={220} unmountOnExit>
+            <Collapse id={panelId} in={expanded} timeout={kCollapseTimeoutMs} unmountOnExit>
                 {children}
             </Collapse>
         </ExpandableRoot>
@@ -217,47 +218,6 @@ const isStyleProp = (prop: PropertyKey) =>
     prop !== 'isHidden' &&
     prop !== 'rowState' &&
     prop !== 'segmented';
-
-const ExpandChevron = styled(KeyboardArrowDownIcon, {
-    shouldForwardProp: prop =>
-        prop !== 'expanded' && prop !== 'highlighted' && prop !== 'isActive' && prop !== 'isPast',
-})<{ expanded: boolean; highlighted: boolean; isActive: boolean; isPast: boolean }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        color: palette.text.secondary,
-        transform: 'rotate(0deg)',
-        transition: theme.transitions.create([ 'color', 'transform' ], {
-            duration: theme.transitions.duration.short,
-        }),
-        variants: [
-            {
-                props: { isActive: true },
-                style: {
-                    color: palette.primary.main,
-                },
-            },
-            {
-                props: { expanded: true },
-                style: {
-                    transform: 'rotate(180deg)',
-                },
-            },
-            {
-                props: { expanded: true, highlighted: true },
-                style: {
-                    color: palette.secondary.contrastText,
-                },
-            },
-            {
-                props: { isPast: true },
-                style: {
-                    color: palette.text.disabled,
-                },
-            },
-        ],
-    };
-});
 
 const ExpandableRoot = styled(Box, {
     shouldForwardProp: isStyleProp,

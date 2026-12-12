@@ -6,6 +6,7 @@
 import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
@@ -440,3 +441,52 @@ const RowTrailing = styled(Typography, {
         ],
     };
 });
+
+/**
+ * Rotating chevron indicator shared by expandable schedule rows and collapsible overview cards.
+ */
+export const ExpandChevron = styled(KeyboardArrowDownIcon, {
+    shouldForwardProp: prop =>
+        prop !== 'expanded' && prop !== 'highlighted' && prop !== 'isActive' && prop !== 'isPast',
+})<{ expanded: boolean; highlighted?: boolean; isActive?: boolean; isPast?: boolean }>(
+    ({ theme }) => {
+        const palette = (theme.vars || theme).palette;
+
+        return {
+            color: palette.text.secondary,
+            flexShrink: 0,
+            transform: 'rotate(0deg)',
+            transition: theme.transitions.create([ 'color', 'transform' ], {
+                duration: theme.transitions.duration.short,
+            }),
+            '@media (prefers-reduced-motion: reduce)': {
+                transition: 'none',
+            },
+            variants: [
+                {
+                    props: { isActive: true },
+                    style: {
+                        color: palette.primary.main,
+                    },
+                },
+                {
+                    props: { expanded: true },
+                    style: {
+                        transform: 'rotate(180deg)',
+                    },
+                },
+                {
+                    props: { expanded: true, highlighted: true },
+                    style: {
+                        color: palette.secondary.contrastText,
+                    },
+                },
+                {
+                    props: { isPast: true },
+                    style: {
+                        color: palette.text.disabled,
+                    },
+                },
+            ],
+        };
+    });

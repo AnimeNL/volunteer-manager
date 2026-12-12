@@ -4,6 +4,7 @@
 import type { M3ColorScheme } from '../lib/m3ColorScheme';
 import type { VolunteerScheduleData, VolunteerScheduleEntry } from '../volunteers/volunteerScheduleData';
 import { getSchedulePath } from '../lib/navigationTypes';
+import { pluralize } from '../lib/format';
 import offlineScheduleTemplate from './offlineSchedule.html?raw';
 
 /**
@@ -44,8 +45,7 @@ function renderColleagues(entry: VolunteerScheduleEntry): string {
     if (!colleagues || colleagues.length === 0)
         return '';
 
-    const count = colleagues.length;
-    const label = count === 1 ? '1 colleague' : `${count} colleagues`;
+    const label = pluralize(colleagues.length, 'colleague');
 
     return (
         '<details class="colleagues">' +
