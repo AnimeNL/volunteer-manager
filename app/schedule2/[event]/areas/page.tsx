@@ -1,12 +1,13 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Chip from '@mui/material/Chip';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
+import Tooltip from '@mui/material/Tooltip';
 
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
-import { PillBadge } from '../components/PillBadge';
 import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getEventState } from '@lib/event';
@@ -62,9 +63,14 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[ev
                                 href={getSchedulePath(event.slug, `/areas/${area.id}`)}
                                 subtitle={subtitle}
                                 title={area.name}
-                                trailing={activeCount > 0
-                                    ? <PillBadge label={activeCount} title={activeLabel} />
-                                    : undefined} />
+                                trailing={activeCount > 0 ? (
+                                    <Tooltip title={activeLabel}>
+                                        <Chip
+                                            aria-label={activeLabel}
+                                            color="secondary"
+                                            label={activeCount} />
+                                    </Tooltip>
+                                ) : undefined} />
                         );
                     }) }
                 </ScheduleList> }

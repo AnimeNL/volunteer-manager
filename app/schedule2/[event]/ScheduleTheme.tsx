@@ -287,6 +287,44 @@ function createScheduleTheme(scheme: M3ColorScheme) {
                 }),
             },
         },
+        MuiChip: {
+            styleOverrides: {
+                root: ({ theme }) => ({
+                    ...theme.typography.caption,
+                    borderRadius: kPillBorderRadius,
+                    fontVariantNumeric: 'tabular-nums',
+                    fontWeight: 600,
+                    height: 22,
+                    minWidth: 22,
+                }),
+                sizeSmall: ({ theme }) => ({
+                    height: 19,
+                    minWidth: 20,
+                    '& .MuiChip-label': {
+                        paddingLeft: theme.spacing(0.625),
+                        paddingRight: theme.spacing(0.625),
+                    },
+                    '& .MuiChip-icon': {
+                        fontSize: 'inherit',
+                        marginLeft: theme.spacing(0.5),
+                        marginRight: theme.spacing(-0.25),
+                    },
+                }),
+                label: ({ theme }) => ({
+                    paddingLeft: theme.spacing(0.75),
+                    paddingRight: theme.spacing(0.75),
+                }),
+                colorPrimary: ({ theme }) => ({
+                    backgroundColor: (theme.vars || theme).palette.primary.main,
+                    color: (theme.vars || theme).palette.primary.contrastText,
+                    fontWeight: 700,
+                }),
+                colorSecondary: ({ theme }) => ({
+                    backgroundColor: (theme.vars || theme).palette.secondary.main,
+                    color: (theme.vars || theme).palette.secondary.contrastText,
+                }),
+            },
+        },
         MuiDrawer: {
             styleOverrides: {
                 paper: ({ ownerState, theme }) => ownerState.anchor === 'bottom' ? {

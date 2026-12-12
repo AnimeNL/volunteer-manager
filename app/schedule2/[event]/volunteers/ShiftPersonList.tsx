@@ -7,15 +7,16 @@ import Link from '@app/LinkProxy';
 import { useState } from 'react';
 
 import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import MuiLink from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { VolunteerShiftPerson } from './volunteerScheduleData';
-import { OverflowPillButton } from '../components/OverflowPillButton';
 import { TeamDot } from '../components/TeamDot';
 import { getSchedulePath } from '../lib/navigationTypes';
+import { mixColor } from '../lib/scheduleStyles';
 
 /**
  * Maximum number of volunteers shown per tile before collapsing the remainder behind `+N more`.
@@ -115,20 +116,38 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
             </Stack>
             { hasMobileOverflow &&
                 <OverflowRow desktopHidden={!hasDesktopOverflow}>
-                    <OverflowPillButton onClick={() => setExpanded(prev => !prev)}>
-                        { expanded && 'Show fewer' }
-                        { !expanded && hasDesktopOverflow && mobileLimit !== kMaxVisiblePeople &&
+                    <Chip
+                        clickable
+                        label={
                             <>
-                                <MobileOnlyCount>
-                                    +{people.length - mobileLimit} more
-                                </MobileOnlyCount>
-                                <DesktopOnlyCount>
-                                    +{people.length - kMaxVisiblePeople} more
-                                </DesktopOnlyCount>
-                            </> }
-                        { !expanded && (!hasDesktopOverflow || mobileLimit === kMaxVisiblePeople) &&
-                            `+${people.length - mobileLimit} more` }
-                    </OverflowPillButton>
+                                { expanded && 'Show fewer' }
+                                { !expanded && hasDesktopOverflow &&
+                                    mobileLimit !== kMaxVisiblePeople &&
+                                    <>
+                                        <MobileOnlyCount>
+                                            +{people.length - mobileLimit} more
+                                        </MobileOnlyCount>
+                                        <DesktopOnlyCount>
+                                            +{people.length - kMaxVisiblePeople} more
+                                        </DesktopOnlyCount>
+                                    </> }
+                                { !expanded &&
+                                    (!hasDesktopOverflow || mobileLimit === kMaxVisiblePeople) &&
+                                    `+${people.length - mobileLimit} more` }
+                            </>
+                        }
+                        onClick={() => setExpanded(prev => !prev)}
+                        size="small"
+                        sx={theme => {
+                            const primaryMain = (theme.vars || theme).palette.primary.main;
+                            return {
+                                bgcolor: mixColor(primaryMain, 14),
+                                color: 'primary.main',
+                                height: 24,
+                                px: 0.625,
+                                '&:hover': { bgcolor: mixColor(primaryMain, 22) },
+                            };
+                        }} />
                 </OverflowRow> }
         </>
     );

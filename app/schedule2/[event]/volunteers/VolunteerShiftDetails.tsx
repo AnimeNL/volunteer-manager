@@ -4,6 +4,7 @@
 import Link from '@app/LinkProxy';
 
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import Chip from '@mui/material/Chip';
 import Grid from '@mui/material/Grid';
 import MuiLink from '@mui/material/Link';
 import OutlinedFlagIcon from '@mui/icons-material/OutlinedFlag';
@@ -40,24 +41,15 @@ interface VolunteerShiftDetailsProps {
 function NoReliefIndicator(props: { variant: 'inline' | 'pill' }) {
     if (props.variant === 'pill') {
         return (
-            <Stack
-                component="span"
-                direction="row"
-                spacing={0.5}
+            <Chip
+                icon={ <OutlinedFlagIcon fontSize="inherit" /> }
+                label="No relief"
+                size="small"
                 sx={{
-                    alignItems: 'center',
                     bgcolor: mixColor('var(--mui-palette-warning-main)', 16),
-                    borderRadius: `${kPillBorderRadius}px`,
                     color: 'warning.main',
-                    fontWeight: 600,
-                    px: 1,
-                    py: 0.375,
-                    typography: 'caption',
-                    whiteSpace: 'nowrap',
-                }}>
-                <OutlinedFlagIcon fontSize="inherit" />
-                <span>No relief</span>
-            </Stack>
+                    height: 22,
+                }} />
         );
     }
 

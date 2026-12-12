@@ -1,14 +1,15 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Chip from '@mui/material/Chip';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
 
 import type { VolunteerTeamSummary } from './volunteerTeamData';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
-import { PillBadge } from '../components/PillBadge';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { TeamDot } from '../components/TeamDot';
@@ -59,7 +60,12 @@ function renderTeamGroup(
                         subtitle={formatTeamSubtitle(team)}
                         title={team.name}
                         trailing={team.activeCount > 0 ? (
-                            <PillBadge label={team.activeCount} title={activeLabel} />
+                            <Tooltip title={activeLabel}>
+                                <Chip
+                                    aria-label={activeLabel}
+                                    color="secondary"
+                                    label={team.activeCount} />
+                            </Tooltip>
                         ) : undefined} />
                 );
             }) }

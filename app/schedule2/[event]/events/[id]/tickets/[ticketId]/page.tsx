@@ -3,12 +3,13 @@
 
 import { notFound } from 'next/navigation';
 
+import Chip from '@mui/material/Chip';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
+import Tooltip from '@mui/material/Tooltip';
 
 import { EmptyStateCard } from '../../../../components/EmptyStateCard';
 import { Header } from '../../../../components/Header';
 import { Page } from '../../../../components/Page';
-import { PillBadge } from '../../../../components/PillBadge';
 import { ScheduleListRow } from '../../../../components/ScheduleList';
 import { ScheduleSection } from '../../../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../../../lib/generateScheduleMetadata';
@@ -63,14 +64,17 @@ export default async function ScheduleEventTicketHoldersPage(
                             key={holder.id}
                             badge={
                                 holder.count > 1 ? (
-                                    <PillBadge
-                                        color="primary"
-                                        icon={
-                                            <ConfirmationNumberOutlinedIcon fontSize="inherit" />
-                                        }
-                                        label={`${holder.count}×`}
-                                        size="small"
-                                        title={pluralize(holder.count, 'ticket')} />
+                                    <Tooltip title={pluralize(holder.count, 'ticket')}>
+                                        <Chip
+                                            aria-label={pluralize(holder.count, 'ticket')}
+                                            color="primary"
+                                            icon={
+                                                <ConfirmationNumberOutlinedIcon
+                                                    fontSize="inherit" />
+                                            }
+                                            label={`${holder.count}×`}
+                                            size="small" />
+                                    </Tooltip>
                                 ) : undefined
                             }
                             title={holder.name}
