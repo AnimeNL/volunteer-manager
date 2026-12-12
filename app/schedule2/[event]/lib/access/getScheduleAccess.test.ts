@@ -7,7 +7,7 @@ import { EventState } from '@lib/event/EventState';
 import { ProgramIndex } from '@lib/event/ProgramIndex';
 import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerIndex } from '@lib/event/VolunteerIndex';
-import { getVolunteerAccess } from './loadVolunteerAccess';
+import { getVolunteerAccess } from './getScheduleAccess';
 
 const mockGetEventState = vi.fn();
 
