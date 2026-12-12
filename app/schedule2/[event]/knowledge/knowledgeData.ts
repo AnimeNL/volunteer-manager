@@ -50,7 +50,7 @@ export interface KnowledgeBaseCategorySummary {
 /**
  * Full Knowledge Base category detail including all alphabetically sorted FAQ questions.
  */
-interface KnowledgeBaseCategoryDetail {
+export interface KnowledgeBaseCategoryDetail {
     description?: string;
     icon: string;
     id: number;
@@ -58,6 +58,11 @@ interface KnowledgeBaseCategoryDetail {
     questions: KnowledgeBaseQuestion[];
     title: string;
 }
+
+/**
+ * Shared empty fallback preserving a stable reference for events with no FAQ categories.
+ */
+const kEmptyKnowledgeBase: readonly CachedKnowledgeCategory[] = [];
 
 /**
  * Splits a comma-separated restriction string (`categoryRoles` or `categoryTeams`) into non-empty
@@ -72,7 +77,7 @@ function parseRestrictionList(value: string): string[] {
  * backed by the permanent `VolunteerPortal` cache and deduplicated per request via `React.cache`.
  */
 const loadKnowledgeBase = cache(
-    async (eventId: number): Promise<CachedKnowledgeCategory[]> => {
+    async (eventId: number): Promise<readonly CachedKnowledgeCategory[]> => {
         const categories =
             await Cache.getInstance('VolunteerPortal').getOrInsert<CachedKnowledgeCategory[]>(
                 { eventId, type: 'knowledge' },
@@ -121,7 +126,7 @@ const loadKnowledgeBase = cache(
                         });
                 });
 
-        return categories ?? [];
+        return categories ?? kEmptyKnowledgeBase;
     });
 
 /**
@@ -166,6 +171,29 @@ export async function hasKnowledgeBaseAccess(
 {
     const categories = await loadKnowledgeBase(context.event.id);
     return categories.some(category => context.volunteers.canSeeKnowledgeCategory(category));
+}
+
+/**
+ * Returns the Knowledge Base categories visible to the signed-in volunteer along with the
+ * underlying cache array reference for `WeakMap`-backed derived indexing and ETag tracking.
+ */
+export async function getVisibleKnowledgeBase(context: ScheduleAccessContext): Promise<{
+    cacheKey: object;
+    categories: KnowledgeBaseCategoryDetail[];
+}> {
+    const allCategories = await loadKnowledgeBase(context.event.id);
+    const categories = allCategories
+        .filter(category => context.volunteers.canSeeKnowledgeCategory(category))
+        .map(category => ({
+            description: category.description,
+            icon: category.icon,
+            id: category.id,
+            limited: category.limited,
+            questions: category.questions,
+            title: category.title,
+        }));
+
+    return { cacheKey: allCategories, categories };
 }
 
 /**

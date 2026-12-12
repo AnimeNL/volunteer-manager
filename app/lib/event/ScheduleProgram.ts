@@ -96,6 +96,10 @@ export class ScheduleProgram {
         return this.#index.getActivity(activityId);
     }
 
+    getActivities(): readonly EventActivity[] {
+        return this.#index.getActivities({ programOnly: true });
+    }
+
     getTimeslotsForLocation(locationId: number): readonly EventTimeslot[] {
         return this.#index.getTimeslotsForLocation(locationId, { programOnly: true });
     }

@@ -1,0 +1,90 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+/**
+ * Domain entity category represented by a schedule search result.
+ */
+export type SearchResultType =
+    | 'activity'
+    | 'area'
+    | 'knowledge'
+    | 'location'
+    | 'shift'
+    | 'shortcut'
+    | 'team'
+    | 'volunteer';
+
+/**
+ * Known icon identifiers for permission-gated portal shortcut results.
+ */
+export type SearchShortcutIcon =
+    | 'duty-book'
+    | 'feedback'
+    | 'first-aid'
+    | 'help-requests'
+    | 'hotel'
+    | 'scanner'
+    | 'schedule'
+    | 'security'
+    | 'ticket';
+
+/**
+ * Bitflag indicating an activity is hidden from public visitors.
+ */
+export const kSearchActivityHiddenFlag = 1;
+
+/**
+ * Search tuning parameters loaded from server settings.
+ */
+export interface SearchIndexConfig {
+    fuzziness: number;
+    limit: number;
+    minimumScore: number;
+}
+
+/**
+ * Compact tuple-based search index payload returned by `GET /schedule2/[event]/search`.
+ */
+export interface SearchIndexPayload {
+    config: SearchIndexConfig;
+    activities: [ id: number, title: string, location: string, flags: number, lastEndMs: number ][];
+    areas: [ id: number, name: string, locationCount: number ][];
+    knowledgeCategories: [ id: number, title: string, icon: string, limited: 0 | 1 ][];
+    knowledgeQuestions: [
+        categoryId: number,
+        questionId: string,
+        question: string,
+        categoryTitle: string,
+        limited: 0 | 1,
+        plainAnswer: string,
+    ][];
+    locations: [ id: number, name: string, areaName: string, singleActivityId?: number ][];
+    shifts: [ activityId: number, name: string, teamName: string, teamColour: string ][];
+    shortcuts: [ segment: string, label: string, subtitle: string, icon: SearchShortcutIcon ][];
+    teams: [
+        slug: string,
+        name: string,
+        volunteerCount: number,
+        teamColour: string,
+        singleTeam: 0 | 1,
+    ][];
+    volunteers: [ id: number, name: string, subtitle: string, avatar?: string ][];
+}
+
+/**
+ * Ranked search result projected for rendering in the schedule search overlay.
+ */
+export interface SearchResultItem {
+    avatar?: string;
+    hidden?: boolean;
+    href: string;
+    icon?: string;
+    id: string;
+    label: string;
+    limited?: boolean;
+    matchSource: 'answer' | 'label';
+    score: number;
+    subtitle: string;
+    teamColour?: string;
+    type: SearchResultType;
+}

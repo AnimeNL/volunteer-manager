@@ -56,8 +56,35 @@ export function stringScoreEx(
     if (query === '')
         return 0;
 
+    return stringScorePreNormalized(
+        target, normalizeString(target), query, queryNormalized, fuzzyFactor);
+}
+
+/**
+ * Scores a target string against a query string when both `targetNormalized` and `queryNormalized`
+ * have already been normalized via `normalizeString()`.
+ *
+ * @param target The original target string (used for case bonus checks).
+ * @param targetNormalized The pre-normalized target string.
+ * @param query The original query string (used for case bonus checks).
+ * @param queryNormalized The pre-normalized query string.
+ * @param fuzzyFactor A number between 0 and 1 which increases scores of non-perfect matches.
+ * @return A number between 0 and 1. 0 being no match and 1 being perfect match.
+ */
+export function stringScorePreNormalized(
+    target: string,
+    targetNormalized: string,
+    query: string,
+    queryNormalized: string,
+    fuzzyFactor?: number)
+{
+    if (target === query)
+        return 1;
+
+    if (query === '')
+        return 0;
+
     const targetLength = target.length;
-    const targetNormalized = normalizeString(target);
     const queryLength = query.length;
 
     let runningScore = 0;
