@@ -205,7 +205,7 @@ export async function publishEvent(eventSlug: string) {
                 status: event.published ? 'Suspended' : 'Published',
             });
 
-        return { success: true };
+        return { success: true, close: true, refresh: true };
     });
 }
 

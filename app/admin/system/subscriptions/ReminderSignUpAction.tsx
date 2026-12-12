@@ -9,15 +9,11 @@ import { useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
 import PersonAddOutlinedIcon from '@mui/icons-material/PersonAddOutlined';
-import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import {
     type ReminderDeliveryChannel, getReminderChannelLabel, isPhoneReminderChannel,
 } from '@lib/reminders/ReminderChannels';
@@ -98,8 +94,7 @@ export function ReminderSignUpAction() {
         }
     }
 
-    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault();
+    async function handleSubmit() {
         if (!selected || submitting)
             return;
 
@@ -128,77 +123,73 @@ export function ReminderSignUpAction() {
                 Sign up volunteer
             </Button>
 
-            <Dialog open={open} onClose={handleClose} fullWidth maxWidth="xs">
-                <form onSubmit={handleSubmit}>
-                    <DialogTitle>Sign up volunteer for reminders</DialogTitle>
-                    <DialogContent>
-                        <Stack spacing={2} sx={{ pt: 1 }}>
-                            <Autocomplete
-                                filterOptions={x => x}
-                                getOptionLabel={option => option.name}
-                                isOptionEqualToValue={(a, b) => a.id === b.id}
-                                loading={loadingOptions}
-                                options={options}
-                                value={selected}
-                                onChange={(_event, value) => handleSelectVolunteer(value)}
-                                onInputChange={(_event, value) => setQuery(value)}
-                                renderInput={params => (
-                                    <TextField
-                                        {...params}
-                                        autoFocus
-                                        label="Volunteer"
-                                        placeholder="Search by name…"
-                                        required
-                                        size="small" />
-                                )} />
+            <ResponsiveDialog
+                open={open}
+                onClose={handleClose}
+                closeLabel="Cancel"
+                title="Sign up volunteer for reminders"
+                additionalButtons={
+                    <Button
+                        disabled={!selected || submitting}
+                        size="small"
+                        variant="contained"
+                        onClick={handleSubmit}>
+                        Sign up
+                    </Button>
+                }>
+                <Autocomplete
+                    filterOptions={x => x}
+                    getOptionLabel={option => option.name}
+                    isOptionEqualToValue={(a, b) => a.id === b.id}
+                    loading={loadingOptions}
+                    options={options}
+                    sx={{ pt: 1 }}
+                    value={selected}
+                    onChange={(_event, value) => handleSelectVolunteer(value)}
+                    onInputChange={(_event, value) => setQuery(value)}
+                    renderInput={params => (
+                        <TextField
+                            {...params}
+                            autoFocus
+                            label="Volunteer"
+                            placeholder="Search by name…"
+                            required
+                            size="small" />
+                    )} />
 
-                            <TextField
-                                select
-                                fullWidth
-                                label="Delivery channel"
-                                size="small"
-                                value={channel}
-                                onChange={event =>
-                                    setChannel(event.target.value as ReminderDeliveryChannel)}>
-                                { kReminderDeliveryChannels.map(option => {
-                                    const usesPhone = isPhoneReminderChannel(option);
-                                    const contact = usesPhone
-                                        ? selected?.phoneNumber
-                                        : selected?.emailAddress;
-                                    const missingLabel = usesPhone
-                                        ? 'no phone number'
-                                        : 'no e-mail address';
-                                    const detail = contact
-                                        ? ` (${contact})`
-                                        : (selected ? ` (${missingLabel})` : '');
+                <TextField
+                    select
+                    fullWidth
+                    label="Delivery channel"
+                    size="small"
+                    value={channel}
+                    onChange={event =>
+                        setChannel(event.target.value as ReminderDeliveryChannel)}>
+                    { kReminderDeliveryChannels.map(option => {
+                        const usesPhone = isPhoneReminderChannel(option);
+                        const contact = usesPhone
+                            ? selected?.phoneNumber
+                            : selected?.emailAddress;
+                        const missingLabel = usesPhone
+                            ? 'no phone number'
+                            : 'no e-mail address';
+                        const detail = contact
+                            ? ` (${contact})`
+                            : (selected ? ` (${missingLabel})` : '');
 
-                                    return (
-                                        <MenuItem
-                                            disabled={!!selected && !contact}
-                                            key={option}
-                                            value={option}>
-                                            {getReminderChannelLabel(option)}{detail}
-                                        </MenuItem>
-                                    );
-                                }) }
-                            </TextField>
+                        return (
+                            <MenuItem
+                                disabled={!!selected && !contact}
+                                key={option}
+                                value={option}>
+                                {getReminderChannelLabel(option)}{detail}
+                            </MenuItem>
+                        );
+                    }) }
+                </TextField>
 
-                            { !!error && <Alert severity="error">{error}</Alert> }
-                        </Stack>
-                    </DialogContent>
-                    <DialogActions sx={{ px: 3, pb: 2 }}>
-                        <Button disabled={submitting} onClick={handleClose}>
-                            Cancel
-                        </Button>
-                        <Button
-                            disabled={!selected || submitting}
-                            type="submit"
-                            variant="contained">
-                            Sign up
-                        </Button>
-                    </DialogActions>
-                </form>
-            </Dialog>
+                { !!error && <Alert severity="error">{error}</Alert> }
+            </ResponsiveDialog>
         </>
     );
 }

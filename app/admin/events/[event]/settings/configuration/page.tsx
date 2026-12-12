@@ -9,18 +9,18 @@ import CategoryIcon from '@mui/icons-material/Category';
 import EventIcon from '@mui/icons-material/Event';
 import Grid from '@mui/material/Grid';
 import LinkOffIcon from '@mui/icons-material/LinkOff';
+import PlayCircleOutlinedIcon from '@mui/icons-material/PlayCircleOutlined';
 import ReportOutlinedIcon from '@mui/icons-material/ReportOutlined';
 import SettingsSuggestIcon from '@mui/icons-material/SettingsSuggest';
+import StopCircleOutlinedIcon from '@mui/icons-material/StopCircleOutlined';
 import Typography from '@mui/material/Typography';
 
 import type { EventAvailabilityStatus } from '@lib/database/Types';
 import { ActionBar } from '@app/admin/components/ActionBar';
-import { AnonymizeRefundsButton } from './AnonymizeRefundsButton';
 import { ChangeImageQuickAction } from './ChangeImageQuickAction';
 import { ChangeSlugQuickAction } from './ChangeSlugQuickAction';
 import { EventSettingsForm } from './EventSettingsForm';
 import { FormGridSection } from '@app/admin/components/FormGridSection';
-import { PublishQuickAction } from './PublishQuickAction';
 import { QuickActionButton } from '@app/admin/components/QuickActionButton';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
@@ -149,7 +149,22 @@ export default async function EventSettingsConfigurationPage(
                         references to the event remain available.
                     </Alert> }
                 <ActionBar>
-                    <PublishQuickAction action={publishAction} published={event.published} />
+                    <QuickActionButton
+                        action={publishAction}
+                        color={ event.published ? 'error' : 'success' }
+                        icon={ event.published ? <StopCircleOutlinedIcon />
+                                               : <PlayCircleOutlinedIcon /> }
+                        label={ event.published ? 'Suspend event' : 'Publish event' }
+                        submitColor={ event.published ? 'error' : 'success' }
+                        submitLabel={ event.published ? 'Suspend' : 'Publish' }
+                        title={`Do you want to ${event.published ? 'suspend' : 'publish'} this event?`}
+                        description={ event.published
+                            ? 'Suspending this event will remove it from our websites, and any ' +
+                              'automatic privileges granted to Senior and Staff volunteers will ' +
+                              'be revoked.'
+                            : 'Publishing this event will make it available on our websites, ' +
+                              'and privileges automatically granted to Senior and Staff ' +
+                              'volunteers will be activated.' } />
                     <ChangeImageQuickAction action={changeImageAction}
                                             imageHash={defaultValues.identityHash} />
                     <ChangeSlugQuickAction action={changeSlugAction} slug={event.slug} />
@@ -230,7 +245,21 @@ export default async function EventSettingsConfigurationPage(
                     <SectionIntroduction>
                         These actions may permanently affect this event. Use with caution.
                     </SectionIntroduction>
-                    { anonymizeRefundsFn && <AnonymizeRefundsButton action={anonymizeRefundsFn} /> }
+                    { anonymizeRefundsFn &&
+                        <QuickActionButton
+                            action={anonymizeRefundsFn}
+                            color="error"
+                            icon={ <LinkOffIcon /> }
+                            label="Anonymize refund requests…"
+                            submitColor="error"
+                            submitLabel="Anonymize"
+                            title="Anonymize refund requests"
+                            description={
+                                'Anonymizing refund requests will permanently and irrevocably ' +
+                                'remove all bank account details provided by volunteers from our ' +
+                                "system, in compliance with the GDPR. Don't proceed with " +
+                                'anonymization until all refunds been processed.'
+                            } /> }
                     { anonymizeTicketsFn &&
                         <QuickActionButton
                             action={anonymizeTicketsFn}
