@@ -37,7 +37,9 @@ export function HotelPreferences(props: HotelFormProps) {
     const form = useFormContext();
 
     const formContext = useContext(FormProviderContext);
-    const formError = !!formContext.result && !formContext.result.success;
+    const formResult = formContext.result;
+    const formError = !!formResult && !formResult.success;
+    const formSuccess = !!formResult?.success && !!formResult.message;
 
     const requestConfirmationClose = useCallback(() => setConfirmationOpen(false), []);
     const requestConfirmation = useCallback(async (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -86,9 +88,16 @@ export function HotelPreferences(props: HotelFormProps) {
                     <HotelForm {...props} />
                 </LocalizationProvider>
 
-                <CollapsableGrid size={{ xs: 12 }} in={!!formError}>
+                <CollapsableGrid size={{ xs: 12 }} in={formError}>
                     <Alert severity="error">
-                        { formContext.result?.error || 'The changes could not be saved' }
+                        { (!formResult?.success && formResult?.error) ||
+                            'The changes could not be saved' }
+                    </Alert>
+                </CollapsableGrid>
+
+                <CollapsableGrid size={{ xs: 12 }} in={formSuccess}>
+                    <Alert severity="success">
+                        { !!formResult?.success && formResult.message }
                     </Alert>
                 </CollapsableGrid>
 
