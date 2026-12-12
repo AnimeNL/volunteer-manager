@@ -4,7 +4,7 @@
 import { headers } from 'next/headers';
 import { unauthorized, unstable_rethrow } from 'next/navigation';
 
-import type { ZodError, ZodType, z } from 'zod/v4';
+import { type ZodError, type ZodType, z } from 'zod/v4';
 import type { $ZodArrayDef, $ZodNullableDef, $ZodOptionalDef, $ZodPipeDef, $ZodTypeDef } from 'zod/v4/core';
 
 import type { AuthenticationContext, User } from './auth';
@@ -13,6 +13,11 @@ import { RecordErrorLog, kLogSeverity } from './ErrorLog';
 import { getAuthenticationContext } from './auth';
 import { runWithUserContext } from './integrations/Instrumentation';
 
+
+/**
+ * Shared Zod schema for Server Actions that accept no payload parameters.
+ */
+export const kNoDataRequired = z.object({ /* no parameters */ });
 
 /**
  * Type description for the information available regarding the signed in user, if any.

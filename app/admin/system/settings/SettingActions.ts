@@ -8,7 +8,7 @@ import { z } from 'zod/v4';
 import { type Settings, writeSettings } from '@lib/Settings';
 import { type UserSettingsMap, clearUserSettings } from '@lib/UserSettings';
 import { LogBuilder } from '@lib/log';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { requireAuthentication } from '@lib/auth';
 
 import { kSettingsConfiguration } from './SettingConfiguration';
@@ -66,15 +66,10 @@ export async function updateSettings(formData: unknown) {
 }
 
 /**
- * Server Action schema for resetting dismissed schedule overview tiles across all users.
- */
-const kResetScheduleOverviewTilesData = z.object({ /* no parameters */ });
-
-/**
  * Server Action clearing all dismissed schedule overview tile user settings across all users.
  */
 export async function resetScheduleOverviewTiles() {
-    return executeServerAction({}, kResetScheduleOverviewTilesData, async (_data, props) => {
+    return executeServerAction({}, kNoDataRequired, async (_data, props) => {
         await requireAuthentication(props.authenticationContext, 'system.internals.settings');
 
         const clearedCount = await clearUserSettings(kScheduleOverviewTileSettings);

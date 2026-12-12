@@ -10,6 +10,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createGlobalScope } from '@app/admin/system/content/ContentScope';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tContent } from '@lib/database';
 
@@ -24,9 +25,7 @@ export default async function ContentEntryPage(props: PageProps<'/admin/system/c
 
     const params = await props.params;
 
-    const contentId = parseInt(params.id, /* radix= */ 10);
-    if (!Number.isSafeInteger(contentId))
-        notFound();
+    const contentId = parseIdParam(params.id);
 
     const scope = createGlobalScope();
 

@@ -11,6 +11,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getAvailabilityTimeslots } from '../getAvailabilityTimeslots';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { readSetting } from '@lib/Settings';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tUsers, tUsersEvents, tUsersEventsPreferencesAvailability } from '@lib/database';
@@ -26,9 +27,7 @@ export default async function EventTeamVolunteerPreferencesAvailabilityPage(
         operation: 'read',
     });
 
-    const id = parseInt((await props.params).volunteer, /* radix= */ 10);
-    if (!Number.isSafeInteger(id))
-        notFound();
+    const id = parseIdParam((await props.params).volunteer);
 
     const preferencesAvailabilityJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
     const usersJoin = tUsers.forUseInLeftJoinAs('uj');

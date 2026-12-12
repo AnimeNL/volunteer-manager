@@ -1,6 +1,10 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { forbidden } from 'next/navigation';
+import { z } from 'zod/v4';
+
+import type { AccessControl } from '@lib/auth/access';
 import type { User } from '@lib/auth';
 import { LogBuilder } from '@lib/log';
 import { PromptFactory, type CommunicationPromptId } from '@lib/ai/PromptFactory';
@@ -8,6 +12,14 @@ import { SendEmailTask } from '@lib/scheduler/tasks/SendEmailTask';
 import { getTeam } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import db, { tUsers, tUsersCommunication } from '@lib/database';
+
+/**
+ * Zod schema for the communication payload sent via <CommunicationDialog>.
+ */
+export const kCommunicationData = z.object({
+    subject: z.string().nonempty(),
+    message: z.string().nonempty(),
+});
 
 /**
  * Parameters that can be passed to the `sendCommunication` function.
@@ -151,4 +163,29 @@ export async function sendCommunication(params: SendCommunicationParams): Promis
             regarding: prompt.metadata.regarding,
             taskId,
         });
+}
+
+/**
+ * Sends a communication when both `subject` and `message` are provided; otherwise verifies the
+ * caller holds `organisation.silent` (throwing `forbidden()` if not).
+ */
+export async function sendOptionalCommunication(
+    access: AccessControl,
+    params: Omit<SendCommunicationParams, 'subject' | 'message'> & {
+        subject?: string;
+        message?: string;
+    }): Promise<void>
+{
+    if (!params.subject || !params.message) {
+        if (!access.can('organisation.silent'))
+            forbidden();
+
+        return;
+    }
+
+    await sendCommunication({
+        ...params,
+        subject: params.subject,
+        message: params.message,
+    });
 }

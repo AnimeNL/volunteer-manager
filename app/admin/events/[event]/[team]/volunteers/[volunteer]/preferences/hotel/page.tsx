@@ -11,6 +11,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getHotelRooms } from '../getHotelRooms';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tUsers, tUsersEvents, tUsersEventsPreferencesHotel } from '@lib/database';
 
@@ -28,9 +29,7 @@ export default async function EventTeamVolunteerPreferencesHotelPage(
     if (!event.flags.enableHotel)
         notFound();
 
-    const id = parseInt((await props.params).volunteer, /* radix= */ 10);
-    if (!Number.isSafeInteger(id))
-        notFound();
+    const id = parseIdParam((await props.params).volunteer);
 
     const preferencesHotelJoin = tUsersEventsPreferencesHotel.forUseInLeftJoin();
     const usersJoin = tUsers.forUseInLeftJoinAs('uj');

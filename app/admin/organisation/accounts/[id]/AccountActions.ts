@@ -13,7 +13,7 @@ import { PromptExecutor } from '@lib/ai/PromptExecutor';
 import { PromptFactory } from '@lib/ai/PromptFactory';
 import { createPasswordResetToken, createUserAccessCode, impersonateUser, isUsernameAvailable,
     requireAuthenticationContext, revokeAllUserSessions } from '@lib/auth';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { nanoid } from '@lib/nanoid';
 import { readExampleMessages, writeExampleMessagesForUser } from '@lib/ai/ExampleMessages';
@@ -23,11 +23,6 @@ import db, { tFeedback, tNardoPersonalised, tOutboxEmail, tStorage, tSubscriptio
 
 import { kCommunicationLanguage, kFileType } from '@lib/database/Types';
 import { kTemporalPlainDate } from '@lib/ZodHelpers';
-
-/**
- * Zod type that describes that no data is expected.
- */
-const kNoDataRequired = z.object({ /* no parameters */ });
 
 const kRootAccountError = 'You are not allowed to manage a root account…';
 

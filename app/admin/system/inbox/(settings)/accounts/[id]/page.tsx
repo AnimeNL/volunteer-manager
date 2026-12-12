@@ -17,6 +17,7 @@ import { MaskedTextFieldElement } from '@app/admin/components/MaskedTextFieldEle
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { readSetting } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEmailAccounts, tTeams } from '@lib/database';
@@ -37,9 +38,7 @@ export default async function EmailAccountPage(
 
     const params = await props.params;
 
-    const accountId = parseInt(params.id, /* radix= */ 10);
-    if (!Number.isSafeInteger(accountId))
-        notFound();
+    const accountId = parseIdParam(params.id);
 
     const account = await db.selectFrom(tEmailAccounts)
         .where(tEmailAccounts.emailAccountId.equals(accountId))

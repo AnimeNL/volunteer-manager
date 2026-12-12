@@ -29,6 +29,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { getBlobUrl } from '@lib/database/BlobStore';
 import { getShiftsForEvent } from '@app/admin/lib/getShiftsForEvent';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tEvents, tEventsTeams, tHotelsBookings, tRoles, tSchedule, tShifts, tStorage, tTeams,
     tTeamsRoles, tTrainingsAssignments, tUsers, tUsersEvents, tUsersEventsPreferencesHotel,
@@ -50,9 +51,7 @@ export default async function EventTeamVolunteerPage(
         operation: 'read',
     });
 
-    const id = parseInt((await props.params).volunteer, /* radix= */ 10);
-    if (!Number.isSafeInteger(id))
-        notFound();
+    const id = parseIdParam((await props.params).volunteer);
 
     // ---------------------------------------------------------------------------------------------
 

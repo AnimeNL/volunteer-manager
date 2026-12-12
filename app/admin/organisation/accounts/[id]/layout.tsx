@@ -13,6 +13,7 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { Section } from '@app/admin/components/Section';
 import { SectionTabContext } from '@app/admin/components/SectionTabContext';
 import { or, requireAuthentication } from '@lib/auth';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import db, { tUsers } from '@lib/database';
 
 /**
@@ -27,9 +28,7 @@ export default async function AccountInformationLayout(
     ));
     const { id } = await props.params;
 
-    const userId = parseInt(id, /* radix= */ 10);
-    if (!Number.isSafeInteger(userId))
-        notFound();
+    const userId = parseIdParam(id);
 
     const anonimized = await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))

@@ -18,6 +18,7 @@ import { ShareableLink } from './ShareableLink';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { determineEnvironment } from '@lib/Environment';
 import { isBefore } from '@lib/Temporal';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEvents, tExportsLogs, tExports, tUsers } from '@lib/database';
 
@@ -116,9 +117,7 @@ export default async function OrganisationExportsLogPage(
 
     const { id } = await props.params;
 
-    const exportId = parseInt(id, /* radix= */ 10);
-    if (!Number.isSafeInteger(exportId))
-        notFound();
+    const exportId = parseIdParam(id);
 
     const exportsLogsJoin = tExportsLogs.forUseInLeftJoin();
 

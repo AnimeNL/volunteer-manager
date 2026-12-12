@@ -8,7 +8,7 @@ import { z } from 'zod/v4';
 
 import { ImportEmailTask, normalizeThreadSubject } from '@lib/scheduler/tasks/ImportEmailTask';
 import { createSmtpClient } from '@lib/integrations/smtp';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
@@ -22,11 +22,6 @@ interface ParsedEmailAddress {
     name?: string;
     address: string;
 }
-
-/**
- * Zod type that describes that no data is expected.
- */
-const kNoDataRequired = z.object({ /* no parameters */ });
 
 /**
  * Zod type that describes the payload for composing and sending an outbound inbox message.

@@ -6,7 +6,7 @@ import { z } from 'zod/v4';
 
 import type { ExportType } from '@lib/database/Types';
 import { LogBuilder } from '@lib/log';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { nanoid } from '@lib/nanoid';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEvents, tExports } from '@lib/database';
@@ -80,11 +80,6 @@ export async function createSimpleExport(type: ExportType, formData: unknown) {
         };
     });
 }
-
-/**
- * Zod type that describes that no information is required.
- */
-const kNoDataRequired = z.object({ /* no parameters */ });
 
 /**
  * Server action that can be used to expire a data export, rendering it inaccessible.

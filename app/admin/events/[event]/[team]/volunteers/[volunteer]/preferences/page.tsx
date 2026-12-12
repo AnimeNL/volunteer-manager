@@ -26,6 +26,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getAvailabilityTimeslots } from './getAvailabilityTimeslots';
 import { getHotelRooms } from './getHotelRooms';
 import { getTrainings } from './getTrainings';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { readSetting } from '@lib/Settings';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tRoles, tUsers, tUsersEvents, tUsersEventsPreferencesAvailability,
@@ -45,9 +46,7 @@ export default async function EventTeamVolunteerPreferencesPage(
         operation: 'read',
     });
 
-    const id = parseInt((await props.params).volunteer, /* radix= */ 10);
-    if (!Number.isSafeInteger(id))
-        notFound();
+    const id = parseIdParam((await props.params).volunteer);
 
     const volunteerTeamCount = await db.selectFrom(tUsersEvents)
         .where(tUsersEvents.eventId.equals(event.id))

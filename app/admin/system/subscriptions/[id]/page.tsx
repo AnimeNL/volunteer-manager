@@ -24,6 +24,7 @@ import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { SubscriptionTypeIcon } from './SubscriptionTypeIcon';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getSubscriptionTypes } from '../getSubscriptionTypes';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tSubscriptions, tUsers } from '@lib/database';
 
@@ -59,9 +60,7 @@ export default async function AccountSubscriptionPage(
 
     const params = await props.params;
 
-    const userId = parseInt(params.id, /* radix= */ 10);
-    if (!Number.isSafeInteger(userId))
-        notFound();
+    const userId = parseIdParam(params.id);
 
     const subscriptionsJoin = tSubscriptions.forUseInLeftJoin();
 

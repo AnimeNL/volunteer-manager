@@ -17,15 +17,10 @@ import { SummaryAction } from './SummaryAction';
 import { VisibilityHeaderCell, VisibilityCell } from './VisibilityCell';
 import { createAiClient } from '@lib/integrations/genai';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { formatDate } from '@lib/Temporal';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tDutyBook, tEvents, tTeams, tUsers } from '@lib/database';
-
-/**
- * Zod type that describes that no data is expected for a Server Action.
- */
-const kNoDataRequired = z.object({ /* no parameters */ });
 
 /**
  * Server action that will be called when an administrator requests a summary of the Duty Book to

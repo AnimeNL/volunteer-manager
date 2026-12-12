@@ -4,22 +4,14 @@
 'use server';
 
 import { notFound } from 'next/navigation';
-import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import { sendCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
+import { kCommunicationData, sendCommunication }
+    from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tActivities, tActivitiesLogs } from '@lib/database';
 
 import { kMutation, kMutationSeverity } from '@lib/database/Types';
-
-/**
- * Zod schema for the communication payload sent to an activity's owner.
- */
-const kCommunicationData = z.object({
-    subject: z.string().nonempty(),
-    message: z.string().nonempty(),
-});
 
 /**
  * Server Action that will be invoked by the <CommunicationIconButton> component when a message

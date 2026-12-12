@@ -10,7 +10,7 @@ import { LogBuilder } from '@lib/log';
 import { SmtpMessage } from '@lib/integrations/smtp/SmtpMessage';
 import { createImapClient } from '@lib/integrations/imap';
 import { createSmtpClient } from '@lib/integrations/smtp';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
@@ -18,11 +18,6 @@ import db, { tEmailAccounts, tEmailAccountsPermissions, tTeams, tUsers } from '@
 
 import { kInboxOperations } from '../InboxAccess';
 import { kMaskedSecret } from '@app/admin/components/MaskedSecret';
-
-/**
- * Zod type that describes that no data is expected.
- */
-const kNoDataRequired = z.object({ /* no parameters */ });
 
 /**
  * Zod type that describes information required in order to create a new e-mail account.

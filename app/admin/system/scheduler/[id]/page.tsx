@@ -25,6 +25,7 @@ import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { StatusCell } from '../../diagnostics/integrations/IntegrationLogsCells';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { formatDuration } from '@lib/Temporal';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import { rerunSchedulerTask } from '../SchedulerActions';
 import db, { tIntegrationsLogs, tTasks } from '@lib/database';
@@ -38,9 +39,7 @@ export default async function TaskPage(props: PageProps<'/admin/system/scheduler
 
     const params = await props.params;
 
-    const taskId = parseInt(params.id, 10);
-    if (!Number.isSafeInteger(taskId))
-        notFound();
+    const taskId = parseIdParam(params.id);
 
     const integrationsLogsJoin = tIntegrationsLogs.forUseInLeftJoin();
 

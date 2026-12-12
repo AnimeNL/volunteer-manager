@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { nanoid } from '@lib/nanoid';
 import { readSetting } from '@lib/Settings';
@@ -23,11 +23,6 @@ import { kEnvironmentPurpose } from '@lib/database/Types';
 function generateTeamKey(): string {
     return nanoid(/* size= */ 16);
 }
-
-/**
- * Zod type that describes that no data is expected.
- */
-const kNoDataRequired = z.object({ /* no parameters */ });
 
 /**
  * Zod type that describes information required in order to create a new environment.

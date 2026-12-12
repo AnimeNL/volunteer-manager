@@ -17,6 +17,7 @@ import { LogsDataTable } from '@app/admin/system/diagnostics/logs/LogsDataTable'
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication, revokeUserSession } from '@lib/auth';
 import db, { tUsers, tUsersSessions } from '@lib/database';
 
@@ -201,9 +202,7 @@ export default async function AccountLogsPage(
 
     const { id } = await props.params;
 
-    const userId = parseInt(id, /* radix= */ 10);
-    if (!Number.isSafeInteger(userId))
-        notFound();
+    const userId = parseIdParam(id);
 
     const account = await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))

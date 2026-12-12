@@ -11,6 +11,7 @@ import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TrainingForm } from '../TrainingForm';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getTrainings } from '../getTrainings';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tUsers, tUsersEvents, tUsersEventsPreferencesTraining } from '@lib/database';
 
@@ -28,9 +29,7 @@ export default async function EventTeamVolunteerPreferencesTrainingPage(
     if (!event.flags.enableTraining)
         notFound();
 
-    const id = parseInt((await props.params).volunteer, /* radix= */ 10);
-    if (!Number.isSafeInteger(id))
-        notFound();
+    const id = parseIdParam((await props.params).volunteer);
 
     const preferencesTrainingJoin = tUsersEventsPreferencesTraining.forUseInLeftJoin();
     const usersJoin = tUsers.forUseInLeftJoinAs('uj');

@@ -17,6 +17,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { ThreadStateActionBar } from './ThreadStateActionBar';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import { requireInboxAccess } from '../../InboxAccess';
 import db, { tInboxEmail, tInboxEmailAttachments, tInboxThreads, tUsers } from '@lib/database';
@@ -168,9 +169,7 @@ export default async function EmailInboxThreadPage(
     const params = await props.params;
     const account = await requireInboxAccess(context, params.id, 'read');
 
-    const threadId = parseInt(params.thread, /* radix= */ 10);
-    if (!Number.isSafeInteger(threadId))
-        notFound();
+    const threadId = parseIdParam(params.thread);
 
     const senderUserJoin = tUsers.forUseInLeftJoinAs('tsu');
     const messageSenderJoin = tUsers.forUseInLeftJoinAs('msu');

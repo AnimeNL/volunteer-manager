@@ -11,16 +11,9 @@ import type { CommunicationPromptId } from '@lib/ai/PromptFactory';
 import { executeServerAction } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
-import { sendCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
+import { kCommunicationData, sendCommunication }
+    from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tEventsTeams, tUsersEvents } from '@lib/database';
-
-/**
- * Zod schema for the communication payload sent to a volunteer.
- */
-const kCommunicationData = z.object({
-    subject: z.string().nonempty(),
-    message: z.string().nonempty(),
-});
 
 /**
  * Server Action that will be invoked by the <CommunicationIconButton> component when a message

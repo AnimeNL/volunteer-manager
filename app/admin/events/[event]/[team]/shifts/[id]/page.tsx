@@ -23,6 +23,7 @@ import { ShiftSettingsForm } from '../ShiftSettingsForm';
 import { ShiftTeamVisibilityContext } from './ShiftTeamVisibilityContext';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getShiftMetadata } from '../getShiftMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { readSetting } from '@lib/Settings';
 import { readUserSetting } from '@lib/UserSettings';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
@@ -99,9 +100,7 @@ export default async function EventTeamShiftInformationPage(
 
     const params = await props.params;
 
-    const shiftId = parseInt(params.id, /* radix= */ 10);
-    if (!Number.isSafeInteger(shiftId))
-        notFound();
+    const shiftId = parseIdParam(params.id);
 
     // ---------------------------------------------------------------------------------------------
 

@@ -3,7 +3,7 @@
 
 'use server';
 
-import { forbidden, notFound } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log/LogBuilder';
@@ -11,7 +11,7 @@ import { executeServerAction } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';
 import { maybeRevokeVolunteerTicket } from '@lib/tickets/maybeRevokeVolunteerTicket';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
-import { sendCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
+import { sendOptionalCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tRoles, tTeamsRoles, tUsersEvents } from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database/Types';
@@ -63,24 +63,17 @@ export async function updateVolunteerStatus(
         if (!existingParticipation)
             notFound();
 
-        const isSilent = !data.subject || !data.message;
-        if (isSilent) {
-            if (!props.access.can('organisation.silent'))
-                forbidden();
-
-        } else {
-            await sendCommunication({
-                sender: props.user,
-                recipient: parsedArgs.data.userId,
-                subject: data.subject!,
-                message: data.message!,
-                metadata: {
-                    eventId: event.id,
-                    teamId: team.id,
-                    promptId: isCancelled ? 'participation-cancelled' : 'participation-reinstated',
-                },
-            });
-        }
+        await sendOptionalCommunication(props.access, {
+            sender: props.user,
+            recipient: parsedArgs.data.userId,
+            subject: data.subject,
+            message: data.message,
+            metadata: {
+                eventId: event.id,
+                teamId: team.id,
+                promptId: isCancelled ? 'participation-cancelled' : 'participation-reinstated',
+            },
+        });
 
         const affectedRows = await db.update(tUsersEvents)
             .set({
@@ -242,24 +235,17 @@ export async function changeTeam(
         if (existingApplication > 0)
             return { success: false, error: 'This volunteer already participates in that team.' };
 
-        const isSilent = !data.subject || !data.message;
-        if (isSilent) {
-            if (!props.access.can('organisation.silent'))
-                forbidden();
-
-        } else {
-            await sendCommunication({
-                sender: props.user,
-                recipient: userId,
-                subject: data.subject!,
-                message: data.message!,
-                metadata: {
-                    eventId: event.id,
-                    teamId: targetTeam.id,
-                    promptId: 'team-change',
-                },
-            });
-        }
+        await sendOptionalCommunication(props.access, {
+            sender: props.user,
+            recipient: userId,
+            subject: data.subject,
+            message: data.message,
+            metadata: {
+                eventId: event.id,
+                teamId: targetTeam.id,
+                promptId: 'team-change',
+            },
+        });
 
         const affectedRows = await db.update(tUsersEvents)
             .set({

@@ -18,6 +18,7 @@ import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { VisibilityToggle } from './VisibilityToggle';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { formatDate } from '@lib/Temporal';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tDutyBook, tDutyBookViewers, tEvents, tUsers } from '@lib/database';
 
@@ -121,9 +122,7 @@ export default async function EventTeamDutyBookIncidentPage(
     if (!team.flags.enableDutyBook)
         notFound();
 
-    const incidentId = parseInt(params.id, /* radix= */ 10);
-    if (!Number.isSafeInteger(incidentId))
-        notFound();
+    const incidentId = parseIdParam(params.id);
 
     const incident = await db.selectFrom(tDutyBook)
         .innerJoin(tEvents)

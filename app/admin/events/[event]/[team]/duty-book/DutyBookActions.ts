@@ -7,14 +7,9 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tDutyBook } from '@lib/database';
-
-/**
- * Zod type that describes the data necessary to soft-remove a Duty Book entry.
- */
-const kDeleteIncidentData = z.object({ /* nothing */ });
 
 /**
  * Server action that soft deletes a Duty Book entry. Data remains in the database.
@@ -22,7 +17,7 @@ const kDeleteIncidentData = z.object({ /* nothing */ });
 export async function deleteIncident(
     eventSlug: string, teamSlug: string, incidentId: number, formData: unknown)
 {
-    return executeServerAction(formData, kDeleteIncidentData, async (data, props) => {
+    return executeServerAction(formData, kNoDataRequired, async (data, props) => {
         const { event, team } = await requireAuthenticationWithEventAndTeam(
             props.authenticationContext, eventSlug, teamSlug, {
                 permission: 'event.duty-book',

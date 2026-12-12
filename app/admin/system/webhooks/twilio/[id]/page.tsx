@@ -18,6 +18,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TwilioIcon } from '@app/admin/components/icons/TwilioIcon';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tOutboxTwilio, tTwilioWebhookCalls } from '@lib/database';
 
@@ -42,9 +43,7 @@ export default async function TwilioWebhooksPage(
 
     const params = await props.params;
 
-    const webhookId = parseInt(params.id, 10);
-    if (!Number.isSafeInteger(webhookId))
-        notFound();
+    const webhookId = parseIdParam(params.id);
 
     const messageJoin = tOutboxTwilio.forUseInLeftJoinAs('mj');
     const originalMessageJoin = tOutboxTwilio.forUseInLeftJoinAs('omj');

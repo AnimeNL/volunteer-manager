@@ -24,6 +24,7 @@ import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TicketQrAction } from '../../TicketQrAction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tTeams, tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
@@ -43,9 +44,7 @@ export default async function EventTicketsVolunteerPage(
         operation: 'read',
     });
 
-    const userId = parseInt(params.id, /* radix= */ 10);
-    if (!Number.isSafeInteger(userId))
-        notFound();
+    const userId = parseIdParam(params.id);
 
     const participation = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)

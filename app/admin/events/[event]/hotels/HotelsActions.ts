@@ -10,7 +10,8 @@ import type { CommunicationPromptId } from '@lib/ai/PromptFactory';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import { sendCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
+import { kCommunicationData, sendCommunication }
+    from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tEvents, tHotelsBookings, tUsersEvents } from '@lib/database';
 
 import { kTemporalZonedDateTime } from '@lib/ZodHelpers';
@@ -33,14 +34,6 @@ const kHotelConfigurationData = z.object({
      * Moment in time, if any, at which we'll no longer accept hotel room preferences.
      */
     hotelPreferencesEnd: kTemporalZonedDateTime.nullish(),
-});
-
-/**
- * Zod schema for the communication payload sent for a hotel confirmation.
- */
-const kCommunicationData = z.object({
-    subject: z.string().nonempty(),
-    message: z.string().nonempty(),
 });
 
 /**

@@ -12,6 +12,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createEventScope } from '@app/admin/system/content/ContentScope';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tContent } from '@lib/database';
 
@@ -31,9 +32,7 @@ export default async function EventWebsiteContentPage(
     const params = await props.params;
     const pathPrefix = `/registration/${event.slug}/`;
 
-    const contentId = parseInt(params.id, /* radix= */ 10);
-    if (!Number.isSafeInteger(contentId))
-        notFound();
+    const contentId = parseIdParam(params.id);
 
     const scope = createEventScope(event.id, team.id);
 

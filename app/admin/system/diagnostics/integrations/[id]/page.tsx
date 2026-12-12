@@ -20,6 +20,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { and, requireAuthentication } from '@lib/auth';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import db, { tIntegrationsLogs, tTasks, tUsers } from '@lib/database';
 
 import { kIntegrationLogStatus } from '@lib/database/Types';
@@ -57,9 +58,7 @@ export default async function IntegrationLogDetailsPage(
 
     const params = await props.params;
 
-    const logId = parseInt(params.id, /* radix= */ 10);
-    if (!Number.isSafeInteger(logId))
-        notFound();
+    const logId = parseIdParam(params.id);
 
     const tasksJoin = tTasks.forUseInLeftJoin();
     const usersJoin = tUsers.forUseInLeftJoin();

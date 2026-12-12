@@ -17,6 +17,7 @@ import { KeyValueList } from '@app/admin/components/KeyValueList';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEmailAccounts, tOutboxEmail, tUsers } from '@lib/database';
 
@@ -28,9 +29,7 @@ export default async function OutboxEmailPage(props: PageProps<'/admin/system/ou
     const { access } = await requireAuthentication('system.internals.outbox');
 
     const params = await props.params;
-    const id = parseInt(params.id, 10);
-    if (!Number.isSafeInteger(id))
-        notFound();
+    const id = parseIdParam(params.id);
 
     const fromUserJoin = tUsers.forUseInLeftJoinAs('fuj');
     const toUserJoin = tUsers.forUseInLeftJoinAs('tuj');

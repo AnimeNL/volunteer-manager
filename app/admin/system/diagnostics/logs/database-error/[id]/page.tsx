@@ -13,6 +13,7 @@ import { LocalDateTime } from '@app/admin/components/LocalDateTime';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tLogs } from '@lib/database';
 
@@ -30,9 +31,7 @@ export default async function DatabaseErrorLogPage(
 
     const { id } = await props.params;
 
-    const logId = parseInt(id, /* radix= */ 10);
-    if (!Number.isSafeInteger(logId))
-        notFound();
+    const logId = parseIdParam(id);
 
     const entry = await db.selectFrom(tLogs)
         .where(tLogs.logId.equals(logId))

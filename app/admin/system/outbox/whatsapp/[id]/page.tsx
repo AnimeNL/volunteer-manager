@@ -1,7 +1,6 @@
 // Copyright 2024 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { notFound } from 'next/navigation';
 
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 
@@ -9,6 +8,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TwilioDetailsPage } from '../../TwilioDetailsPage';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 
 import { kTwilioOutboxType } from '@lib/database/Types';
@@ -24,9 +24,7 @@ export default async function OutboxWhatsAppDetailsPage(
 
     const params = await props.params;
 
-    const id = parseInt(params.id, 10);
-    if (!Number.isSafeInteger(id))
-        notFound();
+    const id = parseIdParam(params.id);
 
     return (
         <>

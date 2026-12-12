@@ -10,7 +10,8 @@ import type { CommunicationPromptId } from '@lib/ai/PromptFactory';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import { sendCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
+import { kCommunicationData, sendCommunication }
+    from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tEvents, tTrainingsAssignments, tUsersEvents } from '@lib/database';
 
 import { kTemporalZonedDateTime } from '@lib/ZodHelpers';
@@ -33,14 +34,6 @@ const kTrainingConfigurationData = z.object({
      * Moment in time, if any, at which we'll no longer accept training preferences.
      */
     trainingPreferencesEnd: kTemporalZonedDateTime.nullish(),
-});
-
-/**
- * Zod schema for the communication payload sent for a training confirmation or reminder.
- */
-const kCommunicationData = z.object({
-    subject: z.string().nonempty(),
-    message: z.string().nonempty(),
 });
 
 /**

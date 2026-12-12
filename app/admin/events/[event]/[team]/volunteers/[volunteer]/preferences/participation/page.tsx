@@ -10,6 +10,7 @@ import { PreferenceHistory } from '../PreferenceHistory';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tUsers, tUsersEvents, tUsersEventsPreferencesParticipation } from '@lib/database';
 
@@ -24,9 +25,7 @@ export default async function EventTeamVolunteerPreferencesParticipationPage(
         operation: 'read',
     });
 
-    const id = parseInt((await props.params).volunteer, /* radix= */ 10);
-    if (!Number.isSafeInteger(id))
-        notFound();
+    const id = parseIdParam((await props.params).volunteer);
 
     const preferencesParticipationJoin = tUsersEventsPreferencesParticipation.forUseInLeftJoin();
     const usersJoin = tUsers.forUseInLeftJoinAs('uj');

@@ -25,6 +25,7 @@ import { LocalDateTime } from '@app/admin/components/LocalDateTime';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tErrorLogs, tUsers } from '@lib/database';
 
@@ -40,9 +41,7 @@ export default async function ErrorPage(props: PageProps<'/admin/system/diagnost
         operation: 'read',
     });
 
-    const errorId = parseInt((await props.params).id, 10);
-    if (!Number.isSafeInteger(errorId))
-        notFound();
+    const errorId = parseIdParam((await props.params).id);
 
     const usersJoin = tUsers.forUseInLeftJoin();
 

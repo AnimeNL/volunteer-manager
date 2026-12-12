@@ -13,6 +13,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { formatDuration } from '@lib/Temporal';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tDisplays, tDisplaysRequests, tEvents, tUsers } from '@lib/database';
 
@@ -30,9 +31,7 @@ export default async function DisplayRequestPage(
 
     const { id } = await props.params;
 
-    const requestId = parseInt(id, /* radix= */ 10);
-    if (!Number.isSafeInteger(requestId))
-        notFound();
+    const requestId = parseIdParam(id);
 
     const request = await db.selectFrom(tDisplaysRequests)
         .innerJoin(tDisplays)

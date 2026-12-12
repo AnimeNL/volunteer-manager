@@ -25,6 +25,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { queryUsersWithPermission } from '@app/admin/lib/queryUsersWithPermission';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEmailAccounts, tEmailAccountsPermissions, tUsers } from '@lib/database';
@@ -79,9 +80,7 @@ export default async function AccountInboxPermissionsPage(
 
     const params = await props.params;
 
-    const userId = parseInt(params.id, /* radix= */ 10);
-    if (!Number.isSafeInteger(userId))
-        notFound();
+    const userId = parseIdParam(params.id);
 
     const user = await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))

@@ -10,6 +10,7 @@ import { AccountStatusButton } from '../AccountStatusButton';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tUsers } from '@lib/database';
 
@@ -29,9 +30,7 @@ export default async function AccountPermissionsPage(
 
     const { id } = await props.params;
 
-    const userId = parseInt(id, /* radix= */ 10);
-    if (!Number.isSafeInteger(userId))
-        notFound();
+    const userId = parseIdParam(id);
 
     const account = await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))

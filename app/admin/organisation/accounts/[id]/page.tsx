@@ -28,6 +28,7 @@ import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TeamCell } from './ParticipationCells';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getBlobUrl } from '@lib/database/BlobStore';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { readSetting } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEvents, tRoles, tStorage, tTeams, tUsers, tUsersEvents } from '@lib/database';
@@ -158,9 +159,7 @@ export default async function AccountInformationPage(
 
     const { id } = await props.params;
 
-    const userId = parseInt(id, /* radix= */ 10);
-    if (!Number.isSafeInteger(userId))
-        notFound();
+    const userId = parseIdParam(id);
 
     const account = await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))

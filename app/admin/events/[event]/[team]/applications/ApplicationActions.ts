@@ -3,25 +3,20 @@
 
 'use server';
 
-import { forbidden, notFound } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { Publish } from '@lib/subscriptions';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
-import { sendCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
+import { sendOptionalCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tTeams, tTeamsRoles, tUsers, tUsersEvents, tUsersEventsPreferencesAvailability,
     tUsersEventsPreferencesParticipation } from '@lib/database';
 
 import { kRegistrationStatus, kShirtFit, kShirtSize, kSubscriptionType } from '@lib/database/Types';
 import { kServiceHoursProperty, kServiceTimingProperty } from '@app/(registration)/registration/[slug]/application/ApplicationActions';
-
-/**
- * Zod type that describes that no data is expected.
- */
-const kNoDataRequired = z.object({ /* no parameters */ });
 
 /**
  * Server action through which an application can be "claimed", marking it as being in progress so
@@ -117,24 +112,17 @@ export async function decideApplication(
         if (!existingApplication)
             notFound();
 
-        const isSilent = !data.subject || !data.message;
-        if (isSilent) {
-            if (!props.access.can('organisation.silent'))
-                forbidden();
-
-        } else {
-            await sendCommunication({
-                sender: props.user,
-                recipient: data.userId,
-                subject: data.subject!,
-                message: data.message!,
-                metadata: {
-                    eventId: event.id,
-                    teamId: team.id,
-                    promptId: data.approved ? 'application-approved' : 'application-rejected',
-                },
-            });
-        }
+        await sendOptionalCommunication(props.access, {
+            sender: props.user,
+            recipient: data.userId,
+            subject: data.subject,
+            message: data.message,
+            metadata: {
+                eventId: event.id,
+                teamId: team.id,
+                promptId: data.approved ? 'application-approved' : 'application-rejected',
+            },
+        });
 
         const affectedRows = await db.update(tUsersEvents)
             .set({

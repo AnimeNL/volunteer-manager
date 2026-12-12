@@ -9,7 +9,7 @@ import { z } from 'zod/v4';
 import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
 import { LogBuilder } from '@lib/log';
 import { Publish } from '@lib/subscriptions';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { getReminderChannelLabel, isPhoneReminderChannel } from '@lib/reminders/ReminderChannels';
 import { getSubscriptionTypes } from './getSubscriptionTypes';
 import { requireAuthentication } from '@lib/auth';
@@ -24,7 +24,7 @@ import { kSubscriptionType } from '@lib/subscriptions';
  * messages.
  */
 export async function publishSubscriptionTest() {
-    return executeServerAction({}, z.object({ /* none */ }), async (data, props) => {
+    return executeServerAction({}, kNoDataRequired, async (data, props) => {
         await requireAuthentication(props.authenticationContext, 'system.integrations');
 
         await Publish({

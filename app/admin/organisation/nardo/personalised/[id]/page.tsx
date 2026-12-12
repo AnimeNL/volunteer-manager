@@ -12,6 +12,7 @@ import { Markdown } from '@components/Markdown';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '../../../../lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tNardoPersonalised, tUsers } from '@lib/database';
 
@@ -26,9 +27,7 @@ export default async function NardoPersonalisedAdvicePage(
 
     await requireAuthentication('organisation.nardo');
 
-    const adviceId = parseInt(id, /* radix= */ 10);
-    if (!Number.isSafeInteger(adviceId))
-        notFound();
+    const adviceId = parseIdParam(id);
 
     const advice = await db.selectFrom(tNardoPersonalised)
         .innerJoin(tUsers)

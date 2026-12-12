@@ -16,6 +16,7 @@ import { KeyValueList } from '@app/admin/components/KeyValueList';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '../../../lib/generatePageMetadata';
+import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { queryUsersWithPermission } from '@app/admin/lib/queryUsersWithPermission';
 import { requireAuthentication } from '@lib/auth';
 import db, { tFeedback, tUsers } from '@lib/database';
@@ -45,9 +46,7 @@ export default async function FeedbackDetailPage(
 
     await requireAuthentication('organisation.feedback');
 
-    const feedbackId = parseInt(id, /* radix= */ 10);
-    if (!Number.isSafeInteger(feedbackId))
-        notFound();
+    const feedbackId = parseIdParam(id);
 
     const usersJoin = tUsers.forUseInLeftJoinAs('uj');
     const usersAssignedJoin = tUsers.forUseInLeftJoinAs('uaj');

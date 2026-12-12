@@ -10,7 +10,8 @@ import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { queryUsersWithPermission } from '@app/admin/lib/queryUsersWithPermission';
 import { requireAuthentication } from '@lib/auth';
-import { sendCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
+import { kCommunicationData, sendCommunication }
+    from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tFeedback } from '@lib/database';
 
 import { kFeedbackResponse } from '@lib/database/Types';
@@ -105,14 +106,6 @@ export async function recordResponse(
         return { success: true, refresh: true };
     });
 }
-
-/**
- * Zod schema for the communication payload sent in response to a piece of feedback.
- */
-const kCommunicationData = z.object({
-    subject: z.string().nonempty(),
-    message: z.string().nonempty(),
-});
 
 /**
  * Server action that sends a follow-up e-mail to the volunteer who submitted a piece of feedback.
