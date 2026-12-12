@@ -9,8 +9,8 @@ import { AvailabilityTimeline } from './AvailabilityTimeline';
 import { getBlobUrl } from '@lib/database/BlobStore';
 import { readSettings } from '@lib/Settings';
 import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tActivitiesTimeslots,
-    tEventsTeams, tRoles, tSchedule, tShifts, tShiftsCategories, tStorage, tTeams,
-    tTeamsVisibility, tUsers, tUsersEvents, tUsersEventsPreferencesAvailability }
+    tEnvironmentsEvents, tEventsTeams, tRoles, tSchedule, tShifts, tShiftsCategories, tStorage,
+    tTeams, tTeamsVisibility, tUsers, tUsersEvents, tUsersEventsPreferencesAvailability }
     from '@lib/database';
 
 import { kDefaultEventBoundaryEndHours, kDefaultEventBoundaryStartHours }
@@ -134,11 +134,16 @@ export class EventStateLoader implements EventStateDataSource {
      * Loads the `teams` slice (enabled teams for `eventId`, all roles, and standing visibility).
      */
     async loadTeams(eventId: number): Promise<TeamsSlice> {
-        const [ teams, roles, visibilityRows ] = await Promise.all([
+        const environmentsEventsJoin = tEnvironmentsEvents.forUseInLeftJoin();
+
+        const [ rawTeams, roles, visibilityRows ] = await Promise.all([
             db.selectFrom(tEventsTeams)
                 .innerJoin(tTeams)
                     .on(tTeams.teamId.equals(tEventsTeams.teamId))
                         .and(tTeams.teamDeleted.isNull())
+                .leftJoin(environmentsEventsJoin)
+                    .on(environmentsEventsJoin.environmentId.equals(tTeams.teamEnvironmentId))
+                        .and(environmentsEventsJoin.eventId.equals(eventId))
                 .where(tEventsTeams.eventId.equals(eventId))
                     .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
                 .select({
@@ -150,6 +155,10 @@ export class EventStateLoader implements EventStateDataSource {
                     colourDark: tTeams.teamColourDarkTheme,
                     enableDutyBook: tTeams.teamFlagEnableDutyBook.equals(/* true= */ 1),
                     enableScheduling: tTeams.teamFlagEnableScheduling.equals(/* true= */ 1),
+                    announcement: tEventsTeams.teamAnnouncement,
+                    announcementUpdated: tEventsTeams.teamAnnouncementUpdated,
+                    portalEnd: environmentsEventsJoin.environmentPublishPortalEnd,
+                    portalStart: environmentsEventsJoin.environmentPublishPortalStart,
                 })
                 .executeSelectMany(),
 
@@ -169,6 +178,26 @@ export class EventStateLoader implements EventStateDataSource {
                 })
                 .executeSelectMany(),
         ]);
+
+        const teams = rawTeams.map(row => {
+            const announcement = row.announcement?.trim() || undefined;
+            return {
+                id: row.id,
+                slug: row.slug,
+                name: row.name,
+                title: row.title,
+                colourLight: row.colourLight,
+                colourDark: row.colourDark,
+                enableDutyBook: row.enableDutyBook,
+                enableScheduling: row.enableScheduling,
+                announcement,
+                announcementUpdatedMs: announcement
+                    ? row.announcementUpdated?.epochMilliseconds
+                    : undefined,
+                portalStart: row.portalStart,
+                portalEnd: row.portalEnd,
+            };
+        });
 
         const teamVisibility = new Map<number, Set<number>>();
         for (const row of visibilityRows) {

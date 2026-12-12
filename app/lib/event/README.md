@@ -11,11 +11,12 @@ database queries across requests or duplicating cached state per viewer or clock
 ### Domain-partitioned caching
 Each event's operational state is held permanently in server memory and partitioned into five
 independent slices matching natural write boundaries: festival program (areas, locations,
-activities, and timeslots), teams and roles (including standing team-visibility rules), volunteers
-(participations, profiles, and availability preferences), shifts (definitions and categories), and
-the shift schedule. Dependencies flow in one direction — from program and teams into volunteers,
-shifts, and scheduled assignments, and finally into each volunteer's compiled availability timeline
-— so updates propagate consistently without rebuilding unaffected data.
+activities, and timeslots), teams and roles (including standing team-visibility rules, per-team
+announcements, and portal publication windows), volunteers (participations, profiles, and
+availability preferences), shifts (definitions and categories), and the shift schedule.
+Dependencies flow in one direction — from program and teams into volunteers, shifts, and scheduled
+assignments, and finally into each volunteer's compiled availability timeline — so updates propagate
+consistently without rebuilding unaffected data.
 
 ### Lazy, targeted invalidation
 Administrative and scheduling mutations notify the central cache invalidation layer, which marks

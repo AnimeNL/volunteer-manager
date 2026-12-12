@@ -435,4 +435,56 @@ describe('EventState', () => {
         expect(stateB).toBe(stateC);
         expect(stateB?.shifts.getShift(1)?.name).toBe('Updated Entrance');
     });
+
+    it('reloads only teams on environment invalidation and preserves portal metadata',
+        async () =>
+    {
+        const event = createMockEvent();
+        const { counts, loaders } = createSpyLoaders();
+
+        let announcement = 'Initial team update';
+        let portalStart = zdt('2026-06-01T10:00:00+02:00');
+        let portalEnd = zdt('2026-06-20T22:00:00+02:00');
+        const updatedMs = ms('2026-06-10T12:00:00+02:00');
+
+        const baseLoadTeams = loaders.loadTeams;
+        loaders.loadTeams = async eventId => {
+            const slice = await baseLoadTeams(eventId);
+            return {
+                ...slice,
+                teams: slice.teams.map(team => ({
+                    ...team,
+                    announcement,
+                    announcementUpdatedMs: updatedMs,
+                    portalStart,
+                    portalEnd,
+                })),
+            };
+        };
+
+        const store = new EventStateStore(loaders);
+        const initial = (await store.get(event))!;
+        const initialTeam = initial.volunteers.getTeam(5);
+        expect(initialTeam?.announcement).toBe('Initial team update');
+        expect(initialTeam?.announcementUpdatedMs).toBe(updatedMs);
+        expect(initialTeam?.portalStart?.equals(portalStart)).toBe(true);
+        expect(initialTeam?.portalEnd?.equals(portalEnd)).toBe(true);
+
+        announcement = 'Updated team announcement';
+        portalStart = zdt('2026-06-02T09:00:00+02:00');
+        portalEnd = zdt('2026-06-21T23:00:00+02:00');
+        invalidateCache('environment');
+
+        const refreshed = (await store.get(event))!;
+        expect(counts.teams).toBe(2);
+        expect(counts.program).toBe(1);
+        expect(counts.volunteers).toBe(1);
+        expect(counts.shifts).toBe(1);
+        expect(counts.schedule).toBe(1);
+
+        const refreshedTeam = refreshed.volunteers.getTeam(5);
+        expect(refreshedTeam?.announcement).toBe('Updated team announcement');
+        expect(refreshedTeam?.portalStart?.equals(portalStart)).toBe(true);
+        expect(refreshedTeam?.portalEnd?.equals(portalEnd)).toBe(true);
+    });
 });

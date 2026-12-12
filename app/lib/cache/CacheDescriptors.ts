@@ -466,6 +466,10 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
         description: 'Indexed operational event state (program, volunteers, shifts, and schedules).',
         type: 'permanent',
         invalidation: {
+            'environment': (cache) => {
+                for (const [ , entry ] of cache.entries())
+                    entry?.markDirty('teams');
+            },
             'event': (cache, { eventId }) => {
                 if (eventId !== undefined)
                     cache.delete(eventId);
