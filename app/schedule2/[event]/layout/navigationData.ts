@@ -55,7 +55,6 @@ export const getNavigationData = cache(
             readUserSettings(user.id, [
                 'user-schedule-expand-duty-book',
                 'user-schedule-expand-events',
-                'user-schedule-expand-volunteers',
             ], /* disableFallback= */ true),
         ]);
 
@@ -81,17 +80,9 @@ export const getNavigationData = cache(
                 eventState.shifts.getAssignmentsForVolunteer(user.id), nowMs)
             : undefined;
 
-        const allTeams = eventState?.volunteers.getTeams() ?? [];
-
-        const dutyBooks = allTeams
+        const dutyBooks = (eventState?.volunteers.getTeams() ?? [])
             .filter(team => volunteerAccess.canSeeDutyBook(team.id))
             .map(team => ({ id: team.id, name: team.name, team: team.slug }));
-
-        const volunteerTeams = allTeams
-            .filter(team =>
-                volunteerAccess.canSeeTeam(team.id) &&
-                eventState!.volunteers.getVolunteers({ teamId: team.id }).length > 0)
-            .map(team => ({ name: team.name, slug: team.slug }));
 
         const hasHelpRequests = access.can('event.help-requests', { event: event.slug });
 
@@ -101,10 +92,8 @@ export const getNavigationData = cache(
             eventSlug: event.slug,
             expandDutyBook: userSettings['user-schedule-expand-duty-book'] ?? false,
             expandEvents: userSettings['user-schedule-expand-events'] ?? true,
-            expandVolunteers: userSettings['user-schedule-expand-volunteers'] ?? false,
             hasHelpRequests,
             hasKnowledgeBase,
             shiftStatus,
-            volunteerTeams,
         };
     });
