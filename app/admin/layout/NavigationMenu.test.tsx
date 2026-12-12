@@ -2,8 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { render } from '@testing-library/react';
-import { vi } from 'vitest';
-
 import type { NavigationTopLevelItem } from './NavigationItem';
 import { AccessControl } from '@lib/auth/access';
 import { NavigationMenu } from './NavigationMenu';

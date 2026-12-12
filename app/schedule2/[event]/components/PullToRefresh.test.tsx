@@ -1,10 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-// @vitest-environment jsdom
-
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
@@ -73,7 +70,6 @@ describe('PullToRefresh', () => {
     });
 
     afterEach(() => {
-        cleanup();
         vi.restoreAllMocks();
         vi.useRealTimers();
     });

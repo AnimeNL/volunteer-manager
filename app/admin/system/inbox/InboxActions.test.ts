@@ -1,15 +1,11 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { setImmediate } from 'node:timers';
-
 import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { SmtpClientMock } from '@lib/integrations/smtp/SmtpClientMock';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { sendInboxMessage, sendInboxThreadReply } from './InboxActions';
-
-global.setImmediate = setImmediate;
 
 const mockCreateSmtpClient = vi.fn();
 const mockReadSetting = vi.fn();

@@ -2,8 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { vi } from 'vitest';
-
 import { MobileAppBar } from './MobileAppBar';
 
 let currentPathname = '/admin';

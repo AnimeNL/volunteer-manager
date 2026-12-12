@@ -1,9 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { cleanup, render } from '@testing-library/react';
-import { vi } from 'vitest';
-
+import { render } from '@testing-library/react';
 import { WebVitalsReporter } from './WebVitalsReporter';
 
 let capturedCallback: ((metric: any) => void) | undefined;
@@ -31,7 +29,6 @@ describe('WebVitalsReporter', () => {
     });
 
     afterEach(() => {
-        cleanup();
         vi.useRealTimers();
     });
 

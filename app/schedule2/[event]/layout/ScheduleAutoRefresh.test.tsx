@@ -1,9 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { cleanup, render } from '@testing-library/react';
-import { vi } from 'vitest';
-
+import { render } from '@testing-library/react';
 import { ScheduleAutoRefresh } from './ScheduleAutoRefresh';
 
 const refreshMock = vi.fn();
@@ -42,7 +40,6 @@ describe('ScheduleAutoRefresh', () => {
     });
 
     afterEach(() => {
-        cleanup();
         vi.restoreAllMocks();
         vi.useRealTimers();
     });

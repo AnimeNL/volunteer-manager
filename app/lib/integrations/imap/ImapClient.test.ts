@@ -4,8 +4,6 @@
 import type { FetchMessageObject, ImapFlowOptions, MailboxObject } from 'imapflow';
 import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
-import { vi } from 'vitest';
-
 import { ImapClient, type ImapClientSettings } from './ImapClient';
 import { Instrumentation } from '../Instrumentation';
 import { createImapClient } from './index';

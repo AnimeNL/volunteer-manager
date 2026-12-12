@@ -99,7 +99,6 @@ describe('Settings', () => {
         });
         mockConnection.expect('commit');
 
-
         await writeSetting('display-dev-environment-link', undefined);
 
         // Subsequent read: should return undefined from the cache without DB call

@@ -1,10 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-// @vitest-environment jsdom
-
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
@@ -54,7 +51,6 @@ describe('VolunteerRemindersMenu', () => {
     });
 
     afterEach(() => {
-        cleanup();
     });
 
     it('opens the channel picker menu, switches optimistically, and reverts on failure',

@@ -2,13 +2,8 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
-import { setImmediate } from 'node:timers';
-import { vi } from 'vitest';
-
 import { SmtpClientMock } from './SmtpClientMock';
 import { SmtpMessage } from './SmtpMessage';
-
-global.setImmediate = setImmediate;
 
 describe('SmtpClient', () => {
     it('it is able to verify connections while using the mock', async () => {

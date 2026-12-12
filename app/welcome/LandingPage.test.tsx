@@ -2,8 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { render, screen } from '@testing-library/react';
-import { vi } from 'vitest';
-
 import type { Environment } from '@lib/Environment';
 import { LandingPage } from './LandingPage';
 
@@ -13,7 +11,6 @@ vi.mock('next/headers', () => ({
         get: (name: string) => ({ name, value: 'mock-cookie' }),
     }),
 }));
-
 
 const kEnvironment: Environment = {
     id: 9001,
