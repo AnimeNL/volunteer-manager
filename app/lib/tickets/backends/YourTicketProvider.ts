@@ -7,7 +7,6 @@ import type { FinancialFilter, FinancialFilterOptions, ProviderProduct, Provider
     TicketFinancialSummary, TicketSearchRequest, TicketSearchResults, TicketStatistics,
     TicketType, VolunteerTicket } from '../Types';
 import type { TicketService, TicketServiceCapabilities } from '../TicketService';
-import { YourTicketProviderImportTask } from '@lib/scheduler/tasks/YourTicketProviderImportTask';
 import { fetchYourTicketProviderProductSales, fetchYourTicketProviderProducts,
     hasYourTicketProviderSales } from './YourTicketProviderFinancialData';
 import { kTicketSearchSortFieldMap, listTicketConfigurationsByProvider,
@@ -202,10 +201,6 @@ export class YourTicketProvider implements TicketService {
 
     async hasSales(): Promise<boolean> {
         return hasYourTicketProviderSales(this.#eventId);
-    }
-
-    async importPurchase(purchaseId: number | string): Promise<void> {
-        await YourTicketProviderImportTask.importPurchase(this.#eventId, Number(purchaseId));
     }
 
     async listTicketConfigurations(eventId: number): Promise<TicketConfiguration[]> {

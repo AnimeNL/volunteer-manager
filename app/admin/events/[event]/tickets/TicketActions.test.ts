@@ -136,28 +136,22 @@ describe('TicketActions', () => {
         });
     });
 
-    it('creates an associate ticket and falls back gracefully if immediate import fails', async () => {
-        const importPurchase = vi.fn().mockRejectedValueOnce(new Error('timeout'));
+    it('creates an associate ticket and redirects to its overview', async () => {
         mockCreateTicketService.mockResolvedValueOnce({
             id: 'Weeztix',
             capabilities: { canCreateOrder: true },
             createTicket: async () => ({ purchaseId: 'order-99' }),
-            importPurchase,
         });
 
-        const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const result = await createAssociateTicket('2026', {
             firstName: 'Bob',
             lastName: 'Builder',
             email: 'bob@example.com',
         });
-        consoleErrorSpy.mockRestore();
 
         expect(result).toEqual({
             success: true,
-            message:
-                'The ticket has been created, but it could not be imported into our system. ' +
-                'Please allow up to 24 hours for it to appear.',
+            redirect: './associates/order-99',
         });
     });
 });

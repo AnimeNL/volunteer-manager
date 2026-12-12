@@ -225,20 +225,6 @@ export async function createAssociateTicket(eventSlug: string, formData: unknown
                 purchaseId: ticket.purchaseId,
             });
 
-        // Import the purchase into our database if required, so that it's immediately visible
-        // across our systems. The import routine will pick it up properly at the next interval.
-        try {
-            await service.importPurchase(ticket.purchaseId);
-        } catch (error) {
-            console.error('Unable to import a new purchase:', error);
-            return {
-                success: true,
-                message:
-                    'The ticket has been created, but it could not be imported into our system. ' +
-                    'Please allow up to 24 hours for it to appear.',
-            };
-        }
-
         return {
             success: true,
             redirect: `./associates/${ticket.purchaseId}`,

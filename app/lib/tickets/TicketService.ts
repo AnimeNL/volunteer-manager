@@ -141,11 +141,6 @@ export interface TicketService {
     hasSales(): Promise<boolean>;
 
     /**
-     * Imports the purchase identified by `purchaseId` into the local database cache, if required.
-     */
-    importPurchase(purchaseId: number | string): Promise<void>;
-
-    /**
      * Lists the ticket configurations that exist for the given `eventId`.
      */
     listTicketConfigurations(eventId: number): Promise<TicketConfiguration[]>;

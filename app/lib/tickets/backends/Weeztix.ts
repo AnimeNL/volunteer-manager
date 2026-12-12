@@ -401,10 +401,6 @@ export class Weeztix implements TicketService {
         return hasWeeztixSales(this.#eventId);
     }
 
-    async importPurchase(_purchaseId: number | string): Promise<void> {
-        // Weeztix purchases are imported asynchronously via the scheduled import task.
-    }
-
     async listTicketConfigurations(eventId: number): Promise<TicketConfiguration[]> {
         return listTicketConfigurationsByProvider(eventId, 'Weeztix');
     }

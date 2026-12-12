@@ -4,7 +4,6 @@
 import type { YourTicketProviderClient } from '@lib/integrations/yourticketprovider/YourTicketProviderClient';
 import { FinanceProcessor } from '@app/admin/events/[event]/finance/FinanceProcessor';
 import { Task } from '../Task';
-import { TaskContext } from '../TaskContext';
 import { createYourTicketProviderClient } from '@lib/integrations/yourticketprovider';
 import { milliseconds } from '@lib/wait';
 import db, { tEvents, tYourTicketProviderPurchases, tYourTicketProviderTickets } from '@lib/database';
@@ -90,26 +89,6 @@ export class YourTicketProviderImportTask extends Task {
         { maximumDays: /*  4 weeks= */   28, intervalMs: /* 3 hours= */ 3 * 3600 * 1000 },
         { maximumDays: /* 12 weeks= */   56, intervalMs: /* 6 hours= */ 6 * 3600 * 1000 },
     ];
-
-    /**
-     * Executes a one-off import of the given `purchaseId` in context of the given `eventId`. This
-     * will issue two API calls to the YourTicketProvider API.
-     */
-    static async importPurchase(eventId: number, purchaseId: number)
-        : Promise<boolean>
-    {
-        const taskContext = TaskContext.forEphemeralTask('YourTicketProviderImportTask', null);
-        const task = new YourTicketProviderImportTask(taskContext);
-        await task.initialise();
-
-        // When manually importing a purchase, it's important to provide a last updated time well in
-        // the past to avoid interfering with the synchronisation mechanism in this class that is
-        // based on the maximum value of the database column. Use a date far in the past.
-        const lastUpdated = Temporal.Now.zonedDateTimeISO('UTC').subtract({ years: 1 }).toInstant();
-
-        return task.importIndividualPurchase(
-            eventId, purchaseId, /* cancellationDate= */ undefined, lastUpdated);
-    }
 
     #client: YourTicketProviderClient = undefined!;
     #configuration: YourTicketProviderImportTaskConfiguration = undefined!;
