@@ -28,9 +28,9 @@ import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx, kDe
     kDismissibleOverviewTileSettings, kSheetBorderRadiusPx } from './Constants';
 
 /**
- * Loads the signed-in user's avatar and event-scoped account links for `<AccountMenuButton>`.
+ * Loads event access and renders `<ApplicationBar>` alongside the user's account menu.
  */
-async function AuthenticatedAccountMenu(props: { eventSlug: string }) {
+async function ScheduleApplicationBar(props: { checkInRateSeconds: number; eventSlug: string }) {
     const scheduleContext = await getScheduleAccess(props.eventSlug);
     const user = scheduleContext?.user ?? (await getAuthenticationContext()).user;
 
@@ -58,14 +58,21 @@ async function AuthenticatedAccountMenu(props: { eventSlug: string }) {
         <>
             { !!scheduleContext &&
                 <ScheduleOfflineSync eventSlug={scheduleContext.event.slug} /> }
-            <AccountMenuButton avatarUrl={user?.avatarUrl}
-                               eventSlug={scheduleContext?.event.slug}
-                               hasDevelopment={hasDevelopment}
-                               hasDismissedTiles={hasDismissedTiles}
-                               hasHotelRoom={hasHotelRoom}
-                               hasTicket={hasTicket}
-                               signedIn={!!user}
-                               userName={user?.name} />
+            <ApplicationBar
+                accountMenu={
+                    <AccountMenuButton avatarUrl={user?.avatarUrl}
+                                       eventSlug={scheduleContext?.event.slug}
+                                       hasDevelopment={hasDevelopment}
+                                       hasDismissedTiles={hasDismissedTiles}
+                                       hasHotelRoom={hasHotelRoom}
+                                       hasTicket={hasTicket}
+                                       signedIn={!!user}
+                                       userName={user?.name} />
+                }
+                checkInRateSeconds={props.checkInRateSeconds}
+                eventSlug={scheduleContext?.event.slug ?? props.eventSlug}
+                hasTicket={hasTicket}
+                searchEnabled={Boolean(scheduleContext)} />
         </>
     );
 }
@@ -134,8 +141,9 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[eve
                         minHeight: { xs: 0, md: 'auto' },
                         minWidth: 0,
                     }}>
-                        <ApplicationBar
-                            accountMenu={ <AuthenticatedAccountMenu eventSlug={eventSlug} /> } />
+                        <ScheduleApplicationBar
+                            checkInRateSeconds={configuredCheckInRateSeconds}
+                            eventSlug={eventSlug} />
                         <Stack component="main" spacing={1.5} useFlexGap sx={{
                             bgcolor: { xs: 'transparent', md: 'm3.sheet' },
                             borderRadius: { md: `${kSheetBorderRadiusPx}px` },

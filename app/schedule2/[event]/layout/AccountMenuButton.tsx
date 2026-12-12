@@ -31,6 +31,7 @@ import { useColorScheme } from '@mui/material/styles';
 
 import { Avatar } from '@components/Avatar';
 import { clearOfflineScheduleCache } from './ScheduleOfflineSync';
+import { clearScheduleSearchCache } from '../search/searchClientCache';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { useInstallPrompt } from '../lib/installPrompt';
 
@@ -142,6 +143,7 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
         try {
             const response = await signOutAction();
             if (response.success) {
+                clearScheduleSearchCache();
                 await clearOfflineScheduleCache();
                 window.location.href = response.returnUrl ?? '/';
             } else {
