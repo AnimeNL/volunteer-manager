@@ -3,11 +3,12 @@
 
 'use client';
 
-import { useMemo, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
 
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
@@ -34,6 +35,7 @@ interface TimeOffsetFormProps {
  */
 export function TimeOffsetForm(props: TimeOffsetFormProps) {
     const router = useRouter();
+    const [ resetError, setResetError ] = useState<string>();
     const [ resetting, startReset ] = useTransition();
 
     const action = useMemo(
@@ -45,10 +47,17 @@ export function TimeOffsetForm(props: TimeOffsetFormProps) {
         [ props.initialDateTime ]);
 
     function handleReset() {
+        setResetError(undefined);
         startReset(async () => {
-            const response = await action({ dateTime: null });
-            if (response.success)
-                router.refresh();
+            try {
+                const response = await action({ dateTime: null });
+                if (response.success)
+                    router.refresh();
+                else
+                    setResetError(response.error ?? 'Unable to reset the simulated time.');
+            } catch {
+                setResetError('Unable to reset the simulated time.');
+            }
         });
     }
 
@@ -75,10 +84,13 @@ export function TimeOffsetForm(props: TimeOffsetFormProps) {
                         type="datetime-local" />
                 </Grid>
             </FormGrid>
+            { !!resetError &&
+                <Alert severity="error" onClose={() => setResetError(undefined)}>
+                    {resetError}
+                </Alert> }
             { !!props.hasOverride &&
                 <Box>
                     <Button
-                        disabled={resetting}
                         loading={resetting}
                         onClick={handleReset}
                         size="small"
