@@ -241,7 +241,7 @@ export const kIntegrationLogTarget = {
  * @see Table `error_logs`
  */
 export type LogUserIdConfidence = Values<typeof kLogUserIdConfidence>;
-export const kLogUserIdConfidence = {
+const kLogUserIdConfidence = {
     Certain: 'Certain',
     Likely: 'Likely',
     Undefined: 'Undefined',

@@ -15,6 +15,6 @@ export type { ScheduleProgram } from './ScheduleProgram';
 export type { ShiftAssignmentFilter, ShiftIndex } from './ShiftIndex';
 export type { VolunteerFilter, VolunteerIndex } from './VolunteerIndex';
 
-export { AvailabilityTimeline, kAvailabilityException } from './AvailabilityTimeline';
+export { AvailabilityTimeline } from './AvailabilityTimeline';
 export { getEventState } from './EventStateStore';
 export { kInternalActivityOffset } from './ScheduleProgram';

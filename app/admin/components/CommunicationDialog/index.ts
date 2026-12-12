@@ -3,6 +3,5 @@
 
 'use client';
 
-export * from './CommunicationButton';
 export * from './CommunicationDialog';
 export * from './CommunicationIconButton';

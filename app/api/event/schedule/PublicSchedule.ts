@@ -55,7 +55,7 @@ export type PublicVendorSchedule = z.infer<typeof kVendorTeam>['schedule'];
 /**
  * Interface definition for the information contained within a public schedule.
  */
-export const kPublicSchedule = z.strictObject({
+const kPublicSchedule = z.strictObject({
     /**
      * Short name of the event for which the schedule is being shown.
      */

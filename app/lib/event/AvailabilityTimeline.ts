@@ -30,7 +30,7 @@ const kExceptionPrecedence: Record<EventAvailabilityException['state'], number> 
 /**
  * Zod schema validating an individual availability exception stored in the database.
  */
-export const kAvailabilityException = z.object({
+const kAvailabilityException = z.object({
     /**
      * Date and time on which the exception starts, in ISO 8601 format in UTC.
      */

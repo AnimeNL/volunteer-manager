@@ -19,7 +19,7 @@ export type ReminderChannel = 'off' | ReminderDeliveryChannel;
 /**
  * Returns whether `value` is a recognised active reminder delivery channel.
  */
-export function isReminderDeliveryChannel(value: unknown): value is ReminderDeliveryChannel {
+function isReminderDeliveryChannel(value: unknown): value is ReminderDeliveryChannel {
     return value === 'email' || value === 'sms' || value === 'whatsapp';
 }
 

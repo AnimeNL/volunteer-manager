@@ -322,7 +322,7 @@ export type PostStatisticsOrdersRequest = z.infer<typeof kPostStatisticsOrdersRe
  * Schema associated with metadata fields.
  * @see https://docs.weeztix.com/api/dashboard/get-order-specific/
  */
-export const kMetadataSchema = z.object({
+const kMetadataSchema = z.object({
     metadata_id: z.string().nonempty(),
     value: z.string().or(z.number()).or(z.boolean()),
 });
@@ -331,7 +331,7 @@ export const kMetadataSchema = z.object({
  * Schema associated with an individual product.
  * @see https://docs.weeztix.com/api/dashboard/get-order-specific/
  */
-export const kProductSchema = z.object({
+const kProductSchema = z.object({
     guid: z.string().nonempty(),
     finn_inner_value: z.number(),  // price of the product, without service fees
     finn_service_fee: z.number(),  // price of any charged service fees
@@ -349,7 +349,7 @@ export const kProductSchema = z.object({
  * Schema associated with an individual ticket.
  * @see https://docs.weeztix.com/api/dashboard/get-order-specific/
  */
-export const kTicketSchema = z.object({
+const kTicketSchema = z.object({
     guid: z.string().nonempty(),
     finn_value: z.number(),  // price of the ticket, without add-on products or service fees
     finn_inner_value: z.number(),  // price of any additional add-on products
@@ -371,7 +371,7 @@ export const kTicketSchema = z.object({
  * Schema associated with an individual order.
  * @see https://docs.weeztix.com/api/dashboard/get-order-specific/
  */
-export const kOrderSchema = z.object({
+const kOrderSchema = z.object({
     guid: z.string().nonempty(),
     // email: z.string(),
     status: z.string(),
