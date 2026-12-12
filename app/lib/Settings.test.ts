@@ -7,18 +7,10 @@ import { Cache } from '@lib/cache/Cache';
 import { readCachedSetting, readSetting, readSettings, writeSetting } from './Settings';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-vi.mock('next/cache', () => ({
-    cacheLife: vi.fn(),
-    cacheTag: vi.fn(),
-    updateTag: vi.fn(),
-}));
-
 describe('Settings', () => {
     const mockConnection = useMockConnection();
-    const cache = Cache.getInstance('Settings');
 
     beforeEach(() => {
-        cache.clear();
         vi.clearAllMocks();
     });
 

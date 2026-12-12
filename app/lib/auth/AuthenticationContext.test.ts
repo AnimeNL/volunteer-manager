@@ -4,24 +4,9 @@
 import { getAccessFallbackHTTPStatus, isHTTPAccessFallbackError }
     from 'next/dist/client/components/http-access-fallback/http-access-fallback';
 
-const cookieStoreData = new Map<string, string>();
-
-vi.mock('next/headers', () => ({
-    cookies: async () => ({
-        get: (name: string) => {
-            const value = cookieStoreData.get(name);
-            return value !== undefined ? { name, value } : undefined;
-        },
-        set: (name: string, value: string) => {
-            cookieStoreData.set(name, value);
-        },
-    }),
-    headers: async () => new Headers(),
-}));
-
 import type { SessionData } from './Session';
 import { AccessControl } from './access/AccessControl';
-import { Cache, invalidateCache } from '@lib/cache';
+import { invalidateCache } from '@lib/cache';
 import { buildAuthenticationContext, expectAuthenticationQuery } from './AuthenticationTestHelpers';
 import { executeAccessCheck } from './access/PermissionCheck';
 import { getAuthenticationContext, impersonateUser, requireAuthenticationContext }
@@ -29,7 +14,16 @@ import { getAuthenticationContext, impersonateUser, requireAuthenticationContext
 import { hashSessionSecret } from './SessionStore';
 import { initialisePermissionRoles } from './access/PermissionRoles';
 import { kSessionCookieName, sealSession, unsealSession } from './Session';
+import { mockCookieJar } from '@lib/test/nextMocks';
 import { useMockConnection } from '@lib/database/ConnectionMock';
+
+function setSessionCookieValue(value: string): void {
+    mockCookieJar.set(kSessionCookieName, { value, options: {} });
+}
+
+function getSessionCookieValue(): string | undefined {
+    return mockCookieJar.get(kSessionCookieName)?.value;
+}
 
 async function expectHttpStatus(fn: () => unknown, status: 401 | 403): Promise<void> {
     try {
@@ -45,8 +39,6 @@ describe('AuthenticationContext', () => {
     const mockConnection = useMockConnection();
 
     beforeEach(async () => {
-        cookieStoreData.clear();
-        Cache.getInstance('Authentication').clear();
         await initialisePermissionRoles([]);
     });
 
@@ -54,7 +46,7 @@ describe('AuthenticationContext', () => {
         async () =>
     {
         const setSessionCookie = async (session: SessionData) => {
-            cookieStoreData.set(kSessionCookieName, sealSession(session));
+            setSessionCookieValue(sealSession(session));
         };
 
         const deviceA: SessionData = { sessionId: 101, userId: 42, secret: 'secret-a' };
@@ -139,7 +131,7 @@ describe('AuthenticationContext', () => {
     });
 
     it('preserves multiple teams per event in the authentication context', async () => {
-        cookieStoreData.set(kSessionCookieName, sealSession({
+        setSessionCookieValue(sealSession({
             sessionId: 401, userId: 88, secret: 'multi-team-secret',
         }));
 
@@ -220,7 +212,7 @@ describe('AuthenticationContext', () => {
         // requireAuthenticationContext() throws 401 for visitors, 403 for missing permission:
         await expectHttpStatus(() => requireAuthenticationContext(), 401);
 
-        cookieStoreData.set(kSessionCookieName, sealSession({
+        setSessionCookieValue(sealSession({
             sessionId: 201, userId: 7, secret: 'req-secret',
         }));
         mockConnection.expect('selectOneRow', () => ({
@@ -257,13 +249,13 @@ describe('AuthenticationContext', () => {
             returnUrl: '/admin/organisation/accounts/999',
         });
         expect(unauthenticated).toBeUndefined();
-        expect(cookieStoreData.has(kSessionCookieName)).toBe(false);
+        expect(mockCookieJar.has(kSessionCookieName)).toBe(false);
 
         // Missing or inactive target returns undefined without revoking or writing a cookie:
         const adminCookie = sealSession({
             sessionId: 300, userId: 1, secret: 'admin-secret',
         });
-        cookieStoreData.set(kSessionCookieName, adminCookie);
+        setSessionCookieValue(adminCookie);
         mockConnection.expect('selectOneRow', () => ({
             sessionId: 300,
             userId: 1,
@@ -277,7 +269,7 @@ describe('AuthenticationContext', () => {
             returnUrl: '/admin/organisation/accounts/999',
         });
         expect(missing).toBeUndefined();
-        expect(cookieStoreData.get(kSessionCookieName)).toBe(adminCookie);
+        expect(getSessionCookieValue()).toBe(adminCookie);
 
         // Mismatched impersonatorUserId is rejected:
         mockConnection.expect('selectOneRow', () => ({
@@ -308,7 +300,7 @@ describe('AuthenticationContext', () => {
             returnUrl: '/admin/organisation/accounts/55',
         });
         expect(failedRevoke).toBeUndefined();
-        expect(cookieStoreData.get(kSessionCookieName)).toBe(adminCookie);
+        expect(getSessionCookieValue()).toBe(adminCookie);
 
         // Active target revokes the admin's prior session and writes an impersonation cookie:
         mockConnection.expect('selectOneRow', () => ({
@@ -333,7 +325,7 @@ describe('AuthenticationContext', () => {
         expect(impersonated?.id).toBe(55);
         expect(impersonated?.firstName).toBe('Target');
 
-        const sealedCookie = cookieStoreData.get(kSessionCookieName);
+        const sealedCookie = getSessionCookieValue();
         expect(sealedCookie).toBeDefined();
         const session = unsealSession(sealedCookie!);
         expect(session.sessionId).toBe(303);
@@ -345,13 +337,13 @@ describe('AuthenticationContext', () => {
             returnUrl: '/admin',
         });
         expect(selfAttempt).toBeUndefined();
-        expect(cookieStoreData.get(kSessionCookieName)).toBe(sealedCookie);
+        expect(getSessionCookieValue()).toBe(sealedCookie);
 
         // Nested impersonation is rejected without revoking or overwriting the existing cookie:
         const nestedCookie = sealSession({
             sessionId: 301, userId: 2, secret: 'imp-secret',
         });
-        cookieStoreData.set(kSessionCookieName, nestedCookie);
+        setSessionCookieValue(nestedCookie);
         mockConnection.expect('selectOneRow', () => ({
             sessionId: 301,
             userId: 2,
@@ -365,6 +357,6 @@ describe('AuthenticationContext', () => {
             returnUrl: '/admin',
         });
         expect(nestedAttempt).toBeUndefined();
-        expect(cookieStoreData.get(kSessionCookieName)).toBe(nestedCookie);
+        expect(getSessionCookieValue()).toBe(nestedCookie);
     });
 });

@@ -3,6 +3,7 @@
 
 import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { mockRevalidatePath } from '@lib/test/nextMocks';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateReminderChannel } from './VolunteerReminderActions';
@@ -13,17 +14,8 @@ const mockReadSettings = vi.fn();
 const mockReadUserSettings = vi.fn();
 const mockRecordLog = vi.fn();
 const mockRequireAuth = vi.fn();
-const mockRevalidatePath = vi.fn();
 const mockScheduleSms = vi.fn();
 const mockWriteUserSetting = vi.fn();
-
-vi.mock('next/cache', () => ({
-    revalidatePath: (...args: unknown[]) => mockRevalidatePath(...args),
-}));
-
-vi.mock('next/headers', () => ({
-    headers: async () => new Headers(),
-}));
 
 vi.mock('@lib/auth', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/auth')>();

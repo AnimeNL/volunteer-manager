@@ -3,6 +3,7 @@
 
 import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { setMockHeaders } from '@lib/test/nextMocks';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { activateAccount, anonymizeAccount, deactivateAccount, impersonate, resetPassword,
@@ -14,13 +15,6 @@ const mockInvalidateCache = vi.fn();
 const mockRevokeAllUserSessions = vi.fn();
 
 let currentAdminGrants = 'organisation.accounts,organisation.impersonation';
-
-vi.mock('next/headers', () => ({
-    headers: async () => new Headers({
-        'host': 'animecon.team',
-        'x-forwarded-for': '203.0.113.10',
-    }),
-}));
 
 vi.mock('@lib/cache', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/cache')>();
@@ -78,6 +72,10 @@ describe('AccountActions - security & destructive operations', () => {
     const mockConnection = useMockConnection();
 
     beforeEach(() => {
+        setMockHeaders({
+            'host': 'animecon.team',
+            'x-forwarded-for': '203.0.113.10',
+        });
         currentAdminGrants = 'organisation.accounts,organisation.impersonation';
         mockCreatePasswordResetToken.mockReset();
         mockImpersonateUser.mockReset();

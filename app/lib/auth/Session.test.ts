@@ -1,31 +1,14 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-const cookieStoreData = new Map<string, { value: string; options?: Record<string, unknown> }>();
-
-vi.mock('next/headers', () => ({
-    cookies: async () => ({
-        get: (name: string) => {
-            const entry = cookieStoreData.get(name);
-            return entry ? { name, value: entry.value } : undefined;
-        },
-        set: (name: string, value: string, options?: Record<string, unknown>) => {
-            cookieStoreData.set(name, { value, options });
-        },
-    }),
-}));
-
 import type { SessionData } from './Session';
 import { getDisplayId, setDisplayId } from './DisplaySession';
 import { getSessionFromCookieStore, kSessionCookieName, sealSession, unsealSession,
     writeEmptySessionCookieToStore, writeSealedSessionCookieToStore } from './Session';
+import { mockCookieJar } from '@lib/test/nextMocks';
 import { sealToken } from './SealedToken';
 
 describe('Session', () => {
-    beforeEach(() => {
-        cookieStoreData.clear();
-    });
-
     it('should be able to seal and unseal sessions and reject invalid payloads', () => {
         const persistentSession: SessionData = {
             sessionId: 77,
@@ -50,7 +33,7 @@ describe('Session', () => {
             secret: 'secret',
         });
 
-        cookieStoreData.set('display', { value: userSessionCookie });
+        mockCookieJar.set('display', { value: userSessionCookie, options: {} });
 
         const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
@@ -61,8 +44,8 @@ describe('Session', () => {
 
         // Valid display cookies still roundtrip properly:
         await setDisplayId(17);
-        expect(cookieStoreData.get('display')?.options?.httpOnly).toBe(true);
-        expect(cookieStoreData.get('display')?.options?.sameSite).toBe('lax');
+        expect(mockCookieJar.get('display')?.options?.httpOnly).toBe(true);
+        expect(mockCookieJar.get('display')?.options?.sameSite).toBe('lax');
         await expect(getDisplayId()).resolves.toBe(17);
     });
 

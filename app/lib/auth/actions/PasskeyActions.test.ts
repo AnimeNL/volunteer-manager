@@ -4,13 +4,6 @@
 const mockRecordErrorLog = vi.fn();
 const mockRecordLog = vi.fn();
 
-vi.mock('next/headers', async () => {
-    const { getMockHeaders, mockCookieStore } = await import('./ActionTestHelpers');
-    return { cookies: async () => mockCookieStore, headers: async () => getMockHeaders() };
-});
-
-vi.mock('next/server', () => ({ after: () => {} }));
-
 vi.mock('@lib/Environment', () => ({
     determineEnvironment: async () => ({
         id: 1,

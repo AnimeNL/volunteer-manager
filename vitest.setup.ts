@@ -134,7 +134,7 @@ vi.mock('next/server', async importOriginal => {
     const actual = await importOriginal<typeof import('next/server')>();
     return {
         ...actual,
-        after: (...args: unknown[]) => mockAfter(...args),
+        after: mockAfter,
     };
 });
 
@@ -142,11 +142,11 @@ vi.mock('next/cache', async importOriginal => {
     const actual = await importOriginal<typeof import('next/cache')>();
     return {
         ...actual,
-        cacheLife: (...args: unknown[]) => mockCacheLife(...args),
-        cacheTag: (...args: unknown[]) => mockCacheTag(...args),
-        revalidatePath: (...args: unknown[]) => mockRevalidatePath(...args),
-        revalidateTag: (...args: unknown[]) => mockRevalidateTag(...args),
-        updateTag: (...args: unknown[]) => mockUpdateTag(...args),
+        cacheLife: mockCacheLife,
+        cacheTag: mockCacheTag,
+        revalidatePath: mockRevalidatePath,
+        revalidateTag: mockRevalidateTag,
+        updateTag: mockUpdateTag,
     };
 });
 

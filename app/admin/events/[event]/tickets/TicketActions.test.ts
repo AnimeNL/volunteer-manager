@@ -13,10 +13,6 @@ const mockForbidden = vi.fn(() => { throw new Error('NEXT_FORBIDDEN'); });
 
 let currentGrants = 'event.visible,volunteers.tickets';
 
-vi.mock('next/headers', () => ({
-    headers: async () => new Headers(),
-}));
-
 vi.mock('next/navigation', () => ({
     forbidden: () => mockForbidden(),
     notFound: () => { throw new Error('NEXT_NOT_FOUND'); },

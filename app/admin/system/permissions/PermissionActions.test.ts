@@ -12,10 +12,6 @@ const mockInvalidateCache = vi.fn();
 
 let currentAdminGrants = 'system.permissions';
 
-vi.mock('next/headers', () => ({
-    headers: async () => new Headers(),
-}));
-
 vi.mock('@lib/cache', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/cache')>();
     return {

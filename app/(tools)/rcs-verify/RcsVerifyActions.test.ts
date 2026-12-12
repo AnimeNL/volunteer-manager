@@ -8,10 +8,6 @@ const mockGetStaticContent = vi.fn();
 const mockReadSetting = vi.fn();
 const mockSendSmsMessage = vi.fn();
 
-vi.mock('next/headers', () => ({
-    headers: () => Promise.resolve(new Headers()),
-}));
-
 vi.mock('@lib/auth', () => ({
     getAuthenticationContext: () => Promise.resolve({
         access: new AccessControl({ /* visitor */ }),

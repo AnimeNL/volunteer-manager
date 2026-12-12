@@ -5,38 +5,14 @@ import type { useMockConnection } from '@lib/database/ConnectionMock';
 import { Cache } from '@lib/cache';
 import { clearRateLimits } from '../RateLimit';
 import { expectAuthenticationQuery } from '../AuthenticationTestHelpers';
+import { getMockHeaders, mockCookieJar, setMockHeaders } from '@lib/test/nextMocks';
 import { hashSessionSecret } from '../SessionStore';
 import { initialisePermissionRoles } from '../access/PermissionRoles';
 import { kSessionCookieName, sealSession } from '../Session';
 
+export { getMockHeaders, mockCookieJar };
+
 type MockConnection = ReturnType<typeof useMockConnection>;
-
-/**
- * Shared in-memory cookie jar for Server Action tests.
- */
-export const mockCookieJar = new Map<string, { value: string; options: any }>();
-
-/**
- * Minimal Next.js `cookies()` store backed by `mockCookieJar`.
- */
-export const mockCookieStore = {
-    get: (name: string) => {
-        const entry = mockCookieJar.get(name);
-        return entry ? { name, value: entry.value } : undefined;
-    },
-    set: (name: string, value: string, options: any) => {
-        mockCookieJar.set(name, { value, options });
-    },
-};
-
-let currentHeaders = new Headers();
-
-/**
- * Returns the current mocked request headers.
- */
-export function getMockHeaders(): Headers {
-    return currentHeaders;
-}
 
 /**
  * Resets cookie jar, auth cache, rate limits, permission roles, and default request headers.
@@ -46,7 +22,7 @@ export async function resetAuthActionTestState(ip = '203.0.113.10'): Promise<voi
     Cache.getInstance('Authentication').clear();
     clearRateLimits();
     await initialisePermissionRoles([]);
-    currentHeaders = new Headers({
+    setMockHeaders({
         host: 'animecon.team',
         'x-forwarded-for': ip,
         'user-agent': 'Vitest/1.0',

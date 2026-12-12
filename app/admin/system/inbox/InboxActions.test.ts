@@ -10,10 +10,6 @@ import { sendInboxMessage, sendInboxThreadReply } from './InboxActions';
 const mockCreateSmtpClient = vi.fn();
 const mockReadSetting = vi.fn();
 
-vi.mock('next/headers', () => ({
-    headers: async () => new Headers(),
-}));
-
 vi.mock('@lib/auth', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/auth')>();
     const { buildAuthenticationContext: buildContext } =

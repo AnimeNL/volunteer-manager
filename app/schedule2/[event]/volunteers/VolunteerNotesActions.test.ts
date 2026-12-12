@@ -19,10 +19,6 @@ const mockInvalidateCache = vi.fn();
 const mockLogRecord = vi.fn();
 const mockRequireAuth = vi.fn();
 
-vi.mock('next/headers', () => ({
-    headers: async () => new Headers(),
-}));
-
 vi.mock('@lib/cache', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/cache')>();
     return {

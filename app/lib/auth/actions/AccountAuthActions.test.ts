@@ -1,13 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-vi.mock('next/headers', async () => {
-    const { getMockHeaders, mockCookieStore } = await import('./ActionTestHelpers');
-    return { cookies: async () => mockCookieStore, headers: async () => getMockHeaders() };
-});
-
-vi.mock('next/server', () => ({ after: () => {} }));
-
 vi.mock('@lib/Environment', () => ({
     determineEnvironment: async () => ({
         id: 1,

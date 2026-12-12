@@ -3,13 +3,6 @@
 
 const mockStoreBlobData = vi.fn(async () => 999);
 
-vi.mock('next/headers', async () => {
-    const { getMockHeaders, mockCookieStore } = await import('./ActionTestHelpers');
-    return { cookies: async () => mockCookieStore, headers: async () => getMockHeaders() };
-});
-
-vi.mock('next/server', () => ({ after: () => {} }));
-
 vi.mock('@lib/database/BlobStore', () => ({
     getBlobUrl: (hash: string) => `/blob/${hash}.png`,
     storeBlobData: (...args: any[]) => (mockStoreBlobData as any)(...args),
