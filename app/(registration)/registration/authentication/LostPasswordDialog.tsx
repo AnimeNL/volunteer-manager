@@ -64,7 +64,7 @@ export function LostPasswordDialog(props: LostPasswordDialogProps) {
                     instructions on how to reset it. Click on <strong>request</strong> to do this.
                 </DialogContentText>
                 <Collapse in={success !== undefined}>
-                    <DialogContentText sx={{ paddingTop: 1 }} color="error">
+                    <DialogContentText sx={{ paddingTop: 1 }} color={success ? 'success' : 'error'}>
                         { success && 'You have received an e-mail with further instructions.' }
                         { !success && 'We couldn\'t send you an e-mail, now\'s the time to panic.' }
                     </DialogContentText>
