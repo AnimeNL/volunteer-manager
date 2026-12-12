@@ -19,7 +19,7 @@ import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tActivitiesTim
     tUsers, tUsersEvents, tUsersEventsPreferencesAvailability, tVendors, tVendorsSchedule }
     from '@lib/database';
 
-import { kActivityType, kEventSalesCategory, kRegistrationStatus, kVendorTeam } from '@lib/database/Types';
+import { kActivityType, kEventTicketCategory, kRegistrationStatus, kVendorTeam } from '@lib/database/Types';
 import { kAnyTeam } from '@lib/auth/access';
 
 type Response = PublicSchedule;
@@ -345,7 +345,7 @@ async function populateProgram(
                 .on(tEventsSales.eventId.equals(tEventsSalesConfiguration.eventId))
                     .and(tEventsSales.eventSaleId.equals(tEventsSalesConfiguration.saleId))
             .where(tEventsSalesConfiguration.eventId.equals(eventId))
-                .and(tEventsSalesConfiguration.saleCategory.equals(kEventSalesCategory.Event))
+                .and(tEventsSalesConfiguration.saleCategory.equals(kEventTicketCategory.Event))
                 .and(tEventsSalesConfiguration.saleEventId.isNotNull())
             .select({
                 activityId: tEventsSalesConfiguration.saleEventId,

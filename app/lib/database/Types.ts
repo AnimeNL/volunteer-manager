@@ -143,11 +143,6 @@ export const kEventTicketCategory = {
 } as const;
 
 /**
- * @deprecated
- */
-export const kEventSalesCategory = kEventTicketCategory;
-
-/**
  * Ticket provider to integrate with for volunteer tickets.
  * @see Table `events`
  */
