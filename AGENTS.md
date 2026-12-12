@@ -48,6 +48,14 @@ commits, verify `git config user.name` and `git config user.email`, and ensure t
 user's actual Git identity (e.g., matching recent commits on `main` or the user's GitHub profile
 via `gh api user`).
 
+## Uncommitted Changes Between Steps
+
+Before moving on to the next step in a conversation, check whether the working tree still has
+uncommitted changes from the previous step. If those changes have not been committed to Git and
+the new request is not an obvious iteration or follow-up on the current step, ask the user for
+confirmation of their intentions (e.g., whether they meant to commit first or want to combine the
+changes) before proceeding.
+
 ## Component READMEs
 
 Component `README.md` files (such as `app/lib/auth/README.md` and `app/lib/database/README.md`) are
