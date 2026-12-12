@@ -77,6 +77,8 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
     protected: z.boolean(),
 
 }), {
+    sortable: [ 'hotelName', 'roomName', 'roomPeople', 'roomPrice' ],
+
     async authorize(operation, props, context) {
         await requireAuthenticationWithEvent(
             props.authenticationContext, context.event.slug, 'event.hotels');
@@ -183,7 +185,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 bookings: db.count(hotelsBookingsJoin.bookingId),
             })
             .groupBy(tHotels.hotelId)
-            .orderBy(params.sort.field as any ?? 'hotelName', params.sort.direction)
+            .orderBy(params.sort.field, params.sort.direction)
                 .orderBy(tHotels.hotelRoomName, 'asc')
             .limit(params.page.limit)
                 .offset(params.page.offset)

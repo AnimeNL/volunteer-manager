@@ -284,13 +284,22 @@ export class DataSourceWrapper {
                 }
 
                 const validatedInputParams = inputParams.data;
-                const validatedSortField = validatedInputParams.sortModel[0]?.field ?? 'id';
+                const rawSortField = validatedInputParams.sortModel[0]?.field;
+                const sortable = this.#dataSource.sortable;
 
-                if (!Object.hasOwn(this.#rowModel.shape, validatedSortField)) {
-                    this.reportError(
-                        operation, context, 'Unable to validate the sort key given by the client');
+                let validatedSortField: string;
+                if (sortable?.length) {
+                    validatedSortField =
+                        rawSortField && sortable.includes(rawSortField) ? rawSortField : sortable[0];
+                } else {
+                    validatedSortField = rawSortField ?? 'id';
+                    if (!Object.hasOwn(this.#rowModel.shape, validatedSortField)) {
+                        this.reportError(
+                            operation, context,
+                            'Unable to validate the sort key given by the client');
 
-                    notFound();  // does not return
+                        notFound();  // does not return
+                    }
                 }
 
                 const params: DataSourceListParams<string> = {

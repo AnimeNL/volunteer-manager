@@ -135,6 +135,8 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
     priorParticipationCount: z.number(),
 
 }), {
+    sortable: [ 'roleOrder', 'name', 'shiftSeconds' ],
+
     async authorize(operation, props, context) {
         await requireAuthenticationWithEventAndTeam(
             props.authenticationContext, context.event.slug, context.team.slug, {
@@ -286,7 +288,7 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                     date: usersCommunicationJoin.communicationDate,
                 }),
             })
-            .orderBy(params.sort.field as any, params.sort.direction)
+            .orderBy(params.sort.field, params.sort.direction)
                 .orderBy('name', params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)

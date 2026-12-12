@@ -131,6 +131,8 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
     confirmed: z.boolean(),
 
 }), {
+    sortable: [ 'firstName', 'checkIn', 'checkOut', 'confirmed', 'reservation', 'hotelId' ],
+
     async authorize(operation, props, context) {
         await requireAuthenticationWithEvent(
             props.authenticationContext, context.event.slug, 'event.hotels');
@@ -220,8 +222,7 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
 
         const hotelsJoin = tHotels.forUseInLeftJoin();
 
-        const sortField =
-            params.sort.field === 'hotelId' ? 'hotelName' : (params.sort.field ?? 'firstName');
+        const sortField = params.sort.field === 'hotelId' ? 'hotelName' : params.sort.field;
 
         const bookings = await db.selectFrom(tHotelsBookings)
             .leftJoin(hotelsJoin)
@@ -260,7 +261,7 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                 confirmed: tHotelsBookings.bookingConfirmed.isNotNull(),
             })
             .orderBy('confirmed', 'desc')
-                .orderBy(sortField as any, params.sort.direction)
+                .orderBy(sortField, params.sort.direction)
                 .orderBy('checkIn', 'asc')
                 .orderBy('checkOut', 'asc')
                 .orderBy('id', 'asc')

@@ -48,6 +48,8 @@ const logsFormatDataSource = createDataSource(
     updated: z.string(),
 
 }), {
+    sortable: [ 'id', 'active', 'visible', 'format', 'updated' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, 'system.internals.settings');
     },
@@ -77,17 +79,6 @@ const logsFormatDataSource = createDataSource(
     },
 
     async list(params, props) {
-        let sortField: 'id' | 'active' | 'visible' | 'format' | 'updated' = 'id';
-        switch (params.sort.field) {
-            case 'id':
-            case 'active':
-            case 'visible':
-            case 'format':
-            case 'updated':
-                sortField = params.sort.field;
-                break;
-        }
-
         const formats = await db.selectFrom(tLogsFormat)
             .where(
                 tLogsFormat.logType.containsInsensitiveIfValue(params.search).or(
@@ -101,7 +92,7 @@ const logsFormatDataSource = createDataSource(
                 updated: db.dateTimeAsString(tLogsFormat.logFormatUpdated),
             })
             .orderBy('active', 'desc')
-                .orderBy(sortField, params.sort.direction)
+                .orderBy(params.sort.field, params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)
             .executeSelectPage();

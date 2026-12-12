@@ -62,6 +62,8 @@ const volunteerCommunicationDataSource = createDataSource('event/team/volunteer/
         message: z.string(),
 
     }), {
+        sortable: [ 'date', 'message', 'sender' ],
+
         async authorize(operation, props, context) {
             await requireAuthenticationWithEventAndTeam(
                 props.authenticationContext, context.event.slug, context.team.slug, {
@@ -71,17 +73,7 @@ const volunteerCommunicationDataSource = createDataSource('event/team/volunteer/
         },
 
         async list(params, props, context) {
-            let sortField: 'date' | 'sender.name' | 'message' = 'date';
-            switch (params.sort.field) {
-                case 'date':
-                case 'message':
-                    sortField = params.sort.field as 'date' | 'message';
-                    break;
-
-                case 'sender':
-                    sortField = 'sender.name';
-                    break;
-            }
+            const sortField = params.sort.field === 'sender' ? 'sender.name' : params.sort.field;
 
             const messages = await db.selectFrom(tUsersCommunication)
                 .innerJoin(tOutboxEmail)

@@ -12,7 +12,13 @@ export type DataSourceOperation = 'create' | 'delete' | 'list' | 'reorder' | 'up
  * mutate a particular data source. Must remain compatible with the serialisation protocol used for
  * React Server Functions, as bound instances will be passed over the wire.
  */
-export interface DataSource<Context, RowModel> {
+export interface DataSource<Context, RowModel, SortField extends string = keyof RowModel & string> {
+    /**
+     * Optional allowlist of row model fields that `list()` can sort by. When specified, incoming
+     * sort fields outside this list fall back to the first entry.
+     */
+    sortable?: readonly [ SortField, ...SortField[] ];
+
     /**
      * Decides whether this data source may be used by unauthenticated visitors. This is disallowed
      * by default, as the vast majority of operations are only available to signed in users.
@@ -98,7 +104,7 @@ export interface DataSource<Context, RowModel> {
      * @returns A response containing the paginated rows that have been requested.
      */
     list?(
-        params: DataSourceListParams<keyof RowModel>,
+        params: DataSourceListParams<NoInfer<SortField>>,
         props: DataSourceProps,
         context: Context): Promise<DataSourceGetRowsResponse<RowModel>>;
 }

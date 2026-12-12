@@ -42,6 +42,8 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
     date: z.string(),
 
 }), {
+    sortable: [ 'date', 'advice', 'author' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, 'organisation.nardo');
     },
@@ -90,17 +92,7 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
     },
 
     async list(params) {
-        let sortField: 'advice' | 'author.name' | 'date' = 'date';
-        switch (params.sort.field) {
-            case 'advice':
-            case 'date':
-                sortField = params.sort.field;
-                break;
-
-            case 'author':
-                sortField = 'author.name';
-                break;
-        }
+        const sortField = params.sort.field === 'author' ? 'author.name' : params.sort.field;
 
         const results = await db.selectFrom(tNardo)
             .innerJoin(tUsers)

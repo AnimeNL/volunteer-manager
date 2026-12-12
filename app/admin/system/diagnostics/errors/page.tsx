@@ -66,6 +66,8 @@ const errorLogsDataSource = createDataSource('admin/system/diagnostics/errors', 
     isLocal: z.boolean().optional(),
 
 }), {
+    sortable: [ 'date', 'source', 'severity', 'message', 'user' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, {
             permission: 'system.logs',
@@ -74,17 +76,6 @@ const errorLogsDataSource = createDataSource('admin/system/diagnostics/errors', 
     },
 
     async list(params, props) {
-        let sortField: 'date' | 'source' | 'severity' | 'message' | 'user' = 'date';
-        switch (params.sort.field) {
-            case 'date':
-            case 'source':
-            case 'severity':
-            case 'message':
-            case 'user':
-                sortField = params.sort.field;
-                break;
-        }
-
         const usersJoin = tUsers.forUseInLeftJoin();
 
         const errors = await db.selectFrom(tErrorLogs)
@@ -105,7 +96,7 @@ const errorLogsDataSource = createDataSource('admin/system/diagnostics/errors', 
                 userId: usersJoin.userId,
                 isLocal: tErrorLogs.errorIpAddress.equals('::1'),
             })
-            .orderBy(sortField, params.sort.direction)
+            .orderBy(params.sort.field, params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)
             .executeSelectPage();

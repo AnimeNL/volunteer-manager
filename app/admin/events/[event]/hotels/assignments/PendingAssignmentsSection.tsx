@@ -65,6 +65,8 @@ const pendingDataSource = createDataSource('admin/event/hotels/assignments/pendi
     requested: z.string(),
 
 }), {
+    sortable: [ 'name', 'checkIn', 'checkOut', 'requested', 'hotel' ],
+
     async authorize(operation, props, context) {
         await requireAuthenticationWithEvent(
             props.authenticationContext, context.event.slug, 'event.hotels');
@@ -76,8 +78,7 @@ const pendingDataSource = createDataSource('admin/event/hotels/assignments/pendi
 
         const hotelsBookingsJoin = tHotelsBookings.forUseInLeftJoin();
 
-        const sortField =
-            params.sort.field === 'hotel' ? 'hotelName' : (params.sort.field ?? 'name');
+        const sortField = params.sort.field === 'hotel' ? 'hotelName' : params.sort.field;
 
         const preferences = await db.selectFrom(tUsersEventsPreferencesHotel)
             .innerJoin(tHotels)
@@ -117,7 +118,7 @@ const pendingDataSource = createDataSource('admin/event/hotels/assignments/pendi
                 requested:
                     db.dateTimeAsString(tUsersEventsPreferencesHotel.preferenceVersion),
             })
-            .orderBy(sortField as any, params.sort.direction)
+            .orderBy(sortField, params.sort.direction)
                 .orderBy('name', 'asc')
             .limit(params.page.limit)
                 .offset(params.page.offset)

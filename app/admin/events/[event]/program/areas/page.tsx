@@ -64,6 +64,8 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
     isProtected: z.boolean(),
 
 }), {
+    sortable: [ 'name', 'displayName' ],
+
     async authorize(operation, props, context) {
         await requireAuthenticationWithEvent(
             props.authenticationContext, context.event.slug,
@@ -187,7 +189,7 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
                 name: tActivitiesAreas.areaName,
                 displayName: tActivitiesAreas.areaDisplayName,
             })
-            .orderBy(params.sort.field as any ?? 'name', params.sort.direction)
+            .orderBy(params.sort.field, params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)
             .executeSelectPage();

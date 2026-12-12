@@ -62,6 +62,8 @@ const teamsDataSource = createDataSource('organisation/structure/teams', withRow
     enabled: z.boolean(),
 
 }), {
+    sortable: [ 'enabled', 'title', 'domain' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, {
             permission: 'organisation.teams',
@@ -89,11 +91,7 @@ const teamsDataSource = createDataSource('organisation/structure/teams', withRow
                 domain: environmentsJoin.environmentDomain,
                 enabled: tTeams.teamDeleted.isNull(),
             })
-            .orderBy(
-                params.sort.field === 'title' ? 'title'
-                    : params.sort.field === 'domain' ? 'domain'
-                    : 'enabled',
-                params.sort.direction)
+            .orderBy(params.sort.field, params.sort.direction)
             .executeSelectMany();
 
         return {

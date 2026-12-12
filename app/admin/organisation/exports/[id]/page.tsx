@@ -62,6 +62,8 @@ const exportAccessLogsDataSource = createDataSource('organisation/exports/access
         name: z.string(),
     }).optional(),
 }), {
+    sortable: [ 'date', 'user', 'userIp', 'userAgent' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, 'organisation.exports');
     },
@@ -83,10 +85,7 @@ const exportAccessLogsDataSource = createDataSource('organisation/exports/access
                 },
             })
             .orderBy(
-                params.sort.field === 'user' ? 'user.name'
-                    : params.sort.field === 'userIp' ? 'userIp'
-                    : params.sort.field === 'userAgent' ? 'userAgent'
-                    : 'date',
+                params.sort.field === 'user' ? 'user.name' : params.sort.field,
                 params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)

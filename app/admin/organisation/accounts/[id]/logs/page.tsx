@@ -99,6 +99,8 @@ const accountSessionsDataSource =
     }).optional(),
 
 }), {
+    sortable: [ 'lastSeen', 'created', 'ipAddress', 'impersonator' ],
+
     async authorize(operation, props, context) {
         await requireAuthentication(props.authenticationContext, {
             permission: 'system.logs',
@@ -131,21 +133,8 @@ const accountSessionsDataSource =
     async list(params, props, context) {
         const impersonatorJoin = tUsers.forUseInLeftJoin();
 
-        let sortField: 'created' | 'lastSeen' | 'ipAddress' | 'impersonator.name';
-        switch (params.sort.field) {
-            case 'created':
-            case 'ipAddress':
-                sortField = params.sort.field;
-                break;
-
-            case 'impersonator':
-                sortField = 'impersonator.name';
-                break;
-
-            default:
-                sortField = 'lastSeen';
-                break;
-        }
+        const sortField =
+            params.sort.field === 'impersonator' ? 'impersonator.name' : params.sort.field;
 
         const sessions = await db.selectFrom(tUsersSessions)
             .leftJoin(impersonatorJoin)

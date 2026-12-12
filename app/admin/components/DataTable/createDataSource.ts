@@ -56,15 +56,24 @@ const kDataSourceRegistry = globalForDataSources.kDataSourceRegistry;
  * @param instance Implementation of the underlying data source.
  * @return An object with bound React Server Actions that can be passed to the client.
  */
-export function createDataSource<ZodRowModel extends ZodObject>(
+export function createDataSource<
+    ZodRowModel extends ZodObject,
+    const SortField extends keyof z.infer<ZodRowModel> & string = keyof z.infer<ZodRowModel> & string,
+>(
     dataSourceId: string,
     rowModel: ZodRowModel,
-    instance: DataSource<never, z.infer<ZodRowModel>>): DataSourceInterface<never, ZodRowModel>;
-export function createDataSource<ZodContext extends ZodObject, ZodRowModel extends ZodObject>(
+    instance: DataSource<never, z.infer<ZodRowModel>, SortField>,
+): DataSourceInterface<never, ZodRowModel>;
+export function createDataSource<
+    ZodContext extends ZodObject,
+    ZodRowModel extends ZodObject,
+    const SortField extends keyof z.infer<ZodRowModel> & string = keyof z.infer<ZodRowModel> & string,
+>(
     dataSourceId: string,
     context: ZodContext,
     rowModel: ZodRowModel,
-    instance: DataSource<z.infer<ZodContext>, z.infer<ZodRowModel>>): DataSourceInterface<ZodContext, ZodRowModel>;
+    instance: DataSource<z.infer<ZodContext>, z.infer<ZodRowModel>, SortField>,
+): DataSourceInterface<ZodContext, ZodRowModel>;
 export function createDataSource(...args: any) {
     const dataSourceId: string = generateHashedDataSourceId(args[0]);
 

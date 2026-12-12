@@ -271,4 +271,30 @@ describe('DataSourceWrapper', () => {
 
         expect(mockAfter).toHaveBeenCalled();
     });
+
+    it('restricts and falls back sort fields when sortable is configured', async () => {
+        const receivedSortFields: string[] = [];
+
+        const wrapper = new DataSourceWrapper(kEmptyContext, kBasicRowModel, kDefaultDataSourceId, {
+            sortable: [ 'name' ],
+            async authorize() { /* no-op */ },
+            async list(params) {
+                receivedSortFields.push(params.sort.field);
+                return { rowCount: 0, rows: [] };
+            },
+        });
+
+        await wrapper.call('list', {}, kDefaultListParams);
+        await wrapper.call('list', {}, {
+            ...kDefaultListParams,
+            sortModel: [ { field: 'name', sort: 'desc' } ],
+        });
+        await wrapper.call('list', {}, {
+            ...kDefaultListParams,
+            sortModel: [ { field: 'id', sort: 'asc' } ],
+        });
+
+        expect(receivedSortFields).toEqual([ 'name', 'name', 'name' ]);
+        expect(mockAfter).not.toHaveBeenCalled();
+    });
 });

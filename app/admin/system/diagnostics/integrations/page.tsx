@@ -63,6 +63,8 @@ const integrationLogsDataSource = createDataSource(
     status: z.enum(kIntegrationLogStatus),
 
 }), {
+    sortable: [ 'date', 'integration', 'operation', 'durationTtfbMs', 'durationMs', 'status' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, and(
         {
@@ -75,21 +77,6 @@ const integrationLogsDataSource = createDataSource(
     },
 
     async list(params) {
-        let sortField:
-            'date' | 'integration' | 'operation' | 'durationTtfbMs' | 'durationMs' | 'status'
-            = 'date';
-
-        switch (params.sort.field) {
-            case 'date':
-            case 'integration':
-            case 'operation':
-            case 'durationTtfbMs':
-            case 'durationMs':
-            case 'status':
-                sortField = params.sort.field;
-                break;
-        }
-
         const logs = await db.selectFrom(tIntegrationsLogs)
             .where(tIntegrationsLogs.logOperation.containsInsensitiveIfValue(params.search))
             .select({
@@ -101,7 +88,7 @@ const integrationLogsDataSource = createDataSource(
                 durationMs: tIntegrationsLogs.logDurationMs,
                 status: tIntegrationsLogs.logStatus,
             })
-            .orderBy(sortField, params.sort.direction)
+            .orderBy(params.sort.field, params.sort.direction)
                 .orderBy('id', params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)

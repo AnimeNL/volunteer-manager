@@ -41,22 +41,14 @@ const nardoPersonalisedDataSource =
         output: z.string(),
 
     }), {
+        sortable: [ 'date', 'output', 'user' ],
+
         async authorize(operation, props) {
             await requireAuthentication(props.authenticationContext, 'organisation.nardo');
         },
 
         async list(params) {
-            let sortField: 'date' | 'user.name' | 'output' = 'date';
-            switch (params.sort.field) {
-                case 'date':
-                case 'output':
-                    sortField = params.sort.field;
-                    break;
-
-                case 'user':
-                    sortField = 'user.name';
-                    break;
-            }
+            const sortField = params.sort.field === 'user' ? 'user.name' : params.sort.field;
 
             const results = await db.selectFrom(tNardoPersonalised)
                 .innerJoin(tUsers)

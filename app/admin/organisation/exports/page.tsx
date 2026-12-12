@@ -62,27 +62,16 @@ const exportsDataSource = createDataSource('admin/organisation/exports', withRow
     views: z.number(),
 
 }), {
+    sortable: [ 'expirationDate', 'context', 'views', 'responsible' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, 'organisation.exports');
     },
 
     async list(params, props) {
         const exportsLogsJoin = tExportsLogs.forUseInLeftJoin();
-
-        let sortField: 'context' | 'expirationDate' | 'responsible.name' | 'views'
-            = 'expirationDate';
-
-        switch (params.sort.field) {
-            case 'context':
-            case 'expirationDate':
-            case 'views':
-                sortField = params.sort.field as 'context' | 'expirationDate' | 'views';
-                break;
-
-            case 'responsible':
-                sortField = 'responsible.name';
-                break;
-        }
+        const sortField =
+            params.sort.field === 'responsible' ? 'responsible.name' : params.sort.field;
 
         const results = await db.selectFrom(tExports)
             .innerJoin(tEvents)

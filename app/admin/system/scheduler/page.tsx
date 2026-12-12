@@ -60,20 +60,15 @@ const schedulerDataSource = createDataSource('admin/system/scheduler', withRowMo
     executionTimeLabel: z.string(),
 
 }), {
+    sortable: [ 'date', 'task', 'executionTimeLabel' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, 'system.internals.scheduler');
     },
 
     async list(params, props) {
-        let sortField: 'date' | 'executionTime' | 'task' = 'date';
-        switch (params.sort.field) {
-            case 'executionTimeLabel':
-                sortField = 'executionTime';
-                break;
-            case 'task':
-                sortField = 'task';
-                break;
-        }
+        const sortField =
+            params.sort.field === 'executionTimeLabel' ? 'executionTime' : params.sort.field;
 
         const tasks = await db.selectFrom(tTasks)
             .where(tTasks.taskName.containsInsensitiveIfValue(params.search))

@@ -87,6 +87,8 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
     isProtected: z.boolean(),
 
 }), {
+    sortable: [ 'title', 'helpRequested', 'visible' ],
+
     async authorize(operation, props, context) {
         await requireAuthenticationWithEvent(
             props.authenticationContext, context.event.slug,
@@ -252,7 +254,7 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
             })
             .groupBy(tActivities.activityId)
             .orderBy(tActivities.activityType, 'desc')
-                .orderBy(params.sort.field as any ?? 'title', params.sort.direction)
+                .orderBy(params.sort.field, params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)
             .executeSelectPage();

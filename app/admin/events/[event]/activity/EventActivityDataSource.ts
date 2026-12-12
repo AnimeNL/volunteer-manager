@@ -100,6 +100,8 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
     date: z.string(),
 
 }), {
+    sortable: [ 'date', 'description', 'team', 'type', 'user' ],
+
     async authorize(operation, props, context) {
         await requireAuthenticationWithEvent(props.authenticationContext, context.event.slug);
     },
@@ -158,22 +160,7 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
         }
         compoundQuery = compoundQuery.unionAll(applicationQuery);
 
-        let sortField: 'date' | 'description' | 'team' | 'type' | 'userName';
-        switch (params.sort.field) {
-            case 'description':
-            case 'team':
-            case 'type':
-                sortField = params.sort.field;
-                break;
-
-            case 'user':
-                sortField = 'userName';
-                break;
-
-            default:
-                sortField = 'date';
-                break;
-        }
+        const sortField = params.sort.field === 'user' ? 'userName' : params.sort.field;
 
         const { count, data } = await compoundQuery
             .orderBy(sortField, params.sort.direction)

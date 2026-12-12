@@ -61,6 +61,8 @@ const helpRequestsDataSource = createDataSource('admin/organisation/displayReque
     closedReason: z.string().optional(),
 
 }), {
+    sortable: [ 'date', 'display', 'event', 'target' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, 'organisation.displays');
     },
@@ -68,16 +70,6 @@ const helpRequestsDataSource = createDataSource('admin/organisation/displayReque
     async list(params, props) {
         const acknowledgedUserJoin = tUsers.forUseInLeftJoinAs('auj');
         const closedUserJoin = tUsers.forUseInLeftJoinAs('cuj');
-
-        let sortField: 'date' | 'display' | 'event' | 'target' = 'date';
-        switch (params.sort.field) {
-            case 'date':
-            case 'display':
-            case 'event':
-            case 'target':
-                sortField = params.sort.field;
-                break;
-        }
 
         const requests = await db.selectFrom(tDisplaysRequests)
             .innerJoin(tDisplays)
@@ -110,7 +102,7 @@ const helpRequestsDataSource = createDataSource('admin/organisation/displayReque
                 closedDate: db.dateTimeAsString(tDisplaysRequests.requestClosedDate),
                 closedReason: tDisplaysRequests.requestClosedReason,
             })
-            .orderBy(sortField, params.sort.direction)
+            .orderBy(params.sort.field, params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)
             .executeSelectPage();

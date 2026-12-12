@@ -56,22 +56,13 @@ const webhookDataSource = createDataSource('admin/system/webhooks', withContext(
     authenticated: z.boolean(),
 
 }), {
+    sortable: [ 'date', 'service', 'source', 'destination', 'size' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, 'system.internals.outbox');
     },
 
     async list(params, props, context) {
-        let sortField: 'date' | 'service' | 'source' | 'destination' | 'size' = 'date';
-        switch (params.sort.field) {
-            case 'date':
-            case 'service':
-            case 'source':
-            case 'destination':
-            case 'size':
-                sortField = params.sort.field;
-                break;
-        }
-
         const data = await db.selectFrom(tTwilioWebhookCalls)
             .where(
                 tTwilioWebhookCalls.webhookMessageSid.equalsIfValue(context.twilioMessageSid).or(
@@ -91,7 +82,7 @@ const webhookDataSource = createDataSource('admin/system/webhooks', withContext(
                 size: tTwilioWebhookCalls.webhookRequestBody.length(),
                 authenticated: tTwilioWebhookCalls.webhookRequestAuthenticated.equals(/* true= */ 1),
             })
-            .orderBy(sortField, params.sort.direction)
+            .orderBy(params.sort.field, params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)
             .executeSelectPage();

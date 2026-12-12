@@ -62,6 +62,8 @@ const environmentsDataSource = createDataSource('organisation/structure/environm
     teams: z.array(z.number()),
 
 }), {
+    sortable: [ 'domain', 'title', 'purpose' ],
+
     async authorize(operation, props) {
         await requireAuthentication(props.authenticationContext, {
             permission: 'organisation.environments',
@@ -85,11 +87,7 @@ const environmentsDataSource = createDataSource('organisation/structure/environm
                 teams: db.aggregateAsArrayOfOneColumn(teamsJoin.teamId),
             })
             .groupBy(tEnvironments.environmentId)
-            .orderBy(
-                params.sort.field === 'title' ? 'title'
-                    : params.sort.field === 'purpose' ? 'purpose'
-                    : 'domain',
-                params.sort.direction)
+            .orderBy(params.sort.field, params.sort.direction)
             .executeSelectMany();
 
         return {
