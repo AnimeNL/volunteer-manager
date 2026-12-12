@@ -3,9 +3,11 @@
 
 import type { EventTimeInput } from './Types';
 import type { ProgramIndex } from './ProgramIndex';
+import type { ScheduleProgram } from './ScheduleProgram';
 import type { ShiftIndex } from './ShiftIndex';
 import type { VolunteerIndex } from './VolunteerIndex';
 import { EventStateAtTime } from './EventStateAtTime';
+import { getScheduleProgram } from './ScheduleProgram';
 
 /**
  * Immutable, time-agnostic operational snapshot of an event, exposing cohesive domain facets
@@ -44,6 +46,9 @@ export class EventState {
     get timeZone(): string { return this.#timeZone; }
 
     get program(): ProgramIndex { return this.#program; }
+    get scheduleProgram(): ScheduleProgram {
+        return getScheduleProgram(this.#program, this.#shifts);
+    }
     get shifts(): ShiftIndex { return this.#shifts; }
     get volunteers(): VolunteerIndex { return this.#volunteers; }
 

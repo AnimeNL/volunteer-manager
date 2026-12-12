@@ -15,8 +15,9 @@ activities, and timeslots), teams and roles (including standing team-visibility 
 announcements, and portal publication windows), volunteers (participations, profiles, and
 availability preferences), shifts (definitions and categories), and the shift schedule.
 Dependencies flow in one direction — from program and teams into volunteers, shifts, and scheduled
-assignments, and finally into each volunteer's compiled availability timeline — so updates propagate
-consistently without rebuilding unaffected data.
+assignments, and from there into derived views such as each volunteer's compiled availability
+timeline and the schedule-facing program (`scheduleProgram`) — so updates propagate consistently
+without rebuilding unaffected data.
 
 ### Lazy, targeted invalidation
 Administrative and scheduling mutations notify the central cache invalidation layer, which marks

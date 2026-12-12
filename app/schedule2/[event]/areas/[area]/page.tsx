@@ -17,7 +17,6 @@ import { formatTimeRange, getLogicalDate, getTimeslotTiming,
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { getTicketedActivityIds } from '../../lib/data/ticketData';
 import { parsePositiveId, pluralize } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
@@ -36,7 +35,7 @@ export default async function ScheduleAreaPage(
 
     const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
     const eventState = await getEventState(event);
-    const program = eventState ? getScheduleProgram(eventState) : undefined;
+    const program = eventState?.scheduleProgram;
     const areaRecord = program?.getArea(areaId);
     if (!program || !areaRecord)
         notFound();

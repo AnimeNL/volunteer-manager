@@ -1,9 +1,11 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventActivity, EventArea, EventLocation, EventState, EventTimeslot,
-    ProgramTimeslotFilter, ShiftIndex, TimeInterval } from '@lib/event';
-import { ProgramIndex, type ProgramSlice } from '@lib/event/ProgramIndex';
+import type { EventActivity, EventArea, EventLocation, EventShiftAssignment, EventTimeslot,
+    TimeInterval } from './Types';
+import type { ProgramTimeslotFilter } from './ProgramIndex';
+import type { ShiftIndex } from './ShiftIndex';
+import { ProgramIndex, type ProgramSlice } from './ProgramIndex';
 
 import { kActivityType } from '@lib/database/Types';
 
@@ -58,15 +60,18 @@ function mergeIntervals(intervals: readonly TimeInterval[]): TimeInterval[] {
  */
 export class ScheduleProgram {
     readonly #index: ProgramIndex;
+    readonly #shifts: ShiftIndex;
     readonly #shiftActivityIds: ReadonlyMap<number, number>;
     readonly #syntheticActivityIds: ReadonlySet<number>;
 
     constructor(
         index: ProgramIndex,
+        shifts: ShiftIndex,
         shiftActivityIds: ReadonlyMap<number, number>,
         syntheticActivityIds: ReadonlySet<number>)
     {
         this.#index = index;
+        this.#shifts = shifts;
         this.#shiftActivityIds = shiftActivityIds;
         this.#syntheticActivityIds = syntheticActivityIds;
     }
@@ -128,6 +133,17 @@ export class ScheduleProgram {
     getActivityIdForShift(shiftId: number): number | undefined {
         return this.#shiftActivityIds.get(shiftId);
     }
+
+    /**
+     * Returns all scheduled shift assignments associated with `activityId`, resolving synthetic
+     * shift-backed activity IDs back to their underlying shift.
+     */
+    getAssignmentsForActivity(activityId: number): readonly EventShiftAssignment[] {
+        return activityId >= kInternalActivityOffset
+            ? this.#shifts.getAssignmentsForShift(activityId - kInternalActivityOffset)
+            : this.#shifts.getAssignmentsForActivity(activityId);
+    }
+
     /**
      * Returns whether `activityId` was synthesised from scheduled shifts rather than sourced from
      * a public AnPlan program activity (covers both unlinked shifts and promoted internal ones).
@@ -147,12 +163,12 @@ interface SyntheticActivityEntry {
  * AnPlan program activity, returning both the shift->activity mapping and the grouped intervals.
  */
 function collectSyntheticActivities(
-    eventState: EventState,
+    program: ProgramIndex,
+    shifts: ShiftIndex,
     existingProgramActivityIds: ReadonlySet<number>): {
     shiftActivityIds: Map<number, number>;
     syntheticActivities: Map<number, SyntheticActivityEntry>;
 } {
-    const { program, shifts } = eventState;
     const fallbackLocationId =
         program.getLocations(undefined, { programOnly: true })[0]?.id ??
         program.getLocations()[0]?.id;
@@ -206,14 +222,12 @@ function collectSyntheticActivities(
 }
 
 /**
- * Builds or retrieves the cached `ScheduleProgram` for `eventState`.
+ * Builds or retrieves the cached `ScheduleProgram` for `program` and `shifts`.
  */
-export function getScheduleProgram(eventState: EventState): ScheduleProgram {
-    const cached = kScheduleProgramCache.get(eventState.shifts);
+export function getScheduleProgram(program: ProgramIndex, shifts: ShiftIndex): ScheduleProgram {
+    const cached = kScheduleProgramCache.get(shifts);
     if (cached)
         return cached;
-
-    const { program } = eventState;
 
     const existingProgramActivityIds = new Set<number>();
     const activities: ProgramSlice['activities'][number][] = [];
@@ -244,7 +258,7 @@ export function getScheduleProgram(eventState: EventState): ScheduleProgram {
     }
 
     const { shiftActivityIds, syntheticActivities } =
-        collectSyntheticActivities(eventState, existingProgramActivityIds);
+        collectSyntheticActivities(program, shifts, existingProgramActivityIds);
 
     for (const [ activityId, entry ] of syntheticActivities) {
         activities.push({
@@ -279,7 +293,7 @@ export function getScheduleProgram(eventState: EventState): ScheduleProgram {
     });
 
     const scheduleProgram = new ScheduleProgram(
-        index, shiftActivityIds, new Set(syntheticActivities.keys()));
-    kScheduleProgramCache.set(eventState.shifts, scheduleProgram);
+        index, shifts, shiftActivityIds, new Set(syntheticActivities.keys()));
+    kScheduleProgramCache.set(shifts, scheduleProgram);
     return scheduleProgram;
 }

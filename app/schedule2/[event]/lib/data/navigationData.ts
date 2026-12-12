@@ -8,7 +8,6 @@ import type { EventShiftAssignment } from '@lib/event';
 import type { NavigationData, NavigationShiftStatus } from '../navigationTypes';
 import { getEventState } from '@lib/event';
 import { getScheduleAccess, getVolunteerAccess } from '../access';
-import { getScheduleProgram } from './scheduleProgram';
 import { hasKnowledgeBaseAccess } from './knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
 
@@ -64,7 +63,7 @@ export const getNavigationData = cache(
             ]);
 
         const nowMs = currentTime.epochMilliseconds;
-        const program = eventState ? getScheduleProgram(eventState) : undefined;
+        const program = eventState?.scheduleProgram;
 
         const activeActivitiesByArea = new Map<number, number>();
         if (program) {

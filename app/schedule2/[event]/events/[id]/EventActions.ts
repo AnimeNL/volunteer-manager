@@ -7,7 +7,6 @@ import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
 import { getEventState } from '@lib/event';
-import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { requireScheduleActionAccess } from '../../lib/access';
 import db, { tUsersEventsFavourites } from '@lib/database';
 
@@ -34,9 +33,7 @@ export async function updateEventFavourite(
 
         if (data.favourited) {
             const eventState = await getEventState(event);
-            const activity = eventState
-                ? getScheduleProgram(eventState).getActivity(data.activityId)
-                : undefined;
+            const activity = eventState?.scheduleProgram.getActivity(data.activityId);
             if (!activity)
                 return { success: false, error: 'This event could not be found.' };
 

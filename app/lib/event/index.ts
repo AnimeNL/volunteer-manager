@@ -11,6 +11,7 @@ export type { AvailabilityPointSnapshot, AvailabilityTimelineInput, Availability
 export type { EventState } from './EventState';
 export type { EventStateAtTime } from './EventStateAtTime';
 export type { ProgramIndex, ProgramTimeslotFilter } from './ProgramIndex';
+export type { ScheduleProgram } from './ScheduleProgram';
 export type { ShiftAssignmentFilter, ShiftIndex } from './ShiftIndex';
 export type { VolunteerFilter, VolunteerIndex } from './VolunteerIndex';
 

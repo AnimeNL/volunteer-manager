@@ -1,11 +1,11 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { EventState } from '@lib/event/EventState';
-import { ProgramIndex, type ProgramSlice } from '@lib/event/ProgramIndex';
-import { ShiftIndex, type ScheduleSlice, type ShiftsSlice } from '@lib/event/ShiftIndex';
-import { VolunteerIndex } from '@lib/event/VolunteerIndex';
-import { getScheduleProgram, kInternalActivityOffset } from './scheduleProgram';
+import { EventState } from './EventState';
+import { ProgramIndex, type ProgramSlice } from './ProgramIndex';
+import { ShiftIndex, type ScheduleSlice, type ShiftsSlice } from './ShiftIndex';
+import { VolunteerIndex } from './VolunteerIndex';
+import { kInternalActivityOffset } from './ScheduleProgram';
 
 import { kActivityType } from '@lib/database/Types';
 
@@ -42,7 +42,7 @@ function buildEventState(params: {
     });
 }
 
-describe('getScheduleProgram', () => {
+describe('EventState.scheduleProgram', () => {
     it('synthesises activities and merged timeslots for shifts without activityIds', () => {
         const state = buildEventState({
             program: {
@@ -104,7 +104,7 @@ describe('getScheduleProgram', () => {
             },
         });
 
-        const scheduleProgram = getScheduleProgram(state);
+        const scheduleProgram = state.scheduleProgram;
         const syntheticId = kInternalActivityOffset + 42;
 
         expect(scheduleProgram.isSyntheticActivity(syntheticId)).toBe(true);
@@ -139,6 +139,7 @@ describe('getScheduleProgram', () => {
 
         expect(scheduleProgram.getActivityIdForShift(42)).toBe(syntheticId);
         expect(scheduleProgram.getActivityIdForShift(43)).toBeUndefined();
+        expect(scheduleProgram.getAssignmentsForActivity(syntheticId)).toHaveLength(4);
     });
 
     it('preserves real program activities and synthesises timeslots for internal activities', () => {
@@ -200,12 +201,13 @@ describe('getScheduleProgram', () => {
             },
         });
 
-        const scheduleProgram = getScheduleProgram(state);
+        const scheduleProgram = state.scheduleProgram;
 
         // Real program activity keeps its original timeslot and visibility.
         expect(scheduleProgram.getActivity(500)?.visible).toBe(true);
         expect(scheduleProgram.getTimeslotsForActivity(500).map(slot => slot.id)).toEqual([ 1000 ]);
         expect(scheduleProgram.getActivityIdForShift(1)).toBe(500);
+        expect(scheduleProgram.getAssignmentsForActivity(500).map(a => a.id)).toEqual([ 1 ]);
 
         // Internal activity is surfaced under its existing ID with merged shift timeslots.
         expect(scheduleProgram.getActivity(501)?.title).toBe('Crew Briefing');
@@ -216,6 +218,7 @@ describe('getScheduleProgram', () => {
             endMs: slot.endMs,
         }))).toEqual([ { locationId: 11, startMs: 3000, endMs: 4000 } ]);
         expect(scheduleProgram.getActivityIdForShift(2)).toBe(501);
+        expect(scheduleProgram.getAssignmentsForActivity(501).map(a => a.id)).toEqual([ 2 ]);
     });
 
     it('falls back to the first program location and caches per ShiftIndex', () => {
@@ -250,8 +253,8 @@ describe('getScheduleProgram', () => {
             },
         });
 
-        const first = getScheduleProgram(state);
-        const second = getScheduleProgram(state);
+        const first = state.scheduleProgram;
+        const second = state.scheduleProgram;
 
         expect(first).toBe(second);
         expect(first.getTimeslotsForActivity(kInternalActivityOffset + 77)).toHaveLength(1);
@@ -279,7 +282,7 @@ describe('getScheduleProgram', () => {
             },
         });
 
-        const scheduleProgram = getScheduleProgram(state);
+        const scheduleProgram = state.scheduleProgram;
         expect(scheduleProgram.getAreas()).toEqual([]);
         expect(scheduleProgram.getActivityIdForShift(1)).toBeUndefined();
     });

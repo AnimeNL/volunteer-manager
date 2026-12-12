@@ -23,13 +23,10 @@ import { getEventState } from '@lib/event';
 import { getEventTicketSales } from '../../lib/data/ticketData';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { getScheduleProgram } from '../../lib/data/scheduleProgram';
 import { getVolunteerAccess, requireScheduleAccess } from '../../lib/access';
 import { parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
 import { sortEventVolunteerShifts } from './eventVolunteers';
-
-import { kInternalActivityOffset } from '../../lib/data/scheduleProgram';
 
 /**
  * Resolves visible volunteer shift assignments for `activityId`, sorted chronologically.
@@ -42,9 +39,7 @@ function resolveEventVolunteerShifts(
     nowMs: number): EventVolunteerShift[]
 {
     const shifts: EventVolunteerShift[] = [];
-    const assignments = activityId >= kInternalActivityOffset
-        ? eventState.shifts.getAssignmentsForShift(activityId - kInternalActivityOffset)
-        : eventState.shifts.getAssignmentsForActivity(activityId);
+    const assignments = eventState.scheduleProgram.getAssignmentsForActivity(activityId);
 
     for (const assignment of assignments) {
         if (!volunteerAccess.canSeeShift(assignment.id))
@@ -94,7 +89,7 @@ export default async function ScheduleEventPage(
     ]);
 
     const eventState = await getEventState(event);
-    const program = eventState ? getScheduleProgram(eventState) : undefined;
+    const program = eventState?.scheduleProgram;
     const activity = program?.getActivity(activityId);
     if (!eventState || !program || !activity)
         notFound();

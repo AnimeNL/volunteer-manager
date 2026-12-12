@@ -6,8 +6,8 @@ import { cache } from 'react';
 
 import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
-import type { EventShift, EventShiftAssignment, EventState, EventVolunteer } from '@lib/event';
-import type { ScheduleProgram } from './scheduleProgram';
+import type { EventShift, EventShiftAssignment, EventState, EventVolunteer, ScheduleProgram }
+    from '@lib/event';
 import type { VolunteerAccess, VolunteerAccessResult } from '../access';
 import type { VolunteerViewerContext } from './volunteerTeamData';
 import { formatDate } from '@lib/Temporal';
@@ -15,7 +15,6 @@ import { formatTimeRange, getLogicalDate, getTimeslotTiming, groupEntriesByDay,
     resolveTimeWithLogicalDay, toEventTime } from '../programTime';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from './programData';
-import { getScheduleProgram } from './scheduleProgram';
 import { getVolunteerAccess } from '../access';
 
 /**
@@ -516,7 +515,7 @@ const resolveVolunteerSchedule = cache(
             return undefined;
 
         const nowMs = currentTime.epochMilliseconds;
-        const scheduleProgram = getScheduleProgram(eventState);
+        const scheduleProgram = eventState.scheduleProgram;
         const accessResult = volunteerAccess.queryVolunteer(targetUserId);
         const volunteer = eventState.volunteers.getVolunteer(targetUserId);
         const favouriteEntries = isSelf && favouritedActivityIds

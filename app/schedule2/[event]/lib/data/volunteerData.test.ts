@@ -11,7 +11,7 @@ import { getOverviewShifts, getVolunteerSchedule } from './volunteerScheduleData
 import { getVolunteerTeamDetail, getVolunteerTeams } from './volunteerTeamData';
 
 import { kActivityType } from '@lib/database/Types';
-import { kInternalActivityOffset } from './scheduleProgram';
+import { kInternalActivityOffset } from '@lib/event/ScheduleProgram';
 
 const mockGetEventState = vi.fn();
 const mockGetFavouritedActivityIds = vi.fn();

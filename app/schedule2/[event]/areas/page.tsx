@@ -11,7 +11,6 @@ import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getEventState } from '@lib/event';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { getScheduleProgram } from '../lib/data/scheduleProgram';
 import { pluralize } from '../lib/format';
 import { requireScheduleAccess } from '../lib/access';
 
@@ -23,7 +22,7 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[ev
     const { currentTime, event } = await requireScheduleAccess(eventSlug);
 
     const eventState = await getEventState(event);
-    const program = eventState ? getScheduleProgram(eventState) : undefined;
+    const program = eventState?.scheduleProgram;
     const areas = program?.getAreas() ?? [];
     const nowMs = currentTime.epochMilliseconds;
 
