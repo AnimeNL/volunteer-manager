@@ -14,6 +14,29 @@ import { readSetting } from '@lib/Settings';
 import { kE164PhoneNumberRegex } from '@lib/PhoneNumber';
 import { kRcsContentPaths } from '@lib/reminders/readRcsStaticMessage';
 
+const kRateLimitWindowMs = 15 * 60 * 1000;
+const kRateLimits = new Map<string, number[]>();
+
+/**
+ * Sliding-window rate limiter for RCS verification actions.
+ */
+function isRateLimited(key: string, limit: number): boolean {
+    const now = Date.now();
+    const cutoff = now - kRateLimitWindowMs;
+    const recent = (kRateLimits.get(key) ?? []).filter(ts => ts > cutoff);
+    if (recent.length >= limit) {
+        kRateLimits.set(key, recent);
+        return true;
+    }
+
+    if (kRateLimits.size > 1_000)
+        kRateLimits.clear();
+
+    recent.push(now);
+    kRateLimits.set(key, recent);
+    return false;
+}
+
 /**
  * Verifies the provided `code` against the configured `APP_RCS_VERIFICATION_CODE` environment
  * variable using a constant-time comparison.
@@ -44,7 +67,10 @@ const kVerifyAccessCodeData = z.object({
  * RCS opt-in and messaging workflow.
  */
 export async function verifyAccessCode(formData: unknown) {
-    return executeServerAction(formData, kVerifyAccessCodeData, async (data) => {
+    return executeServerAction(formData, kVerifyAccessCodeData, async (data, props) => {
+        if (isRateLimited(`verify:${props.ip ?? 'unknown'}`, 10))
+            return { success: false, error: 'Too many attempts. Please try again later.' };
+
         if (!isValidVerificationCode(data.code))
             return { success: false, error: 'The verification code is invalid.' };
 
@@ -71,6 +97,12 @@ const kSendRcsMessageData = z.object({
  */
 export async function sendRcsVerificationMessage(formData: unknown) {
     return executeServerAction(formData, kSendRcsMessageData, async (data, props) => {
+        if (isRateLimited(`send:${props.ip ?? 'unknown'}`, 10) ||
+                isRateLimited(`phone:${data.phoneNumber}`, 10))
+        {
+            return { success: false, error: 'Too many requests. Please try again later.' };
+        }
+
         if (!isValidVerificationCode(data.code))
             return { success: false, error: 'The verification code is invalid.' };
 
