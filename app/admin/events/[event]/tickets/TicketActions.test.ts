@@ -3,25 +3,15 @@
 
 import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { mockForbidden } from '@lib/test/nextMocks';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { associatePurchase, cancelPurchase, createAssociateTicket } from './TicketActions';
 
 const mockCreateTicketService = vi.fn();
 const mockCancelTicketExecuteNow = vi.fn();
-const mockForbidden = vi.fn(() => { throw new Error('NEXT_FORBIDDEN'); });
 
 let currentGrants = 'event.visible,volunteers.tickets';
-
-vi.mock('next/navigation', () => ({
-    forbidden: () => mockForbidden(),
-    notFound: () => { throw new Error('NEXT_NOT_FOUND'); },
-    unauthorized: () => { throw new Error('NEXT_UNAUTHORIZED'); },
-    unstable_rethrow: (error: unknown) => {
-        if (error instanceof Error && error.message.startsWith('NEXT_'))
-            throw error;
-    },
-}));
 
 vi.mock('@lib/auth', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/auth')>();
@@ -111,7 +101,8 @@ describe('TicketActions', () => {
             }),
         });
 
-        await expect(cancelPurchase('2026', 'order-1')).rejects.toThrow('NEXT_FORBIDDEN');
+        await expect(cancelPurchase('2026', 'order-1')).rejects.toThrow(
+            'NEXT_HTTP_ERROR_FALLBACK;403');
         expect(mockForbidden).toHaveBeenCalledTimes(1);
         expect(mockCancelTicketExecuteNow).not.toHaveBeenCalled();
     });

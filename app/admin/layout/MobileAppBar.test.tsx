@@ -3,22 +3,11 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MobileAppBar } from './MobileAppBar';
-
-let currentPathname = '/admin';
-const mockUsePathname = vi.fn(() => currentPathname);
-
-vi.mock('next/navigation', () => ({
-    usePathname: () => mockUsePathname(),
-    useRouter: () => ({
-        push: () => {},
-        replace: () => {},
-        refresh: () => {},
-    }),
-}));
+import { setMockPathname } from '@lib/test/nextMocks';
 
 describe('MobileAppBar', () => {
     beforeEach(() => {
-        currentPathname = '/admin';
+        setMockPathname('/admin');
         vi.clearAllMocks();
     });
 
@@ -49,7 +38,7 @@ describe('MobileAppBar', () => {
 
         // Simulate a pathname change from page content link navigation (e.g. from /admin to
         // /dmin/some-page)
-        currentPathname = '/admin/some-page';
+        setMockPathname('/admin/some-page');
         rerender(<MobileAppBar {...defaultProps} />);
 
         // Drawer should close (wait for transition/unmount)
@@ -71,7 +60,7 @@ describe('MobileAppBar', () => {
         fireEvent.click(organisationButton);
 
         // Simulate the pathname change triggered by this click (to /admin/organisation)
-        currentPathname = '/admin/organisation';
+        setMockPathname('/admin/organisation');
         rerender(<MobileAppBar {...defaultProps} />);
 
         // Drawer should remain open
@@ -79,7 +68,7 @@ describe('MobileAppBar', () => {
 
         // Now simulate another pathname change not from the sidebar (e.g. from /admin/organisation
         // to /admin/organisation/details)
-        currentPathname = '/admin/organisation/details';
+        setMockPathname('/admin/organisation/details');
         rerender(<MobileAppBar {...defaultProps} />);
 
         // Drawer should close (wait for transition/unmount)

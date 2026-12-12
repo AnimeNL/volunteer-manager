@@ -7,15 +7,11 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import { PullToRefresh } from './PullToRefresh';
 import { computeM3ColorScheme } from '../lib/m3ColorScheme';
+import { mockRouter } from '@lib/test/nextMocks';
 
 import { kDefaultThemeColor } from '../Constants';
 
-const mockRefresh = vi.fn();
-const mockRouter = { refresh: mockRefresh };
-
-vi.mock('next/navigation', () => ({
-    useRouter: () => mockRouter,
-}));
+const mockRefresh = mockRouter.refresh;
 
 function createTestTheme() {
     const scheme = computeM3ColorScheme(kDefaultThemeColor);

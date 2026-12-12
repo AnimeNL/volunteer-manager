@@ -3,14 +3,9 @@
 
 import { render } from '@testing-library/react';
 import { ScheduleAutoRefresh } from './ScheduleAutoRefresh';
+import { mockRouter } from '@lib/test/nextMocks';
 
-const refreshMock = vi.fn();
-
-vi.mock('next/navigation', () => ({
-    useRouter: () => ({
-        refresh: refreshMock,
-    }),
-}));
+const refreshMock = mockRouter.refresh;
 
 describe('ScheduleAutoRefresh', () => {
     let hasFocusValue = true;
