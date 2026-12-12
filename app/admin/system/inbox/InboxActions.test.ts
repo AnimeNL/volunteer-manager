@@ -11,25 +11,17 @@ const mockReadSetting = vi.fn();
 
 vi.mock('@lib/auth', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/auth')>();
-    const { buildAuthenticationContext: buildContext } =
-        await import('@lib/auth/AuthenticationTestHelpers');
+    const { buildAdminContext } = await import('@lib/auth/AuthenticationTestHelpers');
 
     return {
         ...actual,
-        getAuthenticationContext: async () => buildContext({
-            access: {
-                grants: 'event.visible,system.inbox.eligible',
-                events: '*',
-                teams: '*',
-            },
-            user: {
-                id: 7,
-                firstName: 'Peter',
-                lastName: 'Beverloo',
-                name: 'Peter Beverloo',
-                nameOrFirstName: 'Peter',
-                username: 'peter@animecon.nl',
-            },
+        getAuthenticationContext: async () => buildAdminContext('event.visible,system.inbox.eligible', {
+            id: 7,
+            firstName: 'Peter',
+            lastName: 'Beverloo',
+            name: 'Peter Beverloo',
+            nameOrFirstName: 'Peter',
+            username: 'peter@animecon.nl',
         }),
     };
 });

@@ -39,6 +39,31 @@ export function buildAuthenticationContext(params?: BuildAuthenticationContextPa
     };
 }
 
+/**
+ * Builds an administrator `AuthenticationContext` with wildcard event and team scope.
+ */
+export function buildAdminContext(
+    grants: NonNullable<BuildAuthenticationContextParams['access']>['grants'],
+    user?: Partial<User>)
+{
+    return buildAuthenticationContext({
+        access: {
+            grants,
+            events: '*',
+            teams: '*',
+        },
+        user: {
+            id: 42,
+            firstName: 'Admin',
+            lastName: 'User',
+            name: 'Admin User',
+            nameOrFirstName: 'Admin',
+            username: 'admin@animecon.nl',
+            ...user,
+        },
+    });
+}
+
 type MockConnection = ReturnType<typeof useMockConnection>;
 
 /**

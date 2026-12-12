@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { buildAdminContext } from '@lib/auth/AuthenticationTestHelpers';
 import { setMockHeaders } from '@lib/test/nextMocks';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -26,28 +26,12 @@ vi.mock('@lib/cache', async importOriginal => {
 vi.mock('@lib/auth', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/auth')>();
 
-    const buildAdminContext = () => buildAuthenticationContext({
-        access: {
-            grants: currentAdminGrants,
-            events: '*',
-            teams: '*',
-        },
-        user: {
-            id: 42,
-            firstName: 'Admin',
-            lastName: 'User',
-            name: 'Admin User',
-            nameOrFirstName: 'Admin',
-            username: 'admin@animecon.nl',
-        },
-    });
-
     return {
         ...actual,
         createPasswordResetToken: (...args: unknown[]) => mockCreatePasswordResetToken(...args),
-        getAuthenticationContext: async () => buildAdminContext(),
+        getAuthenticationContext: async () => buildAdminContext(currentAdminGrants),
         impersonateUser: (...args: unknown[]) => mockImpersonateUser(...args),
-        requireAuthenticationContext: async () => buildAdminContext(),
+        requireAuthenticationContext: async () => buildAdminContext(currentAdminGrants),
         revokeAllUserSessions: (...args: unknown[]) => mockRevokeAllUserSessions(...args),
     };
 });

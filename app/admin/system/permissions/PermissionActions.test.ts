@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { Cache } from '@lib/cache';
-import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { buildAdminContext } from '@lib/auth/AuthenticationTestHelpers';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateAccountPermissions, updateRolePermissions } from './PermissionActions';
@@ -22,26 +22,10 @@ vi.mock('@lib/cache', async importOriginal => {
 vi.mock('@lib/auth', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/auth')>();
 
-    const buildAdminContext = () => buildAuthenticationContext({
-        access: {
-            grants: currentAdminGrants,
-            events: '*',
-            teams: '*',
-        },
-        user: {
-            id: 42,
-            firstName: 'Admin',
-            lastName: 'User',
-            name: 'Admin User',
-            nameOrFirstName: 'Admin',
-            username: 'admin@animecon.nl',
-        },
-    });
-
     return {
         ...actual,
-        getAuthenticationContext: async () => buildAdminContext(),
-        requireAuthenticationContext: async () => buildAdminContext(),
+        getAuthenticationContext: async () => buildAdminContext(currentAdminGrants),
+        requireAuthenticationContext: async () => buildAdminContext(currentAdminGrants),
     };
 });
 
