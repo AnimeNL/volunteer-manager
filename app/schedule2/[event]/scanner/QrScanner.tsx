@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
@@ -15,7 +16,6 @@ import Typography from '@mui/material/Typography';
 import VideocamOffOutlinedIcon from '@mui/icons-material/VideocamOffOutlined';
 import { styled } from '@mui/material/styles';
 
-import { Alert } from '../components/Alert';
 import { IconBadge } from '../components/IconBadge';
 import { MonospaceText } from '../components/MonospaceText';
 import { ScannerViewfinder } from './ScannerViewfinder';

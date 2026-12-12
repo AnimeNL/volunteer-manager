@@ -8,13 +8,19 @@ import { useEffect, useMemo } from 'react';
 
 import type { Components, PaletteOptions, Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import CssBaseline from '@mui/material/CssBaseline';
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
+import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { ThemeProvider, createTheme, styled, useColorScheme } from '@mui/material/styles';
 
 import { type M3ColorScheme, type M3TonalPalette, computeM3ColorScheme } from './lib/m3ColorScheme';
+import { mixColor } from './lib/scheduleStyles';
 
-import { kCardBorderRadiusPx, kPillBorderRadius, kSheetBorderRadiusPx } from './Constants';
+import { kCardBorderRadiusPx, kIconBadgeSmBorderRadiusPx, kPillBorderRadius,
+    kSheetBorderRadiusPx } from './Constants';
 
 /**
  * Subset of M3 tonal tokens exposed on `theme.palette.m3` (tokens without standard MUI palette
@@ -197,6 +203,75 @@ function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOpt
  */
 function createScheduleTheme(scheme: M3ColorScheme) {
     const components: Partial<Components<Theme>> = {
+        MuiAlert: {
+            defaultProps: {
+                iconMapping: {
+                    error: <ErrorOutlineOutlinedIcon fontSize="small" />,
+                    info: <InfoOutlinedIcon fontSize="small" />,
+                    success: <CheckCircleOutlinedIcon fontSize="small" />,
+                    warning: <WarningAmberOutlinedIcon fontSize="small" />,
+                },
+            },
+            styleOverrides: {
+                root: ({ ownerState, theme }) => {
+                    const palette = (theme.vars || theme).palette;
+                    const severity = ownerState.severity ?? 'info';
+                    return {
+                        alignItems: 'flex-start',
+                        backgroundColor: mixColor(palette[severity].main, 22, palette.m3.sheet),
+                        borderRadius: theme.shape.borderRadius,
+                        color: palette.text.primary,
+                        padding: theme.spacing(1.5),
+                        ...theme.applyStyles('dark', {
+                            backgroundColor: mixColor(palette[severity].main, 24, palette.m3.sheet),
+                        }),
+                    };
+                },
+                icon: ({ ownerState, theme }) => {
+                    const palette = (theme.vars || theme).palette;
+                    const severity = ownerState.severity ?? 'info';
+                    const mix = severity === 'success' || severity === 'warning' ? 16 : 14;
+                    return {
+                        alignItems: 'center',
+                        backgroundColor: mixColor(palette[severity].main, mix),
+                        borderRadius: kIconBadgeSmBorderRadiusPx,
+                        color: palette[severity].main,
+                        display: 'inline-flex',
+                        height: 32,
+                        justifyContent: 'center',
+                        marginRight: theme.spacing(1.5),
+                        opacity: 1,
+                        padding: 0,
+                        width: 32,
+                    };
+                },
+                message: ({ theme }) => ({
+                    ...theme.typography.body2,
+                    padding: 0,
+                }),
+            },
+        },
+        MuiAlertTitle: {
+            styleOverrides: {
+                root: ({ theme }) => ({
+                    ...theme.typography.subtitle2,
+                    marginBottom: theme.spacing(0.25),
+                    marginTop: 0,
+                    '.MuiAlert-standardError &': {
+                        color: (theme.vars || theme).palette.error.main,
+                    },
+                    '.MuiAlert-standardInfo &': {
+                        color: (theme.vars || theme).palette.info.main,
+                    },
+                    '.MuiAlert-standardSuccess &': {
+                        color: (theme.vars || theme).palette.success.main,
+                    },
+                    '.MuiAlert-standardWarning &': {
+                        color: (theme.vars || theme).palette.warning.main,
+                    },
+                }),
+            },
+        },
         MuiCard: {
             defaultProps: {
                 elevation: 0,

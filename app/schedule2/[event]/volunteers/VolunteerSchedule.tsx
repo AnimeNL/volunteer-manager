@@ -3,11 +3,12 @@
 
 import Box from '@mui/material/Box';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
 
 import type { VolunteerScheduleData, VolunteerScheduleEntry } from './volunteerScheduleData';
-import { Alert } from '../components/Alert';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';
@@ -107,15 +108,18 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
         <Stack spacing={2} useFlexGap>
             <VolunteerNotesCard action={notesAction} notes={notes} />
             { accessLevel === 'shared-shift' &&
-                <Alert severity="info" title="Shared shift view">
+                <Alert severity="info">
+                    <AlertTitle>Shared shift view</AlertTitle>
                     Only shifts you share or hand off with {name} are shown here.
                 </Alert> }
             { isSelf && !hasShifts && hasFavourites &&
-                <Alert severity="warning" title="No shifts scheduled yet">
+                <Alert severity="warning">
+                    <AlertTitle>No shifts scheduled yet</AlertTitle>
                     Only your favourited events are shown below.
                 </Alert> }
             { hasMixedEntries &&
-                <Alert severity="warning" title="Shifts & favourites mixed">
+                <Alert severity="warning">
+                    <AlertTitle>Shifts &amp; favourites mixed</AlertTitle>
                     Your schedule contains both assigned shifts and favourited events — take care
                     not to confuse them.
                 </Alert> }

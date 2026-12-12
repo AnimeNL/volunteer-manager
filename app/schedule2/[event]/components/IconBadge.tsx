@@ -18,7 +18,7 @@ type IconBadgeSize = 'sm' | 'lg' | 'xl';
 /**
  * Supported colour treatments for `<IconBadge>`.
  */
-export type IconBadgeTone = 'error' | 'info' | 'muted' | 'secondary' | 'success' | 'warning';
+export type IconBadgeTone = 'error' | 'info' | 'muted' | 'secondary';
 
 /**
  * Props accepted by the `<IconBadge>` component.
@@ -99,20 +99,6 @@ const StyledIconBadge = styled(Avatar, {
                 style: {
                     backgroundColor: mixColor(palette.info.main, 14),
                     color: palette.info.main,
-                },
-            },
-            {
-                props: { tone: 'success' },
-                style: {
-                    backgroundColor: mixColor(palette.success.main, 16),
-                    color: palette.success.main,
-                },
-            },
-            {
-                props: { tone: 'warning' },
-                style: {
-                    backgroundColor: mixColor(palette.warning.main, 16),
-                    color: palette.warning.main,
                 },
             },
             {
