@@ -91,9 +91,9 @@ function DutyBookIncidentDetails(props: {
     const { incident, showTeam } = props;
 
     return (
-        <Box sx={{ px: 1.5, pb: 1.5, pt: 0.25 }}>
+        <Box sx={{ pb: 1.5, px: 1.5 }}>
             <DetailCard spacing={0.5} useFlexGap>
-                <Stack direction="row" spacing={1} sx={{
+                <Stack direction="row" spacing={1} useFlexGap sx={{
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     minWidth: 0,
@@ -134,7 +134,7 @@ function DutyBookIncidentDetails(props: {
                                 component={Link}
                                 href={incident.adminHref}
                                 size="small"
-                                sx={{ flexShrink: 0, mr: -0.75, my: -0.5 }}>
+                                sx={{ flexShrink: 0, mr: -0.75, my: -0.75 }}>
                                 <EditOutlinedIcon fontSize="small" />
                             </IconButton>
                         </Tooltip> }
@@ -160,10 +160,10 @@ function DutyBookIncidentDetails(props: {
                 </Typography>
 
                 { incident.isSelf &&
-                    <Stack direction="row" spacing={0.75} sx={{
+                    <Stack direction="row" spacing={0.75} useFlexGap sx={{
                         alignItems: 'center',
                         color: 'text.secondary',
-                        pt: 0.5,
+                        pt: 0.25,
                         typography: 'caption',
                     }}>
                         <InfoOutlinedIcon
