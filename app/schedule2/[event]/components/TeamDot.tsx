@@ -10,6 +10,13 @@ import Typography from '@mui/material/Typography';
  */
 interface TeamDotProps {
     /**
+     * Optional CSS class name forwarded to the dot element. Intentionally accepted even when no
+     * call site passes it directly, because MUI `<Chip icon={...} />` injects `.MuiChip-icon` via
+     * `React.cloneElement`.
+     */
+    className?: string;
+
+    /**
      * CSS colour value for the dot. Defaults to `'primary.main'`.
      */
     color?: string;
@@ -30,10 +37,11 @@ interface TeamDotProps {
  * details.
  */
 export function TeamDot(props: TeamDotProps) {
-    const { color = 'primary.main', muted = false, size = 8 } = props;
+    const { className, color = 'primary.main', muted = false, size = 8 } = props;
 
     return (
         <Box
+            className={className}
             component="span"
             sx={{
                 bgcolor: color,
