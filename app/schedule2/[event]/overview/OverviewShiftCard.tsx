@@ -270,6 +270,16 @@ const UpcomingShiftRow = styled(InteractiveSurface, {
                 style: {
                     backgroundImage: `linear-gradient(135deg, ${soloStart} 0%, ${soloEnd} 100%)`,
                     padding: theme.spacing(1.5),
+
+                    '&:hover': {
+                        filter: 'brightness(0.97)',
+                    },
+
+                    ...theme.applyStyles('dark', {
+                        '&:hover': {
+                            filter: 'brightness(1.05)',
+                        },
+                    }),
                 },
             },
         ],
