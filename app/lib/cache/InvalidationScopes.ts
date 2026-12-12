@@ -44,6 +44,13 @@ interface InvalidationScopeMap {
     };
 
     /**
+     * Hotel room definitions or confirmed hotel bookings for an event changed.
+     */
+    'event.hotels': {
+        readonly eventId: number;
+    };
+
+    /**
      * Event identity metadata changed (created, renamed, or dates updated). Implies `event`.
      */
     'event.identity': EventIdentifier;

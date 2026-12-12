@@ -234,6 +234,7 @@ describe('invalidateCache', () => {
             title: 'FAQ',
             content: 'Body',
         });
+        portalCache.set({ eventId: 42, type: 'hotels' }, []);
         portalCache.set({ eventId: 42, type: 'knowledge' }, []);
         portalCache.set({ eventId: 42, type: 'vendors' }, []);
         ticketCache.set('2026/weeztix', { events: [] });
@@ -249,13 +250,16 @@ describe('invalidateCache', () => {
         expect(menuCache.has('2026')).toBe(false);
         expect(authCache.has(10)).toBe(false);
 
-        // Content, vendors, and tickets target only their matching entries.
+        // Content, hotels, vendors, and tickets target only their matching entries.
         invalidateCache('event.content', { eventId: 42, type: 'Page' });
         expect(contentCache.has({ environment: 'team', eventId: 42, path: 'faq' })).toBe(false);
         expect(portalCache.has({ eventId: 42, type: 'knowledge' })).toBe(true);
 
         invalidateCache('event.content', { eventId: 42, type: 'FAQ' });
         expect(portalCache.has({ eventId: 42, type: 'knowledge' })).toBe(false);
+
+        invalidateCache('event.hotels', { eventId: 42 });
+        expect(portalCache.has({ eventId: 42, type: 'hotels' })).toBe(false);
 
         invalidateCache('event.vendors', { eventId: 42 });
         expect(portalCache.has({ eventId: 42, type: 'vendors' })).toBe(false);

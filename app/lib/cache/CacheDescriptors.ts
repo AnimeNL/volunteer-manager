@@ -180,7 +180,7 @@ interface CacheDescriptorMap {
     VolunteerPortal: {
         Parameters: {
             eventId: number;
-            type: 'knowledge' | 'vendors';
+            type: 'hotels' | 'knowledge' | 'vendors';
         };
         Contents: any;  // portal-specific
     };
@@ -709,9 +709,16 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
                 if (eventId !== undefined && (contentType === 'FAQ' || contentType === undefined))
                     cache.delete({ eventId, type: 'knowledge' });
             },
+            'event.hotels': (cache, { eventId }) => {
+                if (eventId !== undefined)
+                    cache.delete({ eventId, type: 'hotels' });
+            },
             'event.vendors': (cache, { eventId }) => {
                 if (eventId !== undefined)
                     cache.delete({ eventId, type: 'vendors' });
+            },
+            'user.profile': (cache) => {
+                cache.delete({ type: 'hotels' });
             },
         },
     },

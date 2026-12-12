@@ -5,6 +5,7 @@ import 'server-only';
 import { cache } from 'react';
 
 import type { CachedEvent } from '@lib/cache';
+import { Cache } from '@lib/cache';
 import db, { tHotels, tHotelsBookings, tUsers } from '@lib/database';
 
 /**
@@ -21,66 +22,72 @@ interface VolunteerHotelBooking {
 }
 
 /**
- * Request-cached query loading confirmed hotel room bookings for `userId` in `eventId`.
+ * Cached confirmed hotel booking row for an event prior to per-volunteer projection.
  */
-const loadVolunteerHotelBookings = cache(
-    async (eventId: number, userId: number): Promise<VolunteerHotelBooking[]> => {
-        const firstUserJoin = tUsers.forUseInLeftJoinAs('fu');
-        const secondUserJoin = tUsers.forUseInLeftJoinAs('su');
-        const thirdUserJoin = tUsers.forUseInLeftJoinAs('tu');
+interface CachedHotelBookingRow {
+    checkIn: Temporal.PlainDate;
+    checkOut: Temporal.PlainDate;
+    firstName?: string;
+    firstUserId?: number;
+    hotelName: string;
+    id: number;
+    reservation?: string;
+    roomName: string;
+    secondName?: string;
+    secondUserId?: number;
+    thirdName?: string;
+    thirdUserId?: number;
+}
 
-        const rows = await db.selectFrom(tHotelsBookings)
-            .innerJoin(tHotels)
-                .on(tHotels.hotelId.equals(tHotelsBookings.bookingHotelId))
-                    .and(tHotels.hotelRoomDeleted.isNull())
-            .leftJoin(firstUserJoin)
-                .on(firstUserJoin.userId.equals(tHotelsBookings.bookingFirstUserId))
-            .leftJoin(secondUserJoin)
-                .on(secondUserJoin.userId.equals(tHotelsBookings.bookingSecondUserId))
-            .leftJoin(thirdUserJoin)
-                .on(thirdUserJoin.userId.equals(tHotelsBookings.bookingThirdUserId))
-            .where(tHotelsBookings.eventId.equals(eventId))
-                .and(tHotelsBookings.bookingConfirmed.isNotNull())
-                .and(tHotelsBookings.bookingDeleted.isNull())
-                .and(tHotelsBookings.bookingFirstUserId.equals(userId).or(
-                    tHotelsBookings.bookingSecondUserId.equals(userId)).or(
-                    tHotelsBookings.bookingThirdUserId.equals(userId)))
-            .select({
-                id: tHotelsBookings.bookingId,
-                checkIn: tHotelsBookings.bookingCheckIn,
-                checkOut: tHotelsBookings.bookingCheckOut,
-                hotelName: tHotels.hotelName,
-                reservation: tHotelsBookings.bookingReservation,
-                roomName: tHotels.hotelRoomName,
-                firstUserId: tHotelsBookings.bookingFirstUserId,
-                firstName: tHotelsBookings.bookingFirstName.valueWhenNull(firstUserJoin.name),
-                secondUserId: tHotelsBookings.bookingSecondUserId,
-                secondName: tHotelsBookings.bookingSecondName.valueWhenNull(secondUserJoin.name),
-                thirdUserId: tHotelsBookings.bookingThirdUserId,
-                thirdName: tHotelsBookings.bookingThirdName.valueWhenNull(thirdUserJoin.name),
-            })
-            .orderBy('checkIn', 'asc')
-            .executeSelectMany();
+/**
+ * Loads all confirmed, non-deleted hotel bookings for `eventId`, backed by the permanent
+ * `VolunteerPortal` cache and deduplicated per request via `React.cache`.
+ */
+const loadEventHotelBookings = cache(
+    async (eventId: number): Promise<CachedHotelBookingRow[]> => {
+        const bookings =
+            await Cache.getInstance('VolunteerPortal').getOrInsert<CachedHotelBookingRow[]>(
+                { eventId, type: 'hotels' },
+                async () => {
+                    const firstUserJoin = tUsers.forUseInLeftJoinAs('fu');
+                    const secondUserJoin = tUsers.forUseInLeftJoinAs('su');
+                    const thirdUserJoin = tUsers.forUseInLeftJoinAs('tu');
 
-        return rows.map(row => {
-            const sharingWith: string[] = [];
-            if (row.firstUserId !== userId && row.firstName)
-                sharingWith.push(row.firstName);
-            if (row.secondUserId !== userId && row.secondName)
-                sharingWith.push(row.secondName);
-            if (row.thirdUserId !== userId && row.thirdName)
-                sharingWith.push(row.thirdName);
+                    return await db.selectFrom(tHotelsBookings)
+                        .innerJoin(tHotels)
+                            .on(tHotels.hotelId.equals(tHotelsBookings.bookingHotelId))
+                                .and(tHotels.hotelRoomDeleted.isNull())
+                        .leftJoin(firstUserJoin)
+                            .on(firstUserJoin.userId.equals(tHotelsBookings.bookingFirstUserId))
+                        .leftJoin(secondUserJoin)
+                            .on(secondUserJoin.userId.equals(tHotelsBookings.bookingSecondUserId))
+                        .leftJoin(thirdUserJoin)
+                            .on(thirdUserJoin.userId.equals(tHotelsBookings.bookingThirdUserId))
+                        .where(tHotelsBookings.eventId.equals(eventId))
+                            .and(tHotelsBookings.bookingConfirmed.isNotNull())
+                            .and(tHotelsBookings.bookingDeleted.isNull())
+                        .select({
+                            id: tHotelsBookings.bookingId,
+                            checkIn: tHotelsBookings.bookingCheckIn,
+                            checkOut: tHotelsBookings.bookingCheckOut,
+                            hotelName: tHotels.hotelName,
+                            reservation: tHotelsBookings.bookingReservation,
+                            roomName: tHotels.hotelRoomName,
+                            firstUserId: tHotelsBookings.bookingFirstUserId,
+                            firstName: tHotelsBookings.bookingFirstName.valueWhenNull(
+                                firstUserJoin.name),
+                            secondUserId: tHotelsBookings.bookingSecondUserId,
+                            secondName: tHotelsBookings.bookingSecondName.valueWhenNull(
+                                secondUserJoin.name),
+                            thirdUserId: tHotelsBookings.bookingThirdUserId,
+                            thirdName: tHotelsBookings.bookingThirdName.valueWhenNull(
+                                thirdUserJoin.name),
+                        })
+                        .orderBy('checkIn', 'asc')
+                        .executeSelectMany();
+                });
 
-            return {
-                checkIn: row.checkIn,
-                checkOut: row.checkOut,
-                hotelName: row.hotelName,
-                id: row.id,
-                reservation: row.reservation,
-                roomName: row.roomName,
-                sharingWith,
-            };
-        });
+        return bookings ?? [];
     });
 
 /**
@@ -94,5 +101,34 @@ export async function getVolunteerHotelBookings(
     if (!event.flags.enableHotel)
         return [];
 
-    return loadVolunteerHotelBookings(event.id, userId);
+    const rows = await loadEventHotelBookings(event.id);
+    const bookings: VolunteerHotelBooking[] = [];
+
+    for (const row of rows) {
+        if (row.firstUserId !== userId && row.secondUserId !== userId &&
+            row.thirdUserId !== userId)
+        {
+            continue;
+        }
+
+        const sharingWith: string[] = [];
+        if (row.firstUserId !== userId && row.firstName)
+            sharingWith.push(row.firstName);
+        if (row.secondUserId !== userId && row.secondName)
+            sharingWith.push(row.secondName);
+        if (row.thirdUserId !== userId && row.thirdName)
+            sharingWith.push(row.thirdName);
+
+        bookings.push({
+            checkIn: row.checkIn,
+            checkOut: row.checkOut,
+            hotelName: row.hotelName,
+            id: row.id,
+            reservation: row.reservation,
+            roomName: row.roomName,
+            sharingWith,
+        });
+    }
+
+    return bookings;
 }

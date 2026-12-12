@@ -18,6 +18,7 @@ import { PriceCell, PrivateCell, PrivateHeader } from './HotelSettingsCells';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tEvents, tHotels, tHotelsBookings } from '@lib/database';
 
@@ -113,6 +114,9 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 roomName: partialRow.roomName,
             });
 
+        if (insertId)
+            invalidateCache('event.hotels', { eventId: context.event.id });
+
         return !!insertId;
     },
 
@@ -148,6 +152,9 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 hotelName: row.hotelName,
                 roomName: row.roomName,
             });
+
+        if (affectedRows > 0)
+            invalidateCache('event.hotels', { eventId: context.event.id });
 
         return !!affectedRows;
     },
@@ -250,6 +257,9 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 hotelName: row.hotelName,
                 roomName: row.roomName,
             });
+
+        if (affectedRows > 0)
+            invalidateCache('event.hotels', { eventId: context.event.id });
 
         return !!affectedRows;
     },

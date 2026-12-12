@@ -6,6 +6,7 @@ import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { createDataSource, withContext, withRowModel } from '@app/admin/components/DataTable/server';
+import { invalidateCache } from '@lib/cache';
 import { processVolunteerCommunication } from '../../[team]/volunteers/dataSource';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tHotels, tHotelsBookings, tRoles, tTeams, tUsers, tUsersCommunication, tUsersEvents }
@@ -174,6 +175,9 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                 owner: partialRow.firstName,
             });
 
+        if (insertId)
+            invalidateCache('event.hotels', { eventId: context.event.id });
+
         return !!insertId;
     },
 
@@ -199,6 +203,9 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                 event: context.event.shortName,
                 owner: row.firstName || 'Unassigned',
             });
+
+        if (affectedRows > 0)
+            invalidateCache('event.hotels', { eventId: context.event.id });
 
         return !!affectedRows;
     },
@@ -407,6 +414,9 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                 event: context.event.shortName,
                 owner: row.firstName || previousRow.firstName || 'Unassigned',
             });
+
+        if (affectedRows > 0)
+            invalidateCache('event.hotels', { eventId: context.event.id });
 
         return !!affectedRows;
     },
