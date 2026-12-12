@@ -14,10 +14,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { keyframes, styled, useTheme } from '@mui/material/styles';
 
+import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { mixColor } from '../lib/scheduleStyles';
-
-import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
 /**
  * Accent slot key identifying which analogous palette tone a supporting tile uses.
@@ -121,19 +120,9 @@ export function OverviewTile(props: OverviewTileProps) {
     const hasBadge = !isHero && !!badge && badge > 0 && !onDismiss;
 
     const iconBadge = (
-        <Box sx={{
-            alignItems: 'center',
-            bgcolor: tone.iconBackground,
-            borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
-            color: tone.icon,
-            display: 'flex',
-            flexShrink: 0,
-            height: 32,
-            justifyContent: 'center',
-            width: 32,
-        }}>
+        <IconBadge size="sm" surface={{ background: tone.iconBackground, color: tone.icon }}>
             <Icon fontSize="small" />
-        </Box>
+        </IconBadge>
     );
 
     const labelBlock = (

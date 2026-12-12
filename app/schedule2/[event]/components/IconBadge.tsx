@@ -29,6 +29,14 @@ interface IconBadgeCustomColor {
 }
 
 /**
+ * Explicit background and foreground colours for badges already tinted by a parent surface token.
+ */
+interface IconBadgeSurface {
+    background: string;
+    color: string;
+}
+
+/**
  * Props accepted by the `<IconBadge>` component.
  */
 interface IconBadgeProps {
@@ -44,6 +52,11 @@ interface IconBadgeProps {
     size: IconBadgeSize;
 
     /**
+     * Explicit background/foreground override taking precedence over `tone` and `customColor`.
+     */
+    surface?: IconBadgeSurface;
+
+    /**
      * Tonal surface and icon colour preset. Defaults to `'secondary'`.
      */
     tone?: IconBadgeTone;
@@ -54,13 +67,14 @@ interface IconBadgeProps {
  * empty/blocked states.
  */
 export function IconBadge(props: React.PropsWithChildren<IconBadgeProps>) {
-    const { children, customColor, size, tone = 'secondary' } = props;
+    const { children, customColor, size, surface, tone = 'secondary' } = props;
 
     return (
         <StyledIconBadge
             aria-hidden="true"
             badgeSize={size}
             customColor={customColor}
+            surface={surface}
             tone={tone}
             variant={size === 'xl' ? 'circular' : 'rounded'}>
             {children}
@@ -69,12 +83,14 @@ export function IconBadge(props: React.PropsWithChildren<IconBadgeProps>) {
 }
 
 const StyledIconBadge = styled(Avatar, {
-    shouldForwardProp: prop => prop !== 'badgeSize' && prop !== 'customColor' && prop !== 'tone',
+    shouldForwardProp: prop =>
+        prop !== 'badgeSize' && prop !== 'customColor' && prop !== 'surface' && prop !== 'tone',
 })<{
     badgeSize: IconBadgeSize;
     customColor?: IconBadgeCustomColor;
+    surface?: IconBadgeSurface;
     tone: IconBadgeTone;
-}>(({ customColor, theme }) => {
+}>(({ customColor, surface, theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -135,6 +151,10 @@ const StyledIconBadge = styled(Avatar, {
                 backgroundColor: mixColor(customColor.dark, 16),
                 color: customColor.dark,
             }),
+        } : undefined),
+        ...(surface ? {
+            backgroundColor: surface.background,
+            color: surface.color,
         } : undefined),
     };
 });
