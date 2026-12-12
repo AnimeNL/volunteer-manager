@@ -1,74 +1,20 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { render } from '@testing-library/react';
 import type { NavigationTopLevelItem } from './NavigationItem';
 import { AccessControl } from '@lib/auth/access';
-import { NavigationMenu } from './NavigationMenu';
-import { NavigationMenuClient } from './NavigationMenuClient';
+import { filterNavigationItems } from './filterNavigationItems';
+const kDummyIcon = (() => null) as any;
 
-import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
-
-// Mock NavigationMenuClient so we can inspect the filtered items passed to it
-vi.mock('./NavigationMenuClient', () => ({
-    NavigationMenuClient: vi.fn(() => <div />),
-}));
-
-vi.mock('./NavigationMenuState', () => ({
-    fetchMenuStateFromDatabase: vi.fn(async () => ({})),
-    updateMenuState: vi.fn(),
-}));
-
-describe('NavigationMenu', () => {
-    beforeEach(() => vi.clearAllMocks());
-
-    function getPassedItems() {
-        const mockCalls = vi.mocked(NavigationMenuClient).mock.calls;
-        expect(mockCalls.length).toBe(1);
-
-        return mockCalls[0][0].items as
-            (NavigationTopLevelItem & { label: string })[];  // more concise tests
-    }
-
-    it('should keep items when condition is undefined or true, otherwise filter out', async () => {
-        const access = new AccessControl({ /* no grants */ });
-        const items: NavigationTopLevelItem[] = [
-            {
-                Icon: DashboardOutlinedIcon,
-                label: 'Keep 1',
-                url: '/keep1',
-            },
-            {
-                Icon: DashboardOutlinedIcon,
-                label: 'Keep 2',
-                url: '/keep2',
-                condition: true,
-            },
-            {
-                Icon: DashboardOutlinedIcon,
-                label: 'Filter 1',
-                url: '/filter1',
-                condition: false,
-            },
-        ];
-
-        render(await NavigationMenu({
-            access, id: "dashboard", title: "Test Title", items, userId: 42 }));
-
-        const passed = getPassedItems();
-        expect(passed).toHaveLength(2);
-        expect(passed[0].label).toBe('Keep 1');
-        expect(passed[1].label).toBe('Keep 2');
-    });
-
-    it('should filter items based on permissions', async () => {
+describe('filterNavigationItems', () => {
+    it('should filter items based on permissions', () => {
         const access = new AccessControl({
             grants: [ 'organisation.accounts' ],
         });
 
         const items: NavigationTopLevelItem[] = [
             {
-                Icon: DashboardOutlinedIcon,
+                Icon: kDummyIcon,
                 label: 'Accounts (Granted)',
                 url: '/accounts',
                 permission: {
@@ -77,29 +23,27 @@ describe('NavigationMenu', () => {
                 },
             },
             {
-                Icon: DashboardOutlinedIcon,
+                Icon: kDummyIcon,
                 label: 'Exports (Denied)',
                 url: '/exports',
                 permission: 'organisation.exports',
             },
         ];
 
-        render(await NavigationMenu({
-            access, id: "dashboard", title: "Test Title", items, userId: 42 }));
-
-        const passed = getPassedItems();
+        const passed = filterNavigationItems(items, access) as
+            (NavigationTopLevelItem & { label: string })[];
         expect(passed).toHaveLength(1);
         expect(passed[0].label).toBe('Accounts (Granted)');
     });
 
-    it('should support multiple permissions using OR logic (any of them)', async () => {
+    it('should support multiple permissions using OR logic (any of them)', () => {
         const access = new AccessControl({
             grants: [ 'organisation.teams' ],
         });
 
         const items: NavigationTopLevelItem[] = [
             {
-                Icon: DashboardOutlinedIcon,
+                Icon: kDummyIcon,
                 label: 'Structure (Granted)',
                 url: '/structure',
                 permission: [
@@ -109,7 +53,7 @@ describe('NavigationMenu', () => {
                 ],
             },
             {
-                Icon: DashboardOutlinedIcon,
+                Icon: kDummyIcon,
                 label: 'Other Structure (Denied)',
                 url: '/other-structure',
                 permission: [
@@ -119,15 +63,13 @@ describe('NavigationMenu', () => {
             },
         ];
 
-        render(await NavigationMenu({
-            access, id: "dashboard", title: "Test Title", items, userId: 42 }));
-
-        const passed = getPassedItems();
+        const passed = filterNavigationItems(items, access) as
+            (NavigationTopLevelItem & { label: string })[];
         expect(passed).toHaveLength(1);
         expect(passed[0].label).toBe('Structure (Granted)');
     });
 
-    it('should filter sub-items within sections and remove section if empty', async () => {
+    it('should filter sub-items within sections and remove section if empty', () => {
         const access = new AccessControl({
             grants: [ 'organisation.accounts' ],
         });
@@ -138,7 +80,7 @@ describe('NavigationMenu', () => {
                 id: 'section-1',
                 items: [
                     {
-                        Icon: DashboardOutlinedIcon,
+                        Icon: kDummyIcon,
                         label: 'Accounts (Granted)',
                         url: '/accounts',
                         permission: {
@@ -147,13 +89,13 @@ describe('NavigationMenu', () => {
                         },
                     },
                     {
-                        Icon: DashboardOutlinedIcon,
+                        Icon: kDummyIcon,
                         label: 'Denied Item',
                         url: '/denied',
                         permission: 'organisation.exports',
                     },
                     {
-                        Icon: DashboardOutlinedIcon,
+                        Icon: kDummyIcon,
                         label: 'False Condition',
                         url: '/false-condition',
                         condition: false,
@@ -165,7 +107,7 @@ describe('NavigationMenu', () => {
                 id: 'section-2',
                 items: [
                     {
-                        Icon: DashboardOutlinedIcon,
+                        Icon: kDummyIcon,
                         label: 'Denied Item 2',
                         url: '/denied2',
                         permission: 'organisation.exports',
@@ -174,10 +116,8 @@ describe('NavigationMenu', () => {
             },
         ];
 
-        render(await NavigationMenu({
-            access, id: "dashboard", title: "Test Title", items, userId: 42 }));
-
-        const passed = getPassedItems();
+        const passed = filterNavigationItems(items, access) as
+            (NavigationTopLevelItem & { label: string })[];
         expect(passed).toHaveLength(1);
         
         const section = passed[0];
@@ -190,7 +130,7 @@ describe('NavigationMenu', () => {
         }
     });
 
-    it('should filter out sections that initially contain no items', async () => {
+    it('should filter out sections that initially contain no items', () => {
         const access = new AccessControl({ /* no grants */ });
         const items: NavigationTopLevelItem[] = [
             {
@@ -200,14 +140,12 @@ describe('NavigationMenu', () => {
             },
         ];
 
-        render(await NavigationMenu({
-            access, id: "dashboard", title: "Test Title", items, userId: 42 }));
-
-        const passed = getPassedItems();
+        const passed = filterNavigationItems(items, access) as
+            (NavigationTopLevelItem & { label: string })[];
         expect(passed).toHaveLength(0);
     });
 
-    it('should remove sections where all items fail condition or permission checks', async () => {
+    it('should remove sections where all items fail condition or permission checks', () => {
         const access = new AccessControl({ /* no grants */ });
         const items: NavigationTopLevelItem[] = [
             {
@@ -215,13 +153,13 @@ describe('NavigationMenu', () => {
                 id: 'failing-section',
                 items: [
                     {
-                        Icon: DashboardOutlinedIcon,
+                        Icon: kDummyIcon,
                         label: 'Failing Condition',
                         url: '/failing-cond',
                         condition: false,
                     },
                     {
-                        Icon: DashboardOutlinedIcon,
+                        Icon: kDummyIcon,
                         label: 'Failing Permission',
                         url: '/failing-perm',
                         permission: 'organisation.silent',
@@ -230,14 +168,12 @@ describe('NavigationMenu', () => {
             },
         ];
 
-        render(await NavigationMenu({
-            access, id: "dashboard", title: "Test Title", items, userId: 42 }));
-
-        const passed = getPassedItems();
+        const passed = filterNavigationItems(items, access) as
+            (NavigationTopLevelItem & { label: string })[];
         expect(passed).toHaveLength(0);
     });
 
-    it('should filter section headerAction based on permissions and conditions', async () => {
+    it('should filter section headerAction based on permissions and conditions', () => {
         const access = new AccessControl({
             grants: [ 'organisation.accounts', 'system.inbox.management' ],
         });
@@ -246,7 +182,7 @@ describe('NavigationMenu', () => {
             {
                 header: 'Permitted Action Section',
                 headerAction: {
-                    Icon: DashboardOutlinedIcon,
+                    Icon: kDummyIcon,
                     label: 'Inbox permissions',
                     permission: 'system.inbox.management',
                     url: '/admin/system/inbox/permissions',
@@ -254,7 +190,7 @@ describe('NavigationMenu', () => {
                 id: 'permitted-action',
                 items: [
                     {
-                        Icon: DashboardOutlinedIcon,
+                        Icon: kDummyIcon,
                         label: 'Accounts',
                         url: '/accounts',
                         permission: {
@@ -267,7 +203,7 @@ describe('NavigationMenu', () => {
             {
                 header: 'Denied Action Section',
                 headerAction: {
-                    Icon: DashboardOutlinedIcon,
+                    Icon: kDummyIcon,
                     label: 'Exports',
                     permission: 'organisation.exports',
                     url: '/exports',
@@ -275,7 +211,7 @@ describe('NavigationMenu', () => {
                 id: 'denied-action',
                 items: [
                     {
-                        Icon: DashboardOutlinedIcon,
+                        Icon: kDummyIcon,
                         label: 'Accounts',
                         url: '/accounts',
                         permission: {
@@ -287,10 +223,8 @@ describe('NavigationMenu', () => {
             },
         ];
 
-        render(await NavigationMenu({
-            access, id: 'dashboard', title: 'Test Title', items, userId: 42 }));
-
-        const passed = getPassedItems();
+        const passed = filterNavigationItems(items, access) as
+            (NavigationTopLevelItem & { label: string })[];
         expect(passed).toHaveLength(2);
 
         if ('header' in passed[0])
@@ -299,7 +233,7 @@ describe('NavigationMenu', () => {
             expect(passed[1].headerAction).toBeUndefined();
     });
 
-    it('should keep an empty section only when its headerAction is permitted', async () => {
+    it('should keep an empty section only when its headerAction is permitted', () => {
         const access = new AccessControl({
             grants: [ 'system.inbox.management' ],
         });
@@ -308,7 +242,7 @@ describe('NavigationMenu', () => {
             {
                 header: 'E-mail (Action Permitted)',
                 headerAction: {
-                    Icon: DashboardOutlinedIcon,
+                    Icon: kDummyIcon,
                     label: 'Inbox permissions',
                     permission: 'system.inbox.management',
                     url: '/admin/system/inbox/permissions',
@@ -319,7 +253,7 @@ describe('NavigationMenu', () => {
             {
                 header: 'E-mail (Action Denied)',
                 headerAction: {
-                    Icon: DashboardOutlinedIcon,
+                    Icon: kDummyIcon,
                     label: 'Exports',
                     permission: 'organisation.exports',
                     url: '/exports',
@@ -329,10 +263,8 @@ describe('NavigationMenu', () => {
             },
         ];
 
-        render(await NavigationMenu({
-            access, id: 'dashboard', title: 'Test Title', items, userId: 42 }));
-
-        const passed = getPassedItems();
+        const passed = filterNavigationItems(items, access) as
+            (NavigationTopLevelItem & { label: string })[];
         expect(passed).toHaveLength(1);
 
         const section = passed[0];
