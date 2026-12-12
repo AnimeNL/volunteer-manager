@@ -293,7 +293,7 @@ export interface TicketSearchRequest {
 /**
  * Interface that describes a single ticket search result.
  */
-export interface TicketSearchResult {
+interface TicketSearchResult {
     /**
      * Unique ID of this ticket.
      */

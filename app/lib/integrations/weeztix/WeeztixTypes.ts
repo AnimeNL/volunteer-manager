@@ -414,11 +414,6 @@ export const kPostStatisticsOrdersResponse = z.object({
 });
 
 /**
- * Response payload for the POST /statistics/orders/:company_guid API.
- */
-export type PostStatisticsOrdersResponse = z.infer<typeof kPostStatisticsOrdersResponse>;
-
-/**
  * Request payload for the PUT /order/:guid API.
  * @see https://docs.weeztix.com/api/dashboard/update-order-receiver-information
  */

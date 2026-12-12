@@ -3,7 +3,7 @@
 
 export type { AccessDescriptor, AccessOperation, AccessRestriction } from './AccessDescriptor';
 export type { AccessResult } from './AccessControl';
-export type { AccessScope, Grant } from './AccessList';
+export type { Grant } from './AccessList';
 export type { BooleanPermission, CRUDPermission } from './Access';
 export type { PermissionAccessCheck, PermissionSet } from './PermissionCheck';
 

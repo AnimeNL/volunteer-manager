@@ -145,11 +145,6 @@ export const kEventTicketCategory = {
 /**
  * @deprecated
  */
-export type EventSalesCategory = EventTicketCategory;
-
-/**
- * @deprecated
- */
 export const kEventSalesCategory = kEventTicketCategory;
 
 /**

@@ -25,11 +25,6 @@ import { kSegmentedRowBorderRadiusPx } from '../Constants';
 export type ScheduleRowProgressColor = 'error' | 'primary' | 'success' | 'warning';
 
 /**
- * Supported semantic tone roles for `<StatusIcon>`.
- */
-export type StatusIconTone = 'disabled' | 'primary' | 'secondary' | 'warning';
-
-/**
  * Clamps a progress percentage to `[0, 100]`.
  */
 export function clampProgress(value: number): number {

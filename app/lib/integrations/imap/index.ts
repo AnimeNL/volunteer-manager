@@ -5,13 +5,7 @@ import { ImapClient } from './ImapClient';
 import db, { tEmailAccounts } from '@lib/database';
 
 export type { ImapClient };
-export type {
-    ImapAddress,
-    ImapAttachment,
-    ImapMessage,
-    ImapReadMessagesOptions,
-    ImapReadMessagesResult,
-} from './ImapTypes';
+export type { ImapMessage } from './ImapTypes';
 
 /**
  * Creates an `ImapClient` instance for the active e-mail account identified by `emailAccountId`.
