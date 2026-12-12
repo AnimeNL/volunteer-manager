@@ -97,7 +97,7 @@ describe('StringScore', () => {
     });
 
     it('should have varying degrees of fuzziness', () => {
-        expect(stringScore(hello, 'Hz', 0.9)).toBeGreaterThan(stringScore(hello, '0.5'));
+        expect(stringScore(hello, 'Hz', 0.9)).toBeGreaterThan(stringScore(hello, 'Hz', 0.5));
     });
 
     it('should be able to normalize accent marks away from strings', () => {

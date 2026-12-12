@@ -7,7 +7,14 @@ import { SchedulerRunner, kMaximumExceptionMultiplier, kSchedulerRunnerIntervalM
 import { seconds } from '@lib/wait';
 
 describe('SchedulerRunner', () => {
-    vi.useFakeTimers();
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+    });
 
     it('can provide execution for any number of schedulers', async () => {
         const runner = SchedulerRunner.createInstanceForTesting();
