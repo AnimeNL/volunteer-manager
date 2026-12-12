@@ -9,7 +9,6 @@ import { createContext, useContext, useId, useRef, useState } from 'react';
 import type { ExtendButtonBase } from '@mui/material/ButtonBase';
 import type { ListItemButtonTypeMap } from '@mui/material/ListItemButton';
 import Collapse from '@mui/material/Collapse';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
@@ -19,6 +18,7 @@ import ListItemText, { listItemTextClasses } from '@mui/material/ListItemText';
 import { styled } from '@mui/material/styles';
 
 import type { ExpandableNavigationSectionId } from './NavigationActions';
+import { ExpandChevron } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
@@ -156,8 +156,8 @@ interface ExpandableNavigationSectionProps {
 }
 
 /**
- * Collapsible navigation section with an optional indented sub-menu tree. Used for Events (areas)
- * in the desktop sidebar and Duty books in both the desktop sidebar and mobile More sheet.
+ * Collapsible navigation section with an optional indented sub-menu tree (used for Events / areas
+ * in the desktop sidebar).
  */
 export function ExpandableNavigationSection(props: ExpandableNavigationSectionProps) {
     const collapseId = useId();
@@ -209,12 +209,14 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                         aria-expanded={expanded}
                         aria-label={expandAriaLabel}
                         edge="end"
-                        expanded={expanded}
                         onClick={handleToggleExpanded}
                         selected={props.selected}
                         sheet={sheet}
                         size="small">
-                        <ExpandMoreIcon fontSize="small" />
+                        <ExpandChevron
+                            expanded={expanded}
+                            fontSize="small"
+                            sx={{ color: 'inherit' }} />
                     </ExpandButton>
                 }>
                 <NavigationLink
@@ -329,28 +331,19 @@ const NavigationPill = styled(ListItemButton, {
  * Rotating chevron button for expanding or collapsing nested navigation sections.
  */
 const ExpandButton = styled(IconButton, {
-    shouldForwardProp: prop => prop !== 'expanded' && prop !== 'selected' && prop !== 'sheet',
-})<{ expanded: boolean; selected?: boolean; sheet?: boolean }>(({ theme }) => ({
+    shouldForwardProp: prop => prop !== 'selected' && prop !== 'sheet',
+})<{ selected?: boolean; sheet?: boolean }>(({ theme }) => ({
     color: 'inherit',
     marginLeft: theme.spacing(0.5),
     marginRight: theme.spacing(-0.5),
     opacity: 0.7,
     padding: theme.spacing(0.25),
-    transition: theme.transitions.create('transform', {
-        duration: theme.transitions.duration.shortest,
-    }),
 
     variants: [
         {
             props: { selected: true },
             style: {
                 color: (theme.vars || theme).palette.secondary.contrastText,
-            },
-        },
-        {
-            props: { expanded: true },
-            style: {
-                transform: 'rotate(180deg)',
             },
         },
         {
