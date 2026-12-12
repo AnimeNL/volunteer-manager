@@ -9,7 +9,7 @@ import { z } from 'zod/v4';
 
 import type { CommunicationPromptId } from '@lib/ai/PromptFactory';
 import { executeServerAction } from '@lib/serverAction';
-import { invalidateTeamAnnouncementsCache } from '@app/schedule2/[event]/lib/data/announcementsData';
+import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { sendCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tEventsTeams, tUsersEvents } from '@lib/database';
@@ -98,7 +98,7 @@ export async function updateTeamAnnouncement(
                 .and(tEventsTeams.teamId.equals(team.id))
             .executeUpdate();
 
-        invalidateTeamAnnouncementsCache(event.id);
+        invalidateCache('event.teams', { eventId: event.id });
         revalidatePath(`/admin/events/${event.slug}/${team.slug}/volunteers`);
         revalidatePath(`/schedule2/${event.slug}`);
 

@@ -15,9 +15,9 @@ import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { formatShortRelativeTime } from './lib/format';
 import { getActiveVendors, hasVendorSchedule } from './lib/data/vendorData';
 import { getDutyBookUnreadSummary } from './lib/data/dutyBookData';
+import { getEventState } from '@lib/event';
 import { getNardoAdvice } from './lib/data/adviceData';
 import { getNavigationData } from './lib/data/navigationData';
-import { getOverviewAnnouncements } from './lib/data/announcementsData';
 import { getOverviewShifts } from './lib/data/volunteerScheduleData';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerAccess, requireScheduleAccess } from './lib/access';
@@ -26,6 +26,7 @@ import { getVolunteerTicket } from './lib/data/ticketData';
 import { hasKnowledgeBaseAccess } from './lib/data/knowledgeData';
 import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
+import { selectVolunteerAnnouncements } from './overview/overviewAnnouncements';
 
 import { kAnyTeam } from '@lib/auth/access';
 import { kVendorTeam } from '@lib/database/Types';
@@ -209,7 +210,13 @@ async function OverviewAdvice(props: { context: ScheduleAccessContext }) {
  * Renders active per-team announcements for the signed-in volunteer when any are set.
  */
 async function OverviewAnnouncementsSection(props: { context: ScheduleAccessContext }) {
-    const data = await getOverviewAnnouncements(props.context);
+    const eventState = await getEventState(props.context.event);
+    const volunteer = eventState?.volunteers.getVolunteer(props.context.user.id);
+    if (!eventState || !volunteer)
+        return null;
+
+    const teamIds = new Set(volunteer.participations.map(participation => participation.teamId));
+    const data = selectVolunteerAnnouncements(eventState.volunteers.getTeams(), teamIds);
     if (!data)
         return null;
 

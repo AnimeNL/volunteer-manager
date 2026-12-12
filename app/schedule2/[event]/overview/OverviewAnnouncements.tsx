@@ -9,7 +9,7 @@ import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { OverviewAnnouncementsData } from '../lib/data/announcementsData';
+import type { OverviewAnnouncementsData } from './overviewAnnouncements';
 import { Markdown } from '@components/Markdown';
 import { TeamLabel } from '../components/TeamLabel';
 import { mixColor } from '../lib/scheduleStyles';

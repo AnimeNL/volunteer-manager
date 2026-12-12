@@ -7,11 +7,11 @@ import { forbidden, notFound, unauthorized } from 'next/navigation';
 
 import type { AuthenticationContext, UserAuthenticationContext } from '@lib/auth';
 import type { CachedEvent } from '@lib/cache';
-import { Cache, getEvent } from '@lib/cache';
 import { determineAvailabilityStatus } from '@lib/EnvironmentContext';
 import { getAuthenticationContext, requireVolunteerAuthenticationWithEvent } from '@lib/auth';
+import { getEvent } from '@lib/cache';
+import { getEventState } from '@lib/event';
 import { readUserSettings } from '@lib/UserSettings';
-import db, { tEnvironmentsEvents, tEventsTeams, tTeams } from '@lib/database';
 
 /**
  * Resolved authentication, event metadata, and effective portal clock for the schedule portal.
@@ -30,65 +30,22 @@ type ScheduleAccessResult =
     | { status: 'forbidden' | 'not-found' | 'unauthorized' };
 
 /**
- * Portal publication window for a single enabled team participating in an event.
- */
-interface PortalAvailabilityWindow {
-    end?: Temporal.ZonedDateTime;
-    start?: Temporal.ZonedDateTime;
-    teamSlug: string;
-}
-
-/**
- * Loads portal publication windows for all enabled teams in `eventId`, backed by the permanent
- * `VolunteerPortal` cache and deduplicated per request via `React.cache`.
- */
-const loadPortalAvailabilityWindows = cache(
-    async (eventId: number): Promise<PortalAvailabilityWindow[]> => {
-        const windows =
-            await Cache.getInstance('VolunteerPortal').getOrInsert<PortalAvailabilityWindow[]>(
-                { eventId, type: 'portal-windows' },
-                async () => {
-                    const environmentsEventsJoin = tEnvironmentsEvents.forUseInLeftJoin();
-
-                    return await db.selectFrom(tEventsTeams)
-                        .innerJoin(tTeams)
-                            .on(tTeams.teamId.equals(tEventsTeams.teamId))
-                                .and(tTeams.teamDeleted.isNull())
-                        .leftJoin(environmentsEventsJoin)
-                            .on(environmentsEventsJoin.environmentId.equals(
-                                tTeams.teamEnvironmentId))
-                                .and(environmentsEventsJoin.eventId.equals(eventId))
-                        .where(tEventsTeams.eventId.equals(eventId))
-                            .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
-                        .select({
-                            end: environmentsEventsJoin.environmentPublishPortalEnd,
-                            start: environmentsEventsJoin.environmentPublishPortalStart,
-                            teamSlug: tTeams.teamSlug,
-                        })
-                        .executeSelectMany();
-                });
-
-        return windows ?? [];
-    });
-
-/**
- * Verifies that at least one team in `memberTeams` is enabled for `eventId` and has an active
+ * Verifies that at least one team in `memberTeams` is enabled for `event` and has an active
  * portal publication window at `now`.
  */
 async function hasOpenPortalAvailabilityWindow(
-    eventId: number,
-    eventEndTime: Temporal.ZonedDateTime,
+    event: CachedEvent,
     memberTeams: ReadonlySet<string>,
     now: Temporal.ZonedDateTime): Promise<boolean>
 {
-    const windows = await loadPortalAvailabilityWindows(eventId);
-    return windows.some(window =>
-        memberTeams.has(window.teamSlug) &&
-        determineAvailabilityStatus(now, eventEndTime, {
-            start: window.start,
-            end: window.end,
+    const eventState = await getEventState(event);
+    return eventState?.volunteers.getTeams().some(team =>
+        memberTeams.has(team.slug) &&
+        determineAvailabilityStatus(now, event.endTime, {
+            start: team.portalStart,
+            end: team.portalEnd,
             override: false,
-        }) === 'active');
+        }) === 'active') ?? false;
 }
 
 /**
@@ -107,8 +64,7 @@ async function canAccessSchedulePortal(
     if (!memberTeams?.size)
         return false;
 
-    return await hasOpenPortalAvailabilityWindow(
-        event.id, event.endTime, memberTeams, wallClockNow);
+    return await hasOpenPortalAvailabilityWindow(event, memberTeams, wallClockNow);
 }
 
 /**
