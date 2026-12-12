@@ -71,7 +71,7 @@ export async function updateAvailabilityPreferences(
                 forbidden();
         }
 
-        let buildUpTearDown: string | null = null;
+        let buildUpTearDown: string | undefined;
         if (!!data.buildUpTearDown) {
             try {
                 const deserialisedBuildUpTearDown = JSON.parse(data.buildUpTearDown);
@@ -476,6 +476,8 @@ export async function updateRefundPreferences(
                 props.authenticationContext, event.slug, team.slug, 'volunteers.refunds');
         }
 
+        const ticketNumber = data.ticketNumber || undefined;
+
         const updated = await db.transaction(async tx => {
             const existing = await tx.selectFrom(tUsersEventsPreferencesRefunds)
                 .where(tUsersEventsPreferencesRefunds.userId.equals(userId))
@@ -491,7 +493,7 @@ export async function updateRefundPreferences(
             if (existing &&
                 existing.accountName === data.accountName &&
                 existing.accountIban === data.accountIban &&
-                existing.ticketNumber === data.ticketNumber)
+                existing.ticketNumber === ticketNumber)
             {
                 return false;  // no updates
             }
@@ -514,7 +516,7 @@ export async function updateRefundPreferences(
                     preferenceVersionUserId: props.user.id,
                     refundAccountName: data.accountName,
                     refundAccountIban: data.accountIban,
-                    refundTicketNumber: data.ticketNumber,
+                    refundTicketNumber: ticketNumber,
                 })
                 .executeInsert();
 

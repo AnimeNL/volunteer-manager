@@ -44,9 +44,12 @@ export async function claimApplication(
             .select({
                 registrationOwnerId: tUsersEvents.registrationOwnerId,
             })
-            .executeSelectOne();
+            .executeSelectNoneOrOne();
 
-        const isClaimed = existingClaim.registrationOwnerId !== null;
+        if (!existingClaim)
+            notFound();
+
+        const isClaimed = !!existingClaim.registrationOwnerId;
 
         const affectedRows = await db.update(tUsersEvents)
             .set({

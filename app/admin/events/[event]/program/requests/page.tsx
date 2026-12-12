@@ -169,7 +169,7 @@ const programRequestsDataSource = createDataSource('admin/event/program/requests
         if (!festivalId)
             notFound();
 
-        let activityRequestAssignee: number | undefined = undefined;
+        let activityRequestAssignee: number | null = null;
         if (typeof row.assigneeUserId === 'number')
             activityRequestAssignee = row.assigneeUserId;
         else if (!!row.notes && !previousRow.assigneeUserId)
