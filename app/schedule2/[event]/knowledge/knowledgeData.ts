@@ -164,7 +164,8 @@ export async function getKnowledgeBaseCategories(
 export async function hasKnowledgeBaseAccess(
     context: ScheduleAccessContext): Promise<boolean>
 {
-    return (await getKnowledgeBaseCategories(context)).length > 0;
+    const categories = await loadKnowledgeBase(context.event.id);
+    return categories.some(category => context.volunteers.canSeeKnowledgeCategory(category));
 }
 
 /**

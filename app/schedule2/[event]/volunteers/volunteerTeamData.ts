@@ -122,13 +122,12 @@ export interface VolunteerViewerContext {
  */
 function formatUnavailableUntil(
     availableAgainAtMs: number | undefined,
-    currentTime: Temporal.ZonedDateTime,
+    localCurrentDate: Temporal.PlainDate,
     timeZone: string): string
 {
     if (availableAgainAtMs === undefined)
         return 'indefinite';
 
-    const localCurrentDate = getLogicalDate(toEventTime(currentTime.epochMilliseconds, timeZone));
     const { sameLogicalDay, time: returnTime } = resolveTimeWithLogicalDay(
         availableAgainAtMs, localCurrentDate, timeZone);
 
@@ -144,7 +143,7 @@ function buildVolunteerSummary(
     volunteerAccess: VolunteerAccess,
     team: EventTeam,
     volunteerState: VolunteerStateAtTime,
-    currentTime: Temporal.ZonedDateTime): VolunteerSummary
+    localCurrentDate: Temporal.PlainDate): VolunteerSummary
 {
     const { volunteer } = volunteerState;
     const role = eventState.volunteers.getVolunteerRole(volunteer.id, team.id);
@@ -168,7 +167,7 @@ function buildVolunteerSummary(
     let unavailableUntil: string | undefined;
     if (!activeShift && volunteerState.status === 'unavailable') {
         unavailableUntil = formatUnavailableUntil(
-            volunteerState.availableAgainAtMs, currentTime, eventState.timeZone);
+            volunteerState.availableAgainAtMs, localCurrentDate, eventState.timeZone);
     }
 
     return {
@@ -237,12 +236,14 @@ function buildTeamDetail(
     currentTime: Temporal.ZonedDateTime): VolunteerTeamDetail
 {
     const states = eventState.at(currentTime).volunteers({ teamId: team.id });
+    const localCurrentDate =
+        getLogicalDate(toEventTime(currentTime.epochMilliseconds, eventState.timeZone));
     const activeFirstNames: string[] = [];
     const volunteers: VolunteerSummary[] = [];
 
     for (const volunteerState of states) {
-        const summary =
-            buildVolunteerSummary(eventState, volunteerAccess, team, volunteerState, currentTime);
+        const summary = buildVolunteerSummary(
+            eventState, volunteerAccess, team, volunteerState, localCurrentDate);
         volunteers.push(summary);
 
         if (summary.activeShift !== undefined)

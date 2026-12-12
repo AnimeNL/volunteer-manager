@@ -23,6 +23,12 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[ev
     const program = eventState.scheduleProgram;
     const areas = program?.getAreas() ?? [];
     const nowMs = currentTime.epochMilliseconds;
+    const activeCountByArea = new Map<number, number>();
+    for (const slot of program?.getActiveTimeslotsAt(nowMs) ?? []) {
+        const location = program?.getLocation(slot.locationId);
+        if (location)
+            activeCountByArea.set(location.areaId, (activeCountByArea.get(location.areaId) ?? 0) + 1);
+    }
 
     return (
         <Page
@@ -47,9 +53,7 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[ev
                             ? `${locations.slice(0, 2).join(', ')} and ${locations.length - 2} more…`
                             : locations.join(', ');
 
-                        const activeCount = program.getActiveTimeslotsAt(nowMs, {
-                            areaId: area.id,
-                        }).length;
+                        const activeCount = activeCountByArea.get(area.id) ?? 0;
 
                         const activeLabel = pluralize(activeCount, 'active event');
 

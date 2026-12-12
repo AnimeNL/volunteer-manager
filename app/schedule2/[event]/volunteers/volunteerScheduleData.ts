@@ -204,18 +204,16 @@ function resolveVolunteerTeamId(
     volunteerAccess: VolunteerAccess,
     shiftTeamId: number): number
 {
-    const accessResult = volunteerAccess.queryVolunteer(volunteer.id);
-    if (accessResult?.level === 'full') {
-        if (accessResult.visibleTeamIds.has(shiftTeamId) &&
-            volunteer.participations.some(participation => participation.teamId === shiftTeamId))
-        {
-            return shiftTeamId;
-        }
-
-        const visibleParticipation = volunteer.participations.find(
-            participation => accessResult.visibleTeamIds.has(participation.teamId));
-        return visibleParticipation?.teamId ?? shiftTeamId;
+    if (volunteerAccess.canSeeTeam(shiftTeamId) &&
+        volunteer.participations.some(participation => participation.teamId === shiftTeamId))
+    {
+        return shiftTeamId;
     }
+
+    const visibleParticipation = volunteer.participations.find(
+        participation => volunteerAccess.canSeeTeam(participation.teamId));
+    if (visibleParticipation)
+        return visibleParticipation.teamId;
 
     if (volunteer.participations.some(participation => participation.teamId === shiftTeamId))
         return shiftTeamId;

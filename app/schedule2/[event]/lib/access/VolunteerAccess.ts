@@ -79,6 +79,12 @@ export class VolunteerAccess {
         if (!eventState)
             return;
 
+        const viewer = eventState.volunteers.getVolunteer(this.#viewerUserId);
+        if (viewer) {
+            for (const participation of viewer.participations)
+                this.#memberTeams.add(participation.teamId);
+        }
+
         const teams = eventState.volunteers.getTeams();
         for (const team of teams) {
             const scope = { event: this.#eventSlug, team: team.slug };
@@ -88,15 +94,6 @@ export class VolunteerAccess {
                 this.#readableNoteTeams.add(team.id);
             if (this.#access.can('volunteers.participation', 'update', scope))
                 this.#editableNoteTeams.add(team.id);
-        }
-
-        const viewer = eventState.volunteers.getVolunteer(this.#viewerUserId);
-        if (viewer) {
-            for (const participation of viewer.participations)
-                this.#memberTeams.add(participation.teamId);
-        }
-
-        for (const team of teams) {
             if (team.enableDutyBook &&
                 (this.#memberTeams.has(team.id) || this.#unrestrictedDutyBookTeams.has(team.id)))
             {
@@ -220,24 +217,16 @@ export class VolunteerAccess {
         if (shift.userId === this.#viewerUserId)
             return true;
 
-        this.#ensureCoShiftsIndexed();
-
-        if (this.#coShiftScheduleIds.has(scheduleId))
-            return true;
-
         const volunteer = this.#eventState?.volunteers.getVolunteer(shift.userId);
-        if (!volunteer?.participations.some(
-            participation => this.#visibleTeams.has(participation.teamId)))
+        if (volunteer?.participations.some(p => this.#visibleTeams.has(p.teamId)) &&
+            (this.#visibleTeams.has(shift.teamId) ||
+                !volunteer.participations.some(p => p.teamId === shift.teamId)))
         {
-            return false;
+            return true;
         }
 
-        if (this.#visibleTeams.has(shift.teamId))
-            return true;
-
-        // Hide shifts owned by a hidden team that the volunteer actually belongs to (multi-team
-        // isolation), while preserving cross-team shifts onto which a volunteer was borrowed.
-        return !volunteer.participations.some(participation => participation.teamId === shift.teamId);
+        this.#ensureCoShiftsIndexed();
+        return this.#coShiftScheduleIds.has(scheduleId);
     }
 
     #ensureCoShiftsIndexed(): void {
@@ -295,7 +284,7 @@ export class VolunteerAccess {
                 continue;
 
             const scope = { event: this.#eventSlug, team: team.slug };
-            if (this.#access.can('volunteers.participation', 'read', scope) ||
+            if (this.#readableNoteTeams.has(team.id) ||
                 this.#access.can('volunteers.schedules', 'read', scope))
             {
                 this.#visibleTeams.add(team.id);
