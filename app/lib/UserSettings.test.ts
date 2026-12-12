@@ -9,8 +9,6 @@ describe('UserSettings', () => {
     const mockConnection = useMockConnection();
     const cache = Cache.getInstance('UserSettings');
 
-    beforeEach(() => cache.clear());
-
     it('should update the cache only after the database transaction commits', async () => {
         cache.set(42, { 'admin-theme-color': '#111111' });
 

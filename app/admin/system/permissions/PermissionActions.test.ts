@@ -72,7 +72,6 @@ describe('PermissionActions', () => {
     beforeEach(() => {
         currentAdminGrants = 'system.permissions';
         mockInvalidateCache.mockReset();
-        Cache.getInstance('PermissionRoles').clear();
         SetRecordErrorLogDeferDelegate(async () => undefined);
     });
 

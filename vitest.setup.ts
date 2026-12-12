@@ -1,7 +1,14 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { LicenseInfo } from '@mui/x-license';
+
+import { Cache } from './app/lib/cache/Cache';
+
 if (typeof window !== 'undefined') {
+    if (process.env.NEXT_PUBLIC_MUI_LICENSE_KEY)
+        LicenseInfo.setLicenseKey(process.env.NEXT_PUBLIC_MUI_LICENSE_KEY);
+
     const originalGetComputedStyle = window.getComputedStyle;
     window.getComputedStyle = function (elt, ...args) {
         let style: CSSStyleDeclaration;
@@ -117,3 +124,8 @@ vi.mock('server-only', () => {
 vi.mock('./app/components/Markdown', () => ({
     Markdown: (props: any) => props.content,
 }));
+
+afterEach(() => {
+    for (const cache of Cache.getAll())
+        cache.clear();
+});

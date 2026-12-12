@@ -5,7 +5,6 @@ import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { z } from 'zod/v4';
 
-import { LicenseInfo } from '@mui/x-license';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import type { AuthenticationContext } from '@lib/auth';
@@ -30,9 +29,6 @@ vi.mock('@lib/auth', () => ({
 
 describe('DataTable', () => {
     beforeEach(() => {
-        if (Object.hasOwn(process.env, 'NEXT_PUBLIC_MUI_LICENSE_KEY'))
-            LicenseInfo.setLicenseKey(process.env.NEXT_PUBLIC_MUI_LICENSE_KEY!);
-
         mocks.authenticationContext.mockReturnValue({
             access: new AccessControl({ /* no grants */ }),
             user: {

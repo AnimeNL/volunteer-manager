@@ -31,11 +31,6 @@ function createMockEventStateEntry(festivalId?: number) {
 }
 
 describe('invalidateCache', () => {
-    beforeEach(() => {
-        for (const cache of Cache.getAll())
-            cache.clear();
-    });
-
     it('expands scope implications transitively in specificity order', () => {
         expect(expandInvalidationScopes('event.slug')).toEqual([
             'event.slug',

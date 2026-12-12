@@ -98,7 +98,6 @@ describe('TeamsActions', () => {
 
     beforeEach(() => {
         mockInvalidateCache.mockReset();
-        Cache.getInstance('EventState').clear();
         SetRecordErrorLogDeferDelegate(async () => undefined);
     });
 

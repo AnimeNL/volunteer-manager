@@ -9,12 +9,6 @@ import { useMockConnection } from '@lib/database/ConnectionMock';
 describe('getEvent', () => {
     const mockConnection = useMockConnection();
     const eventCache = Cache.getInstance('EventCache');
-    const urlSlugCache = Cache.getInstance('UrlSlugs');
-
-    beforeEach(() => {
-        eventCache.clear();
-        urlSlugCache.clear();
-    });
 
     it('should not cache missing events', async () => {
         mockConnection.expect('selectOneRow');

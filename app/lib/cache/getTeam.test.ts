@@ -9,12 +9,6 @@ import { useMockConnection } from '@lib/database/ConnectionMock';
 describe('getTeam', () => {
     const mockConnection = useMockConnection();
     const teamCache = Cache.getInstance('TeamCache');
-    const urlSlugCache = Cache.getInstance('UrlSlugs');
-
-    beforeEach(() => {
-        teamCache.clear();
-        urlSlugCache.clear();
-    });
 
     it('should not cache missing teams', async () => {
         mockConnection.expect('selectOneRow');
