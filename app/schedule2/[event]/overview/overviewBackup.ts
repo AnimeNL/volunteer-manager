@@ -7,9 +7,9 @@ import { formatDate } from '@lib/Temporal';
 import { toEventTime } from '../lib/programTime';
 
 /**
- * Maximum lookahead window (4 hours) for upcoming backup volunteers shown in the expanded drawer.
+ * Maximum lookahead window (60 minutes) for upcoming backup volunteers shown in "Up next".
  */
-const kUpcomingLookaheadMs = 4 * 60 * 60 * 1000;
+const kUpcomingLookaheadMs = 60 * 60 * 1000;
 
 /**
  * Milliseconds per minute used to compute remaining and lead-time minute counts.
@@ -193,14 +193,12 @@ export function getOverviewBackup(context: OverviewBackupContext): OverviewBacku
     const active: OverviewBackupVolunteer[] = [];
     const teams: OverviewBackupTeamSummary[] = [];
     const upcoming: OverviewUpcomingBackupVolunteer[] = [];
-    const teamOrder = new Map<string, number>();
 
     for (const team of visibleTeams) {
         const { activeByUser, upcoming: teamUpcoming } =
             collectTeamBackupAssignments(eventState, volunteers, team.id, nowMs);
 
         if (activeByUser.size > 0) {
-            teamOrder.set(team.name, teams.length);
             const teamActive: OverviewBackupVolunteer[] = [];
 
             for (const [ userId, endMs ] of activeByUser) {
@@ -222,8 +220,6 @@ export function getOverviewBackup(context: OverviewBackupContext): OverviewBacku
             }
 
             if (teamActive.length > 0) {
-                teamActive.sort((lhs, rhs) =>
-                    lhs.firstName.localeCompare(rhs.firstName) || lhs.name.localeCompare(rhs.name));
                 active.push(...teamActive);
                 teams.push({
                     colourDark: team.colourDark,
@@ -258,17 +254,19 @@ export function getOverviewBackup(context: OverviewBackupContext): OverviewBacku
     if (!active.length)
         return undefined;
 
-    upcoming.sort((lhs, rhs) => {
-        if (lhs.minutesUntil !== rhs.minutesUntil)
-            return lhs.minutesUntil - rhs.minutesUntil;
+    active.sort((lhs, rhs) =>
+        lhs.firstName.localeCompare(rhs.firstName) || lhs.name.localeCompare(rhs.name));
 
-        const lhsOrder = teamOrder.get(lhs.teamName) ?? Number.MAX_SAFE_INTEGER;
-        const rhsOrder = teamOrder.get(rhs.teamName) ?? Number.MAX_SAFE_INTEGER;
-        if (lhsOrder !== rhsOrder)
-            return lhsOrder - rhsOrder;
+    let earliestMinutesUntil = Infinity;
+    for (const volunteer of upcoming) {
+        if (volunteer.minutesUntil < earliestMinutesUntil)
+            earliestMinutesUntil = volunteer.minutesUntil;
+    }
 
-        return lhs.firstName.localeCompare(rhs.firstName) || lhs.name.localeCompare(rhs.name);
-    });
+    const nextUpcoming = upcoming
+        .filter(volunteer => volunteer.minutesUntil === earliestMinutesUntil)
+        .sort((lhs, rhs) =>
+            lhs.firstName.localeCompare(rhs.firstName) || lhs.name.localeCompare(rhs.name));
 
-    return { active, teams, upcoming };
+    return { active, teams, upcoming: nextUpcoming };
 }

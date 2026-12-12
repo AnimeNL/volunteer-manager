@@ -38,12 +38,6 @@ const kNameFormatter = new Intl.ListFormat('en-GB', {
 });
 
 /**
- * Maximum lead time (in minutes) before the earliest upcoming backup shift to display the compact
- * "Up next" footer strip on the collapsed card.
- */
-const kFooterLookaheadMinutes = 60;
-
-/**
  * Threshold (in minutes) at which an ending or starting backup shift is highlighted as imminent.
  */
 const kImminentThresholdMinutes = 15;
@@ -171,14 +165,8 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
     const activeNames = kNameFormatter.format(active.map(volunteer => volunteer.firstName));
 
     const earliestUpcoming = upcoming[0];
-    const hasFooterUpcoming =
-        !!earliestUpcoming && earliestUpcoming.minutesUntil <= kFooterLookaheadMinutes;
-    const footerUpcoming = hasFooterUpcoming
-        ? upcoming.filter(volunteer => volunteer.from === earliestUpcoming.from)
-        : [];
-    const showFooter = !expanded && footerUpcoming.length > 0;
     const footerImminent =
-        showFooter && earliestUpcoming.minutesUntil <= kImminentThresholdMinutes;
+        !!earliestUpcoming && earliestUpcoming.minutesUntil <= kImminentThresholdMinutes;
 
     function handleToggle() {
         setExpanded(current => !current);
@@ -215,8 +203,8 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
                 </Stack>
             </ToggleRow>
 
-            { showFooter && (
-                <>
+            { !!earliestUpcoming && (
+                <Collapse in={!expanded} timeout={220}>
                     <Divider />
                     <FooterRow onClick={handleToggle}>
                         <Stack
@@ -238,7 +226,7 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
                                 noWrap
                                 sx={{ flex: '1 1 auto', minWidth: 0 }}
                                 variant="body2">
-                                {kNameFormatter.format(footerUpcoming.map(v => v.firstName))}
+                                {kNameFormatter.format(upcoming.map(v => v.firstName))}
                             </Typography>
                             <Typography
                                 color={footerImminent ? 'warning.main' : 'textSecondary'}
@@ -252,10 +240,10 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
                             </Typography>
                         </Stack>
                     </FooterRow>
-                </>
+                </Collapse>
             ) }
 
-            <Collapse id={drawerId} in={expanded} unmountOnExit>
+            <Collapse id={drawerId} in={expanded} timeout={220}>
                 <Divider />
                 { active.map(volunteer => renderActiveRow(volunteer, eventSlug, isMultiTeam)) }
 
