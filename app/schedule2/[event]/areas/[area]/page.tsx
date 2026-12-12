@@ -9,6 +9,8 @@ import Stack from '@mui/material/Stack';
 import { Header } from '../../components/Header';
 import { Page } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
+import { FavouriteStatusIcon, HiddenStatusIcon,
+    TicketedStatusIcon } from '../../components/ScheduleRowPrimitives';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
@@ -118,18 +120,30 @@ export default async function ScheduleAreaPage(
                                     ? `until ${formatDate(end, 'HH:mm')}`
                                     : formatTimeRange(start, end, { includeDay: !sameDay });
 
+                                const isFavourite = favouritedActivityIds.has(slot.activityId);
+                                const isTicketed = ticketedActivityIds.has(slot.activityId);
+
                                 return (
                                     <ScheduleListRow
                                         key={slot.id}
-                                        favourite={favouritedActivityIds.has(slot.activityId)}
-                                        hidden={!activity.visible}
+                                        badge={!activity.visible
+                                            ? <HiddenStatusIcon state={timing.state} />
+                                            : undefined}
                                         href={getSchedulePath(
                                             event.slug, `/events/${slot.activityId}`)}
                                         progress={timing.progress}
                                         state={timing.state}
-                                        ticketed={ticketedActivityIds.has(slot.activityId)}
+                                        striped={!activity.visible}
                                         title={activity.title}
-                                        trailing={trailing} />
+                                        trailing={trailing}
+                                        trailingAdornment={(isFavourite || isTicketed)
+                                            ? <>
+                                                { isFavourite &&
+                                                    <FavouriteStatusIcon state={timing.state} /> }
+                                                { isTicketed &&
+                                                    <TicketedStatusIcon state={timing.state} /> }
+                                            </>
+                                            : undefined} />
                                 );
                             }) }
                         </ScheduleSection>

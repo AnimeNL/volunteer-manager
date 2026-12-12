@@ -9,6 +9,8 @@ import Stack from '@mui/material/Stack';
 import { Header } from '../../components/Header';
 import { Page } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
+import { FavouriteStatusIcon, HiddenStatusIcon,
+    TicketedStatusIcon } from '../../components/ScheduleRowPrimitives';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatTimeRange, getTimeslotTiming, groupEntriesByDay,
@@ -96,18 +98,34 @@ export default async function ScheduleLocationPage(
                         muted={day.isPast}
                         showPastDivider={day.showPastDivider}
                         title={day.label}>
-                        { day.entries.map(programEvent =>
-                            <ScheduleListRow
-                                key={programEvent.timeslotId}
-                                favourite={favouritedActivityIds.has(programEvent.activityId)}
-                                hidden={programEvent.hidden}
-                                href={getSchedulePath(
-                                    event.slug, `/events/${programEvent.activityId}`)}
-                                progress={programEvent.progress}
-                                state={programEvent.state}
-                                ticketed={ticketedActivityIds.has(programEvent.activityId)}
-                                title={programEvent.title}
-                                trailing={programEvent.time} /> ) }
+                        { day.entries.map(programEvent => {
+                            const isFavourite =
+                                favouritedActivityIds.has(programEvent.activityId);
+                            const isTicketed = ticketedActivityIds.has(programEvent.activityId);
+
+                            return (
+                                <ScheduleListRow
+                                    key={programEvent.timeslotId}
+                                    badge={programEvent.hidden
+                                        ? <HiddenStatusIcon state={programEvent.state} />
+                                        : undefined}
+                                    href={getSchedulePath(
+                                        event.slug, `/events/${programEvent.activityId}`)}
+                                    progress={programEvent.progress}
+                                    state={programEvent.state}
+                                    striped={programEvent.hidden}
+                                    title={programEvent.title}
+                                    trailing={programEvent.time}
+                                    trailingAdornment={(isFavourite || isTicketed)
+                                        ? <>
+                                            { isFavourite &&
+                                                <FavouriteStatusIcon state={programEvent.state} /> }
+                                            { isTicketed &&
+                                                <TicketedStatusIcon state={programEvent.state} /> }
+                                        </>
+                                        : undefined} />
+                            );
+                        }) }
                     </ScheduleSection>
                 )) }
             </Stack>

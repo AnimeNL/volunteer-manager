@@ -36,17 +36,6 @@ interface ScheduleListRowProps {
     chevron?: boolean;
 
     /**
-     * Whether the item has been favourited by the volunteer, displaying a star icon beside the
-     * trailing metadata.
-     */
-    favourite?: boolean;
-
-    /**
-     * Whether the item is hidden from visitors, displaying a slashed-eye indicator.
-     */
-    hidden?: boolean;
-
-    /**
      * Optional destination URL making the row an interactive Next.js link.
      */
     href?: string;
@@ -73,15 +62,14 @@ interface ScheduleListRowProps {
     state?: ScheduleListRowState;
 
     /**
+     * Whether to apply a subtle debossed hatch surface (e.g. for hidden activities).
+     */
+    striped?: boolean;
+
+    /**
      * Optional muted second line rendered beneath the title (e.g. locations summary on Areas).
      */
     subtitle?: React.ReactNode;
-
-    /**
-     * Whether the item represents a ticketed event, displaying a ticket icon beside the trailing
-     * metadata.
-     */
-    ticketed?: boolean;
 
     /**
      * Primary single-line label for the row.
@@ -92,6 +80,11 @@ interface ScheduleListRowProps {
      * Optional compact right-aligned metadata (e.g. tabular time range or location count).
      */
     trailing?: React.ReactNode;
+
+    /**
+     * Optional adornment rendered immediately before `trailing`.
+     */
+    trailingAdornment?: React.ReactNode;
 }
 
 /**
@@ -114,23 +107,22 @@ function RowLink(props: RowSurfaceProps & {
 
 /**
  * Dense, reusable schedule row supporting active live highlights with hairline progress tracks,
- * finished strikethrough states, hidden-item indicators, and optional link navigation.
+ * finished strikethrough states, striped surfaces, and optional link navigation.
  */
 export function ScheduleListRow(props: ScheduleListRowProps) {
     const {
         badge,
         chevron = false,
-        favourite = false,
-        hidden = false,
         href,
         leading,
         progress,
         progressColor = 'primary',
         state = 'default',
+        striped = false,
         subtitle,
-        ticketed = false,
         title,
         trailing,
+        trailingAdornment,
     } = props;
 
     const segmented = useScheduleListVariant() === 'segmented';
@@ -141,23 +133,21 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
             endAdornment={chevron
                 ? <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} />
                 : undefined}
-            favourite={favourite}
-            hidden={hidden}
             highlighted={state === 'active'}
             leading={leading}
             progress={progress}
             progressColor={progressColor}
             state={state}
             subtitle={subtitle}
-            ticketed={ticketed}
             title={title}
-            trailing={trailing} />
+            trailing={trailing}
+            trailingAdornment={trailingAdornment} />
     );
 
     const surfaceProps = {
         'data-active': state === 'active' || undefined,
         hasSubtitle: !!subtitle,
-        isHidden: hidden,
+        isHidden: striped,
         rowState: state,
         segmented,
     };

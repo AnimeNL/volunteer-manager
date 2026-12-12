@@ -119,22 +119,69 @@ const StatusIconBox = styled('span', {
 });
 
 /**
+ * Props accepted by row-level event status icon helpers.
+ */
+interface RowStatusIconProps {
+    state?: ScheduleListRowState;
+}
+
+/**
+ * Warning icon indicating an activity is hidden from public visitors.
+ */
+export function HiddenStatusIcon({ state = 'default' }: RowStatusIconProps) {
+    return (
+        <StatusIcon
+            icon={ <VisibilityOffOutlinedIcon fontSize="inherit" /> }
+            muted={state === 'past'}
+            title="Hidden from visitors"
+            tone="warning" />
+    );
+}
+
+/**
+ * Star icon indicating an activity is in the volunteer's favourites.
+ */
+export function FavouriteStatusIcon({ state = 'default' }: RowStatusIconProps) {
+    return (
+        <StatusIcon
+            icon={ <StarIcon fontSize="inherit" /> }
+            title="Favourited event"
+            tone={state === 'past' ? 'disabled' : 'primary'} />
+    );
+}
+
+/**
+ * Ticket icon indicating an activity requires a ticket.
+ */
+export function TicketedStatusIcon({ state = 'default' }: RowStatusIconProps) {
+    const tone: StatusIconTone = state === 'active'
+        ? 'primary'
+        : (state === 'past' ? 'disabled' : 'secondary');
+
+    return (
+        <StatusIcon
+            icon={ <ConfirmationNumberOutlinedIcon fontSize="inherit" /> }
+            subtle={state === 'default'}
+            title="Ticketed event"
+            tone={tone} />
+    );
+}
+
+/**
  * Props accepted by the shared `<ScheduleRowContent>` layout helper.
  */
 interface ScheduleRowContentProps {
     badge?: React.ReactNode;
     endAdornment?: React.ReactNode;
-    favourite?: boolean;
-    hidden?: boolean;
     highlighted: boolean;
     leading?: React.ReactNode;
     progress?: number;
     progressColor?: ScheduleRowProgressColor;
     state: ScheduleListRowState;
     subtitle?: React.ReactNode;
-    ticketed?: boolean;
     title: React.ReactNode;
     trailing?: React.ReactNode;
+    trailingAdornment?: React.ReactNode;
 }
 
 /**
@@ -145,17 +192,15 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
     const {
         badge,
         endAdornment,
-        favourite = false,
-        hidden = false,
         highlighted,
         leading,
         progress,
         progressColor = 'primary',
         state,
         subtitle,
-        ticketed = false,
         title,
         trailing,
+        trailingAdornment,
     } = props;
 
     const isPast = state === 'past';
@@ -164,17 +209,18 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
             ? clampProgress(progress)
             : undefined;
 
-    const ticketedTone: StatusIconTone = state === 'active'
-        ? 'primary'
-        : (isPast ? 'disabled' : 'secondary');
-
     return (
-        <RowContentRoot>
-            <RowHeaderStack direction="row" spacing={1.5}>
+        <Box sx={{ minWidth: 0, width: '100%' }}>
+            <Stack
+                direction="row"
+                spacing={1.5}
+                sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
                 { !!leading &&
-                    <RowLeading>{leading}</RowLeading> }
-                <RowBodyColumn>
-                    <RowTitleStack direction="row" spacing={0.75}>
+                    <Box sx={{ alignItems: 'center', display: 'inline-flex', flexShrink: 0 }}>
+                        {leading}
+                    </Box> }
+                <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
                         <RowTitle
                             hasSubtitle={!!subtitle}
                             highlighted={!isPast && highlighted}
@@ -184,31 +230,22 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
                             {title}
                         </RowTitle>
                         {badge}
-                        { hidden &&
-                            <StatusIcon
-                                icon={ <VisibilityOffOutlinedIcon fontSize="inherit" /> }
-                                muted={isPast}
-                                title="Hidden from visitors"
-                                tone="warning" /> }
-                    </RowTitleStack>
+                    </Stack>
                     { !!subtitle &&
-                        <RowSubtitle color="textSecondary" noWrap variant="body2">
+                        <Typography
+                            color="textSecondary"
+                            noWrap
+                            sx={{ lineHeight: 1.35 }}
+                            variant="body2">
                             {subtitle}
-                        </RowSubtitle> }
-                </RowBodyColumn>
-                { (favourite || ticketed || !!trailing || !!endAdornment) &&
-                    <RowTrailingStack direction="row" spacing={0.75}>
-                        { favourite &&
-                            <StatusIcon
-                                icon={ <StarIcon fontSize="inherit" /> }
-                                title="Favourited event"
-                                tone={isPast ? 'disabled' : 'primary'} /> }
-                        { ticketed &&
-                            <StatusIcon
-                                icon={ <ConfirmationNumberOutlinedIcon fontSize="inherit" /> }
-                                subtle={state === 'default'}
-                                title="Ticketed event"
-                                tone={ticketedTone} /> }
+                        </Typography> }
+                </Box>
+                { (!!trailingAdornment || !!trailing || !!endAdornment) &&
+                    <Stack
+                        direction="row"
+                        spacing={0.75}
+                        sx={{ alignItems: 'center', flexShrink: 0 }}>
+                        {trailingAdornment}
                         { !!trailing &&
                             <RowTrailing
                                 highlighted={!isPast && highlighted}
@@ -217,14 +254,14 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
                                 {trailing}
                             </RowTrailing> }
                         {endAdornment}
-                    </RowTrailingStack> }
-            </RowHeaderStack>
+                    </Stack> }
+            </Stack>
             { clampedProgress !== undefined &&
                 <ScheduleRowProgress
                     color={progressColor}
                     value={clampedProgress}
                     variant="determinate" /> }
-        </RowContentRoot>
+        </Box>
     );
 }
 
@@ -299,38 +336,6 @@ export function scheduleRowHoverVariants(theme: Theme, whenCollapsed = false) {
     ];
 }
 
-const RowContentRoot = styled(Box)({
-    minWidth: 0,
-    width: '100%',
-});
-
-const RowHeaderStack = styled(Stack)({
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minWidth: 0,
-});
-
-const RowLeading = styled(Box)({
-    alignItems: 'center',
-    display: 'inline-flex',
-    flexShrink: 0,
-});
-
-const RowBodyColumn = styled(Box)({
-    flex: '1 1 auto',
-    minWidth: 0,
-});
-
-const RowTitleStack = styled(Stack)({
-    alignItems: 'center',
-    minWidth: 0,
-});
-
-const RowTrailingStack = styled(Stack)({
-    alignItems: 'center',
-    flexShrink: 0,
-});
-
 const RowTitle = styled(Typography, {
     shouldForwardProp: prop =>
         prop !== 'hasSubtitle' && prop !== 'highlighted' && prop !== 'isPast',
@@ -361,10 +366,6 @@ const RowTitle = styled(Typography, {
             },
         ],
     };
-});
-
-const RowSubtitle = styled(Typography)({
-    lineHeight: 1.35,
 });
 
 const RowTrailing = styled(Typography, {
