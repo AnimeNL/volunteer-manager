@@ -222,14 +222,21 @@ export class WeeztixClient {
     }
 
     /**
-     * Creates a new ticket with the Weeztix backend based on the given `request`.
+     * Creates a new guestlist order for `eventGuid` based on the given `request`.
      *
      * @throws An exception when the network request fails, or the response cannot be validated.
-     * @returns Array of events that exist in our Weeztix account.
+     * @returns Creation result returned by Weeztix, including the new `order_id`.
      */
-    async createTicket(eventGuid: string, request: unknown) {
-        // TODO: Implement this method.
-        return undefined;
+    async createTicket(eventGuid: string, request: weeztix.PostEventGuestlistRequest)
+        : Promise<weeztix.PostEventGuestlistResponse>
+    {
+        const validatedRequest = weeztix.kPostEventGuestlistRequest.parse(request);
+        return this.issueRequest(weeztix.kPostEventGuestlistResponse, {
+            api: `/event/${eventGuid}/guestlist`,
+            operation: '/event/<Id>/guestlist',
+            method: 'POST',
+            body: validatedRequest,
+        });
     }
 
     /**

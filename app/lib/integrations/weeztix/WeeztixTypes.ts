@@ -281,6 +281,50 @@ export const kOrderTicketMetadataResponse = kOrderMetadataSchema;
 export type OrderTicketMetadataResponse = z.infer<typeof kOrderTicketMetadataResponse>;
 
 /**
+ * Request payload for the POST /event/:guid/guestlist API.
+ */
+export const kPostEventGuestlistRequest = z.object({
+    email: z.email(),
+    first_name: z.string().nonempty(),
+    last_name: z.string().nonempty(),
+    locale: z.string().nonempty().optional(),
+    send_email: z.boolean().optional(),
+    allow_swap: z.boolean().optional(),
+    force_is_complete: z.boolean().optional(),
+    shop_id: z.string().nonempty(),
+    tickets: z.array(z.object({
+        guid: z.string().nonempty(),
+        count: z.number().int().positive(),
+        metadata: z.array(z.object({
+            guid: z.string().nonempty(),
+            value: z.string(),
+        })).optional(),
+    })).nonempty(),
+});
+
+/**
+ * Request payload for the POST /event/:guid/guestlist API.
+ */
+export type PostEventGuestlistRequest = z.infer<typeof kPostEventGuestlistRequest>;
+
+/**
+ * Expected response for the POST /event/:guid/guestlist API.
+ */
+export const kPostEventGuestlistResponse = z.object({
+    fatals: z.unknown().optional(),
+    errors: z.unknown().optional(),
+    notices: z.unknown().optional(),
+    redirectUrl: z.string().nullish(),
+    amount: z.number().nullish(),
+    order_id: z.string().nonempty(),
+});
+
+/**
+ * Expected response for the POST /event/:guid/guestlist API.
+ */
+export type PostEventGuestlistResponse = z.infer<typeof kPostEventGuestlistResponse>;
+
+/**
  * Request payload for the POST /order/:guid/tickets/:order_ticket_guid/metadata API.
  * @see https://docs.weeztix.com/api/dashboard/create-order-ticket-metadata
  */
