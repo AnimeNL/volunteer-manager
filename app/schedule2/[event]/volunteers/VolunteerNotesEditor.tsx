@@ -22,7 +22,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
-import type { VolunteerTeamNote } from '../lib/data/volunteerScheduleData';
+import type { VolunteerTeamNote } from './volunteerScheduleData';
 import { Alert } from '../components/Alert';
 import { BottomSheet } from '../components/BottomSheet';
 import { TeamLabel } from '../components/TeamLabel';

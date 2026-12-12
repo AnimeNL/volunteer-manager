@@ -7,9 +7,9 @@ import { EventState } from '@lib/event/EventState';
 import { ProgramIndex } from '@lib/event/ProgramIndex';
 import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerIndex } from '@lib/event/VolunteerIndex';
-import { getOverviewShifts } from '../../overview/overviewShifts';
+import { getOverviewShifts } from '../overview/overviewShifts';
 import { getVolunteerSchedule } from './volunteerScheduleData';
-import { getVolunteerTeamDetail, getVolunteerTeams } from '../../volunteers/volunteerTeamData';
+import { getVolunteerTeamDetail, getVolunteerTeams } from './volunteerTeamData';
 
 import { kActivityType } from '@lib/database/Types';
 import { kInternalActivityOffset } from '@lib/event';
@@ -25,7 +25,7 @@ vi.mock('@lib/event', async importOriginal => {
     };
 });
 
-vi.mock('../favourites', () => ({
+vi.mock('../lib/favourites', () => ({
     getFavouritedActivityIds: (...args: unknown[]) => mockGetFavouritedActivityIds(...args),
 }));
 

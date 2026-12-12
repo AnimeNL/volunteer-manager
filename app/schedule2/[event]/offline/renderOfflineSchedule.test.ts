@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { VolunteerScheduleData } from '../lib/data/volunteerScheduleData';
+import type { VolunteerScheduleData } from '../volunteers/volunteerScheduleData';
 import { computeM3ColorScheme } from '../lib/m3ColorScheme';
 import { escapeHtml, renderOfflineSchedule } from './renderOfflineSchedule';
 

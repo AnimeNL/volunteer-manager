@@ -8,14 +8,14 @@ import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
 import type { EventShift, EventShiftAssignment, EventState, EventVolunteer, ScheduleProgram }
     from '@lib/event';
-import type { VolunteerAccessResult } from '../access';
-import type { VolunteerViewerContext } from '../../volunteers/volunteerTeamData';
-import { VolunteerAccess } from '../access';
+import type { VolunteerAccessResult } from '../lib/access';
+import type { VolunteerViewerContext } from './volunteerTeamData';
+import { VolunteerAccess } from '../lib/access';
 import { formatDate } from '@lib/Temporal';
 import { formatTimeRange, getLogicalDate, getTimeslotTiming, groupEntriesByDay,
-    resolveTimeWithLogicalDay, toEventTime } from '../programTime';
+    resolveTimeWithLogicalDay, toEventTime } from '../lib/programTime';
 import { getEventState } from '@lib/event';
-import { getFavouritedActivityIds } from '../favourites';
+import { getFavouritedActivityIds } from '../lib/favourites';
 
 /**
  * Colleague working alongside or continuing after a volunteer on a shift.

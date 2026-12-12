@@ -5,7 +5,7 @@ import type { NextRequest } from 'next/server';
 
 import { computeM3ColorScheme, resolveThemeColor } from '../lib/m3ColorScheme';
 import { formatDate } from '@lib/Temporal';
-import { getVolunteerSchedule } from '../lib/data/volunteerScheduleData';
+import { getVolunteerSchedule } from '../volunteers/volunteerScheduleData';
 import { readSetting } from '@lib/Settings';
 import { renderOfflineSchedule } from './renderOfflineSchedule';
 import { resolveScheduleAccess } from '../lib/access';

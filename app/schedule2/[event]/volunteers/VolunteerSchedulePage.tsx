@@ -10,7 +10,7 @@ import { VolunteerAvatar } from './VolunteerAvatar';
 import { VolunteerContactActions } from './VolunteerContactActions';
 import { VolunteerRemindersMenu, type VolunteerRemindersConfig } from './VolunteerRemindersMenu';
 import { VolunteerSchedule } from './VolunteerSchedule';
-import { getVolunteerSchedule } from '../lib/data/volunteerScheduleData';
+import { getVolunteerSchedule } from './volunteerScheduleData';
 import { parsePositiveId } from '../lib/format';
 import { readReminderSettings } from '@lib/reminders/ReminderSettings';
 import { readUserSettings } from '@lib/UserSettings';
