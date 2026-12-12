@@ -296,6 +296,7 @@ const TileSurface = styled(InteractiveSurface, {
         borderRadius: theme.shape.borderRadius,
         color: tone.text,
         height: '100%',
+        isolation: 'isolate',
         minHeight: 80,
         overflow: 'hidden',
         padding: theme.spacing(1.5),
@@ -323,6 +324,7 @@ const TileSurface = styled(InteractiveSurface, {
             transition: theme.transitions.create('background-color', {
                 duration: theme.transitions.duration.shorter,
             }),
+            zIndex: 2,
         },
 
         '&:hover': {
