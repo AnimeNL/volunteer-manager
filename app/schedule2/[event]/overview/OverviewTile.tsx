@@ -7,16 +7,17 @@ import type SvgIcon from '@mui/material/SvgIcon';
 import type { Theme } from '@mui/material/styles';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { keyframes, styled } from '@mui/material/styles';
+import { keyframes, styled, useTheme } from '@mui/material/styles';
 
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { mixColor } from '../lib/scheduleStyles';
 
-import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../Constants';
+import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
 /**
  * Accent slot key identifying which analogous palette tone a supporting tile uses.
@@ -111,203 +112,153 @@ export function OverviewTile(props: OverviewTileProps) {
         subtitle,
     } = props;
 
+    const theme = useTheme();
+    const tone = resolveTileTone(theme, accent);
+
     const isCompact = layout === 'compact';
     const isHero = layout === 'hero';
     const isHorizontal = isCompact || isHero;
     const hasBadge = !isHero && !!badge && badge > 0 && !onDismiss;
 
+    const iconBadge = (
+        <Box sx={{
+            alignItems: 'center',
+            bgcolor: tone.iconBackground,
+            borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
+            color: tone.icon,
+            display: 'flex',
+            flexShrink: 0,
+            height: 32,
+            justifyContent: 'center',
+            width: 32,
+        }}>
+            <Icon fontSize="small" />
+        </Box>
+    );
+
     const labelBlock = (
-        <TileLabelColumn
-            flexible={isCompact}
-            reserveDismissSpace={isHorizontal && !!onDismiss}>
+        <Box sx={{
+            maxWidth: '100%',
+            minWidth: 0,
+            ...(isCompact ? { flex: '1 1 auto' } : undefined),
+            ...(isHorizontal && onDismiss ? { pr: 4 } : undefined),
+        }}>
             <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-                <TileLabel
-                    emphasized={hasBadge}
+                <Typography
                     noWrap
+                    sx={{ fontWeight: hasBadge ? 600 : undefined, lineHeight: 1.2 }}
                     variant={isHero ? 'subtitle1' : 'subtitle2'}>
                     {label}
-                </TileLabel>
-                <TileArrow fontSize="inherit" sx={hasBadge ? { opacity: 0.85 } : undefined} />
+                </Typography>
+                <ArrowForwardIcon
+                    data-tile-arrow=""
+                    fontSize="inherit"
+                    sx={{
+                        flexShrink: 0,
+                        opacity: hasBadge ? 0.85 : 0.55,
+                        transition: 'opacity 200ms ease-out, transform 200ms ease-out',
+                    }} />
             </Stack>
             { subtitle &&
-                <TileSubtitle hero={isHero} noWrap variant="caption">
+                <Typography
+                    noWrap
+                    sx={{
+                        display: 'block',
+                        lineHeight: isHero ? undefined : 1.25,
+                        mt: isHero ? 0 : 0.25,
+                        opacity: isHero ? 0.82 : 0.78,
+                    }}
+                    variant="caption">
                     {subtitle}
-                </TileSubtitle> }
-        </TileLabelColumn>
+                </Typography> }
+        </Box>
     );
 
     const countBadge = hasBadge ? (
-        <TileCountBadge aria-label={`${badge} unread`}>
-            <TileCountDot aria-hidden="true" />
-            {badge}
-        </TileCountBadge>
+        <Chip
+            aria-label={`${badge} unread`}
+            color="error"
+            label={
+                <Stack direction="row" spacing={0.625} sx={{ alignItems: 'center' }}>
+                    <TileCountDot aria-hidden="true" />
+                    <span>{badge}</span>
+                </Stack>
+            }
+            size="small"
+            sx={{ flexShrink: 0, fontWeight: 600 }} />
     ) : null;
 
     return (
-        <TileFrameRoot accent={accent}>
-            <TileSurface compact={isCompact} href={href} surface="none">
-                <TileWatermark aria-hidden="true" compact={isCompact}>
+        <Box sx={{ height: '100%', position: 'relative' }}>
+            <TileSurface accent={accent} compact={isCompact} href={href} surface="none">
+                <Box
+                    aria-hidden="true"
+                    data-tile-watermark=""
+                    sx={{
+                        bottom: isCompact ? -10 : -14,
+                        color: tone.icon,
+                        display: 'flex',
+                        fontSize: isCompact ? '3.5rem' : '4.5rem',
+                        opacity: 0.1,
+                        pointerEvents: 'none',
+                        position: 'absolute',
+                        right: isCompact ? -6 : -10,
+                        transform: 'rotate(-10deg)',
+                        transition: 'opacity 300ms ease-out, transform 300ms ease-out',
+                    }}>
                     <Icon sx={{ fontSize: 'inherit' }} />
-                </TileWatermark>
-                { isHorizontal &&
-                    <TileBody
-                        direction="row"
-                        horizontal
-                        spacing={isHero ? 1.5 : 1.25}>
-                        <TileBadge>
-                            <Icon fontSize="small" />
-                        </TileBadge>
-                        {labelBlock}
-                    </TileBody> }
-                { !isHorizontal &&
-                    <TileBody spacing={1.25}>
+                </Box>
+                <Stack
+                    direction={isHorizontal ? 'row' : 'column'}
+                    spacing={isHero ? 1.5 : 1.25}
+                    sx={{
+                        alignItems: isHorizontal ? 'center' : 'flex-start',
+                        height: '100%',
+                        justifyContent: isHorizontal ? 'flex-start' : 'space-between',
+                        minWidth: 0,
+                        position: 'relative',
+                        width: '100%',
+                        zIndex: 1,
+                    }}>
+                    { isHorizontal && iconBadge }
+                    { !isHorizontal &&
                         <Stack direction="row" spacing={1} sx={{
                             alignItems: 'flex-start',
                             justifyContent: 'space-between',
                             width: '100%',
                         }}>
-                            <TileBadge>
-                                <Icon fontSize="small" />
-                            </TileBadge>
+                            {iconBadge}
                             {countBadge}
-                        </Stack>
-                        {labelBlock}
-                    </TileBody> }
+                        </Stack> }
+                    {labelBlock}
+                </Stack>
             </TileSurface>
             { onDismiss &&
-                <DismissButton
+                <IconButton
                     aria-label={`Dismiss ${label}`}
                     onClick={onDismiss}
-                    size="small">
+                    size="small"
+                    sx={{
+                        color: tone.text,
+                        opacity: 0.72,
+                        p: 1.25,
+                        position: 'absolute',
+                        right: 2,
+                        top: 2,
+                        zIndex: 1,
+                        '&:hover, &:focus-visible': {
+                            bgcolor: 'action.hover',
+                            opacity: 1,
+                        },
+                    }}>
                     <CloseIcon fontSize="small" />
-                </DismissButton> }
-        </TileFrameRoot>
+                </IconButton> }
+        </Box>
     );
 }
 
 /**
- * Positioning container that exposes the resolved tile tone as CSS variables for all descendants.
- */
-const TileFrameRoot = styled(Box, {
-    shouldForwardProp: prop => prop !== 'accent',
-})<{ accent?: TileAccentKey }>(({ accent, theme }) => {
-    const tone = resolveTileTone(theme, accent);
-
-    return {
-        '--tile-bg': tone.background,
-        '--tile-icon': tone.icon,
-        '--tile-icon-bg': tone.iconBackground,
-        '--tile-text': tone.text,
-        height: '100%',
-        position: 'relative',
-    };
-});
-
-/**
- * Foreground content container layered above the corner watermark.
- */
-const TileBody = styled(Stack, {
-    shouldForwardProp: prop => prop !== 'horizontal',
-})<{ horizontal?: boolean }>({
-    alignItems: 'flex-start',
-    height: '100%',
-    justifyContent: 'space-between',
-    minWidth: 0,
-    position: 'relative',
-    width: '100%',
-    zIndex: 1,
-
-    variants: [
-        {
-            props: { horizontal: true },
-            style: {
-                alignItems: 'center',
-                justifyContent: 'flex-start',
-            },
-        },
-    ],
-});
-
-/**
- * Label and optional subtitle column inside a tile.
- */
-const TileLabelColumn = styled(Box, {
-    shouldForwardProp: prop => prop !== 'flexible' && prop !== 'reserveDismissSpace',
-})<{ flexible?: boolean; reserveDismissSpace?: boolean }>(({ theme }) => ({
-    maxWidth: '100%',
-    minWidth: 0,
-
-    variants: [
-        {
-            props: { flexible: true },
-            style: { flex: '1 1 auto' },
-        },
-        {
-            props: { reserveDismissSpace: true },
-            style: { paddingRight: theme.spacing(4) },
-        },
-    ],
-}));
-
-/**
- * Primary tile label typography.
- */
-const TileLabel = styled(Typography, {
-    shouldForwardProp: prop => prop !== 'emphasized',
-})<{ emphasized?: boolean }>({
-    lineHeight: 1.2,
-
-    variants: [
-        {
-            props: { emphasized: true },
-            style: { fontWeight: 600 },
-        },
-    ],
-});
-
-/**
- * Secondary tile subtitle typography.
- */
-const TileSubtitle = styled(Typography, {
-    shouldForwardProp: prop => prop !== 'hero',
-})<{ hero?: boolean }>(({ theme }) => ({
-    display: 'block',
-    lineHeight: 1.25,
-    marginTop: theme.spacing(0.25),
-    opacity: 0.78,
-
-    variants: [
-        {
-            props: { hero: true },
-            style: {
-                lineHeight: undefined,
-                marginTop: 0,
-                opacity: 0.82,
-            },
-        },
-    ],
-}));
-
-/**
- * Top-right dismiss icon button inheriting the tile's tonal foreground colour.
- */
-const DismissButton = styled(IconButton)(({ theme }) => ({
-    color: 'var(--tile-text)',
-    opacity: 0.72,
-    padding: theme.spacing(1.25),
-    position: 'absolute',
-    right: theme.spacing(0.25),
-    top: theme.spacing(0.25),
-    zIndex: 1,
-
-    '&:hover, &:focus-visible': {
-        backgroundColor: (theme.vars || theme).palette.action.hover,
-        opacity: 1,
-    },
-}));
-
-/**
- * Expanding ring animation for the live dot inside `<TileCountBadge>`.
+ * Expanding ring animation for the live dot inside the unread count chip.
  */
 const kPingDot = keyframes`
     0% { opacity: 0.85; transform: scale(1); }
@@ -315,43 +266,7 @@ const kPingDot = keyframes`
 `;
 
 /**
- * Tonal squircle icon badge inside an overview tile.
- */
-const TileBadge = styled(Box)(({ theme }) => ({
-    alignItems: 'center',
-    backgroundColor: 'var(--tile-icon-bg)',
-    borderRadius: kIconBadgeSmBorderRadiusPx,
-    color: 'var(--tile-icon)',
-    display: 'flex',
-    flexShrink: 0,
-    height: theme.spacing(4),
-    justifyContent: 'center',
-    width: theme.spacing(4),
-}));
-
-/**
- * Top-right semantic error pill displaying an unread count alongside a live status dot.
- */
-const TileCountBadge = styled('span')(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: palette.error.main,
-        borderRadius: kPillBorderRadius,
-        color: palette.error.contrastText,
-        display: 'inline-flex',
-        flexShrink: 0,
-        fontSize: theme.typography.caption.fontSize,
-        fontWeight: 600,
-        gap: theme.spacing(0.625),
-        lineHeight: 1.35,
-        padding: theme.spacing(0.25, 0.875),
-    };
-});
-
-/**
- * Pulsing live indicator dot rendered inside `<TileCountBadge>`.
+ * Pulsing live indicator dot rendered inside the unread count chip.
  */
 const TileCountDot = styled('span')({
     backgroundColor: 'currentColor',
@@ -379,62 +294,18 @@ const TileCountDot = styled('span')({
 });
 
 /**
- * Decorative corner watermark icon animated via CSS variables controlled by `<TileSurface>`.
- */
-const TileWatermark = styled(Box, {
-    shouldForwardProp: prop => prop !== 'compact',
-})<{ compact?: boolean }>(({ theme }) => ({
-    bottom: -14,
-    color: 'var(--tile-icon)',
-    display: 'flex',
-    fontSize: '4.5rem',
-    opacity: 'var(--tile-watermark-opacity, 0.1)',
-    pointerEvents: 'none',
-    position: 'absolute',
-    right: -10,
-    transform: 'var(--tile-watermark-transform, rotate(-10deg))',
-    transition: theme.transitions.create([ 'opacity', 'transform' ], {
-        duration: theme.transitions.duration.standard,
-        easing: theme.transitions.easing.easeOut,
-    }),
-
-    variants: [
-        {
-            props: { compact: true },
-            style: {
-                bottom: -10,
-                fontSize: '3.5rem',
-                right: -6,
-            },
-        },
-    ],
-}));
-
-/**
- * Trailing directional arrow icon animated via CSS variables controlled by `<TileSurface>`.
- */
-const TileArrow = styled(ArrowForwardIcon)(({ theme }) => ({
-    flexShrink: 0,
-    opacity: 'var(--tile-arrow-opacity, 0.55)',
-    transform: 'var(--tile-arrow-transform, none)',
-    transition: theme.transitions.create([ 'opacity', 'transform' ], {
-        duration: theme.transitions.duration.shorter,
-        easing: theme.transitions.easing.easeOut,
-    }),
-}));
-
-/**
- * Interactive flat tonal tile surface owning the hover tint and CSS variable transitions.
+ * Interactive flat tonal tile surface owning the hover tint and child micro-interactions.
  */
 const TileSurface = styled(InteractiveSurface, {
-    shouldForwardProp: prop => prop !== 'compact',
-})<{ compact?: boolean }>(({ theme }) => {
+    shouldForwardProp: prop => prop !== 'accent' && prop !== 'compact',
+})<{ accent?: TileAccentKey; compact?: boolean }>(({ accent, theme }) => {
     const palette = (theme.vars || theme).palette;
+    const tone = resolveTileTone(theme, accent);
 
     return {
-        backgroundColor: 'var(--tile-bg)',
+        backgroundColor: tone.background,
         borderRadius: theme.shape.borderRadius,
-        color: 'var(--tile-text)',
+        color: tone.text,
         height: '100%',
         minHeight: 80,
         overflow: 'hidden',
@@ -466,20 +337,27 @@ const TileSurface = styled(InteractiveSurface, {
         },
 
         '&:hover': {
-            '--tile-arrow-opacity': 1,
-            '--tile-arrow-transform': 'translateX(3px)',
-            '--tile-watermark-opacity': 0.2,
-            '--tile-watermark-transform': 'rotate(-3deg) scale(1.12)',
-
             '&::after': {
                 backgroundColor: palette.action.hover,
+            },
+            '& [data-tile-arrow]': {
+                opacity: 1,
+                transform: 'translateX(3px)',
+            },
+            '& [data-tile-watermark]': {
+                opacity: 0.2,
+                transform: 'rotate(-3deg) scale(1.12)',
             },
         },
 
         '@media (prefers-reduced-motion: reduce)': {
             '&:hover': {
-                '--tile-arrow-transform': 'none',
-                '--tile-watermark-transform': 'rotate(-10deg)',
+                '& [data-tile-arrow]': {
+                    transform: 'none',
+                },
+                '& [data-tile-watermark]': {
+                    transform: 'rotate(-10deg)',
+                },
             },
         },
     };

@@ -9,7 +9,7 @@ import Card from '@mui/material/Card';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { keyframes, styled } from '@mui/material/styles';
+import { keyframes, styled, useTheme } from '@mui/material/styles';
 
 import type { OverviewShifts } from './overviewShifts';
 import { InteractiveSurface } from '../components/InteractiveSurface';
@@ -114,6 +114,8 @@ function ShiftHeroRow(props: {
 export function OverviewShiftCard(props: OverviewShiftCardProps) {
     const { eventSlug, shifts } = props;
     const { active, upcoming } = shifts;
+    const theme = useTheme();
+    const palette = (theme.vars || theme).palette;
 
     if (!active && !upcoming)
         return null;
@@ -121,7 +123,10 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
     const scheduleBasePath = getSchedulePath(eventSlug, '/schedule');
 
     return (
-        <ShiftCardRoot>
+        <Card sx={{
+            bgcolor: mixColor(palette.secondary.main, 42, palette.background.paper),
+            overflow: 'hidden',
+        }}>
             { !!active &&
                 <ActiveShiftRow href={`${scheduleBasePath}?shift=${active.id}`} surface="none">
                     <ShiftHeroRow
@@ -175,15 +180,25 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                         <ShiftHeroRow
                             label="Next shift"
                             leading={
-                                <UpcomingIconBadge>
+                                <Box sx={{
+                                    alignItems: 'center',
+                                    bgcolor: mixColor(palette.primary.main, 20),
+                                    borderRadius: '50%',
+                                    color: 'primary.main',
+                                    display: 'flex',
+                                    flexShrink: 0,
+                                    height: kRingSizePx,
+                                    justifyContent: 'center',
+                                    width: kRingSizePx,
+                                }}>
                                     <ArrowForwardIcon fontSize="small" />
-                                </UpcomingIconBadge>
+                                </Box>
                             }
                             location={upcoming.location}
                             timing={upcoming.startLabel}
                             title={upcoming.title} /> }
                 </UpcomingShiftRow> }
-        </ShiftCardRoot>
+        </Card>
     );
 }
 
@@ -191,6 +206,8 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
  * Radial progress ring with a subtle pulsing live indicator at its centre.
  */
 function ProgressRing(props: { progress: number }) {
+    const theme = useTheme();
+    const palette = (theme.vars || theme).palette;
     const clamped = clampProgress(props.progress);
     const dashOffset = kRingCircumference * (1 - clamped / 100);
 
@@ -210,12 +227,19 @@ function ProgressRing(props: { progress: number }) {
                 component="svg"
                 viewBox="0 0 36 36"
                 sx={{ height: '100%', transform: 'rotate(-90deg)', width: '100%' }}>
-                <RingTrack cx="18" cy="18" r={kRingRadius} fill="none" strokeWidth="2.75" />
-                <RingProgress
+                <circle
                     cx="18"
                     cy="18"
-                    r={kRingRadius}
                     fill="none"
+                    r={kRingRadius}
+                    stroke={mixColor(palette.primary.main, 24)}
+                    strokeWidth="2.75" />
+                <circle
+                    cx="18"
+                    cy="18"
+                    fill="none"
+                    r={kRingRadius}
+                    stroke={palette.primary.main}
                     strokeDasharray={kRingCircumference.toFixed(1)}
                     strokeDashoffset={dashOffset.toFixed(1)}
                     strokeLinecap="round"
@@ -230,15 +254,6 @@ const kPulseDot = keyframes`
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.45; transform: scale(0.82); }
 `;
-
-const ShiftCardRoot = styled(Card)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: mixColor(palette.secondary.main, 42, palette.background.paper),
-        overflow: 'hidden',
-    };
-});
 
 const ActiveShiftRow = styled(InteractiveSurface)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
@@ -290,30 +305,6 @@ const UpcomingShiftRow = styled(InteractiveSurface, {
         ],
     };
 });
-
-const UpcomingIconBadge = styled(Box)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: mixColor(palette.primary.main, 20),
-        borderRadius: '50%',
-        color: palette.primary.main,
-        display: 'flex',
-        flexShrink: 0,
-        height: kRingSizePx,
-        justifyContent: 'center',
-        width: kRingSizePx,
-    };
-});
-
-const RingTrack = styled('circle')(({ theme }) => ({
-    stroke: mixColor((theme.vars || theme).palette.primary.main, 24),
-}));
-
-const RingProgress = styled('circle')(({ theme }) => ({
-    stroke: (theme.vars || theme).palette.primary.main,
-}));
 
 const LiveDot = styled('span')(({ theme }) => ({
     animation: `${kPulseDot} 2.2s ease-in-out infinite`,
