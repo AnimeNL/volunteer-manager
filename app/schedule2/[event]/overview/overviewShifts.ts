@@ -3,10 +3,8 @@
 
 import 'server-only';
 
-import type { CachedEvent } from '@lib/cache';
 import type { EventState } from '@lib/event';
 import { formatDate } from '@lib/Temporal';
-import { getEventState } from '@lib/event';
 import { formatShiftLocationLabel, getLogicalDate, getTimeslotTiming, resolveTimeWithLogicalDay,
     toEventTime } from '../lib/programTime';
 
@@ -42,9 +40,8 @@ export interface OverviewShifts {
 /**
  * Minimal viewer and event context required to load overview shifts.
  */
-export interface OverviewShiftsContext {
+interface OverviewShiftsContext {
     currentTime: Temporal.ZonedDateTime;
-    event: CachedEvent;
     eventState?: EventState;
     user: { id: number };
 }
@@ -53,10 +50,8 @@ export interface OverviewShiftsContext {
  * Returns the signed-in volunteer's current active shift and next upcoming shift for the overview
  * page, or `undefined` when they have no remaining shifts.
  */
-export async function getOverviewShifts(
-    context: OverviewShiftsContext): Promise<OverviewShifts | undefined>
-{
-    const eventState = context.eventState ?? await getEventState(context.event);
+export function getOverviewShifts(context: OverviewShiftsContext): OverviewShifts | undefined {
+    const { eventState } = context;
     if (!eventState)
         return undefined;
 

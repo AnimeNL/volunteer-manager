@@ -88,8 +88,8 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
 /**
  * Renders the volunteer's active and next upcoming shift card when they have remaining shifts.
  */
-async function OverviewShifts(props: { context: ScheduleAccessContext }) {
-    const shifts = await getOverviewShifts(props.context);
+function OverviewShifts(props: { context: ScheduleAccessContext }) {
+    const shifts = getOverviewShifts(props.context);
     if (!shifts)
         return null;
 
