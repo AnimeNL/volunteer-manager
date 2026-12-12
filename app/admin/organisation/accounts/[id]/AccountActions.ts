@@ -367,8 +367,7 @@ export async function deactivateAccount(userId: number, formData: unknown) {
 export async function deleteAvatar(userId: number, fileId: number, formData: unknown) {
     return executeServerAction(formData, kNoDataRequired, async () => {
         const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            { permission: 'organisation.accounts', operation: 'update' },
-            { bypassCache: true });
+            'organisation.avatars', { bypassCache: true });
 
         if (!await canManageTargetAccount(adminAccess, userId))
             return { success: false, error: kRootAccountError };
@@ -485,8 +484,7 @@ export async function resetPassword(userId: number, formData: unknown) {
 export async function setDefaultAvatar(userId: number, fileId: number, formData: unknown) {
     return executeServerAction(formData, kNoDataRequired, async () => {
         const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            { permission: 'organisation.accounts', operation: 'update' },
-            { bypassCache: true });
+            'organisation.avatars', { bypassCache: true });
 
         if (!await canManageTargetAccount(adminAccess, userId))
             return { success: false, error: kRootAccountError };

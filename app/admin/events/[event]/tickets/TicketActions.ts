@@ -24,7 +24,7 @@ async function requireMutablePurchase(
     eventSlug: string,
     purchaseId: number | string,
     operation: 'delete' | 'update',
-    capability: 'canCancelOrder' | 'canUpdateOrder')
+    capability: 'canCancelOrder' | 'canResendConfirmation' | 'canUpdateOrder')
 {
     const { access, event } = await requireAuthenticationWithEvent(
         authenticationContext, eventSlug, {
@@ -109,7 +109,7 @@ export async function associatePurchase(
  */
 export async function cancelPurchase(eventSlug: string, purchaseId: number | string) {
     return executeServerAction({ /* none */ }, z.object(), async (data, props) => {
-        const { event, purchase } = await requireMutablePurchase(
+        const { event, purchase, service } = await requireMutablePurchase(
             props.authenticationContext, eventSlug, purchaseId, 'delete', 'canCancelOrder');
 
         if (!!purchase.cancelled) {
@@ -117,19 +117,6 @@ export async function cancelPurchase(eventSlug: string, purchaseId: number | str
                 success: false,
                 error: 'This purchase has already been cancelled.',
             };
-        }
-
-        // Disassociate the purchase from any linked volunteer(s) before cancelling with the
-        // ticketing partner.
-        const affectedUsers = await db.selectFrom(tUsersEventsTickets)
-            .where(tUsersEventsTickets.ticketProviderPurchaseId.equals(purchaseId.toString()))
-            .selectOneColumn(tUsersEventsTickets.userId)
-            .executeSelectMany();
-
-        if (!!affectedUsers.length) {
-            await db.deleteFrom(tUsersEventsTickets)
-                .where(tUsersEventsTickets.ticketProviderPurchaseId.equals(purchaseId.toString()))
-                .executeDelete();
         }
 
         const result = await CancelTicketTask.ExecuteNow({
@@ -143,6 +130,22 @@ export async function cancelPurchase(eventSlug: string, purchaseId: number | str
                 success: false,
                 error: 'Unable to cancel this purchase at this time.',
             };
+        }
+
+        // Disassociate the purchase from any linked volunteer(s) once cancelled.
+        const affectedUsers = await db.selectFrom(tUsersEventsTickets)
+            .where(tUsersEventsTickets.eventId.equals(event.id))
+                .and(tUsersEventsTickets.ticketProvider.equals(service.id))
+                .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(purchaseId.toString()))
+            .selectOneColumn(tUsersEventsTickets.userId)
+            .executeSelectMany();
+
+        if (!!affectedUsers.length) {
+            await db.deleteFrom(tUsersEventsTickets)
+                .where(tUsersEventsTickets.eventId.equals(event.id))
+                    .and(tUsersEventsTickets.ticketProvider.equals(service.id))
+                    .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(purchaseId.toString()))
+                .executeDelete();
         }
 
         // Write log entries for the affected tickets; associate them with a particular user when
@@ -279,18 +282,8 @@ export async function disassociatePurchase(eventSlug: string, userId: number) {
  */
 export async function resendPurchaseConfirmation(eventSlug: string, purchaseId: number | string) {
     return executeServerAction({ /* none */ }, z.object(), async (data, props) => {
-        const { event } = await requireAuthenticationWithEvent(
-            props.authenticationContext, eventSlug, {
-                permission: 'volunteers.tickets',
-                operation: 'update',
-            });
-
-        const service = await createTicketService(event.id);
-        if (!service?.capabilities.canResendConfirmation ||
-                !event.tickets?.volunteerTicketId)
-        {
-            notFound();
-        }
+        const { event, service } = await requireMutablePurchase(
+            props.authenticationContext, eventSlug, purchaseId, 'update', 'canResendConfirmation');
 
         const result = await service.sendPurchaseConfirmation(purchaseId);
         if (!result) {

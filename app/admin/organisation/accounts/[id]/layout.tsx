@@ -12,7 +12,7 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 
 import { Section } from '@app/admin/components/Section';
 import { SectionTabContext } from '@app/admin/components/SectionTabContext';
-import { requireAuthentication } from '@lib/auth';
+import { or, requireAuthentication } from '@lib/auth';
 import db, { tUsers } from '@lib/database';
 
 /**
@@ -21,7 +21,10 @@ import db, { tUsers } from '@lib/database';
 export default async function AccountInformationLayout(
     props: LayoutProps<'/admin/organisation/accounts/[id]'>)
 {
-    const { access } = await requireAuthentication();
+    const { access } = await requireAuthentication(or(
+        { permission: 'organisation.accounts', operation: 'read' },
+        { permission: 'system.logs', operation: 'read' },
+    ));
     const { id } = await props.params;
 
     const userId = parseInt(id, /* radix= */ 10);

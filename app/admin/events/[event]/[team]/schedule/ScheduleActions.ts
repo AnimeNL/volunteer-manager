@@ -143,7 +143,7 @@ export async function deleteScheduleEntry(
     eventSlug: string, teamSlug: string, id: number | string)
 {
     return executeServerAction({ id }, kDeleteScheduleEntryData, async (data, props) => {
-        const { event, user } = await requireAuthenticationWithEventAndTeam(
+        const { event, team, user } = await requireAuthenticationWithEventAndTeam(
             props.authenticationContext, eventSlug, teamSlug, {
                 permission: 'volunteers.schedules',
                 operation: 'update',
@@ -154,8 +154,13 @@ export async function deleteScheduleEntry(
             return { success: false, error: 'The selected shift has not been saved yet' };
 
         const scheduledShift = await db.selectFrom(tSchedule)
+            .innerJoin(tUsersEvents)
+                .on(tUsersEvents.userId.equals(tSchedule.userId))
+                    .and(tUsersEvents.eventId.equals(tSchedule.eventId))
+                    .and(tUsersEvents.teamId.equals(team.id))
             .where(tSchedule.scheduleId.equals(scheduleId))
                 .and(tSchedule.eventId.equals(event.id))
+                .and(tSchedule.scheduleDeleted.isNull())
             .select({
                 shiftId: tSchedule.shiftId,
                 timeStart: tSchedule.scheduleTimeStart,
@@ -229,6 +234,10 @@ export async function updateScheduleEntry(
             return { success: false, error: 'The selected shift has not been saved yet' };
 
         const shift = await db.selectFrom(tSchedule)
+            .innerJoin(tUsersEvents)
+                .on(tUsersEvents.userId.equals(tSchedule.userId))
+                    .and(tUsersEvents.eventId.equals(tSchedule.eventId))
+                    .and(tUsersEvents.teamId.equals(team.id))
             .where(tSchedule.scheduleId.equals(scheduleId))
                 .and(tSchedule.eventId.equals(event.id))
                 .and(tSchedule.scheduleDeleted.isNull())

@@ -7,7 +7,7 @@ import { OverviewTiles } from '@app/admin/components/OverviewTiles';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { requireAuthenticationWithEvent } from '@lib/auth';
+import { or, requireAuthenticationWithEvent } from '@lib/auth';
 
 /**
  * Overview page for the event ticket management tooling.
@@ -15,10 +15,10 @@ import { requireAuthenticationWithEvent } from '@lib/auth';
 export default async function EventTicketsPage(
     props: PageProps<'/admin/events/[event]/tickets'>)
 {
-    const { event } = await requireAuthenticationWithEvent(props, {
-        permission: 'volunteers.tickets',
-        operation: 'read',
-    });
+    const { event } = await requireAuthenticationWithEvent(props, or(
+        { permission: 'volunteers.tickets', operation: 'read' },
+        { permission: 'event.tickets', operation: 'read' },
+    ));
 
     return (
         <>

@@ -8,7 +8,7 @@ import { z } from 'zod/v4';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
-import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
+import { requireAuthentication, requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { writeUserSetting } from '@lib/UserSettings';
 import db, { tActivities, tShifts, tShiftsCategories } from '@lib/database';
 
@@ -235,7 +235,8 @@ export async function updateShiftDemand(
  */
 export async function updateTeamVisibility(input: unknown) {
     return executeServerAction(input, z.object({ visible: z.boolean() }), async (data, props) => {
-        await writeUserSetting(props.user.id, 'user-admin-shifts-display-other-teams', data.visible)
+        await requireAuthentication(props.authenticationContext);
+        await writeUserSetting(props.user.id, 'user-admin-shifts-display-other-teams', data.visible);
         return { success: true };
     });
 }

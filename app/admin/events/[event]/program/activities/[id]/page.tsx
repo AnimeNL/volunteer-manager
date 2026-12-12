@@ -118,7 +118,7 @@ export default async function ProgramActivityPage(
         })
         .executeSelectMany();
 
-    const canViewSalesGraph = access.can('statistics.basic');
+    const canViewSalesGraph = access.can('statistics.finances');
     const canViewTickets = access.can('event.tickets', 'read', { event: event.slug });
 
     let products: number[] = [ /* none */ ];

@@ -7,7 +7,7 @@ import PublicIcon from '@mui/icons-material/Public';
 
 import { SectionTabContext } from '@app/admin/components/SectionTabContext';
 import { createTicketService } from '@lib/tickets';
-import { requireAuthenticationWithEvent } from '@lib/auth';
+import { or, requireAuthenticationWithEvent } from '@lib/auth';
 
 /**
  * The <EventTicketsLayout> provides the necessary context for tabs to work across these pages.
@@ -15,13 +15,18 @@ import { requireAuthenticationWithEvent } from '@lib/auth';
 export default async function EventTicketsLayout(
     props: LayoutProps<'/admin/events/[event]/tickets'>)
 {
-    const { access, event } = await requireAuthenticationWithEvent(props, {
-        permission: 'volunteers.tickets',
-        operation: 'read',
-    });
+    const { access, event } = await requireAuthenticationWithEvent(props, or(
+        { permission: 'volunteers.tickets', operation: 'read' },
+        { permission: 'event.tickets', operation: 'read' },
+    ));
 
     const service = await createTicketService(event.id);
     const canManageVolunteerTickets = !!service?.capabilities.canManageVolunteerTickets;
+    const volunteerTicketPermission = {
+        permission: 'volunteers.tickets' as const,
+        operation: 'read' as const,
+        scope: { event: event.slug },
+    };
 
     return (
         <SectionTabContext access={access} tabs={[
@@ -31,6 +36,7 @@ export default async function EventTicketsLayout(
                 label: 'Volunteers',
                 url: `/admin/events/${event.slug}/tickets/volunteers`,
                 urlMatchMode: 'prefix',
+                permission: volunteerTicketPermission,
             },
             {
                 Icon: Diversity1Icon,
@@ -38,6 +44,7 @@ export default async function EventTicketsLayout(
                 label: 'Associates',
                 url: `/admin/events/${event.slug}/tickets/associates`,
                 urlMatchMode: 'prefix',
+                permission: volunteerTicketPermission,
             },
             {
                 Icon: PublicIcon,
