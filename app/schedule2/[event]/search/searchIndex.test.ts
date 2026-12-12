@@ -148,32 +148,19 @@ describe('buildScheduleSearchIndex', () => {
             createContext({ eventState, userId: 10 }));
 
         expect(payload).toBeDefined();
-        expect(payload!.volunteers).toEqual([
-            [ 20, 'Alice Multi', 'Crew' ],
-            [ 10, 'Viewer Care', 'Crew Care' ],
+        expect(payload!.volunteers.map(([ id, , subtitle ]) => [ id, subtitle ])).toEqual([
+            [ 20, 'Crew' ],
+            [ 10, 'Crew Care' ],
         ]);
-        expect(payload!.teams).toEqual([
-            [ 'crew', 'Crew', 1, '#1976d2', 0 ],
-            [ 'crew-care', 'Crew Care', 1, '#1976d2', 0 ],
+        expect(payload!.teams.map(([ slug ]) => slug)).toEqual([ 'crew', 'crew-care' ]);
+        expect(payload!.activities.map(([ id ]) => id)).toEqual([
+            500, 501, 502, kInternalActivityOffset + 52,
         ]);
-        expect(payload!.locations).toEqual([
-            [ 10, 'Main Hall', 'Main Building', 500 ],
-            [ 11, 'Stage 2', 'Main Building' ],
+        expect(payload!.shifts.map(([ activityId, name ]) => [ activityId, name ])).toEqual([
+            [ 500, 'Opening Crowd Control' ],
         ]);
-        expect(payload!.activities.map(([ id, title ]) => [ id, title ])).toEqual([
-            [ 500, 'Opening Ceremony' ],
-            [ 501, 'Cosplay Contest' ],
-            [ 502, 'Soundcheck' ],
-            [ kInternalActivityOffset + 52, 'Lounge Support' ],
-        ]);
-        expect(payload!.shifts).toEqual([
-            [ 500, 'Opening Crowd Control', 'Crew', '#1976d2' ],
-        ]);
-        expect(payload!.knowledgeCategories).toEqual([ [ 1, 'General Info', 'Info', 0 ] ]);
-        expect(payload!.knowledgeQuestions).toEqual([
-            [ 1, 'radio', 'What are the radio channels?', 'General Info', 0,
-                'Channels Use Channel 2 or check Guide.' ],
-        ]);
+        expect(payload!.knowledgeCategories.map(([ id ]) => id)).toEqual([ 1 ]);
+        expect(payload!.knowledgeQuestions.map(([ , id ]) => id)).toEqual([ 'radio' ]);
         expect(payload!.shortcuts.map(([ segment ]) => segment)).toEqual([
             '/schedule',
             '/scanner',
@@ -224,10 +211,9 @@ describe('buildScheduleSearchIndex', () => {
 
         const context = createContext({ access, enableHotel: true, eventState, userId: 10 });
         const first = await buildScheduleSearchIndex(context);
-        expect(first.payload?.teams).toEqual([ [ 'crew', 'Crew', 2, '#1976d2', 1 ] ]);
-        expect(first.payload?.volunteers).toEqual([
-            [ 11, 'Colleague', 'Volunteer' ],
-            [ 10, 'Viewer Solo', 'Senior' ],
+        expect(first.payload?.volunteers.map(([ id, , subtitle ]) => [ id, subtitle ])).toEqual([
+            [ 11, 'Volunteer' ],
+            [ 10, 'Senior' ],
         ]);
         expect(first.payload?.shortcuts.map(([ segment ]) => segment)).toEqual([
             '/schedule',

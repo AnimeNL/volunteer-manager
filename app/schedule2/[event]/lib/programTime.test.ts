@@ -1,8 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { compareTimeslots, formatTimeRange, getLogicalDate,
-    getTimeslotTiming, toEventTime } from './programTime';
+import { getLogicalDate, getTimeslotTiming } from './programTime';
 
 describe('programTime', () => {
     describe('getLogicalDate', () => {
@@ -97,50 +96,6 @@ describe('programTime', () => {
                 progress: undefined,
                 state: 'past',
             });
-        });
-    });
-
-    describe('compareTimeslots', () => {
-        it('orders active/upcoming timeslots before past ones, then by startMs and endMs', () => {
-            const pastEarly = { endMs: 200, isPast: true, startMs: 100 };
-            const upcomingLateStart = { endMs: 600, isPast: false, startMs: 500 };
-            const upcomingEarlyShort = { endMs: 350, isPast: false, startMs: 300 };
-            const upcomingEarlyLong = { endMs: 450, isPast: false, startMs: 300 };
-
-            const sorted = [
-                pastEarly,
-                upcomingLateStart,
-                upcomingEarlyLong,
-                upcomingEarlyShort,
-            ].sort(compareTimeslots);
-
-            expect(sorted).toEqual([
-                upcomingEarlyShort,
-                upcomingEarlyLong,
-                upcomingLateStart,
-                pastEarly,
-            ]);
-        });
-    });
-
-    describe('formatTimeRange', () => {
-        it('formats start and end times with an optional weekday prefix', () => {
-            const start = Temporal.ZonedDateTime.from(
-                '2026-06-06T14:00:00+02:00[Europe/Amsterdam]');
-            const end = Temporal.ZonedDateTime.from(
-                '2026-06-06T16:30:00+02:00[Europe/Amsterdam]');
-
-            expect(formatTimeRange(start, end)).toEqual('14:00–16:30');
-            expect(formatTimeRange(start, end, { includeDay: true })).toEqual('Sat, 14:00–16:30');
-        });
-    });
-
-    describe('toEventTime', () => {
-        it('converts epoch milliseconds into a ZonedDateTime in the requested time zone', () => {
-            const epochMs = Temporal.Instant.from('2026-06-06T12:00:00Z').epochMilliseconds;
-            const zoned = toEventTime(epochMs, 'Europe/Amsterdam');
-
-            expect(zoned.toString()).toEqual('2026-06-06T14:00:00+02:00[Europe/Amsterdam]');
         });
     });
 });

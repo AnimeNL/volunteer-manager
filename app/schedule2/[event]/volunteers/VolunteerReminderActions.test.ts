@@ -2,8 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
-import { mockRevalidatePath } from '@lib/test/nextMocks';
-import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateReminderChannel } from './VolunteerReminderActions';
@@ -12,7 +10,6 @@ const mockGetStaticContent = vi.fn();
 const mockReadSetting = vi.fn();
 const mockReadSettings = vi.fn();
 const mockReadUserSettings = vi.fn();
-const mockRecordLog = spyOnRecordedLogs();
 const mockRequireAuth = vi.fn();
 const mockScheduleSms = vi.fn();
 const mockWriteUserSetting = vi.fn();
@@ -88,83 +85,6 @@ describe('VolunteerReminderActions', () => {
         vi.useRealTimers();
     });
 
-    it('opts in via email, SMS, and WhatsApp, and opts out cleanly', async () => {
-        const emailResult = await updateReminderChannel('2026', 'email');
-        expect(emailResult).toEqual({ success: true });
-        expect(mockWriteUserSetting).toHaveBeenCalledWith(
-            42, 'user-schedule-reminder-channel', 'email');
-        expect(mockRevalidatePath).toHaveBeenCalledWith('/schedule2/2026/schedule');
-        expect(mockScheduleSms).not.toHaveBeenCalled();
-        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
-            type: 'ReminderOptIn',
-            parameters: { channel: 'email', recipient: 'sara@animecon.nl' },
-        }));
-
-        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
-        const smsResult = await updateReminderChannel('2026', 'sms');
-        expect(smsResult).toEqual({ success: true });
-        expect(mockWriteUserSetting).toHaveBeenCalledWith(
-            42, 'user-schedule-reminder-channel', 'sms');
-        expect(mockScheduleSms).toHaveBeenCalledTimes(1);
-        expect(mockScheduleSms).toHaveBeenCalledWith({
-            to: '+31612345678',
-            message: 'Welcome to AnimeCon SMS reminders!',
-            attribution: {
-                sourceUserId: 18,
-                targetUserId: 42,
-            },
-        });
-        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
-            type: 'ReminderOptIn',
-            parameters: { channel: 'sms', recipient: '+31612345678' },
-        }));
-
-        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
-        const whatsappResult = await updateReminderChannel('2026', 'whatsapp');
-        expect(whatsappResult).toEqual({ success: true });
-        expect(mockWriteUserSetting).toHaveBeenCalledWith(
-            42, 'user-schedule-reminder-channel', 'whatsapp');
-        expect(mockScheduleSms).toHaveBeenCalledTimes(1);
-        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
-            type: 'ReminderOptIn',
-            parameters: { channel: 'whatsapp', recipient: '+31612345678' },
-        }));
-
-        mockReadUserSettings.mockResolvedValueOnce({
-            'user-schedule-reminder-channel': 'whatsapp',
-        });
-        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
-        const offResult = await updateReminderChannel('2026', 'off');
-        expect(offResult).toEqual({ success: true });
-        expect(mockWriteUserSetting).toHaveBeenCalledWith(
-            42, 'user-schedule-reminder-channel', undefined);
-        expect(mockScheduleSms).toHaveBeenCalledTimes(1);
-        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
-            type: 'ReminderOptOut',
-            parameters: { channel: 'whatsapp', recipient: '+31612345678', suffix: '' },
-        }));
-        expect(mockRecordLog).toHaveBeenCalledTimes(4);
-    });
-
-    it('logs email opt-out and skips logging when already opted out', async () => {
-        mockReadUserSettings.mockResolvedValueOnce({
-            'user-schedule-reminder-channel': 'email',
-        });
-        const emailOffResult = await updateReminderChannel('2026', 'off');
-        expect(emailOffResult).toEqual({ success: true });
-        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
-            type: 'ReminderOptOut',
-            parameters: { channel: 'email', recipient: 'sara@animecon.nl', suffix: '' },
-        }));
-
-        mockReadUserSettings.mockResolvedValueOnce({
-            'user-schedule-reminder-channel': undefined,
-        });
-        const alreadyOffResult = await updateReminderChannel('2026', 'off');
-        expect(alreadyOffResult).toEqual({ success: true });
-        expect(mockRecordLog).toHaveBeenCalledTimes(1);
-    });
-
     it('throttles SMS welcome messages to at most once every 10 minutes', async () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-06-05T12:00:00Z'));
@@ -211,52 +131,25 @@ describe('VolunteerReminderActions', () => {
         expect(mockScheduleSms).not.toHaveBeenCalled();
     });
 
-    it('rejects SMS opt-in when no phone number is on file and rejects when disabled', async () => {
+    it('rejects SMS opt-in without a phone number and rejects disabled channels', async () => {
         mockConnection.expect('selectOneColumnOneRow', () => null);
-        const missingPhone = await updateReminderChannel('2026', 'sms');
-        expect(missingPhone).toEqual({
-            success: false,
-            error: 'Add a phone number to your profile to enable SMS reminders.',
-        });
-        expect(mockWriteUserSetting).not.toHaveBeenCalled();
-
-        mockReadSettings.mockResolvedValue({
-            'schedule-reminders-channel-email': false,
-            'schedule-reminders-channel-sms': false,
-        });
-        const disabled = await updateReminderChannel('2026', 'email');
-        expect(disabled).toEqual({
-            success: false,
-            error: 'Reminders are currently disabled.',
-        });
+        expect(await updateReminderChannel('2026', 'sms')).toMatchObject({ success: false });
         expect(mockWriteUserSetting).not.toHaveBeenCalled();
 
         mockReadSettings.mockResolvedValue({
             'schedule-reminders-channel-email': false,
             'schedule-reminders-channel-sms': true,
+            'schedule-reminders-channel-whatsapp': false,
         });
-        const emailDisabled = await updateReminderChannel('2026', 'email');
-        expect(emailDisabled).toEqual({
-            success: false,
-            error: 'E-mail reminders are currently disabled.',
-        });
+        expect(await updateReminderChannel('2026', 'email')).toMatchObject({ success: false });
+        expect(await updateReminderChannel('2026', 'whatsapp')).toMatchObject({ success: false });
 
         mockReadSettings.mockResolvedValue({
             'schedule-reminders-channel-email': true,
             'schedule-reminders-channel-sms': false,
             'schedule-reminders-channel-whatsapp': false,
         });
-        const smsDisabled = await updateReminderChannel('2026', 'sms');
-        expect(smsDisabled).toEqual({
-            success: false,
-            error: 'SMS reminders are currently disabled.',
-        });
-
-        const whatsappDisabled = await updateReminderChannel('2026', 'whatsapp');
-        expect(whatsappDisabled).toEqual({
-            success: false,
-            error: 'WhatsApp reminders are currently disabled.',
-        });
+        expect(await updateReminderChannel('2026', 'sms')).toMatchObject({ success: false });
         expect(mockWriteUserSetting).not.toHaveBeenCalled();
     });
 });

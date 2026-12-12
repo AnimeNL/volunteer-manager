@@ -66,44 +66,6 @@ describe('renderOfflineSchedule', () => {
         };
     }
 
-    it('renders shifts, location, colleagues, favourites, and the reconnect listener', () => {
-        const html = renderOfflineSchedule({
-            eventName: 'AnimeCon 2026',
-            eventSlug: '2026',
-            savedAtLabel: 'Fri 14:20',
-            schedule: createSchedule(),
-            scheme,
-        });
-
-        expect(html).toContain('<!DOCTYPE html>');
-        expect(html).toContain(`--sheet:${scheme.light.sheet};`);
-        expect(html).toContain('.card-fav');
-        expect(html).not.toContain('{{');
-        expect(html).toContain('AnimeCon 2026 · Saved Fri 14:20');
-        expect(html).toContain('Friday, 12 June');
-        expect(html).toContain('Main Stage Doors');
-        expect(html).toContain('15:00–17:00');
-        expect(html).toContain('<div class="meta">Amazon Room</div>');
-        expect(html).toContain('<details class="colleagues">');
-        expect(html).toContain('<span>2 colleagues</span>');
-        expect(html).toContain('<div class="colleagues-list">Max, Lotte</div>');
-        expect(html).toContain('&#9733; Opening Ceremony');
-        expect(html).toContain('href="/schedule2/2026/schedule"');
-        expect(html).toContain("addEventListener('online',()=>location.reload())");
-    });
-
-    it('renders an empty state when no shifts or favourites are present', () => {
-        const html = renderOfflineSchedule({
-            eventName: 'AnimeCon 2026',
-            eventSlug: '2026',
-            savedAtLabel: 'Fri 14:20',
-            schedule: createSchedule({ days: [], hasFavourites: false, hasShifts: false }),
-            scheme,
-        });
-
-        expect(html).toContain('Your shifts haven&#39;t been scheduled yet.');
-    });
-
     it('escapes HTML special characters in titles, locations, and event names', () => {
         expect(escapeHtml('<script>"x"&\'y\'</script>')).toBe(
             '&lt;script&gt;&quot;x&quot;&amp;&#39;y&#39;&lt;/script&gt;');

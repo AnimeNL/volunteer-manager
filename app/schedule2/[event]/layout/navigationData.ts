@@ -13,13 +13,13 @@ import { readUserSettings } from '@lib/UserSettings';
 /**
  * Lookahead window, in milliseconds, for highlighting an upcoming shift in desktop navigation.
  */
-export const kUpcomingShiftWindowMs = /* 30 minutes= */ 30 * 60 * 1000;
+const kUpcomingShiftWindowMs = /* 30 minutes= */ 30 * 60 * 1000;
 
 /**
  * Determines whether `assignments` (sorted by `startMs` ascending) contains an active shift at
  * `nowMs` or an upcoming shift starting within `kUpcomingShiftWindowMs`. Active takes precedence.
  */
-export function computeNavigationShiftStatus(
+function computeNavigationShiftStatus(
     assignments: readonly Pick<EventShiftAssignment, 'endMs' | 'startMs'>[],
     nowMs: number): NavigationShiftStatus | undefined
 {

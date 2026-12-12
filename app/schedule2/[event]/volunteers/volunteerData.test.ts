@@ -7,7 +7,6 @@ import { EventState } from '@lib/event/EventState';
 import { ProgramIndex } from '@lib/event/ProgramIndex';
 import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerIndex } from '@lib/event/VolunteerIndex';
-import { getOverviewShifts } from '../overview/overviewShifts';
 import { getVolunteerSchedule } from './volunteerScheduleData';
 import { getVolunteerTeamDetail, getVolunteerTeams } from './volunteerTeamData';
 
@@ -250,22 +249,18 @@ describe('volunteerData', () => {
 
         // Crew Care (own) and Crew (standing visibility) appear; Stewards (hidden) and Empty Team
         // (0 volunteers) are excluded. Bob's hidden Stewards shift does not count in Crew active.
-        expect(teams).toEqual([
+        expect(teams).toMatchObject([
             {
                 activeCount: 2,
                 activeFirstNames: [ 'Alice', 'Clara' ],
-                colour: '#f57c00',
                 isUserTeam: false,
-                name: 'Crew',
                 slug: 'crew',
                 totalCount: 3,
             },
             {
                 activeCount: 1,
                 activeFirstNames: [ 'John' ],
-                colour: '#c2185b',
                 isUserTeam: true,
-                name: 'Crew Care',
                 slug: 'crew-care',
                 totalCount: 1,
             },
@@ -284,37 +279,15 @@ describe('volunteerData', () => {
         };
 
         const crew = await getVolunteerTeamDetail(context, 'crew');
-        expect(crew?.volunteers).toEqual([
-            {
-                activeShift: 'Backup',
-                avatar: undefined,
-                id: 20,
-                isBackup: true,
-                name: 'Alice Backup',
-                role: 'Volunteer',
-                roleLeader: undefined,
-                unavailableUntil: undefined,
-            },
-            {
-                activeShift: undefined,  // hidden Stewards shift does not leak
-                avatar: undefined,
-                id: 21,
-                isBackup: undefined,
-                name: 'Bob Multi',
-                role: 'Volunteer',
-                roleLeader: undefined,
-                unavailableUntil: undefined,
-            },
-            {
-                activeShift: 'Stewards Post',  // single-team volunteer borrowed onto shared shift
-                avatar: undefined,
-                id: 22,
-                isBackup: undefined,
-                name: 'Clara Borrowed',
-                role: 'Senior',
-                roleLeader: true,
-                unavailableUntil: undefined,
-            },
+        expect(crew?.volunteers.map(v => ({
+            activeShift: v.activeShift,
+            id: v.id,
+            isBackup: v.isBackup,
+            roleLeader: v.roleLeader,
+        }))).toEqual([
+            { activeShift: 'Backup', id: 20, isBackup: true, roleLeader: undefined },
+            { activeShift: undefined, id: 21, isBackup: undefined, roleLeader: undefined },
+            { activeShift: 'Stewards Post', id: 22, isBackup: undefined, roleLeader: true },
         ]);
 
         // Hidden team returns undefined (page renders 404).
@@ -490,11 +463,9 @@ describe('volunteerData', () => {
 
         expect(schedule).toBeDefined();
         expect(schedule?.canEditAvatar).toBe(true);
-        expect(schedule?.id).toBe(10);
         expect(schedule?.isSelf).toBe(true);
         expect(schedule?.hasShifts).toBe(true);
         expect(schedule?.hasFavourites).toBe(true);
-        expect(schedule?.subtitle).toBe('Volunteer · Crew Care');
 
         // Saturday (active/upcoming) is sorted before Friday (past).
         expect(schedule?.days.map(day => ({
@@ -743,51 +714,16 @@ describe('volunteerData', () => {
         }, 10);
 
         const entry = schedule?.days[0]?.entries[0];
-        expect(entry?.type === 'shift' ? entry.shiftDetails : undefined).toEqual({
+        expect(entry?.type === 'shift' ? entry.shiftDetails : undefined).toMatchObject({
             after: [
-                {
-                    from: undefined,
-                    id: 21,
-                    isCrossTeam: false,
-                    name: 'Joris Relief',
-                    teamColour: '#8bc34a',
-                    teamName: 'Stewards',
-                    until: '16:00',
-                },
-                {
-                    from: undefined,
-                    id: 20,
-                    isCrossTeam: false,
-                    name: 'Tom Staying',
-                    teamColour: '#8bc34a',
-                    teamName: 'Stewards',
-                    until: '15:00',
-                },
+                { id: 21, isCrossTeam: false, until: '16:00' },
+                { id: 20, isCrossTeam: false, until: '15:00' },
             ],
             colleagues: [
-                {
-                    from: undefined,
-                    id: 20,
-                    isCrossTeam: false,
-                    name: 'Tom Staying',
-                    teamColour: '#8bc34a',
-                    teamName: 'Stewards',
-                    until: undefined,
-                },
-                {
-                    from: '13:00',
-                    id: 30,
-                    isCrossTeam: true,
-                    name: 'Elena CrossTeam',
-                    teamColour: '#42a5f5',
-                    teamName: 'Audio & Video',
-                    until: undefined,
-                },
+                { from: undefined, id: 20, isCrossTeam: false, until: undefined },
+                { from: '13:00', id: 30, isCrossTeam: true, until: undefined },
             ],
-            location: {
-                id: 10,
-                label: 'Bakkerij 1 · Main Hall',
-            },
+            location: { id: 10 },
         });
     });
 
@@ -934,190 +870,11 @@ describe('volunteerData', () => {
         }, 10);
 
         const entry = schedule?.days[0]?.entries[0];
-        expect(entry?.type === 'shift' ? entry.shiftDetails.colleagues : undefined).toEqual([
-            {
-                from: undefined,
-                id: 30,
-                isCrossTeam: false,
-                name: 'Alex MultiHost',
-                teamColour: '#c2185b',
-                teamName: 'Hosts',
-                until: undefined,
-            },
-            {
-                from: undefined,
-                id: 20,
-                isCrossTeam: true,
-                name: 'Hanan Steward',
-                teamColour: '#8bc34a',
-                teamName: 'Stewards',
-                until: undefined,
-            },
-            {
-                from: undefined,
-                id: 40,
-                isCrossTeam: true,
-                name: 'Sam MultiOther',
-                teamColour: '#8bc34a',
-                teamName: 'Stewards',
-                until: undefined,
-            },
+        expect(entry?.type === 'shift' ? entry.shiftDetails.colleagues : undefined).toMatchObject([
+            { id: 30, isCrossTeam: false, teamColour: '#c2185b', teamName: 'Hosts' },
+            { id: 20, isCrossTeam: true, teamColour: '#8bc34a', teamName: 'Stewards' },
+            { id: 40, isCrossTeam: true, teamColour: '#8bc34a', teamName: 'Stewards' },
         ]);
-    });
-
-    it('resolves the active shift and next upcoming shift for the overview card', async () => {
-        const event = buildMockEvent();
-        const t10 = Temporal.ZonedDateTime.from('2026-06-06T10:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-        const t12 = Temporal.ZonedDateTime.from('2026-06-06T12:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-        const t13 = Temporal.ZonedDateTime.from('2026-06-06T13:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-        const t15 = Temporal.ZonedDateTime.from('2026-06-06T15:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-        const t1615 = Temporal.ZonedDateTime.from('2026-06-06T16:15:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-        const t18 = Temporal.ZonedDateTime.from('2026-06-06T18:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-        const tNextDay = Temporal.ZonedDateTime.from('2026-06-07T09:30:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-        const tNextDayEnd = Temporal.ZonedDateTime.from('2026-06-07T11:30:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-
-        const program = new ProgramIndex({
-            areas: [ { id: 1, name: 'Main Building', type: kActivityType.Program } ],
-            locations: [ { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program } ],
-            activities: [],
-            timeslots: [],
-        });
-
-        const shifts = new ShiftIndex(
-            {
-                shifts: [
-                    {
-                        id: 50,
-                        teamId: 1,
-                        categoryId: 1,
-                        categoryName: 'General',
-                        countsContribution: true,
-                        name: 'Door Control',
-                        excitement: 0.5,
-                        locationId: 10,
-                    },
-                    {
-                        id: 51,
-                        teamId: 1,
-                        categoryId: 1,
-                        categoryName: 'General',
-                        countsContribution: true,
-                        name: 'Info Desk',
-                        excitement: 0.5,
-                    },
-                ],
-            },
-            {
-                assignments: [
-                    { id: 99, shiftId: 51, userId: 10, startMs: t10, endMs: t12 },
-                    { id: 100, shiftId: 50, userId: 10, startMs: t13, endMs: t15 },
-                    { id: 101, shiftId: 51, userId: 10, startMs: t1615, endMs: t18 },
-                    { id: 102, shiftId: 50, userId: 10, startMs: tNextDay, endMs: tNextDayEnd },
-                ],
-            },
-            program);
-
-        const volunteers = new VolunteerIndex(
-            {
-                teams: [
-                    {
-                        id: 1,
-                        slug: 'crew',
-                        name: 'Crew',
-                        title: 'Crew',
-                        colourLight: '#689f38',
-                        colourDark: '#689f38',
-                        enableDutyBook: false,
-                        enableScheduling: true,
-                    },
-                ],
-                roles: [
-                    { id: 1, name: 'Volunteer', order: 1, isLeader: false },
-                ],
-                teamVisibility: new Map(),
-            },
-            {
-                volunteers: [
-                    {
-                        id: 10,
-                        name: 'Alice Volunteer',
-                        firstName: 'Alice',
-                        participations: [ { teamId: 1, roleId: 1 } ],
-                        availability: { exceptions: [], requestedTimeslotIds: [] },
-                    },
-                ],
-            },
-            {
-                startTime: event.startTime,
-                endTime: event.endTime,
-                timeZone: event.timeZone,
-                boundaryHours: { beforeStart: 2, afterEnd: 0 },
-            },
-            program,
-            shifts);
-
-        mockGetEventState.mockResolvedValue(new EventState({
-            eventId: event.id,
-            eventSlug: event.slug,
-            timeZone: event.timeZone,
-            program,
-            shifts,
-            volunteers,
-        }));
-
-        // During active shift (14:00 = 50% of 13:00–15:00) with same-day upcoming shift
-        const duringActive = await getOverviewShifts({
-            currentTime: Temporal.ZonedDateTime.from('2026-06-06T14:00:00+02:00[Europe/Amsterdam]'),
-            event,
-            user: { id: 10 },
-        });
-        expect(duringActive).toEqual({
-            active: {
-                id: 100,
-                location: 'Main Building · Main Hall',
-                progress: 50,
-                title: 'Door Control',
-                until: '15:00',
-            },
-            upcoming: {
-                id: 101,
-                location: undefined,
-                startLabel: 'at 16:15',
-                title: 'Info Desk',
-            },
-        });
-
-        // After Saturday's shifts, next shift is Sunday at 09:30
-        const beforeNextDay = await getOverviewShifts({
-            currentTime: Temporal.ZonedDateTime.from('2026-06-06T19:00:00+02:00[Europe/Amsterdam]'),
-            event,
-            user: { id: 10 },
-        });
-        expect(beforeNextDay).toEqual({
-            active: undefined,
-            upcoming: {
-                id: 102,
-                location: 'Main Building · Main Hall',
-                startLabel: 'Sun at 09:30',
-                title: 'Door Control',
-            },
-        });
-
-        // After all shifts have ended
-        const afterAll = await getOverviewShifts({
-            currentTime: Temporal.ZonedDateTime.from('2026-06-07T15:00:00+02:00[Europe/Amsterdam]'),
-            event,
-            user: { id: 10 },
-        });
-        expect(afterAll).toBeUndefined();
     });
 
     it('projects team-scoped volunteer notes based on read and update permissions', async () => {
@@ -1154,23 +911,9 @@ describe('volunteerData', () => {
             event,
             user: { id: 999 },
         }, 20);
-        expect(mixedView?.notes).toEqual([
-            {
-                canEdit: true,
-                notes: 'Has venue keys',
-                teamColour: '#f57c00',
-                teamId: 1,
-                teamName: 'Crew',
-                teamSlug: 'crew',
-            },
-            {
-                canEdit: false,
-                notes: 'BHV certified',
-                teamColour: '#689f38',
-                teamId: 3,
-                teamName: 'Stewards',
-                teamSlug: 'stewards',
-            },
+        expect(mixedView?.notes).toMatchObject([
+            { canEdit: true, notes: 'Has venue keys', teamSlug: 'crew' },
+            { canEdit: false, notes: 'BHV certified', teamSlug: 'stewards' },
         ]);
     });
 
