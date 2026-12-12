@@ -125,7 +125,7 @@ export function Navigation(props: NavigationProps) {
                     <Menu open={!!salesAnchorEl} anchorEl={salesAnchorEl} onClose={closeSalesMenu}
                           slotProps={{ list: { dense: true } }} disableScrollLock>
                         { props.enableSales.map(({ name, slug }) => (
-                            <MenuItem key={slug} component="a" LinkComponent={Link}
+                            <MenuItem key={slug} component={Link} onClick={closeSalesMenu}
                                       href={`/statistics/sales/${slug}`}>
                                 <EventIcon fontSize="small" color="inherit" sx={{ mr: 1.5 }} />
                                 {name}
