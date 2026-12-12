@@ -75,7 +75,7 @@ const helpRequestsDataSource = createDataSource('admin/organisation/displayReque
             case 'display':
             case 'event':
             case 'target':
-                sortField = params.sort.field as any;
+                sortField = params.sort.field;
                 break;
         }
 

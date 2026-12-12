@@ -42,7 +42,7 @@ const dataSource = createDataSource('system/debug/data-table', withContext({
                 name: tEvents.eventName,
                 location: tEvents.eventLocation,
             })
-            .orderBy(params.sort.field as any, params.sort.direction)
+            .orderBy(params.sort.field, params.sort.direction)
             .executeSelectPage();
 
         return {

@@ -81,7 +81,7 @@ const errorLogsDataSource = createDataSource('admin/system/diagnostics/errors', 
             case 'severity':
             case 'message':
             case 'user':
-                sortField = params.sort.field as any;
+                sortField = params.sort.field;
                 break;
         }
 

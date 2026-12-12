@@ -84,7 +84,7 @@ const logsFormatDataSource = createDataSource(
             case 'visible':
             case 'format':
             case 'updated':
-                sortField = params.sort.field as any;
+                sortField = params.sort.field;
                 break;
         }
 

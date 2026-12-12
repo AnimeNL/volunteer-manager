@@ -68,7 +68,7 @@ const webhookDataSource = createDataSource('admin/system/webhooks', withContext(
             case 'source':
             case 'destination':
             case 'size':
-                sortField = params.sort.field as any;
+                sortField = params.sort.field;
                 break;
         }
 

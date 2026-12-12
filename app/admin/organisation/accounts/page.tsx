@@ -71,7 +71,7 @@ const accountsDataSource = createDataSource('admin/organisation/accounts', withR
                 phoneNumber: tUsers.phoneNumber,
                 discord: tUsers.discordHandle,
             })
-            .orderBy(params.sort.field as any, params.sort.direction)  // todo
+            .orderBy(params.sort.field, params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)
             .executeSelectPage();
