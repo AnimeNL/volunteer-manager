@@ -53,7 +53,6 @@ export const getNavigationData = cache(
         const [ hasKnowledgeBase, userSettings ] = await Promise.all([
             hasKnowledgeBaseAccess(scheduleContext),
             readUserSettings(user.id, [
-                'user-schedule-expand-duty-book',
                 'user-schedule-expand-events',
             ], /* disableFallback= */ true),
         ]);
@@ -80,18 +79,16 @@ export const getNavigationData = cache(
                 eventState.shifts.getAssignmentsForVolunteer(user.id), nowMs)
             : undefined;
 
-        const dutyBooks = (eventState?.volunteers.getTeams() ?? [])
-            .filter(team => volunteerAccess.canSeeDutyBook(team.id))
-            .map(team => ({ id: team.id, name: team.name, team: team.slug }));
+        const hasDutyBook = (eventState?.volunteers.getTeams() ?? []).some(
+            team => volunteerAccess.canSeeDutyBook(team.id));
 
         const hasHelpRequests = access.can('event.help-requests', { event: event.slug });
 
         return {
             areas,
-            dutyBooks,
             eventSlug: event.slug,
-            expandDutyBook: userSettings['user-schedule-expand-duty-book'] ?? false,
             expandEvents: userSettings['user-schedule-expand-events'] ?? true,
+            hasDutyBook,
             hasHelpRequests,
             hasKnowledgeBase,
             shiftStatus,

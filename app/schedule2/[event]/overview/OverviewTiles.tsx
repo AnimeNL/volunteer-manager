@@ -112,12 +112,6 @@ interface OverviewTilesProps {
     compact?: boolean;
 
     /**
-     * Route segment for the Duty book tile (for example `/duty-book/stewards` when scoped to a
-     * single team). Defaults to `/duty-book`.
-     */
-    dutyBookSegment?: string;
-
-    /**
      * Optional recency subtitle shown on the Duty book tile when unread entries exist.
      */
     dutyBookSubtitle?: string;
@@ -181,14 +175,11 @@ export function OverviewTiles(props: OverviewTilesProps) {
         const tile = kOverviewTiles[tileId];
         const isDutyBookActive =
             tileId === 'duty-book' && !!props.dutyBookUnread && props.dutyBookUnread > 0;
-        const segment = tileId === 'duty-book' && props.dutyBookSegment
-            ? props.dutyBookSegment
-            : tile.segment;
 
         return {
             accent: tile.accent,
             badge: isDutyBookActive ? props.dutyBookUnread : undefined,
-            href: getSchedulePath(eventSlug, segment),
+            href: getSchedulePath(eventSlug, tile.segment),
             icon: isDutyBookActive && tile.activeIcon ? tile.activeIcon : tile.icon,
             label: tile.label,
             onDismiss: isDismissibleTile(tileId) ? () => handleDismiss(tileId) : undefined,

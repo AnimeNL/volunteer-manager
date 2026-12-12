@@ -14,9 +14,8 @@ import { styled } from '@mui/material/styles';
 
 import type { ScheduleListRowState } from './ScheduleListContext';
 import type { ScheduleRowProgressColor } from './ScheduleRowPrimitives';
-import { ScheduleRowContent, scheduleRowHoverVariants,
+import { ScheduleRowContent, scheduleRowHoverVariants, scheduleRowStripeVariants,
     scheduleRowSurfaceVariants } from './ScheduleRowPrimitives';
-import { mixColor } from '../lib/scheduleStyles';
 import { useActivityRippleKey } from './InteractiveSurface';
 import { useScheduleListVariant } from './ScheduleListContext';
 
@@ -184,26 +183,9 @@ const isRowSurfaceProp = (prop: PropertyKey) =>
     prop !== 'hasSubtitle' && prop !== 'isHidden' && prop !== 'rowState' && prop !== 'segmented';
 
 /**
- * Builds a subtle 45-degree repeating hatch background image using the given CSS colour expression.
- */
-function debossedHatch(color: string): string {
-    return (
-        `repeating-linear-gradient(-45deg, ${color}, ${color} 4px, ` +
-        'transparent 4px, transparent 12px)'
-    );
-}
-
-/**
  * Shared row surface styling for both interactive (`<RowButton>`) and static (`<RowStatic>`) rows.
  */
 function rowSurfaceStyles(theme: Theme) {
-    const palette = (theme.vars || theme).palette;
-
-    const lightStripe = mixColor(palette.text.primary, 3.2);
-    const darkStripe = mixColor(palette.common.black, 7.5);
-    const lightPastStripe = mixColor(palette.text.primary, 2);
-    const darkPastStripe = mixColor(palette.common.black, 4.5);
-
     return {
         display: 'flex',
         padding: theme.spacing(1.125, 1.5),
@@ -218,24 +200,7 @@ function rowSurfaceStyles(theme: Theme) {
                 },
             },
             ...scheduleRowSurfaceVariants(theme),
-            {
-                props: { isHidden: true },
-                style: {
-                    backgroundImage: debossedHatch(lightStripe),
-                    ...theme.applyStyles('dark', {
-                        backgroundImage: debossedHatch(darkStripe),
-                    }),
-                },
-            },
-            {
-                props: { isHidden: true, rowState: 'past' as ScheduleListRowState },
-                style: {
-                    backgroundImage: debossedHatch(lightPastStripe),
-                    ...theme.applyStyles('dark', {
-                        backgroundImage: debossedHatch(darkPastStripe),
-                    }),
-                },
-            },
+            ...scheduleRowStripeVariants(theme),
         ],
     };
 }

@@ -16,23 +16,13 @@ interface NavigationArea {
 }
 
 /**
- * Team-scoped Duty Book summary rendered in schedule navigation menus.
- */
-interface NavigationDutyBook {
-    id: number;
-    name: string;
-    team: string;
-}
-
-/**
  * Serializable navigation state shared between desktop and mobile schedule menus.
  */
 export interface NavigationData {
     areas: NavigationArea[];
-    dutyBooks: NavigationDutyBook[];
     eventSlug: string;
-    expandDutyBook: boolean;
     expandEvents: boolean;
+    hasDutyBook: boolean;
     hasHelpRequests: boolean;
     hasKnowledgeBase: boolean;
     shiftStatus?: NavigationShiftStatus;

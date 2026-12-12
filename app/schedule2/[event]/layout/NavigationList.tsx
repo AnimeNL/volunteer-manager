@@ -13,11 +13,8 @@ import NotListedLocationIcon from '@mui/icons-material/NotListedLocation';
 import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocationOutlined';
 
 import type { NavigationData } from '../lib/navigationTypes';
-import type { NavigationSubItem } from './NavigationItem';
-import { ExpandableNavigationSection, NavigationLink,
-    createNavigationSubItem } from './NavigationItem';
-import { getSchedulePath, isExpandableNavigationPathActive,
-    isNavigationPathActive } from '../lib/navigationTypes';
+import { NavigationLink } from './NavigationItem';
+import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
 
 /**
  * Props accepted by the <SecondaryNavigationItems> component.
@@ -34,24 +31,16 @@ interface SecondaryNavigationItemsProps {
  */
 export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
     const { data, onNavigate, relativePathname } = props;
-    const { dutyBooks, eventSlug, hasHelpRequests, hasKnowledgeBase } = data;
-
-    const hasMultipleDutyBooks = dutyBooks.length > 1;
-    const isDutyBookActive = isExpandableNavigationPathActive(
-        relativePathname, '/duty-book', hasMultipleDutyBooks);
-    const dutyBookHref = hasMultipleDutyBooks
-        ? getSchedulePath(eventSlug, '/duty-book')
-        : (dutyBooks.length > 0
-            ? getSchedulePath(eventSlug, `/duty-book/${dutyBooks[0].team}`)
-            : getSchedulePath(eventSlug, '/duty-book'));
-
-    const dutyBookItems: NavigationSubItem[] = hasMultipleDutyBooks
-        ? dutyBooks.map(entry =>
-            createNavigationSubItem(
-                eventSlug, relativePathname, `/duty-book/${entry.team}`, entry.team, entry.name))
-        : [];
+    const { eventSlug, hasDutyBook, hasHelpRequests, hasKnowledgeBase } = data;
 
     const secondaryLinks = [
+        {
+            activeIcon: <BookIcon fontSize="small" />,
+            icon: <BookOutlinedIcon fontSize="small" />,
+            label: 'Duty book',
+            segment: '/duty-book',
+            visible: hasDutyBook,
+        },
         {
             activeIcon: <NotListedLocationIcon fontSize="small" />,
             icon: <NotListedLocationOutlinedIcon fontSize="small" />,
@@ -77,19 +66,6 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
 
     return (
         <>
-            { dutyBooks.length > 0 &&
-                <ExpandableNavigationSection
-                    activeIcon={ <BookIcon fontSize="small" /> }
-                    defaultExpanded={data.expandDutyBook}
-                    expandLabel="duty books"
-                    href={dutyBookHref}
-                    icon={ <BookOutlinedIcon fontSize="small" /> }
-                    items={dutyBookItems}
-                    label="Duty book"
-                    onNavigate={onNavigate}
-                    sectionId="duty-book"
-                    selected={isDutyBookActive} /> }
-
             { secondaryLinks.filter(link => link.visible).map(link => (
                 <NavigationLink
                     key={link.segment}

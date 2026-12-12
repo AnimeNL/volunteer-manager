@@ -41,9 +41,6 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
     const dutyBooks = (eventState?.volunteers.getTeams() ?? [])
         .filter(team => volunteers.canSeeDutyBook(team.id))
         .map(team => ({ id: team.id, name: team.name, team: team.slug }));
-    const dutyBookSegment = dutyBooks.length === 1
-        ? `/duty-book/${dutyBooks[0].team}`
-        : '/duty-book';
 
     const [ dutyBookSummary, hotelBookings, scannerEnabled, ticket, userSettings ] =
         await Promise.all([
@@ -81,7 +78,6 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
     return (
         <OverviewTiles
             key={tiles.join(',')}
-            dutyBookSegment={dutyBookSegment}
             dutyBookSubtitle={dutyBookSubtitle}
             dutyBookUnread={dutyBookUnread}
             eventSlug={event.slug}

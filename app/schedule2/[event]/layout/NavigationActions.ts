@@ -13,7 +13,6 @@ import { writeUserSetting } from '@lib/UserSettings';
  * Maps expandable schedule navigation sections to their backing user settings.
  */
 const kNavigationSectionSettings = {
-    'duty-book': 'user-schedule-expand-duty-book',
     'events': 'user-schedule-expand-events',
 } as const;
 

@@ -301,6 +301,50 @@ export function scheduleRowSurfaceVariants(theme: Theme) {
 }
 
 /**
+ * Builds a subtle 45-degree repeating hatch background image using the given CSS colour expression.
+ */
+function debossedHatch(color: string): string {
+    return (
+        `repeating-linear-gradient(-45deg, ${color}, ${color} 4px, ` +
+        'transparent 4px, transparent 12px)'
+    );
+}
+
+/**
+ * Shared debossed hatch stripe variants for hidden schedule rows (`<ScheduleListRow>` and
+ * `<ExpandableScheduleRow>`).
+ */
+export function scheduleRowStripeVariants(theme: Theme) {
+    const palette = (theme.vars || theme).palette;
+
+    const lightStripe = mixColor(palette.text.primary, 3.2);
+    const darkStripe = mixColor(palette.common.black, 7.5);
+    const lightPastStripe = mixColor(palette.text.primary, 2);
+    const darkPastStripe = mixColor(palette.common.black, 4.5);
+
+    return [
+        {
+            props: { isHidden: true },
+            style: {
+                backgroundImage: debossedHatch(lightStripe),
+                ...theme.applyStyles('dark', {
+                    backgroundImage: debossedHatch(darkStripe),
+                }),
+            },
+        },
+        {
+            props: { isHidden: true, rowState: 'past' as ScheduleListRowState },
+            style: {
+                backgroundImage: debossedHatch(lightPastStripe),
+                ...theme.applyStyles('dark', {
+                    backgroundImage: debossedHatch(darkPastStripe),
+                }),
+            },
+        },
+    ];
+}
+
+/**
  * Shared hover surface variants for segmented, active, and past interactive schedule rows.
  */
 export function scheduleRowHoverVariants(theme: Theme, whenCollapsed = false) {
