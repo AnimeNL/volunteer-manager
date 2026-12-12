@@ -6,7 +6,7 @@ description: Explains how to verify changes prior to considering a task complete
 # Skill Name: Verify code changes
 
 ## Instructions & Core Logic
-You must always verify code changes before considering a task complete. In this project, three steps
+You must always verify code changes before considering a task complete. In this project, four steps
 are mandatory, one step is optional.
 
 When running commands in PowerShell on Windows, always invoke `npm.cmd` and `npx.cmd` instead of
@@ -22,11 +22,13 @@ policy blocks `npm.ps1` and `npx.ps1`.
    changes. This includes Biome's `complexity/noExcessiveCognitiveComplexity` check configured in
    `biome.json` (currently capped at `141` and ratcheted down over time). This is expected to take
    approximately 5 seconds.
-4. Inspect the files touched in your change (`git diff --name-only`) for cognitive complexity:
+4. You must check for circular dependencies (`npm run circular`) and verify that no circular
+   dependencies exist. This is expected to take approximately 35 seconds.
+5. Inspect the files touched in your change (`git diff --name-only`) for cognitive complexity:
    ensure you did not push any modified function closer to the `biome.json` limit, and aim to keep
    newly added or refactored functions simple (ideally <= 15).
 
-These three steps may run in parallel.
+These four steps may run in parallel.
 
 When you've made substantial changes to a React component or something that may affect rendering of
 the page, it's imperative that you also confirm the page loads successfully in a browser. In this
