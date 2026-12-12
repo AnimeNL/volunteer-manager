@@ -15,7 +15,7 @@ import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 
 import type { Column } from './Column';
-import { ResponsiveFormDialog, type ResponsiveFormDialogProps } from '../ResponsiveFormDialog';
+import { ResponsiveFormDialog, type ResponsiveFormDialogProps } from '@components/ResponsiveFormDialog';
 
 /**
  * Props accepted by the <DataTableRowEditor> component.

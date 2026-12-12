@@ -9,7 +9,7 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Displays an icon button with a dialog that explains that preference data is shared across teams.

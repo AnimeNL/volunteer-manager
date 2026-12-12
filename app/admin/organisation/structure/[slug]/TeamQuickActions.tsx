@@ -11,7 +11,7 @@ import KeyIcon from '@mui/icons-material/Key';
 import RemoveCircleOutlinedIcon from '@mui/icons-material/RemoveCircleOutlined';
 
 import type { ServerAction } from '@lib/serverAction';
-import { ResponsiveConfirmationDialog } from '@app/admin/components/ResponsiveConfirmationDialog';
+import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 
 /**
  * Props accepted by the <TeamQuickActions> component.

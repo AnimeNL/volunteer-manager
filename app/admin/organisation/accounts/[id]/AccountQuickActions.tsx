@@ -19,8 +19,8 @@ import UnpublishedIcon from '@mui/icons-material/Unpublished';
 
 import type { ServerAction } from '@lib/serverAction';
 import { ResponsiveConfirmationDialog }
-    from '@app/admin/components/ResponsiveConfirmationDialog';
-import { ResponsiveFormDialog } from '@app/admin/components/ResponsiveFormDialog';
+    from '@components/ResponsiveConfirmationDialog';
+import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 
 /**
  * Props accepted by the <AccountQuickActions> component.

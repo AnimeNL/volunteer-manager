@@ -12,7 +12,7 @@ import { FormGrid } from '@app/admin/components/FormGrid';
 import { GenerateButton } from '../../GenerateButton';
 import { HiddenInput } from '@components/HiddenInput';
 import { MarkdownContainer } from '@components/Markdown/MarkdownContainer';
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Props accepted by the <Example> component.

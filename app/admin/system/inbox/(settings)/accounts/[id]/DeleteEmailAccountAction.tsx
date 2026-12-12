@@ -10,7 +10,7 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 
 import type { ServerAction } from '@lib/serverAction';
-import { ResponsiveConfirmationDialog } from '@app/admin/components/ResponsiveConfirmationDialog';
+import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 
 /**

@@ -12,7 +12,7 @@ import Typography from '@mui/material/Typography';
 
 import type { RemoteGraphFnReturn } from './RemoteGraphFn';
 import { RemoteGraph } from './RemoteGraph';
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Props accepted by the <RemoteGraphDialog> component.

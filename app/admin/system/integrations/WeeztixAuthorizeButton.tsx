@@ -11,7 +11,7 @@ import LockOpenIcon from '@mui/icons-material/LockOpen';
 import Tooltip from '@mui/material/Tooltip';
 
 import { ResponsiveConfirmationDialog }
-    from '@app/admin/components/ResponsiveConfirmationDialog';
+    from '@components/ResponsiveConfirmationDialog';
 
 /**
  * Props accepted by the <WeeztixAuthorizeButton> component.

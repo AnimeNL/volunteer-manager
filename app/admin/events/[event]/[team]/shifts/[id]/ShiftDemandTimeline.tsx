@@ -9,7 +9,7 @@ import { SelectElement, useFormContext } from '@proxy/react-hook-form-mui';
 
 import Button from '@mui/material/Button';
 
-import { ResponsiveFormDialog } from '@app/admin/components/ResponsiveFormDialog';
+import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { Timeline, type TimelineEvent, type TimelineEventMutation } from '@app/admin/components/Timeline';
 import { VisibilityContext } from './ShiftTeamVisibilityContext';
 

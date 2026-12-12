@@ -30,7 +30,7 @@ import { DataTableListViewButtonRow, DataTableListViewRow, calculateListViewRowH
     from './DataTableListViewRow';
 import { DataTableProminentSearchToolbar } from './DataTableProminentSearchToolbar';
 import { DataTableResponsiveFooter, DataTableResponsiveFooterWithQuickSearch } from './DataTableResponsiveFooter';
-import { ResponsiveConfirmationDialog } from '../ResponsiveConfirmationDialog';
+import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { isFrozenRow, isProtectedRow } from './Utilities';
 import { useDataTableState } from './useDataTableState';
 import { useIsMobile } from '@app/admin/lib/useIsMobile';

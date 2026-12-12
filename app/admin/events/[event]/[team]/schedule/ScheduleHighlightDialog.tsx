@@ -20,7 +20,7 @@ import Typography from '@mui/material/Typography';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 
 import type { GetScheduleResult } from './ScheduleActions';
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Props accepted by the <ScheduleHighlightDialog> component.

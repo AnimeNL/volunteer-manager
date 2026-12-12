@@ -10,7 +10,7 @@ import Stack from '@mui/material/Stack';
 
 import type { TimelineEventMutation } from '@AnimeNL/volunteer-manager-timeline';
 import type { TimelineEvent } from '@app/admin/components/Timeline';
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { Timeline } from '@app/admin/components/Timeline';
 
 import { kAvailabilityTimelineColours, kAvailabilityTimelineTitles, kExceptionTypeOptions }

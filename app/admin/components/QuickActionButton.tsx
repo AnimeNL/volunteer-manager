@@ -10,7 +10,7 @@ import type { DefaultValues, FieldValues } from '@proxy/react-hook-form-mui';
 import Button, { type ButtonProps } from '@mui/material/Button';
 
 import type { ServerAction } from '@lib/serverAction';
-import { ResponsiveFormDialog, type ResponsiveFormDialogProps } from './ResponsiveFormDialog';
+import { ResponsiveFormDialog, type ResponsiveFormDialogProps } from '@components/ResponsiveFormDialog';
 
 /**
  * Props accepted by the <QuickActionButton> component.

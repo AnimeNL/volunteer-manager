@@ -26,7 +26,7 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import type { RetentionRowModel } from './RetentionDataSource';
 import type { ServerActionResult } from '@lib/serverAction';
 import { CommunicationIconButton } from '@app/admin/components/CommunicationDialog';
-import { ResponsiveFormDialog } from '@app/admin/components/ResponsiveFormDialog';
+import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 
 import { sendRetentionWhatsApp } from './RetentionActions';
 

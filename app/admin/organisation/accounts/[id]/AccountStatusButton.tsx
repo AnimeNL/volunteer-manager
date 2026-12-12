@@ -11,7 +11,7 @@ import DangerousOutlinedIcon from '@mui/icons-material/DangerousOutlined';
 import PauseIcon from '@mui/icons-material/Pause';
 import Stack from '@mui/material/Stack';
 
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Props accepted by the <AccountStatusButton> component.

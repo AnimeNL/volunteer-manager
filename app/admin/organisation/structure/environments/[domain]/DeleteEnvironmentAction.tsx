@@ -9,7 +9,7 @@ import Button from '@mui/material/Button';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 
 import type { ServerAction } from '@lib/serverAction';
-import { ResponsiveConfirmationDialog } from '@app/admin/components/ResponsiveConfirmationDialog';
+import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 
 /**
  * Props accepted by the <DeleteEnvironmentAction> component.

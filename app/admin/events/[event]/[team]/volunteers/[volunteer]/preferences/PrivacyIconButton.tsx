@@ -9,7 +9,7 @@ import IconButton from '@mui/material/IconButton';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import Tooltip from '@mui/material/Tooltip';
 
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Displays an icon button with a dialog that explains the sensitivity of personal data.

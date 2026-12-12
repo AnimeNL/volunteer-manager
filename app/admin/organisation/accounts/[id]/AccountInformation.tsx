@@ -16,7 +16,7 @@ import Tooltip from '@mui/material/Tooltip';
 import type { ServerAction } from '@lib/serverAction';
 import { DiscordIcon } from '@app/admin/components/icons/DiscordIcon';
 import { LocalDatePickerElement } from '@components/LocalDatePickerElement';
-import { ResponsiveConfirmationDialog } from '@app/admin/components/ResponsiveConfirmationDialog';
+import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 
 import { kGenderOptions, kLanguageOptions } from '@app/(registration)/registration/authentication/RegisterForm';
 

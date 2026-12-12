@@ -12,7 +12,7 @@ import Button from '@mui/material/Button';
 import LinkIcon from '@mui/icons-material/Link';
 
 import type { ServerAction } from '@lib/serverAction';
-import { ResponsiveFormDialog } from '@app/admin/components/ResponsiveFormDialog';
+import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 
 /**
  * Props accepted by the <ChangeSlugQuickAction> component.

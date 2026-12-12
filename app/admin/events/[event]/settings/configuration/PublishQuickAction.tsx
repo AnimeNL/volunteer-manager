@@ -11,7 +11,7 @@ import PlayCircleOutlinedIcon from '@mui/icons-material/PlayCircleOutlined';
 import StopCircleOutlinedIcon from '@mui/icons-material/StopCircleOutlined';
 
 import type { ServerActionResult } from '@lib/serverAction';
-import { ResponsiveConfirmationDialog } from '@app/admin/components/ResponsiveConfirmationDialog';
+import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 
 /**
  * Props accepted by the <PublishQuickAction> component.

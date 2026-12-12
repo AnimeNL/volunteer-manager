@@ -13,7 +13,7 @@ import { styled } from '@mui/material/styles';
 
 import { InlineAccountLink } from './InlineAccountLink';
 import { LocalDateTime } from './LocalDateTime';
-import { ResponsiveDialog } from './ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { useIsMobile } from '@app/admin/lib/useIsMobile';
 
 /**

@@ -9,7 +9,7 @@ import DrawIcon from '@mui/icons-material/Draw';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Props accepted by the <PersonalityDialogAction> component.

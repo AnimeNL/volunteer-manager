@@ -16,7 +16,7 @@ import ListItemText from '@mui/material/ListItemText';
 import NavigateNextOutlinedIcon from '@mui/icons-material/NavigateNextOutlined';
 import Typography from '@mui/material/Typography';
 
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { formatDate } from '@lib/Temporal';
 
 /**

@@ -39,7 +39,7 @@ import { AdminClientContext } from '@app/admin/AdminClientContext';
 import { ApplicationRestrictedChip } from './ApplicationRestrictedChip';
 import { Avatar } from '@components/Avatar';
 import { CommunicationDialog } from '@app/admin/components/CommunicationDialog';
-import { ResponsiveFormDialog } from '@app/admin/components/ResponsiveFormDialog';
+import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { formatDate } from '@lib/Temporal';
 
 /**

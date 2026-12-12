@@ -12,7 +12,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { ServerAction } from '@lib/serverAction';
-import { ResponsiveFormDialog } from '@app/admin/components/ResponsiveFormDialog';
+import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 
 /**
  * Recapitalises the given `label` to be lowercase, unless one of a known set of brands is included

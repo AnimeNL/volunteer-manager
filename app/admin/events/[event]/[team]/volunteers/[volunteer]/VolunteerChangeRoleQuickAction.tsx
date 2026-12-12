@@ -13,7 +13,7 @@ import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
 
 import type { ServerAction } from '@lib/serverAction';
-import { ResponsiveFormDialog } from '@app/admin/components/ResponsiveFormDialog';
+import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 
 /**
  * Props accepted by the <VolunteerChangeRoleQuickAction> component.

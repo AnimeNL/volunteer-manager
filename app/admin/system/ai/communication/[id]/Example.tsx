@@ -14,7 +14,7 @@ import { FormGrid } from '@app/admin/components/FormGrid';
 import { GenerateButton } from '../../GenerateButton';
 import { HiddenInput } from '@components/HiddenInput';
 import { MarkdownContainer } from '@components/Markdown/MarkdownContainer';
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Array of the supported languages. Gemini supports many more, but these ones are exposed.

@@ -13,7 +13,7 @@ import SummarizeIcon from '@mui/icons-material/Summarize';
 import Tooltip from '@mui/material/Tooltip';
 
 import type { ServerActionResult } from '@lib/serverAction';
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Props accepted by the <SummaryAction> component.

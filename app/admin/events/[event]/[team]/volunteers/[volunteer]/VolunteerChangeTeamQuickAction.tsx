@@ -16,7 +16,7 @@ import PeopleIcon from '@mui/icons-material/People';
 import type { CommunicationLanguage, RegistrationStatus } from '@lib/database/Types';
 import type { ServerAction, ServerActionResult } from '@lib/serverAction';
 import { CommunicationDialog } from '@app/admin/components/CommunicationDialog';
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Type describing an individual team option available to the volunteer.

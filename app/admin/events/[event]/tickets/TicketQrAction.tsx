@@ -11,7 +11,7 @@ import QrCode2Icon from '@mui/icons-material/QrCode2';
 import Tooltip from '@mui/material/Tooltip';
 
 import { QrCode } from '@components/QrCode';
-import { ResponsiveDialog } from '@app/admin/components/ResponsiveDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
 /**
  * Props accepted by the <TicketQrAction> component.

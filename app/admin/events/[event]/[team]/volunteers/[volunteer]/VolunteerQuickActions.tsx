@@ -15,7 +15,7 @@ import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
 import type { CommunicationLanguage } from '@lib/database/Types';
 import type { ServerAction, ServerActionResult } from '@lib/serverAction';
 import { CommunicationDialog } from '@app/admin/components/CommunicationDialog';
-import { ResponsiveFormDialog } from '@app/admin/components/ResponsiveFormDialog';
+import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 
 /**
  * Options available in the hotel and training eligibility override select.

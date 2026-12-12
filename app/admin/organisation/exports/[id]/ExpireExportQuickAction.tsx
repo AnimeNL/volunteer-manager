@@ -9,7 +9,7 @@ import Button from '@mui/material/Button';
 import UpdateDisabledIcon from '@mui/icons-material/UpdateDisabled';
 
 import type { ServerAction } from '@lib/serverAction';
-import { ResponsiveConfirmationDialog } from '@app/admin/components/ResponsiveConfirmationDialog';
+import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 
 /**
  * Props accepted by the <ExpireExportQuickAction> component.
