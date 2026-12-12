@@ -23,7 +23,6 @@ export interface OverviewBackupVolunteer {
     avatar?: string;
     firstName: string;
     id: number;
-    minutesRemaining: number;
     name: string;
     teamColourDark: string;
     teamColourLight: string;
@@ -210,7 +209,6 @@ export function getOverviewBackup(context: OverviewBackupContext): OverviewBacku
                     avatar: volunteer.avatar,
                     firstName: volunteer.firstName,
                     id: volunteer.id,
-                    minutesRemaining: Math.max(1, Math.ceil((endMs - nowMs) / kMinuteMs)),
                     name: volunteer.name,
                     teamColourDark: team.colourDark,
                     teamColourLight: team.colourLight,

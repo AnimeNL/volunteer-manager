@@ -94,9 +94,7 @@ function renderActiveRow(
     eventSlug: string,
     showTeam: boolean): React.ReactNode
 {
-    const trailing = volunteer.minutesRemaining <= kImminentThresholdMinutes
-        ? <StatusChip label={`${volunteer.minutesRemaining}m left`} size="small" tone="warning" />
-        : undefined;
+    const timing = showTeam ? `until ${volunteer.until}` : `Until ${volunteer.until}`;
 
     return (
         <ScheduleListRow
@@ -105,12 +103,11 @@ function renderActiveRow(
             href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
             leading={ <Avatar src={volunteer.avatar}>{volunteer.name}</Avatar> }
             subtitle={renderVolunteerSubtitle(
-                `Backup until ${volunteer.until}`,
+                timing,
                 volunteer.teamColourLight,
                 volunteer.teamName,
                 showTeam)}
-            title={volunteer.name}
-            trailing={trailing} />
+            title={volunteer.name} />
     );
 }
 
@@ -122,10 +119,6 @@ function renderUpcomingRow(
     eventSlug: string,
     showTeam: boolean): React.ReactNode
 {
-    const trailing = volunteer.minutesUntil <= kImminentThresholdMinutes
-        ? <StatusChip label={`in ${volunteer.minutesUntil}m`} size="small" tone="info" />
-        : undefined;
-
     return (
         <ScheduleListRow
             key={`upcoming-${volunteer.id}`}
@@ -133,12 +126,11 @@ function renderUpcomingRow(
             href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
             leading={ <Avatar src={volunteer.avatar}>{volunteer.name}</Avatar> }
             subtitle={renderVolunteerSubtitle(
-                `From ${volunteer.from} until ${volunteer.until}`,
+                `${volunteer.from} until ${volunteer.until}`,
                 volunteer.teamColourLight,
                 volunteer.teamName,
                 showTeam)}
-            title={volunteer.name}
-            trailing={trailing} />
+            title={volunteer.name} />
     );
 }
 
@@ -333,13 +325,3 @@ const StyledTeamChip = styled(Chip, {
         color: colourDark,
     }),
 }));
-
-const StatusChip = styled(Chip, {
-    shouldForwardProp: prop => prop !== 'tone',
-})<{ tone: 'info' | 'warning' }>(({ theme, tone }) => {
-    const color = (theme.vars || theme).palette[tone].main;
-    return {
-        backgroundColor: mixColor(color, 16),
-        color,
-    };
-});
