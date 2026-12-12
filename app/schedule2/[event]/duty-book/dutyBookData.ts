@@ -3,8 +3,51 @@
 
 import 'server-only';
 
-import type { VolunteerAccess } from '../lib/access';
-import db, { tDutyBook, tDutyBookViewers } from '@lib/database';
+import type { ScheduleAccessContext, VolunteerAccess } from '../lib/access';
+import { formatDate } from '@lib/Temporal';
+import { getLogicalDate } from '../lib/programTime';
+import { getSchedulePath } from '../lib/navigationTypes';
+import db, { tDutyBook, tDutyBookViewers, tUsers } from '@lib/database';
+
+/**
+ * Team metadata for filtering and labelling entries in the unified Duty Book feed.
+ */
+export interface DutyBookTeam {
+    colour: string;
+    id: number;
+    name: string;
+    slug: string;
+}
+
+/**
+ * Serializable Duty Book incident rendered in the volunteer schedule portal.
+ */
+export interface DutyBookIncident {
+    adminHref?: string;
+    authorHref?: string;
+    authorName?: string;
+    dateKey: string;
+    dayLabel: string;
+    hidden: boolean;
+    id: number;
+    isSelf: boolean;
+    read: boolean;
+    redacted: boolean;
+    summary?: string;
+    teamColour: string;
+    teamName: string;
+    teamSlug: string;
+    text?: string;
+    time: string;
+}
+
+/**
+ * Page payload for the unified Duty Book view.
+ */
+export interface DutyBookPageData {
+    incidents: DutyBookIncident[];
+    teams: DutyBookTeam[];
+}
 
 /**
  * Summary of unread Duty Book entries across a volunteer's accessible teams for an event.
@@ -19,6 +62,104 @@ interface DutyBookUnreadSummary {
      * Total number of unread Duty Book entries.
      */
     unreadCount: number;
+}
+
+/**
+ * Loads all accessible Duty Book teams and incidents for `context`, redacting hidden entries that
+ * the signed-in volunteer is not authorized to read. Returns `undefined` when the viewer has no
+ * accessible Duty Books for this event.
+ */
+export async function getDutyBookPageData(
+    context: ScheduleAccessContext): Promise<DutyBookPageData | undefined>
+{
+    const { access, event, eventState, user, volunteers } = context;
+
+    const teams: DutyBookTeam[] = (eventState?.volunteers.getTeams() ?? [])
+        .filter(team => volunteers.canSeeDutyBook(team.id))
+        .map(team => ({
+            colour: team.colourLight,
+            id: team.id,
+            name: team.name,
+            slug: team.slug,
+        }));
+
+    if (!teams.length)
+        return undefined;
+
+    const teamsById = new Map(teams.map(team => [ team.id, team ]));
+    const adminReadableTeamIds = new Set<number>();
+    for (const team of teams) {
+        if (access.can('event.duty-book', 'read', { event: event.slug, team: team.slug }))
+            adminReadableTeamIds.add(team.id);
+    }
+
+    const dutyBookViewersJoin = tDutyBookViewers.forUseInLeftJoin();
+
+    const rows = await db.selectFrom(tDutyBook)
+        .innerJoin(tUsers)
+            .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
+        .leftJoin(dutyBookViewersJoin)
+            .on(dutyBookViewersJoin.dutyBookId.equals(tDutyBook.dutyBookId))
+                .and(dutyBookViewersJoin.dutyBookViewerUserId.equals(user.id))
+        .where(tDutyBook.dutyBookEventId.equals(event.id))
+            .and(tDutyBook.dutyBookTeamId.in(teams.map(team => team.id)))
+            .and(tDutyBook.dutyBookDeleted.isNull())
+        .select({
+            authorName: tUsers.name,
+            authorUserId: tUsers.userId,
+            created: tDutyBook.dutyBookCreated,
+            hidden: tDutyBook.dutyBookHidden.isNotNull(),
+            id: tDutyBook.dutyBookId,
+            read: dutyBookViewersJoin.dutyBookViewerDate.isNotNull(),
+            summary: tDutyBook.dutyBookAiSummary,
+            teamId: tDutyBook.dutyBookTeamId,
+            text: tDutyBook.dutyBookIncident,
+        })
+        .orderBy(tDutyBook.dutyBookCreated, 'desc')
+        .executeSelectMany();
+
+    const incidents: DutyBookIncident[] = [];
+    for (const row of rows) {
+        const team = teamsById.get(row.teamId);
+        if (!team)
+            continue;
+
+        const isSelf = row.authorUserId === user.id;
+        const canAccessContent =
+            isSelf || !row.hidden || volunteers.canReadHiddenDutyBook(team.id);
+
+        const localTime = row.created.withTimeZone(event.timeZone);
+        const logicalDate = getLogicalDate(localTime);
+
+        const canAccessAuthorProfile =
+            canAccessContent && volunteers.queryVolunteer(row.authorUserId) !== undefined;
+        const adminHref = adminReadableTeamIds.has(team.id)
+            ? `/admin/events/${event.slug}/${team.slug}/duty-book/${row.id}`
+            : undefined;
+
+        incidents.push({
+            adminHref,
+            authorHref: canAccessAuthorProfile
+                ? getSchedulePath(event.slug, `/volunteers/${row.authorUserId}`)
+                : undefined,
+            authorName: canAccessContent ? row.authorName : undefined,
+            dateKey: logicalDate.toString(),
+            dayLabel: formatDate(logicalDate, 'dddd, MMMM D'),
+            hidden: row.hidden,
+            id: row.id,
+            isSelf,
+            read: row.read,
+            redacted: !canAccessContent,
+            summary: canAccessContent ? (row.summary ?? undefined) : undefined,
+            teamColour: team.colour,
+            teamName: team.name,
+            teamSlug: team.slug,
+            text: canAccessContent ? row.text : undefined,
+            time: formatDate(localTime, 'HH:mm'),
+        });
+    }
+
+    return { incidents, teams };
 }
 
 /**

@@ -5,34 +5,42 @@ import { notFound } from 'next/navigation';
 
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
 
-import { EmptyStateCard } from '../components/EmptyStateCard';
+import { DutyBookList } from './DutyBookList';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
+import { getDutyBookPageData } from './dutyBookData';
 import { requireScheduleAccess } from '../lib/access';
 
 /**
- * Placeholder Duty book overview page for the schedule portal.
+ * Unified Duty book page displaying chronological incident logs across all teams accessible to the
+ * signed-in volunteer.
  */
 export default async function ScheduleDutyBookPage(
     props: PageProps<'/schedule2/[event]/duty-book'>)
 {
     const { event: eventSlug } = await props.params;
-    const { eventState, volunteers } = await requireScheduleAccess(eventSlug);
-    const hasDutyBook = eventState?.volunteers.getTeams().some(
-        team => volunteers.canSeeDutyBook(team.id)) ?? false;
-    if (!hasDutyBook)
+    const context = await requireScheduleAccess(eventSlug);
+    const data = await getDutyBookPageData(context);
+    if (!data)
         notFound();
+
+    const description = data.teams.length > 1
+        ? 'Incident logs and operational notes across teams.'
+        : `Incident logs and operational notes for ${data.teams[0].name}.`;
 
     return (
         <Page
             header={
                 <Header
-                    description="Incident logs and operational notes across teams."
+                    description={description}
                     icon={ <BookOutlinedIcon /> }
                     title="Duty book" />
             }>
-            <EmptyStateCard description="Not yet implemented." title="Duty book" />
+            <DutyBookList
+                eventSlug={context.event.slug}
+                incidents={data.incidents}
+                teams={data.teams} />
         </Page>
     );
 }
