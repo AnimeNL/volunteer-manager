@@ -3,16 +3,10 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 
-import ButtonBase from '@mui/material/ButtonBase';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import Tooltip from '@mui/material/Tooltip';
-import { styled } from '@mui/material/styles';
-
 import { Avatar } from '@components/Avatar';
-import { LazyAvatarEditor } from '@components/LazyAvatarEditor';
 
 import { updateAvatarAction } from '@lib/auth/actions';
 
@@ -26,15 +20,12 @@ interface VolunteerAvatarProps {
 }
 
 /**
- * Client-side editable avatar for a volunteer's schedule header with a Material Design 3
- * expressive tonal squircle edit chip, uploading replacements via `updateAvatarAction()` and
- * refreshing the route on success.
+ * Client-side editable avatar for a volunteer's schedule header, uploading replacements via
+ * `updateAvatarAction()` and refreshing the route on success.
  */
 export function VolunteerAvatar(props: VolunteerAvatarProps) {
     const { avatar, name, userId } = props;
     const router = useRouter();
-
-    const [ editorOpen, setEditorOpen ] = useState(false);
 
     const handleAvatarChange = useCallback(async (blob: Blob) => {
         try {
@@ -57,66 +48,8 @@ export function VolunteerAvatar(props: VolunteerAvatarProps) {
     }, [ router, userId ]);
 
     return (
-        <>
-            <Tooltip title="Change avatar">
-                <AvatarButton
-                    aria-label={`Change avatar for ${name}`}
-                    onClick={() => setEditorOpen(true)}>
-                    <Avatar src={avatar}>{name}</Avatar>
-                    <EditSquircleBadge aria-hidden="true" data-avatar-badge>
-                        <EditOutlinedIcon fontSize="inherit" />
-                    </EditSquircleBadge>
-                </AvatarButton>
-            </Tooltip>
-            <LazyAvatarEditor
-                open={editorOpen}
-                requestClose={() => setEditorOpen(false)}
-                requestUpload={handleAvatarChange}
-                src={avatar}
-                title="Upload a new avatar" />
-        </>
+        <Avatar editable onChange={handleAvatarChange} src={avatar}>
+            {name}
+        </Avatar>
     );
 }
-
-const EditSquircleBadge = styled('span')(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: palette.secondary.main,
-        borderRadius: 6,
-        bottom: -2,
-        boxShadow: `0 0 0 2px ${palette.background.default}`,
-        color: palette.secondary.contrastText,
-        display: 'inline-flex',
-        fontSize: theme.typography.caption.fontSize,
-        height: 18,
-        justifyContent: 'center',
-        pointerEvents: 'none',
-        position: 'absolute',
-        right: -2,
-        transition: theme.transitions.create([ 'background-color', 'color' ], {
-            duration: theme.transitions.duration.shorter,
-        }),
-        width: 18,
-
-        [theme.breakpoints.up('md')]: {
-            boxShadow: `0 0 0 2px ${palette.m3.sheet}`,
-        },
-    };
-});
-
-const AvatarButton = styled(ButtonBase)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        borderRadius: '50%',
-        display: 'inline-flex',
-        position: 'relative',
-
-        '&:hover [data-avatar-badge], &:focus-visible [data-avatar-badge]': {
-            backgroundColor: palette.primary.main,
-            color: palette.primary.contrastText,
-        },
-    };
-});

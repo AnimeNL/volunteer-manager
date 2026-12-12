@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import type { AvatarProps as MuiAvatarProps } from '@mui/material/Avatar';
 import { default as MuiAvatar } from '@mui/material/Avatar';
 import Badge from '@mui/material/Badge';
+import ButtonBase from '@mui/material/ButtonBase';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import { styled } from '@mui/material/styles';
 
@@ -34,7 +35,7 @@ const StyledBadge = styled(Badge)(({ theme }) => ({
         '& svg': { fontSize: 'inherit', overflow: 'visible' },
         '& svg path': {
             paintOrder: 'stroke',
-            stroke: theme.palette.background.paper,
+            stroke: (theme.vars || theme).palette.background.paper,
             strokeWidth: '4px',
         },
     },
@@ -130,6 +131,11 @@ interface AvatarProps {
     src?: string;
 
     /**
+     * Optional MUI `sx` overrides applied to the underlying `<MuiAvatar>`.
+     */
+    sx?: MuiAvatarProps['sx'];
+
+    /**
      * The variant, determining how the avatar should be displayed. Defaults to "circular".
      */
     variant?: MuiAvatarProps['variant'];
@@ -161,15 +167,20 @@ export function Avatar(props: AvatarProps) {
     let avatar = (
         <MuiAvatar alt={`Avatar associated with ${name}`}
                    src={props.src}
-                   sx={theme => ({
-                       '&.MuiAvatar-colorDefault': {
-                           backgroundColor,
-                           color: theme.palette.getContrastText(backgroundColor),
-                       },
-                       width: avatarSize,
-                       height: avatarSize,
-                       fontSize: badgeSize,
-                   })}
+                   sx={[
+                       theme => ({
+                           '&.MuiAvatar-colorDefault': {
+                               backgroundColor,
+                               ...(!backgroundColor.startsWith('var(') && {
+                                   color: theme.palette.getContrastText(backgroundColor),
+                               }),
+                           },
+                           width: avatarSize,
+                           height: avatarSize,
+                           fontSize: badgeSize,
+                       }),
+                       ...(Array.isArray(props.sx) ? props.sx : [ props.sx ]),
+                   ]}
                    variant={props.variant}>
             {initials}
         </MuiAvatar>
@@ -179,8 +190,7 @@ export function Avatar(props: AvatarProps) {
     // be wrapped with a <StyledBadge> component.
     if (props.editable || props.badge) {
         const badge =
-            props.editable ? <CloudUploadIcon onClick={ () => setEditorOpen(true) } color="primary"
-                                              sx={{ cursor: 'pointer' }} />
+            props.editable ? <CloudUploadIcon color="primary" />
                            : props.badge;
 
         avatar = (
@@ -198,7 +208,12 @@ export function Avatar(props: AvatarProps) {
     if (props.editable) {
         avatar = (
             <>
-                {avatar}
+                <ButtonBase
+                    aria-label={`Change avatar for ${name}`}
+                    onClick={() => setEditorOpen(true)}
+                    sx={{ borderRadius: props.variant === 'square' ? 1 : '50%' }}>
+                    {avatar}
+                </ButtonBase>
                 <LazyAvatarEditor open={editorOpen}
                                   src={props.src} title="Upload a new avatar"
                                   requestClose={ () => setEditorOpen(false) }

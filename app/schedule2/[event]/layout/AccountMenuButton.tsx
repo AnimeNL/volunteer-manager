@@ -7,7 +7,6 @@ import Link from '@app/LinkProxy';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import CodeIcon from '@mui/icons-material/Code';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
@@ -31,8 +30,8 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useColorScheme } from '@mui/material/styles';
 
+import { Avatar } from '@components/Avatar';
 import { clearOfflineScheduleCache } from './ScheduleOfflineSync';
-import { determineInitials } from '@components/Avatar';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { useInstallPrompt } from '../lib/installPrompt';
 
@@ -154,8 +153,6 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
         }
     }
 
-    const initials = userName?.trim() ? determineInitials(userName) : '';
-
     const personalItems: EventMenuItem[] = [];
     if (hasHotelRoom) {
         personalItems.push({
@@ -209,15 +206,13 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                         aria-label="Account menu"
                         onClick={event => setAnchorEl(event.currentTarget)}
                         sx={{ flexShrink: 0, p: 0 }}>
-                <Avatar alt={userName} src={avatarUrl} sx={{
-                    '&.MuiAvatar-colorDefault': {
-                        bgcolor: 'secondary.main',
-                        color: 'secondary.contrastText',
-                    },
+                <Avatar src={avatarUrl} sx={{
+                    fontSize: '0.875rem',
+                    fontWeight: 500,
                     height: kHeaderBarHeightPx,
                     width: kHeaderBarHeightPx,
                 }}>
-                    { initials ? <Typography variant="subtitle2">{initials}</Typography> : undefined }
+                    {userName}
                 </Avatar>
             </IconButton>
 
