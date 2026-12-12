@@ -1,71 +1,35 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { z } from 'zod/v4';
 
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-
-import type { AuthenticationContext } from '@lib/auth';
 import type { Column } from './Column';
-import { default as DataTable } from './DataTableClient';
-import { AccessControl } from '@lib/auth/access';
 import { createDataSource } from './createDataSource';
 import { withRowModel } from './';
 
-const mocks = vi.hoisted(() => ({
-    authenticationContext: vi.fn(),
-    useIsMobile: vi.fn(),
-}));
+import {
+    type ExampleRowModel, createExampleDataSource, kExampleRowData, mockDataTableAuth,
+    mockDataTableIsMobile, renderDataTable, resetDataTableMocks,
+} from './DataTableTestHarness';
 
 vi.mock('@app/admin/lib/useIsMobile', () => ({
-    useIsMobile: () => mocks.useIsMobile(),
+    useIsMobile: () => mockDataTableIsMobile(),
 }));
 
 vi.mock('@lib/auth', () => ({
-    getAuthenticationContext: async () => mocks.authenticationContext(),
+    getAuthenticationContext: async () => mockDataTableAuth(),
 }));
 
 describe('DataTable - Update', () => {
-    beforeEach(() => {
-        mocks.authenticationContext.mockReturnValue({
-            access: new AccessControl({ /* no grants */ }),
-            user: {
-                id: 9001,
-                name: 'John Doe',
-                firstName: 'John',
-                nameOrFirstName: 'John Doe',
-                lastName: 'Doe'
-            },
-            events: new Map(),
-        } satisfies AuthenticationContext);
+    beforeEach(() => resetDataTableMocks());
 
-        mocks.useIsMobile.mockReturnValue(false);
-    });
-
-    afterEach(() => {
-        mocks.authenticationContext.mockClear();
-        mocks.useIsMobile.mockClear();
-    });
-
-    type ExampleRowModel = z.infer<typeof kExampleRowModel>;
-    const kExampleRowModel = withRowModel({
-        id: z.number(),
-        name: z.string(),
-        role: z.string(),
-    });
-
-    const kExampleRowData: ExampleRowModel[] = [
-        { id:  1, name: 'Amia Bell', role: 'Manager' },
-        { id:  2, name: 'Chi Diara', role: 'Engineer' },
-    ];
 
     it('is able to update a row on desktop', async () => {
         let updateInvokedWith: any = null;
         let updatePreviousInvokedWith: any = null;
 
-        const dataSource = createDataSource('test/update-row', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/update-row', {
             async authorize() {},
             async list(params) {
                 return {
@@ -83,15 +47,7 @@ describe('DataTable - Update', () => {
 
         const columns: Column<ExampleRowModel>[] = [{ field: 'name', editable: true }];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns }, { searchParams: '', onUrlUpdate: vi.fn() });
 
         await waitFor(() => {
             expect(screen.getByText('Amia Bell')).toBeDefined();
@@ -111,7 +67,7 @@ describe('DataTable - Update', () => {
     });
 
     it('shows an error if the update fails', async () => {
-        const dataSource = createDataSource('test/update-row-fail', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/update-row-fail', {
             async authorize() {},
             async list(params) {
                 return {
@@ -127,15 +83,7 @@ describe('DataTable - Update', () => {
 
         const columns: Column<ExampleRowModel>[] = [{ field: 'name', editable: true }];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns }, { searchParams: '', onUrlUpdate: vi.fn() });
 
         await waitFor(() => {
             expect(screen.getByText('Amia Bell')).toBeDefined();
@@ -156,7 +104,7 @@ describe('DataTable - Update', () => {
     it('is able to update a row on desktop and apply returned row model', async () => {
         let updateInvokedWith: any = null;
 
-        const dataSource = createDataSource('test/update-row-return-model', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/update-row-return-model', {
             async authorize() {},
             async list(params) {
                 return {
@@ -180,15 +128,7 @@ describe('DataTable - Update', () => {
             { field: 'role' },
         ];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns }, { searchParams: '', onUrlUpdate: vi.fn() });
 
         await waitFor(() => {
             expect(screen.getByText('Amia Bell')).toBeDefined();
@@ -212,7 +152,7 @@ describe('DataTable - Update', () => {
         let updateInvokedWith: any = null;
         let updatePreviousInvokedWith: any = null;
 
-        const dataSource = createDataSource('test/update-row-mobile', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/update-row-mobile', {
             async authorize() {},
             async list(params) {
                 return {
@@ -230,17 +170,9 @@ describe('DataTable - Update', () => {
 
         const columns: Column<ExampleRowModel>[] = [{ field: 'name', editable: true }];
 
-        mocks.useIsMobile.mockReturnValue(true);
+        mockDataTableIsMobile.mockReturnValue(true);
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns }, { searchParams: '', onUrlUpdate: vi.fn() });
 
         await waitFor(() => {
             expect(screen.getByText('Amia Bell')).toBeDefined();
@@ -301,16 +233,7 @@ describe('DataTable - Update', () => {
 
         const columns: Column<FrozenRowModel>[] = [{ field: 'name', editable: true }];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           frozenColumn="isFrozen"
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns, frozenColumn: 'isFrozen' }, { searchParams: '', onUrlUpdate: vi.fn() });
 
         await waitFor(() => {
             expect(screen.getByText('Amia Bell')).toBeDefined();
@@ -346,18 +269,9 @@ describe('DataTable - Update', () => {
 
         const columns: Column<FrozenRowModel>[] = [{ field: 'name', editable: true }];
 
-        mocks.useIsMobile.mockReturnValue(true);
+        mockDataTableIsMobile.mockReturnValue(true);
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           frozenColumn="isFrozen"
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns, frozenColumn: 'isFrozen' }, { searchParams: '', onUrlUpdate: vi.fn() });
 
         await waitFor(() => {
             expect(screen.getByText('Amia Bell')).toBeDefined();
@@ -411,16 +325,7 @@ describe('DataTable - Update', () => {
             { field: 'activityId', editable: true, type: 'number' },
         ];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'product', sort: 'asc' }}
-                           disableSearch pageSize={100}
-                           listViewProps={{ primaryField: 'product' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns, pageSize: 100, disableSearch: true, defaultSort: { field: 'product', sort: 'asc' }, listViewProps: { primaryField: 'product' } }, { searchParams: '', onUrlUpdate: vi.fn() });
 
         await waitFor(() => {
             expect(screen.getByText('Weekend')).toBeDefined();

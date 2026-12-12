@@ -1,79 +1,27 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { z } from 'zod/v4';
-
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-
-import type { AuthenticationContext } from '@lib/auth';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { Column } from './Column';
-import { default as DataTable } from './DataTableClient';
-import { AccessControl } from '@lib/auth/access';
-import { createDataSource } from './createDataSource';
-import { withRowModel } from './';
-
-const mocks = vi.hoisted(() => ({
-    authenticationContext: vi.fn(),
-    useIsMobile: vi.fn(),
-}));
+import {
+    type ExampleRowModel, createExampleDataSource, kExampleRowData, mockDataTableAuth,
+    mockDataTableIsMobile, renderDataTable, resetDataTableMocks,
+} from './DataTableTestHarness';
 
 vi.mock('@app/admin/lib/useIsMobile', () => ({
-    useIsMobile: () => mocks.useIsMobile(),
+    useIsMobile: () => mockDataTableIsMobile(),
 }));
 
 vi.mock('@lib/auth', () => ({
-    getAuthenticationContext: async () => mocks.authenticationContext(),
+    getAuthenticationContext: async () => mockDataTableAuth(),
 }));
 
 describe('DataTable - Search', () => {
-    beforeEach(() => {
-        mocks.authenticationContext.mockReturnValue({
-            access: new AccessControl({ /* no grants */ }),
-            user: {
-                id: 9001,
-                name: 'John Doe',
-                firstName: 'John',
-                nameOrFirstName: 'John Doe',
-                lastName: 'Doe'
-            },
-            events: new Map(),
-        } satisfies AuthenticationContext);
+    beforeEach(() => resetDataTableMocks());
 
-        mocks.useIsMobile.mockReturnValue(false);
-    });
-
-    afterEach(() => {
-        mocks.authenticationContext.mockClear();
-        mocks.useIsMobile.mockClear();
-    });
-
-    type ExampleRowModel = z.infer<typeof kExampleRowModel>;
-    const kExampleRowModel = withRowModel({
-        id: z.number(),
-        name: z.string(),
-        role: z.string(),
-    });
-
-    const kExampleRowData: ExampleRowModel[] = [
-        { id:  1, name: 'Amia Bell', role: 'Manager' },
-        { id:  2, name: 'Chi Diara', role: 'Engineer' },
-        { id:  3, name: 'Elias Finch', role: 'Sales' },
-        { id:  4, name: 'Gaya Harper', role: 'Admin' },
-        { id:  5, name: 'Ivan Jones', role: 'Production' },
-        { id:  6, name: 'Kaelo Lee', role: 'Hardware' },
-        { id:  7, name: 'Maya Nguyen', role: 'Controller' },
-        { id:  8, name: 'Omar Patel', role: 'Auditor' },
-        { id:  9, name: 'Quinn Reyes', role: 'Legal' },
-        { id: 10, name: 'Sachi Tanaka', role: 'Design' },
-        { id: 11, name: 'Uma Varma', role: 'Associate' },
-        { id: 12, name: 'Wren Xavier', role: 'Executive' },
-        { id: 13, name: 'Yara Zale', role: 'Marketing' },
-    ];
 
     it.each([ 'prominent', 'subtle' ])('is able to use the %s quick search toolbar', async p => {
-        const dataSource = createDataSource(`test/search-rows-${p}`, kExampleRowModel, {
+        const dataSource = createExampleDataSource(`test/search-rows-${p}`, {
             async authorize(operation, props, context) { /* no-op */ },
             async list(params) {
                 const filteredExampleRowData = kExampleRowData.filter(({ name }) => {
@@ -93,15 +41,7 @@ describe('DataTable - Search', () => {
 
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter>
-                <DataTable source={dataSource} columns={columns} search={p as 'prominent' | 'subtle'}
-                           defaultSort={{ field: 'name', sort: 'asc' }} pageSize={10}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns, pageSize: 10, search: p as 'prominent' | 'subtle' });
 
         // The data will be made available asynchronously. Wait for it.
         await waitFor(() => {
@@ -126,7 +66,7 @@ describe('DataTable - Search', () => {
     it('respects the search query parameter from the URL', async () => {
         let requestedSearch: string | undefined;
 
-        const dataSource = createDataSource('test/search-query-param', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/search-query-param', {
             async authorize() {},
             async list(params) {
                 requestedSearch = params.search;
@@ -140,15 +80,7 @@ describe('DataTable - Search', () => {
 
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="?q=Xavier">
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns }, { searchParams: '?q=Xavier' });
 
         await waitFor(() => {
             expect(requestedSearch).toBeDefined();
@@ -160,7 +92,7 @@ describe('DataTable - Search', () => {
     it('updates URL query parameters when searching is changed', async () => {
         const onUrlUpdate = vi.fn();
 
-        const dataSource = createDataSource('test/search-url-update', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/search-url-update', {
             async authorize() {},
             async list(params) {
                 return {
@@ -173,15 +105,7 @@ describe('DataTable - Search', () => {
 
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="" onUrlUpdate={onUrlUpdate}>
-                <DataTable source={dataSource} columns={columns} search="prominent"
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns, search: 'prominent' }, { searchParams: '', onUrlUpdate: onUrlUpdate });
 
         await waitFor(() => {
             expect(screen.getByRole('searchbox')).toBeDefined();
@@ -202,7 +126,7 @@ describe('DataTable - Search', () => {
     it('removes search query parameters when they are empty', async () => {
         const onUrlUpdate = vi.fn();
 
-        const dataSource = createDataSource('test/search-empty-remove', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/search-empty-remove', {
             async authorize() {},
             async list(params) {
                 return {
@@ -215,15 +139,7 @@ describe('DataTable - Search', () => {
 
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="?q=Xavier" onUrlUpdate={onUrlUpdate}>
-                <DataTable source={dataSource} columns={columns} search="prominent"
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns, search: 'prominent' }, { searchParams: '?q=Xavier', onUrlUpdate: onUrlUpdate });
 
         await waitFor(() => {
             expect(screen.getByRole('searchbox')).toBeDefined();

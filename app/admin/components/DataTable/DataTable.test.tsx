@@ -1,81 +1,29 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { z } from 'zod/v4';
-
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-
-import type { AuthenticationContext } from '@lib/auth';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { Column } from './Column';
-import { default as DataTable } from './DataTableClient';
-import { AccessControl } from '@lib/auth/access';
-import { createDataSource } from './createDataSource';
-import { withRowModel } from './';
-
-const mocks = vi.hoisted(() => ({
-    authenticationContext: vi.fn(),
-    useIsMobile: vi.fn(),
-}));
+import {
+    type ExampleRowModel, createExampleDataSource, kExampleRowData, mockDataTableAuth,
+    mockDataTableIsMobile, renderDataTable, resetDataTableMocks,
+} from './DataTableTestHarness';
 
 vi.mock('@app/admin/lib/useIsMobile', () => ({
-    useIsMobile: () => mocks.useIsMobile(),
+    useIsMobile: () => mockDataTableIsMobile(),
 }));
 
 vi.mock('@lib/auth', () => ({
-    getAuthenticationContext: async () => mocks.authenticationContext(),
+    getAuthenticationContext: async () => mockDataTableAuth(),
 }));
 
 describe('DataTable', () => {
-    beforeEach(() => {
-        mocks.authenticationContext.mockReturnValue({
-            access: new AccessControl({ /* no grants */ }),
-            user: {
-                id: 9001,
-                name: 'John Doe',
-                firstName: 'John',
-                nameOrFirstName: 'John Doe',
-                lastName: 'Doe'
-            },
-            events: new Map(),
-        } satisfies AuthenticationContext);
+    beforeEach(() => resetDataTableMocks());
 
-        mocks.useIsMobile.mockReturnValue(false);
-    });
-
-    afterEach(() => {
-        mocks.authenticationContext.mockClear();
-        mocks.useIsMobile.mockClear();
-    });
-
-    type ExampleRowModel = z.infer<typeof kExampleRowModel>;
-    const kExampleRowModel = withRowModel({
-        id: z.number(),
-        name: z.string(),
-        role: z.string(),
-    });
-
-    const kExampleRowData: ExampleRowModel[] = [
-        { id:  1, name: 'Amia Bell', role: 'Manager' },
-        { id:  2, name: 'Chi Diara', role: 'Engineer' },
-        { id:  3, name: 'Elias Finch', role: 'Sales' },
-        { id:  4, name: 'Gaya Harper', role: 'Admin' },
-        { id:  5, name: 'Ivan Jones', role: 'Production' },
-        { id:  6, name: 'Kaelo Lee', role: 'Hardware' },
-        { id:  7, name: 'Maya Nguyen', role: 'Controller' },
-        { id:  8, name: 'Omar Patel', role: 'Auditor' },
-        { id:  9, name: 'Quinn Reyes', role: 'Legal' },
-        { id: 10, name: 'Sachi Tanaka', role: 'Design' },
-        { id: 11, name: 'Uma Varma', role: 'Associate' },
-        { id: 12, name: 'Wren Xavier', role: 'Executive' },
-        { id: 13, name: 'Yara Zale', role: 'Marketing' },
-    ];
 
     it('is able to list rows using the data source in regular view', async () => {
         let dataSourceListInvoked = false;
 
-        const dataSource = createDataSource('test/list-rows-regular', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/list-rows-regular', {
             async authorize(operation, props, context) { /* no-op */ },
             async list(params) {
                 dataSourceListInvoked = true;
@@ -94,15 +42,7 @@ describe('DataTable', () => {
             }
         ];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns });
 
         // The table's headers are expected to be available immediately, although listing the data
         // from the data source is an asynchronous operation that has to be waited for.
@@ -120,7 +60,7 @@ describe('DataTable', () => {
     it('is able to list rows using the data source in responsive view', async () => {
         let dataSourceListInvoked = false;
 
-        const dataSource = createDataSource('test/list-rows-responsive', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/list-rows-responsive', {
             async authorize(operation, props, context) { /* no-op */ },
             async list(params) {
                 dataSourceListInvoked = true;
@@ -139,17 +79,9 @@ describe('DataTable', () => {
             }
         ];
 
-        mocks.useIsMobile.mockReturnValue(true);
+        mockDataTableIsMobile.mockReturnValue(true);
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'role' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns, listViewProps: { primaryField: 'role' } });
 
         // The table's columns are not shown in mobile view as we display a list of items instead,
         // whereas the data will be shown, but will be streamed in asynchronously.
@@ -169,7 +101,7 @@ describe('DataTable', () => {
     it('respects the sort and order query parameters from the URL', async () => {
         let requestedSort: any;
 
-        const dataSource = createDataSource('test/sort-query-param', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/sort-query-param', {
             async authorize() {},
             async list(params) {
                 requestedSort = params.sort;
@@ -186,15 +118,7 @@ describe('DataTable', () => {
             { field: 'role', headerName: 'RoleHeader' }
         ];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="?sort=role&order=desc">
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns }, { searchParams: '?sort=role&order=desc' });
 
         await waitFor(() => {
             expect(requestedSort).toBeDefined();
@@ -206,7 +130,7 @@ describe('DataTable', () => {
     it('does not respect sort URL query parameters when disableQueryParams is set', async () => {
         let requestedSort: any;
 
-        const dataSource = createDataSource('test/sort-disable-query-params', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/sort-disable-query-params', {
             async authorize() {},
             async list(params) {
                 requestedSort = params.sort;
@@ -223,15 +147,7 @@ describe('DataTable', () => {
             { field: 'role', headerName: 'RoleHeader' }
         ];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="?sort=role&order=desc">
-                <DataTable source={dataSource} columns={columns} disableQueryParams
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns, disableQueryParams: true }, { searchParams: '?sort=role&order=desc' });
 
         await waitFor(() => {
             expect(requestedSort).toBeDefined();
@@ -243,7 +159,7 @@ describe('DataTable', () => {
     it('updates URL query parameters when sorting is changed', async () => {
         const onUrlUpdate = vi.fn();
 
-        const dataSource = createDataSource('test/sort-url-update', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/sort-url-update', {
             async authorize() {},
             async list(params) {
                 return {
@@ -259,15 +175,7 @@ describe('DataTable', () => {
             { field: 'role', headerName: 'RoleHeader' }
         ];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="" onUrlUpdate={onUrlUpdate}>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns }, { searchParams: '', onUrlUpdate: onUrlUpdate });
 
         const columnHeader = screen.getByText('RoleHeader');
         fireEvent.click(columnHeader);
@@ -284,7 +192,7 @@ describe('DataTable', () => {
     it('removes sort query parameters when they match default values', async () => {
         const onUrlUpdate = vi.fn();
 
-        const dataSource = createDataSource('test/sort-default-remove', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/sort-default-remove', {
             async authorize() {},
             async list(params) {
                 return {
@@ -300,15 +208,7 @@ describe('DataTable', () => {
             { field: 'role', headerName: 'RoleHeader' }
         ];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="?sort=role&order=desc" onUrlUpdate={onUrlUpdate}>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'asc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns }, { searchParams: '?sort=role&order=desc', onUrlUpdate: onUrlUpdate });
 
         const columnHeader = screen.getByText('NameHeader');
         fireEvent.click(columnHeader);
@@ -325,7 +225,7 @@ describe('DataTable', () => {
     it('correctly toggles sorting of the default column when defaultOrder is desc', async () => {
         const onUrlUpdate = vi.fn();
 
-        const dataSource = createDataSource('test/sort-desc-toggle', kExampleRowModel, {
+        const dataSource = createExampleDataSource('test/sort-desc-toggle', {
             async authorize() {},
             async list(params) {
                 return {
@@ -341,15 +241,7 @@ describe('DataTable', () => {
             { field: 'role', headerName: 'RoleHeader' }
         ];
 
-        render(
-            <ThemeProvider theme={createTheme()}>
-                <NuqsTestingAdapter searchParams="" onUrlUpdate={onUrlUpdate}>
-                <DataTable source={dataSource} columns={columns}
-                           defaultSort={{ field: 'name', sort: 'desc' }}
-                           listViewProps={{ primaryField: 'name' }} />
-                </NuqsTestingAdapter>
-            </ThemeProvider>
-        );
+        renderDataTable({ source: dataSource, columns: columns, defaultSort: { field: 'name', sort: 'desc' } }, { searchParams: '', onUrlUpdate: onUrlUpdate });
 
         const columnHeader = screen.getByText('NameHeader');
         fireEvent.click(columnHeader);
