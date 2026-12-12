@@ -61,3 +61,11 @@ export const kHeaderBarHeightPx = 38;
  * Full-pill corner radius used by capsules, chips, badges, and rounded progress bars.
  */
 export const kPillBorderRadius = 9999;
+
+/**
+ * Maps dismissible overview action tiles to their backing user settings.
+ */
+export const kDismissibleOverviewTileSettings = {
+    hotel: 'user-schedule-hide-hotel-tile',
+    ticket: 'user-schedule-hide-ticket-tile',
+} as const;

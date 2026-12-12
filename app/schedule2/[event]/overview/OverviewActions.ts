@@ -9,25 +9,19 @@ import { executeServerAction } from '@lib/serverAction';
 import { requireVolunteerAuthentication } from '@lib/auth';
 import { writeUserSetting, writeUserSettings } from '@lib/UserSettings';
 
-/**
- * Maps dismissible overview action tiles to their backing user settings.
- */
-const kOverviewActionTileSettings = {
-    hotel: 'user-schedule-hide-hotel-tile',
-    ticket: 'user-schedule-hide-ticket-tile',
-} as const;
+import { kDismissibleOverviewTileSettings } from '../Constants';
 
 /**
  * Identifier of a dismissible action tile on the schedule overview page.
  */
-export type DismissibleOverviewActionTileId = keyof typeof kOverviewActionTileSettings;
+export type DismissibleOverviewActionTileId = keyof typeof kDismissibleOverviewTileSettings;
 
 /**
  * Zod schema describing the data accepted by `dismissOverviewActionTile`.
  */
 const kDismissOverviewActionTileData = z.object({
     tile: z.enum(
-        Object.keys(kOverviewActionTileSettings) as [
+        Object.keys(kDismissibleOverviewTileSettings) as [
             DismissibleOverviewActionTileId,
             ...DismissibleOverviewActionTileId[],
         ]),
@@ -42,7 +36,7 @@ export async function dismissOverviewActionTile(tile: DismissibleOverviewActionT
     {
         await requireVolunteerAuthentication(props.authenticationContext);
         await writeUserSetting(
-            props.user.id, kOverviewActionTileSettings[data.tile], /* hidden= */ true);
+            props.user.id, kDismissibleOverviewTileSettings[data.tile], /* hidden= */ true);
 
         return { success: true };
     });
@@ -61,7 +55,7 @@ export async function resetOverviewActionTiles() {
         await requireVolunteerAuthentication(props.authenticationContext);
 
         const settings = Object.fromEntries(
-            Object.values(kOverviewActionTileSettings).map(setting => [ setting, undefined ]),
+            Object.values(kDismissibleOverviewTileSettings).map(setting => [ setting, undefined ]),
         ) as Record<
             (typeof kOverviewActionTileSettings)[DismissibleOverviewActionTileId],
             undefined

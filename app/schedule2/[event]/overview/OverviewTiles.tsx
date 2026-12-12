@@ -21,8 +21,10 @@ import type { TileAccentKey } from './OverviewTile';
 import { OverviewTile } from './OverviewTile';
 import { getSchedulePath } from '../lib/navigationTypes';
 
-import { type DismissibleOverviewActionTileId,
-    dismissOverviewActionTile } from './OverviewActions';
+import type { DismissibleOverviewActionTileId } from './OverviewActions';
+import { kDismissibleOverviewTileSettings } from '../Constants';
+
+import { dismissOverviewActionTile } from './OverviewActions';
 
 /**
  * Identifier of an actionable tile on the schedule overview page.
@@ -47,7 +49,7 @@ interface OverviewTileMetadata {
  * Returns whether the given `tileId` can be dismissed by the volunteer.
  */
 function isDismissibleTile(tileId: OverviewTileId): tileId is DismissibleOverviewActionTileId {
-    return tileId === 'hotel' || tileId === 'ticket';
+    return tileId in kDismissibleOverviewTileSettings;
 }
 
 /**

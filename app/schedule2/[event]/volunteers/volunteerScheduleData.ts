@@ -2,17 +2,14 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import 'server-only';
-import { cache } from 'react';
 
-import type { AccessControl } from '@lib/auth/access';
-import type { CachedEvent } from '@lib/cache';
 import type { EventShift, EventShiftAssignment, EventState, EventVolunteer, ScheduleProgram }
     from '@lib/event';
 import type { VolunteerAccessResult } from '../lib/access';
 import type { VolunteerViewerContext } from './volunteerTeamData';
 import { VolunteerAccess } from '../lib/access';
 import { formatDate } from '@lib/Temporal';
-import { formatTimeRange, getTimeslotTiming, groupEntriesByDay,
+import { formatShiftLocationLabel, formatTimeRange, getTimeslotTiming, groupEntriesByDay,
     toEventTime } from '../lib/programTime';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
@@ -148,27 +145,6 @@ function formatVolunteerSubtitle(
         return `${entries[0].role} · ${teamNames}`;
 
     return teamNames;
-}
-
-/**
- * Formats a human-readable location label for `shift`, combining area and location names when they
- * differ.
- */
-function formatShiftLocationLabel(
-    eventState: EventState,
-    shift: EventShift): string | undefined
-{
-    if (shift.locationId === undefined)
-        return undefined;
-
-    const location = eventState.program.getLocation(shift.locationId);
-    if (!location)
-        return undefined;
-
-    const area = eventState.program.getArea(location.areaId);
-    return area && area.name !== location.name
-        ? `${area.name} · ${location.name}`
-        : location.name;
 }
 
 /**
@@ -430,79 +406,6 @@ function collectVisibleVolunteerNotes(
 }
 
 /**
- * Request-cached loader for an individual volunteer's profile and day-grouped schedule.
- */
-const resolveVolunteerSchedule = cache(
-    async (
-        event: CachedEvent,
-        viewerUserId: number,
-        access: AccessControl,
-        currentTime: Temporal.ZonedDateTime,
-        targetUserId: number,
-        providedEventState?: EventState,
-        providedVolunteers?: VolunteerAccess): Promise<VolunteerScheduleData | undefined> =>
-    {
-        const isSelf = targetUserId === viewerUserId;
-        const [ eventState, favouritedActivityIds ] = await Promise.all([
-            providedEventState ? Promise.resolve(providedEventState) : getEventState(event),
-            isSelf ? getFavouritedActivityIds(event.id, targetUserId) : Promise.resolve(undefined),
-        ]);
-
-        if (!eventState)
-            return undefined;
-
-        const volunteerAccess = providedVolunteers ??
-            new VolunteerAccess(eventState, viewerUserId, access, event.slug);
-
-        const nowMs = currentTime.epochMilliseconds;
-        const scheduleProgram = eventState.scheduleProgram;
-        const accessResult = volunteerAccess.queryVolunteer(targetUserId);
-        const volunteer = eventState.volunteers.getVolunteer(targetUserId);
-        const favouriteEntries = isSelf && favouritedActivityIds
-            ? collectFavouriteEntries(eventState, scheduleProgram, favouritedActivityIds, nowMs)
-            : [];
-
-        if (!accessResult || !volunteer) {
-            if (!isSelf)
-                return undefined;
-
-            return {
-                accessLevel: 'full',
-                canEditAvatar: false,
-                days: groupEntriesByDay(favouriteEntries, eventState.timeZone),
-                hasFavourites: favouriteEntries.length > 0,
-                hasShifts: false,
-                isSelf: true,
-                name: 'Your schedule',
-                subtitle: event.shortName,
-                notes: [],
-            };
-        }
-
-        const shiftEntries = collectVisibleShiftEntries(
-            eventState, scheduleProgram, volunteerAccess, targetUserId, nowMs);
-
-        const sharedTeamIds = accessResult.level === 'shared-shift'
-            ? accessResult.sharedTeamIds
-            : undefined;
-
-        return {
-            accessLevel: accessResult.level,
-            avatar: volunteer.avatar,
-            canEditAvatar: accessResult.canEditAvatar,
-            days: groupEntriesByDay([ ...shiftEntries, ...favouriteEntries ], eventState.timeZone),
-            hasFavourites: favouriteEntries.length > 0,
-            hasShifts: shiftEntries.length > 0,
-            id: volunteer.id,
-            isSelf,
-            name: volunteer.name,
-            notes: collectVisibleVolunteerNotes(eventState, volunteer, accessResult),
-            phoneNumber: accessResult.canViewPhoneNumber ? volunteer.phoneNumber : undefined,
-            subtitle: formatVolunteerSubtitle(eventState, volunteer, accessResult, sharedTeamIds),
-        };
-    });
-
-/**
  * Returns a volunteer's base profile and day-grouped schedule (shifts plus favourited events when
  * viewing oneself), enforcing `VolunteerAccess` visibility tiers.
  */
@@ -510,7 +413,64 @@ export async function getVolunteerSchedule(
     context: VolunteerViewerContext,
     targetUserId: number): Promise<VolunteerScheduleData | undefined>
 {
-    return await resolveVolunteerSchedule(
-        context.event, context.user.id, context.access, context.currentTime, targetUserId,
-        context.eventState, context.volunteers);
+    const { access, currentTime, event, user } = context;
+    const isSelf = targetUserId === user.id;
+
+    const [ eventState, favouritedActivityIds ] = await Promise.all([
+        context.eventState ? Promise.resolve(context.eventState) : getEventState(event),
+        isSelf ? getFavouritedActivityIds(event.id, targetUserId) : Promise.resolve(undefined),
+    ]);
+
+    if (!eventState)
+        return undefined;
+
+    const volunteerAccess = context.volunteers ??
+        new VolunteerAccess(eventState, user.id, access, event.slug);
+
+    const nowMs = currentTime.epochMilliseconds;
+    const scheduleProgram = eventState.scheduleProgram;
+    const accessResult = volunteerAccess.queryVolunteer(targetUserId);
+    const volunteer = eventState.volunteers.getVolunteer(targetUserId);
+    const favouriteEntries = isSelf && favouritedActivityIds
+        ? collectFavouriteEntries(eventState, scheduleProgram, favouritedActivityIds, nowMs)
+        : [];
+
+    if (!accessResult || !volunteer) {
+        if (!isSelf)
+            return undefined;
+
+        return {
+            accessLevel: 'full',
+            canEditAvatar: false,
+            days: groupEntriesByDay(favouriteEntries, eventState.timeZone),
+            hasFavourites: favouriteEntries.length > 0,
+            hasShifts: false,
+            isSelf: true,
+            name: 'Your schedule',
+            subtitle: event.shortName,
+            notes: [],
+        };
+    }
+
+    const shiftEntries = collectVisibleShiftEntries(
+        eventState, scheduleProgram, volunteerAccess, targetUserId, nowMs);
+
+    const sharedTeamIds = accessResult.level === 'shared-shift'
+        ? accessResult.sharedTeamIds
+        : undefined;
+
+    return {
+        accessLevel: accessResult.level,
+        avatar: volunteer.avatar,
+        canEditAvatar: accessResult.canEditAvatar,
+        days: groupEntriesByDay([ ...shiftEntries, ...favouriteEntries ], eventState.timeZone),
+        hasFavourites: favouriteEntries.length > 0,
+        hasShifts: shiftEntries.length > 0,
+        id: volunteer.id,
+        isSelf,
+        name: volunteer.name,
+        notes: collectVisibleVolunteerNotes(eventState, volunteer, accessResult),
+        phoneNumber: accessResult.canViewPhoneNumber ? volunteer.phoneNumber : undefined,
+        subtitle: formatVolunteerSubtitle(eventState, volunteer, accessResult, sharedTeamIds),
+    };
 }

@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { EventShift, EventState } from '@lib/event';
 import { formatDate } from '@lib/Temporal';
 
 /**
@@ -83,6 +84,27 @@ export function resolveTimeWithLogicalDay(
         sameLogicalDay: getLogicalDate(time).equals(referenceLogicalDate),
         time,
     };
+}
+
+/**
+ * Formats a human-readable location label for `shift`, combining area and location names when they
+ * differ.
+ */
+export function formatShiftLocationLabel(
+    eventState: EventState,
+    shift: EventShift): string | undefined
+{
+    if (shift.locationId === undefined)
+        return undefined;
+
+    const location = eventState.program.getLocation(shift.locationId);
+    if (!location)
+        return undefined;
+
+    const area = eventState.program.getArea(location.areaId);
+    return area && area.name !== location.name
+        ? `${area.name} · ${location.name}`
+        : location.name;
 }
 
 /**

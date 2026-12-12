@@ -25,7 +25,7 @@ import { readCachedSetting } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 
 import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx, kDesktopMenuWidthPx,
-    kSheetBorderRadiusPx } from './Constants';
+    kDismissibleOverviewTileSettings, kSheetBorderRadiusPx } from './Constants';
 
 /**
  * Loads the signed-in user's avatar and event-scoped account links for `<AccountMenuButton>`.
@@ -39,8 +39,8 @@ async function AuthenticatedAccountMenu(props: { eventSlug: string }) {
             getVolunteerHotelBookings(scheduleContext.event, scheduleContext.user.id),
             getVolunteerTicket(scheduleContext.event, scheduleContext.user.id),
             readUserSettings(scheduleContext.user.id, [
-                'user-schedule-hide-hotel-tile',
-                'user-schedule-hide-ticket-tile',
+                kDismissibleOverviewTileSettings.hotel,
+                kDismissibleOverviewTileSettings.ticket,
             ], /* disableFallback= */ true),
         ])
         : [ [], undefined, undefined ];
@@ -51,8 +51,8 @@ async function AuthenticatedAccountMenu(props: { eventSlug: string }) {
     const hasHotelRoom = hotelBookings.length > 0;
     const hasTicket = !!ticket;
     const hasDismissedTiles =
-        (hasHotelRoom && !!userSettings?.['user-schedule-hide-hotel-tile']) ||
-        (hasTicket && !!userSettings?.['user-schedule-hide-ticket-tile']);
+        (hasHotelRoom && !!userSettings?.[kDismissibleOverviewTileSettings.hotel]) ||
+        (hasTicket && !!userSettings?.[kDismissibleOverviewTileSettings.ticket]);
 
     return (
         <>

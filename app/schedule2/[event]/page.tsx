@@ -27,6 +27,7 @@ import { requireScheduleAccess } from './lib/access';
 import { selectVolunteerAnnouncements } from './overview/overviewAnnouncementsData';
 
 import { kAnyTeam } from '@lib/auth/access';
+import { kDismissibleOverviewTileSettings } from './Constants';
 import { kVendorTeam } from '@lib/database/Types';
 
 /**
@@ -51,8 +52,8 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
             readSetting('schedule-enable-scanner'),
             getVolunteerTicket(event, user.id),
             readUserSettings(user.id, [
-                'user-schedule-hide-hotel-tile',
-                'user-schedule-hide-ticket-tile',
+                kDismissibleOverviewTileSettings.hotel,
+                kDismissibleOverviewTileSettings.ticket,
             ], /* disableFallback= */ true),
         ]);
 
@@ -64,9 +65,9 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
             : undefined;
 
     const tiles: OverviewTileId[] = [];
-    if (!!ticket && !userSettings['user-schedule-hide-ticket-tile'])
+    if (!!ticket && !userSettings[kDismissibleOverviewTileSettings.ticket])
         tiles.push('ticket');
-    if (hotelBookings.length > 0 && !userSettings['user-schedule-hide-hotel-tile'])
+    if (hotelBookings.length > 0 && !userSettings[kDismissibleOverviewTileSettings.hotel])
         tiles.push('hotel');
     if (scannerEnabled)
         tiles.push('scanner');

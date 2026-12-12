@@ -67,6 +67,18 @@ async function maybeSendSmsWelcome(userId: number, phoneNumber: string): Promise
 }
 
 /**
+ * Loads the trimmed phone number for `userId`, or `undefined` when none is configured.
+ */
+async function loadUserPhoneNumber(userId: number): Promise<string | undefined> {
+    const storedPhoneNumber = await db.selectFrom(tUsers)
+        .where(tUsers.userId.equals(userId))
+        .selectOneColumn(tUsers.phoneNumber)
+        .executeSelectNoneOrOne();
+
+    return storedPhoneNumber?.trim() || undefined;
+}
+
+/**
  * Server Action persisting or clearing the signed-in volunteer's preferred reminder delivery
  * channel (`'email'`, `'sms'`, or `'whatsapp'`, or `'off'` to opt out).
  */
@@ -90,12 +102,7 @@ export async function updateReminderChannel(event: string, channel: ReminderChan
 
         let phoneNumber: string | undefined;
         if (isPhoneReminderChannel(data.channel)) {
-            const storedPhoneNumber = await db.selectFrom(tUsers)
-                .where(tUsers.userId.equals(props.user.id))
-                .selectOneColumn(tUsers.phoneNumber)
-                .executeSelectNoneOrOne();
-
-            phoneNumber = storedPhoneNumber?.trim() || undefined;
+            phoneNumber = await loadUserPhoneNumber(props.user.id);
             if (!phoneNumber) {
                 const channelLabel = getReminderChannelLabel(data.channel);
                 return {
@@ -138,17 +145,9 @@ export async function updateReminderChannel(event: string, channel: ReminderChan
                     recipient,
                 });
         } else if (previousChannel) {
-            let recipient: string | undefined;
-            if (previousChannel === 'email') {
-                recipient = props.user.username;
-            } else {
-                const storedPhoneNumber = await db.selectFrom(tUsers)
-                    .where(tUsers.userId.equals(props.user.id))
-                    .selectOneColumn(tUsers.phoneNumber)
-                    .executeSelectNoneOrOne();
-
-                recipient = storedPhoneNumber?.trim() || undefined;
-            }
+            const recipient = previousChannel === 'email'
+                ? props.user.username
+                : await loadUserPhoneNumber(props.user.id);
 
             LogBuilder.for('ReminderOptOut')
                 .withInitiatorUser(props.user)

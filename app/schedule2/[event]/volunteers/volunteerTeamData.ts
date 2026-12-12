@@ -2,7 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import 'server-only';
-import { cache } from 'react';
 
 import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
@@ -257,75 +256,31 @@ function buildTeamDetail(
 }
 
 /**
- * Request-cached hub loader deduplicating `getVolunteerTeams()` across navigation and page content.
- */
-const resolveVolunteerTeams = cache(
-    async (
-        event: CachedEvent,
-        viewerUserId: number,
-        access: AccessControl,
-        currentTime: Temporal.ZonedDateTime,
-        providedEventState?: EventState,
-        providedVolunteers?: VolunteerAccess): Promise<VolunteerTeamSummary[]> =>
-    {
-        const eventState = providedEventState ?? await getEventState(event);
-        if (!eventState)
-            return [];
-
-        const volunteerAccess = providedVolunteers ??
-            new VolunteerAccess(eventState, viewerUserId, access, event.slug);
-        const stateAtTime = eventState.at(currentTime);
-        const summaries: VolunteerTeamSummary[] = [];
-
-        for (const team of eventState.volunteers.getTeams()) {
-            if (!volunteerAccess.canSeeTeam(team.id))
-                continue;
-
-            const summary = buildTeamSummary(stateAtTime, volunteerAccess, team);
-            if (summary.totalCount > 0)
-                summaries.push(summary);
-        }
-
-        return summaries;
-    });
-
-/**
- * Request-cached team detail loader deduplicating `getVolunteerTeamDetail()` across `<Header>`
- * async slots and roster body within a single render.
- */
-const resolveVolunteerTeamDetail = cache(
-    async (
-        event: CachedEvent,
-        viewerUserId: number,
-        access: AccessControl,
-        currentTime: Temporal.ZonedDateTime,
-        teamSlug: string,
-        providedEventState?: EventState,
-        providedVolunteers?: VolunteerAccess): Promise<VolunteerTeamDetail | undefined> =>
-    {
-        const eventState = providedEventState ?? await getEventState(event);
-        if (!eventState)
-            return undefined;
-
-        const volunteerAccess = providedVolunteers ??
-            new VolunteerAccess(eventState, viewerUserId, access, event.slug);
-        const team = eventState.volunteers.getTeam(teamSlug);
-        if (!team || !volunteerAccess.canSeeTeam(team.id))
-            return undefined;
-
-        return buildTeamDetail(eventState, volunteerAccess, team, currentTime);
-    });
-
-/**
  * Returns visible volunteer team summaries for the signed-in viewer, ordered alphabetically by
  * team name. Excludes teams with no accepted volunteers.
  */
 export async function getVolunteerTeams(
     context: VolunteerViewerContext): Promise<VolunteerTeamSummary[]>
 {
-    return await resolveVolunteerTeams(
-        context.event, context.user.id, context.access, context.currentTime,
-        context.eventState, context.volunteers);
+    const eventState = context.eventState ?? await getEventState(context.event);
+    if (!eventState)
+        return [];
+
+    const volunteerAccess = context.volunteers ??
+        new VolunteerAccess(eventState, context.user.id, context.access, context.event.slug);
+    const stateAtTime = eventState.at(context.currentTime);
+    const summaries: VolunteerTeamSummary[] = [];
+
+    for (const team of eventState.volunteers.getTeams()) {
+        if (!volunteerAccess.canSeeTeam(team.id))
+            continue;
+
+        const summary = buildTeamSummary(stateAtTime, volunteerAccess, team);
+        if (summary.totalCount > 0)
+            summaries.push(summary);
+    }
+
+    return summaries;
 }
 
 /**
@@ -336,7 +291,15 @@ export async function getVolunteerTeamDetail(
     context: VolunteerViewerContext,
     teamSlug: string): Promise<VolunteerTeamDetail | undefined>
 {
-    return await resolveVolunteerTeamDetail(
-        context.event, context.user.id, context.access, context.currentTime, teamSlug,
-        context.eventState, context.volunteers);
+    const eventState = context.eventState ?? await getEventState(context.event);
+    if (!eventState)
+        return undefined;
+
+    const volunteerAccess = context.volunteers ??
+        new VolunteerAccess(eventState, context.user.id, context.access, context.event.slug);
+    const team = eventState.volunteers.getTeam(teamSlug);
+    if (!team || !volunteerAccess.canSeeTeam(team.id))
+        return undefined;
+
+    return buildTeamDetail(eventState, volunteerAccess, team, context.currentTime);
 }
