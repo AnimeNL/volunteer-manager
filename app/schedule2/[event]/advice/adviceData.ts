@@ -13,7 +13,7 @@ import { PromptExecutor } from '@lib/ai/PromptExecutor';
 import { PromptFactory } from '@lib/ai/PromptFactory';
 import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
-import { toEventTime } from '../programTime';
+import { toEventTime } from '../lib/programTime';
 import db, { tNardo, tNardoPersonalised, tUsersEvents } from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database/Types';

@@ -17,7 +17,7 @@ import { BannerHeading, BannerScrim, BannerSubtitle } from '../components/EventB
 import { Markdown } from '@components/Markdown';
 import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
-import { getPersonalisedAdvice } from '../lib/data/adviceData';
+import { getPersonalisedAdvice } from './adviceData';
 import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
 

@@ -3,7 +3,7 @@
 
 import 'server-only';
 
-import type { VolunteerAccess } from '../access';
+import type { VolunteerAccess } from '../lib/access';
 import db, { tDutyBook, tDutyBookViewers } from '@lib/database';
 
 /**
