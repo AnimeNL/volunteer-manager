@@ -18,7 +18,7 @@ import { getDutyBookUnreadSummary } from './duty-book/dutyBookData';
 import { getEventState } from '@lib/event';
 import { getNardoAdvice } from './advice/adviceData';
 import { getNavigationData } from './lib/data/navigationData';
-import { getOverviewShifts } from './lib/data/volunteerScheduleData';
+import { getOverviewShifts } from './overview/overviewShifts';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
 import { getVolunteerTicket } from './ticket/volunteerTicketData';

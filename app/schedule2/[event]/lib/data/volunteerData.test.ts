@@ -7,8 +7,9 @@ import { EventState } from '@lib/event/EventState';
 import { ProgramIndex } from '@lib/event/ProgramIndex';
 import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerIndex } from '@lib/event/VolunteerIndex';
-import { getOverviewShifts, getVolunteerSchedule } from './volunteerScheduleData';
-import { getVolunteerTeamDetail, getVolunteerTeams } from './volunteerTeamData';
+import { getOverviewShifts } from '../../overview/overviewShifts';
+import { getVolunteerSchedule } from './volunteerScheduleData';
+import { getVolunteerTeamDetail, getVolunteerTeams } from '../../volunteers/volunteerTeamData';
 
 import { kActivityType } from '@lib/database/Types';
 import { kInternalActivityOffset } from '@lib/event';

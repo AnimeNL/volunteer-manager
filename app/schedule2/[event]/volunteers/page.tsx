@@ -4,7 +4,7 @@
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import Stack from '@mui/material/Stack';
 
-import type { VolunteerTeamSummary } from '../lib/data/volunteerTeamData';
+import type { VolunteerTeamSummary } from './volunteerTeamData';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
@@ -15,7 +15,7 @@ import { TeamDot } from '../components/TeamDot';
 import { VolunteerTeamRoster } from './VolunteerTeamRoster';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { getVolunteerTeamDetail, getVolunteerTeams } from '../lib/data/volunteerTeamData';
+import { getVolunteerTeamDetail, getVolunteerTeams } from './volunteerTeamData';
 import { pluralize } from '../lib/format';
 import { requireScheduleAccess } from '../lib/access';
 

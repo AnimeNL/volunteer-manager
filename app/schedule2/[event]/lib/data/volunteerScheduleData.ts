@@ -9,7 +9,7 @@ import type { CachedEvent } from '@lib/cache';
 import type { EventShift, EventShiftAssignment, EventState, EventVolunteer, ScheduleProgram }
     from '@lib/event';
 import type { VolunteerAccessResult } from '../access';
-import type { VolunteerViewerContext } from './volunteerTeamData';
+import type { VolunteerViewerContext } from '../../volunteers/volunteerTeamData';
 import { VolunteerAccess } from '../access';
 import { formatDate } from '@lib/Temporal';
 import { formatTimeRange, getLogicalDate, getTimeslotTiming, groupEntriesByDay,
@@ -98,35 +98,6 @@ export interface VolunteerScheduleData {
     notes: VolunteerTeamNote[];
     phoneNumber?: string;
     subtitle: string;
-}
-
-/**
- * Active shift summary rendered in `<OverviewShiftCard>`.
- */
-interface OverviewActiveShift {
-    id: number;
-    location?: string;
-    progress: number;
-    title: string;
-    until: string;
-}
-
-/**
- * Next upcoming shift summary rendered in `<OverviewShiftCard>`.
- */
-interface OverviewUpcomingShift {
-    id: number;
-    location?: string;
-    startLabel: string;
-    title: string;
-}
-
-/**
- * Current and next upcoming shift summaries for the signed-in volunteer on the overview page.
- */
-export interface OverviewShifts {
-    active?: OverviewActiveShift;
-    upcoming?: OverviewUpcomingShift;
 }
 
 /**
@@ -532,83 +503,6 @@ const resolveVolunteerSchedule = cache(
             subtitle: formatVolunteerSubtitle(eventState, volunteer, accessResult, sharedTeamIds),
         };
     });
-
-/**
- * Request-cached loader resolving the signed-in volunteer's current active shift and next upcoming
- * shift for the overview page.
- */
-const resolveOverviewShifts = cache(
-    async (
-        event: CachedEvent,
-        viewerUserId: number,
-        currentTime: Temporal.ZonedDateTime): Promise<OverviewShifts | undefined> =>
-    {
-        const eventState = await getEventState(event);
-        if (!eventState)
-            return undefined;
-
-        const nowMs = currentTime.epochMilliseconds;
-        const nowLogicalDate = getLogicalDate(toEventTime(nowMs, eventState.timeZone));
-
-        let active: OverviewActiveShift | undefined;
-        let upcoming: OverviewUpcomingShift | undefined;
-
-        for (const assignment of eventState.shifts.getAssignmentsForVolunteer(viewerUserId)) {
-            if (assignment.endMs <= nowMs)
-                continue;
-
-            const shift = eventState.shifts.getShift(assignment.shiftId);
-            if (!shift)
-                continue;
-
-            if (assignment.startMs <= nowMs) {
-                if (!active) {
-                    const end = toEventTime(assignment.endMs, eventState.timeZone);
-                    const { progress } = getTimeslotTiming(
-                        assignment.startMs, assignment.endMs, nowMs);
-
-                    active = {
-                        id: assignment.id,
-                        location: formatShiftLocationLabel(eventState, shift),
-                        progress: progress ?? 0,
-                        title: shift.name,
-                        until: formatDate(end, 'HH:mm'),
-                    };
-                }
-            } else if (!upcoming) {
-                const { sameLogicalDay, time: start } = resolveTimeWithLogicalDay(
-                    assignment.startMs, nowLogicalDate, eventState.timeZone);
-                const startLabel = sameLogicalDay
-                    ? `at ${formatDate(start, 'HH:mm')}`
-                    : `${formatDate(start, 'ddd')} at ${formatDate(start, 'HH:mm')}`;
-
-                upcoming = {
-                    id: assignment.id,
-                    location: formatShiftLocationLabel(eventState, shift),
-                    startLabel,
-                    title: shift.name,
-                };
-            }
-
-            if (active && upcoming)
-                break;
-        }
-
-        if (!active && !upcoming)
-            return undefined;
-
-        return { active, upcoming };
-    });
-
-/**
- * Returns the signed-in volunteer's current active shift and next upcoming shift for the overview
- * page, or `undefined` when they have no remaining shifts.
- */
-export async function getOverviewShifts(
-    context: VolunteerViewerContext): Promise<OverviewShifts | undefined>
-{
-    return await resolveOverviewShifts(context.event, context.user.id, context.currentTime);
-}
 
 /**
  * Returns a volunteer's base profile and day-grouped schedule (shifts plus favourited events when

@@ -7,10 +7,10 @@ import { cache } from 'react';
 import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
 import type { EventState, EventStateAtTime, EventTeam, VolunteerStateAtTime } from '@lib/event';
-import { VolunteerAccess } from '../access';
+import { VolunteerAccess } from '../lib/access';
 import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
-import { getLogicalDate, resolveTimeWithLogicalDay, toEventTime } from '../programTime';
+import { getLogicalDate, resolveTimeWithLogicalDay, toEventTime } from '../lib/programTime';
 
 /**
  * Individual volunteer entry displayed in a team roster.
