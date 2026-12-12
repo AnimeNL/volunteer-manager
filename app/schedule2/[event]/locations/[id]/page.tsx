@@ -16,7 +16,7 @@ import { formatTimeRange, getTimeslotTiming, groupEntriesByDay,
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { getTicketedActivityIds } from '../../lib/data/ticketData';
+import { getTicketedActivityIds } from '../../events/eventTicketData';
 import { parsePositiveId } from '../../lib/format';
 import { requireScheduleAccess } from '../../lib/access';
 

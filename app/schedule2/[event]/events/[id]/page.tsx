@@ -19,7 +19,7 @@ import { ScheduleSection } from '../../components/ScheduleSection';
 import { compareTimeslots, formatTimeRange, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
-import { getEventTicketSales } from '../../lib/data/ticketData';
+import { getEventTicketSales } from '../eventTicketData';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { parsePositiveId } from '../../lib/format';

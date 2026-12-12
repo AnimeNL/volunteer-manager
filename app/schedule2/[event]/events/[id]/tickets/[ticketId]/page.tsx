@@ -12,7 +12,7 @@ import { PillBadge } from '../../../../components/PillBadge';
 import { ScheduleListRow } from '../../../../components/ScheduleList';
 import { ScheduleSection } from '../../../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../../../lib/generateScheduleMetadata';
-import { getEventTicketHolders } from '../../../../lib/data/ticketData';
+import { getEventTicketHolders } from '../../../eventTicketData';
 import { parsePositiveId, pluralize } from '../../../../lib/format';
 import { requireScheduleAccess } from '../../../../lib/access';
 

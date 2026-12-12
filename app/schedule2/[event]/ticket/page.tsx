@@ -13,7 +13,7 @@ import { MonospaceText } from '../components/MonospaceText';
 import { Page } from '../components/Page';
 import { QrCode } from '@components/QrCode';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
-import { getVolunteerTicket } from '../lib/data/ticketData';
+import { getVolunteerTicket } from './volunteerTicketData';
 import { requireScheduleAccess } from '../lib/access';
 
 /**
