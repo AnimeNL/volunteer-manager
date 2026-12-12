@@ -66,7 +66,7 @@ function TeamChipField(props: { teams: readonly DutyBookTeam[] }) {
             direction="row"
             role="group"
             spacing={0.75}
-            sx={{ flexWrap: 'wrap', my: -0.5 }}
+            sx={{ flexWrap: 'wrap' }}
             useFlexGap>
             { props.teams.map(team => {
                 const active = field.value === team.slug;
