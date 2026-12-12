@@ -31,23 +31,28 @@ export function escapeHtml(value: string): string {
 }
 
 /**
- * Formats the secondary metadata line (`Location · Colleagues`) for a shift card.
+ * Renders the expandable colleague list for a shift card, or an empty string when none exist.
  */
-function formatShiftMeta(entry: VolunteerScheduleEntry): string | undefined {
-    const parts: string[] = [];
-
-    const location = entry.shiftDetails?.location?.label?.trim();
-    if (location)
-        parts.push(location);
+function renderColleagues(entry: VolunteerScheduleEntry): string {
+    if (entry.type !== 'shift')
+        return '';
 
     const colleagues = entry.shiftDetails?.colleagues
         .map(person => person.name.trim())
         .filter(Boolean);
 
-    if (colleagues && colleagues.length > 0)
-        parts.push(colleagues.join(', '));
+    if (!colleagues || colleagues.length === 0)
+        return '';
 
-    return parts.length > 0 ? parts.join(' · ') : undefined;
+    const count = colleagues.length;
+    const label = count === 1 ? '1 colleague' : `${count} colleagues`;
+
+    return (
+        '<details class="colleagues">' +
+            `<summary><span>${label}</span><span class="chev">&#9662;</span></summary>` +
+            `<div class="colleagues-list">${escapeHtml(colleagues.join(', '))}</div>` +
+        '</details>'
+    );
 }
 
 /**
@@ -66,8 +71,9 @@ function renderEntry(entry: VolunteerScheduleEntry): string {
         );
     }
 
-    const meta = formatShiftMeta(entry);
-    const metaHtml = meta ? `<div class="meta">${escapeHtml(meta)}</div>` : '';
+    const location = entry.shiftDetails?.location?.label?.trim();
+    const locationHtml = location ? `<div class="meta">${escapeHtml(location)}</div>` : '';
+    const colleaguesHtml = renderColleagues(entry);
 
     return (
         '<div class="card">' +
@@ -75,7 +81,8 @@ function renderEntry(entry: VolunteerScheduleEntry): string {
                 `<strong class="title">${title}</strong>` +
                 `<span class="time">${time}</span>` +
             '</div>' +
-            metaHtml +
+            locationHtml +
+            colleaguesHtml +
         '</div>'
     );
 }

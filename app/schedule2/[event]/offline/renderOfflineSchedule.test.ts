@@ -22,7 +22,7 @@ describe('renderOfflineSchedule', () => {
                     showPastDivider: false,
                     entries: [
                         {
-                            id: 's/101',
+                            assignmentId: 101,
                             type: 'shift',
                             title: 'Main Stage Doors',
                             time: '15:00–17:00',
@@ -41,7 +41,8 @@ describe('renderOfflineSchedule', () => {
                             },
                         },
                         {
-                            id: 'f/201',
+                            activityId: 201,
+                            timeslotId: 201,
                             type: 'favourite',
                             title: 'Opening Ceremony',
                             time: '19:00–20:00',
@@ -82,7 +83,10 @@ describe('renderOfflineSchedule', () => {
         expect(html).toContain('Friday, 12 June');
         expect(html).toContain('Main Stage Doors');
         expect(html).toContain('15:00–17:00');
-        expect(html).toContain('Amazon Room · Max, Lotte');
+        expect(html).toContain('<div class="meta">Amazon Room</div>');
+        expect(html).toContain('<details class="colleagues">');
+        expect(html).toContain('<span>2 colleagues</span>');
+        expect(html).toContain('<div class="colleagues-list">Max, Lotte</div>');
         expect(html).toContain('&#9733; Opening Ceremony');
         expect(html).toContain('href="/schedule2/2026/schedule"');
         expect(html).toContain("addEventListener('online',()=>location.reload())");
@@ -117,7 +121,7 @@ describe('renderOfflineSchedule', () => {
                         showPastDivider: false,
                         entries: [
                             {
-                                id: 's/1',
+                                assignmentId: 1,
                                 type: 'shift',
                                 title: 'Doors <A&B>',
                                 time: '10:00–12:00',

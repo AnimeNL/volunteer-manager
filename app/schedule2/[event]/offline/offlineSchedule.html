@@ -143,6 +143,43 @@ h1 {
     flex-shrink: 0;
 }
 
+.colleagues {
+    margin-top: 2px;
+}
+
+.colleagues summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--primary);
+}
+
+.colleagues summary::-webkit-details-marker {
+    display: none;
+}
+
+.chev {
+    display: inline-block;
+    transition: transform 150ms ease;
+}
+
+.colleagues[open] .chev {
+    transform: rotate(180deg);
+}
+
+.colleagues-list {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--outline);
+    font-size: 13px;
+    color: var(--muted);
+}
+
 .empty {
     color: var(--muted);
     text-align: center;
