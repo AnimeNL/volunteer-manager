@@ -35,7 +35,7 @@ const resolveVolunteerAccess = cache(
         if (!eventState)
             return VolunteerAccess.empty(event.slug, viewerUserId, access);
 
-        return VolunteerAccess.fromEventState(eventState, viewerUserId, access);
+        return new VolunteerAccess(eventState, viewerUserId, access);
     });
 
 /**

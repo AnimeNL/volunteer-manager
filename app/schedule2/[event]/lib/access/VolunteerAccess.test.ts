@@ -1,9 +1,13 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { VolunteerAccessParams } from './VolunteerAccess';
+import type { RawVolunteerRecord } from '@lib/event/VolunteerIndex';
 import { AccessControl } from '@lib/auth/access';
+import { EventState } from '@lib/event/EventState';
+import { ProgramIndex } from '@lib/event/ProgramIndex';
+import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerAccess } from './VolunteerAccess';
+import { VolunteerIndex } from '@lib/event/VolunteerIndex';
 
 import { kAnyEvent, kAnyTeam } from '@lib/auth/access';
 
@@ -19,17 +23,156 @@ const kDefaultTeams = [ kTeamCrew, kTeamCrewCare, kTeamStewards, kTeamHosts ];
 const kHourMs = 60 * 60 * 1000;
 const hour = (offsetHours: number) => 1_780_000_000_000 + offsetHours * kHourMs;
 
-function createPolicy(overrides: Partial<VolunteerAccessParams> = {}): VolunteerAccess {
-    return new VolunteerAccess({
-        viewerUserId: 100,
-        eventSlug: kEventSlug,
-        access: new AccessControl({}),
-        teams: kDefaultTeams,
-        teamVisibility: new Map(),
-        participations: [],
-        shifts: [],
-        ...overrides,
+interface PolicyOverrides {
+    viewerUserId?: number;
+    eventSlug?: string;
+    access?: AccessControl;
+    teams?: readonly { id: number; slug: string; enableDutyBook?: boolean }[];
+    teamVisibility?: ReadonlyMap<number, ReadonlySet<number>>;
+    participations?: readonly {
+        userId: number;
+        teamId: number;
+        roleId?: number;
+        isLeader: boolean;
+    }[];
+    shifts?: readonly {
+        scheduleId: number;
+        userId: number;
+        shiftId: number;
+        shiftTeamId: number;
+        activityId?: number;
+        startMs: number;
+        endMs: number;
+    }[];
+}
+
+function createPolicy(overrides: PolicyOverrides = {}): VolunteerAccess {
+    const eventSlug = overrides.eventSlug ?? kEventSlug;
+    const teams = overrides.teams ?? kDefaultTeams;
+    const participations = overrides.participations ?? [];
+    const shifts = overrides.shifts ?? [];
+    const timeZone = 'Europe/Amsterdam';
+    const startTime = Temporal.ZonedDateTime.from(`2026-06-12T12:00:00+02:00[${timeZone}]`);
+    const endTime = Temporal.ZonedDateTime.from(`2026-06-14T18:00:00+02:00[${timeZone}]`);
+
+    const rolesMap = new Map<number, { id: number; name: string; isLeader: boolean }>([
+        [ 1, { id: 1, name: 'Volunteer', isLeader: false } ],
+        [ 2, { id: 2, name: 'Senior', isLeader: true } ],
+    ]);
+
+    const volunteersByUser = new Map<number, RawVolunteerRecord & {
+        participations: { teamId: number; roleId: number }[];
+    }>();
+
+    for (const participation of participations) {
+        const roleId = participation.roleId ?? (participation.isLeader ? 2 : 1);
+        if (!rolesMap.has(roleId)) {
+            rolesMap.set(roleId, {
+                id: roleId,
+                name: `Role ${roleId}`,
+                isLeader: participation.isLeader,
+            });
+        }
+
+        let volunteer = volunteersByUser.get(participation.userId);
+        if (!volunteer) {
+            volunteer = {
+                id: participation.userId,
+                name: `Volunteer ${participation.userId}`,
+                firstName: `Volunteer`,
+                participations: [],
+                availability: {
+                    exceptions: [],
+                    requestedTimeslotIds: [],
+                },
+            };
+            volunteersByUser.set(participation.userId, volunteer);
+        }
+
+        volunteer.participations.push({
+            teamId: participation.teamId,
+            roleId,
+        });
+    }
+
+    const shiftMap = new Map<number, {
+        id: number;
+        teamId: number;
+        categoryId: number;
+        categoryName: string;
+        countsContribution: boolean;
+        name: string;
+        excitement: number;
+        activityId?: number;
+    }>();
+
+    for (const shift of shifts) {
+        if (!shiftMap.has(shift.shiftId)) {
+            shiftMap.set(shift.shiftId, {
+                id: shift.shiftId,
+                teamId: shift.shiftTeamId,
+                categoryId: 1,
+                categoryName: 'General',
+                countsContribution: true,
+                name: `Shift ${shift.shiftId}`,
+                excitement: 0,
+                activityId: shift.activityId,
+            });
+        }
+    }
+
+    const programIndex = new ProgramIndex({
+        areas: [],
+        locations: [],
+        activities: [],
+        timeslots: [],
     });
+
+    const shiftIndex = new ShiftIndex(
+        { shifts: [ ...shiftMap.values() ] },
+        {
+            assignments: shifts.map(shift => ({
+                id: shift.scheduleId,
+                shiftId: shift.shiftId,
+                userId: shift.userId,
+                startMs: shift.startMs,
+                endMs: shift.endMs,
+            })),
+        },
+        programIndex);
+
+    const volunteerIndex = new VolunteerIndex(
+        {
+            teams: teams.map(team => ({
+                id: team.id,
+                slug: team.slug,
+                name: team.slug,
+                colour: '#000000',
+                enableDutyBook: team.enableDutyBook ?? false,
+                enableScheduling: true,
+            })),
+            roles: [ ...rolesMap.values() ],
+            teamVisibility: overrides.teamVisibility,
+        },
+        { volunteers: [ ...volunteersByUser.values() ] },
+        { startTime, endTime, timeZone, boundaryHours: { beforeStart: 0, afterEnd: 0 } },
+        programIndex,
+        shiftIndex);
+
+    const eventState = new EventState({
+        eventId: 1,
+        eventSlug,
+        timeZone,
+        program: programIndex,
+        shifts: shiftIndex,
+        volunteers: volunteerIndex,
+    });
+
+    return new VolunteerAccess(
+        eventState,
+        overrides.viewerUserId ?? 100,
+        overrides.access ?? new AccessControl({}),
+        eventSlug);
 }
 
 describe('VolunteerAccess', () => {

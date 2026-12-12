@@ -2,80 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { AccessControl } from '@lib/auth/access';
-import type { EventState } from '@lib/event';
-
-/**
- * Active scheduled shift instance for an event.
- */
-interface VolunteerAccessShift {
-    scheduleId: number;
-    userId: number;
-    shiftId: number;
-    shiftTeamId: number;
-    activityId?: number;
-    startMs: number;
-    endMs: number;
-}
-
-/**
- * Enabled team participating in the event.
- */
-interface VolunteerAccessTeam {
-    id: number;
-    slug: string;
-    enableDutyBook?: boolean;
-}
-
-/**
- * Accepted volunteer participation in an event team.
- */
-interface VolunteerAccessParticipation {
-    userId: number;
-    teamId: number;
-    roleId?: number;
-    isLeader: boolean;
-}
-
-/**
- * Input snapshot required to construct a `VolunteerAccess` policy for a single viewer and event.
- */
-export interface VolunteerAccessParams {
-    /**
-     * Signed-in viewer's user ID.
-     */
-    viewerUserId: number;
-
-    /**
-     * Unique slug of the event being evaluated, used for scoped `AccessControl` checks.
-     */
-    eventSlug: string;
-
-    /**
-     * Permission evaluator for the signed-in viewer.
-     */
-    access: AccessControl;
-
-    /**
-     * Teams enabled for this event (`events_teams.enable_team = 1`, non-deleted).
-     */
-    teams: readonly VolunteerAccessTeam[];
-
-    /**
-     * Directional standing team visibility edges (`teamId -> visibleTeamIds`) configured under
-     * `/admin/organisation/structure/`. Non-transitive: only direct 1-hop edges are applied.
-     */
-    teamVisibility: ReadonlyMap<number, ReadonlySet<number>>;
-
-    /**
-     * Accepted participations (`users_events`) for this event.
-     */
-    participations: readonly VolunteerAccessParticipation[];
-
-    /**
-     * Active scheduled shift instances (`schedule` joined with `shifts`) for this event.
-     */
-    shifts: readonly VolunteerAccessShift[];
-}
+import type { EventState, EventTeam, EventVolunteerParticipation } from '@lib/event';
 
 /**
  * Capability decision returned for a visible target volunteer.
@@ -101,19 +28,18 @@ export type VolunteerAccessResult =
 /**
  * Deciding unit for volunteer, team, and shift visibility in the schedule portal.
  *
- * Constructed from a shared event snapshot and the signed-in viewer's identity/permissions, this
- * class precomputes visibility indexes in O(N) so all directory, roster, profile, event, handoff,
- * search, and Server Action checks evaluate synchronously and consistently.
+ * Constructed from a shared `EventState` snapshot and the signed-in viewer's identity/permissions,
+ * this class precomputes team-level visibility sets in O(T) and computes co-shift visibility
+ * lazily so all directory, roster, profile, event, handoff, search, and Server Action checks
+ * evaluate synchronously and consistently.
  */
 export class VolunteerAccess {
+    #eventState: EventState | undefined;
     #viewerUserId: number;
     #eventSlug: string;
     #access: AccessControl;
     #canAccessAllKnowledge: boolean;
     #canManageAvatars: boolean;
-
-    #teamSlugById = new Map<number, string>();
-    #teamIdBySlug = new Map<string, number>();
 
     #memberTeams = new Set<number>();
     #visibleTeams = new Set<number>();
@@ -122,8 +48,7 @@ export class VolunteerAccess {
     #readableNoteTeams = new Set<number>();
     #editableNoteTeams = new Set<number>();
 
-    #participationsByUser = new Map<number, VolunteerAccessParticipation[]>();
-    #shiftsById = new Map<number, VolunteerAccessShift>();
+    #coShiftIndexed = false;
     #coShiftTeamIdsByUser = new Map<number, Set<number>>();
     #coShiftScheduleIds = new Set<number>();
 
@@ -134,76 +59,28 @@ export class VolunteerAccess {
     static empty(
         eventSlug: string, viewerUserId: number, access: AccessControl): VolunteerAccess
     {
-        return new VolunteerAccess({
-            viewerUserId,
-            eventSlug,
-            access,
-            teams: [],
-            teamVisibility: new Map(),
-            participations: [],
-            shifts: [],
-        });
+        return new VolunteerAccess(undefined, viewerUserId, access, eventSlug);
     }
 
-    /**
-     * Constructs a `VolunteerAccess` policy directly from an in-memory `EventState` snapshot,
-     * issuing no database queries.
-     */
-    static fromEventState(
-        eventState: EventState, viewerUserId: number, access: AccessControl): VolunteerAccess
+    constructor(
+        eventState: EventState | undefined,
+        viewerUserId: number,
+        access: AccessControl,
+        eventSlug = eventState?.eventSlug ?? '')
     {
-        const teams = eventState.volunteers.getTeams().map(team => ({
-            id: team.id,
-            slug: team.slug,
-            enableDutyBook: team.enableDutyBook,
-        }));
-
-        const participations: VolunteerAccessParticipation[] = [];
-        for (const volunteer of eventState.volunteers.getVolunteers()) {
-            for (const participation of volunteer.participations) {
-                const role = eventState.volunteers.getRole(participation.roleId);
-                participations.push({
-                    userId: volunteer.id,
-                    teamId: participation.teamId,
-                    roleId: participation.roleId,
-                    isLeader: role?.isLeader ?? false,
-                });
-            }
-        }
-
-        const shifts = eventState.shifts.getAllAssignments().map(assignment => ({
-            scheduleId: assignment.id,
-            userId: assignment.userId,
-            shiftId: assignment.shiftId,
-            shiftTeamId: assignment.teamId,
-            activityId: assignment.activityId,
-            startMs: assignment.startMs,
-            endMs: assignment.endMs,
-        }));
-
-        return new VolunteerAccess({
-            viewerUserId,
-            eventSlug: eventState.eventSlug,
-            access,
-            teams,
-            teamVisibility: eventState.volunteers.getTeamVisibility(),
-            participations,
-            shifts,
-        });
-    }
-
-    constructor(params: VolunteerAccessParams) {
-        this.#viewerUserId = params.viewerUserId;
-        this.#eventSlug = params.eventSlug;
-        this.#access = params.access;
+        this.#eventState = eventState;
+        this.#viewerUserId = viewerUserId;
+        this.#eventSlug = eventSlug;
+        this.#access = access;
         this.#canAccessAllKnowledge =
-            params.access.can('event.knowledge', { event: this.#eventSlug });
-        this.#canManageAvatars = params.access.can('organisation.avatars');
+            access.can('event.knowledge', { event: this.#eventSlug });
+        this.#canManageAvatars = access.can('organisation.avatars');
 
-        for (const team of params.teams) {
-            this.#teamSlugById.set(team.id, team.slug);
-            this.#teamIdBySlug.set(team.slug, team.id);
+        if (!eventState)
+            return;
 
+        const teams = eventState.volunteers.getTeams();
+        for (const team of teams) {
             const scope = { event: this.#eventSlug, team: team.slug };
             if (team.enableDutyBook && this.#access.can('event.duty-book', 'read', scope))
                 this.#unrestrictedDutyBookTeams.add(team.id);
@@ -213,23 +90,13 @@ export class VolunteerAccess {
                 this.#editableNoteTeams.add(team.id);
         }
 
-        for (const participation of params.participations) {
-            if (!this.#teamSlugById.has(participation.teamId))
-                continue;  // ignore participations in disabled or deleted teams
-
-            let entries = this.#participationsByUser.get(participation.userId);
-            if (!entries) {
-                entries = [];
-                this.#participationsByUser.set(participation.userId, entries);
-            }
-
-            entries.push(participation);
-
-            if (participation.userId === this.#viewerUserId)
+        const viewer = eventState.volunteers.getVolunteer(this.#viewerUserId);
+        if (viewer) {
+            for (const participation of viewer.participations)
                 this.#memberTeams.add(participation.teamId);
         }
 
-        for (const team of params.teams) {
+        for (const team of teams) {
             if (team.enableDutyBook &&
                 (this.#memberTeams.has(team.id) || this.#unrestrictedDutyBookTeams.has(team.id)))
             {
@@ -237,8 +104,7 @@ export class VolunteerAccess {
             }
         }
 
-        this.#computeVisibleTeams(params.teams, params.teamVisibility);
-        this.#indexShifts(params.shifts);
+        this.#computeVisibleTeams(teams, eventState.volunteers.getTeamVisibility());
     }
 
     /**
@@ -262,20 +128,22 @@ export class VolunteerAccess {
      * the volunteer does not participate in an enabled team or is not visible to the viewer.
      */
     queryVolunteer(targetUserId: number): VolunteerAccessResult | undefined {
-        const participations = this.#participationsByUser.get(targetUserId);
-        if (!participations?.length)
+        const volunteer = this.#eventState?.volunteers.getVolunteer(targetUserId);
+        if (!volunteer?.participations.length)
             return undefined;
 
         const isSelf = targetUserId === this.#viewerUserId;
         const visibleTeamIds = new Set<number>();
 
-        for (const participation of participations) {
+        for (const participation of volunteer.participations) {
             if (isSelf || this.#visibleTeams.has(participation.teamId))
                 visibleTeamIds.add(participation.teamId);
         }
 
         if (visibleTeamIds.size > 0)
-            return this.#buildFullAccessResult(isSelf, participations, visibleTeamIds);
+            return this.#buildFullAccessResult(isSelf, volunteer.participations, visibleTeamIds);
+
+        this.#ensureCoShiftsIndexed();
 
         const sharedTeamIds = this.#coShiftTeamIdsByUser.get(targetUserId);
         if (sharedTeamIds) {
@@ -284,8 +152,12 @@ export class VolunteerAccess {
                 isSelf: false,
                 sharedTeamIds,
                 canEditAvatar: this.#canManageAvatars,
-                canViewPhoneNumber: participations.some(participation =>
-                    participation.isLeader && sharedTeamIds.has(participation.teamId)),
+                canViewPhoneNumber: volunteer.participations.some(participation => {
+                    const isLeader =
+                        this.#eventState?.volunteers.getRole(participation.roleId)?.isLeader ??
+                        false;
+                    return isLeader && sharedTeamIds.has(participation.teamId);
+                }),
             };
         }
 
@@ -322,11 +194,11 @@ export class VolunteerAccess {
         if (this.#canAccessAllKnowledge)
             return true;
 
-        const participations = this.#participationsByUser.get(this.#viewerUserId);
-        if (!participations?.length)
+        const viewer = this.#eventState?.volunteers.getVolunteer(this.#viewerUserId);
+        if (!viewer?.participations.length)
             return false;
 
-        return participations.some(participation => {
+        return viewer.participations.some(participation => {
             if (category.roles.length > 0 && !category.roles.includes(`${participation.roleId}`))
                 return false;
 
@@ -341,95 +213,66 @@ export class VolunteerAccess {
      * Returns whether the scheduled shift identified by `scheduleId` is visible to the viewer.
      */
     canSeeShift(scheduleId: number): boolean {
-        const shift = this.#shiftsById.get(scheduleId);
+        const shift = this.#eventState?.shifts.getAssignment(scheduleId);
         if (!shift)
             return false;
 
         if (shift.userId === this.#viewerUserId)
             return true;
 
+        this.#ensureCoShiftsIndexed();
+
         if (this.#coShiftScheduleIds.has(scheduleId))
             return true;
 
-        const participations = this.#participationsByUser.get(shift.userId);
-        if (!participations?.some(participation => this.#visibleTeams.has(participation.teamId)))
+        const volunteer = this.#eventState?.volunteers.getVolunteer(shift.userId);
+        if (!volunteer?.participations.some(
+            participation => this.#visibleTeams.has(participation.teamId)))
+        {
             return false;
+        }
 
-        if (this.#visibleTeams.has(shift.shiftTeamId))
+        if (this.#visibleTeams.has(shift.teamId))
             return true;
 
         // Hide shifts owned by a hidden team that the volunteer actually belongs to (multi-team
         // isolation), while preserving cross-team shifts onto which a volunteer was borrowed.
-        return !participations.some(participation => participation.teamId === shift.shiftTeamId);
+        return !volunteer.participations.some(participation => participation.teamId === shift.teamId);
     }
 
-    #indexShifts(shifts: readonly VolunteerAccessShift[]): void {
-        const viewerShifts: VolunteerAccessShift[] = [];
-        const otherByShiftId = new Map<number, VolunteerAccessShift[]>();
-        const otherByActivityId = new Map<number, VolunteerAccessShift[]>();
+    #ensureCoShiftsIndexed(): void {
+        if (this.#coShiftIndexed || !this.#eventState)
+            return;
 
-        for (const shift of shifts) {
-            this.#shiftsById.set(shift.scheduleId, shift);
+        this.#coShiftIndexed = true;
 
-            if (shift.userId === this.#viewerUserId) {
-                viewerShifts.push(shift);
-                continue;
-            }
-            if (!this.#participationsByUser.has(shift.userId))
-                continue;
-
-            let shiftGroup = otherByShiftId.get(shift.shiftId);
-            if (!shiftGroup) {
-                shiftGroup = [];
-                otherByShiftId.set(shift.shiftId, shiftGroup);
-            }
-            shiftGroup.push(shift);
-
-            if (shift.activityId !== undefined) {
-                let activityGroup = otherByActivityId.get(shift.activityId);
-                if (!activityGroup) {
-                    activityGroup = [];
-                    otherByActivityId.set(shift.activityId, activityGroup);
-                }
-                activityGroup.push(shift);
-            }
-        }
-
-        for (const viewerShift of viewerShifts) {
-            const candidates = [
-                ...(otherByShiftId.get(viewerShift.shiftId) ?? []),
-                ...(viewerShift.activityId !== undefined
-                    ? (otherByActivityId.get(viewerShift.activityId) ?? [])
-                    : []),
-            ];
-
-            for (const otherShift of candidates) {
-                if (otherShift.startMs > viewerShift.endMs ||
-                    viewerShift.startMs > otherShift.endMs)
-                {
+        for (const viewerShift of this.#eventState.shifts.getAssignmentsForVolunteer(
+            this.#viewerUserId))
+        {
+            for (const other of this.#eventState.shifts.getTouchingOrOverlappingAssignments(
+                viewerShift))
+            {
+                if (!this.#eventState.volunteers.getVolunteer(other.userId))
                     continue;
-                }
 
-                this.#coShiftScheduleIds.add(otherShift.scheduleId);
+                this.#coShiftScheduleIds.add(other.id);
 
-                let colleagueTeams = this.#coShiftTeamIdsByUser.get(otherShift.userId);
+                let colleagueTeams = this.#coShiftTeamIdsByUser.get(other.userId);
                 if (!colleagueTeams) {
                     colleagueTeams = new Set();
-                    this.#coShiftTeamIdsByUser.set(otherShift.userId, colleagueTeams);
+                    this.#coShiftTeamIdsByUser.set(other.userId, colleagueTeams);
                 }
-                colleagueTeams.add(otherShift.shiftTeamId);
+                colleagueTeams.add(other.teamId);
             }
         }
     }
 
     #resolveTeamId(team: number | string): number | undefined {
-        return typeof team === 'number'
-            ? (this.#teamSlugById.has(team) ? team : undefined)
-            : this.#teamIdBySlug.get(team);
+        return this.#eventState?.volunteers.getTeam(team)?.id;
     }
 
     #computeVisibleTeams(
-        teams: readonly VolunteerAccessTeam[],
+        teams: readonly EventTeam[],
         teamVisibility: ReadonlyMap<number, ReadonlySet<number>>): void
     {
         for (const teamId of this.#memberTeams) {
@@ -440,7 +283,7 @@ export class VolunteerAccess {
                 continue;
 
             for (const targetTeamId of targets) {
-                if (this.#teamSlugById.has(targetTeamId))
+                if (this.#eventState?.volunteers.getTeam(targetTeamId))
                     this.#visibleTeams.add(targetTeamId);
             }
         }
@@ -462,7 +305,7 @@ export class VolunteerAccess {
 
     #buildFullAccessResult(
         isSelf: boolean,
-        participations: readonly VolunteerAccessParticipation[],
+        participations: readonly EventVolunteerParticipation[],
         visibleTeamIds: ReadonlySet<number>): VolunteerAccessResult
     {
         const readableNoteTeamIds = new Set<number>();
@@ -473,7 +316,7 @@ export class VolunteerAccess {
             if (!visibleTeamIds.has(participation.teamId))
                 continue;
 
-            if (participation.isLeader)
+            if (this.#eventState?.volunteers.getRole(participation.roleId)?.isLeader)
                 isVisibleLeader = true;
 
             if (this.#readableNoteTeams.has(participation.teamId))
