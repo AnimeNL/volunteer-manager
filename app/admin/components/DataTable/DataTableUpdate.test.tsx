@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { z } from 'zod/v4';
 
 import { LicenseInfo } from '@mui/x-license';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import type { AuthenticationContext } from '@lib/auth';
 import type { Column } from './Column';
@@ -87,11 +88,13 @@ describe('DataTable - Update', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name', editable: true }];
 
         render(
-            <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -129,11 +132,13 @@ describe('DataTable - Update', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name', editable: true }];
 
         render(
-            <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -180,11 +185,13 @@ describe('DataTable - Update', () => {
         ];
 
         render(
-            <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -230,11 +237,13 @@ describe('DataTable - Update', () => {
         mocks.useIsMobile.mockReturnValue(true);
 
         render(
-            <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -297,12 +306,14 @@ describe('DataTable - Update', () => {
         const columns: Column<FrozenRowModel>[] = [{ field: 'name', editable: true }];
 
         render(
-            <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            frozenColumn="isFrozen"
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -342,12 +353,14 @@ describe('DataTable - Update', () => {
         mocks.useIsMobile.mockReturnValue(true);
 
         render(
-            <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            frozenColumn="isFrozen"
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -403,12 +416,14 @@ describe('DataTable - Update', () => {
         ];
 
         render(
-            <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="" onUrlUpdate={vi.fn()}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'product', sort: 'asc' }}
                            disableSearch pageSize={100}
                            listViewProps={{ primaryField: 'product' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {

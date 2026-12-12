@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { z } from 'zod/v4';
 
 import { LicenseInfo } from '@mui/x-license';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import type { AuthenticationContext } from '@lib/auth';
 import type { Column } from './Column';
@@ -97,11 +98,13 @@ describe('DataTable - Search', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
         render(
-            <NuqsTestingAdapter>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter>
                 <DataTable source={dataSource} columns={columns} search={p as 'prominent' | 'subtle'}
                            defaultSort={{ field: 'name', sort: 'asc' }} pageSize={10}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         // The data will be made available asynchronously. Wait for it.
@@ -142,11 +145,13 @@ describe('DataTable - Search', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
         render(
-            <NuqsTestingAdapter searchParams="?q=Xavier">
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="?q=Xavier">
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -173,11 +178,13 @@ describe('DataTable - Search', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
         render(
-            <NuqsTestingAdapter searchParams="" onUrlUpdate={onUrlUpdate}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="" onUrlUpdate={onUrlUpdate}>
                 <DataTable source={dataSource} columns={columns} search="prominent"
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -213,11 +220,13 @@ describe('DataTable - Search', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
         render(
-            <NuqsTestingAdapter searchParams="?q=Xavier" onUrlUpdate={onUrlUpdate}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="?q=Xavier" onUrlUpdate={onUrlUpdate}>
                 <DataTable source={dataSource} columns={columns} search="prominent"
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {

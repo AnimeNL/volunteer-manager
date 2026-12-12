@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { z } from 'zod/v4';
 
 import { LicenseInfo } from '@mui/x-license';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import type { AuthenticationContext } from '@lib/auth';
 import type { Column } from './Column';
@@ -92,11 +93,13 @@ describe('DataTable - Pagination', () => {
         mocks.useIsMobile.mockReturnValue(p);
 
         render(
-            <NuqsTestingAdapter>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter>
                 <DataTable source={dataSource} columns={columns} pageSize={10}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         // The data's first page will be made available asynchronously. Wait for it.
@@ -143,11 +146,13 @@ describe('DataTable - Pagination', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
         render(
-            <NuqsTestingAdapter searchParams="?page=2">
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="?page=2">
                 <DataTable source={dataSource} columns={columns} pageSize={10}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -176,11 +181,13 @@ describe('DataTable - Pagination', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
         render(
-            <NuqsTestingAdapter searchParams="?pageSize=25">
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="?pageSize=25">
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -209,11 +216,13 @@ describe('DataTable - Pagination', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
         render(
-            <NuqsTestingAdapter searchParams="?page=1&pageSize=25">
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="?page=1&pageSize=25">
                 <DataTable source={dataSource} columns={columns} disableQueryParams
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -241,11 +250,13 @@ describe('DataTable - Pagination', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
         render(
-            <NuqsTestingAdapter searchParams="?page=2&pageSize=10" onUrlUpdate={onUrlUpdate}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="?page=2&pageSize=10" onUrlUpdate={onUrlUpdate}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -280,11 +291,13 @@ describe('DataTable - Pagination', () => {
         const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
 
         render(
-            <NuqsTestingAdapter searchParams="?page=2&pageSize=10" onUrlUpdate={onUrlUpdate}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="?page=2&pageSize=10" onUrlUpdate={onUrlUpdate}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {

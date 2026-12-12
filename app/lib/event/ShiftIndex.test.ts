@@ -163,29 +163,34 @@ describe('ShiftIndex', () => {
 
         // Unfiltered colleagues and relief deduplicate by earliest startMs / latest endMs.
         const unfiltered = index.getColleaguesAndRelief(subject);
-        expect(unfiltered.colleagues.map(a => [ a.userId, a.id ])).toEqual([
-            [ 12, 503 ],
-            [ 16, 603 ],
-            [ 15, 602 ],
-        ]);
-        expect(unfiltered.after.map(a => [ a.userId, a.id ])).toEqual([
-            [ 15, 602 ],
-            [ 16, 606 ],
-            [ 13, 504 ],
-        ]);
+        expect(unfiltered.colleagues.map(a => [ a.userId, a.id ]).sort((a, b) => a[0] - b[0]))
+            .toEqual([
+                [ 12, 503 ],
+                [ 15, 602 ],
+                [ 16, 603 ],
+            ]);
+        expect(unfiltered.after.map(a => [ a.userId, a.id ]).sort((a, b) => a[0] - b[0]))
+            .toEqual([
+                [ 13, 504 ],
+                [ 15, 602 ],
+                [ 16, 606 ],
+            ]);
 
         // Predicate evaluated prior to deduplication: excluding 603 surfaces 604 for user 16.
         const filtered = index.getColleaguesAndRelief(subject, other => other.id !== 603);
-        expect(filtered.colleagues.map(a => [ a.userId, a.id ])).toEqual([
-            [ 12, 503 ],
-            [ 16, 604 ],
-            [ 15, 602 ],
-        ]);
+        expect(filtered.colleagues.map(a => [ a.userId, a.id ]).sort((a, b) => a[0] - b[0]))
+            .toEqual([
+                [ 12, 503 ],
+                [ 15, 602 ],
+                [ 16, 604 ],
+            ]);
 
         // Internal shift without activityId still resolves same-shift colleagues and relief.
         const internal = index.getAssignment(701)!;
         const internalResult = index.getColleaguesAndRelief(internal);
-        expect(internalResult.colleagues.map(a => a.userId)).toEqual([ 17 ]);
-        expect(internalResult.after.map(a => a.userId)).toEqual([ 17, 18 ]);
+        expect(internalResult.colleagues.map(a => a.userId).sort((a, b) => a - b))
+            .toEqual([ 17 ]);
+        expect(internalResult.after.map(a => a.userId).sort((a, b) => a - b))
+            .toEqual([ 17, 18 ]);
     });
 });

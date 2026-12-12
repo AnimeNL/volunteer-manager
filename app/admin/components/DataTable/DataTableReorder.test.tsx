@@ -6,6 +6,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { z } from 'zod/v4';
 
 import { LicenseInfo } from '@mui/x-license';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import type { AuthenticationContext } from '@lib/auth';
 import type { Column } from './Column';
@@ -88,11 +89,13 @@ describe('DataTable - Reorder', () => {
         ];
 
         render(
-            <NuqsTestingAdapter>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter>
                 <DataTable columns={columns} source={dataSource}
                            defaultSort={{ field: 'order', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -127,11 +130,13 @@ describe('DataTable - Reorder', () => {
         ];
 
         render(
-            <NuqsTestingAdapter>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter>
                 <DataTable columns={columns} source={dataSource}
                            defaultSort={{ field: 'order', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {

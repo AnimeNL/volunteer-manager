@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { z } from 'zod/v4';
 
 import { LicenseInfo } from '@mui/x-license';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import type { AuthenticationContext } from '@lib/auth';
 import type { Column } from './Column';
@@ -98,11 +99,13 @@ describe('DataTable', () => {
         ];
 
         render(
-            <NuqsTestingAdapter>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         // The table's headers are expected to be available immediately, although listing the data
@@ -143,11 +146,13 @@ describe('DataTable', () => {
         mocks.useIsMobile.mockReturnValue(true);
 
         render(
-            <NuqsTestingAdapter>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'role' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         // The table's columns are not shown in mobile view as we display a list of items instead,
@@ -186,11 +191,13 @@ describe('DataTable', () => {
         ];
 
         render(
-            <NuqsTestingAdapter searchParams="?sort=role&order=desc">
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="?sort=role&order=desc">
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -221,11 +228,13 @@ describe('DataTable', () => {
         ];
 
         render(
-            <NuqsTestingAdapter searchParams="?sort=role&order=desc">
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="?sort=role&order=desc">
                 <DataTable source={dataSource} columns={columns} disableQueryParams
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         await waitFor(() => {
@@ -255,11 +264,13 @@ describe('DataTable', () => {
         ];
 
         render(
-            <NuqsTestingAdapter searchParams="" onUrlUpdate={onUrlUpdate}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="" onUrlUpdate={onUrlUpdate}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         const columnHeader = screen.getByText('RoleHeader');
@@ -294,11 +305,13 @@ describe('DataTable', () => {
         ];
 
         render(
-            <NuqsTestingAdapter searchParams="?sort=role&order=desc" onUrlUpdate={onUrlUpdate}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="?sort=role&order=desc" onUrlUpdate={onUrlUpdate}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'asc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         const columnHeader = screen.getByText('NameHeader');
@@ -333,11 +346,13 @@ describe('DataTable', () => {
         ];
 
         render(
-            <NuqsTestingAdapter searchParams="" onUrlUpdate={onUrlUpdate}>
+            <ThemeProvider theme={createTheme()}>
+                <NuqsTestingAdapter searchParams="" onUrlUpdate={onUrlUpdate}>
                 <DataTable source={dataSource} columns={columns}
                            defaultSort={{ field: 'name', sort: 'desc' }}
                            listViewProps={{ primaryField: 'name' }} />
-            </NuqsTestingAdapter>
+                </NuqsTestingAdapter>
+            </ThemeProvider>
         );
 
         const columnHeader = screen.getByText('NameHeader');
