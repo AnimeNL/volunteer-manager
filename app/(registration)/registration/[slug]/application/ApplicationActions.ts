@@ -1,12 +1,13 @@
 // Copyright 2025 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { Publish } from '@lib/subscriptions';
 import { SendEmailTask } from '@lib/scheduler/tasks/SendEmailTask';
-import { determineAvailabilityStatus } from '@lib/EnvironmentContext';
+import { determineAvailabilityStatus, generateInviteKey } from '@lib/EnvironmentContext';
 import { executeServerAction } from '@lib/serverAction';
 import { getStaticContent } from '@lib/Content';
 import { readSetting } from '@lib/Settings';
@@ -46,11 +47,16 @@ const kCreateApplicationData = z.object({
 /**
  * Server action that creates a new environment in the Volunteer Manager.
  */
-export async function createApplication(eventId: number, teamId: number, formData: unknown) {
+export async function createApplication(
+    eventId: number, teamId: number, inviteKey: string | undefined, formData: unknown)
+{
     'use server';
     return executeServerAction(formData, kCreateApplicationData, async (data, props) => {
         if (!props.user)
             return { success: false, error: 'Please sign in or create an account first…' };
+
+        if (!Number.isSafeInteger(eventId) || !Number.isSafeInteger(teamId))
+            return { success: false, error: 'Unable to identify the appropriate event…' };
 
         // -----------------------------------------------------------------------------------------
         // Validate the |eventId| and the |teamId| to confirm that they exist and are associated
@@ -61,6 +67,7 @@ export async function createApplication(eventId: number, teamId: number, formDat
             .where(tEvents.eventId.equals(eventId))
             .select({
                 endTime: tEvents.eventEndTime,
+                hidden: tEvents.eventHidden.equals(/* true= */ 1),
                 shortName: tEvents.eventShortName,
                 slug: tEvents.eventSlug,
             })
@@ -89,6 +96,8 @@ export async function createApplication(eventId: number, teamId: number, formDat
             .select({
                 defaultRoleId: tTeamsRoles.roleId,
                 domain: tEnvironments.environmentDomain,
+                inviteKey: tTeams.teamInviteKey,
+                managesContent: tTeams.teamFlagManagesContent.equals(/* true= */ 1),
                 name: tTeams.teamName,
                 slug: tTeams.teamSlug,
                 title: tTeams.teamTitle,
@@ -103,6 +112,25 @@ export async function createApplication(eventId: number, teamId: number, formDat
 
         if (!teamInfo)
             return { success: false, error: 'Unable to identify the appropriate team…' };
+
+        if (eventInfo.hidden && !props.access.can('event.visible', {
+            event: eventInfo.slug,
+            team: teamInfo.slug,
+        })) {
+            return { success: false, error: 'Unable to identify the appropriate event…' };
+        }
+
+        if (!teamInfo.managesContent && !props.access.can('volunteers.participation', 'create', {
+            event: eventInfo.slug,
+            team: teamInfo.slug,
+        })) {
+            const expectedKey = generateInviteKey(eventInfo.slug, teamInfo.inviteKey);
+            if (!inviteKey || inviteKey.length !== expectedKey.length ||
+                !timingSafeEqual(Buffer.from(inviteKey), Buffer.from(expectedKey)))
+            {
+                return { success: false, error: 'An invite key is required to join this team…' };
+            }
+        }
 
         // -----------------------------------------------------------------------------------------
         // Validate that the team is presently accepting applications.

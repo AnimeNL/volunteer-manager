@@ -216,7 +216,8 @@ async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
 
     // ---------------------------------------------------------------------------------------------
 
-    const action = actions.createApplication.bind(null, event.id, applicationTeam.id);
+    const action = actions.createApplication.bind(
+        null, event.id, applicationTeam.id, team?.inviteKey);
     const content = await getContent(environment.domain, event.id, [ 'application' ]);
 
     // Set default values for the application form. These may be further contextualised with the
