@@ -46,17 +46,17 @@ describe('Cache', () => {
         expect(cache2.has()).toBeTruthy();
         expect(cache2.get()).toEqual(manifestData);
 
-        expect(cache3.has({ limit: 10 })).toBeFalsy();
+        expect(cache3.has()).toBeFalsy();
     });
 
     it('should support basic get, set, has, and clear operations', () => {
-        const cache = Cache.getInstance('AdminNavigationActiveEvents');
+        const cache = Cache.getInstance('TestCacheWithParams');
 
-        const params1 = { limit: 5 };
-        const data1 = { concluded: false, label: 'Event 1', slug: 'event-1' };
+        const params1 = { a: 1, b: 'one' };
+        const data1 = 'Event 1';
 
-        const params2 = { limit: 10 };
-        const data2 = { concluded: true, label: 'Event 2', slug: 'event-2' };
+        const params2 = { a: 2, b: 'two' };
+        const data2 = 'Event 2';
 
         expect(cache.has(params1)).toBeFalsy();
         expect(cache.get(params1)).toBeUndefined();
@@ -75,9 +75,9 @@ describe('Cache', () => {
     });
 
     it('should handle getOrInsert with population functions, including null values', async () => {
-        const cache = Cache.getInstance('AdminNavigationActiveEvents');
-        const params = { limit: 5 };
-        const data = { concluded: false, label: 'Event 1', slug: 'event-1' };
+        const cache = Cache.getInstance('TestCacheWithParams');
+        const params = { a: 1, b: 'one' };
+        const data = 'Event 1';
 
         let callCount = 0;
         const populateFn = async () => {
@@ -202,13 +202,13 @@ describe('Cache', () => {
     });
 
     it('should support iterating over entries, values, and params', () => {
-        const cache = Cache.getInstance('AdminNavigationActiveEvents');
+        const cache = Cache.getInstance('TestCacheWithParams');
 
-        const params1 = { limit: 5 };
-        const data1 = { concluded: false, label: 'Event 1', slug: 'event-1' };
+        const params1 = { a: 1, b: 'one' };
+        const data1 = 'Event 1';
 
-        const params2 = { limit: 10 };
-        const data2 = { concluded: true, label: 'Event 2', slug: 'event-2' };
+        const params2 = { a: 2, b: 'two' };
+        const data2 = 'Event 2';
 
         cache.set(params1, data1);
         cache.set(params2, data2);
@@ -398,16 +398,15 @@ describe('Cache', () => {
 
         it('should handle null and object contents correctly for byte size', async () => {
             const cache = Cache.getInstance('AdminNavigationActiveEvents');
-            const params = { limit: 5 };
-            const data = { concluded: false, label: 'Event 1', slug: 'event-1' };
+            const data = [ { concluded: false, label: 'Event 1', slug: 'event-1' } ];
 
-            await cache.getOrInsert(params, async () => data);
+            await cache.getOrInsert(async () => data);
             let metadata = Array.from(cache.metadata());
             expect(metadata).toHaveLength(1);
             expect(metadata[0].bytes).toBe(new TextEncoder().encode(JSON.stringify(data)).length);
 
             // Set to null
-            cache.set(params, null as any);
+            cache.set(null as any);
             metadata = Array.from(cache.metadata());
             expect(metadata).toHaveLength(1);
             expect(metadata[0].bytes).toBe(0);

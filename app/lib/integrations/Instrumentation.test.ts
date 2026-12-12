@@ -556,7 +556,7 @@ describe('Instrumentation', () => {
 
     it('serializes JSON bodies from Request instances without consuming their stream', async () => {
         let receivedBody = '';
-        fetchSpy.mockImplementationOnce(async input => {
+        fetchSpy.mockImplementationOnce(async (input: RequestInfo | URL) => {
             if (input instanceof Request)
                 receivedBody = await input.text();
 
@@ -600,7 +600,7 @@ describe('Instrumentation', () => {
     });
 
     it('attaches a timeout signal to fetch() and records TimeoutError on expiry', async () => {
-        fetchSpy.mockImplementationOnce((_input, init) => {
+        fetchSpy.mockImplementationOnce((_input: RequestInfo | URL, init?: RequestInit) => {
             return new Promise((_resolve, reject) => {
                 init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));
             });
@@ -630,7 +630,7 @@ describe('Instrumentation', () => {
         let onFetchCalled!: () => void;
         const fetchCalled = new Promise<void>(resolve => { onFetchCalled = resolve; });
 
-        fetchSpy.mockImplementationOnce((_input, init) => {
+        fetchSpy.mockImplementationOnce((_input: RequestInfo | URL, init?: RequestInit) => {
             receivedSignal = init?.signal;
             onFetchCalled();
             return new Promise((_resolve, reject) => {

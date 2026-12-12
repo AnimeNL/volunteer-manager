@@ -229,7 +229,7 @@ describe('DataSourceWrapper', () => {
     });
 
     it('is able to execute reorder() operations', async () => {
-        let reorderedOrder: number[] | undefined;
+        let reorderedOrder: unknown[] | undefined;
 
         const wrapper = new DataSourceWrapper(kEmptyContext, kBasicRowModel, kDefaultDataSourceId, {
             async authorize(operation, props, context) { /* no-op */ },

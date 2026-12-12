@@ -630,27 +630,22 @@ describe('WeeztixImportTask', () => {
                                 {
                                     metadata_id: 'meta-first-name-id',
                                     value: 'John',
-                                    meta_data: { name: 'ignored' },
                                 },
                                 {
                                     metadata_id: 'meta-last-name-id',
                                     value: 'Smith',
-                                    meta_data: { name: 'ignored' },
                                 },
                                 {
                                     metadata_id: 'meta-function-id',
                                     value: '  Steward  ',
-                                    meta_data: { name: 'ignored' },
                                 },
                                 {
                                     metadata_id: 'meta-nickname-id',
                                     value: '  Johnny   S  ',
-                                    meta_data: { name: 'ignored' },
                                 },
                                 {
                                     metadata_id: 'meta-organisation-id',
                                     value: '  AnimeCon  ',
-                                    meta_data: { name: 'ignored' },
                                 },
                             ],
                             products: [
@@ -664,17 +659,14 @@ describe('WeeztixImportTask', () => {
                                         {
                                             metadata_id: 'meta-first-name-id',
                                             value: 'Jane',
-                                            meta_data: { name: 'first_name' },
                                         },
                                         {
                                             metadata_id: 'meta-last-name-id',
                                             value: 'Doe',
-                                            meta_data: { name: 'last_name' },
                                         },
                                         {
                                             metadata_id: 'meta-terms-id',
                                             value: true,
-                                            meta_data: { name: 'first_name' },
                                         },
                                     ],
                                 }),
@@ -694,7 +686,6 @@ describe('WeeztixImportTask', () => {
                                 {
                                     metadata_id: 'meta-first-name-id',
                                     value: 'Jane',
-                                    meta_data: { name: 'first_name' },
                                 },
                             ],
                         }),
@@ -847,12 +838,10 @@ describe('WeeztixImportTask', () => {
                                         {
                                             metadata_id: 'meta-first-name-id',
                                             value: 'Jane',
-                                            meta_data: { name: 'first_name' },
                                         },
                                         {
                                             metadata_id: 'meta-last-name-id',
                                             value: 'Doe',
-                                            meta_data: { name: 'last_name' },
                                         },
                                     ],
                                 }),
@@ -942,12 +931,10 @@ describe('WeeztixImportTask', () => {
                                 {
                                     metadata_id: 'meta-first-name-id',
                                     value: 'Jane',
-                                    meta_data: { name: 'first_name' },
                                 },
                                 {
                                     metadata_id: 'meta-nickname-id',
                                     value: 'Janie',
-                                    meta_data: { name: 'NICKNAME' },
                                 },
                             ],
                             products: [
@@ -962,12 +949,10 @@ describe('WeeztixImportTask', () => {
                                 {
                                     metadata_id: 'meta-first-name-id',
                                     value: 'Alex',
-                                    meta_data: { name: 'first_name' },
                                 },
                                 {
                                     metadata_id: 'meta-last-name-id',
                                     value: 'Lee',
-                                    meta_data: { name: 'last_name' },
                                 },
                             ],
                         }),

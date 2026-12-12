@@ -474,8 +474,6 @@ describe('volunteerData', () => {
         mockGetEventState.mockResolvedValue(new EventState({
             eventId: event.id,
             eventSlug: event.slug,
-            startTime: event.startTime,
-            endTime: event.endTime,
             timeZone: event.timeZone,
             program,
             shifts,
@@ -730,8 +728,6 @@ describe('volunteerData', () => {
         mockGetEventState.mockResolvedValue(new EventState({
             eventId: event.id,
             eventSlug: event.slug,
-            startTime: event.startTime,
-            endTime: event.endTime,
             timeZone: event.timeZone,
             program,
             shifts,
@@ -923,8 +919,6 @@ describe('volunteerData', () => {
         mockGetEventState.mockResolvedValue(new EventState({
             eventId: event.id,
             eventSlug: event.slug,
-            startTime: event.startTime,
-            endTime: event.endTime,
             timeZone: event.timeZone,
             program,
             shifts,
@@ -1081,7 +1075,6 @@ describe('volunteerData', () => {
 
         // During active shift (14:00 = 50% of 13:00–15:00) with same-day upcoming shift
         const duringActive = await getOverviewShifts({
-            access: new AccessControl({}),
             currentTime: Temporal.ZonedDateTime.from('2026-06-06T14:00:00+02:00[Europe/Amsterdam]'),
             event,
             user: { id: 10 },
@@ -1104,7 +1097,6 @@ describe('volunteerData', () => {
 
         // After Saturday's shifts, next shift is Sunday at 09:30
         const beforeNextDay = await getOverviewShifts({
-            access: new AccessControl({}),
             currentTime: Temporal.ZonedDateTime.from('2026-06-06T19:00:00+02:00[Europe/Amsterdam]'),
             event,
             user: { id: 10 },
@@ -1121,7 +1113,6 @@ describe('volunteerData', () => {
 
         // After all shifts have ended
         const afterAll = await getOverviewShifts({
-            access: new AccessControl({}),
             currentTime: Temporal.ZonedDateTime.from('2026-06-07T15:00:00+02:00[Europe/Amsterdam]'),
             event,
             user: { id: 10 },

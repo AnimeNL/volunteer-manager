@@ -35,6 +35,13 @@ describe('WeeztixClient', () => {
         clientId: 'myClientId',
         clientSecret: 'myClientSecret',
         companyId: 'company-guid-456',
+        meta: {
+            firstName: 'meta-first-name',
+            function: 'meta-function',
+            lastName: 'meta-last-name',
+            nickname: 'meta-nickname',
+            organisation: 'meta-organisation',
+        },
     });
 
     it('issues request successfully without refresh when access token is valid', async () => {

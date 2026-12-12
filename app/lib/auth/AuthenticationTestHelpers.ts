@@ -11,12 +11,7 @@ import { AccessControl } from './access/AccessControl';
  * will be substituted with default values, and is not required to be given.
  */
 interface BuildAuthenticationContextParams {
-    access?: Partial<{
-        grants?: string;
-        revokes?: string;
-        events?: string;
-        teams?: string;
-    }>;
+    access?: ConstructorParameters<typeof AccessControl>[0];
     user?: Partial<User>;
     events?: Map</* eventSlug= */ string, /* teamSlugs= */ ReadonlySet<string>>;
 }

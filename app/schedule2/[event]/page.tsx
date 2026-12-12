@@ -26,7 +26,7 @@ import { hasKnowledgeBaseAccess } from './knowledge/knowledgeData';
 import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from './lib/access';
-import { selectVolunteerAnnouncements } from './overview/overviewAnnouncements';
+import { selectVolunteerAnnouncements } from './overview/overviewAnnouncementsData';
 
 import { kAnyTeam } from '@lib/auth/access';
 import { kVendorTeam } from '@lib/database/Types';

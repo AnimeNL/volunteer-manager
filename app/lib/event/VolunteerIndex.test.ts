@@ -224,7 +224,7 @@ describe('VolunteerIndex', () => {
                         name: 'Disabled Only',
                         firstName: 'Disabled',
                         participations: [ { teamId: 99, roleId: 2 } ],
-                        availability: { exceptions: [], requestedActivityIds: [] },
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
                     },
                     {
                         id: 4,
@@ -234,7 +234,7 @@ describe('VolunteerIndex', () => {
                             { teamId: 5, roleId: 1 },
                             { teamId: 99, roleId: 2 },
                         ],
-                        availability: { exceptions: [], requestedActivityIds: [] },
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
                     },
                 ],
             },

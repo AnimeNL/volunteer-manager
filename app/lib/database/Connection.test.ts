@@ -144,14 +144,14 @@ describe('ConcurrentMariaDBPoolQueryRunner & transactions', () => {
             commit: vi.fn(async () => { events.push('conn:commit'); }),
             rollback: vi.fn(async () => { events.push('conn:rollback'); }),
             release: vi.fn(async () => { events.push('conn:release'); }),
-            query: vi.fn(async (options: { sql: string }) => {
+            query: vi.fn(async (options: { sql: string }): Promise<any[]> => {
                 events.push(`conn:query:${options.sql.slice(0, 6).toLowerCase()}`);
                 return [];
             }),
         };
 
         const fakePool = {
-            query: vi.fn(async (options: { sql: string }) => {
+            query: vi.fn(async (options: { sql: string }): Promise<any[]> => {
                 events.push(`pool:query:${options.sql.slice(0, 6).toLowerCase()}`);
                 return [];
             }),

@@ -55,9 +55,9 @@ function createPolicy(overrides: PolicyOverrides = {}): VolunteerAccess {
     const startTime = Temporal.ZonedDateTime.from(`2026-06-12T12:00:00+02:00[${timeZone}]`);
     const endTime = Temporal.ZonedDateTime.from(`2026-06-14T18:00:00+02:00[${timeZone}]`);
 
-    const rolesMap = new Map<number, { id: number; name: string; isLeader: boolean }>([
-        [ 1, { id: 1, name: 'Volunteer', isLeader: false } ],
-        [ 2, { id: 2, name: 'Senior', isLeader: true } ],
+    const rolesMap = new Map<number, { id: number; name: string; order: number; isLeader: boolean }>([
+        [ 1, { id: 1, name: 'Volunteer', order: 1, isLeader: false } ],
+        [ 2, { id: 2, name: 'Senior', order: 2, isLeader: true } ],
     ]);
 
     const volunteersByUser = new Map<number, RawVolunteerRecord & {
@@ -70,6 +70,7 @@ function createPolicy(overrides: PolicyOverrides = {}): VolunteerAccess {
             rolesMap.set(roleId, {
                 id: roleId,
                 name: `Role ${roleId}`,
+                order: roleId,
                 isLeader: participation.isLeader,
             });
         }
@@ -147,8 +148,10 @@ function createPolicy(overrides: PolicyOverrides = {}): VolunteerAccess {
                 id: team.id,
                 slug: team.slug,
                 name: team.slug,
-                colour: '#000000',
-                enableDutyBook: team.enableDutyBook ?? false,
+                title: team.slug,
+                colourLight: '#000000',
+                colourDark: '#000000',
+                enableDutyBook: 'enableDutyBook' in team ? Boolean(team.enableDutyBook) : false,
                 enableScheduling: true,
             })),
             roles: [ ...rolesMap.values() ],
@@ -769,13 +772,11 @@ describe('VolunteerAccess', () => {
                 grants: [
                     {
                         permission: 'event.duty-book',
-                        operation: 'read',
                         event: kEventSlug,
                         team: kTeamStewards.slug,
                     },
                     {
                         permission: 'event.duty-book',
-                        operation: 'read',
                         event: kEventSlug,
                         team: kTeamCrewCare.slug,
                     },

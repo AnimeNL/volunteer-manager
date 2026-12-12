@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { EventTeam } from '@lib/event';
-import { selectVolunteerAnnouncements } from './overviewAnnouncements';
+import { selectVolunteerAnnouncements } from './overviewAnnouncementsData';
 
 function makeTeam(
     overrides: Partial<EventTeam> & Pick<EventTeam, 'id' | 'name' | 'colourLight'>): EventTeam

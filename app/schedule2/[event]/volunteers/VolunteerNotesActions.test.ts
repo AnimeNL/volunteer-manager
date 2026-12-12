@@ -111,11 +111,12 @@ describe('VolunteerNotesActions', () => {
                 teams: kTeams.map(team => ({
                     ...team,
                     name: team.title,
-                    colour: '#000000',
+                    colourLight: '#000000',
+                    colourDark: '#000000',
                     enableDutyBook: false,
                     enableScheduling: true,
                 })),
-                roles: [ { id: 1, name: 'Volunteer', isLeader: false } ],
+                roles: [ { id: 1, name: 'Volunteer', order: 0, isLeader: false } ],
             },
             {
                 volunteers: [
