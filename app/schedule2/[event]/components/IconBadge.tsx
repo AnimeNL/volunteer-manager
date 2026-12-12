@@ -73,9 +73,9 @@ export function IconBadge(props: React.PropsWithChildren<IconBadgeProps>) {
         <StyledIconBadge
             aria-hidden="true"
             badgeSize={size}
-            customColor={customColor}
+            customColor={surface ? undefined : customColor}
             surface={surface}
-            tone={tone}
+            tone={surface || customColor ? undefined : tone}
             variant={size === 'xl' ? 'circular' : 'rounded'}>
             {children}
         </StyledIconBadge>
@@ -89,7 +89,7 @@ const StyledIconBadge = styled(Avatar, {
     badgeSize: IconBadgeSize;
     customColor?: IconBadgeCustomColor;
     surface?: IconBadgeSurface;
-    tone: IconBadgeTone;
+    tone?: IconBadgeTone;
 }>(({ customColor, surface, theme }) => {
     const palette = (theme.vars || theme).palette;
 
