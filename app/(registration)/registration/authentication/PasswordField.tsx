@@ -42,7 +42,7 @@ interface PasswordValidationState {
  */
 const kPasswordRules =
     'required: upper; required: lower; required: digit; ' +
-    'minlength: 8; allowed: [-().&@?\'#,/&quot;+]; max-consecutive: 2';
+    'minlength: 8; allowed: [-().&@?\'#,/"+]; max-consecutive: 2';
 
 /**
  * Validates that the given `password` contains at least one uppercase and one lowercase character.
