@@ -270,34 +270,7 @@ export async function executeServerAction<T extends ZodType,
 
     try {
         // -----------------------------------------------------------------------------------------
-        // (1) Validate the input data for the incoming action
-        // -----------------------------------------------------------------------------------------
-
-        let unverifiedData: unknown;
-        if (formData instanceof FormData)
-            unverifiedData = coerceFormData(scheme, formData);
-        else if (!!formData && typeof formData === 'object')
-            unverifiedData = formData;
-        else
-            return { success: false, error: 'Invalid data received from Next.js' };
-
-        const data = scheme.safeParse(unverifiedData);
-        if (!data.success) {
-            RecordErrorLog({
-                error: data.error,
-                requestUrl,
-                severity: kLogSeverity.Warning,
-                user: undefined,
-            });
-
-            return {
-                success: false,
-                error: formatZodError(data.error)
-            };
-        }
-
-        // -----------------------------------------------------------------------------------------
-        // (2) Compose the request properties part of this action. The behaviour of this section
+        // (1) Compose the request properties part of this action. The behaviour of this section
         // depends on whether a test is being executed, in which case we don't want to cause either
         // Next.js state access or database access directly.
         // -----------------------------------------------------------------------------------------
@@ -329,6 +302,33 @@ export async function executeServerAction<T extends ZodType,
         };
 
         // -----------------------------------------------------------------------------------------
+        // (2) Validate the input data for the incoming action
+        // -----------------------------------------------------------------------------------------
+
+        let unverifiedData: unknown;
+        if (formData instanceof FormData)
+            unverifiedData = coerceFormData(scheme, formData);
+        else if (!!formData && typeof formData === 'object')
+            unverifiedData = formData;
+        else
+            return { success: false, error: 'Invalid data received from Next.js' };
+
+        const data = scheme.safeParse(unverifiedData);
+        if (!data.success) {
+            RecordErrorLog({
+                error: data.error,
+                requestUrl,
+                severity: kLogSeverity.Warning,
+                user: authenticationContext.user,
+            });
+
+            return {
+                success: false,
+                error: formatZodError(data.error)
+            };
+        }
+
+        // -----------------------------------------------------------------------------------------
         // (3) Execute the actual server action with all validated and gathered data
         // -----------------------------------------------------------------------------------------
 
@@ -353,7 +353,7 @@ export async function executeServerAction<T extends ZodType,
 
         return {
             success: false,
-            error: error instanceof Error ? error.message : String(error),
+            error: 'An unexpected error occurred',
         };
     }
 }

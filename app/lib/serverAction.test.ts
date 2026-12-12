@@ -637,12 +637,12 @@ describe('serverAction', () => {
         {
             const result = await action(toFormData({ a: /* Error exception= */ 42 }));
             expect(result.success).toBeFalsy();
-            !result.success && expect(result.error).toBe('This is an Error exception');
+            !result.success && expect(result.error).toBe('An unexpected error occurred');
         }
         {
             const result = await action(toFormData({ a: /* string exception= */ 101 }));
             expect(result.success).toBeFalsy();
-            !result.success && expect(result.error).toBe('This is a string exception');
+            !result.success && expect(result.error).toBe('An unexpected error occurred');
         }
     });
 
@@ -904,7 +904,7 @@ describe('serverAction', () => {
         // Step 1: Execute the Server Action and verify the input could not be validated
         const result = await action(new FormData);
         expect(result.success).toBeFalsy();
-        expect(result.error).toContain('Something went wrong');
+        expect(result.error).toBe('An unexpected error occurred');
 
         // Step 2: Validate that a database query was issued by the Server Action runner
         expect(errorLogDelegateInvoked).toBeTruthy();
