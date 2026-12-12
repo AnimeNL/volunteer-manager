@@ -4,7 +4,7 @@
 'use client';
 
 import type { NavigationData } from '../lib/navigationTypes';
-import { BottomSheet } from './BottomSheet';
+import { BottomSheet } from '../components/BottomSheet';
 import { NavigationSheetList } from './NavigationItem';
 import { SecondaryNavigationItems } from './NavigationList';
 

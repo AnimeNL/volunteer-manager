@@ -5,9 +5,9 @@ import 'server-only';
 import { cache } from 'react';
 
 import type { EventShiftAssignment } from '@lib/event';
-import type { NavigationData, NavigationShiftStatus } from '../navigationTypes';
-import { getScheduleAccess } from '../access';
-import { hasKnowledgeBaseAccess } from '../../knowledge/knowledgeData';
+import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTypes';
+import { getScheduleAccess } from '../lib/access';
+import { hasKnowledgeBaseAccess } from '../knowledge/knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
 
 /**

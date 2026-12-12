@@ -4,7 +4,7 @@
 import type { OverviewTileId } from './overview/OverviewTiles';
 import type { OverviewVendorEntry } from './overview/OverviewVendorCard';
 import type { ScheduleAccessContext } from './lib/access';
-import { MobileEventBanner } from './components/EventBanner';
+import { MobileEventBanner } from './layout/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewAnnouncements } from './overview/OverviewAnnouncements';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
@@ -17,7 +17,7 @@ import { getActiveVendors, hasVendorSchedule } from './vendors/vendorData';
 import { getDutyBookUnreadSummary } from './duty-book/dutyBookData';
 import { getEventState } from '@lib/event';
 import { getNardoAdvice } from './advice/adviceData';
-import { getNavigationData } from './lib/data/navigationData';
+import { getNavigationData } from './layout/navigationData';
 import { getOverviewShifts } from './overview/overviewShifts';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerHotelBookings } from './hotel/hotelData';

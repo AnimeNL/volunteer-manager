@@ -7,7 +7,7 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 
-import { BannerHeading, BannerScrim, BannerSubtitle } from './EventBannerChrome';
+import { BannerHeading, BannerScrim, BannerSubtitle } from '../components/EventBannerChrome';
 import { formatDate } from '@lib/Temporal';
 import { getEvent } from '@lib/cache';
 

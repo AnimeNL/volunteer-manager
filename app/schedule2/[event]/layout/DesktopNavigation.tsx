@@ -5,7 +5,7 @@ import Stack from '@mui/material/Stack';
 
 import { DesktopNavigationList } from './DesktopNavigationList';
 import { SidebarEventBanner } from './EventBanner';
-import { getNavigationData } from '../lib/data/navigationData';
+import { getNavigationData } from './navigationData';
 
 /**
  * Props accepted by the <DesktopNavigation> component.
