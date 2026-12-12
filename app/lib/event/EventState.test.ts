@@ -5,40 +5,17 @@ import type { CachedEvent } from '@lib/cache';
 import type { EventStateDataSource } from './EventStateLoader';
 import { Cache, invalidateCache } from '@lib/cache';
 import { EventStateStore } from './EventStateStore';
+import { buildTestEvent, ms, zdt } from '@lib/test/eventState';
 
 import { kActivityType } from '@lib/database/Types';
 
-const kTimeZone = 'Europe/Amsterdam';
-
-function zdt(iso: string): Temporal.ZonedDateTime {
-    return Temporal.ZonedDateTime.from(`${iso}[${kTimeZone}]`);
-}
-
-function ms(iso: string): number {
-    return zdt(iso).epochMilliseconds;
-}
-
 function createMockEvent(id = 42, festivalId = 9001): CachedEvent {
-    return {
+    return buildTestEvent({
         id,
-        slug: '2026',
-        name: 'AnimeCon 2026',
-        shortName: 'AnimeCon 2026',
-        published: true,
-        startTime: zdt('2026-06-12T12:00:00+02:00'),
-        endTime: zdt('2026-06-14T18:00:00+02:00'),
-        timeZone: kTimeZone,
-        flags: {
-            enableBuildUp: false,
-            enableHotel: false,
-            enableRefunds: false,
-            enableTearDown: false,
-            enableTraining: false,
-        },
         integrations: {
             anPlanFestivalId: festivalId,
         },
-    };
+    });
 }
 
 function createSpyLoaders() {

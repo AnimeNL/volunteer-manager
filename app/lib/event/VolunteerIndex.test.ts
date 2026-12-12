@@ -4,23 +4,14 @@
 import { ProgramIndex } from './ProgramIndex';
 import { ShiftIndex } from './ShiftIndex';
 import { VolunteerIndex } from './VolunteerIndex';
+import { kTestTimeZone, ms, zdt } from '@lib/test/eventState';
 
 import { kActivityType } from '@lib/database/Types';
-
-const kTimeZone = 'Europe/Amsterdam';
-
-function zdt(iso: string): Temporal.ZonedDateTime {
-    return Temporal.ZonedDateTime.from(`${iso}[${kTimeZone}]`);
-}
-
-function ms(iso: string): number {
-    return zdt(iso).epochMilliseconds;
-}
 
 const kContext = {
     startTime: zdt('2026-06-12T12:00:00+02:00'),
     endTime: zdt('2026-06-14T18:00:00+02:00'),
-    timeZone: kTimeZone,
+    timeZone: kTestTimeZone,
     boundaryHours: { beforeStart: 4, afterEnd: 2 },
 };
 
