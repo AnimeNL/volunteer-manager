@@ -10,7 +10,7 @@ import { KnowledgeBaseIcon } from '@components/KnowledgeBaseIcon';
 import { KnowledgeQuestionItem, KnowledgeQuestionList } from './KnowledgeQuestionList';
 import { Markdown } from '@components/Markdown';
 import { Page } from '../../components/Page';
-import { RestrictedBadge } from '../../components/RestrictedBadge';
+import { RestrictedBadge } from '../RestrictedBadge';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getKnowledgeBaseCategory } from '../knowledgeData';

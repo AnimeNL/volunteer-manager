@@ -17,7 +17,6 @@ import Typography from '@mui/material/Typography';
 
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
-import { MonospaceText } from '../components/MonospaceText';
 import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
@@ -63,9 +62,9 @@ function HotelBookingDetails(props: { booking: HotelBooking }) {
             icon: <TagOutlinedIcon fontSize="small" />,
             primary: 'Reservation number',
             secondary: (
-                <MonospaceText component="span">
+                <Typography component="span" sx={{ fontFamily: 'monospace' }} variant="body2">
                     {booking.reservation}
-                </MonospaceText>
+                </Typography>
             ),
         });
     }

@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography';
 
 import type { OverviewAnnouncementsData } from './overviewAnnouncements';
 import { Markdown } from '@components/Markdown';
-import { TeamLabel } from '../components/TeamLabel';
+import { TeamLabel } from '../components/TeamDot';
 import { mixColor } from '../lib/scheduleStyles';
 
 /**

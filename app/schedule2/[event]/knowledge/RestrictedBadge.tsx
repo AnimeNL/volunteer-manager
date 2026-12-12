@@ -3,7 +3,7 @@
 
 'use client';
 
-import { StatusIcon } from './ScheduleRowPrimitives';
+import { StatusIcon } from '../components/ScheduleRowPrimitives';
 
 /**
  * Props accepted by the `<RestrictedBadge>` component.

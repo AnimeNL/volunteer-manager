@@ -15,7 +15,7 @@ import type { KnowledgeBaseCategorySummary } from './knowledgeData';
 import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { KnowledgeBaseIcon } from '@components/KnowledgeBaseIcon';
-import { RestrictedBadge } from '../components/RestrictedBadge';
+import { RestrictedBadge } from './RestrictedBadge';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { pluralize } from '../lib/format';
 

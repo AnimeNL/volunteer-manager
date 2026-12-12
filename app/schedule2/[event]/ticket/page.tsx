@@ -9,7 +9,6 @@ import Typography from '@mui/material/Typography';
 
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
-import { MonospaceText } from '../components/MonospaceText';
 import { Page } from '../components/Page';
 import { QrCode } from '@components/QrCode';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
@@ -53,12 +52,14 @@ export default async function ScheduleTicketPage(props: PageProps<'/schedule2/[e
                                 framed
                                 sx={{ maxWidth: 400, width: '80%' }} />
                             <Stack spacing={0.25} sx={{ alignItems: 'center' }}>
-                                <MonospaceText color="textSecondary">
+                                <Typography color="textSecondary" sx={{ fontFamily: 'monospace' }}
+                                            variant="body2">
                                     {ticket.barcode}
-                                </MonospaceText>
-                                <MonospaceText color="textSecondary">
+                                </Typography>
+                                <Typography color="textSecondary" sx={{ fontFamily: 'monospace' }}
+                                            variant="body2">
                                     Order: {ticket.orderNumber}
-                                </MonospaceText>
+                                </Typography>
                             </Stack>
                         </Stack>
                     </CardContent>

@@ -17,7 +17,6 @@ import VideocamOffOutlinedIcon from '@mui/icons-material/VideocamOffOutlined';
 import { styled } from '@mui/material/styles';
 
 import { IconBadge } from '../components/IconBadge';
-import { MonospaceText } from '../components/MonospaceText';
 import { ScannerViewfinder } from './ScannerViewfinder';
 import { useQrScanner } from './useQrScanner';
 
@@ -197,9 +196,9 @@ export function QrScanner(props: QrScannerProps) {
                         <Typography component="span" variant="body2">
                             { feedback.pending ? 'Processing code: ' : 'Scanned code: ' }
                         </Typography>
-                        <MonospaceText component="span">
+                        <Typography component="span" sx={{ fontFamily: 'monospace' }} variant="body2">
                             {feedback.barcode}
-                        </MonospaceText>
+                        </Typography>
                     </Alert> }
             </Stack>
         </>

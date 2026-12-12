@@ -14,7 +14,7 @@ import Tooltip from '@mui/material/Tooltip';
 
 import type { VolunteerTeamNote } from './volunteerScheduleData';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
-import { TeamLabel } from '../components/TeamLabel';
+import { TeamLabel } from '../components/TeamDot';
 
 import { updateVolunteerNotesAction } from './VolunteerNotesActions';
 

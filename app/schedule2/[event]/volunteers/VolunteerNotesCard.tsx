@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography';
 import type { VolunteerTeamNote } from './volunteerScheduleData';
 import { IconBadge } from '../components/IconBadge';
 import { Markdown } from '@components/Markdown';
-import { TeamLabel } from '../components/TeamLabel';
+import { TeamLabel } from '../components/TeamDot';
 import { mixColor } from '../lib/scheduleStyles';
 
 /**
