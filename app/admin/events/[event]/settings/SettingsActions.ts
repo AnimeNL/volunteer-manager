@@ -4,7 +4,7 @@
 'use server';
 
 import type { UpdatableRow } from 'ts-sql-query';
-import { z } from 'zod/v4';
+import { type ZodType, z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { createTicketService } from '@lib/tickets';
@@ -209,6 +209,74 @@ export async function publishEvent(eventSlug: string) {
     });
 }
 
+type EventSettingsLogType = 'basic' | 'feature' | 'integration' | 'ticketing' | 'Weeztix';
+
+/**
+ * Invalidates a cached Weeztix ticket data target for the event identified by `eventSlug`.
+ */
+async function refreshEventTicketingCache(
+    eventSlug: string, target: 'weeztix' | 'weeztixTicketTypes')
+{
+    return executeServerAction({ /* none */ }, z.object(), async (_data, props) => {
+        const { event } = await requireAuthenticationWithEvent(
+            props.authenticationContext, eventSlug, 'event.settings');
+
+        invalidateCache('event.tickets', { eventSlug: event.slug, target });
+
+        return {
+            success: true,
+            refresh: true,
+        };
+    });
+}
+
+/**
+ * Executes an authenticated event settings update, invalidates the relevant caches, and records
+ * an `UpdateEventSettings` audit log entry when rows were modified.
+ */
+async function updateEventSettings<T extends ZodType>(
+    eventSlug: string,
+    formData: unknown,
+    options: {
+        cacheScope?: 'event' | 'event.identity';
+        invalidateTicketTypes?: boolean;
+        logType: EventSettingsLogType;
+        schema: T;
+    },
+    buildUpdate: (data: z.output<T>) => UpdatableRow<typeof tEvents>)
+{
+    return executeServerAction(formData, options.schema, async (data, props) => {
+        const { event } = await requireAuthenticationWithEvent(
+            props.authenticationContext, eventSlug, 'event.settings');
+
+        const affectedRows = await db.update(tEvents)
+            .set(buildUpdate(data))
+            .where(tEvents.eventId.equals(event.id))
+            .executeUpdate();
+
+        invalidateCache(
+            options.cacheScope ?? 'event', { eventId: event.id, eventSlug: event.slug });
+
+        if (options.invalidateTicketTypes) {
+            invalidateCache(
+                'event.tickets', { eventSlug: event.slug, target: 'weeztixTicketTypes' });
+        }
+
+        LogBuilder.for('UpdateEventSettings')
+            .withCondition(!!affectedRows)
+            .withInitiatorUser(props.user)
+            .record({
+                event: event.shortName,
+                type: options.logType,
+            });
+
+        return {
+            success: true,
+            refresh: true,
+        };
+    });
+}
+
 /**
  * Data that needs to be available to update an event's features.
  */
@@ -225,37 +293,17 @@ const kEventFeaturesData = z.object({
  * Server Action through which an event's available features can be updated.
  */
 export async function updateEventFeatures(eventSlug: string, formData: unknown) {
-    return executeServerAction(formData, kEventFeaturesData, async (data, props) => {
-        const { event } = await requireAuthenticationWithEvent(
-            props.authenticationContext, eventSlug, 'event.settings');
-
-        const affectedRows = await db.update(tEvents)
-            .set({
-                eventAvailabilityStatus: data.availabilityStatus,
-                hotelEnabled: data.hotelEnabled,
-                refundEnabled: data.refundEnabled,
-                trainingEnabled: data.trainingEnabled,
-                availabilityBuildUp: data.availabilityBuildUp,
-                availabilityTearDown: data.availabilityTearDown,
-            })
-            .where(tEvents.eventId.equals(event.id))
-            .executeUpdate();
-
-        invalidateCache('event', { eventId: event.id, eventSlug: event.slug });
-
-        LogBuilder.for('UpdateEventSettings')
-            .withCondition(!!affectedRows)
-            .withInitiatorUser(props.user)
-            .record({
-                event: event.shortName,
-                type: 'feature',
-            });
-
-        return {
-            success: true,
-            refresh: true,  // menu item availability might change
-        };
-    });
+    return updateEventSettings(eventSlug, formData, {
+        logType: 'feature',
+        schema: kEventFeaturesData,
+    }, data => ({
+        eventAvailabilityStatus: data.availabilityStatus,
+        hotelEnabled: data.hotelEnabled,
+        refundEnabled: data.refundEnabled,
+        trainingEnabled: data.trainingEnabled,
+        availabilityBuildUp: data.availabilityBuildUp,
+        availabilityTearDown: data.availabilityTearDown,
+    }));
 }
 
 /**
@@ -275,38 +323,19 @@ const kEventIdentityData = z.object({
  * Server Action through which an event's identity can be updated.
  */
 export async function updateEventIdentity(eventSlug: string, formData: unknown) {
-    return executeServerAction(formData, kEventIdentityData, async (data, props) => {
-        const { event } = await requireAuthenticationWithEvent(
-            props.authenticationContext, eventSlug, 'event.settings');
-
-        const affectedRows = await db.update(tEvents)
-            .set({
-                eventEndTime: data.endTime,
-                eventLocation: data.location,
-                eventName: data.name,
-                eventShortName: data.shortName,
-                eventStartTime: data.startTime,
-                eventTimezone: data.timezone,
-                eventTimingPublished: data.eventTimingPublished,
-            })
-            .where(tEvents.eventId.equals(event.id))
-            .executeUpdate();
-
-        invalidateCache('event.identity', { eventId: event.id, eventSlug: event.slug });
-
-        LogBuilder.for('UpdateEventSettings')
-            .withCondition(!!affectedRows)
-            .withInitiatorUser(props.user)
-            .record({
-                event: event.shortName,
-                type: 'basic',
-            });
-
-        return {
-            success: true,
-            refresh: true,  // menu headers might change
-        };
-    });
+    return updateEventSettings(eventSlug, formData, {
+        cacheScope: 'event.identity',
+        logType: 'basic',
+        schema: kEventIdentityData,
+    }, data => ({
+        eventEndTime: data.endTime,
+        eventLocation: data.location,
+        eventName: data.name,
+        eventShortName: data.shortName,
+        eventStartTime: data.startTime,
+        eventTimezone: data.timezone,
+        eventTimingPublished: data.eventTimingPublished,
+    }));
 }
 
 /**
@@ -321,33 +350,13 @@ const kEventIntegrationsData = z.object({
  * Server Action through which an event's integrations can be updated.
  */
 export async function updateEventIntegrations(eventSlug: string, formData: unknown) {
-    return executeServerAction(formData, kEventIntegrationsData, async (data, props) => {
-        const { event } = await requireAuthenticationWithEvent(
-            props.authenticationContext, eventSlug, 'event.settings');
-
-        const affectedRows = await db.update(tEvents)
-            .set({
-                eventFestivalId: data.anplanFestivalId,
-                eventHotelRoomForm: data.anplanHotelRoomForm?.trim() || null,
-            })
-            .where(tEvents.eventId.equals(event.id))
-            .executeUpdate();
-
-        invalidateCache('event', { eventId: event.id, eventSlug: event.slug });
-
-        LogBuilder.for('UpdateEventSettings')
-            .withCondition(!!affectedRows)
-            .withInitiatorUser(props.user)
-            .record({
-                event: event.shortName,
-                type: 'integration',
-            });
-
-        return {
-            success: true,
-            refresh: true,  // menu items might change
-        };
-    });
+    return updateEventSettings(eventSlug, formData, {
+        logType: 'integration',
+        schema: kEventIntegrationsData,
+    }, data => ({
+        eventFestivalId: data.anplanFestivalId,
+        eventHotelRoomForm: data.anplanHotelRoomForm?.trim() || null,
+    }));
 }
 
 /**
@@ -361,51 +370,19 @@ const kEventTicketingProviderData = z.object({
  * Server Action through which an event's ticketing partner can be updated.
  */
 export async function updateEventTicketingProvider(eventSlug: string, formData: unknown) {
-    return executeServerAction(formData, kEventTicketingProviderData, async (data, props) => {
-        const { event } = await requireAuthenticationWithEvent(
-            props.authenticationContext, eventSlug, 'event.settings');
-
-        const ticketsProvider = data.provider || null;
-
-        const affectedRows = await db.update(tEvents)
-            .set({
-                ticketsProvider,
-            })
-            .where(tEvents.eventId.equals(event.id))
-            .executeUpdate();
-
-        invalidateCache('event', { eventId: event.id, eventSlug: event.slug });
-
-        LogBuilder.for('UpdateEventSettings')
-            .withCondition(!!affectedRows)
-            .withInitiatorUser(props.user)
-            .record({
-                event: event.shortName,
-                type: 'ticketing',
-            });
-
-        return {
-            success: true,
-            refresh: true,
-        };
-    });
+    return updateEventSettings(eventSlug, formData, {
+        logType: 'ticketing',
+        schema: kEventTicketingProviderData,
+    }, data => ({
+        ticketsProvider: data.provider || null,
+    }));
 }
 
 /**
  * Server Action through which an event's cached Weeztix options can be refreshed.
  */
 export async function refreshEventTicketingWeeztix(eventSlug: string) {
-    return executeServerAction({ /* none */ }, z.object(), async (data, props) => {
-        const { event } = await requireAuthenticationWithEvent(
-            props.authenticationContext, eventSlug, 'event.settings');
-
-        invalidateCache('event.tickets', { eventSlug: event.slug, target: 'weeztix' });
-
-        return {
-            success: true,
-            refresh: true,
-        };
-    });
+    return refreshEventTicketingCache(eventSlug, 'weeztix');
 }
 
 /**
@@ -421,35 +398,15 @@ const kEventTicketingWeeztixData = z.object({
  * Server Action through which an event's Weeztix configuration can be updated.
  */
 export async function updateEventTicketingWeeztix(eventSlug: string, formData: unknown) {
-    return executeServerAction(formData, kEventTicketingWeeztixData, async (data, props) => {
-        const { event } = await requireAuthenticationWithEvent(
-            props.authenticationContext, eventSlug, 'event.settings');
-
-        const affectedRows = await db.update(tEvents)
-            .set({
-                eventWeeztixGuid: data.eventGuid || null,
-                eventWeeztixScannerGuid: data.scannerGuid || null,
-                eventWeeztixShopGuid: data.shopGuid || null,
-            })
-            .where(tEvents.eventId.equals(event.id))
-            .executeUpdate();
-
-        invalidateCache('event', { eventId: event.id, eventSlug: event.slug });
-        invalidateCache('event.tickets', { eventSlug: event.slug, target: 'weeztixTicketTypes' });
-
-        LogBuilder.for('UpdateEventSettings')
-            .withCondition(!!affectedRows)
-            .withInitiatorUser(props.user)
-            .record({
-                event: event.shortName,
-                type: 'Weeztix',
-            });
-
-        return {
-            success: true,
-            refresh: true,
-        };
-    });
+    return updateEventSettings(eventSlug, formData, {
+        invalidateTicketTypes: true,
+        logType: 'Weeztix',
+        schema: kEventTicketingWeeztixData,
+    }, data => ({
+        eventWeeztixGuid: data.eventGuid || null,
+        eventWeeztixScannerGuid: data.scannerGuid || null,
+        eventWeeztixShopGuid: data.shopGuid || null,
+    }));
 }
 
 /**
@@ -467,52 +424,21 @@ const kEventTicketingWeeztixAutomationData = z.object({
 export async function updateEventTicketingWeeztixAutomation(
     eventSlug: string, formData: unknown)
 {
-    return executeServerAction(
-        formData, kEventTicketingWeeztixAutomationData, async (data, props) => {
-            const { event } = await requireAuthenticationWithEvent(
-                props.authenticationContext, eventSlug, 'event.settings');
-
-            const affectedRows = await db.update(tEvents)
-                .set({
-                    eventWeeztixGuestTicketGuid: data.guestTicketGuid || null,
-                    eventWeeztixVendorTicketGuid: data.vendorTicketGuid || null,
-                    eventWeeztixVolunteerTicketGuid: data.volunteerTicketGuid || null,
-                })
-                .where(tEvents.eventId.equals(event.id))
-                .executeUpdate();
-
-            invalidateCache('event', { eventId: event.id, eventSlug: event.slug });
-
-            LogBuilder.for('UpdateEventSettings')
-                .withCondition(!!affectedRows)
-                .withInitiatorUser(props.user)
-                .record({
-                    event: event.shortName,
-                    type: 'Weeztix',
-                });
-
-            return {
-                success: true,
-                refresh: true,
-            };
-        });
+    return updateEventSettings(eventSlug, formData, {
+        logType: 'Weeztix',
+        schema: kEventTicketingWeeztixAutomationData,
+    }, data => ({
+        eventWeeztixGuestTicketGuid: data.guestTicketGuid || null,
+        eventWeeztixVendorTicketGuid: data.vendorTicketGuid || null,
+        eventWeeztixVolunteerTicketGuid: data.volunteerTicketGuid || null,
+    }));
 }
 
 /**
  * Server Action through which an event's cached Weeztix ticket types can be refreshed.
  */
 export async function refreshEventTicketingWeeztixAutomation(eventSlug: string) {
-    return executeServerAction({ /* none */ }, z.object(), async (data, props) => {
-        const { event } = await requireAuthenticationWithEvent(
-            props.authenticationContext, eventSlug, 'event.settings');
-
-        invalidateCache('event.tickets', { eventSlug: event.slug, target: 'weeztixTicketTypes' });
-
-        return {
-            success: true,
-            refresh: true,
-        };
-    });
+    return refreshEventTicketingCache(eventSlug, 'weeztixTicketTypes');
 }
 
 /**
@@ -527,33 +453,13 @@ const kEventTicketingYtpData = z.object({
  * Server Action through which an event's YourTicketProvider configuration can be updated.
  */
 export async function updateEventTicketingYtp(eventSlug: string, formData: unknown) {
-    return executeServerAction(formData, kEventTicketingYtpData, async (data, props) => {
-        const { event } = await requireAuthenticationWithEvent(
-            props.authenticationContext, eventSlug, 'event.settings');
-
-        const affectedRows = await db.update(tEvents)
-            .set({
-                eventYtpEventId: data.ytpEventId || null,
-                eventYtpExternalEventId: data.ytpExternalEventId || null,
-            })
-            .where(tEvents.eventId.equals(event.id))
-            .executeUpdate();
-
-        invalidateCache('event', { eventId: event.id, eventSlug: event.slug });
-
-        LogBuilder.for('UpdateEventSettings')
-            .withCondition(!!affectedRows)
-            .withInitiatorUser(props.user)
-            .record({
-                event: event.shortName,
-                type: 'ticketing',
-            });
-
-        return {
-            success: true,
-            refresh: true,
-        };
-    });
+    return updateEventSettings(eventSlug, formData, {
+        logType: 'ticketing',
+        schema: kEventTicketingYtpData,
+    }, data => ({
+        eventYtpEventId: data.ytpEventId || null,
+        eventYtpExternalEventId: data.ytpExternalEventId || null,
+    }));
 }
 
 /**
@@ -569,33 +475,10 @@ const kEventTicketingAutomationToggleData = z.object({
 export async function updateEventTicketingAutomationToggle(
     eventSlug: string, type: 'autoGrant' | 'autoRevoke', formData: unknown)
 {
-    return executeServerAction(
-        formData, kEventTicketingAutomationToggleData, async (data, props) => {
-            const { event } = await requireAuthenticationWithEvent(
-                props.authenticationContext, eventSlug, 'event.settings');
-
-            const update: UpdatableRow<typeof tEvents> = type === 'autoGrant'
-                ? { ticketsAutoGrantEnabled: data.enabled }
-                : { ticketsAutoRevokeEnabled: data.enabled };
-
-            const affectedRows = await db.update(tEvents)
-                .set(update)
-                .where(tEvents.eventId.equals(event.id))
-                .executeUpdate();
-
-            invalidateCache('event', { eventId: event.id, eventSlug: event.slug });
-
-            LogBuilder.for('UpdateEventSettings')
-                .withCondition(!!affectedRows)
-                .withInitiatorUser(props.user)
-                .record({
-                    event: event.shortName,
-                    type: 'ticketing',
-                });
-
-            return {
-                success: true,
-                refresh: true,
-            };
-        });
+    return updateEventSettings(eventSlug, formData, {
+        logType: 'ticketing',
+        schema: kEventTicketingAutomationToggleData,
+    }, data => type === 'autoGrant'
+        ? { ticketsAutoGrantEnabled: data.enabled }
+        : { ticketsAutoRevokeEnabled: data.enabled });
 }

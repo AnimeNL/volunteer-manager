@@ -50,6 +50,8 @@ interface ApplicationBulletPoint {
     message: React.ReactNode;
 }
 
+type ApplicationDialog = 'approve' | 'claim' | 'move' | 'reject';
+
 interface ApplicationProps {
     /**
      * Basic information about the volunteer's application that will be shown in this interface.
@@ -194,11 +196,14 @@ export function Application(props: ApplicationProps) {
 
     const { canAccessAccounts } = useContext(AdminClientContext);
 
-    const [ claimEverOpen, setClaimEverOpen ] = useState<boolean>(false);
-    const [ claimOpen, setClaimOpen ] = useState<boolean>(false);
+    const [ activeDialog, setActiveDialog ] = useState<ApplicationDialog>();
+    const [ openedDialogs, setOpenedDialogs ] = useState<Set<ApplicationDialog>>(() => new Set());
 
-    const [ moveEverOpen, setMoveEverOpen ] = useState<boolean>(false);
-    const [ moveOpen, setMoveOpen ] = useState<boolean>(false);
+    const handleCloseDialog = useCallback(() => setActiveDialog(undefined), []);
+    const handleOpenDialog = useCallback((dialog: ApplicationDialog) => {
+        setOpenedDialogs(prev => prev.has(dialog) ? prev : new Set(prev).add(dialog));
+        setActiveDialog(dialog);
+    }, []);
 
     let accountAction: React.ReactNode;
     if (canAccessAccounts) {
@@ -213,16 +218,10 @@ export function Application(props: ApplicationProps) {
         );
     }
 
-    const handleCloseClaim = useCallback(() => setClaimOpen(false), [ /* no dependencies */ ]);
-    const handleOpenClaim = useCallback(() => {
-        setClaimEverOpen(true);
-        setClaimOpen(true);
-    }, [ /* no dependencies */ ]);
-
     let claimAction: React.ReactNode;
     if (!!props.claimFn) {
         claimAction = (
-            <IconButton onClick={handleOpenClaim} sx={{ mt: 1.5, mr: 1 }}>
+            <IconButton onClick={ () => handleOpenDialog('claim') } sx={{ mt: 1.5, mr: 1 }}>
                 { !!application.claim &&
                     <Tooltip title="Release the claim">
                         <LockOpenOutlinedIcon color="warning" fontSize="small" />
@@ -238,16 +237,10 @@ export function Application(props: ApplicationProps) {
     const claimedByAnotherPerson =
         !!application.claim && !application.claim.isCurrentUser;
 
-    const handleCloseMove = useCallback(() => setMoveOpen(false), [ /* no dependencies */ ]);
-    const handleOpenMove = useCallback(() => {
-        setMoveEverOpen(true);
-        setMoveOpen(true);
-    }, [ /* no dependencies */ ]);
-
     let moveAction: React.ReactNode;
     if (!!props.moveFn && props.availableTeams.length > 0) {
         moveAction = (
-            <IconButton onClick={handleOpenMove} sx={{ mt: 1.5, mr: 1 }}>
+            <IconButton onClick={ () => handleOpenDialog('move') } sx={{ mt: 1.5, mr: 1 }}>
                 <Tooltip title="Move application">
                     <TransferWithinAStationIcon fontSize="small" />
                 </Tooltip>
@@ -265,27 +258,6 @@ export function Application(props: ApplicationProps) {
             </Stack>
         );
     }
-
-    // ---------------------------------------------------------------------------------------------
-
-    const [ approveEverOpen, setApproveEverOpen ] = useState<boolean>(false);
-    const [ approveOpen, setApproveOpen ] = useState<boolean>(false);
-    const [ rejectEverOpen, setRejectEverOpen ] = useState<boolean>(false);
-    const [ rejectOpen, setRejectOpen ] = useState<boolean>(false);
-
-    const handleApproveClose = useCallback(() => setApproveOpen(false), [ /* no dependencies */ ]);
-    const handleApproveOpen = useCallback(() => {
-        setApproveEverOpen(true);
-        setApproveOpen(true);
-    }, [ /* no dependencies */ ]);
-
-    const handleRejectClose = useCallback(() => setRejectOpen(false), [ /* no dependencies */ ]);
-    const handleRejectOpen = useCallback(() => {
-        setRejectEverOpen(true);
-        setRejectOpen(true);
-    }, [ /* no dependencies */ ]);
-
-    // ---------------------------------------------------------------------------------------------
 
     const avatarUrl = application.avatar ? `/blob/${application.avatar}.png` : undefined;
     const applicationDate =
@@ -333,7 +305,7 @@ export function Application(props: ApplicationProps) {
                                     <Button size="small" color="error"
                                             startIcon={ <ThumbDownIcon /> }
                                             disabled={claimedByAnotherPerson}
-                                            onClick={handleRejectOpen}>
+                                            onClick={ () => handleOpenDialog('reject') }>
                                         Reject
                                     </Button> }
                                 { !!props.approveFn &&
@@ -341,7 +313,7 @@ export function Application(props: ApplicationProps) {
                                             startIcon={ <ThumbUpIcon /> }
                                             disabled={
                                                 !!application.suspended || claimedByAnotherPerson }
-                                            onClick={handleApproveOpen}>
+                                            onClick={ () => handleOpenDialog('approve') }>
                                         Approve
                                     </Button> }
                             </CardActions>
@@ -349,9 +321,9 @@ export function Application(props: ApplicationProps) {
                 </Stack>
             </Paper>
 
-            { (!!claimEverOpen && !!props.claimFn) &&
+            { (openedDialogs.has('claim') && !!props.claimFn) &&
                 <ResponsiveFormDialog action={props.claimFn}
-                                      open={claimOpen} onClose={handleCloseClaim}
+                                      open={activeDialog === 'claim'} onClose={handleCloseDialog}
                                       title={`Claim ${application.firstName}'s application`}
                                       submitLabel={ !application.claim ? 'Claim' : 'Release' }>
                     <Typography variant="body2">
@@ -370,9 +342,9 @@ export function Application(props: ApplicationProps) {
                     </Typography>
                 </ResponsiveFormDialog> }
 
-            { (!!moveEverOpen && !!props.moveFn) &&
+            { (openedDialogs.has('move') && !!props.moveFn) &&
                 <ResponsiveFormDialog action={props.moveFn}
-                                      open={moveOpen} onClose={handleCloseMove}
+                                      open={activeDialog === 'move'} onClose={handleCloseDialog}
                                       title={`Move ${application.firstName}'s application`}
                                       submitLabel="Move">
 
@@ -386,9 +358,9 @@ export function Application(props: ApplicationProps) {
 
                 </ResponsiveFormDialog> }
 
-            { (!!approveEverOpen && !!props.approveFn) &&
+            { (openedDialogs.has('approve') && !!props.approveFn) &&
                 <CommunicationDialog title={`Approve ${application.firstName}'s application`}
-                                     open={approveOpen} onClose={handleApproveClose}
+                                     open={activeDialog === 'approve'} onClose={handleCloseDialog}
                                      recipientId={application.userId}
                                      language={application.language}
                                      action={props.approveFn}
@@ -398,9 +370,9 @@ export function Application(props: ApplicationProps) {
                     application to help out.
                 </CommunicationDialog> }
 
-            { (!!rejectEverOpen && !!props.rejectFn) &&
+            { (openedDialogs.has('reject') && !!props.rejectFn) &&
                 <CommunicationDialog title={`Reject ${application.firstName}'s application`}
-                                     open={rejectOpen} onClose={handleRejectClose}
+                                     open={activeDialog === 'reject'} onClose={handleCloseDialog}
                                      recipientId={application.userId}
                                      language={application.language}
                                      action={props.rejectFn}

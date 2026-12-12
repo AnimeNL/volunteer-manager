@@ -72,75 +72,67 @@ interface AccountQuickActionsProps {
     impersonateFn?: ServerAction;
 }
 
+type AccountQuickActionDialog =
+    'activate' | 'accessCode' | 'deactivate' | 'impersonate' | 'resetPassword' | 'restrict' |
+    'unrestrict';
+
 /**
  * The <AccountQuickActions> component provides a number of quick actions to alter the state
  * of the account that's being viewed, for example to (de)activate it or change its password. The
  * user interface will be built based on the server actions passed to this component.
  */
 export function AccountQuickActions(props: AccountQuickActionsProps) {
-    const [ activateAccountDialogOpen, setActivateAccountDialogOpen ] = useState(false);
-    const [ createAccessCodeDialogOpen, setCreateAccessCodeDialogOpen ] = useState(false);
-    const [ deactivateAccountDialogOpen, setDeactivateAccountDialogOpen ] = useState(false);
-    const [ impersonateDialogOpen, setImpersonateDialogOpen ] = useState(false);
-    const [ resetPasswordDialogOpen, setResetPasswordDialogOpen ] = useState(false);
-    const [ suspendDialogOpen, setSuspendDialogOpen ] = useState(false);
-    const [ unsuspendDialogOpen, setUnsuspendDialogOpen ] = useState(false);
+    const [ activeDialog, setActiveDialog ] = useState<AccountQuickActionDialog>();
+    const handleClose = () => setActiveDialog(undefined);
 
     return (
         <>
             { !!props.deactivateAccountFn &&
                 <Button startIcon={ <UnpublishedIcon /> } size="small" variant="outlined"
-                        color="error" onClick={ () =>
-                            setDeactivateAccountDialogOpen(true) }>
+                        color="error" onClick={ () => setActiveDialog('deactivate') }>
                     Deactivate
                 </Button> }
 
             { !!props.activateAccountFn &&
                 <Button startIcon={ <CheckCircleIcon /> } size="small" variant="outlined"
-                        color="success" onClick={ () =>
-                            setActivateAccountDialogOpen(true) }>
+                        color="success" onClick={ () => setActiveDialog('activate') }>
                     Activate
                 </Button> }
 
             { !!props.restrictFn &&
                 <Button startIcon={ <PauseIcon /> } size="small" variant="outlined"
-                        color="error" onClick={ () =>
-                            setSuspendDialogOpen(true) }>
+                        color="error" onClick={ () => setActiveDialog('restrict') }>
                     Restrict
                 </Button> }
 
             { !!props.unrestrictFn &&
                 <Button startIcon={ <PlayArrowIcon /> } size="small" variant="outlined"
-                        color="success" onClick={ () =>
-                            setUnsuspendDialogOpen(true) }>
+                        color="success" onClick={ () => setActiveDialog('unrestrict') }>
                     Unrestrict
                 </Button> }
 
             { !!props.resetPasswordFn &&
                 <Button startIcon={ <LockResetIcon /> } size="small" variant="outlined"
-                        color="inherit" onClick={ () =>
-                            setResetPasswordDialogOpen(true) }>
+                        color="inherit" onClick={ () => setActiveDialog('resetPassword') }>
                     Reset password
                 </Button> }
 
             { !!props.createAccessCodeFn &&
                 <Button startIcon={ <PinIcon /> } size="small" variant="outlined"
-                        color="inherit" onClick={ () =>
-                            setCreateAccessCodeDialogOpen(true) }>
+                        color="inherit" onClick={ () => setActiveDialog('accessCode') }>
                     Access code
                 </Button> }
 
             { !!props.impersonateFn &&
                 <Button startIcon={ <AttributionIcon /> } size="small" variant="outlined"
-                        color="inherit" onClick={ () =>
-                            setImpersonateDialogOpen(true) }>
+                        color="inherit" onClick={ () => setActiveDialog('impersonate') }>
                     Impersonate
                 </Button> }
 
             { !!props.activateAccountFn &&
                 <ResponsiveConfirmationDialog
-                    open={activateAccountDialogOpen}
-                    onClose={ () => setActivateAccountDialogOpen(false) }
+                    open={activeDialog === 'activate'}
+                    onClose={handleClose}
                     action={props.activateAccountFn}
                     confirmColor="success"
                     confirmLabel="Activate"
@@ -151,8 +143,8 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
 
             { !!props.deactivateAccountFn &&
                 <ResponsiveConfirmationDialog
-                    open={deactivateAccountDialogOpen}
-                    onClose={ () => setDeactivateAccountDialogOpen(false) }
+                    open={activeDialog === 'deactivate'}
+                    onClose={handleClose}
                     action={props.deactivateAccountFn}
                     confirmColor="error"
                     confirmLabel="Deactivate"
@@ -163,8 +155,8 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
 
             { !!props.createAccessCodeFn &&
                 <ResponsiveConfirmationDialog
-                    open={createAccessCodeDialogOpen}
-                    onClose={ () => setCreateAccessCodeDialogOpen(false) }
+                    open={activeDialog === 'accessCode'}
+                    onClose={handleClose}
                     action={props.createAccessCodeFn}
                     confirmColor="success"
                     confirmLabel="Request"
@@ -175,8 +167,8 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
 
             { !!props.impersonateFn &&
                 <ResponsiveConfirmationDialog
-                    open={impersonateDialogOpen}
-                    onClose={ () => setImpersonateDialogOpen(false) }
+                    open={activeDialog === 'impersonate'}
+                    onClose={handleClose}
                     action={props.impersonateFn}
                     confirmColor="success"
                     confirmLabel="Impersonate"
@@ -188,8 +180,8 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
 
             { !!props.resetPasswordFn &&
                 <ResponsiveConfirmationDialog
-                    open={resetPasswordDialogOpen}
-                    onClose={ () => setResetPasswordDialogOpen(false) }
+                    open={activeDialog === 'resetPassword'}
+                    onClose={handleClose}
                     action={props.resetPasswordFn}
                     confirmColor="success"
                     confirmLabel="Request"
@@ -201,8 +193,8 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
 
             { !!props.restrictFn &&
                 <ResponsiveFormDialog
-                    open={suspendDialogOpen}
-                    onClose={ () => setSuspendDialogOpen(false) }
+                    open={activeDialog === 'restrict'}
+                    onClose={handleClose}
                     action={props.restrictFn}
                     submitColor="error"
                     submitLabel="Restrict"
@@ -220,8 +212,8 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
 
             { !!props.unrestrictFn &&
                 <ResponsiveFormDialog
-                    open={unsuspendDialogOpen}
-                    onClose={ () => setUnsuspendDialogOpen(false) }
+                    open={activeDialog === 'unrestrict'}
+                    onClose={handleClose}
                     action={props.unrestrictFn}
                     submitColor="success"
                     submitLabel="Unrestrict"

@@ -8,7 +8,6 @@ import { z } from 'zod/v4';
 import DevicesIcon from '@mui/icons-material/Devices';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 
-import { AccessControl } from '@lib/auth/access';
 import { AccountStatusButton } from '../AccountStatusButton';
 import { DataTable, createDataSource, withContext, withRowModel, type Column, type ExtractRowModel }
     from '@app/admin/components/DataTable';
@@ -16,6 +15,7 @@ import { LogBuilder } from '@lib/log';
 import { LogsDataTable } from '@app/admin/system/diagnostics/logs/LogsDataTable';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
+import { canManageTargetAccount } from '../canManageTargetAccount';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication, revokeUserSession } from '@lib/auth';
@@ -111,20 +111,8 @@ const accountSessionsDataSource =
                 operation: 'update',
             });
 
-            if (!props.access.can('root')) {
-                const targetAccessInfo = await db.selectFrom(tUsers)
-                    .where(tUsers.userId.equals(context.userId))
-                    .select({
-                        grants: tUsers.permissionsGrants,
-                        revokes: tUsers.permissionsRevokes,
-                        events: tUsers.permissionsEvents,
-                        teams: tUsers.permissionsTeams,
-                    })
-                    .executeSelectNoneOrOne();
-
-                if (!targetAccessInfo || new AccessControl(targetAccessInfo).can('root'))
-                    forbidden();
-            }
+            if (!await canManageTargetAccount(props.access, context.userId))
+                forbidden();
         }
     },
 

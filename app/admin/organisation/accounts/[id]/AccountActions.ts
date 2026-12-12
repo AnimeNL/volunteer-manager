@@ -4,13 +4,16 @@
 'use server';
 
 import { notFound } from 'next/navigation';
-import { z } from 'zod/v4';
+import { type ZodType, z } from 'zod/v4';
 
 import type { CommunicationLanguage } from '@lib/database/Types';
-import { AccessControl } from '@lib/auth/access';
+import type { PermissionAccessCheck } from '@lib/auth/access';
+import type { ServerActionResult } from '@lib/serverAction';
+import type { User } from '@lib/auth';
 import { LogBuilder } from '@lib/log';
 import { PromptExecutor } from '@lib/ai/PromptExecutor';
 import { PromptFactory } from '@lib/ai/PromptFactory';
+import { canManageTargetAccount } from './canManageTargetAccount';
 import { createPasswordResetToken, createUserAccessCode, impersonateUser, isUsernameAvailable,
     requireAuthenticationContext, revokeAllUserSessions } from '@lib/auth';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
@@ -26,44 +29,60 @@ import { kTemporalPlainDate } from '@lib/ZodHelpers';
 
 const kRootAccountError = 'You are not allowed to manage a root account…';
 
+const kUpdateAccountsPermission: PermissionAccessCheck = {
+    permission: 'organisation.accounts',
+    operation: 'update',
+};
+
 /**
- * Verifies that `adminAccess` is allowed to manage `targetUserId`. Non-root administrators cannot
- * modify, reset credentials for, or impersonate `root` accounts.
+ * Verifies that the signed-in admin holds `permission` (bypassing the authentication cache) and
+ * is permitted to manage `targetUserId`. Returns the administrator's `User`, or an error result
+ * when a non-root administrator attempts to manage a `root` account.
  */
-async function canManageTargetAccount(
-    adminAccess: AccessControl, targetUserId: number): Promise<boolean>
+async function requireAccountMutation(
+    targetUserId: number,
+    permission: PermissionAccessCheck = kUpdateAccountsPermission)
+        : Promise<User | { success: false; error: string }>
 {
-    if (adminAccess.can('root'))
-        return true;
+    const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
+        permission, { bypassCache: true });
 
-    const targetAccessInfo = await db.selectFrom(tUsers)
-        .where(tUsers.userId.equals(targetUserId))
-        .select({
-            grants: tUsers.permissionsGrants,
-            revokes: tUsers.permissionsRevokes,
-            events: tUsers.permissionsEvents,
-            teams: tUsers.permissionsTeams,
-        })
-        .executeSelectNoneOrOne();
-
-    if (!targetAccessInfo)
+    const manageable = await canManageTargetAccount(adminAccess, targetUserId);
+    if (manageable === undefined)
         notFound();
 
-    return !new AccessControl(targetAccessInfo).can('root');
+    if (!manageable)
+        return { success: false, error: kRootAccountError };
+
+    return adminUser;
+}
+
+/**
+ * Executes an authenticated account mutation for `userId` after verifying both the required
+ * permission and that the caller is permitted to manage the target account.
+ */
+async function executeAccountMutation<T extends ZodType>(
+    userId: number,
+    formData: unknown,
+    schema: T,
+    action: (data: z.output<T>, adminUser: User, props: { host?: string; ip?: string }) =>
+        Promise<ServerActionResult>,
+    permission: PermissionAccessCheck = kUpdateAccountsPermission)
+{
+    return executeServerAction(formData, schema, async (data, props) => {
+        const adminUser = await requireAccountMutation(userId, permission);
+        if ('success' in adminUser)
+            return adminUser;
+
+        return action(data, adminUser, props);
+    });
 }
 
 /**
  * Server action that activates the account identified by the given `userId`.
  */
 export async function activateAccount(userId: number, formData: unknown) {
-    return executeServerAction(formData, kNoDataRequired, async () => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            { permission: 'organisation.accounts', operation: 'update' },
-            { bypassCache: true });
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
-
+    return executeAccountMutation(userId, formData, kNoDataRequired, async (_data, adminUser) => {
         const affectedRows = await db.update(tUsers)
             .set({
                 activated: /* true= */ 1
@@ -104,16 +123,9 @@ export async function anonymizeAccount(userId: number, formData: unknown) {
         /* Nardo= */ 4,
     ];
 
-    return executeServerAction(formData, kNoDataRequired, async () => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            { permission: 'organisation.accounts', operation: 'delete' },
-            { bypassCache: true });
-
+    return executeAccountMutation(userId, formData, kNoDataRequired, async (_data, adminUser) => {
         if (kUnanonymizableUserIds.includes(userId))
             return { success: false, error: 'This account is not allowed to be anonymized.' };
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
 
         const uniqueHash = nanoid(8);
 
@@ -202,21 +214,14 @@ export async function anonymizeAccount(userId: number, formData: unknown) {
             message: 'The account has been anonymized successfully',
             redirect: '/admin/organisation/accounts',
         };
-    });
+    }, { permission: 'organisation.accounts', operation: 'delete' });
 }
 
 /**
  * Server action that confirms the account's associated Discord handle as having been verified.
  */
 export async function confirmDiscord(userId: number, formData: unknown) {
-    return executeServerAction(formData, kNoDataRequired, async () => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            { permission: 'organisation.accounts', operation: 'update' },
-            { bypassCache: true });
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
-
+    return executeAccountMutation(userId, formData, kNoDataRequired, async (_data, adminUser) => {
         const affectedRows = await db.update(tUsers)
             .set({
                 discordHandleUpdated: null,
@@ -243,14 +248,7 @@ export async function confirmDiscord(userId: number, formData: unknown) {
  * Server action that associates an access code with the account identified by the given `userId`
  */
 export async function createAccessCode(userId: number, formData: unknown) {
-    return executeServerAction(formData, kNoDataRequired, async () => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            { permission: 'organisation.accounts', operation: 'update' },
-            { bypassCache: true });
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
-
+    return executeAccountMutation(userId, formData, kNoDataRequired, async (_data, adminUser) => {
         const accessCode = await createUserAccessCode(userId);
         if (!accessCode)
             return { success: false, error: 'Unable to create a new access code…' };
@@ -321,14 +319,7 @@ export async function createAccount(formData: unknown) {
  * Server action that deactivates the account identified by the given `userId`
  */
 export async function deactivateAccount(userId: number, formData: unknown) {
-    return executeServerAction(formData, kNoDataRequired, async () => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            { permission: 'organisation.accounts', operation: 'update' },
-            { bypassCache: true });
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
-
+    return executeAccountMutation(userId, formData, kNoDataRequired, async (_data, adminUser) => {
         const affectedRows = await db.update(tUsers)
             .set({
                 activated: /* false= */ 0,
@@ -360,13 +351,7 @@ export async function deactivateAccount(userId: number, formData: unknown) {
  * Server action that deletes the avatar with the given `fileId` from storage.
  */
 export async function deleteAvatar(userId: number, fileId: number, formData: unknown) {
-    return executeServerAction(formData, kNoDataRequired, async () => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            'organisation.avatars', { bypassCache: true });
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
-
+    return executeAccountMutation(userId, formData, kNoDataRequired, async (_data, adminUser) => {
         const alternativeAvatar = await db.selectFrom(tStorage)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tStorage.userId))
@@ -407,20 +392,15 @@ export async function deleteAvatar(userId: number, fileId: number, formData: unk
             .record();
 
         return { success: true };
-    });
+    }, 'organisation.avatars');
 }
 
 /**
  * Server action that signs the user in to the account identified by the given `userId`
  */
 export async function impersonate(userId: number, formData: unknown) {
-    return executeServerAction(formData, kNoDataRequired, async (_data, props) => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            'organisation.impersonation', { bypassCache: true });
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
-
+    return executeAccountMutation(
+        userId, formData, kNoDataRequired, async (_data, adminUser, props) => {
         const impersonatedUser = await impersonateUser(userId, {
             impersonatorUserId: adminUser.id,
             returnUrl: `/admin/organisation/accounts/${userId}`,
@@ -441,21 +421,15 @@ export async function impersonate(userId: number, formData: unknown) {
             message: 'Impersonation successful. You are being redirected…',
             redirect: '/',
         };
-    });
+    }, 'organisation.impersonation');
 }
 
 /**
  * Server action resets the password of the account identified by the given `userId`
  */
 export async function resetPassword(userId: number, formData: unknown) {
-    return executeServerAction(formData, kNoDataRequired, async (_data, props) => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            { permission: 'organisation.accounts', operation: 'update' },
-            { bypassCache: true });
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
-
+    return executeAccountMutation(
+        userId, formData, kNoDataRequired, async (_data, adminUser, props) => {
         const passwordResetRequest = await createPasswordResetToken(userId);
         if (!passwordResetRequest)
             notFound();
@@ -477,13 +451,7 @@ export async function resetPassword(userId: number, formData: unknown) {
  * Server action that sets the user's selected avatar to `fileId`.
  */
 export async function setDefaultAvatar(userId: number, fileId: number, formData: unknown) {
-    return executeServerAction(formData, kNoDataRequired, async () => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            'organisation.avatars', { bypassCache: true });
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
-
+    return executeAccountMutation(userId, formData, kNoDataRequired, async (_data, adminUser) => {
         const existingAvatar = await db.selectFrom(tStorage)
             .where(tStorage.fileId.equals(fileId))
                 .and(tStorage.userId.equals(userId))
@@ -513,7 +481,7 @@ export async function setDefaultAvatar(userId: number, fileId: number, formData:
             .record();
 
         return { success: true };
-    });
+    }, 'organisation.avatars');
 }
 
 /**
@@ -535,14 +503,8 @@ const kAccountPermissionData = z.object({
  * Server Action called when the account information is being updated.
  */
 export async function updateAccountInformation(userId: number, formData: unknown) {
-    return executeServerAction(formData, kAccountPermissionData, async (data) => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            { permission: 'organisation.accounts', operation: 'update' },
-            { bypassCache: true });
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
-
+    return executeAccountMutation(
+        userId, formData, kAccountPermissionData, async (data, adminUser) => {
         const currentUser = await db.selectFrom(tUsers)
             .where(tUsers.userId.equals(userId))
             .select({
@@ -642,12 +604,9 @@ export async function updateAccountSettings(userId: number, formData: unknown) {
         if (props.user.id !== userId) {
             // Users are always welcome to update their own settings - no further checks will be
             // done in that case. Such changes will not be logged either.
-            const { access: adminAccess } = await requireAuthenticationContext(
-                { permission: 'organisation.accounts', operation: 'update' },
-                { bypassCache: true });
-
-            if (!await canManageTargetAccount(adminAccess, userId))
-                return { success: false, error: kRootAccountError };
+            const adminUser = await requireAccountMutation(userId);
+            if ('success' in adminUser)
+                return adminUser;
         }
 
         // Write the example messages to the database.
@@ -700,14 +659,8 @@ const kUpdateAccountSuspensionData = z.object({
  * Server Action called when the account's suspension status should be updated.
  */
 export async function updateAccountSuspension(userId: number, suspend: boolean, formData: unknown) {
-    return executeServerAction(formData, kUpdateAccountSuspensionData, async (data) => {
-        const { access: adminAccess, user: adminUser } = await requireAuthenticationContext(
-            { permission: 'organisation.accounts', operation: 'update' },
-            { bypassCache: true });
-
-        if (!await canManageTargetAccount(adminAccess, userId))
-            return { success: false, error: kRootAccountError };
-
+    return executeAccountMutation(
+        userId, formData, kUpdateAccountSuspensionData, async (data, adminUser) => {
         if (!!suspend && !data.reason?.length)
             return { success: false, error: 'A reason for the suspension must be given…' };
 
