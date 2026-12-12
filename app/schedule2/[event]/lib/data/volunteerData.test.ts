@@ -11,14 +11,18 @@ import { getOverviewShifts, getVolunteerSchedule } from './volunteerScheduleData
 import { getVolunteerTeamDetail, getVolunteerTeams } from './volunteerTeamData';
 
 import { kActivityType } from '@lib/database/Types';
-import { kInternalActivityOffset } from '@lib/event/ScheduleProgram';
+import { kInternalActivityOffset } from '@lib/event';
 
 const mockGetEventState = vi.fn();
 const mockGetFavouritedActivityIds = vi.fn();
 
-vi.mock('@lib/event', () => ({
-    getEventState: (...args: unknown[]) => mockGetEventState(...args),
-}));
+vi.mock('@lib/event', async importOriginal => {
+    const actual = await importOriginal<typeof import('@lib/event')>();
+    return {
+        ...actual,
+        getEventState: (...args: unknown[]) => mockGetEventState(...args),
+    };
+});
 
 vi.mock('./programData', () => ({
     getFavouritedActivityIds: (...args: unknown[]) => mockGetFavouritedActivityIds(...args),

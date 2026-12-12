@@ -295,44 +295,11 @@ function collectShiftColleaguesAndRelief(
     after: VolunteerShiftPerson[];
     colleagues: VolunteerShiftPerson[];
 } {
-    const queryEndMs = assignment.endMs + 1;
-    const candidates = new Map<number, EventShiftAssignment>();
-    for (const candidate of eventState.shifts.getOverlappingAssignments(
-        assignment.startMs, queryEndMs, { shiftId: assignment.shiftId }))
-    {
-        candidates.set(candidate.id, candidate);
-    }
-
-    if (assignment.activityId !== undefined) {
-        for (const candidate of eventState.shifts.getOverlappingAssignments(
-            assignment.startMs, queryEndMs, { activityId: assignment.activityId }))
-        {
-            candidates.set(candidate.id, candidate);
-        }
-    }
-
-    const colleagueByUser = new Map<number, EventShiftAssignment>();
-    const afterByUser = new Map<number, EventShiftAssignment>();
-
-    for (const other of candidates.values()) {
-        if (other.userId === assignment.userId || !volunteerAccess.canSeeShift(other.id))
-            continue;
-
-        if (other.startMs < assignment.endMs && assignment.startMs < other.endMs) {
-            const existing = colleagueByUser.get(other.userId);
-            if (!existing || other.startMs < existing.startMs)
-                colleagueByUser.set(other.userId, other);
-        }
-
-        if (other.startMs <= assignment.endMs && other.endMs > assignment.endMs) {
-            const existing = afterByUser.get(other.userId);
-            if (!existing || other.endMs > existing.endMs)
-                afterByUser.set(other.userId, other);
-        }
-    }
+    const { after, colleagues } = eventState.shifts.getColleaguesAndRelief(
+        assignment, other => volunteerAccess.canSeeShift(other.id));
 
     const buildSortedPeople = (
-        entries: Iterable<EventShiftAssignment>,
+        entries: readonly EventShiftAssignment[],
         mode: 'from' | 'until'): VolunteerShiftPerson[] =>
     {
         const people: VolunteerShiftPerson[] = [];
@@ -347,8 +314,8 @@ function collectShiftColleaguesAndRelief(
     };
 
     return {
-        after: buildSortedPeople(afterByUser.values(), 'until'),
-        colleagues: buildSortedPeople(colleagueByUser.values(), 'from'),
+        after: buildSortedPeople(after, 'until'),
+        colleagues: buildSortedPeople(colleagues, 'from'),
     };
 }
 

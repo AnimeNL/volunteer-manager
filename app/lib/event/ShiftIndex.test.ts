@@ -102,4 +102,90 @@ describe('ShiftIndex', () => {
         expect(index.getNextAssignmentForVolunteer(10, 1000)).toBeUndefined();
         expect(index.getNextAssignmentForVolunteer(999, 0)).toBeUndefined();
     });
+
+    it('finds touching/overlapping assignments, colleagues, and relief across shifts and teams',
+        () =>
+    {
+        const index = new ShiftIndex(
+            {
+                shifts: [
+                    ...kShiftsSlice.shifts,
+                    {
+                        id: 3,
+                        teamId: 6,
+                        categoryId: 1,
+                        categoryName: 'Security',
+                        countsContribution: true,
+                        name: 'Main Entrance Security',
+                        excitement: 0.5,
+                        activityId: 100,
+                    },
+                ],
+            },
+            {
+                assignments: [
+                    // Subject assignment on shift 1 (activity 100): [2000, 4000).
+                    { id: 502, shiftId: 1, userId: 11, startMs: 2000, endMs: 4000 },
+                    // Same volunteer on linked shift 3: must be ignored.
+                    { id: 601, shiftId: 3, userId: 11, startMs: 2000, endMs: 4000 },
+                    // Incoming back-to-back handoff on shift 1 touching at startMs = 2000.
+                    { id: 501, shiftId: 1, userId: 10, startMs: 1000, endMs: 2000 },
+                    // Same-shift colleague strictly inside [2000, 4000).
+                    { id: 503, shiftId: 1, userId: 12, startMs: 2500, endMs: 3500 },
+                    // Outgoing back-to-back relief on shift 1 touching at endMs = 4000.
+                    { id: 504, shiftId: 1, userId: 13, startMs: 4000, endMs: 6000 },
+                    // Non-touching gap assignments on shift 1: must be ignored.
+                    { id: 508, shiftId: 1, userId: 19, startMs: 0, endMs: 1999 },
+                    { id: 509, shiftId: 1, userId: 20, startMs: 4001, endMs: 5000 },
+                    // Cross-team same-activity volunteer overlapping and continuing past endMs.
+                    { id: 602, shiftId: 3, userId: 15, startMs: 3000, endMs: 5000 },
+                    // Volunteer with multiple assignments: excluded earlier [2000, 2500) must not
+                    // shadow visible [2800, 3200), and relief picks latest endMs [4000, 5500).
+                    { id: 603, shiftId: 1, userId: 16, startMs: 2000, endMs: 2500 },
+                    { id: 604, shiftId: 3, userId: 16, startMs: 2800, endMs: 3200 },
+                    { id: 605, shiftId: 1, userId: 16, startMs: 3500, endMs: 4500 },
+                    { id: 606, shiftId: 3, userId: 16, startMs: 4000, endMs: 5500 },
+                    // Unlinked internal shift 2 (no activityId): isolated from activity 100.
+                    { id: 701, shiftId: 2, userId: 14, startMs: 2500, endMs: 4500 },
+                    { id: 702, shiftId: 2, userId: 17, startMs: 3000, endMs: 5000 },
+                    { id: 703, shiftId: 2, userId: 18, startMs: 4500, endMs: 6000 },
+                ],
+            },
+            kProgram);
+
+        const subject = index.getAssignment(502)!;
+
+        // Touching/overlapping includes incoming handoff (501) and outgoing relief (504),
+        // cross-team same-activity assignments, and excludes self (601), gaps (508, 509),
+        // and unlinked shift 2 (701..703).
+        expect(index.getTouchingOrOverlappingAssignments(subject).map(a => a.id).sort())
+            .toEqual([ 501, 503, 504, 602, 603, 604, 605, 606 ]);
+
+        // Unfiltered colleagues and relief deduplicate by earliest startMs / latest endMs.
+        const unfiltered = index.getColleaguesAndRelief(subject);
+        expect(unfiltered.colleagues.map(a => [ a.userId, a.id ])).toEqual([
+            [ 12, 503 ],
+            [ 16, 603 ],
+            [ 15, 602 ],
+        ]);
+        expect(unfiltered.after.map(a => [ a.userId, a.id ])).toEqual([
+            [ 15, 602 ],
+            [ 16, 606 ],
+            [ 13, 504 ],
+        ]);
+
+        // Predicate evaluated prior to deduplication: excluding 603 surfaces 604 for user 16.
+        const filtered = index.getColleaguesAndRelief(subject, other => other.id !== 603);
+        expect(filtered.colleagues.map(a => [ a.userId, a.id ])).toEqual([
+            [ 12, 503 ],
+            [ 16, 604 ],
+            [ 15, 602 ],
+        ]);
+
+        // Internal shift without activityId still resolves same-shift colleagues and relief.
+        const internal = index.getAssignment(701)!;
+        const internalResult = index.getColleaguesAndRelief(internal);
+        expect(internalResult.colleagues.map(a => a.userId)).toEqual([ 17 ]);
+        expect(internalResult.after.map(a => a.userId)).toEqual([ 17, 18 ]);
+    });
 });

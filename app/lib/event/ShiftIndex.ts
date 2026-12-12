@@ -181,6 +181,87 @@ export class ShiftIndex {
     }
 
     /**
+     * Returns all distinct scheduled assignments for other volunteers on the same shift or same
+     * linked program activity that overlap or touch `assignment` back-to-back (`other.startMs <=
+     * assignment.endMs && assignment.startMs <= other.endMs`).
+     */
+    getTouchingOrOverlappingAssignments(
+        assignment: EventShiftAssignment): EventShiftAssignment[]
+    {
+        const candidates = new Map<number, EventShiftAssignment>();
+        const queryStartMs = assignment.startMs - 1;
+        const queryEndMs = assignment.endMs + 1;
+
+        for (const candidate of this.getOverlappingAssignments(
+            queryStartMs, queryEndMs, { shiftId: assignment.shiftId }))
+        {
+            if (candidate.userId !== assignment.userId &&
+                candidate.startMs <= assignment.endMs &&
+                assignment.startMs <= candidate.endMs)
+            {
+                candidates.set(candidate.id, candidate);
+            }
+        }
+
+        if (assignment.activityId !== undefined) {
+            for (const candidate of this.getOverlappingAssignments(
+                queryStartMs, queryEndMs, { activityId: assignment.activityId }))
+            {
+                if (candidate.userId !== assignment.userId &&
+                    candidate.startMs <= assignment.endMs &&
+                    assignment.startMs <= candidate.endMs)
+                {
+                    candidates.set(candidate.id, candidate);
+                }
+            }
+        }
+
+        return [ ...candidates.values() ];
+    }
+
+    /**
+     * Returns deduplicated colleague and post-shift relief assignments for `assignment`:
+     * - `colleagues`: overlapping assignments (`startMs < assignment.endMs && assignment.startMs <
+     *   endMs`), keeping the earliest `startMs` per volunteer;
+     * - `after`: assignments continuing past `assignment.endMs` (`startMs <= assignment.endMs &&
+     *   endMs > assignment.endMs`), keeping the latest `endMs` per volunteer.
+     *
+     * When `predicate` is supplied, it is evaluated before per-volunteer deduplication so an
+     * excluded assignment never shadows a visible one for the same volunteer.
+     */
+    getColleaguesAndRelief(
+        assignment: EventShiftAssignment,
+        predicate?: (other: EventShiftAssignment) => boolean): {
+        after: EventShiftAssignment[];
+        colleagues: EventShiftAssignment[];
+    } {
+        const colleagueByUser = new Map<number, EventShiftAssignment>();
+        const afterByUser = new Map<number, EventShiftAssignment>();
+
+        for (const other of this.getTouchingOrOverlappingAssignments(assignment)) {
+            if (predicate && !predicate(other))
+                continue;
+
+            if (other.startMs < assignment.endMs && assignment.startMs < other.endMs) {
+                const existing = colleagueByUser.get(other.userId);
+                if (!existing || other.startMs < existing.startMs)
+                    colleagueByUser.set(other.userId, other);
+            }
+
+            if (other.startMs <= assignment.endMs && other.endMs > assignment.endMs) {
+                const existing = afterByUser.get(other.userId);
+                if (!existing || other.endMs > existing.endMs)
+                    afterByUser.set(other.userId, other);
+            }
+        }
+
+        return {
+            after: [ ...afterByUser.values() ],
+            colleagues: [ ...colleagueByUser.values() ],
+        };
+    }
+
+    /**
      * Returns the shift-level handover snapshot at `timeMs`: currently active assignments, the
      * most recently concluded assignment wave (`previous`), and the soonest upcoming wave (`next`).
      */

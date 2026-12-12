@@ -17,3 +17,4 @@ export type { VolunteerFilter, VolunteerIndex } from './VolunteerIndex';
 
 export { AvailabilityTimeline, kAvailabilityException } from './AvailabilityTimeline';
 export { getEventState } from './EventStateStore';
+export { kInternalActivityOffset } from './ScheduleProgram';
