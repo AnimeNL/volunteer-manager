@@ -215,7 +215,7 @@ export default async function EventTeamVolunteerCommunicationPage(
                             canAccessOutbox ? '/admin/system/outbox/email/{id}' : undefined,
                     }} />
             </Section>
-            <VolunteerContactSection event={event.id} team={team.id} user={{
+            <VolunteerContactSection event={event} team={team} user={{
                 id: volunteer.id,
                 name: volunteer.name,
             }} />

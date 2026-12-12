@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { forbidden, notFound } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import OutlinedFlagIcon from '@mui/icons-material/OutlinedFlag';
@@ -20,55 +20,47 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { formatDate } from '@lib/Temporal';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
-import db, { tDutyBook, tEvents, tTeams, tUsers } from '@lib/database';
+import db, { tDutyBook, tUsers } from '@lib/database';
 
 /**
  * Server action that will be called when an administrator requests a summary of the Duty Book to
  * be generated. We don't provide guarantees towards the stability of these summaries.
  */
-async function generateSummary(event: string, team: string) {
+async function generateSummary(eventSlug: string, teamSlug: string) {
     'use server';
     return executeServerAction(new FormData, kNoDataRequired, async (data, props) => {
-        if (!props.access.can('event.duty-book', 'read', { event, team }))
-            forbidden();
+        const { event, team } = await requireAuthenticationWithEventAndTeam(
+            props.authenticationContext, eventSlug, teamSlug, {
+                permission: 'event.duty-book',
+                operation: 'read',
+            });
 
-        const dutyBookJoin = tDutyBook.forUseInLeftJoin();
+        if (!team.flags.enableDutyBook)
+            notFound();
 
-        const dutyBookContents = await db.selectFrom(tEvents)
-            .innerJoin(tTeams)
-                .on(tTeams.teamSlug.equals(team))
-            .leftJoin(dutyBookJoin)
-                .on(dutyBookJoin.dutyBookEventId.equals(tEvents.eventId))
-                    .and(dutyBookJoin.dutyBookTeamId.equals(tTeams.teamId))
-                    .and(dutyBookJoin.dutyBookDeleted.isNull())
-            .where(tEvents.eventSlug.equals(event))
-                .and(tTeams.teamFlagEnableDutyBook.equals(/* true= */ 1))
+        const incidents = await db.selectFrom(tDutyBook)
+            .where(tDutyBook.dutyBookEventId.equals(event.id))
+                .and(tDutyBook.dutyBookTeamId.equals(team.id))
+                .and(tDutyBook.dutyBookDeleted.isNull())
             .select({
-                event: tEvents.eventName,
-                team: tTeams.teamName,
-                incidents: db.aggregateAsArray({
-                    date: dutyBookJoin.dutyBookCreated,
-                    incident: dutyBookJoin.dutyBookIncident,
-                })
+                date: tDutyBook.dutyBookCreated,
+                incident: tDutyBook.dutyBookIncident,
             })
-            .groupBy(tEvents.eventId, tTeams.teamId)
-            .executeSelectNoneOrOne();
+            .orderBy(tDutyBook.dutyBookCreated, 'asc')
+            .executeSelectMany();
 
-        if (!dutyBookContents?.incidents.length)
+        if (!incidents.length)
             return { success: false, error: 'The Duty Book is empty, nothing to summarise.' };
 
-        dutyBookContents.incidents.sort((lhs, rhs) =>
-            lhs.date.epochMilliseconds - rhs.date.epochMilliseconds);
-
         const input: string[] = [ /* none yet */ ];
-        for (const { date, incident } of dutyBookContents.incidents)
+        for (const { date, incident } of incidents)
             input.push(`[${formatDate(date, 'dddd [at] HH:mm')}]: ${incident}`);
 
         const promptInstance = new DutyBookSummaryPrompt();
         const prompt = await promptInstance.evaluate({
-            event: dutyBookContents.event,
+            event: event.name,
             input: JSON.stringify(input),
-            team: dutyBookContents.team,
+            team: team.name,
         });
 
         const client = await createAiClient();

@@ -10,7 +10,7 @@ import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
-import db, { tEnvironments, tEnvironmentsEvents, tEvents } from '@lib/database';
+import db, { tEnvironmentsEvents } from '@lib/database';
 
 import { kTemporalZonedDateTime } from '@lib/ZodHelpers';
 
@@ -64,19 +64,6 @@ export async function updateSettings(eventSlug: string, teamSlug: string, formDa
         const eventId = event.id;
         const environmentId = team.environmentId;
 
-        const metadata = await db.selectFrom(tEvents)
-            .innerJoin(tEnvironments)
-                .on(tEnvironments.environmentId.equals(environmentId))
-            .where(tEvents.eventId.equals(eventId))
-            .select({
-                domain: tEnvironments.environmentDomain,
-                eventName: tEvents.eventName,
-            })
-            .executeSelectNoneOrOne();
-
-        if (!metadata)
-            notFound();
-
         await db.insertInto(tEnvironmentsEvents)
             .set({
                 environmentId, eventId,
@@ -102,7 +89,10 @@ export async function updateSettings(eventSlug: string, teamSlug: string, formDa
         LogBuilder.for('UpdateWebsiteSettings')
             .withInitiatorUser(props.user)
             .withSeverity('Warning')
-            .record(metadata);
+            .record({
+                domain: team.domain,
+                eventName: event.name,
+            });
 
         return { success: true, refresh: true };
     });

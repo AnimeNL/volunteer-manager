@@ -220,7 +220,7 @@ export default async function EventTeamVolunteerPage(
                                           role: volunteer.role,
                                       }} />
 
-            <VolunteerContactSection event={event.id} team={team.id} user={{
+            <VolunteerContactSection event={event} team={team} user={{
                 id: volunteer.id,
                 name: volunteer.name,
             }} />

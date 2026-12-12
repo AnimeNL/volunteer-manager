@@ -1,9 +1,9 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { CachedEvent, CachedTeam } from '@lib/cache';
 import { CommunicationCell } from '../CommunicationCell';
 import { ContactSection } from '@app/admin/components/ContactSection';
-import { getEvent, getTeam } from '@lib/cache';
 import { processVolunteerCommunication } from '../dataSource';
 import db, { tUsers, tUsersCommunication, tUsersEvents } from '@lib/database';
 
@@ -14,14 +14,14 @@ import { sendCommunicationToVolunteer } from '../VolunteerActions';
  */
 interface VolunteerContactSectionProps {
     /**
-     * Unique ID or URL-safe slug of the event the communication would be in scope of.
+     * Event the communication would be in scope of.
      */
-    event: number | string;
+    event: CachedEvent;
 
     /**
-     * Unique ID or URL-safe slug of the team the communication would be in scope of.
+     * Team the communication would be in scope of.
      */
-    team: number | string;
+    team: CachedTeam;
 
     /**
      * Identity of the user whom to send a communication to.
@@ -48,12 +48,7 @@ export async function VolunteerContactSection(props: VolunteerContactSectionProp
  * data is available, displays a button through which contact can be established.
  */
 async function ContactVolunteerAction(props: VolunteerContactSectionProps) {
-    const event = await getEvent(props.event);
-    const team = await getTeam(props.team);
-
-    if (!event || !team)
-        return null;
-
+    const { event, team } = props;
     const usersCommunicationJoin = tUsersCommunication.forUseInLeftJoin();
 
     const volunteer = await db.selectFrom(tUsersEvents)

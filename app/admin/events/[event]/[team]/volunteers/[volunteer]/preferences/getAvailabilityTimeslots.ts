@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { CachedEvent } from '@lib/cache';
 import { formatDate } from '@lib/Temporal';
 import { getEvent } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
@@ -39,15 +40,17 @@ export interface TimeslotWithZonedDateTimes extends Timeslot {
 /**
  * Fetches the program timeslots that a volunteer can request to attend.
  */
-export async function getAvailabilityTimeslots(eventId: number, includeTimes: false)
+export async function getAvailabilityTimeslots(eventOrId: CachedEvent | number, includeTimes: false)
     : Promise<Timeslot[]>;
-export async function getAvailabilityTimeslots(eventId: number, includeTimes: true)
+export async function getAvailabilityTimeslots(eventOrId: CachedEvent | number, includeTimes: true)
     : Promise<TimeslotWithZonedDateTimes[]>;
-export async function getAvailabilityTimeslots(eventId: number, includeTimes: boolean) {
+export async function getAvailabilityTimeslots(
+    eventOrId: CachedEvent | number, includeTimes: boolean)
+{
     const maxDurationMinutes =
         await readSetting('availability-max-event-duration-minutes') ?? Number.MAX_SAFE_INTEGER;
 
-    const event = await getEvent(eventId);
+    const event = typeof eventOrId === 'number' ? await getEvent(eventOrId) : eventOrId;
     const timeslots: Timeslot[] = [];
 
     if (!event?.integrations?.anPlanFestivalId)

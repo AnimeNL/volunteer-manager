@@ -3,18 +3,18 @@
 
 'use server';
 
-import { z } from 'zod/v4';
-
 import type { BarSeriesType, ChartsReferenceLineProps, LineSeriesType }
     from '@mui/x-charts-premium';
 
+import type { CachedEvent } from '@lib/cache';
 import type { FinancialFilter } from '@lib/tickets/Types';
 import type { ProviderProductSales } from '../processor/Types';
 import type { RemoteGraphFnReturn } from './RemoteGraphFn';
 import { createTicketService } from '@lib/tickets';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { isAfter, isBefore } from '@lib/Temporal';
-import db, { tEvents, tEventsDates } from '@lib/database';
+import { requireAuthenticationWithEvent } from '@lib/auth';
+import db, { tEventsDates } from '@lib/database';
 
 import { kDateType } from '@lib/database/Types';
 import { kProductHighlightColors } from './ProductHighlightColors';
@@ -36,23 +36,23 @@ export async function fetchProductSales(
     eventId: number, filter: FinancialFilter | undefined, products: number[], cumulative: boolean)
         : Promise<RemoteGraphFnReturn>
 {
-    return executeServerAction(new FormData, z.object(), async (data: unknown, props) => {
-        if (!props.access.can('statistics.finances'))
-            return { success: false, error: 'No access to sales information…' };
+    return executeServerAction(new FormData, kNoDataRequired, async (data: unknown, props) => {
+        const { event } = await requireAuthenticationWithEvent(
+            props.authenticationContext, eventId, 'statistics.finances');
 
-        return actuallyFetchProductSales(eventId, filter, products, cumulative);
+        return actuallyFetchProductSales(event, filter, products, cumulative);
 
     }) as Promise<RemoteGraphFnReturn>;
 }
 
 /**
- * Actually fetches product sales information for the given `eventId`, optional `filter`, and
+ * Actually fetches product sales information for the given `event`, optional `filter`, and
  * `products`. When the `cumulative` flag is set, total lines for each of the sold products will be
  * included as well.
  */
 async function actuallyFetchProductSales(
-    eventId: number, filter: FinancialFilter | undefined, products: number[], cumulative: boolean)
-        : Promise<RemoteGraphFnReturn>
+    event: CachedEvent, filter: FinancialFilter | undefined, products: number[],
+    cumulative: boolean): Promise<RemoteGraphFnReturn>
 {
     if (products.length > kRemoteGraphColorScheme.length)
         throw new Error('Not enough colours defined to deal with this many products...');
@@ -65,19 +65,9 @@ async function actuallyFetchProductSales(
     // Fetch the event's active ticketing provider and product sales, then determine the date range.
     // ---------------------------------------------------------------------------------------------
 
-    const event = await db.selectFrom(tEvents)
-        .where(tEvents.eventId.equals(eventId))
-        .select({
-            endTime: tEvents.eventEndTime,
-        })
-        .executeSelectNoneOrOne();
-
-    if (!event)
-        return { success: false, error: 'Unable to determine the date range for this graph…' };
-
-    const service = await createTicketService(eventId);
+    const service = await createTicketService(event.id);
     const ticketsData: ProviderProductSales[] =
-        service ? await service.fetchProductSales(eventId, products, filter) : [];
+        service ? await service.fetchProductSales(event.id, products, filter) : [];
 
     if (!ticketsData.length)
         return { success: false, error: 'Unable to determine the products for this graph…' };
@@ -94,7 +84,7 @@ async function actuallyFetchProductSales(
     // graph as reference lines, and the earliest highlight also serves as a fallback minimum date
     // when no sales have been recorded yet.
     const highlights = await db.selectFrom(tEventsDates)
-        .where(tEventsDates.eventId.equals(eventId))
+        .where(tEventsDates.eventId.equals(event.id))
             .and(tEventsDates.dateType.in([ kDateType.Highlight, kDateType.HighlightFinance ]))
             .and(tEventsDates.dateDeleted.isNull())
         .select({
