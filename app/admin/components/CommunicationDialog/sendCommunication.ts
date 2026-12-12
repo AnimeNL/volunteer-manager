@@ -167,20 +167,21 @@ export async function sendCommunication(params: SendCommunicationParams): Promis
 
 /**
  * Sends a communication when both `subject` and `message` are provided; otherwise verifies the
- * caller holds `organisation.silent` (throwing `forbidden()` if not).
+ * caller holds `organisation.silent` (throwing `forbidden()` if not). Returns whether a message
+ * was sent.
  */
 export async function sendOptionalCommunication(
     access: AccessControl,
     params: Omit<SendCommunicationParams, 'subject' | 'message'> & {
         subject?: string;
         message?: string;
-    }): Promise<void>
+    }): Promise<boolean>
 {
     if (!params.subject || !params.message) {
         if (!access.can('organisation.silent'))
             forbidden();
 
-        return;
+        return false;
     }
 
     await sendCommunication({
@@ -188,4 +189,6 @@ export async function sendOptionalCommunication(
         subject: params.subject,
         message: params.message,
     });
+
+    return true;
 }

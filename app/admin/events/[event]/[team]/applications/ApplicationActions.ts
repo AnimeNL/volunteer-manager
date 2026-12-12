@@ -112,7 +112,7 @@ export async function decideApplication(
         if (!existingApplication)
             notFound();
 
-        await sendOptionalCommunication(props.access, {
+        const isSilent = !await sendOptionalCommunication(props.access, {
             sender: props.user,
             recipient: data.userId,
             subject: data.subject,

@@ -63,7 +63,7 @@ export async function updateVolunteerStatus(
         if (!existingParticipation)
             notFound();
 
-        await sendOptionalCommunication(props.access, {
+        const isSilent = !await sendOptionalCommunication(props.access, {
             sender: props.user,
             recipient: parsedArgs.data.userId,
             subject: data.subject,
