@@ -8,19 +8,26 @@ React Server Components backed by `@lib/cache`, React View Transitions, and a **
 * `app/schedule2/[event]/layout.tsx` opts the schedule portal out of Cache Components instant
   navigation (`export const instant = false`). Individual pages should not export `instant` or
   `prefetch`.
-* Await `params`, `requireScheduleAccess()`, and page data directly at the top of `async` Server
-  Component pages rather than wrapping page bodies in `<Suspense>` skeletons. Reserve `<Suspense>`
-  strictly for genuinely slow async operations (such as GenAI generation on `/advice`).
+* Await `params`, `requireScheduleAccess(eventSlug)`, and page data directly at the top of `async`
+  Server Component pages rather than wrapping page bodies in `<Suspense>` skeletons. Reserve
+  `<Suspense>` strictly for genuinely slow async operations (such as GenAI generation on `/advice`).
 * Prefer `@lib/cache` (`CacheDescriptors.ts`, invalidated via `invalidateCache()`) for reusable
   server data. Avoid `'use cache'` / `'use cache: private'` in `app/schedule2/`.
+* **Vertical route co-location**: Keep domain queries, loaders, and helpers co-located with their
+  owning route (`advice/`, `duty-book/`, `events/`, `hotel/`, `knowledge/`, `overview/`, `scanner/`,
+  `settings/`, `ticket/`, `vendors/`, `volunteers/`). Shared event-state queries live in
+  `@lib/event` (`EventState`, `EventStateAtTime`). Never recreate `lib/data/` or centralize
+  unrelated route queries into `lib/`.
 
-## No API Routes for Data Fetching & Server Action Auth
+## No API Routes for Data Fetching, Unified Access & Server Action Auth
 * Do not add or call `/api/*` endpoints to fetch schedule data. Load data directly in React Server
   Components, and use Server Actions (following `app/AGENTS.md`) for mutations.
-* Server Actions in `app/schedule2/` are called by volunteers, not only administrators. Always use
-  `requireVolunteerAuthentication()`, `requireVolunteerAuthenticationWithEvent()`, or
-  `requireVolunteerAuthenticationWithEventAndTeam()` from `@lib/auth` — never
-  `requireAuthentication*()`, which requires administrative access (`event.visible`).
+* All pages and Server Actions in `app/schedule2/` are called by volunteers, not only
+  administrators. Use `requireScheduleAccess(eventSlug)` (returning `{ access, currentTime, event,
+  user }` with `VolunteerAccess` backed by `EventState`) as the single access entry point for pages
+  and schedule Server Actions — or `requireVolunteerAuthentication*()` from `@lib/auth` when
+  operating outside `[event]` scope. Never use `requireAuthentication*()` (which requires
+  administrative access / `event.visible`) or separate access loaders.
 
 ## View Transitions
 * Cross-page route transitions use a single uniform Material Fade Through animation handled
@@ -103,8 +110,18 @@ React Server Components backed by `@lib/cache`, React View Transitions, and a **
   surfaces/accents MUI does not model (`sheet`, `dock`, `dockActive`, `floatingNav`, `treeLine`,
   `ambientGlow*`, `tileAccentA–F`). Never hardcode hex/rgba colours outside `ScheduleTheme.tsx` and
   `m3ColorScheme.ts`.
-* Reuse the shared primitives in `components/` (`Alert`, `EmptyStateCard`, `Header`, `IconBadge`,
-  `InteractiveSurface` / `useActivityRippleKey`, `Page`, `PillBadge`, `RestrictedBadge`,
-  `ScheduleList` / `ScheduleListRow` / `ScheduleSection`, `SectionHeader`) and co-locate
-  route-specific components next to their route (like `overview/`, `knowledge/`, `scanner/`,
-  `settings/`, `vendors/`, `volunteers/`).
+* **Three-tier component & theme hierarchy**:
+  1. Portal-wide shared UI lives in `@components/*` (`Avatar`, `FormGrid`, `ResponsiveDialog`,
+     `ResponsiveFormDialog`, `ResponsiveConfirmDialog`).
+  2. Standard MUI defaults (`MuiAlert`, `MuiAlertTitle`, `MuiChip`, etc.) live in
+     `ScheduleTheme.tsx` rather than custom wrapper components.
+  3. App Shell chrome and navigation data live in `layout/`; shared schedule primitives live in
+     `components/` (`EmptyStateCard`, `ExpandableScheduleRow` / `ExpandableScheduleGroup`, `Header`,
+     `IconBadge`, `InteractiveSurface` / `useActivityRippleKey`, `Page`, `ScheduleList` /
+     `ScheduleListRow` / `ScheduleSection`, `ScheduleRowPrimitives`, `TeamDot`); route-specific UI
+     stays co-located in its route folder (`overview/`, `knowledge/`, `scanner/`, `settings/`,
+     `vendors/`, `volunteers/`, etc.).
+* **Slot composition over boolean prop proliferation**: Compose `badge`, `leading`, `trailing`,
+  `trailingAdornment`, and `striped` slots on `<ScheduleListRow>` / `<ExpandableScheduleRow>` (with
+  exported helpers such as `<HiddenStatusIcon>`, `<FavouriteStatusIcon>`, `<TicketedStatusIcon>`)
+  instead of adding domain-specific boolean props.

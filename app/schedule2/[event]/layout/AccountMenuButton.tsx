@@ -27,7 +27,6 @@ import SettingsBrightnessIcon from '@mui/icons-material/SettingsBrightness';
 import Snackbar from '@mui/material/Snackbar';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import Typography from '@mui/material/Typography';
 import { useColorScheme } from '@mui/material/styles';
 
 import { Avatar } from '@components/Avatar';

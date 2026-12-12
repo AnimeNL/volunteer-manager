@@ -12,8 +12,8 @@ import type { VolunteerAccessResult } from '../lib/access';
 import type { VolunteerViewerContext } from './volunteerTeamData';
 import { VolunteerAccess } from '../lib/access';
 import { formatDate } from '@lib/Temporal';
-import { formatTimeRange, getLogicalDate, getTimeslotTiming, groupEntriesByDay,
-    resolveTimeWithLogicalDay, toEventTime } from '../lib/programTime';
+import { formatTimeRange, getTimeslotTiming, groupEntriesByDay,
+    toEventTime } from '../lib/programTime';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
 
