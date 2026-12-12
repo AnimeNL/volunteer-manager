@@ -5,7 +5,7 @@ import { forbidden, notFound, redirect } from 'next/navigation';
 import { z, type ZodType } from 'zod/v4';
 
 import type { User } from './auth';
-import { SetRecordErrorLogDeferDelegate } from './ErrorLog';
+import { mockAfter } from './test/nextMocks';
 import { executeServerAction, type ServerActionImplementation } from './serverAction';
 
 describe('serverAction', () => {
@@ -39,15 +39,6 @@ describe('serverAction', () => {
         return async (formData: unknown) =>
             executeServerAction(formData, scheme, action, /* allowVisitor= */ undefined, user);
     }
-
-    let errorLogDelegateInvoked: boolean = false;
-
-    beforeEach(() => {
-        errorLogDelegateInvoked = false;
-        SetRecordErrorLogDeferDelegate(async () => { errorLogDelegateInvoked = true });
-    });
-
-    afterEach(() => SetRecordErrorLogDeferDelegate(/* default= */ undefined));
 
     it('should reject invalid form data types', async () => {
         let invocations = 0;
@@ -844,7 +835,7 @@ describe('serverAction', () => {
         const action = serverAction(scheme, async (data) => { ++invocations; });
 
         // Step 0: Validate preconditions
-        expect(errorLogDelegateInvoked).toBeFalsy();
+        expect(mockAfter).not.toHaveBeenCalled();
 
         // Step 1: Execute the Server Action and verify the input could not be validated
         const result = await action(toFormData({ a: 42 }));
@@ -854,7 +845,7 @@ describe('serverAction', () => {
         expect(invocations).toBe(0);
 
         // Step 2: Validate that a database query was issued by the Server Action runner
-        expect(errorLogDelegateInvoked).toBeTruthy();
+        expect(mockAfter).toHaveBeenCalled();
     });
 
     it('logs and rethrows Next.js control-flow errors', async () => {
@@ -866,29 +857,29 @@ describe('serverAction', () => {
             executeServerAction(formData, scheme, async () => { ++invocations; }, false, null);
 
         // Step 0: Validate preconditions
-        expect(errorLogDelegateInvoked).toBeFalsy();
+        expect(mockAfter).not.toHaveBeenCalled();
 
         // Step 1: Verify unauthorized() for unidentified users is logged and rethrown
         await expect(visitorAction(new FormData)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;401');
         expect(invocations).toBe(0);
-        expect(errorLogDelegateInvoked).toBeTruthy();
+        expect(mockAfter).toHaveBeenCalled();
 
         // Step 2: Verify forbidden(), notFound() and redirect() thrown in actions are logged and
         // rethrown
-        errorLogDelegateInvoked = false;
+        mockAfter.mockClear();
         const forbiddenAction = serverAction(scheme, async () => { forbidden(); });
         await expect(forbiddenAction(new FormData)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;403');
-        expect(errorLogDelegateInvoked).toBeTruthy();
+        expect(mockAfter).toHaveBeenCalled();
 
-        errorLogDelegateInvoked = false;
+        mockAfter.mockClear();
         const notFoundAction = serverAction(scheme, async () => { notFound(); });
         await expect(notFoundAction(new FormData)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
-        expect(errorLogDelegateInvoked).toBeTruthy();
+        expect(mockAfter).toHaveBeenCalled();
 
-        errorLogDelegateInvoked = false;
+        mockAfter.mockClear();
         const redirectAction = serverAction(scheme, async () => { redirect('/somewhere'); });
         await expect(redirectAction(new FormData)).rejects.toThrow('NEXT_REDIRECT');
-        expect(errorLogDelegateInvoked).toBeTruthy();
+        expect(mockAfter).toHaveBeenCalled();
     });
 
     it('logs exceptions thrown in server actions in the database', async () => {
@@ -899,7 +890,7 @@ describe('serverAction', () => {
         });
 
         // Step 0: Validate preconditions
-        expect(errorLogDelegateInvoked).toBeFalsy();
+        expect(mockAfter).not.toHaveBeenCalled();
 
         // Step 1: Execute the Server Action and verify the input could not be validated
         const result = await action(new FormData);
@@ -907,7 +898,7 @@ describe('serverAction', () => {
         expect(result.error).toBe('An unexpected error occurred');
 
         // Step 2: Validate that a database query was issued by the Server Action runner
-        expect(errorLogDelegateInvoked).toBeTruthy();
+        expect(mockAfter).toHaveBeenCalled();
     });
 
     it('should support Zod unions and array schemas', async () => {

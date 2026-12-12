@@ -1,7 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
 import { setMockHeaders } from '@lib/test/nextMocks';
 import { useMockConnection } from '@lib/database/ConnectionMock';
@@ -53,21 +52,6 @@ vi.mock('@lib/auth', async importOriginal => {
     };
 });
 
-vi.mock('@lib/log', () => ({
-    LogBuilder: {
-        for: () => {
-            const builder = {
-                withAffectedUser: () => builder,
-                withCondition: () => builder,
-                withInitiatorUser: () => builder,
-                withSeverity: () => builder,
-                record: vi.fn(),
-            };
-            return builder;
-        },
-    },
-}));
-
 describe('AccountActions - security & destructive operations', () => {
     const mockConnection = useMockConnection();
 
@@ -81,11 +65,6 @@ describe('AccountActions - security & destructive operations', () => {
         mockImpersonateUser.mockReset();
         mockInvalidateCache.mockReset();
         mockRevokeAllUserSessions.mockReset();
-        SetRecordErrorLogDeferDelegate(async () => undefined);
-    });
-
-    afterEach(() => {
-        SetRecordErrorLogDeferDelegate(undefined);
     });
 
     it('blocks non-root administrators from managing, resetting, or impersonating root accounts', async () => {

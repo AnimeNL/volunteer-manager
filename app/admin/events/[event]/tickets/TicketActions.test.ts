@@ -1,7 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
 import { mockForbidden } from '@lib/test/nextMocks';
 import { useMockConnection } from '@lib/database/ConnectionMock';
@@ -61,21 +60,6 @@ vi.mock('@lib/scheduler/tasks/CancelTicketTask', () => ({
     },
 }));
 
-vi.mock('@lib/log', () => ({
-    LogBuilder: {
-        for: () => {
-            const builder = {
-                withAffectedUser: () => builder,
-                withCondition: () => builder,
-                withInitiatorUser: () => builder,
-                withSeverity: () => builder,
-                record: vi.fn(),
-            };
-            return builder;
-        },
-    },
-}));
-
 describe('TicketActions', () => {
     const mockConnection = useMockConnection();
 
@@ -84,11 +68,6 @@ describe('TicketActions', () => {
         mockCreateTicketService.mockReset();
         mockCancelTicketExecuteNow.mockReset();
         mockForbidden.mockClear();
-        SetRecordErrorLogDeferDelegate(async () => undefined);
-    });
-
-    afterEach(() => {
-        SetRecordErrorLogDeferDelegate(undefined);
     });
 
     it('forbids non-root users from cancelling non-volunteer purchases', async () => {

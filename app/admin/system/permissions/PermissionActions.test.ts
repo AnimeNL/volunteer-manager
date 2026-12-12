@@ -2,7 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { Cache } from '@lib/cache';
-import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -46,33 +45,12 @@ vi.mock('@lib/auth', async importOriginal => {
     };
 });
 
-vi.mock('@lib/log', () => ({
-    LogBuilder: {
-        for: () => {
-            const builder = {
-                withAffectedUser: () => builder,
-                withCondition: () => builder,
-                withDiff: () => builder,
-                withInitiatorUser: () => builder,
-                withSeverity: () => builder,
-                record: vi.fn(),
-            };
-            return builder;
-        },
-    },
-}));
-
 describe('PermissionActions', () => {
     const mockConnection = useMockConnection();
 
     beforeEach(() => {
         currentAdminGrants = 'system.permissions';
         mockInvalidateCache.mockReset();
-        SetRecordErrorLogDeferDelegate(async () => undefined);
-    });
-
-    afterEach(() => {
-        SetRecordErrorLogDeferDelegate(undefined);
     });
 
     it('blocks non-root administrators from updating a root user', async () => {

@@ -3,20 +3,14 @@
 
 import * as Log from '@lib/ErrorLog';
 import { checkRateLimit, clearRateLimits, normalizeClientIp, resetRateLimit } from './RateLimit';
+import { mockAfter } from '@lib/test/nextMocks';
 
 describe('RateLimit', () => {
-    let errorLogDelegateInvocations = 0;
-
     beforeEach(() => {
         clearRateLimits();
-        errorLogDelegateInvocations = 0;
-        Log.SetRecordErrorLogDeferDelegate(() => {
-            errorLogDelegateInvocations++;
-        });
     });
 
     afterEach(() => {
-        Log.SetRecordErrorLogDeferDelegate(/* delegate= */ undefined);
         vi.restoreAllMocks();
         vi.useRealTimers();
     });
@@ -40,7 +34,7 @@ describe('RateLimit', () => {
             allowed: true,
         });
         expect(recordErrorLogSpy).not.toHaveBeenCalled();
-        expect(errorLogDelegateInvocations).toBe(0);
+        expect(mockAfter).toHaveBeenCalledTimes(0);
 
         // 4th attempt within the 60s window is rejected; oldest attempt expires in 40s:
         const blocked = checkRateLimit('signin-account', 'alice@example.com', policy);
@@ -54,7 +48,7 @@ describe('RateLimit', () => {
             },
             severity: Log.kLogSeverity.Info,
         });
-        expect(errorLogDelegateInvocations).toBe(1);
+        expect(mockAfter).toHaveBeenCalledTimes(1);
 
         // Subsequent blocked attempts in the same breach do not re-emit error logs:
         expect(checkRateLimit('signin-account', 'alice@example.com', policy).allowed).toBe(false);
@@ -67,7 +61,7 @@ describe('RateLimit', () => {
         expect(checkRateLimit('password-reset-account', 'alice@example.com', policy)).toEqual({
             allowed: true,
         });
-        expect(errorLogDelegateInvocations).toBe(1);
+        expect(mockAfter).toHaveBeenCalledTimes(1);
 
         // Once the oldest attempt falls outside the window, a new attempt succeeds, and a fresh
         // breach logs once again:
@@ -76,7 +70,7 @@ describe('RateLimit', () => {
             allowed: true,
         });
         expect(checkRateLimit('signin-account', 'alice@example.com', policy).allowed).toBe(false);
-        expect(errorLogDelegateInvocations).toBe(2);
+        expect(mockAfter).toHaveBeenCalledTimes(2);
     });
 
     it('clears tracked attempts when resetRateLimit is called', () => {

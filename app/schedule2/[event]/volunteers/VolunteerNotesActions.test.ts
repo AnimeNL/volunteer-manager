@@ -4,7 +4,6 @@
 import { AccessControl } from '@lib/auth/access';
 import { EventState } from '@lib/event/EventState';
 import { ProgramIndex } from '@lib/event/ProgramIndex';
-import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerAccess } from '../lib/access/VolunteerAccess';
 import { VolunteerIndex } from '@lib/event/VolunteerIndex';
@@ -149,10 +148,6 @@ describe('VolunteerNotesActions', () => {
         mockGetEventState.mockResolvedValue(eventState);
         mockGetVolunteerAccess.mockResolvedValue(new VolunteerAccess(eventState, 42, access));
     }
-
-    beforeAll(() => {
-        SetRecordErrorLogDeferDelegate(async () => {});
-    });
 
     beforeEach(() => {
         mockGetEventState.mockReset();

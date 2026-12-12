@@ -1,7 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { SmtpClientMock } from '@lib/integrations/smtp/SmtpClientMock';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -49,11 +48,6 @@ describe('InboxActions - sendInboxMessage', () => {
     beforeEach(() => {
         mockCreateSmtpClient.mockReset();
         mockReadSetting.mockReset();
-        SetRecordErrorLogDeferDelegate(async () => undefined);
-    });
-
-    afterEach(() => {
-        SetRecordErrorLogDeferDelegate(undefined);
     });
 
     it('rejects invalid recipient and CC addresses before sending', async () => {

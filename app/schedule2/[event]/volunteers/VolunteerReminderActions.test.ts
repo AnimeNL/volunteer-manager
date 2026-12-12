@@ -1,7 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
 import { mockRevalidatePath } from '@lib/test/nextMocks';
 import { useMockConnection } from '@lib/database/ConnectionMock';
@@ -86,7 +85,6 @@ describe('VolunteerReminderActions', () => {
     const mockConnection = useMockConnection();
 
     beforeEach(() => {
-        SetRecordErrorLogDeferDelegate(() => { /* no-op in tests */ });
         vi.clearAllMocks();
 
         mockGetStaticContent.mockResolvedValue({

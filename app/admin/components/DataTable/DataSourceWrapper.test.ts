@@ -9,7 +9,7 @@ import type { GridGetRowsParams } from '@mui/x-data-grid-premium';
 import type { AuthenticationContext } from '@lib/auth';
 import { AccessControl } from '@lib/auth/access';
 import { DataSourceWrapper } from './DataSourceWrapper';
-import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
+import { mockAfter } from '@lib/test/nextMocks';
 import { withContext, withRowModel } from './Types';
 
 const mocks = vi.hoisted(() => ({
@@ -42,8 +42,6 @@ describe('DataSourceWrapper', () => {
         end: 0,
     };
 
-    let errorLogDelegateInvoked: boolean = false;
-
     // Mock the obtained AuthenticationContext as if it were a signed in user with a decent scope
     // in regards to permissions. This is the default mock value, which may be overridden by tests.
     beforeEach(() => {
@@ -58,15 +56,6 @@ describe('DataSourceWrapper', () => {
             },
             events: new Map(),
         } satisfies AuthenticationContext);
-
-        errorLogDelegateInvoked = false;
-        SetRecordErrorLogDeferDelegate(() => {
-            errorLogDelegateInvoked = true;
-        });
-    });
-
-    afterEach(() => {
-        SetRecordErrorLogDeferDelegate(/* delegate= */ undefined);
     });
 
     it('validates that an "id" property exists on the row model', () => {
@@ -90,7 +79,7 @@ describe('DataSourceWrapper', () => {
         await expect(wrapper.call('list', { /* empty */ }, kDefaultListParams))
             .rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;401/);
 
-        expect(errorLogDelegateInvoked).toBeTruthy();
+        expect(mockAfter).toHaveBeenCalled();
     });
 
     it('can optionally allow unauthenticated calls through the DataSource', async () => {
@@ -108,7 +97,7 @@ describe('DataSourceWrapper', () => {
         expect(rows.rowCount).toBe(0);
         expect(rows.rows).toHaveLength(0);
 
-        expect(errorLogDelegateInvoked).toBeFalsy();
+        expect(mockAfter).not.toHaveBeenCalled();
     });
 
     it('can fail when a call cannot be appropriately authorized', async () => {
@@ -122,7 +111,7 @@ describe('DataSourceWrapper', () => {
         await expect(wrapper.call('list', { /* empty */ }, kDefaultListParams))
             .rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;403/);
 
-        expect(errorLogDelegateInvoked).toBeFalsy();  // TODO: Consider whether we should catch?
+        expect(mockAfter).not.toHaveBeenCalled();  // TODO: Consider whether we should catch?
     });
 
     it('can fail when the necessary context has not been provided', async () => {
@@ -133,7 +122,7 @@ describe('DataSourceWrapper', () => {
         await expect(wrapper.call('list', { /* empty */ }, kDefaultListParams))
             .rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
 
-        expect(errorLogDelegateInvoked).toBeTruthy();
+        expect(mockAfter).toHaveBeenCalled();
 
         const rows = await wrapper.call('list', { category: 'games' }, kDefaultListParams);
         expect(rows.rowCount).toBe(0);
@@ -177,7 +166,7 @@ describe('DataSourceWrapper', () => {
         const result = await wrapper.call('create', { /* empty */ }, { name: 'Jane Doe' });
         expect(result).toBeTruthy();
 
-        expect(errorLogDelegateInvoked).toBeFalsy();
+        expect(mockAfter).not.toHaveBeenCalled();
     });
 
     it('is able to execute list() operations', async () => {
@@ -203,7 +192,7 @@ describe('DataSourceWrapper', () => {
         expect(rows.rows[0].id).toBe(1);
         expect(rows.rows[0].name).toBe('John Doe');
 
-        expect(errorLogDelegateInvoked).toBeFalsy();
+        expect(mockAfter).not.toHaveBeenCalled();
     });
 
     it('is able to execute delete() operations', async () => {
@@ -225,7 +214,7 @@ describe('DataSourceWrapper', () => {
         expect(deletedId).toBe(42);
         expect(deletedName).toBe('John Doe');
 
-        expect(errorLogDelegateInvoked).toBeFalsy();
+        expect(mockAfter).not.toHaveBeenCalled();
     });
 
     it('is able to execute reorder() operations', async () => {
@@ -243,7 +232,7 @@ describe('DataSourceWrapper', () => {
         expect(success).toBe(true);
         expect(reorderedOrder).toEqual([ 3, 1, 2 ]);
 
-        expect(errorLogDelegateInvoked).toBeFalsy();
+        expect(mockAfter).not.toHaveBeenCalled();
     });
 
     it('validates the order array during reorder() operations', async () => {
@@ -257,7 +246,7 @@ describe('DataSourceWrapper', () => {
         await expect(wrapper.call('reorder', { /* empty */ }, [ 'not', 'a', 'number' ] as any))
             .rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
 
-        expect(errorLogDelegateInvoked).toBeTruthy();
+        expect(mockAfter).toHaveBeenCalled();
     });
 
     it('rejects invalid or oversized pagination ranges during list() operations', async () => {
@@ -280,6 +269,6 @@ describe('DataSourceWrapper', () => {
                 .rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
         }
 
-        expect(errorLogDelegateInvoked).toBeTruthy();
+        expect(mockAfter).toHaveBeenCalled();
     });
 });

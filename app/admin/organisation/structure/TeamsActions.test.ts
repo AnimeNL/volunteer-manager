@@ -2,7 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { Cache } from '@lib/cache';
-import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -47,20 +46,6 @@ vi.mock('@lib/auth', async importOriginal => {
     };
 });
 
-vi.mock('@lib/log', () => ({
-    LogBuilder: {
-        for: () => {
-            const builder = {
-                withCondition: () => builder,
-                withInitiatorUser: () => builder,
-                withSeverity: () => builder,
-                record: vi.fn(),
-            };
-            return builder;
-        },
-    },
-}));
-
 function buildUpdateTeamInput(visibleTeamIds: number[]) {
     return {
         colorDarkMode: '#112233',
@@ -94,11 +79,6 @@ describe('TeamsActions', () => {
 
     beforeEach(() => {
         mockInvalidateCache.mockReset();
-        SetRecordErrorLogDeferDelegate(async () => undefined);
-    });
-
-    afterEach(() => {
-        SetRecordErrorLogDeferDelegate(undefined);
     });
 
     it('persists deduplicated directional visibleTeamIds without self-references', async () => {

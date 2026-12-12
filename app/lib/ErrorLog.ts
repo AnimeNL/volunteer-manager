@@ -26,18 +26,6 @@ export const kLogSeverity = {
 } as const;
 
 /**
- * Delegate that should be used to override the function used to defer writing error logs.
- */
-let errorLogDeferDelegate: typeof after = after;
-
-/**
- * Provides the ability to override the delegate through which writing logs will be deferred.
- */
-export function SetRecordErrorLogDeferDelegate(delegate?: typeof after) {
-    errorLogDeferDelegate = delegate ?? after;
-}
-
-/**
  * Information about what happened that should be logged for future inspection.
  */
 interface ErrorLogEntry {
@@ -80,7 +68,7 @@ export function RecordErrorLog(entry: ErrorLogEntry): void {
     if (entry.user)
         userId = typeof entry.user === 'number' ? entry.user : entry.user.id;
 
-    errorLogDeferDelegate(async () => {
+    after(async () => {
         try {
             const requestHeaders = await headers();
 
