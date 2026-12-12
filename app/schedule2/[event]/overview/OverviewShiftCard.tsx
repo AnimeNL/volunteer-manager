@@ -13,6 +13,7 @@ import { keyframes, styled, useTheme } from '@mui/material/styles';
 
 import type { OverviewShifts } from './overviewShifts';
 import { InteractiveSurface } from '../components/InteractiveSurface';
+import { OverviewCardFooterContent } from './OverviewCardFooterContent';
 import { clampProgress } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
@@ -140,40 +141,11 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                     href={`${scheduleBasePath}?shift=${upcoming.id}`}
                     solo={!active}>
                     { !!active &&
-                        <Stack direction="row" spacing={1.5}
-                               sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
-                            <Box sx={{
-                                alignItems: 'center',
-                                color: 'text.secondary',
-                                display: 'flex',
-                                flexShrink: 0,
-                                justifyContent: 'center',
-                                width: kRingSizePx,
-                            }}>
-                                <ArrowForwardIcon fontSize="small" />
-                            </Box>
-                            <Typography
-                                color="textPrimary"
-                                noWrap
-                                sx={{ flex: '1 1 auto', minWidth: 0 }}
-                                variant="subtitle2">
-                                {upcoming.title}
-                            </Typography>
-                            <Stack direction="row" spacing={0.75}
-                                   sx={{ alignItems: 'center', flexShrink: 0 }}>
-                                <Typography
-                                    color="textSecondary"
-                                    sx={{
-                                        fontVariantNumeric: 'tabular-nums',
-                                        whiteSpace: 'nowrap',
-                                    }}
-                                    variant="caption">
-                                    {upcoming.startLabel}
-                                </Typography>
-                                <ChevronRightIcon fontSize="small"
-                                                  sx={{ color: 'text.secondary', flexShrink: 0 }} />
-                            </Stack>
-                        </Stack> }
+                        <OverviewCardFooterContent
+                            chevron
+                            timing={upcoming.startLabel}
+                            title={upcoming.title}
+                            titleVariant="subtitle2" /> }
                     { !active &&
                         <ShiftHeroRow
                             label="Next shift"

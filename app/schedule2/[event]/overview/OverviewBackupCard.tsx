@@ -5,7 +5,6 @@
 
 import { useId, useState } from 'react';
 
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Card from '@mui/material/Card';
@@ -23,6 +22,7 @@ import type { OverviewBackupData, OverviewBackupTeamSummary,
 import { Avatar } from '@components/Avatar';
 import { ExpandChevron } from '../components/ScheduleRowPrimitives';
 import { IconBadge } from '../components/IconBadge';
+import { OverviewCardFooterContent } from './OverviewCardFooterContent';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { TeamDot } from '../components/TeamDot';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -120,31 +120,10 @@ function BackupUpNextFooter(props: {
         <>
             <Divider />
             <FooterRow onClick={onToggle}>
-                <Stack
-                    direction="row"
-                    spacing={1.5}
-                    sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
-                    <FooterIconSlot>
-                        <ArrowForwardIcon fontSize="small" />
-                    </FooterIconSlot>
-                    <Typography
-                        color="textPrimary"
-                        noWrap
-                        sx={{ flex: '1 1 auto', minWidth: 0 }}
-                        variant="body2">
-                        {kNameFormatter.format(upcoming.map(volunteer => volunteer.firstName))}
-                    </Typography>
-                    <Typography
-                        color={imminent ? 'warning.main' : 'textSecondary'}
-                        sx={{
-                            flexShrink: 0,
-                            fontVariantNumeric: 'tabular-nums',
-                            whiteSpace: 'nowrap',
-                        }}
-                        variant="caption">
-                        at {earliest.from}
-                    </Typography>
-                </Stack>
+                <OverviewCardFooterContent
+                    imminent={imminent}
+                    timing={`at ${earliest.from}`}
+                    title={kNameFormatter.format(upcoming.map(volunteer => volunteer.firstName))} />
             </FooterRow>
         </>
     );
@@ -260,15 +239,6 @@ const ToggleRow = styled(ButtonBase)(({ theme }) => ({
 
 const FooterRow = styled(ToggleRow)(({ theme }) => ({
     padding: theme.spacing(1, 1.5),
-}));
-
-const FooterIconSlot = styled(Box)(({ theme }) => ({
-    alignItems: 'center',
-    color: (theme.vars || theme).palette.text.secondary,
-    display: 'flex',
-    flexShrink: 0,
-    justifyContent: 'center',
-    width: 32,
 }));
 
 const StyledTeamChip = styled(Chip, {
