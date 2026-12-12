@@ -2912,6 +2912,14 @@ tables:
     type: text
     nullable: true
     default: "NULL"
+  - name: team_announcement
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: team_announcement_updated
+    type: timestamp
+    nullable: true
+    default: "NULL"
   indexes:
   - name: event_id
     def: KEY event_id (event_id) USING BTREE
@@ -2963,6 +2971,8 @@ tables:
       `team_maximum_size` int(8) unsigned DEFAULT NULL,
       `enable_team` tinyint(1) NOT NULL DEFAULT 0,
       `whatsapp_link` text DEFAULT NULL,
+      `team_announcement` text DEFAULT NULL,
+      `team_announcement_updated` timestamp NULL DEFAULT NULL,
       UNIQUE KEY `event_id_2` (`event_id`,`team_id`),
       KEY `event_id` (`event_id`),
       KEY `team_id` (`team_id`),
