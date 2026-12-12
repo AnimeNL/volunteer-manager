@@ -14,10 +14,9 @@ import SearchIcon from '@mui/icons-material/Search';
 import Stack from '@mui/material/Stack';
 import { styled } from '@mui/material/styles';
 
-import type { CompiledSearchIndex } from '../search/searchEngine';
+import type { SearchEngine } from '../search/SearchEngine';
+import { SearchClientCache } from '../search/SearchClientCache';
 import { SearchOverlay, getSearchOptionId } from '../search/SearchOverlay';
-import { ensureScheduleSearchIndex, getCachedScheduleSearchIndex } from '../search/searchClientCache';
-import { executeSearch } from '../search/searchEngine';
 import { mixColor } from '../lib/scheduleStyles';
 
 import { kHeaderBarHeightPx, kPillBorderRadius } from '../Constants';
@@ -68,8 +67,8 @@ export function ApplicationBar(props: ApplicationBarProps) {
     const [ focused, setFocused ] = useState<boolean>(false);
     const [ activeIndex, setActiveIndex ] = useState<number>(0);
     const [ loading, setLoading ] = useState<boolean>(false);
-    const [ compiledIndex, setCompiledIndex ] = useState<CompiledSearchIndex | undefined>(() =>
-        searchEnabled ? getCachedScheduleSearchIndex(eventSlug, hasTicket) : undefined);
+    const [ searchEngine, setSearchEngine ] = useState<SearchEngine | undefined>(() =>
+        searchEnabled ? SearchClientCache.getInstance().get(eventSlug, hasTicket) : undefined);
 
     const activeScope = `${eventSlug}:${hasTicket}:${searchEnabled}`;
     const activeScopeRef = useRef<string>(activeScope);
@@ -77,12 +76,12 @@ export function ApplicationBar(props: ApplicationBarProps) {
 
     useEffect(() => {
         if (!searchEnabled) {
-            setCompiledIndex(undefined);
+            setSearchEngine(undefined);
             setLoading(false);
             return;
         }
 
-        setCompiledIndex(getCachedScheduleSearchIndex(eventSlug, hasTicket));
+        setSearchEngine(SearchClientCache.getInstance().get(eventSlug, hasTicket));
     }, [ eventSlug, hasTicket, searchEnabled ]);
 
     const prevPathnameRef = useRef<string>(pathname);
@@ -100,21 +99,22 @@ export function ApplicationBar(props: ApplicationBarProps) {
         if (!searchEnabled)
             return;
 
-        const cached = getCachedScheduleSearchIndex(eventSlug, hasTicket);
+        const cache = SearchClientCache.getInstance();
+        const cached = cache.get(eventSlug, hasTicket);
         if (cached)
-            setCompiledIndex(cached);
+            setSearchEngine(cached);
         else
             setLoading(true);
 
         const requestScope = `${eventSlug}:${hasTicket}:${searchEnabled}`;
         try {
-            const fresh = await ensureScheduleSearchIndex({
+            const fresh = await cache.ensure({
                 checkInRateSeconds,
                 eventSlug,
                 hasTicket,
             });
             if (activeScopeRef.current === requestScope)
-                setCompiledIndex(fresh);
+                setSearchEngine(fresh);
         } finally {
             if (activeScopeRef.current === requestScope)
                 setLoading(false);
@@ -143,11 +143,11 @@ export function ApplicationBar(props: ApplicationBarProps) {
 
     const deferredQuery = useDeferredValue(query);
     const results = useMemo(() => {
-        if (!searchEnabled || !compiledIndex)
+        if (!searchEnabled || !searchEngine)
             return [];
 
-        return executeSearch(compiledIndex, deferredQuery);
-    }, [ compiledIndex, deferredQuery, searchEnabled ]);
+        return searchEngine.search(deferredQuery);
+    }, [ deferredQuery, searchEnabled, searchEngine ]);
 
     const overlayOpen = searchEnabled && focused && deferredQuery.trim().length > 0;
     const safeActiveIndex = results.length > 0 ? Math.min(activeIndex, results.length - 1) : -1;
@@ -165,7 +165,7 @@ export function ApplicationBar(props: ApplicationBarProps) {
     function handleQueryChange(event: React.ChangeEvent<HTMLInputElement>) {
         setQuery(event.target.value);
         setActiveIndex(0);
-        if (searchEnabled && !compiledIndex && !loading)
+        if (searchEnabled && !searchEngine && !loading)
             void warmSearchIndex();
     }
 

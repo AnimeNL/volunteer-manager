@@ -30,8 +30,8 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { useColorScheme } from '@mui/material/styles';
 
 import { Avatar } from '@components/Avatar';
+import { SearchClientCache } from '../search/SearchClientCache';
 import { clearOfflineScheduleCache } from './ScheduleOfflineSync';
-import { clearScheduleSearchCache } from '../search/searchClientCache';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { useInstallPrompt } from '../lib/installPrompt';
 
@@ -143,7 +143,7 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
         try {
             const response = await signOutAction();
             if (response.success) {
-                clearScheduleSearchCache();
+                SearchClientCache.getInstance().clear();
                 await clearOfflineScheduleCache();
                 window.location.href = response.returnUrl ?? '/';
             } else {

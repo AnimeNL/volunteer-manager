@@ -5,8 +5,8 @@ import type { EventState } from '@lib/event';
 import type { ScheduleAccessContext } from '../lib/access';
 import { AccessControl } from '@lib/auth/access';
 import { Cache } from '@lib/cache';
+import { SearchIndexBuilder } from './SearchIndexBuilder';
 import { VolunteerAccess } from '../lib/access';
-import { buildScheduleSearchIndex } from './searchIndex';
 import { buildTestEvent, buildTestEventState, ms } from '@lib/test/eventState';
 
 import { kActivityType, kVendorTeam } from '@lib/database/Types';
@@ -54,7 +54,7 @@ function createContext(params: {
     };
 }
 
-describe('buildScheduleSearchIndex', () => {
+describe('SearchIndexBuilder', () => {
     const t12 = ms('2026-06-13T12:00:00+02:00');
     const t14 = ms('2026-06-13T14:00:00+02:00');
     const t16 = ms('2026-06-13T16:00:00+02:00');
@@ -144,8 +144,8 @@ describe('buildScheduleSearchIndex', () => {
             ],
         });
 
-        const { payload } = await buildScheduleSearchIndex(
-            createContext({ eventState, userId: 10 }));
+        const builder = new SearchIndexBuilder(createContext({ eventState, userId: 10 }));
+        const { payload } = await builder.build();
 
         expect(payload).toBeDefined();
         expect(payload!.volunteers.map(([ id, , subtitle ]) => [ id, subtitle ])).toEqual([
@@ -164,7 +164,7 @@ describe('buildScheduleSearchIndex', () => {
         expect(payload!.shortcuts.map(([ segment ]) => segment)).toEqual([
             '/schedule',
             '/scanner',
-            '/duty-book/crew-care',
+            '/duty-book',
             '/feedback',
         ]);
     });
@@ -210,7 +210,8 @@ describe('buildScheduleSearchIndex', () => {
         });
 
         const context = createContext({ access, enableHotel: true, eventState, userId: 10 });
-        const first = await buildScheduleSearchIndex(context);
+        const builder = new SearchIndexBuilder(context);
+        const first = await builder.build();
         expect(first.payload?.volunteers.map(([ id, , subtitle ]) => [ id, subtitle ])).toEqual([
             [ 11, 'Volunteer' ],
             [ 10, 'Senior' ],
@@ -223,16 +224,16 @@ describe('buildScheduleSearchIndex', () => {
             '/feedback',
         ]);
 
-        const cached = await buildScheduleSearchIndex(context, { ifNoneMatch: `W/${first.etag}` });
+        const cached = await builder.build({ ifNoneMatch: `W/${first.etag}` });
         expect(cached.etag).toBe(first.etag);
         expect(cached.payload).toBeUndefined();
 
-        const otherViewer = await buildScheduleSearchIndex(
-            createContext({ access, enableHotel: true, eventState, userId: 11 }));
+        const otherViewer = await new SearchIndexBuilder(
+            createContext({ access, enableHotel: true, eventState, userId: 11 })).build();
         expect(otherViewer.etag).not.toBe(first.etag);
 
         Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
-        const afterKnowledgeUpdate = await buildScheduleSearchIndex(context);
+        const afterKnowledgeUpdate = await builder.build();
         expect(afterKnowledgeUpdate.etag).not.toBe(first.etag);
     });
 });

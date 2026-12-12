@@ -3,7 +3,7 @@
 
 import type { NextRequest } from 'next/server';
 
-import { buildScheduleSearchIndex } from './searchIndex';
+import { SearchIndexBuilder } from './SearchIndexBuilder';
 import { resolveScheduleAccess } from '../lib/access';
 
 const kErrorHeaders = {
@@ -29,7 +29,8 @@ export async function GET(
         return new Response(null, { status, headers: kErrorHeaders });
     }
 
-    const { etag, payload } = await buildScheduleSearchIndex(accessResult.context, {
+    const builder = new SearchIndexBuilder(accessResult.context);
+    const { etag, payload } = await builder.build({
         ifNoneMatch: request.headers.get('if-none-match'),
     });
 
