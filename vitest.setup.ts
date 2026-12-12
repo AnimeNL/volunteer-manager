@@ -4,6 +4,23 @@
 import { LicenseInfo } from '@mui/x-license';
 
 import { Cache } from './app/lib/cache/Cache';
+import {
+    getMockHeaders,
+    getMockPathname,
+    mockAfter,
+    mockCacheLife,
+    mockCacheTag,
+    mockCookieStore,
+    mockForbidden,
+    mockNotFound,
+    mockRedirect,
+    mockRevalidatePath,
+    mockRevalidateTag,
+    mockRouter,
+    mockUnauthorized,
+    mockUpdateTag,
+    resetNextMocks,
+} from './app/lib/test/nextMocks';
 
 if (typeof window !== 'undefined') {
     if (process.env.NEXT_PUBLIC_MUI_LICENSE_KEY)
@@ -81,33 +98,55 @@ vi.mock('next/navigation', () => {
     }
 
     return {
-        useRouter: () => ({
-            push: vi.fn(),
-            replace: vi.fn(),
-            refresh: vi.fn(),
-            back: vi.fn(),
-            forward: vi.fn(),
-            prefetch: vi.fn(),
-        }),
-        usePathname: () => '/',
+        useRouter: () => mockRouter,
+        usePathname: () => getMockPathname(),
         useSearchParams: () => new URLSearchParams(),
         useParams: () => ({}),
         unauthorized: () => {
+            mockUnauthorized();
             throw new HTTPAccessFallbackError(401);
         },
         forbidden: () => {
+            mockForbidden();
             throw new HTTPAccessFallbackError(403);
         },
         notFound: () => {
+            mockNotFound();
             throw new HTTPAccessFallbackError(404);
         },
         redirect: (url: string) => {
+            mockRedirect(url);
             throw new RedirectError(url);
         },
         unstable_rethrow: (error: unknown) => {
             if (error instanceof HTTPAccessFallbackError || error instanceof RedirectError)
                 throw error;
         },
+    };
+});
+
+vi.mock('next/headers', () => ({
+    cookies: async () => mockCookieStore,
+    headers: async () => getMockHeaders(),
+}));
+
+vi.mock('next/server', async importOriginal => {
+    const actual = await importOriginal<typeof import('next/server')>();
+    return {
+        ...actual,
+        after: (...args: unknown[]) => mockAfter(...args),
+    };
+});
+
+vi.mock('next/cache', async importOriginal => {
+    const actual = await importOriginal<typeof import('next/cache')>();
+    return {
+        ...actual,
+        cacheLife: (...args: unknown[]) => mockCacheLife(...args),
+        cacheTag: (...args: unknown[]) => mockCacheTag(...args),
+        revalidatePath: (...args: unknown[]) => mockRevalidatePath(...args),
+        revalidateTag: (...args: unknown[]) => mockRevalidateTag(...args),
+        updateTag: (...args: unknown[]) => mockUpdateTag(...args),
     };
 });
 
@@ -126,6 +165,7 @@ vi.mock('./app/components/Markdown', () => ({
 }));
 
 afterEach(() => {
+    resetNextMocks();
     for (const cache of Cache.getAll())
         cache.clear();
 });
