@@ -202,6 +202,10 @@ export function DataTableListViewRow(props: React.PropsWithChildren<DataTableLis
 
     // ---------------------------------------------------------------------------------------------
 
+    const dateValue = props.listViewProps.dateField
+        ? resolveRowModelField(props.row, props.listViewProps.dateField)
+        : undefined;
+
     return (
         <Stack direction="row" spacing={2} onClick={props.onClick} sx={{
             alignItems: 'center',
@@ -221,7 +225,7 @@ export function DataTableListViewRow(props: React.PropsWithChildren<DataTableLis
                             props.row, props.listViewProps.primaryField) as React.ReactNode}
                     </Typography> }
                 { !!props.listViewProps.primaryTemplate &&
-                    <Typography noWrap variant="body2" color="textSecondary">
+                    <Typography noWrap variant="body2" sx={{ fontWeight: 500 }}>
                         {resolveTemplate(props.row, props.listViewProps.primaryTemplate)}
                     </Typography> }
                 { !!props.listViewProps.secondaryField &&
@@ -235,11 +239,10 @@ export function DataTableListViewRow(props: React.PropsWithChildren<DataTableLis
                     </Typography> }
             </Stack>
 
-            { !!props.listViewProps.dateField &&
+            { !!dateValue &&
                 <Typography variant="body2" color="textSecondary" sx={{ flexShrink: 0 }}>
                     <LocalDateTime
-                        dateTime={String(resolveRowModelField(
-                            props.row, props.listViewProps.dateField) ?? '')}
+                        dateTime={String(dateValue)}
                         fixedWidth format={ props.listViewProps.dateFieldFormat ?? 'YYYY-MM-DD' } />
                 </Typography>}
 

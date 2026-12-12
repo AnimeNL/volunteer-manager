@@ -9,7 +9,6 @@ import dynamic from 'next/dynamic';
 import type { MDXEditorMethods } from '@mdxeditor/editor';
 import { type FieldValues, SelectElement, TextFieldElement } from '@proxy/react-hook-form-mui';
 
-import type { ValueOptions } from '@mui/x-data-grid-premium';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -25,6 +24,7 @@ import { styled } from '@mui/material/styles';
 import type { ContentRowModel } from './ContentDataSource';
 import type { SectionHeaderProps } from '../../components/SectionHeader';
 import type { ServerActionResult } from '@lib/serverAction';
+import type { ValueOptions } from '@app/admin/components/DataTable';
 import { FormProvider } from '@components/FormProvider';
 import { Section } from '../../components/Section';
 import { formatDate } from '@lib/Temporal';

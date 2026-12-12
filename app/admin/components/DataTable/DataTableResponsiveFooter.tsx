@@ -35,7 +35,6 @@ import { useIsMobile } from '@app/admin/lib/useIsMobile';
 declare module '@mui/x-data-grid-premium' {
     interface FooterPropsOverrides {
         onCreate?: () => void;
-        subject?: string;
     }
 }
 
@@ -54,7 +53,7 @@ const kNumberFormat = new Intl.NumberFormat('en-GB');
  * Context is derived from the MUI X DataGrid context API, no props are necessary.
  */
 export function DataTableResponsiveFooterWithQuickSearch(
-    props: GridSlotsComponentsProps['footer'] & { onCreate?: () => void; subject?: string })
+    props: GridSlotsComponentsProps['footer'] & { onCreate?: () => void })
 {
     return <DataTableResponsiveFooter {...props} quickSearch />;
 }
@@ -72,10 +71,9 @@ export function DataTableResponsiveFooter(
     props: GridSlotsComponentsProps['footer'] & {
         quickSearch?: boolean;
         onCreate?: () => void;
-        subject?: string;
     })
 {
-    const { quickSearch, onCreate, subject, ...otherProps } = props;
+    const { quickSearch, onCreate, ...otherProps } = props;
 
     const rootProps = useGridRootProps();
 
@@ -108,7 +106,7 @@ export function DataTableResponsiveFooter(
                 { (!quickSearch && !onCreate && !isMobile) && <Box /> }
                 { !rootProps.hideFooterPagination &&
                     <Box>
-                        { (!!isMobile && (quickSearch || !!onCreate)) && <Divider sx={{ my: 1 }} /> }
+                        { (!!isMobile && !!quickSearch) && <Divider sx={{ my: 1 }} /> }
                         <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
                             { !isMobile && <DataTableResponsivePageSizeSelector /> }
                             { !isMobile && <Divider flexItem orientation="vertical" /> }
@@ -175,8 +173,11 @@ function DataTableResponsivePageNavigation(props: { isMobile: boolean }) {
     const lastPage = Math.max(0, pageCount - 1);
     const computedPage = paginationModel.page <= lastPage ? paginationModel.page : lastPage;
 
-    const start = computedPage * paginationModel.pageSize + 1;
-    const end = Math.min((start + paginationModel.pageSize) - 1, rowCount);
+    const validRowCount = rowCount > 0 ? rowCount : 0;
+    const start = validRowCount > 0 ? computedPage * paginationModel.pageSize + 1 : 0;
+    const end = validRowCount > 0
+        ? Math.min((start + paginationModel.pageSize) - 1, validRowCount)
+        : 0;
 
     const handlePageChange = useCallback((page: number) => {
         apiRef.current.setPage(page);
@@ -202,8 +203,8 @@ function DataTableResponsivePageNavigation(props: { isMobile: boolean }) {
 
     const pageCountComponent = (
         <Typography variant="body2">
-            {kNumberFormat.formatRange(start || 0, end || 0)} of{' '}
-            {kNumberFormat.format(rowCount)}
+            { start === end ? kNumberFormat.format(start) : kNumberFormat.formatRange(start, end) }
+            {' '}of {kNumberFormat.format(validRowCount)}
         </Typography>
     );
 

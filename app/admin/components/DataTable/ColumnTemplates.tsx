@@ -92,15 +92,14 @@ export const kColumnTemplates = {
     component: column => ({
         display: 'flex',
 
-        renderHeader: () => {
-            if (!column.templateProps?.headerComponent)
-                return undefined;
+        renderHeader: column.templateProps?.headerComponent
+            ? () => {
+                  const HeaderComponent = column.templateProps.headerComponent as
+                      React.JSXElementConstructor<{ context?: unknown; }>;
 
-            const HeaderComponent = column.templateProps.headerComponent as
-                React.JSXElementConstructor<{ context?: unknown; }>;
-
-            return <HeaderComponent context={column.templateProps.componentContext} />;
-        },
+                  return <HeaderComponent context={column.templateProps.componentContext} />;
+              }
+            : undefined,
 
         renderCell: params => {
             if (!column.templateProps?.component)
@@ -213,21 +212,26 @@ export const kColumnTemplates = {
                 );
             }
 
+            const content = !!column.templateProps?.prefix ? (
+                <>
+                    <Typography variant="inherit" color="textDisabled" component="span">
+                        {column.templateProps.prefix}
+                    </Typography>
+                    {value}
+                </>
+            ) : value;
+
             if (!!column.templateProps?.href) {
-                const href = resolveTemplate(params.row, column.templateProps?.href);
+                const href = resolveTemplate(params.row, column.templateProps.href);
                 return (
                     <MuiLink component={Link} href={href}
                              onClick={ event => event.stopPropagation() }>
-                        { !!column.templateProps?.prefix &&
-                            <Typography variant="inherit" color="textDisabled" component="span">
-                                {column.templateProps?.prefix}
-                            </Typography> }
-                        {value}
+                        {content}
                     </MuiLink>
                 );
             }
 
-            return value;
+            return content;
         },
 
         ...column,

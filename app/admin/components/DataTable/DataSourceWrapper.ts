@@ -263,9 +263,9 @@ export class DataSourceWrapper {
                 if (typeof result === 'object' && result !== null) {
                     const resultValidation = await this.#rowModel.safeParseAsync(result);
                     if (!resultValidation.success) {
-                        this.reportWarning(
+                        this.reportError(
                             operation, context, 'Data source returned an invalid row after update',
-                            resultValidation.error);
+                            resultValidation.error, 'Warning');
 
                         return false;
                     }
@@ -314,54 +314,29 @@ export class DataSourceWrapper {
     }
 
     /**
-     * Reports an error that happened while calling through to the data source.
+     * Reports an error or warning that happened while calling through to the data source.
      *
      * @param operation Operation during which the error happened.
-     * @param context Context that was given for the invocation. May not have been validated.
+     * @param _context Context that was given for the invocation. May not have been validated.
      * @param message Message that describes what exactly happened, in English.
      * @param error Error that optionally describes the details of what happened.
+     * @param severity Severity with which the issue should be recorded.
      */
     private reportError(
-        operation: DataSourceOperation, context: unknown, message: string, error?: Error): void
+        operation: DataSourceOperation, _context: unknown, message: string, error?: Error,
+        severity: 'Error' | 'Warning' = 'Error'): void
     {
         RecordErrorLog({
             error: {
                 name: 'DataSourceError',
-                message,
+                message: error ? `${message}: ${error.message}` : message,
+                stack: error?.stack,
             },
             requestUrl: {
-                pathname: `/server-action/${this.#dataSourceId}`,
+                pathname: `/server-action/${this.#dataSourceId}/${operation}`,
             },
-            severity: 'Error',
+            severity,
             source: 'Server',
-
-            // TODO: Store |operation|, |context| and |error| as metadata
-        });
-    }
-
-    /**
-     * Reports a warning that happened while calling through to the data source.
-     *
-     * @param operation Operation during which the error happened.
-     * @param context Context that was given for the invocation. May not have been validated.
-     * @param message Message that describes what exactly happened.
-     * @param error Error that optionally describes the details of what happened.
-     */
-    private reportWarning(
-        operation: DataSourceOperation, context: unknown, message: string, error?: Error): void
-    {
-        RecordErrorLog({
-            error: {
-                name: 'DataSourceError',
-                message,
-            },
-            requestUrl: {
-                pathname: `/server-action/${this.#dataSourceId}`,
-            },
-            severity: 'Warning',
-            source: 'Server',
-
-            // TODO: Store |operation|, |context| and |error| as metadata
         });
     }
 }

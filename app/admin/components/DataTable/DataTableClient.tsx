@@ -639,7 +639,6 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
                 slotProps={{
                     footer: {
                         onCreate: props.source.create ? () => setCreateOpen(true) : undefined,
-                        subject,
                     },
                 }}
 

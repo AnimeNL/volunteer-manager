@@ -3,8 +3,9 @@
 
 'use client';
 
-import type { ValueOptions } from '@mui/x-data-grid-premium';
 import Typography from '@mui/material/Typography';
+
+import type { ValueOptions } from '@app/admin/components/DataTable';
 
 /**
  * Props accepted by the <OwnerCell> component.

@@ -5,10 +5,10 @@
 
 import { SelectElement, TextFieldElement } from '@proxy/react-hook-form-mui';
 
-import type { ValueOptions } from '@mui/x-data-grid-premium';
 import Grid from '@mui/material/Grid';
 
 import type { ServerAction } from '@lib/serverAction';
+import type { ValueOptions } from '@app/admin/components/DataTable';
 import { FormGrid } from '@components/FormGrid';
 
 /**
