@@ -2,12 +2,9 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { AccessControl } from '@lib/auth/access';
-import { EventState } from '@lib/event/EventState';
-import { ProgramIndex } from '@lib/event/ProgramIndex';
-import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerAccess } from '../lib/access/VolunteerAccess';
-import { VolunteerIndex } from '@lib/event/VolunteerIndex';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { buildTestEventState } from '@lib/test/eventState';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -85,51 +82,19 @@ describe('VolunteerNotesActions', () => {
             user: { id: 42 },
         });
 
-        const timeZone = 'Europe/Amsterdam';
-        const program = new ProgramIndex({ areas: [], locations: [], activities: [], timeslots: [] });
-        const shifts = new ShiftIndex({ shifts: [] }, { assignments: [] }, program);
-        const volunteers = new VolunteerIndex(
-            {
-                teams: kTeams.map(team => ({
-                    ...team,
-                    name: team.title,
-                    colourLight: '#000000',
-                    colourDark: '#000000',
-                    enableDutyBook: false,
-                    enableScheduling: true,
-                })),
-                roles: [ { id: 1, name: 'Volunteer', order: 0, isLeader: false } ],
-            },
-            {
-                volunteers: [
-                    {
-                        id: 20,
-                        name: 'Volunteer 20',
-                        firstName: 'Volunteer',
-                        participations: [
-                            { teamId: 1, roleId: 1 },
-                            { teamId: 3, roleId: 1 },
-                        ],
-                        availability: { exceptions: [], requestedTimeslotIds: [] },
-                    },
-                ],
-            },
-            {
-                startTime: Temporal.ZonedDateTime.from(`2026-06-12T12:00:00+02:00[${timeZone}]`),
-                endTime: Temporal.ZonedDateTime.from(`2026-06-14T18:00:00+02:00[${timeZone}]`),
-                timeZone,
-                boundaryHours: { beforeStart: 0, afterEnd: 0 },
-            },
-            program,
-            shifts);
-
-        const eventState = new EventState({
-            eventId: 7,
-            eventSlug: '2026',
-            timeZone,
-            program,
-            shifts,
-            volunteers,
+        const eventState = buildTestEventState({
+            teams: kTeams,
+            roles: [ { id: 1, name: 'Volunteer', order: 0, isLeader: false } ],
+            volunteers: [
+                {
+                    id: 20,
+                    participations: [
+                        { teamId: 1, roleId: 1 },
+                        { teamId: 3, roleId: 1 },
+                    ],
+                },
+            ],
+            boundaryHours: { beforeStart: 0, afterEnd: 0 },
         });
 
         mockGetEventState.mockResolvedValue(eventState);

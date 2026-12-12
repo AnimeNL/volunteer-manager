@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { CachedEvent } from '@lib/cache';
+import { buildTestEvent } from '@lib/test/eventState';
 import { getEventTicketHolders } from './eventTicketData';
 
 const mockCreateTicketService = vi.fn();
@@ -11,14 +11,6 @@ vi.mock('@lib/tickets', () => ({
     createTicketService: (...args: unknown[]) => mockCreateTicketService(...args),
     isTicketServiceConfigured: (...args: unknown[]) => mockIsTicketServiceConfigured(...args),
 }));
-
-function buildMockEvent(id: number): Pick<CachedEvent, 'id' | 'integrations' | 'tickets'> {
-    return {
-        id,
-        integrations: {},
-        tickets: undefined,
-    };
-}
 
 describe('getEventTicketHolders', () => {
     beforeEach(() => {
@@ -52,7 +44,7 @@ describe('getEventTicketHolders', () => {
         });
 
         const result = await getEventTicketHolders(
-            buildMockEvent(2027), 43529, 'Ramen Workshop', 285);
+            buildTestEvent({ id: 2027 }), 43529, 'Ramen Workshop', 285);
 
         expect(result).toEqual({
             productName: 'Standard',

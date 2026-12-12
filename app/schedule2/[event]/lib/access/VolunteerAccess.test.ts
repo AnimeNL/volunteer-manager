@@ -3,11 +3,8 @@
 
 import type { RawVolunteerRecord } from '@lib/event/VolunteerIndex';
 import { AccessControl } from '@lib/auth/access';
-import { EventState } from '@lib/event/EventState';
-import { ProgramIndex } from '@lib/event/ProgramIndex';
-import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerAccess } from './VolunteerAccess';
-import { VolunteerIndex } from '@lib/event/VolunteerIndex';
+import { buildTestEvent, buildTestEventState } from '@lib/test/eventState';
 
 import { kAnyEvent, kAnyTeam } from '@lib/auth/access';
 
@@ -51,9 +48,6 @@ function createPolicy(overrides: PolicyOverrides = {}): VolunteerAccess {
     const teams = overrides.teams ?? kDefaultTeams;
     const participations = overrides.participations ?? [];
     const shifts = overrides.shifts ?? [];
-    const timeZone = 'Europe/Amsterdam';
-    const startTime = Temporal.ZonedDateTime.from(`2026-06-12T12:00:00+02:00[${timeZone}]`);
-    const endTime = Temporal.ZonedDateTime.from(`2026-06-14T18:00:00+02:00[${timeZone}]`);
 
     const rolesMap = new Map<number, { id: number; name: string; order: number; isLeader: boolean }>([
         [ 1, { id: 1, name: 'Volunteer', order: 1, isLeader: false } ],
@@ -122,53 +116,25 @@ function createPolicy(overrides: PolicyOverrides = {}): VolunteerAccess {
         }
     }
 
-    const programIndex = new ProgramIndex({
-        areas: [],
-        locations: [],
-        activities: [],
-        timeslots: [],
-    });
-
-    const shiftIndex = new ShiftIndex(
-        { shifts: [ ...shiftMap.values() ] },
-        {
-            assignments: shifts.map(shift => ({
-                id: shift.scheduleId,
-                shiftId: shift.shiftId,
-                userId: shift.userId,
-                startMs: shift.startMs,
-                endMs: shift.endMs,
-            })),
-        },
-        programIndex);
-
-    const volunteerIndex = new VolunteerIndex(
-        {
-            teams: teams.map(team => ({
-                id: team.id,
-                slug: team.slug,
-                name: team.slug,
-                title: team.slug,
-                colourLight: '#000000',
-                colourDark: '#000000',
-                enableDutyBook: 'enableDutyBook' in team ? Boolean(team.enableDutyBook) : false,
-                enableScheduling: true,
-            })),
-            roles: [ ...rolesMap.values() ],
-            teamVisibility: overrides.teamVisibility,
-        },
-        { volunteers: [ ...volunteersByUser.values() ] },
-        { startTime, endTime, timeZone, boundaryHours: { beforeStart: 0, afterEnd: 0 } },
-        programIndex,
-        shiftIndex);
-
-    const eventState = new EventState({
-        eventId: 1,
-        eventSlug,
-        timeZone,
-        program: programIndex,
-        shifts: shiftIndex,
-        volunteers: volunteerIndex,
+    const eventState = buildTestEventState({
+        event: buildTestEvent({ id: 1, slug: eventSlug }),
+        shifts: [ ...shiftMap.values() ],
+        assignments: shifts.map(shift => ({
+            id: shift.scheduleId,
+            shiftId: shift.shiftId,
+            userId: shift.userId,
+            startMs: shift.startMs,
+            endMs: shift.endMs,
+        })),
+        teams: teams.map(team => ({
+            id: team.id,
+            slug: team.slug,
+            enableDutyBook: 'enableDutyBook' in team ? Boolean(team.enableDutyBook) : false,
+        })),
+        roles: [ ...rolesMap.values() ],
+        teamVisibility: overrides.teamVisibility,
+        volunteers: [ ...volunteersByUser.values() ],
+        boundaryHours: { beforeStart: 0, afterEnd: 0 },
     });
 
     return new VolunteerAccess(
