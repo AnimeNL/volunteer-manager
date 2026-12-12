@@ -165,6 +165,7 @@ vi.mock('./app/components/Markdown', () => ({
 }));
 
 afterEach(() => {
+    vi.unstubAllEnvs();
     resetNextMocks();
     for (const cache of Cache.getAll())
         cache.clear();

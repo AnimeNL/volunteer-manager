@@ -12,7 +12,6 @@ describe('AccountStore.verifyUserCredentials', () => {
     const mockConnection = useMockConnection();
 
     afterEach(() => {
-        delete process.env.APP_PASSWORD_SALT;
         vi.useRealTimers();
     });
 
@@ -29,7 +28,7 @@ describe('AccountStore.verifyUserCredentials', () => {
     });
 
     it('verifies legacy v0 passwords and silently upgrades them to Argon2id', async () => {
-        process.env.APP_PASSWORD_SALT = 'FirstSalt';
+        vi.stubEnv('APP_PASSWORD_SALT', 'FirstSalt');
         const legacyHash = 'ca21cf41529f899ba3e54d17691608525e28b78e1083b017764060d51532e30d';
 
         let upgradedAuthValue: string | undefined;

@@ -165,15 +165,14 @@ describe('Settings', () => {
 
     it('should read cache-tagged settings with fallback and build-phase handling', async () => {
         // Production build phase: returns fallback without querying the database.
-        const previousPhase = process.env.NEXT_PHASE;
-        process.env.NEXT_PHASE = 'phase-production-build';
+        vi.stubEnv('NEXT_PHASE', 'phase-production-build');
         try {
             const buildValue = await readCachedSetting('theme-color', '#303f9f');
             expect(buildValue).toBe('#303f9f');
             expect(cacheTag).toHaveBeenCalledWith('settings', 'setting:theme-color');
             expect(cacheLife).toHaveBeenCalledWith({ stale: 300, revalidate: 1, expire: 300 });
         } finally {
-            process.env.NEXT_PHASE = previousPhase;
+            vi.unstubAllEnvs();
         }
 
         // Runtime read: queries DB on cache miss and caches with 'max' lifetime.

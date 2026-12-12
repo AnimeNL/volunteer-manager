@@ -8,15 +8,14 @@ describe('SealedToken', () => {
     const kSecondarySecret = '0ySycf@=slZNkn.R9zX.n+OL2+H<=YQW';
 
     afterEach(() => {
-        delete process.env.TEST_SEALING_SECRET;
         vi.useRealTimers();
     });
 
     it('enforces secret length and positive TTL validation', () => {
         expect(() => requireSealingSecret('TEST_SEALING_SECRET')).toThrow(/at least 32/);
-        process.env.TEST_SEALING_SECRET = 'too-short';
+        vi.stubEnv('TEST_SEALING_SECRET', 'too-short');
         expect(() => requireSealingSecret('TEST_SEALING_SECRET')).toThrow(/at least 32/);
-        process.env.TEST_SEALING_SECRET = kPrimarySecret;
+        vi.stubEnv('TEST_SEALING_SECRET', kPrimarySecret);
         expect(requireSealingSecret('TEST_SEALING_SECRET')).toBe(kPrimarySecret);
 
         expect(() => sealToken({}, 'session', 'too-short', 60)).toThrow(/at least 32/);

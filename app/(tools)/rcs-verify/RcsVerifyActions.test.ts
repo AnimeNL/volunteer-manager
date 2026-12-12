@@ -35,27 +35,18 @@ vi.mock('@lib/integrations/twilio', () => ({
 }));
 
 describe('RcsVerifyActions', () => {
-    const originalVerificationCode = process.env.APP_RCS_VERIFICATION_CODE;
-
     beforeEach(() => {
         vi.clearAllMocks();
-        process.env.APP_RCS_VERIFICATION_CODE = '7R4Zmb43';
+        vi.stubEnv('APP_RCS_VERIFICATION_CODE', '7R4Zmb43');
         mockReadSetting.mockResolvedValue(42);
         mockSendSmsMessage.mockResolvedValue(true);
-    });
-
-    afterEach(() => {
-        if (originalVerificationCode === undefined)
-            delete process.env.APP_RCS_VERIFICATION_CODE;
-        else
-            process.env.APP_RCS_VERIFICATION_CODE = originalVerificationCode;
     });
 
     it('rejects access when the verification code is missing or invalid', async () => {
         const wrongResult = await verifyAccessCode({ code: 'wrong-code' });
         expect(wrongResult.success).toBe(false);
 
-        delete process.env.APP_RCS_VERIFICATION_CODE;
+        vi.stubEnv('APP_RCS_VERIFICATION_CODE', undefined);
         const unconfiguredResult = await verifyAccessCode({ code: '7R4Zmb43' });
         expect(unconfiguredResult.success).toBe(false);
     });

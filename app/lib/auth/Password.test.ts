@@ -7,10 +7,6 @@ import { hashPassword, validatePasswordStrength, verifyPassword, wrapLegacyPassw
     from './Password';
 
 describe('Password', () => {
-    afterEach(() => {
-        delete process.env.APP_PASSWORD_SALT;
-    });
-
     it('hashes and verifies passwords with Argon2id and unique per-password salts', async () => {
         const firstHash = await hashPassword('CorrectHorse1');
         const secondHash = await hashPassword('CorrectHorse1');
@@ -48,7 +44,7 @@ describe('Password', () => {
     });
 
     it('verifies raw legacy v0 hashes and marks them for silent upgrade', async () => {
-        process.env.APP_PASSWORD_SALT = 'FirstSalt';
+        vi.stubEnv('APP_PASSWORD_SALT', 'FirstSalt');
 
         // Known reference vector from the legacy scrypt(sha256(pw), 'FirstSalt') implementation:
         const legacyHash = 'ca21cf41529f899ba3e54d17691608525e28b78e1083b017764060d51532e30d';
@@ -60,7 +56,7 @@ describe('Password', () => {
     });
 
     it('wraps dormant legacy v0 hashes with per-user Argon2id salts', async () => {
-        process.env.APP_PASSWORD_SALT = 'FirstSalt';
+        vi.stubEnv('APP_PASSWORD_SALT', 'FirstSalt');
         const legacyHash = 'ca21cf41529f899ba3e54d17691608525e28b78e1083b017764060d51532e30d';
 
         const wrappedFirst = await wrapLegacyPasswordHash(legacyHash);
