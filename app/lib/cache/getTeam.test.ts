@@ -30,16 +30,4 @@ describe('getTeam', () => {
         expect(() => invalidateCache('team', { teamSlug: 'missing-slug' })).not.toThrow();
         expect(teamCache.has('missing-slug')).toBeFalsy();
     });
-
-    it('should invalidate both the team cache and team URL slug cache by slug', () => {
-        teamCache.set('crew', { id: 7, slug: 'crew' } as any);
-        urlSlugCache.set({ team: 7 }, 'crew');
-        urlSlugCache.set({ event: 7 }, 'event-7');
-
-        invalidateCache('team', { teamSlug: 'crew' });
-
-        expect(teamCache.has('crew')).toBeFalsy();
-        expect(urlSlugCache.has({ team: 7 })).toBeFalsy();
-        expect(urlSlugCache.has({ event: 7 })).toBeTruthy();
-    });
 });

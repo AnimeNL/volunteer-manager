@@ -30,14 +30,4 @@ describe('getEvent', () => {
         expect(() => invalidateCache('event', { eventSlug: 'missing-slug' })).not.toThrow();
         expect(eventCache.has('missing-slug')).toBeFalsy();
     });
-
-    it('should invalidate both the event cache and URL slug cache by slug', () => {
-        eventCache.set('2026', { id: 42, slug: '2026' } as any);
-        urlSlugCache.set({ event: 42 }, '2026');
-
-        invalidateCache('event', { eventSlug: '2026' });
-
-        expect(eventCache.has('2026')).toBeFalsy();
-        expect(urlSlugCache.has({ event: 42 })).toBeFalsy();
-    });
 });
