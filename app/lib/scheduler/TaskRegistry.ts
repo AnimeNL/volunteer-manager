@@ -21,6 +21,8 @@ export const kTaskRegistry = {
         import('./tasks/CleanUpExpiredSessionsTask').then(m => m.CleanUpExpiredSessionsTask),
     CleanUpIntegrationLogsTask: () =>
         import('./tasks/CleanUpIntegrationLogsTask').then(m => m.CleanUpIntegrationLogsTask),
+    CreateTicketTask: () =>
+        import('./tasks/CreateTicketTask').then(m => m.CreateTicketTask),
     DutyBookSummaryTask: () =>
         import('./tasks/DutyBookSummaryTask').then(m => m.DutyBookSummaryTask),
     ImportActivitiesTask: () =>
@@ -71,6 +73,7 @@ export const kTaskFormatFn: { [k in RegisteredTasks | DeprecatedTasks]: TaskForm
     CancelTicketTask: params => `Cancel ticket (order: ${params.orderId})`,
     CleanUpExpiredSessionsTask: () => 'Clean up expired user sessions',
     CleanUpIntegrationLogsTask: () => 'Clean up old integration logs',
+    CreateTicketTask: params => `Create ticket (event: ${params.event})`,
     DutyBookSummaryTask: params => `Generate AI summary for a Duty Book entry (id: ${params.id})`,
     ImportActivitiesTask: () => 'Import activities from AnPlan',
     ImportEmailTask: () => 'Import inbound e-mail from IMAP',
