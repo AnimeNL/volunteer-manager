@@ -1,6 +1,7 @@
 // Copyright 2025 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { cache } from 'react';
 import crypto from 'node:crypto';
 
 import type { Environment } from './Environment';
@@ -145,15 +146,16 @@ export type EnvironmentContext = Omit<AuthenticationContext, 'events'> & {
  * Loads page context for the given `environment`. This involves authenticating the user and making
  * a determination which events and team combinations are accessible to them.
  */
-export async function getEnvironmentContext(environment: Environment): Promise<EnvironmentContext> {
-    const authenticationContext = await getAuthenticationContext();
-    const events = await determineEventAccess(environment, authenticationContext);
+export const getEnvironmentContext = cache(
+    async (environment: Environment): Promise<EnvironmentContext> => {
+        const authenticationContext = await getAuthenticationContext();
+        const events = await determineEventAccess(environment, authenticationContext);
 
-    return {
-        ...authenticationContext,
-        events,
-    };
-}
+        return {
+            ...authenticationContext,
+            events,
+        };
+    });
 
 /**
  * Information necessary in order to determine the availability status.
