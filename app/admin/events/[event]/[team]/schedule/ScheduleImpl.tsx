@@ -27,7 +27,7 @@ import Skeleton from '@mui/material/Skeleton';
 import type { ExtractContext } from '@app/admin/components/DataTable';
 import type { ScheduleEvent, ScheduleEventMutation, ScheduleMarker, ScheduleResource }
     from '@app/admin/components/Schedule';
-import type { ScheduleHistoryDataSource } from './page';
+import type { ScheduleHistoryDataSource } from './ScheduleHistoryDataSource';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { Schedule } from '@app/admin/components/Schedule';

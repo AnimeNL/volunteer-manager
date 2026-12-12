@@ -4,7 +4,7 @@
 'use client';
 
 import type { Column, ExtractContext, ExtractRowModel } from '@app/admin/components/DataTable';
-import type { ScheduleHistoryDataSource } from './page';
+import type { ScheduleHistoryDataSource } from './ScheduleHistoryDataSource';
 import { default as DataTableClient } from '@app/admin/components/DataTable/DataTableClient';
 
 /**
