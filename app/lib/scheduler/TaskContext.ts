@@ -3,7 +3,7 @@
 
 import type { Scheduler } from './Scheduler';
 import type { TaskResult } from '../database/Types';
-import { scheduleTask } from './ScheduleTask';
+import { insertTask } from './InsertTask';
 import db, { tTasks } from '@lib/database';
 
 /**
@@ -262,13 +262,15 @@ export class TaskContext {
                     .executeUpdate();
 
                 if (!!this.#intervalMs) {
-                    await scheduleTask({
-                        taskName: this.#configuration.taskName as any /* unverified */,
+                    const taskId = await insertTask({
+                        taskName: this.#configuration.taskName,
                         params: this.#configuration.params,
                         parentTaskId: this.#configuration.taskId,
                         delayMs: this.#intervalMs,
                         intervalMs: this.#intervalMs,
-                    }, scheduler, tx);
+                    }, tx);
+
+                    scheduler.queueTask({ taskId }, this.#intervalMs);
                 }
             });
         } else if (!!this.#intervalMs) {
