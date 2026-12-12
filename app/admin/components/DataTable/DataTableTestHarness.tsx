@@ -5,6 +5,7 @@ import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { render } from '@testing-library/react';
 import { z } from 'zod/v4';
 
+import { LicenseInfo } from '@mui/x-license';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import type { AuthenticationContext } from '@lib/auth';
@@ -12,6 +13,9 @@ import { AccessControl } from '@lib/auth/access';
 import { default as DataTable } from './DataTableClient';
 import { createDataSource } from './createDataSource';
 import { withRowModel } from './';
+
+if (process.env.NEXT_PUBLIC_MUI_LICENSE_KEY)
+    LicenseInfo.setLicenseKey(process.env.NEXT_PUBLIC_MUI_LICENSE_KEY);
 
 export const mockDataTableAuth = vi.fn();
 export const mockDataTableIsMobile = vi.fn();
