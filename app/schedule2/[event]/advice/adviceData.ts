@@ -12,7 +12,6 @@ import { LogBuilder } from '@lib/log';
 import { PromptExecutor } from '@lib/ai/PromptExecutor';
 import { PromptFactory } from '@lib/ai/PromptFactory';
 import { formatDate } from '@lib/Temporal';
-import { getEventState } from '@lib/event';
 import { toEventTime } from '../lib/programTime';
 import db, { tNardo, tNardoPersonalised, tUsersEvents } from '@lib/database';
 
@@ -154,10 +153,11 @@ function buildVolunteerShiftContext(
 export async function getPersonalisedAdvice(params: {
     currentTime: Temporal.ZonedDateTime;
     event: CachedEvent;
+    eventState: EventState;
     timeLimitMinutes: number;
     user: User;
 }): Promise<PersonalisedAdviceResult> {
-    const { currentTime, event, timeLimitMinutes, user } = params;
+    const { currentTime, event, eventState, timeLimitMinutes, user } = params;
 
     const entry = await loadNardoAdvice(computeAdviceSeed(timeLimitMinutes, currentTime));
     if (!entry)
@@ -175,7 +175,7 @@ export async function getPersonalisedAdvice(params: {
         return await existing;
 
     const generation = generatePersonalisedAdvice(
-        { currentTime, entry, event, user }, adviceCache, cacheKey);
+        { currentTime, entry, event, eventState, user }, adviceCache, cacheKey);
 
     kInFlightPersonalisedAdvice.set(inFlightKey, generation);
     try {
@@ -193,22 +193,20 @@ async function generatePersonalisedAdvice(
         currentTime: Temporal.ZonedDateTime;
         entry: NardoAdviceEntry;
         event: CachedEvent;
+        eventState: EventState;
         user: User;
     },
     adviceCache: ReturnType<typeof Cache.getInstance<'NardoPersonalisedAdvice'>>,
     cacheKey: { eventId: number; nardoId: number; userId: number },
 ): Promise<PersonalisedAdviceResult>
 {
-    const { currentTime, entry, event, user } = params;
+    const { currentTime, entry, event, eventState, user } = params;
 
-    const [ eventState, tenure ] = await Promise.all([
-        getEventState(event),
-        db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(user.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .selectOneColumn(db.countDistinct(tUsersEvents.eventId))
-            .executeSelectOne(),
-    ]);
+    const tenure = await db.selectFrom(tUsersEvents)
+        .where(tUsersEvents.userId.equals(user.id))
+            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+        .selectOneColumn(db.countDistinct(tUsersEvents.eventId))
+        .executeSelectOne();
 
     const currentLocalDate = formatDate(
         currentTime.withTimeZone(event.timeZone), 'dddd, MMMM Do, YYYY [at] HH:mm');

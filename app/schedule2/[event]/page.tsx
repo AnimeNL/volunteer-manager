@@ -15,9 +15,7 @@ import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { formatShortRelativeTime } from './lib/format';
 import { getActiveVendors, hasVendorSchedule } from './vendors/vendorData';
 import { getDutyBookUnreadSummary } from './duty-book/dutyBookData';
-import { getEventState } from '@lib/event';
 import { getNardoAdvice } from './advice/adviceData';
-import { getNavigationData } from './layout/navigationData';
 import { getOverviewShifts } from './overview/overviewShifts';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
@@ -35,12 +33,21 @@ import { kVendorTeam } from '@lib/database/Types';
  * Renders the volunteer's actionable CTA tiles.
  */
 async function OverviewActions(props: { context: ScheduleAccessContext }) {
-    const { currentTime, event, user, volunteers } = props.context;
+    const { currentTime, event, eventState, user, volunteers } = props.context;
 
-    const [ hotelBookings, navigationData, scannerEnabled, ticket, userSettings ] =
+    const dutyBooks = eventState.volunteers.getTeams()
+        .filter(team => volunteers.canSeeDutyBook(team.id))
+        .map(team => ({ id: team.id, name: team.name, team: team.slug }));
+    const dutyBookSegment = dutyBooks.length === 1
+        ? `/duty-book/${dutyBooks[0].team}`
+        : '/duty-book';
+
+    const [ dutyBookSummary, hotelBookings, scannerEnabled, ticket, userSettings ] =
         await Promise.all([
+            dutyBooks.length > 0
+                ? getDutyBookUnreadSummary(event.id, dutyBooks, user.id, volunteers)
+                : undefined,
             getVolunteerHotelBookings(event, user.id),
-            getNavigationData(event.slug),
             readSetting('schedule-enable-scanner'),
             getVolunteerTicket(event, user.id),
             readUserSettings(user.id, [
@@ -49,14 +56,6 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
             ], /* disableFallback= */ true),
         ]);
 
-    const dutyBooks = navigationData?.dutyBooks ?? [];
-    const dutyBookSegment = dutyBooks.length === 1
-        ? `/duty-book/${dutyBooks[0].team}`
-        : '/duty-book';
-
-    const dutyBookSummary = dutyBooks.length > 0
-        ? await getDutyBookUnreadSummary(event.id, dutyBooks, user.id, volunteers)
-        : undefined;
     const dutyBookUnread = dutyBookSummary?.unreadCount ?? 0;
     const dutyBookSubtitle =
         dutyBookUnread > 0 && dutyBookSummary?.latestUpdatedMs !== undefined
@@ -208,10 +207,10 @@ async function OverviewAdvice(props: { context: ScheduleAccessContext }) {
 /**
  * Renders active per-team announcements for the signed-in volunteer when any are set.
  */
-async function OverviewAnnouncementsSection(props: { context: ScheduleAccessContext }) {
-    const eventState = await getEventState(props.context.event);
-    const volunteer = eventState?.volunteers.getVolunteer(props.context.user.id);
-    if (!eventState || !volunteer)
+function OverviewAnnouncementsSection(props: { context: ScheduleAccessContext }) {
+    const { eventState } = props.context;
+    const volunteer = eventState.volunteers.getVolunteer(props.context.user.id);
+    if (!volunteer)
         return null;
 
     const teamIds = new Set(volunteer.participations.map(participation => participation.teamId));

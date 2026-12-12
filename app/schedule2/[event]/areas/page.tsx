@@ -10,7 +10,6 @@ import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
-import { getEventState } from '@lib/event';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { pluralize } from '../lib/format';
 import { requireScheduleAccess } from '../lib/access';
@@ -20,10 +19,8 @@ import { requireScheduleAccess } from '../lib/access';
  */
 export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[event]/areas'>) {
     const { event: eventSlug } = await props.params;
-    const { currentTime, event } = await requireScheduleAccess(eventSlug);
-
-    const eventState = await getEventState(event);
-    const program = eventState?.scheduleProgram;
+    const { currentTime, event, eventState } = await requireScheduleAccess(eventSlug);
+    const program = eventState.scheduleProgram;
     const areas = program?.getAreas() ?? [];
     const nowMs = currentTime.epochMilliseconds;
 

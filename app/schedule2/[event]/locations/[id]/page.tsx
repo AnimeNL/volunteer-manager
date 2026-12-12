@@ -15,7 +15,6 @@ import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatTimeRange, getTimeslotTiming, groupEntriesByDay,
     toEventTime } from '../../lib/programTime';
-import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getTicketedActivityIds } from '../../events/eventTicketData';
@@ -34,9 +33,8 @@ export default async function ScheduleLocationPage(
     if (!locationId)
         notFound();
 
-    const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
-    const eventState = await getEventState(event);
-    const program = eventState?.scheduleProgram;
+    const { currentTime, event, eventState, user } = await requireScheduleAccess(eventSlug);
+    const program = eventState.scheduleProgram;
     const location = program?.getLocation(locationId);
     const area = location ? program?.getArea(location.areaId) : undefined;
     if (!program || !location || !area)

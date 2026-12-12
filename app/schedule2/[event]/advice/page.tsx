@@ -92,10 +92,11 @@ async function AdviceContent(props: {
     context: ScheduleAccessContext;
     timeLimitMinutes: number;
 }) {
-    const { currentTime, event, user } = props.context;
+    const { currentTime, event, eventState, user } = props.context;
     const result = await getPersonalisedAdvice({
         currentTime,
         event,
+        eventState,
         timeLimitMinutes: props.timeLimitMinutes,
         user,
     });

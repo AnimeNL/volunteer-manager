@@ -16,7 +16,6 @@ import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
 import { formatTimeRange, getLogicalDate, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
-import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getTicketedActivityIds } from '../../events/eventTicketData';
@@ -35,9 +34,8 @@ export default async function ScheduleAreaPage(
     if (!areaId)
         notFound();
 
-    const { currentTime, event, user } = await requireScheduleAccess(eventSlug);
-    const eventState = await getEventState(event);
-    const program = eventState?.scheduleProgram;
+    const { currentTime, event, eventState, user } = await requireScheduleAccess(eventSlug);
+    const program = eventState.scheduleProgram;
     const areaRecord = program?.getArea(areaId);
     if (!program || !areaRecord)
         notFound();
