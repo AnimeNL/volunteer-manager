@@ -4,9 +4,9 @@
 import 'server-only';
 import { cache } from 'react';
 
-import type { ScheduleAccessContext } from '../access';
+import type { ScheduleAccessContext } from '../lib/access';
 import { Cache } from '@lib/cache';
-import { parsePositiveId } from '../format';
+import { parsePositiveId } from '../lib/format';
 import db, { tContent, tContentCategories } from '@lib/database';
 
 import { kContentType } from '@lib/database/Types';

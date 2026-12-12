@@ -14,7 +14,7 @@ import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatTimeRange, getTimeslotTiming, groupEntriesByDay,
     toEventTime } from '../../lib/programTime';
 import { getEventState } from '@lib/event';
-import { getFavouritedActivityIds } from '../../lib/data/programData';
+import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getTicketedActivityIds } from '../../lib/data/ticketData';
 import { parsePositiveId } from '../../lib/format';

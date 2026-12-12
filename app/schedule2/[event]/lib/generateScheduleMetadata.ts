@@ -8,7 +8,7 @@ import { connection } from 'next/server';
 import type { CachedEvent } from '@lib/cache';
 import { getEvent } from '@lib/cache';
 import { getEventState } from '@lib/event';
-import { getUnrestrictedKnowledgeCategoryTitle } from './data/knowledgeData';
+import { getUnrestrictedKnowledgeCategoryTitle } from '../knowledge/knowledgeData';
 import { parsePositiveId } from './format';
 import { parseVendorTeam } from '../vendors/vendorPresentation';
 

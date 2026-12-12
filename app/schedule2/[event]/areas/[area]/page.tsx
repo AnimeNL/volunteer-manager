@@ -15,7 +15,7 @@ import { formatDate } from '@lib/Temporal';
 import { formatTimeRange, getLogicalDate, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
 import { getEventState } from '@lib/event';
-import { getFavouritedActivityIds } from '../../lib/data/programData';
+import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getTicketedActivityIds } from '../../lib/data/ticketData';
 import { parsePositiveId, pluralize } from '../../lib/format';

@@ -13,7 +13,7 @@ import { Page } from '../../components/Page';
 import { RestrictedBadge } from '../../components/RestrictedBadge';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
-import { getKnowledgeBaseCategory } from '../../lib/data/knowledgeData';
+import { getKnowledgeBaseCategory } from '../knowledgeData';
 import { pluralize } from '../../lib/format';
 import { requireScheduleAccess } from '../../lib/access';
 

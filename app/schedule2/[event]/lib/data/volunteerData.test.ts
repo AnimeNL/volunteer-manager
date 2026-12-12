@@ -24,7 +24,7 @@ vi.mock('@lib/event', async importOriginal => {
     };
 });
 
-vi.mock('./programData', () => ({
+vi.mock('../favourites', () => ({
     getFavouritedActivityIds: (...args: unknown[]) => mockGetFavouritedActivityIds(...args),
 }));
 

@@ -22,7 +22,7 @@ import { getOverviewShifts } from './lib/data/volunteerScheduleData';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
 import { getVolunteerTicket } from './lib/data/ticketData';
-import { hasKnowledgeBaseAccess } from './lib/data/knowledgeData';
+import { hasKnowledgeBaseAccess } from './knowledge/knowledgeData';
 import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from './lib/access';

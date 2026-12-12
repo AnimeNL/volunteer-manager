@@ -15,7 +15,7 @@ import { formatDate } from '@lib/Temporal';
 import { formatTimeRange, getLogicalDate, getTimeslotTiming, groupEntriesByDay,
     resolveTimeWithLogicalDay, toEventTime } from '../programTime';
 import { getEventState } from '@lib/event';
-import { getFavouritedActivityIds } from './programData';
+import { getFavouritedActivityIds } from '../favourites';
 
 /**
  * Colleague working alongside or continuing after a volunteer on a shift.

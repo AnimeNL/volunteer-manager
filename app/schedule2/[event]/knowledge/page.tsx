@@ -8,7 +8,7 @@ import { Header } from '../components/Header';
 import { KnowledgeCategoryGrid } from './KnowledgeCategoryGrid';
 import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
-import { getKnowledgeBaseCategories } from '../lib/data/knowledgeData';
+import { getKnowledgeBaseCategories } from './knowledgeData';
 import { requireScheduleAccess } from '../lib/access';
 
 /**

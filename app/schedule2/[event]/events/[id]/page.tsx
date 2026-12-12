@@ -20,7 +20,7 @@ import { compareTimeslots, formatTimeRange, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getEventTicketSales } from '../../lib/data/ticketData';
-import { getFavouritedActivityIds } from '../../lib/data/programData';
+import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
