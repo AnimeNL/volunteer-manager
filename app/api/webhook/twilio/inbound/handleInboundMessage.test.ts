@@ -1,12 +1,13 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 const mockGetStaticContent = vi.fn();
 const mockReadUserSetting = vi.fn();
 const mockWriteUserSetting = vi.fn();
-const mockRecordLog = vi.fn();
+const mockRecordLog = spyOnRecordedLogs();
 
 vi.mock('@lib/Content', () => ({
     getStaticContent: (...args: unknown[]) => mockGetStaticContent(...args),
@@ -15,32 +16,6 @@ vi.mock('@lib/Content', () => ({
 vi.mock('@lib/UserSettings', () => ({
     readUserSetting: (...args: unknown[]) => mockReadUserSetting(...args),
     writeUserSetting: (...args: unknown[]) => mockWriteUserSetting(...args),
-}));
-
-vi.mock('@lib/log', () => ({
-    LogBuilder: {
-        for: (type: string) => {
-            const entry: Record<string, unknown> = { type };
-            const builder = {
-                withInitiatorUser: (userId: number) => {
-                    entry.initiatorUserId = userId;
-                    return builder;
-                },
-                withAffectedUser: (userId: number) => {
-                    entry.affectedUserId = userId;
-                    return builder;
-                },
-                withSeverity: (severity: string) => {
-                    entry.severity = severity;
-                    return builder;
-                },
-                record: (params: unknown) => {
-                    mockRecordLog({ ...entry, params });
-                },
-            };
-            return builder;
-        },
-    },
 }));
 
 import {
@@ -178,12 +153,12 @@ describe('handleInboundMessage', () => {
         expect(mockReadUserSetting).toHaveBeenCalledWith(42, 'user-schedule-reminder-channel');
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-channel', undefined);
-        expect(mockRecordLog).toHaveBeenCalledWith({
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'UpdateAccountSubscriptions',
             initiatorUserId: 42,
             affectedUserId: 42,
             severity: 'Warning',
-            params: {
+            parameters: {
                 added: [],
                 updated: [],
                 removed: [
@@ -192,19 +167,19 @@ describe('handleInboundMessage', () => {
                     'Schedule reminders (sms)',
                 ],
             },
-        });
+        }));
         expect(mockGetStaticContent).toHaveBeenCalledWith(
             [ 'communication', 'rcs', 'opt-out' ], { disableJsx: true });
-        expect(mockRecordLog).toHaveBeenCalledWith({
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'ReminderOptOut',
             initiatorUserId: 42,
             affectedUserId: 42,
-            params: {
+            parameters: {
                 channel: 'sms',
                 recipient: '+447427457387',
                 suffix: ' (external)',
             },
-        });
+        }));
     });
 
     it('skips the opt-out confirmation when the content template is missing or empty', async () => {
@@ -280,17 +255,17 @@ describe('handleInboundMessage', () => {
         expect(updateQuery).toContain('subscription_channel_whatsapp');
         expect(mockReadUserSetting).toHaveBeenCalledWith(7, 'user-schedule-reminder-channel');
         expect(mockWriteUserSetting).not.toHaveBeenCalled();
-        expect(mockRecordLog).toHaveBeenCalledWith({
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'UpdateAccountSubscriptions',
             initiatorUserId: 7,
             affectedUserId: 7,
             severity: 'Warning',
-            params: {
+            parameters: {
                 added: [],
                 updated: [],
                 removed: [ 'Registration (whatsapp)' ],
             },
-        });
+        }));
         expect(mockGetStaticContent).not.toHaveBeenCalled();
     });
 
@@ -310,17 +285,17 @@ describe('handleInboundMessage', () => {
         expect(reply).toBeUndefined();
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             7, 'user-schedule-reminder-channel', undefined);
-        expect(mockRecordLog).toHaveBeenCalledWith({
+        expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'UpdateAccountSubscriptions',
             initiatorUserId: 7,
             affectedUserId: 7,
             severity: 'Warning',
-            params: {
+            parameters: {
                 added: [],
                 updated: [],
                 removed: [ 'Schedule reminders (whatsapp)' ],
             },
-        });
+        }));
         expect(mockGetStaticContent).not.toHaveBeenCalled();
     });
 

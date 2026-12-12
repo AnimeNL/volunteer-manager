@@ -3,6 +3,7 @@
 
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
 import { mockRevalidatePath } from '@lib/test/nextMocks';
+import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateReminderChannel } from './VolunteerReminderActions';
@@ -11,7 +12,7 @@ const mockGetStaticContent = vi.fn();
 const mockReadSetting = vi.fn();
 const mockReadSettings = vi.fn();
 const mockReadUserSettings = vi.fn();
-const mockRecordLog = vi.fn();
+const mockRecordLog = spyOnRecordedLogs();
 const mockRequireAuth = vi.fn();
 const mockScheduleSms = vi.fn();
 const mockWriteUserSetting = vi.fn();
@@ -51,28 +52,6 @@ vi.mock('@lib/Settings', () => ({
 vi.mock('@lib/UserSettings', () => ({
     readUserSettings: (...args: unknown[]) => mockReadUserSettings(...args),
     writeUserSetting: (...args: unknown[]) => mockWriteUserSetting(...args),
-}));
-
-vi.mock('@lib/log', () => ({
-    LogBuilder: {
-        for: (type: string) => {
-            const entry: Record<string, unknown> = { type };
-            const builder = {
-                withInitiatorUser: (user: unknown) => {
-                    entry.initiatorUser = user;
-                    return builder;
-                },
-                withAffectedUser: (user: unknown) => {
-                    entry.affectedUser = user;
-                    return builder;
-                },
-                record: (params: unknown) => {
-                    mockRecordLog({ ...entry, params });
-                },
-            };
-            return builder;
-        },
-    },
 }));
 
 vi.mock('@lib/scheduler/tasks/SendSmsTask', () => ({
@@ -118,7 +97,7 @@ describe('VolunteerReminderActions', () => {
         expect(mockScheduleSms).not.toHaveBeenCalled();
         expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'ReminderOptIn',
-            params: { channel: 'email', recipient: 'sara@animecon.nl' },
+            parameters: { channel: 'email', recipient: 'sara@animecon.nl' },
         }));
 
         mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
@@ -137,7 +116,7 @@ describe('VolunteerReminderActions', () => {
         });
         expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'ReminderOptIn',
-            params: { channel: 'sms', recipient: '+31612345678' },
+            parameters: { channel: 'sms', recipient: '+31612345678' },
         }));
 
         mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
@@ -148,7 +127,7 @@ describe('VolunteerReminderActions', () => {
         expect(mockScheduleSms).toHaveBeenCalledTimes(1);
         expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'ReminderOptIn',
-            params: { channel: 'whatsapp', recipient: '+31612345678' },
+            parameters: { channel: 'whatsapp', recipient: '+31612345678' },
         }));
 
         mockReadUserSettings.mockResolvedValueOnce({
@@ -162,7 +141,7 @@ describe('VolunteerReminderActions', () => {
         expect(mockScheduleSms).toHaveBeenCalledTimes(1);
         expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'ReminderOptOut',
-            params: { channel: 'whatsapp', recipient: '+31612345678', suffix: '' },
+            parameters: { channel: 'whatsapp', recipient: '+31612345678', suffix: '' },
         }));
         expect(mockRecordLog).toHaveBeenCalledTimes(4);
     });
@@ -175,7 +154,7 @@ describe('VolunteerReminderActions', () => {
         expect(emailOffResult).toEqual({ success: true });
         expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'ReminderOptOut',
-            params: { channel: 'email', recipient: 'sara@animecon.nl', suffix: '' },
+            parameters: { channel: 'email', recipient: 'sara@animecon.nl', suffix: '' },
         }));
 
         mockReadUserSettings.mockResolvedValueOnce({

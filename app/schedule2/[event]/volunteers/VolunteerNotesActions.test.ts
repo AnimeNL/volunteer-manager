@@ -8,6 +8,7 @@ import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerAccess } from '../lib/access/VolunteerAccess';
 import { VolunteerIndex } from '@lib/event/VolunteerIndex';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateVolunteerNotesAction } from './VolunteerNotesActions';
@@ -15,7 +16,7 @@ import { updateVolunteerNotesAction } from './VolunteerNotesActions';
 const mockGetEventState = vi.fn();
 const mockGetVolunteerAccess = vi.fn();
 const mockInvalidateCache = vi.fn();
-const mockLogRecord = vi.fn();
+const mockLogRecord = spyOnRecordedLogs();
 const mockRequireAuth = vi.fn();
 
 vi.mock('@lib/cache', async importOriginal => {
@@ -57,20 +58,6 @@ vi.mock('../lib/access', () => ({
             eventState,
             volunteers,
         };
-    },
-}));
-
-vi.mock('@lib/log', () => ({
-    LogBuilder: {
-        for: () => {
-            const builder = {
-                withCondition: () => builder,
-                withInitiatorUser: () => builder,
-                withAffectedUser: () => builder,
-                record: (...args: unknown[]) => mockLogRecord(...args),
-            };
-            return builder;
-        },
     },
 }));
 
