@@ -60,14 +60,14 @@ function ShiftHeroRow(props: {
                     <Typography
                         color="primary"
                         component="span"
-                        sx={{ fontWeight: 600, lineHeight: 1.3 }}
+                        sx={{ lineHeight: 1.3 }}
                         variant="overline">
                         {label}
                     </Typography>
                     <Typography
                         color="textSecondary"
                         component="span"
-                        sx={{ fontWeight: 600, lineHeight: 1.3 }}
+                        sx={{ lineHeight: 1.3 }}
                         variant="caption">
                         ·
                     </Typography>
@@ -76,7 +76,6 @@ function ShiftHeroRow(props: {
                         component="span"
                         sx={{
                             fontVariantNumeric: 'tabular-nums',
-                            fontWeight: 600,
                             lineHeight: 1.3,
                         }}
                         variant="caption">
@@ -86,7 +85,7 @@ function ShiftHeroRow(props: {
                 <Typography
                     color="textPrimary"
                     noWrap
-                    sx={{ fontWeight: 600, mt: 0.25 }}
+                    sx={{ mt: 0.25 }}
                     variant="subtitle2">
                     {title}
                 </Typography>
@@ -95,8 +94,8 @@ function ShiftHeroRow(props: {
                         color="textSecondary"
                         component="div"
                         noWrap
-                        sx={{ mt: 0.125 }}
-                        variant="caption">
+                        sx={{ lineHeight: 1.35 }}
+                        variant="body2">
                         {location}
                     </Typography>
                 ) }
@@ -156,7 +155,7 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                             <Typography
                                 color="textPrimary"
                                 noWrap
-                                sx={{ flex: '1 1 auto', fontWeight: 600, minWidth: 0 }}
+                                sx={{ flex: '1 1 auto', minWidth: 0 }}
                                 variant="subtitle2">
                                 {upcoming.title}
                             </Typography>
@@ -166,7 +165,6 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                                     color="textSecondary"
                                     sx={{
                                         fontVariantNumeric: 'tabular-nums',
-                                        fontWeight: 500,
                                         whiteSpace: 'nowrap',
                                     }}
                                     variant="caption">
