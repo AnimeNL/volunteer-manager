@@ -3,13 +3,18 @@
 
 'use client';
 
+import { useMemo, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 
+import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
+
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+
+import { FormGrid } from '@components/FormGrid';
 
 import { updateScheduleTimeOffset } from './SettingsActions';
 
@@ -29,29 +34,22 @@ interface TimeOffsetFormProps {
  */
 export function TimeOffsetForm(props: TimeOffsetFormProps) {
     const router = useRouter();
+    const [ resetting, startReset ] = useTransition();
 
-    const [ draftDateTime, setDraftDateTime ] = useState<string | undefined>();
-    const [ error, setError ] = useState<string | undefined>();
-    const [ pending, setPending ] = useState<boolean>(false);
+    const action = useMemo(
+        () => updateScheduleTimeOffset.bind(null, props.eventSlug),
+        [ props.eventSlug ]);
 
-    const dateTime = draftDateTime ?? props.initialDateTime;
+    const defaultValues = useMemo(
+        () => ({ dateTime: props.initialDateTime }),
+        [ props.initialDateTime ]);
 
-    async function applyDateTime(value: string | null) {
-        setError(undefined);
-        setPending(true);
-        try {
-            const response = await updateScheduleTimeOffset(props.eventSlug, value);
-            if (response.success) {
-                setDraftDateTime(undefined);
+    function handleReset() {
+        startReset(async () => {
+            const response = await action({ dateTime: null });
+            if (response.success)
                 router.refresh();
-            } else {
-                setError(response.error ?? 'Unable to update the simulated date.');
-            }
-        } catch {
-            setError('Unable to update the simulated date.');
-        } finally {
-            setPending(false);
-        }
+        });
     }
 
     return (
@@ -65,35 +63,29 @@ export function TimeOffsetForm(props: TimeOffsetFormProps) {
                     portal as if the event were active.
                 </Typography>
             </Stack>
-            <TextField
-                fullWidth
-                label={`Date and time (${props.timeZone})`}
-                onChange={event => setDraftDateTime(event.target.value)}
-                size="small"
-                slotProps={{ inputLabel: { shrink: true } }}
-                type="datetime-local"
-                value={dateTime} />
-            <Stack direction="row" spacing={1}>
-                <Button
-                    disabled={pending || !dateTime}
-                    loading={pending}
-                    onClick={() => applyDateTime(dateTime)}
-                    size="small"
-                    variant="contained">
-                    Apply
-                </Button>
-                <Button
-                    disabled={pending || !props.hasOverride}
-                    onClick={() => applyDateTime(null)}
-                    size="small"
-                    variant="outlined">
-                    Reset
-                </Button>
-            </Stack>
-            { !!error &&
-                <Typography variant="body2" color="error">
-                    {error}
-                </Typography> }
+            <FormGrid action={action} callToAction="Apply" defaultValues={defaultValues}>
+                <Grid size={{ xs: 12 }}>
+                    <TextFieldElement
+                        fullWidth
+                        label={`Date and time (${props.timeZone})`}
+                        name="dateTime"
+                        required
+                        size="small"
+                        slotProps={{ inputLabel: { shrink: true } }}
+                        type="datetime-local" />
+                </Grid>
+            </FormGrid>
+            { !!props.hasOverride &&
+                <Box>
+                    <Button
+                        disabled={resetting}
+                        loading={resetting}
+                        onClick={handleReset}
+                        size="small"
+                        variant="outlined">
+                        Reset
+                    </Button>
+                </Box> }
         </Stack>
     );
 }

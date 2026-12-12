@@ -16,19 +16,16 @@ import { kTemporalPlainDateTime } from '@lib/ZodHelpers';
  */
 const kUpdateScheduleTimeOffsetData = z.object({
     dateTime: kTemporalPlainDateTime.nullable(),
-    event: z.string().nonempty(),
 });
 
 /**
  * Server Action persisting or clearing the signed-in developer's per-user schedule clock offset.
  */
-export async function updateScheduleTimeOffset(event: string, dateTime: string | null) {
-    return executeServerAction(
-        { dateTime, event }, kUpdateScheduleTimeOffsetData, async (data, props) =>
-    {
+export async function updateScheduleTimeOffset(eventSlug: string, formData: unknown) {
+    return executeServerAction(formData, kUpdateScheduleTimeOffsetData, async (data, props) => {
         const { event } = await requireScheduleAccess(
             props.authenticationContext,
-            data.event,
+            eventSlug,
             { ignoreAvailabilityWindow: true, permission: 'event.settings' });
 
         const offsetSeconds = data.dateTime !== null
@@ -38,6 +35,6 @@ export async function updateScheduleTimeOffset(event: string, dateTime: string |
             : undefined;
 
         await writeUserSetting(props.user.id, 'user-schedule-time-offset-seconds', offsetSeconds);
-        return { success: true };
+        return { refresh: true, success: true };
     });
 }
