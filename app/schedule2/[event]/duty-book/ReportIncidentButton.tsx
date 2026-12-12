@@ -19,8 +19,7 @@ import { styled } from '@mui/material/styles';
 
 import type { DutyBookTeam } from './dutyBookData';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
-import { TeamDot } from '../components/TeamDot';
-import { TeamFilterChip } from './DutyBookList';
+import { TeamFilterChip } from './TeamFilterChip';
 
 import { kPillBorderRadius } from '../Constants';
 
@@ -31,11 +30,6 @@ import { reportIncident } from './DutyBookActions';
  * summary replaces the pending placeholder automatically.
  */
 const kRevealSummaryTimeoutMs = 10_000;
-
-/**
- * Minimum number of characters required for a Duty Book incident report.
- */
-const kMinimumIncidentLength = 8;
 
 /**
  * Form payload for reporting a new Duty Book incident.
@@ -55,7 +49,7 @@ interface ReportIncidentButtonProps {
 }
 
 /**
- * Pill-chip team selector bound to the `team` field inside `<ResponsiveFormDialog>`.
+ * Team chip selector bound to the `team` field inside `<ResponsiveFormDialog>`.
  */
 function TeamChipField(props: { teams: readonly DutyBookTeam[] }) {
     const { field } = useController<ReportIncidentFormValues, 'team'>({ name: 'team' });
@@ -68,21 +62,14 @@ function TeamChipField(props: { teams: readonly DutyBookTeam[] }) {
             spacing={0.75}
             sx={{ flexWrap: 'wrap' }}
             useFlexGap>
-            { props.teams.map(team => {
-                const active = field.value === team.slug;
-                return (
-                    <TeamFilterChip
-                        key={team.slug}
-                        active={active}
-                        aria-pressed={active}
-                        onClick={() => field.onChange(team.slug)}
-                        surface="dialog"
-                        type="button">
-                        <TeamDot color={team.colour} size={8} />
-                        <span>{team.name}</span>
-                    </TeamFilterChip>
-                );
-            }) }
+            { props.teams.map(team => (
+                <TeamFilterChip
+                    key={team.slug}
+                    active={field.value === team.slug}
+                    colour={team.colour}
+                    label={team.name}
+                    onClick={() => field.onChange(team.slug)} />
+            )) }
         </Stack>
     );
 }
@@ -120,17 +107,9 @@ export function ReportIncidentButton(props: ReportIncidentButtonProps) {
         [ initialTeamSlug ]);
 
     async function handleSubmit(data: ReportIncidentFormValues) {
-        const trimmed = (data.incident ?? '').trim();
-        if (trimmed.length < kMinimumIncidentLength) {
-            return {
-                error: `Reports must have at least ${kMinimumIncidentLength} characters.`,
-                success: false as const,
-            };
-        }
-
         const response = await reportIncident({
             event: eventSlug,
-            incident: trimmed,
+            incident: (data.incident ?? '').trim(),
             team: data.team || initialTeamSlug,
         });
 
@@ -207,8 +186,6 @@ const DesktopReportButton = styled(Button)(({ theme }) => ({
     borderRadius: kPillBorderRadius,
     display: 'none',
     fontWeight: 600,
-    paddingLeft: theme.spacing(1.75),
-    paddingRight: theme.spacing(1.75),
     textTransform: 'none',
     whiteSpace: 'nowrap',
 
@@ -223,8 +200,6 @@ const MobileReportButton = styled(IconButton)(({ theme }) => {
     return {
         backgroundColor: palette.primary.main,
         color: palette.primary.contrastText,
-        height: 36,
-        width: 36,
 
         '&:hover': {
             backgroundColor: palette.primary.main,

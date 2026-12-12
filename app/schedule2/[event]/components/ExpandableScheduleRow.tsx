@@ -29,81 +29,39 @@ const ExpandableScheduleGroupContext =
     createContext<ExpandableScheduleGroupContextValue | undefined>(undefined);
 
 /**
- * Props accepted by `<ExpandableScheduleGroup>`: either uncontrolled via a Nuqs `queryParam`, or
- * controlled via `value` and `onChange`.
+ * Props accepted by `<ExpandableScheduleGroup>`.
  */
-type ExpandableScheduleGroupProps =
-    | {
-        onChange?: never;
-        queryParam: string;
-        value?: never;
-      }
-    | {
-        onChange: (value: string | null) => void;
-        queryParam?: never;
-        value: string | null;
-      };
+interface ExpandableScheduleGroupProps {
+    /**
+     * Optional callback invoked whenever the user toggles a row's expansion state.
+     */
+    onChange?: (value: string | null) => void;
 
-/**
- * Internal uncontrolled Nuqs-backed provider so hooks are never called conditionally.
- */
-function UncontrolledExpandableScheduleGroup(
-    props: React.PropsWithChildren<{ queryParam: string }>)
-{
-    const [ activeValue, setActiveValue ] = useQueryState(props.queryParam, parseAsString);
-
-    const toggleValue = useCallback((value: string) => {
-        void setActiveValue(current => (current === value ? null : value));
-    }, [ setActiveValue ]);
-
-    const contextValue = useMemo(
-        () => ({ activeValue, toggleValue }),
-        [ activeValue, toggleValue ]);
-
-    return (
-        <ExpandableScheduleGroupContext.Provider value={contextValue}>
-            {props.children}
-        </ExpandableScheduleGroupContext.Provider>
-    );
+    /**
+     * URL query parameter name storing the currently expanded row's value.
+     */
+    queryParam: string;
 }
 
 /**
- * Provides a single expansion subscription shared by all `<ExpandableScheduleRow>` descendants in
- * a list so N rows do not each subscribe independently.
+ * Provides a single Nuqs-backed expansion subscription shared by all `<ExpandableScheduleRow>`
+ * descendants in a list so N rows do not each subscribe independently.
  */
 export function ExpandableScheduleGroup(
     props: React.PropsWithChildren<ExpandableScheduleGroupProps>)
 {
-    if (props.queryParam !== undefined) {
-        return (
-            <UncontrolledExpandableScheduleGroup queryParam={props.queryParam}>
-                {props.children}
-            </UncontrolledExpandableScheduleGroup>
-        );
-    }
+    const { onChange, queryParam } = props;
+    const [ activeValue, setActiveValue ] = useQueryState(queryParam, parseAsString);
 
-    const { onChange, value } = props;
-
-    return (
-        <ControlledExpandableScheduleGroup onChange={onChange} value={value}>
-            {props.children}
-        </ControlledExpandableScheduleGroup>
-    );
-}
-
-function ControlledExpandableScheduleGroup(props: React.PropsWithChildren<{
-    onChange: (value: string | null) => void;
-    value: string | null;
-}>) {
-    const { onChange, value } = props;
-
-    const toggleValue = useCallback((next: string) => {
-        onChange(value === next ? null : next);
-    }, [ onChange, value ]);
+    const toggleValue = useCallback((value: string) => {
+        const nextValue = activeValue === value ? null : value;
+        onChange?.(nextValue);
+        void setActiveValue(nextValue);
+    }, [ activeValue, onChange, setActiveValue ]);
 
     const contextValue = useMemo(
-        () => ({ activeValue: value, toggleValue }),
-        [ toggleValue, value ]);
+        () => ({ activeValue, toggleValue }),
+        [ activeValue, toggleValue ]);
 
     return (
         <ExpandableScheduleGroupContext.Provider value={contextValue}>
