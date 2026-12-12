@@ -28,7 +28,7 @@ export default async function ScheduleVendorTeamPage(
         notFound();
 
     const { event } = await requireScheduleAccess(
-        eventSlug, { operation: 'read', permission: 'volunteers.vendor-teams' });
+        eventSlug, { permission: { operation: 'read', permission: 'volunteers.vendor-teams' } });
 
     const { shifts, vendors } = await getVendorSchedule(event, team);
     if (!shifts.length)

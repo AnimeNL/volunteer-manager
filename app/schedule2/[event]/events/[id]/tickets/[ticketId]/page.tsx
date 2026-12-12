@@ -27,7 +27,7 @@ export default async function ScheduleEventTicketHoldersPage(
 {
     const { event: eventSlug, id, ticketId: ticketIdParam } = await props.params;
     const { event, eventState } = await requireScheduleAccess(
-        eventSlug, { operation: 'read', permission: 'event.tickets' });
+        eventSlug, { permission: { operation: 'read', permission: 'event.tickets' } });
 
     const activityId = parsePositiveId(id);
     const eventTicketId = parsePositiveId(ticketIdParam);

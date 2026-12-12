@@ -17,7 +17,8 @@ import { requireScheduleAccess } from '../lib/access';
 export default async function ScheduleDutyBookPage(
     props: PageProps<'/schedule2/[event]/duty-book'>)
 {
-    const { eventState, volunteers } = await requireScheduleAccess(props);
+    const { event: eventSlug } = await props.params;
+    const { eventState, volunteers } = await requireScheduleAccess(eventSlug);
     const hasDutyBook = eventState?.volunteers.getTeams().some(
         team => volunteers.canSeeDutyBook(team.id)) ?? false;
     if (!hasDutyBook)

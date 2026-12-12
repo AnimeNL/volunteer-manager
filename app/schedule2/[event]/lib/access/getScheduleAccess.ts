@@ -34,15 +34,10 @@ export interface ScheduleAccessContext extends UserAuthenticationContext {
 /**
  * Options accepted by `requireScheduleAccess()`.
  */
-export interface ScheduleAccessOptions {
+interface ScheduleAccessOptions {
     ignoreAvailabilityWindow?: boolean;
     permission?: PermissionAccessCheck | PermissionSet;
 }
-
-/**
- * Page props containing a route `event` slug parameter.
- */
-type ScheduleEventProps = { params: Promise<{ event: string }> };
 
 /**
  * Discriminated result returned by the request-cached schedule access resolver.
@@ -118,6 +113,38 @@ async function resolveScheduleClock(
 }
 
 /**
+ * Builds the `ScheduleAccessContext` for an already-authorized visitor, or returns `'forbidden'` if
+ * the portal availability window is closed.
+ */
+async function buildScheduleAccessContext(
+    authenticationContext: UserAuthenticationContext,
+    event: CachedEvent,
+    ignoreAvailabilityWindow: boolean): Promise<ScheduleAccessContext | undefined>
+{
+    const { access, user } = authenticationContext;
+    const wallClockNow = Temporal.Now.zonedDateTimeISO();
+    const eventState = await getEventState(event);
+
+    if (!ignoreAvailabilityWindow &&
+        !canAccessSchedulePortal(authenticationContext, event, eventState, wallClockNow))
+    {
+        return undefined;
+    }
+
+    const { currentTime, hasTimeOffset } =
+        await resolveScheduleClock(access, user, event, wallClockNow);
+
+    return {
+        ...authenticationContext,
+        currentTime,
+        event,
+        eventState,
+        hasTimeOffset,
+        volunteers: new VolunteerAccess(eventState, user.id, access, event.slug),
+    };
+}
+
+/**
  * Request-cached resolver shared by `getScheduleAccess()` and `requireScheduleAccess()` so layout
  * chrome and page content never duplicate auth, `EventState`, or database lookups in the same
  * render.
@@ -132,64 +159,24 @@ export const resolveScheduleAccess = cache(
         if (!event)
             return { status: 'not-found' };
 
-        const { access, user } = authenticationContext;
-        const wallClockNow = Temporal.Now.zonedDateTimeISO();
-        const eventState = await getEventState(event);
-
-        if (!ignoreAvailabilityWindow &&
-            !canAccessSchedulePortal(authenticationContext, event, eventState, wallClockNow))
+        if (ignoreAvailabilityWindow &&
+            !authenticationContext.access.can('event.visible', { event: event.slug }) &&
+            !authenticationContext.access.can('event.schedule.access', { event: event.slug }) &&
+            !authenticationContext.events.has(event.slug))
         {
             return { status: 'forbidden' };
         }
 
-        const { currentTime, hasTimeOffset } =
-            await resolveScheduleClock(access, user, event, wallClockNow);
+        const context = await buildScheduleAccessContext(
+            authenticationContext, event, ignoreAvailabilityWindow);
+        if (!context)
+            return { status: 'forbidden' };
 
-        return {
-            status: 'ok',
-            context: {
-                ...authenticationContext,
-                currentTime,
-                event,
-                eventState,
-                hasTimeOffset,
-                volunteers: new VolunteerAccess(eventState, user.id, access, event.slug),
-            },
-        };
+        return { context, status: 'ok' };
     });
 
 function isAuthenticationContext(value: unknown): value is AuthenticationContext {
     return typeof value === 'object' && value !== null && 'access' in value && 'user' in value;
-}
-
-function isPropsWithParams(value: unknown): value is ScheduleEventProps {
-    return typeof value === 'object' && value !== null && 'params' in value;
-}
-
-function normalizeScheduleAccessOptions(
-    optionsOrPermission?: PermissionAccessCheck | PermissionSet | ScheduleAccessOptions)
-        : ScheduleAccessOptions
-{
-    if (!optionsOrPermission)
-        return {};
-
-    if (typeof optionsOrPermission === 'string' || 'type' in optionsOrPermission ||
-        'operation' in optionsOrPermission || 'scope' in optionsOrPermission)
-    {
-        return { permission: optionsOrPermission };
-    }
-
-    if ('ignoreAvailabilityWindow' in optionsOrPermission)
-        return optionsOrPermission;
-
-    if ('permission' in optionsOrPermission) {
-        if (typeof optionsOrPermission.permission === 'string')
-            return { permission: optionsOrPermission as PermissionAccessCheck };
-
-        return optionsOrPermission as ScheduleAccessOptions;
-    }
-
-    return {};
 }
 
 /**
@@ -202,84 +189,62 @@ export async function getScheduleAccess(slug: string): Promise<ScheduleAccessCon
 }
 
 /**
- * Authenticates the current visitor, resolves the event by `slug` (or page `props` / Server Action
+ * Authenticates the current visitor, resolves the event by `slug` (or Server Action
  * `authenticationContext`), verifies schedule portal access (including availability windows unless
  * `ignoreAvailabilityWindow` is set), enforces optional RBAC permissions, and attaches the shared
  * `EventState` and `VolunteerAccess` policy.
  */
 export async function requireScheduleAccess(
-    propsOrSlug: ScheduleEventProps | string,
-    optionsOrPermission?: PermissionAccessCheck | PermissionSet | ScheduleAccessOptions)
-        : Promise<ScheduleAccessContext>;
+    slug: string,
+    options?: ScheduleAccessOptions): Promise<ScheduleAccessContext>;
 export async function requireScheduleAccess(
     authenticationContext: AuthenticationContext,
     eventSlug: string,
-    optionsOrPermission?: PermissionAccessCheck | PermissionSet | ScheduleAccessOptions)
-        : Promise<ScheduleAccessContext>;
+    options?: ScheduleAccessOptions): Promise<ScheduleAccessContext>;
 export async function requireScheduleAccess(
-    contextOrPropsOrSlug: AuthenticationContext | ScheduleEventProps | string,
-    slugOrOptionsOrPermission?:
-        string | PermissionAccessCheck | PermissionSet | ScheduleAccessOptions,
-    optionsOrPermission?: PermissionAccessCheck | PermissionSet | ScheduleAccessOptions)
-        : Promise<ScheduleAccessContext>
+    contextOrSlug: AuthenticationContext | string,
+    slugOrOptions?: string | ScheduleAccessOptions,
+    maybeOptions?: ScheduleAccessOptions): Promise<ScheduleAccessContext>
 {
-    if (isAuthenticationContext(contextOrPropsOrSlug)) {
-        const eventSlug = slugOrOptionsOrPermission as string;
-        const options = normalizeScheduleAccessOptions(optionsOrPermission);
+    let context: ScheduleAccessContext;
+    let options: ScheduleAccessOptions | undefined;
+
+    if (isAuthenticationContext(contextOrSlug)) {
+        const eventSlug = slugOrOptions as string;
+        options = maybeOptions;
 
         const authContext =
-            await requireVolunteerAuthenticationWithEvent(contextOrPropsOrSlug, eventSlug);
-        const wallClockNow = Temporal.Now.zonedDateTimeISO();
-        const eventState = await getEventState(authContext.event);
-
-        if (!options.ignoreAvailabilityWindow &&
-            !canAccessSchedulePortal(authContext, authContext.event, eventState, wallClockNow))
-        {
+            await requireVolunteerAuthenticationWithEvent(contextOrSlug, eventSlug);
+        const resolved = await buildScheduleAccessContext(
+            authContext, authContext.event, !!options?.ignoreAvailabilityWindow);
+        if (!resolved)
             forbidden();
+
+        context = resolved;
+    } else {
+        options = slugOrOptions as ScheduleAccessOptions | undefined;
+
+        const result = await resolveScheduleAccess(
+            contextOrSlug, !!options?.ignoreAvailabilityWindow);
+        switch (result.status) {
+            case 'ok':
+                context = result.context;
+                break;
+            case 'unauthorized':
+                unauthorized();
+            case 'not-found':
+                notFound();
+            case 'forbidden':
+                forbidden();
         }
-
-        if (options.permission) {
-            executeAccessCheck(authContext, options.permission, {
-                event: authContext.event.slug,
-                team: kAnyTeam,
-            });
-        }
-
-        const { currentTime, hasTimeOffset } = await resolveScheduleClock(
-            authContext.access, authContext.user, authContext.event, wallClockNow);
-
-        return {
-            ...authContext,
-            currentTime,
-            eventState,
-            hasTimeOffset,
-            volunteers: new VolunteerAccess(
-                eventState, authContext.user.id, authContext.access, authContext.event.slug),
-        };
     }
 
-    const slug = isPropsWithParams(contextOrPropsOrSlug)
-        ? (await contextOrPropsOrSlug.params).event
-        : contextOrPropsOrSlug;
-    const options = normalizeScheduleAccessOptions(
-        slugOrOptionsOrPermission as
-            PermissionAccessCheck | PermissionSet | ScheduleAccessOptions | undefined);
-
-    const result = await resolveScheduleAccess(slug, options.ignoreAvailabilityWindow);
-    switch (result.status) {
-        case 'ok':
-            if (options.permission) {
-                executeAccessCheck(result.context, options.permission, {
-                    event: result.context.event.slug,
-                    team: kAnyTeam,
-                });
-            }
-            return result.context;
-        case 'unauthorized':
-            unauthorized();
-        case 'not-found':
-            notFound();
-        case 'forbidden':
-            forbidden();
+    if (options?.permission) {
+        executeAccessCheck(context, options.permission, {
+            event: context.event.slug,
+            team: kAnyTeam,
+        });
     }
+
+    return context;
 }

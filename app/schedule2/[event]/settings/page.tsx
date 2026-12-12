@@ -18,7 +18,9 @@ import { requireScheduleAccess } from '../lib/access';
 export default async function ScheduleSettingsPage(
     props: PageProps<'/schedule2/[event]/settings'>)
 {
-    const { currentTime, event, hasTimeOffset } = await requireScheduleAccess(props, 'event.settings');
+    const { event: eventSlug } = await props.params;
+    const { currentTime, event, hasTimeOffset } = await requireScheduleAccess(
+        eventSlug, { ignoreAvailabilityWindow: true, permission: 'event.settings' });
 
     const initialDateTime = formatDate(currentTime, 'YYYY-MM-DD[T]HH:mm');
 
