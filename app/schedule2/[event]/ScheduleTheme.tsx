@@ -87,9 +87,8 @@ const kModeStorageKey = 'schedule-mode';
  * Provides the SSR-safe MUI theme and background container for the schedule App Shell.
  */
 export function ScheduleTheme(props: React.PropsWithChildren<ScheduleThemeProps>) {
-    const { scheme, themeColor } = props;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `scheme` is deterministically derived from `themeColor`
-    const theme = useMemo(() => createScheduleTheme(scheme), [ themeColor ]);
+    const { scheme } = props;
+    const theme = useMemo(() => createScheduleTheme(scheme), [ scheme ]);
 
     return (
         <>

@@ -42,19 +42,32 @@ export interface VolunteerShiftDetails {
 /**
  * Single shift or favourited program entry displayed on a volunteer's schedule.
  */
-export interface VolunteerScheduleEntry {
-    activityId?: number;
-    endMs: number;
-    id: string;
-    isPast: boolean;
-    progress: number | undefined;
-    shiftDetails?: VolunteerShiftDetails;
-    startMs: number;
-    state: 'active' | 'default' | 'past';
-    time: string;
-    title: string;
-    type: 'favourite' | 'shift';
-}
+export type VolunteerScheduleEntry =
+    | {
+        activityId?: number;
+        assignmentId: number;
+        endMs: number;
+        isPast: boolean;
+        progress: number | undefined;
+        shiftDetails: VolunteerShiftDetails;
+        startMs: number;
+        state: 'active' | 'default' | 'past';
+        time: string;
+        title: string;
+        type: 'shift';
+    }
+    | {
+        activityId: number;
+        endMs: number;
+        isPast: boolean;
+        progress: number | undefined;
+        startMs: number;
+        state: 'active' | 'default' | 'past';
+        time: string;
+        timeslotId: number;
+        title: string;
+        type: 'favourite';
+    };
 
 /**
  * Logical festival day grouping shifts and favourited events on a volunteer's schedule.
@@ -307,8 +320,8 @@ function collectVisibleShiftEntries(
 
         entries.push({
             activityId: linkableActivityId,
+            assignmentId: assignment.id,
             endMs: assignment.endMs,
-            id: `s/${assignment.id}`,
             isPast,
             progress,
             shiftDetails: {
@@ -352,12 +365,12 @@ function collectFavouriteEntries(
             entries.push({
                 activityId: activity.id,
                 endMs: slot.endMs,
-                id: `f/${slot.id}`,
                 isPast,
                 progress,
                 startMs: slot.startMs,
                 state,
                 time: formatTimeRange(start, end),
+                timeslotId: slot.id,
                 title: activity.title,
                 type: 'favourite',
             });

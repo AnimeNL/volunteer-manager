@@ -83,7 +83,7 @@ export default async function ScheduleVolunteersPage(
     const scheduleContext = await requireScheduleAccess(eventSlug);
     const { event } = scheduleContext;
 
-    const visibleTeams = scheduleContext.eventState.volunteers.getTeams()
+    const visibleTeams = (scheduleContext.eventState?.volunteers.getTeams() ?? [])
         .filter(team => scheduleContext.volunteers.canSeeTeam(team.id));
     const singleTeam = visibleTeams.length === 1
         ? await getVolunteerTeamDetail(scheduleContext, visibleTeams[0].slug)

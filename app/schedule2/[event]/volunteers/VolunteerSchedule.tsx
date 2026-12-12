@@ -135,13 +135,13 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                             const leading = hasMixedEntries || entry.type === 'favourite'
                                 ? renderEntryIcon(entry)
                                 : undefined;
-                            if (entry.type === 'shift' && entry.shiftDetails) {
+                            if (entry.type === 'shift') {
                                 return (
                                     <ExpandableScheduleRow
-                                        key={entry.id}
+                                        key={`s/${entry.assignmentId}`}
                                         leading={leading}
                                         progress={entry.progress}
-                                        queryValue={entry.id.replace(/^s\//, '')}
+                                        queryValue={String(entry.assignmentId)}
                                         state={entry.state}
                                         title={entry.title}
                                         trailing={entry.time}>
@@ -156,11 +156,9 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
 
                             return (
                                 <ScheduleListRow
-                                    key={entry.id}
-                                    chevron={entry.activityId !== undefined}
-                                    href={entry.activityId !== undefined
-                                        ? getSchedulePath(eventSlug, `/events/${entry.activityId}`)
-                                        : undefined}
+                                    key={`f/${entry.timeslotId}`}
+                                    chevron
+                                    href={getSchedulePath(eventSlug, `/events/${entry.activityId}`)}
                                     leading={leading}
                                     progress={entry.progress}
                                     state={entry.state}

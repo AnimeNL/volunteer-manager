@@ -20,7 +20,7 @@ import { requireScheduleAccess } from '../lib/access';
 export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[event]/areas'>) {
     const { event: eventSlug } = await props.params;
     const { currentTime, event, eventState } = await requireScheduleAccess(eventSlug);
-    const program = eventState.scheduleProgram;
+    const program = eventState?.scheduleProgram;
     const areas = program?.getAreas() ?? [];
     const nowMs = currentTime.epochMilliseconds;
     const activeCountByArea = new Map<number, number>();

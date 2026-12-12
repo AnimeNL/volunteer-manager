@@ -73,12 +73,6 @@ interface ExpandableScheduleRowProps {
     progress?: number;
 
     /**
-     * URL query parameter name managed via Nuqs. Optional when nested inside an
-     * `<ExpandableScheduleGroup queryParam="...">`.
-     */
-    queryParam?: string;
-
-    /**
      * URL query parameter value identifying this row.
      */
     queryValue: string;
@@ -100,44 +94,10 @@ interface ExpandableScheduleRowProps {
 }
 
 /**
- * Individual `<ExpandableScheduleRow>` fallback when rendered outside `<ExpandableScheduleGroup>`.
- */
-function StandaloneExpandableScheduleRow(
-    props: React.PropsWithChildren<ExpandableScheduleRowProps & { queryParam: string }>)
-{
-    const [ activeValue, setActiveValue ] = useQueryState(props.queryParam, parseAsString);
-
-    const toggleValue = useCallback((value: string) => {
-        void setActiveValue(current => (current === value ? null : value));
-    }, [ setActiveValue ]);
-
-    const value = useMemo(
-        () => ({ activeValue, toggleValue }),
-        [ activeValue, toggleValue ]);
-
-    return (
-        <ExpandableScheduleGroupContext.Provider value={value}>
-            <ExpandableScheduleRowInner {...props} />
-        </ExpandableScheduleGroupContext.Provider>
-    );
-}
-
-/**
  * Reusable M3 Expressive expandable schedule row that pops out smoothly into a rounded tonal card
  * when expanded inside a segmented `<ScheduleList>`, while keeping a consistent single-line header.
  */
 export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableScheduleRowProps>) {
-    const groupContext = useContext(ExpandableScheduleGroupContext);
-    if (!groupContext && props.queryParam) {
-        return (
-            <StandaloneExpandableScheduleRow {...props} queryParam={props.queryParam} />
-        );
-    }
-
-    return <ExpandableScheduleRowInner {...props} />;
-}
-
-function ExpandableScheduleRowInner(props: React.PropsWithChildren<ExpandableScheduleRowProps>) {
     const {
         children,
         id,

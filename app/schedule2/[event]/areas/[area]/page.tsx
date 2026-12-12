@@ -8,14 +8,13 @@ import Stack from '@mui/material/Stack';
 
 import { Header } from '../../components/Header';
 import { Page } from '../../components/Page';
+import { ProgramActivityRow } from '../../events/ProgramActivityRow';
 import { ScheduleListRow } from '../../components/ScheduleList';
-import { FavouriteStatusIcon, HiddenStatusIcon,
-    TicketedStatusIcon } from '../../components/ScheduleRowPrimitives';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
 import { formatTimeRange, getLogicalDate, getTimeslotTiming,
-    toEventTime } from '../../lib/programTime';
+    resolveTimeWithLogicalDay } from '../../lib/programTime';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getTicketedActivityIds } from '../../events/eventTicketData';
@@ -35,7 +34,7 @@ export default async function ScheduleAreaPage(
         notFound();
 
     const { currentTime, event, eventState, user } = await requireScheduleAccess(eventSlug);
-    const program = eventState.scheduleProgram;
+    const program = eventState?.scheduleProgram;
     const areaRecord = program?.getArea(areaId);
     if (!program || !areaRecord)
         notFound();
@@ -109,39 +108,28 @@ export default async function ScheduleAreaPage(
                                 if (!activity)
                                     return null;
 
-                                const start = toEventTime(slot.startMs, event.timeZone);
-                                const end = toEventTime(slot.endMs, event.timeZone);
+                                const { sameLogicalDay, time: start } = resolveTimeWithLogicalDay(
+                                    slot.startMs, today, event.timeZone);
+                                const { time: end } = resolveTimeWithLogicalDay(
+                                    slot.endMs, today, event.timeZone);
                                 const timing = getTimeslotTiming(slot.startMs, slot.endMs, nowMs);
 
-                                const sameDay = today.equals(getLogicalDate(start));
                                 const trailing = timing.isActive
                                     ? `until ${formatDate(end, 'HH:mm')}`
-                                    : formatTimeRange(start, end, { includeDay: !sameDay });
-
-                                const isFavourite = favouritedActivityIds.has(slot.activityId);
-                                const isTicketed = ticketedActivityIds.has(slot.activityId);
+                                    : formatTimeRange(start, end, { includeDay: !sameLogicalDay });
 
                                 return (
-                                    <ScheduleListRow
+                                    <ProgramActivityRow
                                         key={slot.id}
-                                        badge={!activity.visible
-                                            ? <HiddenStatusIcon state={timing.state} />
-                                            : undefined}
-                                        href={getSchedulePath(
-                                            event.slug, `/events/${slot.activityId}`)}
+                                        activityId={slot.activityId}
+                                        eventSlug={event.slug}
+                                        favourited={favouritedActivityIds.has(slot.activityId)}
+                                        hidden={!activity.visible}
                                         progress={timing.progress}
                                         state={timing.state}
-                                        striped={!activity.visible}
-                                        title={activity.title}
-                                        trailing={trailing}
-                                        trailingAdornment={(isFavourite || isTicketed)
-                                            ? <>
-                                                { isFavourite &&
-                                                    <FavouriteStatusIcon state={timing.state} /> }
-                                                { isTicketed &&
-                                                    <TicketedStatusIcon state={timing.state} /> }
-                                            </>
-                                            : undefined} />
+                                        ticketed={ticketedActivityIds.has(slot.activityId)}
+                                        time={trailing}
+                                        title={activity.title} />
                                 );
                             }) }
                         </ScheduleSection>

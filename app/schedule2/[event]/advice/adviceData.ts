@@ -153,7 +153,7 @@ function buildVolunteerShiftContext(
 export async function getPersonalisedAdvice(params: {
     currentTime: Temporal.ZonedDateTime;
     event: CachedEvent;
-    eventState: EventState;
+    eventState?: EventState;
     timeLimitMinutes: number;
     user: User;
 }): Promise<PersonalisedAdviceResult> {
@@ -193,7 +193,7 @@ async function generatePersonalisedAdvice(
         currentTime: Temporal.ZonedDateTime;
         entry: NardoAdviceEntry;
         event: CachedEvent;
-        eventState: EventState;
+        eventState?: EventState;
         user: User;
     },
     adviceCache: ReturnType<typeof Cache.getInstance<'NardoPersonalisedAdvice'>>,

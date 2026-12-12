@@ -36,7 +36,7 @@ import { kVendorTeam } from '@lib/database/Types';
 async function OverviewActions(props: { context: ScheduleAccessContext }) {
     const { currentTime, event, eventState, user, volunteers } = props.context;
 
-    const dutyBooks = eventState.volunteers.getTeams()
+    const dutyBooks = (eventState?.volunteers.getTeams() ?? [])
         .filter(team => volunteers.canSeeDutyBook(team.id))
         .map(team => ({ id: team.id, name: team.name, team: team.slug }));
     const dutyBookSegment = dutyBooks.length === 1
@@ -210,8 +210,8 @@ async function OverviewAdvice(props: { context: ScheduleAccessContext }) {
  */
 function OverviewAnnouncementsSection(props: { context: ScheduleAccessContext }) {
     const { eventState } = props.context;
-    const volunteer = eventState.volunteers.getVolunteer(props.context.user.id);
-    if (!volunteer)
+    const volunteer = eventState?.volunteers.getVolunteer(props.context.user.id);
+    if (!eventState || !volunteer)
         return null;
 
     const teamIds = new Set(volunteer.participations.map(participation => participation.teamId));

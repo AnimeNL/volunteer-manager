@@ -57,7 +57,7 @@ export async function resetOverviewActionTiles() {
         const settings = Object.fromEntries(
             Object.values(kDismissibleOverviewTileSettings).map(setting => [ setting, undefined ]),
         ) as Record<
-            (typeof kOverviewActionTileSettings)[DismissibleOverviewActionTileId],
+            (typeof kDismissibleOverviewTileSettings)[keyof typeof kDismissibleOverviewTileSettings],
             undefined
         >;
 

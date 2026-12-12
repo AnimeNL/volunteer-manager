@@ -743,7 +743,7 @@ describe('volunteerData', () => {
         }, 10);
 
         const entry = schedule?.days[0]?.entries[0];
-        expect(entry?.shiftDetails).toEqual({
+        expect(entry?.type === 'shift' ? entry.shiftDetails : undefined).toEqual({
             after: [
                 {
                     from: undefined,
@@ -934,7 +934,7 @@ describe('volunteerData', () => {
         }, 10);
 
         const entry = schedule?.days[0]?.entries[0];
-        expect(entry?.shiftDetails?.colleagues).toEqual([
+        expect(entry?.type === 'shift' ? entry.shiftDetails.colleagues : undefined).toEqual([
             {
                 from: undefined,
                 id: 30,
@@ -1299,7 +1299,8 @@ describe('volunteerData', () => {
             user: { id: 10 },
         }, 10);
 
-        const colleagues = schedule?.days[0]?.entries[0]?.shiftDetails?.colleagues ?? [];
+        const entry = schedule?.days[0]?.entries[0];
+        const colleagues = entry?.type === 'shift' ? entry.shiftDetails.colleagues : [];
         expect(colleagues).toHaveLength(1);
         expect(colleagues[0].teamName).toBe('Crew Care');
         expect(colleagues[0].teamColour).toBe('#c2185b');
