@@ -75,7 +75,7 @@ export async function HotelConfirmation(props: HotelConfirmationProps) {
                 const primary = `${booking.hotel.name} (${booking.hotel.room})`;
                 const secondary =
                     `Check in on ${formatDate(booking.checkIn, 'dddd, MMMM D')}, check out on ` +
-                    `${formatDate(booking.checkOut, ' dddd, MMMM D')}`;
+                    `${formatDate(booking.checkOut, 'dddd, MMMM D')}`;
 
                 const otherNames: string[] = [];
                 if (booking.firstUserId !== props.userId && !!booking.firstName)
