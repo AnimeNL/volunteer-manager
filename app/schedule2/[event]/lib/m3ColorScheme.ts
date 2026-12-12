@@ -171,12 +171,18 @@ function computeTileTone(
     };
 }
 
+let kLastSeedColor: string | undefined;
+let kLastScheme: M3ColorScheme | undefined;
+
 /**
  * Computes cohesive Light and Dark Material Design 3 tonal palettes from a single hex seed colour
  * (for example `#689f38`). Uses perceptual HCL space to generate tinted neutrals, secondary
  * navigation pills, and expressive primary containers without external color-utility bloat.
  */
 export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
+    if (kLastSeedColor === seedColor && kLastScheme)
+        return kLastScheme;
+
     const parsed = hcl(seedColor);
     const isAchromatic = !Number.isFinite(parsed.h) || !Number.isFinite(parsed.c) || parsed.c < 2;
 
@@ -240,5 +246,7 @@ export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
         ...computeTileAccents(/* dark= */ false),
     };
 
-    return { dark, light };
+    kLastSeedColor = seedColor;
+    kLastScheme = { dark, light };
+    return kLastScheme;
 }

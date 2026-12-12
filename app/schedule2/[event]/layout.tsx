@@ -105,8 +105,10 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[eve
         readValidatedThemeColor(),
     ]);
 
+    const scheme = computeM3ColorScheme(themeColor);
+
     return (
-        <ScheduleTheme themeColor={themeColor}>
+        <ScheduleTheme scheme={scheme} themeColor={themeColor}>
             <NuqsAdapter>
                 <MuiLicense />
                 <ScheduleAutoRefresh intervalSeconds={configuredCheckInRateSeconds} />

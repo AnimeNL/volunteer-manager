@@ -16,7 +16,7 @@ import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { ThemeProvider, createTheme, styled, useColorScheme } from '@mui/material/styles';
 
-import { type M3ColorScheme, type M3TonalPalette, computeM3ColorScheme } from './lib/m3ColorScheme';
+import type { M3ColorScheme, M3TonalPalette } from './lib/m3ColorScheme';
 import { mixColor } from './lib/scheduleStyles';
 
 import { kCardBorderRadiusPx, kIconBadgeSmBorderRadiusPx, kPillBorderRadius,
@@ -66,7 +66,12 @@ const kInterFont = Inter({
  */
 interface ScheduleThemeProps {
     /**
-     * Primary hex colour from the `theme-color` setting used to derive light and dark palettes.
+     * Precomputed Material Design 3 tonal palettes derived from `themeColor`.
+     */
+    scheme: M3ColorScheme;
+
+    /**
+     * Primary hex colour from the `theme-color` setting used to memoize the theme across renders.
      */
     themeColor: string;
 }
@@ -82,8 +87,9 @@ const kModeStorageKey = 'schedule-mode';
  * Provides the SSR-safe MUI theme and background container for the schedule App Shell.
  */
 export function ScheduleTheme(props: React.PropsWithChildren<ScheduleThemeProps>) {
-    const scheme = useMemo(() => computeM3ColorScheme(props.themeColor), [ props.themeColor ]);
-    const theme = useMemo(() => createScheduleTheme(scheme), [ scheme ]);
+    const { scheme, themeColor } = props;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `scheme` is deterministically derived from `themeColor`
+    const theme = useMemo(() => createScheduleTheme(scheme), [ themeColor ]);
 
     return (
         <>
