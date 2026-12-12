@@ -42,7 +42,7 @@ export function resetDataTableMocks(): void {
 }
 
 export type ExampleRowModel = z.infer<typeof kExampleRowModel>;
-export const kExampleRowModel = withRowModel({
+const kExampleRowModel = withRowModel({
     id: z.number(),
     name: z.string(),
     role: z.string(),

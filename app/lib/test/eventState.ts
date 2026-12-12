@@ -53,7 +53,7 @@ export function buildTestEvent(overrides: Partial<CachedEvent> = {}): CachedEven
 /**
  * Builds an `EventTeam` fixture from minimal required fields.
  */
-export function buildTestTeam(
+function buildTestTeam(
     overrides: Partial<EventTeam> & Pick<EventTeam, 'id' | 'slug'>): EventTeam
 {
     const name = overrides.name ?? overrides.slug;
@@ -71,7 +71,7 @@ export function buildTestTeam(
 /**
  * Builds a `RawVolunteerRecord` fixture with empty availability defaults.
  */
-export function buildTestVolunteer(
+function buildTestVolunteer(
     overrides: Partial<RawVolunteerRecord> & Pick<RawVolunteerRecord, 'id'>): RawVolunteerRecord
 {
     const name = overrides.name ?? `Volunteer ${overrides.id}`;
@@ -92,7 +92,7 @@ type RawShiftRecord = ShiftsSlice['shifts'][number];
 /**
  * Builds a shift definition with default category and contribution flags.
  */
-export function buildTestShift(
+function buildTestShift(
     overrides: Partial<RawShiftRecord> & Pick<RawShiftRecord, 'id' | 'teamId' | 'name'>)
         : RawShiftRecord
 {
