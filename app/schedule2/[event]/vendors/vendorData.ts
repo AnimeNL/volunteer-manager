@@ -64,28 +64,50 @@ const loadVendorShifts = cache(
     });
 
 /**
- * Returns the alphabetically sorted first names of vendors belonging to `team` who are currently
- * on-site at `currentTime` for `event`.
+ * Per-team active vendor summary and schedule presence computed in a single pass.
  */
-export async function getActiveVendors(
+interface VendorTeamOverview {
+    activeNames: string[];
+    hasSchedule: boolean;
+}
+
+/**
+ * Computes active vendor names and schedule presence for all requested `teams` in a single pass
+ * over the cached vendor shifts for `event`.
+ */
+export async function getVendorTeamsOverview(
     event: Pick<CachedEvent, 'id'>,
-    team: VendorTeam,
-    currentTime: Temporal.ZonedDateTime): Promise<string[]>
+    teams: readonly VendorTeam[],
+    currentTime: Temporal.ZonedDateTime): Promise<Map<VendorTeam, VendorTeamOverview>>
 {
     const shifts = await loadVendorShifts(event.id);
-    const activeByVendorId = new Map<number, string>();
+    const nowMs = currentTime.epochMilliseconds;
+    const activeByTeam = new Map<VendorTeam, Map<number, string>>();
+    const hasScheduleByTeam = new Map<VendorTeam, boolean>();
 
-    for (const shift of shifts) {
-        if (shift.type !== team)
-            continue;
-
-        if (Temporal.ZonedDateTime.compare(shift.start, currentTime) <= 0 &&
-                Temporal.ZonedDateTime.compare(shift.end, currentTime) > 0) {
-            activeByVendorId.set(shift.vendorId, shift.firstName);
-        }
+    for (const team of teams) {
+        activeByTeam.set(team, new Map());
+        hasScheduleByTeam.set(team, false);
     }
 
-    return [ ...activeByVendorId.values() ].sort((lhs, rhs) => lhs.localeCompare(rhs));
+    for (const shift of shifts) {
+        const activeMap = activeByTeam.get(shift.type);
+        if (!activeMap)
+            continue;
+
+        hasScheduleByTeam.set(shift.type, true);
+        if (shift.start.epochMilliseconds <= nowMs && shift.end.epochMilliseconds > nowMs)
+            activeMap.set(shift.vendorId, shift.firstName);
+    }
+
+    const result = new Map<VendorTeam, VendorTeamOverview>();
+    for (const team of teams) {
+        const activeNames = [ ...(activeByTeam.get(team)?.values() ?? []) ]
+            .sort((lhs, rhs) => lhs.localeCompare(rhs));
+        result.set(team, { activeNames, hasSchedule: hasScheduleByTeam.get(team) ?? false });
+    }
+
+    return result;
 }
 
 /**

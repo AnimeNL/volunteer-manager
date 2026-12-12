@@ -15,11 +15,11 @@ import { OverviewVendorCard } from './overview/OverviewVendorCard';
 import { Page } from './components/Page';
 import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { formatShortRelativeTime } from './lib/format';
-import { getActiveVendors, hasVendorSchedule } from './vendors/vendorData';
 import { getDutyBookUnreadSummary } from './duty-book/dutyBookData';
 import { getNardoAdvice } from './advice/adviceData';
 import { getOverviewShifts } from './overview/overviewShifts';
 import { getSchedulePath } from './lib/navigationTypes';
+import { getVendorTeamsOverview } from './vendors/vendorData';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
 import { getVolunteerTicket } from './ticket/volunteerTicketData';
 import { hasKnowledgeBaseAccess } from './knowledge/knowledgeData';
@@ -129,36 +129,22 @@ async function OverviewVendors(props: { context: ScheduleAccessContext }) {
     const showFirstAid = fullVendorAccess || !!settings?.['schedule-vendor-first-aid-card'];
     const showSecurity = fullVendorAccess || !!settings?.['schedule-vendor-security-card'];
 
-    if (!showFirstAid && !showSecurity)
+    const requestedTeams = [
+        ...(showFirstAid ? [ kVendorTeam.FirstAid ] : []),
+        ...(showSecurity ? [ kVendorTeam.Security ] : []),
+    ];
+    if (!requestedTeams.length)
         return null;
 
-    const [ firstAidNames, firstAidScheduled, securityNames, securityScheduled ] =
-        await Promise.all([
-            showFirstAid ? getActiveVendors(event, kVendorTeam.FirstAid, currentTime) : undefined,
-            showFirstAid && fullVendorAccess
-                ? hasVendorSchedule(event, kVendorTeam.FirstAid)
-                : false,
-            showSecurity ? getActiveVendors(event, kVendorTeam.Security, currentTime) : undefined,
-            showSecurity && fullVendorAccess
-                ? hasVendorSchedule(event, kVendorTeam.Security)
-                : false,
-        ]);
-
-    const entries: OverviewVendorEntry[] = [];
-    if (firstAidNames !== undefined) {
-        entries.push({
-            clickable: firstAidScheduled,
-            names: firstAidNames,
-            team: kVendorTeam.FirstAid,
-        });
-    }
-    if (securityNames !== undefined) {
-        entries.push({
-            clickable: securityScheduled,
-            names: securityNames,
-            team: kVendorTeam.Security,
-        });
-    }
+    const overview = await getVendorTeamsOverview(event, requestedTeams, currentTime);
+    const entries: OverviewVendorEntry[] = requestedTeams.map(team => {
+        const data = overview.get(team)!;
+        return {
+            clickable: fullVendorAccess && data.hasSchedule,
+            names: data.activeNames,
+            team,
+        };
+    });
 
     return <OverviewVendorCard entries={entries} eventSlug={event.slug} />;
 }
