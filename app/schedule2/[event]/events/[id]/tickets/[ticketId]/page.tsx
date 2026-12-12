@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { forbidden, notFound } from 'next/navigation';
+import { notFound } from 'next/navigation';
 
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 
@@ -12,7 +12,6 @@ import { PillBadge } from '../../../../components/PillBadge';
 import { ScheduleListRow } from '../../../../components/ScheduleList';
 import { ScheduleSection } from '../../../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../../../lib/generateScheduleMetadata';
-import { getEventState } from '@lib/event';
 import { getEventTicketHolders } from '../../../../lib/data/ticketData';
 import { parsePositiveId, pluralize } from '../../../../lib/format';
 import { requireScheduleAccess } from '../../../../lib/access';
@@ -26,16 +25,14 @@ export default async function ScheduleEventTicketHoldersPage(
     props: PageProps<'/schedule2/[event]/events/[id]/tickets/[ticketId]'>)
 {
     const { event: eventSlug, id, ticketId: ticketIdParam } = await props.params;
-    const { access, event } = await requireScheduleAccess(eventSlug);
-    if (!access.can('event.tickets', 'read', { event: event.slug }))
-        forbidden();
+    const { event, eventState } = await requireScheduleAccess(
+        eventSlug, { operation: 'read', permission: 'event.tickets' });
 
     const activityId = parsePositiveId(id);
     const eventTicketId = parsePositiveId(ticketIdParam);
     if (!activityId || !eventTicketId)
         notFound();
 
-    const eventState = await getEventState(event);
     const activity = eventState?.program.getActivity(activityId);
     if (!activity || activity.type !== kActivityType.Program)
         notFound();

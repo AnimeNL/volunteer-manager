@@ -2,8 +2,12 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { AccessControl } from '@lib/auth/access';
+import { EventState } from '@lib/event/EventState';
+import { ProgramIndex } from '@lib/event/ProgramIndex';
 import { SetRecordErrorLogDeferDelegate } from '@lib/ErrorLog';
+import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerAccess } from '../lib/access/VolunteerAccess';
+import { VolunteerIndex } from '@lib/event/VolunteerIndex';
 import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -43,17 +47,22 @@ vi.mock('@lib/auth', async importOriginal => {
     return {
         ...actual,
         getAuthenticationContext: async () => context,
-        requireVolunteerAuthenticationWithEvent: (...args: unknown[]) =>
-            mockRequireAuth(...args),
     };
 });
 
-vi.mock('@lib/event', () => ({
-    getEventState: (...args: unknown[]) => mockGetEventState(...args),
-}));
-
 vi.mock('../lib/access', () => ({
-    getVolunteerAccess: (...args: unknown[]) => mockGetVolunteerAccess(...args),
+    requireScheduleAccess: async (...args: unknown[]) => {
+        const result = await mockRequireAuth(...args);
+        const [ eventState, volunteers ] = await Promise.all([
+            mockGetEventState(result.event),
+            mockGetVolunteerAccess(result),
+        ]);
+        return {
+            ...result,
+            eventState,
+            volunteers,
+        };
+    },
 }));
 
 vi.mock('@lib/log', () => ({
@@ -94,24 +103,54 @@ describe('VolunteerNotesActions', () => {
             user: { id: 42 },
         });
 
-        mockGetEventState.mockResolvedValue({
-            volunteers: {
-                getTeam: (slug: string) => kTeams.find(team => team.slug === slug),
+        const timeZone = 'Europe/Amsterdam';
+        const program = new ProgramIndex({ areas: [], locations: [], activities: [], timeslots: [] });
+        const shifts = new ShiftIndex({ shifts: [] }, { assignments: [] }, program);
+        const volunteers = new VolunteerIndex(
+            {
+                teams: kTeams.map(team => ({
+                    ...team,
+                    name: team.title,
+                    colour: '#000000',
+                    enableDutyBook: false,
+                    enableScheduling: true,
+                })),
+                roles: [ { id: 1, name: 'Volunteer', isLeader: false } ],
             },
+            {
+                volunteers: [
+                    {
+                        id: 20,
+                        name: 'Volunteer 20',
+                        firstName: 'Volunteer',
+                        participations: [
+                            { teamId: 1, roleId: 1 },
+                            { teamId: 3, roleId: 1 },
+                        ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                ],
+            },
+            {
+                startTime: Temporal.ZonedDateTime.from(`2026-06-12T12:00:00+02:00[${timeZone}]`),
+                endTime: Temporal.ZonedDateTime.from(`2026-06-14T18:00:00+02:00[${timeZone}]`),
+                timeZone,
+                boundaryHours: { beforeStart: 0, afterEnd: 0 },
+            },
+            program,
+            shifts);
+
+        const eventState = new EventState({
+            eventId: 7,
+            eventSlug: '2026',
+            timeZone,
+            program,
+            shifts,
+            volunteers,
         });
 
-        mockGetVolunteerAccess.mockResolvedValue(new VolunteerAccess({
-            viewerUserId: 42,
-            eventSlug: '2026',
-            access,
-            teams: kTeams,
-            teamVisibility: new Map(),
-            participations: [
-                { userId: 20, teamId: 1, isLeader: false },
-                { userId: 20, teamId: 3, isLeader: false },
-            ],
-            shifts: [],
-        }));
+        mockGetEventState.mockResolvedValue(eventState);
+        mockGetVolunteerAccess.mockResolvedValue(new VolunteerAccess(eventState, 42, access));
     }
 
     beforeAll(() => {

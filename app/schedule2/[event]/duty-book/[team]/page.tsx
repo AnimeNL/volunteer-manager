@@ -5,9 +5,11 @@ import { notFound } from 'next/navigation';
 
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
 
-import { PlaceholderPage } from '../../components/PlaceholderPage';
+import { EmptyStateCard } from '../../components/EmptyStateCard';
+import { Header } from '../../components/Header';
+import { Page } from '../../components/Page';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
-import { getVolunteerAccess, requireScheduleAccess } from '../../lib/access';
+import { requireScheduleAccess } from '../../lib/access';
 
 /**
  * Placeholder team Duty book page for the schedule portal.
@@ -16,17 +18,20 @@ export default async function ScheduleDutyBookTeamPage(
     props: PageProps<'/schedule2/[event]/duty-book/[team]'>)
 {
     const { event: eventSlug, team } = await props.params;
-    const context = await requireScheduleAccess(eventSlug);
-    const volunteerAccess = await getVolunteerAccess(context);
-    if (!volunteerAccess.canSeeDutyBook(team))
+    const { volunteers } = await requireScheduleAccess(eventSlug);
+    if (!volunteers.canSeeDutyBook(team))
         notFound();
 
     return (
-        <PlaceholderPage
-            description="Incident logs and operational notes for this team."
-            icon={ <BookOutlinedIcon /> }
-            params={props.params}
-            title="Duty book" />
+        <Page
+            header={
+                <Header
+                    description="Incident logs and operational notes for this team."
+                    icon={ <BookOutlinedIcon /> }
+                    title="Duty book" />
+            }>
+            <EmptyStateCard description="Not yet implemented." title="Duty book" />
+        </Page>
     );
 }
 

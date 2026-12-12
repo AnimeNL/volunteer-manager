@@ -7,12 +7,34 @@ import { EventState } from '@lib/event/EventState';
 import { ProgramIndex } from '@lib/event/ProgramIndex';
 import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerIndex } from '@lib/event/VolunteerIndex';
-import { getVolunteerAccess } from './getScheduleAccess';
+import { getScheduleAccess } from './getScheduleAccess';
 
+const mockGetAuthenticationContext = vi.fn();
+const mockGetEvent = vi.fn();
 const mockGetEventState = vi.fn();
+
+vi.mock('@lib/auth', async importOriginal => {
+    const actual = await importOriginal<typeof import('@lib/auth')>();
+    return {
+        ...actual,
+        getAuthenticationContext: (...args: unknown[]) => mockGetAuthenticationContext(...args),
+    };
+});
+
+vi.mock('@lib/cache', async importOriginal => {
+    const actual = await importOriginal<typeof import('@lib/cache')>();
+    return {
+        ...actual,
+        getEvent: (...args: unknown[]) => mockGetEvent(...args),
+    };
+});
 
 vi.mock('@lib/event', () => ({
     getEventState: (...args: unknown[]) => mockGetEventState(...args),
+}));
+
+vi.mock('@lib/UserSettings', () => ({
+    readUserSettings: async () => ({}),
 }));
 
 function buildMockEvent(): CachedEvent {
@@ -166,21 +188,30 @@ function buildMockEventState(event: CachedEvent): EventState {
     });
 }
 
-describe('loadVolunteerAccess', () => {
+describe('getScheduleAccess', () => {
     beforeEach(() => {
+        mockGetAuthenticationContext.mockReset();
+        mockGetEvent.mockReset();
         mockGetEventState.mockReset();
     });
 
     it('builds VolunteerAccess from EventState with visibility edges and handoffs', async () => {
         const event = buildMockEvent();
+        mockGetEvent.mockResolvedValue(event);
         mockGetEventState.mockResolvedValue(buildMockEventState(event));
-
-        const policy = await getVolunteerAccess({
-            access: new AccessControl({}),
-            event,
+        mockGetAuthenticationContext.mockResolvedValue({
+            access: new AccessControl({
+                events: event.slug,
+                grants: [ 'event.schedule.access' ],
+            }),
+            events: new Map([ [ event.slug, new Set([ 'crew-care' ]) ] ]),
             user: { id: 10 },
         });
 
+        const context = await getScheduleAccess(event.slug);
+        expect(context).toBeDefined();
+
+        const policy = context!.volunteers;
         expect(policy.isMemberTeam('crew-care')).toBe(true);
         expect(policy.isMemberTeam('crew')).toBe(false);
         expect(policy.canSeeTeam('crew-care')).toBe(true);
@@ -213,14 +244,21 @@ describe('loadVolunteerAccess', () => {
 
     it('fails closed with an empty policy when EventState is unavailable', async () => {
         const event = buildMockEvent();
+        mockGetEvent.mockResolvedValue(event);
         mockGetEventState.mockResolvedValue(undefined);
-
-        const policy = await getVolunteerAccess({
-            access: new AccessControl({}),
-            event,
+        mockGetAuthenticationContext.mockResolvedValue({
+            access: new AccessControl({
+                events: event.slug,
+                grants: [ 'event.schedule.access' ],
+            }),
+            events: new Map(),
             user: { id: 10 },
         });
 
+        const context = await getScheduleAccess('2026-empty');
+        expect(context).toBeDefined();
+
+        const policy = context!.volunteers;
         expect(policy.canSeeTeam('crew')).toBe(false);
         expect(policy.queryVolunteer(20)).toBeUndefined();
     });

@@ -7,11 +7,10 @@ import { cache } from 'react';
 import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
 import type { EventState, EventStateAtTime, EventTeam, VolunteerStateAtTime } from '@lib/event';
-import type { VolunteerAccess, VolunteerAccessContext } from '../access';
+import { VolunteerAccess } from '../access';
 import { formatDate } from '@lib/Temporal';
 import { getEventState } from '@lib/event';
 import { getLogicalDate, resolveTimeWithLogicalDay, toEventTime } from '../programTime';
-import { getVolunteerAccess } from '../access';
 
 /**
  * Individual volunteer entry displayed in a team roster.
@@ -109,8 +108,13 @@ interface VolunteerTeamDetail extends VolunteerTeamSummary {
 /**
  * Viewer and event context required to evaluate team and volunteer visibility.
  */
-export interface VolunteerViewerContext extends VolunteerAccessContext {
+export interface VolunteerViewerContext {
+    access: AccessControl;
     currentTime: Temporal.ZonedDateTime;
+    event: CachedEvent;
+    eventState?: EventState;
+    user: { id: number };
+    volunteers?: VolunteerAccess;
 }
 
 /**
@@ -259,15 +263,16 @@ const resolveVolunteerTeams = cache(
         event: CachedEvent,
         viewerUserId: number,
         access: AccessControl,
-        currentTime: Temporal.ZonedDateTime): Promise<VolunteerTeamSummary[]> =>
+        currentTime: Temporal.ZonedDateTime,
+        providedEventState?: EventState,
+        providedVolunteers?: VolunteerAccess): Promise<VolunteerTeamSummary[]> =>
     {
-        const [ eventState, volunteerAccess ] = await Promise.all([
-            getEventState(event),
-            getVolunteerAccess({ access, event, user: { id: viewerUserId } }),
-        ]);
+        const eventState = providedEventState ?? await getEventState(event);
         if (!eventState)
             return [];
 
+        const volunteerAccess = providedVolunteers ??
+            new VolunteerAccess(eventState, viewerUserId, access, event.slug);
         const stateAtTime = eventState.at(currentTime);
         const summaries: VolunteerTeamSummary[] = [];
 
@@ -293,15 +298,16 @@ const resolveVolunteerTeamDetail = cache(
         viewerUserId: number,
         access: AccessControl,
         currentTime: Temporal.ZonedDateTime,
-        teamSlug: string): Promise<VolunteerTeamDetail | undefined> =>
+        teamSlug: string,
+        providedEventState?: EventState,
+        providedVolunteers?: VolunteerAccess): Promise<VolunteerTeamDetail | undefined> =>
     {
-        const [ eventState, volunteerAccess ] = await Promise.all([
-            getEventState(event),
-            getVolunteerAccess({ access, event, user: { id: viewerUserId } }),
-        ]);
+        const eventState = providedEventState ?? await getEventState(event);
         if (!eventState)
             return undefined;
 
+        const volunteerAccess = providedVolunteers ??
+            new VolunteerAccess(eventState, viewerUserId, access, event.slug);
         const team = eventState.volunteers.getTeam(teamSlug);
         if (!team || !volunteerAccess.canSeeTeam(team.id))
             return undefined;
@@ -317,7 +323,8 @@ export async function getVolunteerTeams(
     context: VolunteerViewerContext): Promise<VolunteerTeamSummary[]>
 {
     return await resolveVolunteerTeams(
-        context.event, context.user.id, context.access, context.currentTime);
+        context.event, context.user.id, context.access, context.currentTime,
+        context.eventState, context.volunteers);
 }
 
 /**
@@ -329,5 +336,6 @@ export async function getVolunteerTeamDetail(
     teamSlug: string): Promise<VolunteerTeamDetail | undefined>
 {
     return await resolveVolunteerTeamDetail(
-        context.event, context.user.id, context.access, context.currentTime, teamSlug);
+        context.event, context.user.id, context.access, context.currentTime, teamSlug,
+        context.eventState, context.volunteers);
 }

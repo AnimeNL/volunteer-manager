@@ -45,7 +45,7 @@ vi.mock('@lib/auth', async importOriginal => {
 });
 
 vi.mock('../lib/access', () => ({
-    requireScheduleActionAccess: (...args: unknown[]) => mockRequireAuth(...args),
+    requireScheduleAccess: (...args: unknown[]) => mockRequireAuth(...args),
 }));
 
 vi.mock('@lib/Content', () => ({

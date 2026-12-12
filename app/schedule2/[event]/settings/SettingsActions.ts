@@ -6,7 +6,7 @@
 import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
-import { requireVolunteerAuthenticationWithEvent } from '@lib/auth';
+import { requireScheduleAccess } from '../lib/access';
 import { writeUserSetting } from '@lib/UserSettings';
 
 import { kTemporalPlainDateTime } from '@lib/ZodHelpers';
@@ -26,8 +26,10 @@ export async function updateScheduleTimeOffset(event: string, dateTime: string |
     return executeServerAction(
         { dateTime, event }, kUpdateScheduleTimeOffsetData, async (data, props) =>
     {
-        const { event } = await requireVolunteerAuthenticationWithEvent(
-            props.authenticationContext, data.event, 'event.settings');
+        const { event } = await requireScheduleAccess(
+            props.authenticationContext,
+            data.event,
+            { ignoreAvailabilityWindow: true, permission: 'event.settings' });
 
         const offsetSeconds = data.dateTime !== null
             ? Math.round(

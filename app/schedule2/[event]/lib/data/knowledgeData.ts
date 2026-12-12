@@ -4,9 +4,8 @@
 import 'server-only';
 import { cache } from 'react';
 
-import type { VolunteerAccessContext } from '../access';
+import type { ScheduleAccessContext } from '../access';
 import { Cache } from '@lib/cache';
-import { getVolunteerAccess } from '../access';
 import { parsePositiveId } from '../format';
 import db, { tContent, tContentCategories } from '@lib/database';
 
@@ -141,18 +140,14 @@ export async function getUnrestrictedKnowledgeCategoryTitle(
  * Returns the ordered list of Knowledge Base categories visible to the signed-in volunteer.
  */
 export async function getKnowledgeBaseCategories(
-    context: VolunteerAccessContext): Promise<KnowledgeBaseCategorySummary[]>
+    context: ScheduleAccessContext): Promise<KnowledgeBaseCategorySummary[]>
 {
     const categories = await loadKnowledgeBase(context.event.id);
     if (!categories.length)
         return [];
 
-    const hasRestrictedCategory = categories.some(category => category.limited);
-    const volunteerAccess = hasRestrictedCategory ? await getVolunteerAccess(context) : undefined;
-
     return categories
-        .filter(category =>
-            !volunteerAccess || volunteerAccess.canSeeKnowledgeCategory(category))
+        .filter(category => context.volunteers.canSeeKnowledgeCategory(category))
         .map(category => ({
             description: category.description,
             icon: category.icon,
@@ -167,7 +162,7 @@ export async function getKnowledgeBaseCategories(
  * Returns whether the signed-in volunteer can access at least one Knowledge Base category.
  */
 export async function hasKnowledgeBaseAccess(
-    context: VolunteerAccessContext): Promise<boolean>
+    context: ScheduleAccessContext): Promise<boolean>
 {
     return (await getKnowledgeBaseCategories(context)).length > 0;
 }
@@ -177,7 +172,7 @@ export async function hasKnowledgeBaseAccess(
  * exists, has visible questions, and is accessible to the signed-in volunteer.
  */
 export async function getKnowledgeBaseCategory(
-    context: VolunteerAccessContext,
+    context: ScheduleAccessContext,
     categoryParam: string): Promise<KnowledgeBaseCategoryDetail | undefined>
 {
     const categoryId = parsePositiveId(categoryParam);
@@ -189,11 +184,8 @@ export async function getKnowledgeBaseCategory(
     if (!category)
         return undefined;
 
-    if (category.limited) {
-        const volunteerAccess = await getVolunteerAccess(context);
-        if (!volunteerAccess.canSeeKnowledgeCategory(category))
-            return undefined;
-    }
+    if (category.limited && !context.volunteers.canSeeKnowledgeCategory(category))
+        return undefined;
 
     return {
         description: category.description,

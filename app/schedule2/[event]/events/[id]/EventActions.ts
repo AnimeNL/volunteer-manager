@@ -6,8 +6,7 @@
 import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
-import { getEventState } from '@lib/event';
-import { requireScheduleActionAccess } from '../../lib/access';
+import { requireScheduleAccess } from '../../lib/access';
 import db, { tUsersEventsFavourites } from '@lib/database';
 
 /**
@@ -28,11 +27,10 @@ export async function updateEventFavourite(
     return executeServerAction(
         { activityId, event, favourited }, kUpdateEventFavouriteData, async (data, props) =>
     {
-        const { event } = await requireScheduleActionAccess(
+        const { event, eventState } = await requireScheduleAccess(
             props.authenticationContext, data.event);
 
         if (data.favourited) {
-            const eventState = await getEventState(event);
             const activity = eventState?.scheduleProgram.getActivity(data.activityId);
             if (!activity)
                 return { success: false, error: 'This event could not be found.' };

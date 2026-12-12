@@ -283,33 +283,3 @@ export async function requireScheduleAccess(
             forbidden();
     }
 }
-
-/**
- * Temporary compatibility shim for Server Actions until Iteration 8 migrates them to
- * `requireScheduleAccess()`.
- */
-export async function requireScheduleActionAccess(
-    authenticationContext: AuthenticationContext,
-    eventSlug: string): Promise<ScheduleAccessContext>
-{
-    return await requireScheduleAccess(authenticationContext, eventSlug);
-}
-
-/**
- * Temporary compatibility shim until Iteration 8 migrates all callers to `context.volunteers`.
- */
-export interface VolunteerAccessContext {
-    access: AccessControl;
-    event: CachedEvent;
-    user: Pick<User, 'id'>;
-}
-
-/**
- * Temporary compatibility shim until Iteration 8 migrates all callers to `context.volunteers`.
- */
-export async function getVolunteerAccess(
-    context: VolunteerAccessContext): Promise<VolunteerAccess>
-{
-    const eventState = await getEventState(context.event);
-    return new VolunteerAccess(eventState, context.user.id, context.access, context.event.slug);
-}

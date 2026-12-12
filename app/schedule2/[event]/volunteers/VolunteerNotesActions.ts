@@ -8,10 +8,8 @@ import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
-import { getEventState } from '@lib/event';
-import { getVolunteerAccess } from '../lib/access';
 import { invalidateCache } from '@lib/cache';
-import { requireVolunteerAuthenticationWithEvent } from '@lib/auth';
+import { requireScheduleAccess } from '../lib/access';
 import db, { tUsersEvents } from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database/Types';
@@ -35,16 +33,10 @@ const kUpdateVolunteerNotesData = z.object({
  */
 export async function updateVolunteerNotesAction(formData: unknown) {
     return executeServerAction(formData, kUpdateVolunteerNotesData, async (data, props) => {
-        const authContext = await requireVolunteerAuthenticationWithEvent(
-            props.authenticationContext, data.event);
-        const { event } = authContext;
+        const { event, eventState, volunteers } = await requireScheduleAccess(
+            props.authenticationContext, data.event, { ignoreAvailabilityWindow: true });
 
-        const [ eventState, volunteerAccess ] = await Promise.all([
-            getEventState(event),
-            getVolunteerAccess(authContext),
-        ]);
-
-        const accessResult = volunteerAccess.queryVolunteer(data.userId);
+        const accessResult = volunteers.queryVolunteer(data.userId);
         if (!eventState || accessResult?.level !== 'full')
             forbidden();
 

@@ -8,14 +8,14 @@ import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
 import type { EventShift, EventShiftAssignment, EventState, EventVolunteer, ScheduleProgram }
     from '@lib/event';
-import type { VolunteerAccess, VolunteerAccessResult } from '../access';
+import type { VolunteerAccessResult } from '../access';
 import type { VolunteerViewerContext } from './volunteerTeamData';
+import { VolunteerAccess } from '../access';
 import { formatDate } from '@lib/Temporal';
 import { formatTimeRange, getLogicalDate, getTimeslotTiming, groupEntriesByDay,
     resolveTimeWithLogicalDay, toEventTime } from '../programTime';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from './programData';
-import { getVolunteerAccess } from '../access';
 
 /**
  * Colleague working alongside or continuing after a volunteer on a shift.
@@ -469,17 +469,21 @@ const resolveVolunteerSchedule = cache(
         viewerUserId: number,
         access: AccessControl,
         currentTime: Temporal.ZonedDateTime,
-        targetUserId: number): Promise<VolunteerScheduleData | undefined> =>
+        targetUserId: number,
+        providedEventState?: EventState,
+        providedVolunteers?: VolunteerAccess): Promise<VolunteerScheduleData | undefined> =>
     {
         const isSelf = targetUserId === viewerUserId;
-        const [ eventState, volunteerAccess, favouritedActivityIds ] = await Promise.all([
-            getEventState(event),
-            getVolunteerAccess({ access, event, user: { id: viewerUserId } }),
+        const [ eventState, favouritedActivityIds ] = await Promise.all([
+            providedEventState ? Promise.resolve(providedEventState) : getEventState(event),
             isSelf ? getFavouritedActivityIds(event.id, targetUserId) : Promise.resolve(undefined),
         ]);
 
         if (!eventState)
             return undefined;
+
+        const volunteerAccess = providedVolunteers ??
+            new VolunteerAccess(eventState, viewerUserId, access, event.slug);
 
         const nowMs = currentTime.epochMilliseconds;
         const scheduleProgram = eventState.scheduleProgram;
@@ -615,5 +619,6 @@ export async function getVolunteerSchedule(
     targetUserId: number): Promise<VolunteerScheduleData | undefined>
 {
     return await resolveVolunteerSchedule(
-        context.event, context.user.id, context.access, context.currentTime, targetUserId);
+        context.event, context.user.id, context.access, context.currentTime, targetUserId,
+        context.eventState, context.volunteers);
 }

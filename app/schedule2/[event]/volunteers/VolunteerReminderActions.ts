@@ -16,7 +16,7 @@ import { readRcsStaticMessage } from '@lib/reminders/readRcsStaticMessage';
 import { readReminderSettings } from '@lib/reminders/ReminderSettings';
 import { readSetting } from '@lib/Settings';
 import { readUserSettings, writeUserSetting } from '@lib/UserSettings';
-import { requireScheduleActionAccess } from '../lib/access';
+import { requireScheduleAccess } from '../lib/access';
 import db, { tUsers } from '@lib/database';
 
 import { kReminderDeliveryChannels } from '@lib/reminders/ReminderChannels';
@@ -74,7 +74,7 @@ export async function updateReminderChannel(event: string, channel: ReminderChan
     return executeServerAction(
         { channel, event }, kUpdateReminderChannelData, async (data, props) =>
     {
-        const { event } = await requireScheduleActionAccess(
+        const { event } = await requireScheduleAccess(
             props.authenticationContext, data.event);
 
         const { enabledChannels } = await readReminderSettings();

@@ -6,8 +6,7 @@ import { cache } from 'react';
 
 import type { EventShiftAssignment } from '@lib/event';
 import type { NavigationData, NavigationShiftStatus } from '../navigationTypes';
-import { getEventState } from '@lib/event';
-import { getScheduleAccess, getVolunteerAccess } from '../access';
+import { getScheduleAccess } from '../access';
 import { hasKnowledgeBaseAccess } from './knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
 
@@ -48,19 +47,17 @@ export const getNavigationData = cache(
         if (!scheduleContext)
             return undefined;
 
-        const { access, currentTime, event, user } = scheduleContext;
+        const { access, currentTime, event, eventState, user,
+            volunteers: volunteerAccess } = scheduleContext;
 
-        const [ eventState, hasKnowledgeBase, userSettings, volunteerAccess ] =
-            await Promise.all([
-                getEventState(event),
-                hasKnowledgeBaseAccess(scheduleContext),
-                readUserSettings(user.id, [
-                    'user-schedule-expand-duty-book',
-                    'user-schedule-expand-events',
-                    'user-schedule-expand-volunteers',
-                ], /* disableFallback= */ true),
-                getVolunteerAccess(scheduleContext),
-            ]);
+        const [ hasKnowledgeBase, userSettings ] = await Promise.all([
+            hasKnowledgeBaseAccess(scheduleContext),
+            readUserSettings(user.id, [
+                'user-schedule-expand-duty-book',
+                'user-schedule-expand-events',
+                'user-schedule-expand-volunteers',
+            ], /* disableFallback= */ true),
+        ]);
 
         const nowMs = currentTime.epochMilliseconds;
         const program = eventState?.scheduleProgram;

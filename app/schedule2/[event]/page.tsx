@@ -20,7 +20,7 @@ import { getNardoAdvice } from './lib/data/adviceData';
 import { getNavigationData } from './lib/data/navigationData';
 import { getOverviewShifts } from './lib/data/volunteerScheduleData';
 import { getSchedulePath } from './lib/navigationTypes';
-import { getVolunteerAccess, requireScheduleAccess } from './lib/access';
+import { requireScheduleAccess } from './lib/access';
 import { getVolunteerHotelBookings } from './lib/data/hotelData';
 import { getVolunteerTicket } from './lib/data/ticketData';
 import { hasKnowledgeBaseAccess } from './lib/data/knowledgeData';
@@ -35,9 +35,9 @@ import { kVendorTeam } from '@lib/database/Types';
  * Renders the volunteer's actionable CTA tiles.
  */
 async function OverviewActions(props: { context: ScheduleAccessContext }) {
-    const { currentTime, event, user } = props.context;
+    const { currentTime, event, user, volunteers } = props.context;
 
-    const [ hotelBookings, navigationData, scannerEnabled, ticket, userSettings, volunteerAccess ] =
+    const [ hotelBookings, navigationData, scannerEnabled, ticket, userSettings ] =
         await Promise.all([
             getVolunteerHotelBookings(event, user.id),
             getNavigationData(event.slug),
@@ -47,7 +47,6 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
                 'user-schedule-hide-hotel-tile',
                 'user-schedule-hide-ticket-tile',
             ], /* disableFallback= */ true),
-            getVolunteerAccess(props.context),
         ]);
 
     const dutyBooks = navigationData?.dutyBooks ?? [];
@@ -56,7 +55,7 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
         : '/duty-book';
 
     const dutyBookSummary = dutyBooks.length > 0
-        ? await getDutyBookUnreadSummary(event.id, dutyBooks, user.id, volunteerAccess)
+        ? await getDutyBookUnreadSummary(event.id, dutyBooks, user.id, volunteers)
         : undefined;
     const dutyBookUnread = dutyBookSummary?.unreadCount ?? 0;
     const dutyBookSubtitle =

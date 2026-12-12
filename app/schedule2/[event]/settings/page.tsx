@@ -1,8 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { forbidden } from 'next/navigation';
-
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
@@ -20,10 +18,7 @@ import { requireScheduleAccess } from '../lib/access';
 export default async function ScheduleSettingsPage(
     props: PageProps<'/schedule2/[event]/settings'>)
 {
-    const { event: eventSlug } = await props.params;
-    const { access, currentTime, event, hasTimeOffset } = await requireScheduleAccess(eventSlug);
-    if (!access.can('event.settings', { event: event.slug }))
-        forbidden();
+    const { currentTime, event, hasTimeOffset } = await requireScheduleAccess(props, 'event.settings');
 
     const initialDateTime = formatDate(currentTime, 'YYYY-MM-DD[T]HH:mm');
 

@@ -19,13 +19,12 @@ import { ScheduleSection } from '../../components/ScheduleSection';
 import { compareTimeslots, formatTimeRange, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
-import { getEventState } from '@lib/event';
 import { getEventTicketSales } from '../../lib/data/ticketData';
 import { getFavouritedActivityIds } from '../../lib/data/programData';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { getVolunteerAccess, requireScheduleAccess } from '../../lib/access';
 import { parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
+import { requireScheduleAccess } from '../../lib/access';
 import { sortEventVolunteerShifts } from './eventVolunteers';
 
 /**
@@ -83,12 +82,12 @@ export default async function ScheduleEventPage(
     if (!activityId)
         notFound();
 
-    const [ { access, currentTime, event, user }, showSales ] = await Promise.all([
+    const [ { access, currentTime, event, eventState, user, volunteers: volunteerAccess },
+        showSales ] = await Promise.all([
         requireScheduleAccess(eventSlug),
         readSetting('schedule-show-sales-information'),
     ]);
 
-    const eventState = await getEventState(event);
     const program = eventState?.scheduleProgram;
     const activity = program?.getActivity(activityId);
     if (!eventState || !program || !activity)
@@ -99,10 +98,9 @@ export default async function ScheduleEventPage(
         notFound();
 
     const isSynthetic = program.isSyntheticActivity(activityId);
-    const [ favouritedActivityIds, sales, volunteerAccess ] = await Promise.all([
+    const [ favouritedActivityIds, sales ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
         showSales && !isSynthetic ? getEventTicketSales(event, activityId, activity.title) : [],
-        getVolunteerAccess({ access, event, user }),
     ]);
 
     const nowMs = currentTime.epochMilliseconds;
