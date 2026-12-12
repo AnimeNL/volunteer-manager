@@ -50,6 +50,14 @@ export const kBootstrapVolunteer = {
     password: 'Correct-Horse-Battery-99!',
 } as const;
 
+export const kBootstrapAdmin = {
+    userId: 2,
+    email: 'admin@animecon.nl',
+    firstName: 'Carol',
+    lastName: 'Admin',
+    password: 'Correct-Horse-Battery-99!',
+} as const;
+
 // =================================================================================================
 // Editable bootstrap data
 // =================================================================================================
@@ -119,7 +127,13 @@ const events: InsertableRow<typeof tEvents>[] = [
         eventLocation: 'Broodfabriek, Rijswijk',
         eventTimezone: 'Europe/Amsterdam',
         hotelEnabled: 1,
+        hotelInformationPublished: 1,
+        hotelPreferencesStart: kNow.subtract({ days: 1 }),
+        hotelPreferencesEnd: kNow.add({ days: 14 }),
         trainingEnabled: 1,
+        trainingInformationPublished: 1,
+        trainingPreferencesStart: kNow.subtract({ days: 1 }),
+        trainingPreferencesEnd: kNow.add({ days: 14 }),
     },
 ];
 
@@ -171,6 +185,18 @@ const users: InsertableRow<typeof tUsers>[] = [
         activated: 1,
         sessionToken: 1,
     },
+    {
+        userId: kBootstrapAdmin.userId,
+        username: kBootstrapAdmin.email,
+        firstName: kBootstrapAdmin.firstName,
+        lastName: kBootstrapAdmin.lastName,
+        gender: 'Other',
+        birthdate: Temporal.PlainDate.from('1990-01-01'),
+        phoneNumber: '+31612345679',
+        activated: 1,
+        sessionToken: 1,
+        permissionsGrants: 'root',
+    },
 ];
 
 const usersAuth: InsertableRow<typeof tUsersAuth>[] = [
@@ -178,6 +204,11 @@ const usersAuth: InsertableRow<typeof tUsersAuth>[] = [
         userId: kBootstrapVolunteer.userId,
         authType: kAuthType.password,
         authValue: hashBootstrapPassword(kBootstrapVolunteer.password),
+    },
+    {
+        userId: kBootstrapAdmin.userId,
+        authType: kAuthType.password,
+        authValue: hashBootstrapPassword(kBootstrapAdmin.password),
     },
 ];
 
