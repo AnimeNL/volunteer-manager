@@ -7,6 +7,7 @@ import type { ScheduleAccessContext } from './lib/access';
 import { MobileEventBanner } from './layout/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewAnnouncements } from './overview/OverviewAnnouncements';
+import { OverviewBackupCard } from './overview/OverviewBackupCard';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
 import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
@@ -16,6 +17,7 @@ import { formatShortRelativeTime } from './lib/format';
 import { getActiveVendors, hasVendorSchedule } from './vendors/vendorData';
 import { getDutyBookUnreadSummary } from './duty-book/dutyBookData';
 import { getNardoAdvice } from './advice/adviceData';
+import { getOverviewBackup } from './overview/overviewBackup';
 import { getOverviewShifts } from './overview/overviewShifts';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
@@ -96,6 +98,17 @@ async function OverviewShifts(props: { context: ScheduleAccessContext }) {
         return null;
 
     return <OverviewShiftCard eventSlug={props.context.event.slug} shifts={shifts} />;
+}
+
+/**
+ * Renders the expandable backup volunteers card when any visible volunteers are on backup.
+ */
+function OverviewBackup(props: { context: ScheduleAccessContext }) {
+    const backup = getOverviewBackup(props.context);
+    if (!backup)
+        return null;
+
+    return <OverviewBackupCard data={backup} eventSlug={props.context.event.slug} />;
 }
 
 /**
@@ -239,6 +252,7 @@ export default async function ScheduleLandingPage(props: PageProps<'/schedule2/[
             <OverviewAnnouncementsSection context={context} />
             <OverviewActions context={context} />
             <OverviewShifts context={context} />
+            <OverviewBackup context={context} />
             <OverviewVendors context={context} />
             <OverviewResources context={context} />
             <OverviewAdvice context={context} />

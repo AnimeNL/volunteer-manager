@@ -21,9 +21,23 @@ type IconBadgeSize = 'sm' | 'lg' | 'xl';
 export type IconBadgeTone = 'error' | 'info' | 'muted' | 'secondary';
 
 /**
+ * Optional light/dark hex colour pair used to tint `<IconBadge>` to a team's identity.
+ */
+interface IconBadgeCustomColor {
+    dark: string;
+    light: string;
+}
+
+/**
  * Props accepted by the `<IconBadge>` component.
  */
 interface IconBadgeProps {
+    /**
+     * Optional light/dark colour override (e.g. a team's identity colour). Takes precedence over
+     * `tone` when provided.
+     */
+    customColor?: IconBadgeCustomColor;
+
     /**
      * Size preset controlling dimensions and border radius.
      */
@@ -40,12 +54,13 @@ interface IconBadgeProps {
  * empty/blocked states.
  */
 export function IconBadge(props: React.PropsWithChildren<IconBadgeProps>) {
-    const { children, size, tone = 'secondary' } = props;
+    const { children, customColor, size, tone = 'secondary' } = props;
 
     return (
         <StyledIconBadge
             aria-hidden="true"
             badgeSize={size}
+            customColor={customColor}
             tone={tone}
             variant={size === 'xl' ? 'circular' : 'rounded'}>
             {children}
@@ -54,8 +69,12 @@ export function IconBadge(props: React.PropsWithChildren<IconBadgeProps>) {
 }
 
 const StyledIconBadge = styled(Avatar, {
-    shouldForwardProp: prop => prop !== 'badgeSize' && prop !== 'tone',
-})<{ badgeSize: IconBadgeSize; tone: IconBadgeTone }>(({ theme }) => {
+    shouldForwardProp: prop => prop !== 'badgeSize' && prop !== 'customColor' && prop !== 'tone',
+})<{
+    badgeSize: IconBadgeSize;
+    customColor?: IconBadgeCustomColor;
+    tone: IconBadgeTone;
+}>(({ customColor, theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -109,5 +128,13 @@ const StyledIconBadge = styled(Avatar, {
                 },
             },
         ],
+        ...(customColor ? {
+            backgroundColor: mixColor(customColor.light, 14),
+            color: customColor.light,
+            ...theme.applyStyles('dark', {
+                backgroundColor: mixColor(customColor.dark, 16),
+                color: customColor.dark,
+            }),
+        } : undefined),
     };
 });
