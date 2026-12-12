@@ -76,13 +76,15 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                     </BylineRow>
                     { !!incident.adminHref &&
                         <Tooltip title="Edit in admin">
+                            {/* Negative margins are intentional so the 30px IconButton does not
+                                inflate the ~19px byline row vertically or inset the icon. */}
                             <IconButton
                                 aria-label="Edit incident in admin"
                                 color="primary"
                                 component={Link}
                                 href={incident.adminHref}
                                 size="small"
-                                sx={{ flexShrink: 0 }}>
+                                sx={{ flexShrink: 0, mr: -0.75, my: -0.75 }}>
                                 <EditOutlinedIcon fontSize="small" />
                             </IconButton>
                         </Tooltip> }
@@ -111,6 +113,7 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                     <Stack direction="row" spacing={0.75} useFlexGap sx={{
                         alignItems: 'center',
                         color: 'text.secondary',
+                        pt: 0.25,
                         typography: 'caption',
                     }}>
                         <InfoOutlinedIcon
@@ -189,7 +192,8 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
 const DetailCard = styled(Stack)(({ theme }) => ({
     backgroundColor: (theme.vars || theme).palette.m3.sheet,
     borderRadius: kCardBorderRadiusPx,
-    padding: theme.spacing(1.5),
+    // Tighter vertical padding is intentional to keep the byline flush with the card header.
+    padding: theme.spacing(1.25, 1.5),
 }));
 
 const BylineRow = styled(Box)(({ theme }) => ({
