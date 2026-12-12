@@ -137,6 +137,11 @@ export interface CachedEvent {
         volunteerTicketId?: string;
 
         /**
+         * GUID of the Weeztix shop used for ticket automation.
+         */
+        weeztixShopGuid?: string;
+
+        /**
          * GUID of the Weeztix ticket type assigned to volunteers.
          */
         weeztixVolunteerTicketGuid?: string;

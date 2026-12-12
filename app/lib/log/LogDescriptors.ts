@@ -328,7 +328,7 @@ interface LogTypeParameterMap {
     CreateAssociateTicket: {
         event: string;  // short name
         recipient: string;
-        purchaseId: number | string;
+        purchaseId?: number | string;
     };
 
     CreateEvent: {

@@ -8,6 +8,7 @@ import { z } from 'zod/v4';
 
 import type { AuthenticationContext } from '@lib/auth';
 import { CancelTicketTask } from '@lib/scheduler/tasks/CancelTicketTask';
+import { CreateTicketTask } from '@lib/scheduler/tasks/CreateTicketTask';
 import { LogBuilder } from '@lib/log';
 import { UpdateTicketTask } from '@lib/scheduler/tasks/UpdateTicketTask';
 import { createTicketService } from '@lib/tickets';
@@ -186,9 +187,12 @@ export async function cancelPurchase(eventSlug: string, purchaseId: number | str
  * Data that needs to be available to create a new ticket.
  */
 const kCreateAssociateTicketData = z.object({
-    firstName: z.string().nonempty(),
-    lastName: z.string().nonempty(),
+    firstName: z.string().trim().nonempty(),
+    lastName: z.string().trim().nonempty(),
     email: z.email().nonempty(),
+    nickname: z.string().trim().optional(),
+    function: z.string().trim().nonempty(),
+    organisation: z.string().trim().nonempty(),
 });
 
 /**
@@ -203,18 +207,29 @@ export async function createAssociateTicket(eventSlug: string, formData: unknown
             });
 
         const service = await createTicketService(event.id);
-        if (!service?.capabilities.canCreateOrder || !event.tickets?.volunteerTicketId)
+        const ticketTypeId =
+            service?.id === 'Weeztix'
+                ? (event.tickets?.weeztixVolunteerTicketGuid ?? event.tickets?.volunteerTicketId)
+                : event.tickets?.volunteerTicketId;
+
+        if (!service?.capabilities.canCreateOrder || !ticketTypeId)
             notFound();
 
-        const ticket = await service.createTicket({
-            type: event.tickets.volunteerTicketId,
-            firstName: data.firstName,
-            lastName: data.lastName,
-            emailAddress: data.email,
+        const result = await CreateTicketTask.ExecuteNow({
+            event: event.slug,
+            ticketTypeId,
+            details: {
+                firstName: data.firstName,
+                lastName: data.lastName,
+                email: data.email,
+                function: data.function,
+                organisation: data.organisation,
+                nickname: data.nickname || undefined,
+            },
         });
 
-        if (!ticket)
-            return { success: false, error: 'Unable to issue a ticket at this time' };
+        if (!result)
+            return { success: false, error: 'Unable to issue a ticket at this time.' };
 
         LogBuilder.for('CreateAssociateTicket')
             .withInitiatorUser(props.user)
@@ -222,12 +237,13 @@ export async function createAssociateTicket(eventSlug: string, formData: unknown
             .record({
                 event: event.shortName,
                 recipient: `${data.firstName} ${data.lastName}`,
-                purchaseId: ticket.purchaseId,
             });
 
         return {
             success: true,
-            redirect: `./associates/${ticket.purchaseId}`,
+            clear: true,
+            message: 'The ticket has been created.',
+            refresh: true,
         };
     });
 }

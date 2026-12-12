@@ -77,11 +77,15 @@ function toTicket(row: RawTicketRow): Ticket {
 export class Weeztix implements TicketService {
     #companyId: string | undefined;
     #eventId: string;
+    #shopId: string | undefined;
     #volunteerTicketGuid: string | undefined;
 
-    constructor(eventId: string, companyId?: string, volunteerTicketGuid?: string) {
+    constructor(
+        eventId: string, companyId?: string, volunteerTicketGuid?: string, shopId?: string)
+    {
         this.#eventId = eventId;
         this.#companyId = companyId;
+        this.#shopId = shopId;
         this.#volunteerTicketGuid = volunteerTicketGuid;
     }
 
@@ -95,7 +99,7 @@ export class Weeztix implements TicketService {
     get capabilities(): TicketServiceCapabilities {
         return {
             canCancelOrder: true,
-            canCreateOrder: false,
+            canCreateOrder: !!this.#shopId && !!this.#volunteerTicketGuid,
             canFetchOrderDetails: true,
             canManageVolunteerTickets: !!this.#volunteerTicketGuid,
             canResendConfirmation: true,

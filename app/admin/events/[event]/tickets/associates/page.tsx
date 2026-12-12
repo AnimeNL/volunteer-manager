@@ -12,13 +12,14 @@ import Grid from '@mui/material/Grid';
 import { DataTable, createDataSource, kEventTransformer, withContext, withRowModel, type Column,
     type ExtractRowModel } from '@app/admin/components/DataTable';
 import { FormGrid } from '@components/FormGrid';
+import { FreeSoloAutocompleteElement } from '@app/admin/components/FreeSoloAutocompleteElement';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { ValidityCell, ValidityHeaderCell } from '../TicketCells';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import db, { tUsersEvents, tUsersEventsTickets } from '@lib/database';
+import db, { tRoles, tTeams, tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
 import { createAssociateTicket } from '../TicketActions';
 
@@ -180,6 +181,22 @@ export default async function EventTicketsAssociatesPage(
     const serviceCanCreateTickets =
         allowedToCreateTickets && !!service?.capabilities.canCreateOrder;
 
+    const knownRoles = serviceCanCreateTickets
+        ? await db.selectFrom(tRoles)
+            .selectOneColumn(tRoles.roleName)
+            .orderBy(tRoles.roleName, 'asc')
+            .executeSelectMany()
+        : [];
+
+    const knownTeams = serviceCanCreateTickets
+        ? await db.selectFrom(tTeams)
+            .where(tTeams.teamDeleted.isNull())
+            .selectOneColumn(tTeams.teamName)
+            .groupBy(tTeams.teamName)
+            .orderBy(tTeams.teamName, 'asc')
+            .executeSelectMany()
+        : [];
+
     // ---------------------------------------------------------------------------------------------
 
     const columns: Column<ExtractRowModel<typeof eventAssociateTicketDataSource>>[] = [
@@ -256,6 +273,7 @@ export default async function EventTicketsAssociatesPage(
                 <DataTable columns={columns} source={eventAssociateTicketDataSource}
                            context={{ event: event.slug }}
                            defaultSort={{ field: 'holder', sort: 'asc' }}
+                           refreshKey={Date.now()}
                            search="prominent" subject="ticket"
                            listViewProps={{
                                primaryField: 'holder',
@@ -279,13 +297,23 @@ export default async function EventTicketsAssociatesPage(
                             <TextFieldElement name="lastName" label="Last name" required
                                               fullWidth size="small" />
                         </Grid>
-                        <Grid size={{ xs: 12 }}>
+                        <Grid size={{ xs: 12, md: 6 }}>
                             <TextFieldElement name="email" label="E-mail address" required fullWidth
                                               type="email" size="small" />
                         </Grid>
-                        { /* TODO: Display name? */ }
-                        { /* TODO: Team? */ }
-                        { /* TODO: Function? */ }
+                        <Grid size={{ xs: 12, md: 6 }}>
+                            <TextFieldElement name="nickname" label="Nickname"
+                                              fullWidth size="small" />
+                        </Grid>
+                        <Grid size={{ xs: 12, md: 6 }}>
+                            <FreeSoloAutocompleteElement
+                                name="function" label="Function" options={knownRoles} required />
+                        </Grid>
+                        <Grid size={{ xs: 12, md: 6 }}>
+                            <FreeSoloAutocompleteElement
+                                name="organisation" label="Organisation" options={knownTeams}
+                                required />
+                        </Grid>
                     </FormGrid>
                 </Section> }
         </>

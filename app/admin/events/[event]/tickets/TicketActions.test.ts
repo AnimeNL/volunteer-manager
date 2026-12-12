@@ -9,6 +9,7 @@ import { associatePurchase, cancelPurchase, createAssociateTicket } from './Tick
 
 const mockCreateTicketService = vi.fn();
 const mockCancelTicketExecuteNow = vi.fn();
+const mockCreateTicketExecuteNow = vi.fn();
 
 let currentGrants = 'event.visible,volunteers.tickets';
 
@@ -46,6 +47,12 @@ vi.mock('@lib/scheduler/tasks/CancelTicketTask', () => ({
     },
 }));
 
+vi.mock('@lib/scheduler/tasks/CreateTicketTask', () => ({
+    CreateTicketTask: {
+        ExecuteNow: (...args: unknown[]) => mockCreateTicketExecuteNow(...args),
+    },
+}));
+
 describe('TicketActions', () => {
     const mockConnection = useMockConnection();
 
@@ -53,6 +60,7 @@ describe('TicketActions', () => {
         currentGrants = 'event.visible,volunteers.tickets';
         mockCreateTicketService.mockReset();
         mockCancelTicketExecuteNow.mockReset();
+        mockCreateTicketExecuteNow.mockReset();
         mockForbidden.mockClear();
     });
 
@@ -136,22 +144,39 @@ describe('TicketActions', () => {
         });
     });
 
-    it('creates an associate ticket and redirects to its overview', async () => {
+    it('creates an associate ticket via CreateTicketTask', async () => {
         mockCreateTicketService.mockResolvedValueOnce({
             id: 'Weeztix',
             capabilities: { canCreateOrder: true },
-            createTicket: async () => ({ purchaseId: 'order-99' }),
         });
+        mockCreateTicketExecuteNow.mockResolvedValueOnce(true);
 
         const result = await createAssociateTicket('2026', {
             firstName: 'Bob',
             lastName: 'Builder',
             email: 'bob@example.com',
+            nickname: 'Bobby',
+            function: 'Steward',
+            organisation: 'Stewards',
         });
 
+        expect(mockCreateTicketExecuteNow).toHaveBeenCalledWith({
+            event: '2026',
+            ticketTypeId: 'vol-ticket-1',
+            details: {
+                firstName: 'Bob',
+                lastName: 'Builder',
+                email: 'bob@example.com',
+                nickname: 'Bobby',
+                function: 'Steward',
+                organisation: 'Stewards',
+            },
+        });
         expect(result).toEqual({
             success: true,
-            redirect: './associates/order-99',
+            clear: true,
+            message: 'The ticket has been created.',
+            refresh: true,
         });
     });
 });

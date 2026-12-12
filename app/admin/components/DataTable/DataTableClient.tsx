@@ -125,6 +125,12 @@ interface DataTableClientCommonProps<
     protectedColumn?: keyof RowModel & string;
 
     /**
+     * Optional key that triggers a reload of the table's rows whenever its value changes, for
+     * example when a sibling form triggers `router.refresh()`.
+     */
+    refreshKey?: number | string;
+
+    /**
      * Whether to refresh the router when a data mutation has happened.
      */
     refreshOnMutation?: boolean;
@@ -518,9 +524,10 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
     contextRef.current = context;
 
     const dataSource = useMemo((): GridDataSource => {
-        (void contextString);    // silence the Biome warning
-        (void props.source.id);  // silence the Biome warning
-        (void refreshTrigger);   // silence the Biome warning
+        (void contextString);     // silence the Biome warning
+        (void props.refreshKey);  // silence the Biome warning
+        (void props.source.id);   // silence the Biome warning
+        (void refreshTrigger);    // silence the Biome warning
 
         return {
             getRows: async (params) => {
@@ -548,8 +555,8 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
                 : undefined,
         };
 
-    }, [ contextString, props.refreshOnMutation, props.source.id, props.source.update,
-         refreshTrigger, router ]);
+    }, [ contextString, props.refreshKey, props.refreshOnMutation, props.source.id,
+         props.source.update, refreshTrigger, router ]);
 
     // ---------------------------------------------------------------------------------------------
     // Mess:

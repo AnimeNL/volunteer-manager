@@ -52,6 +52,17 @@ describe('Weeztix', () => {
             canResendConfirmation: true,
             canUpdateOrder: true,
         });
+
+        const withShopAndTicket =
+            new Weeztix('event-guid-1', 'company-guid', 'ticket-guid', 'shop-guid');
+        expect(withShopAndTicket.capabilities).toEqual({
+            canCancelOrder: true,
+            canCreateOrder: true,
+            canFetchOrderDetails: true,
+            canManageVolunteerTickets: true,
+            canResendConfirmation: true,
+            canUpdateOrder: true,
+        });
     });
 
     it('fetches and caches purchase details in the TicketProvider cache', async () => {
