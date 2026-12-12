@@ -41,6 +41,7 @@ release commit message:
 3. Unit tests (`npm run test`). Record the number of passed tests and elapsed time.
 4. End-to-end tests (`npm run test:e2e`). Record the passed/total test counts and elapsed time.
 5. Unused code check (`npx.cmd --yes knip`). Record the elapsed time.
+6. Circular dependency check (`npm run circular`). Record the elapsed time.
 
 If any step fails, stop immediately and report the exact failure output to the caller. Do **not**
 bump the version, commit, or create a tag.
@@ -62,6 +63,7 @@ Only after every verification step passes:
    E2E tests: Passed <passed>/<total> tests in <M:SS> minutes
    Vite tests: Passed <passed> tests in <M:SS> minutes
    Knip: Passed in <M:SS> minutes
+   Circular dependencies: Passed in <M:SS> minutes
    ```
 
 3. Create the local annotated tag:
