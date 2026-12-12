@@ -84,7 +84,7 @@ export default async function EventApplicationTrainingPage(
                 },
                 detailsPublished: tEvents.trainingInformationPublished,
                 eligible: tUsersEvents.trainingEligible.valueWhenNull(tRoles.roleTrainingEligible),
-                enabled: tEvents.hotelEnabled,
+                enabled: tEvents.trainingEnabled,
                 timezone: tEvents.eventTimezone,
             },
         })
