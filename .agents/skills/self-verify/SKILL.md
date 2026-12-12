@@ -14,8 +14,8 @@ When running commands in PowerShell on Windows, always invoke `npm.cmd` and `npx
 policy blocks `npm.ps1` and `npx.ps1`.
 
 1. You must build (`npx next build --experimental-build-mode compile`) and type-check
-   (`npx tsc --project tsconfig.build.json`) the code sequentially, and verify that both complete
-   successfully. This is expected to take approximately 10 seconds.
+   (`npx tsc --noEmit`, which includes test and E2E files) the code sequentially, and verify that
+   both complete successfully. This is expected to take approximately 10 seconds.
 2. You must test the code (`npm run test`) and verify that there are no tests that have started
    failing due to your changes. This is expected to take approximately 10 seconds.
 3. You must lint the code (`npm run lint`) and verify that there are no lint failures due to your
