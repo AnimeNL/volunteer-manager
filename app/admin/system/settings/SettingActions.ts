@@ -5,41 +5,13 @@
 
 import { z } from 'zod/v4';
 
+import { type Settings, writeSettings } from '@lib/Settings';
 import { type UserSettingsMap, clearUserSettings } from '@lib/UserSettings';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { requireAuthentication } from '@lib/auth';
-import { writeSettings } from '@lib/Settings';
 
-/**
- * Set of setting names whose values must be numeric.
- */
-const kNumberSettings = new Set([
-    'availability-max-event-duration-minutes',
-    'availability-time-step-minutes',
-    'display-check-in-rate-help-requested-seconds',
-    'display-check-in-rate-seconds',
-    'display-max-time-since-check-in-days',
-    'display-time-offset-seconds',
-    'integration-logs-retention-days',
-    'retention-number-of-events-to-consider',
-    'schedule-activity-list-limit',
-    'schedule-check-in-rate-seconds',
-    'schedule-del-a-rie-advies-time-limit',
-    'schedule-event-view-end-hours',
-    'schedule-event-view-start-hours',
-    'schedule-recent-shift-count',
-    'schedule-reminders-active-interval-minutes',
-    'schedule-reminders-idle-interval-minutes',
-    'schedule-reminders-lead-minutes',
-    'schedule-reminders-max-sleep-interval-minutes',
-    'schedule-search-candidate-fuzziness',
-    'schedule-search-candidate-minimum-score',
-    'schedule-search-result-limit',
-    'schedule-time-step-minutes',
-    'session-cleanup-interval-days',
-    'system-role-account-user-id',
-]);
+import { kSettingsConfiguration } from './SettingConfiguration';
 
 /**
  * User settings controlling dismissed tiles on the schedule overview page.
@@ -50,9 +22,16 @@ const kScheduleOverviewTileSettings: (keyof UserSettingsMap)[] = [
 ];
 
 /**
- * Server Action schema for updating system settings.
+ * Server Action schema for updating system settings, derived from `kSettingsConfiguration`.
  */
-const kUpdateSettingsData = z.looseObject({ /* freeform key-value mapping */ });
+const kUpdateSettingsData = z.object(Object.fromEntries(
+    Object.values(kSettingsConfiguration).flatMap(section =>
+        section.settings.map(({ setting, type }) => [
+            setting,
+            type === 'boolean' ? z.boolean().optional() :
+            type === 'number' ? z.coerce.number().optional() :
+                z.string().optional(),
+        ]))));
 
 /**
  * Server Action through which system settings can be updated.
@@ -61,37 +40,19 @@ export async function updateSettings(formData: unknown) {
     return executeServerAction(formData, kUpdateSettingsData, async (data, props) => {
         await requireAuthentication(props.authenticationContext, 'system.internals.settings');
 
-        const settings: { [k: string]: boolean | number | string } = {};
-        for (const [ setting, rawValue ] of Object.entries(data)) {
-            let value = rawValue;
-            if (kNumberSettings.has(setting) && typeof value === 'string') {
-                const parsed = Number(value);
-                if (!Number.isNaN(parsed))
-                    value = parsed;
-            }
-
-            if (typeof value === 'boolean' || typeof value === 'number' ||
-                    typeof value === 'string')
-            {
-                settings[setting] = value;
-            }
+        const settings: Partial<Settings> = {};
+        for (const [ setting, value ] of Object.entries(data)) {
+            if (value !== undefined)
+                Object.assign(settings, { [setting]: value });
         }
 
-        const roundToZeroSettings = [
-            'display-time-offset-seconds',
-        ];
-
-        for (const setting of roundToZeroSettings) {
-            if (!Object.hasOwn(settings, setting) || typeof settings[setting] !== 'number')
-                continue;
-
-            if (Math.abs(settings[setting] as number) > 60)
-                continue;
-
-            settings[setting] = 0;
+        if (typeof settings['display-time-offset-seconds'] === 'number' &&
+            Math.abs(settings['display-time-offset-seconds']) <= 60)
+        {
+            settings['display-time-offset-seconds'] = 0;
         }
 
-        await writeSettings(settings as any);
+        await writeSettings(settings);
 
         LogBuilder.for('UpdateSystemSettings')
             .withInitiatorUser(props.user)

@@ -342,7 +342,7 @@ export async function writeSetting<T extends keyof Settings>(setting: T, value?:
  * and then creating new rows for the settings with values, all within a transaction.
  */
 export async function writeSettings<T extends keyof Settings>(
-    settings: { [k in T]: Settings[k] | undefined }) : Promise<void>
+    settings: { [k in T]?: Settings[k] }) : Promise<void>
 {
     await db.transaction(async tx => {
         const keysToDelete: T[] = [];
