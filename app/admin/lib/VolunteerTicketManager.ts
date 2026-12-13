@@ -335,36 +335,7 @@ export class VolunteerTicketManager {
      * issuance succeeded.
      */
     async issueTicket(userId: number, initiatorUserId?: number): Promise<boolean> {
-        const service = await this.getService();
-        if (!service?.capabilities.canCreateOrder)
-            return false;
-
-        if (await this.hasActiveTicket(userId))
-            return false;
-
-        const resolved = await this.resolveDetails(userId);
-        if (!resolved)
-            return false;
-
-        const created = await CreateTicketTask.ExecuteNow({
-            event: this.#event.slug,
-            ticketTypeId: resolved.ticketTypeId,
-            userId,
-            details: resolved.details,
-        });
-
-        if (!created)
-            return false;
-
-        LogBuilder.for('CreateVolunteerTicket')
-            .withInitiatorUser(initiatorUserId)
-            .withAffectedUser(userId)
-            .withSeverity('Error')
-            .record({
-                event: this.#event.shortName,
-            });
-
-        return true;
+        return this.#grantTicket(userId, 'immediate', initiatorUserId);
     }
 
     /**
@@ -376,6 +347,15 @@ export class VolunteerTicketManager {
         if (!this.#event.tickets?.enableAutoGrant)
             return false;
 
+        return this.#grantTicket(userId, 'scheduled', initiatorUserId);
+    }
+
+    /**
+     * Shared implementation for immediate and scheduled volunteer ticket creation.
+     */
+    async #grantTicket(
+        userId: number, mode: 'immediate' | 'scheduled', initiatorUserId?: number): Promise<boolean>
+    {
         const service = await this.getService();
         if (!service?.capabilities.canCreateOrder)
             return false;
@@ -387,12 +367,20 @@ export class VolunteerTicketManager {
         if (!resolved)
             return false;
 
-        await CreateTicketTask.Schedule({
+        const taskParams = {
             event: this.#event.slug,
             ticketTypeId: resolved.ticketTypeId,
             userId,
             details: resolved.details,
-        });
+        };
+
+        if (mode === 'immediate') {
+            const created = await CreateTicketTask.ExecuteNow(taskParams);
+            if (!created)
+                return false;
+        } else {
+            await CreateTicketTask.Schedule(taskParams);
+        }
 
         LogBuilder.for('CreateVolunteerTicket')
             .withInitiatorUser(initiatorUserId)
