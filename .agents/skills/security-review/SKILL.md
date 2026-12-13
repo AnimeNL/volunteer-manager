@@ -88,9 +88,6 @@ than enumerating specific files or functions).
 ## Known Intentional Patterns
 Do not report the following deliberate design choices as vulnerabilities (list them under
 **Verified Exceptions** instead):
-* **`updateVolunteerNotes` (`app/schedule/[event]/volunteers/[volunteer]/VolunteerActions.ts`)**:
-  Intentionally authorizes with `volunteers.participation:read` (event-scoped, `kAnyTeam`) so
-  leaders who can view volunteer notes in the schedule app can also update them across teams.
 * **`VendorTable` (`app/admin/events/[event]/[team]/first-aid/VendorTable.tsx`)**:
   Intentionally maps `create`, `update`, and `delete` operations to `volunteers.vendor-teams:update`
   (keeping `read` separate).

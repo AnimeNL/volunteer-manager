@@ -1,4 +1,4 @@
-# Volunteer Access (`app/schedule2/[event]/lib/access`)
+# Volunteer Access (`app/schedule/[event]/lib/access`)
 
 This component is the single authoritative access-control boundary governing which teams,
 volunteers, shifts, and personal details a signed-in user may view or edit in the volunteer

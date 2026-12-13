@@ -1,18 +1,17 @@
-# Agent Guidelines (`app/schedule2`)
+# Agent Guidelines (`app/schedule`)
 
-`app/schedule2/` is a ground-up re-implementation of the volunteer schedule portal built around
-React Server Components backed by `@lib/cache`, React View Transitions, and a **Material Design 3
-(Material You)** visual language.
+`app/schedule/` is the volunteer schedule portal built around React Server Components backed by
+`@lib/cache`, React View Transitions, and a **Material Design 3 (Material You)** visual language.
 
 ## Routing, Caching & Data Loading
-* `app/schedule2/layout.tsx` opts the schedule portal out of Cache Components instant
+* `app/schedule/layout.tsx` opts the schedule portal out of Cache Components instant
   navigation (`export const instant = false`). Individual pages should not export `instant` or
   `prefetch`.
 * Await `params`, `requireScheduleAccess(eventSlug)`, and page data directly at the top of `async`
   Server Component pages rather than wrapping page bodies in `<Suspense>` skeletons. Reserve
   `<Suspense>` strictly for genuinely slow async operations (such as GenAI generation on `/advice`).
 * Prefer `@lib/cache` (`CacheDescriptors.ts`, invalidated via `invalidateCache()`) for reusable
-  server data. Avoid `'use cache'` / `'use cache: private'` in `app/schedule2/`.
+  server data. Avoid `'use cache'` / `'use cache: private'` in `app/schedule/`.
 * **Vertical route co-location**: Keep domain queries, loaders, and helpers co-located with their
   owning route (`advice/`, `duty-book/`, `events/`, `hotel/`, `knowledge/`, `overview/`, `scanner/`,
   `settings/`, `ticket/`, `vendors/`, `volunteers/`). Shared event-state queries live in
@@ -22,7 +21,7 @@ React Server Components backed by `@lib/cache`, React View Transitions, and a **
 ## No API Routes for Data Fetching, Unified Access & Server Action Auth
 * Do not add or call `/api/*` endpoints to fetch schedule data. Load data directly in React Server
   Components, and use Server Actions (following `app/AGENTS.md`) for mutations.
-* All pages and Server Actions in `app/schedule2/` are called by volunteers, not only
+* All pages and Server Actions in `app/schedule/` are called by volunteers, not only
   administrators. Use `requireScheduleAccess(eventSlug)` (returning `{ access, currentTime, event,
   user }` with `VolunteerAccess` backed by `EventState`) as the single access entry point for pages
   and schedule Server Actions — or `requireVolunteerAuthentication*()` from `@lib/auth` when
@@ -37,15 +36,9 @@ React Server Components backed by `@lib/cache`, React View Transitions, and a **
   `viewTransitionName`, respecting `prefers-reduced-motion`.
 
 ## Isolation & Dependencies
-* Code in `app/schedule2/` may only import from external packages, `@app/LinkProxy`, `@lib`
-  (`app/lib/`), `@components` (`app/components/`), or other modules inside `app/schedule2/`.
-  Depending on anything else in `app/` (such as `app/schedule/` or `app/admin/`) is prohibited.
-
-## Naming & Comments
-* Always refer to this portal as `schedule` (never `schedule2`) in symbol names, component names,
-  CSS custom properties, view-transition names, cache tags, and comments. Reserve `schedule2`
-  strictly for actual route URLs (`/schedule2/...`) and Next.js `PageProps`/`LayoutProps` route
-  literals until `app/schedule2/` replaces `app/schedule/`.
+* Code in `app/schedule/` may only import from external packages, `@app/LinkProxy`, `@lib`
+  (`app/lib/`), `@components` (`app/components/`), or other modules inside `app/schedule/`.
+  Depending on anything else in `app/` (such as `app/admin/`) is prohibited.
 
 ## No `Environment` Dependency & SSR-Safe Theming
 * Do not depend on `@lib/Environment` (`determineEnvironment()`) in layouts, themes, or the App

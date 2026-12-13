@@ -15,7 +15,7 @@ user for selection, you **must** visualise them before implementing code—never
      compact (`<= 450px` tall) or link it as a standalone artifact when comparing multiple full
      layouts.
 2. **Match the target design system faithfully**:
-   * Reflect the actual portal's design language (for `app/schedule2/`, Material Design 3 / Material
+   * Reflect the actual portal's design language (for `app/schedule/`, Material Design 3 / Material
      You with dynamic tonal surfaces, rounded corners, pill shapes, and subtle surface-tone
      elevation; for `app/admin/`, MUI desktop patterns).
    * Include realistic domain content (real team colours, shift names, roles, and states) rather
