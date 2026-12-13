@@ -1024,7 +1024,6 @@ export async function getSchedule(
         'schedule-search-result-limit',
         'schedule-sort-past-days-last',
         'schedule-sort-past-events-last',
-        'schedule-vendor-first-aid-card',
         'schedule-vendor-security-card',
     ]);
 
@@ -1097,12 +1096,11 @@ export async function getSchedule(
         team: kAnyTeam
     });
 
-    const includeFirstAidVendors = !!settings['schedule-vendor-first-aid-card'];
     const includeSecurityVendors = !!settings['schedule-vendor-security-card'];
 
-    if (fullVendorAccess || includeFirstAidVendors || includeSecurityVendors) {
+    if (fullVendorAccess || includeSecurityVendors) {
         await populateVendors(
-            schedule, currentTime, event.id, includeFirstAidVendors,
+            schedule, currentTime, event.id, /* includeFirstAid= */ false,
             includeSecurityVendors, fullVendorAccess);
     }
 

@@ -533,14 +533,6 @@ export const kSettingsConfiguration = {
                     'Whether all volunteers should be able to see Sold Out warnings',
             },
             {
-                setting: 'schedule-vendor-first-aid-card',
-                type: 'boolean',
-                defaultValue: false,
-
-                label: 'Vendor card (first aid)',
-                description: 'Inform all volunteers of on-site first aid vendors',
-            },
-            {
                 setting: 'schedule-vendor-security-card',
                 type: 'boolean',
                 defaultValue: false,

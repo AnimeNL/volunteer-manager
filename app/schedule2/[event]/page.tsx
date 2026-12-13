@@ -122,15 +122,12 @@ async function OverviewVendors(props: { context: ScheduleAccessContext }) {
         team: kAnyTeam,
     });
 
-    const settings = fullVendorAccess
-        ? undefined
-        : await readSettings([
-            'schedule-vendor-first-aid-card',
-            'schedule-vendor-security-card',
-        ]);
+    const showSecurityCard = fullVendorAccess
+        ? false
+        : !!(await readSetting('schedule-vendor-security-card'));
 
-    const showFirstAid = fullVendorAccess || !!settings?.['schedule-vendor-first-aid-card'];
-    const showSecurity = fullVendorAccess || !!settings?.['schedule-vendor-security-card'];
+    const showFirstAid = fullVendorAccess;
+    const showSecurity = fullVendorAccess || showSecurityCard;
 
     const requestedTeams = [
         ...(showFirstAid ? [ kVendorTeam.FirstAid ] : []),
