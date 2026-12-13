@@ -74,7 +74,7 @@ export async function associatePurchase(
         if (!service)
             notFound();
 
-        const ticketManager = new VolunteerTicketManager(event);
+        const ticketManager = new VolunteerTicketManager(event, service);
         const associated = await ticketManager.associate(data.userId, purchaseId, props.user.id);
         if (!associated) {
             return {
@@ -180,10 +180,9 @@ export async function createAssociateTicket(eventSlug: string, formData: unknown
             });
 
         const service = await createTicketService(event.id);
-        const ticketTypeId =
-            service?.id === 'Weeztix'
-                ? (event.tickets?.weeztixVolunteerTicketGuid ?? event.tickets?.volunteerTicketId)
-                : event.tickets?.volunteerTicketId;
+        const ticketTypeId = service
+            ? VolunteerTicketManager.resolveVolunteerTicketTypeId(event, service)
+            : undefined;
 
         if (!service?.capabilities.canCreateOrder || !ticketTypeId)
             notFound();
@@ -236,7 +235,7 @@ export async function createVolunteerTicket(eventSlug: string, userId: number) {
         if (!service?.capabilities.canCreateOrder)
             notFound();
 
-        const ticketManager = new VolunteerTicketManager(event);
+        const ticketManager = new VolunteerTicketManager(event, service);
         const created = await ticketManager.issueTicket(userId, props.user.id);
         if (!created) {
             return {

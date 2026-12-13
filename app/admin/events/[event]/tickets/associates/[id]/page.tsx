@@ -21,10 +21,11 @@ import { PurchaseSummary } from '../../PurchaseSummary';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TicketQrAction } from '../../TicketQrAction';
+import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import db, { tRoles, tTeams, tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
+import db, { tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
 import { associatePurchase, cancelPurchase, resendPurchaseConfirmation,
     updateAssociateTicket, updatePurchaseEmail } from '../../TicketActions';
@@ -115,21 +116,9 @@ export default async function EventTicketsAssociatesPage(
             ? updateAssociateTicket.bind(null, event.slug, purchase.id, ticket.id)
             : undefined;
 
-    const knownRoles = updateTicketFn
-        ? await db.selectFrom(tRoles)
-            .selectOneColumn(tRoles.roleName)
-            .orderBy(tRoles.roleName, 'asc')
-            .executeSelectMany()
-        : [];
-
-    const knownTeams = updateTicketFn
-        ? await db.selectFrom(tTeams)
-            .where(tTeams.teamDeleted.isNull())
-            .selectOneColumn(tTeams.teamName)
-            .groupBy(tTeams.teamName)
-            .orderBy(tTeams.teamName, 'asc')
-            .executeSelectMany()
-        : [];
+    const { roles: knownRoles, teams: knownTeams } = updateTicketFn
+        ? await VolunteerTicketManager.listMetadataSuggestions()
+        : { roles: [], teams: [] };
 
     return (
         <>

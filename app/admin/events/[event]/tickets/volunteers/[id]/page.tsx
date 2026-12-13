@@ -28,7 +28,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import db, { tRoles, tTeams, tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
+import db, { tTeams, tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
 import { cancelPurchase, disassociatePurchase, resendPurchaseConfirmation,
     updateVolunteerPrimaryTeam, updateVolunteerTicket } from '../../TicketActions';
@@ -159,25 +159,12 @@ export default async function EventTicketsVolunteerPage(
             ? updateVolunteerTicket.bind(null, event.slug, participation.user.id)
             : undefined;
 
-    const resolvedDetails = updateTicketFn
-        ? await new VolunteerTicketManager(event).resolveDetails(userId)
-        : undefined;
-
-    const knownRoles = updateTicketFn
-        ? await db.selectFrom(tRoles)
-            .selectOneColumn(tRoles.roleName)
-            .orderBy(tRoles.roleName, 'asc')
-            .executeSelectMany()
-        : [];
-
-    const knownTeams = updateTicketFn
-        ? await db.selectFrom(tTeams)
-            .where(tTeams.teamDeleted.isNull())
-            .selectOneColumn(tTeams.teamName)
-            .groupBy(tTeams.teamName)
-            .orderBy(tTeams.teamName, 'asc')
-            .executeSelectMany()
-        : [];
+    const [ resolvedDetails, { roles: knownRoles, teams: knownTeams } ] = updateTicketFn
+        ? await Promise.all([
+            new VolunteerTicketManager(event, service).resolveDetails(userId),
+            VolunteerTicketManager.listMetadataSuggestions(),
+        ])
+        : [ undefined, { roles: [], teams: [] } ];
 
     const disassociateAction = !!disassociateFn && (
         <QuickActionButton

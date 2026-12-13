@@ -16,10 +16,11 @@ import { FreeSoloAutocompleteElement } from '@app/admin/components/FreeSoloAutoc
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { ValidityCell, ValidityHeaderCell } from '../TicketCells';
+import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import db, { tRoles, tTeams, tUsersEvents, tUsersEventsTickets } from '@lib/database';
+import db, { tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
 import { createAssociateTicket } from '../TicketActions';
 
@@ -181,21 +182,9 @@ export default async function EventTicketsAssociatesPage(
     const serviceCanCreateTickets =
         allowedToCreateTickets && !!service?.capabilities.canCreateOrder;
 
-    const knownRoles = serviceCanCreateTickets
-        ? await db.selectFrom(tRoles)
-            .selectOneColumn(tRoles.roleName)
-            .orderBy(tRoles.roleName, 'asc')
-            .executeSelectMany()
-        : [];
-
-    const knownTeams = serviceCanCreateTickets
-        ? await db.selectFrom(tTeams)
-            .where(tTeams.teamDeleted.isNull())
-            .selectOneColumn(tTeams.teamName)
-            .groupBy(tTeams.teamName)
-            .orderBy(tTeams.teamName, 'asc')
-            .executeSelectMany()
-        : [];
+    const { roles: knownRoles, teams: knownTeams } = serviceCanCreateTickets
+        ? await VolunteerTicketManager.listMetadataSuggestions()
+        : { roles: [], teams: [] };
 
     // ---------------------------------------------------------------------------------------------
 
