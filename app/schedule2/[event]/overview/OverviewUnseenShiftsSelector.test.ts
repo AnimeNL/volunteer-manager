@@ -70,14 +70,10 @@ function makeFakeEventState(params: {
     } as unknown as EventState;
 }
 
-function makeFakeAccess(leadTeamIds: number[]): VolunteerAccess {
-    const leadSet = new Set(leadTeamIds);
-
+function makeFakeAccess(leadTeams: EventTeam[]): VolunteerAccess {
     return {
-        hasLeadTeams: () => leadSet.size > 0,
-        isMemberTeam: (teamId: number) => teamId === kTeamStewards.id,
-        isTeamLead: (teamId: number) => leadSet.has(teamId),
-        queryVolunteer: () => ({ canViewPhoneNumber: true }),
+        getLeadTeams: () => leadTeams,
+        hasLeadTeams: () => leadTeams.length > 0,
     } as unknown as VolunteerAccess;
 }
 
@@ -147,7 +143,7 @@ describe('selectOverviewUnseenShifts', () => {
             nowMs: kNowMs,
             thresholdHours: 0,
             viewerUserId: 1,
-            volunteers: makeFakeAccess([ kTeamStewards.id ]),
+            volunteers: makeFakeAccess([ kTeamStewards ]),
         })).toBeUndefined();
     });
 
@@ -230,7 +226,7 @@ describe('selectOverviewUnseenShifts', () => {
             nowMs: kNowMs,
             thresholdHours: 24,
             viewerUserId: 1,
-            volunteers: makeFakeAccess([ kTeamStewards.id ]),
+            volunteers: makeFakeAccess([ kTeamStewards ]),
         });
 
         expect(result).toBeDefined();

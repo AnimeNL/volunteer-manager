@@ -17,14 +17,13 @@ const kHourMs = 60 * 60 * 1000;
 /**
  * Single volunteer flagged for not having opened the schedule ahead of an upcoming shift.
  */
-export interface OverviewUnseenVolunteer {
+interface OverviewUnseenVolunteer {
     avatar?: string;
     firstName: string;
     id: number;
     lastSeenLabel: string;
     minutesUntil: number;
     name: string;
-    phoneNumber?: string;
     shiftName: string;
     teamColourDark: string;
     teamColourLight: string;
@@ -71,17 +70,7 @@ export function selectOverviewUnseenShifts(
 
     const thresholdMs = thresholdHours * kHourMs;
     const lookaheadEndMs = nowMs + kLookaheadMs;
-
-    const leadTeams = eventState.volunteers.getTeams()
-        .filter(team => volunteers.isTeamLead(team.id))
-        .sort((lhs, rhs) => {
-            const lhsMember = volunteers.isMemberTeam(lhs.id) ? 0 : 1;
-            const rhsMember = volunteers.isMemberTeam(rhs.id) ? 0 : 1;
-            if (lhsMember !== rhsMember)
-                return lhsMember - rhsMember;
-
-            return lhs.name.localeCompare(rhs.name);
-        });
+    const leadTeams = volunteers.getLeadTeams();
 
     const earliestByUser = new Map<number, UnseenCandidate>();
 
@@ -124,7 +113,6 @@ export function selectOverviewUnseenShifts(
         if (!volunteer)
             continue;
 
-        const accessResult = volunteers.queryVolunteer(candidate.userId);
         const lastSeenMs = lastSeenByUser.get(candidate.userId);
 
         flagged.push({
@@ -136,7 +124,6 @@ export function selectOverviewUnseenShifts(
                 : 'Not seen yet',
             minutesUntil: Math.max(1, Math.ceil((candidate.startMs - nowMs) / kMinuteMs)),
             name: volunteer.name,
-            phoneNumber: accessResult?.canViewPhoneNumber ? volunteer.phoneNumber : undefined,
             shiftName: candidate.shiftName,
             teamColourDark: candidate.team.colourDark,
             teamColourLight: candidate.team.colourLight,

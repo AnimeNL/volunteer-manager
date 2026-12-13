@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { EventShiftAssignment, EventState, EventTeam } from '@lib/event';
+import type { OverviewTeamSummary } from './OverviewExpandableCard';
 import type { VolunteerAccess } from '../lib/access';
 import { formatDate } from '@lib/Temporal';
 import { toEventTime } from '../lib/programTime';
@@ -19,7 +20,7 @@ const kMinuteMs = 60 * 1000;
 /**
  * Active backup volunteer entry displayed in `<OverviewBackupCard>`.
  */
-export interface OverviewBackupVolunteer {
+interface OverviewBackupVolunteer {
     avatar?: string;
     firstName: string;
     id: number;
@@ -39,22 +40,11 @@ export interface OverviewUpcomingBackupVolunteer extends OverviewBackupVolunteer
 }
 
 /**
- * Per-team active backup count summary rendered as right-hand team pills in `<OverviewBackupCard>`.
- */
-export interface OverviewBackupTeamSummary {
-    colourDark: string;
-    colourLight: string;
-    count: number;
-    name: string;
-    slug: string;
-}
-
-/**
  * Resolved active and upcoming backup volunteer data for the overview page.
  */
 export interface OverviewBackupData {
     active: OverviewBackupVolunteer[];
-    teams: OverviewBackupTeamSummary[];
+    teams: OverviewTeamSummary[];
     upcoming: OverviewUpcomingBackupVolunteer[];
 }
 
@@ -96,10 +86,10 @@ export class OverviewBackupSelector {
             return undefined;
 
         const active: OverviewBackupVolunteer[] = [];
-        const teams: OverviewBackupTeamSummary[] = [];
+        const teams: OverviewTeamSummary[] = [];
         const upcomingCandidates: UpcomingCandidate[] = [];
 
-        for (const team of this.#getLeadTeams()) {
+        for (const team of this.#volunteers.getLeadTeams()) {
             const { activeByUser, upcoming } = this.#collectTeamAssignments(team.id);
             const teamActive = this.#projectActiveVolunteers(team, activeByUser);
 
@@ -128,20 +118,6 @@ export class OverviewBackupSelector {
             teams,
             upcoming: this.#selectEarliestWave(upcomingCandidates),
         };
-    }
-
-    #getLeadTeams(): EventTeam[] {
-        const teams = this.#eventState!.volunteers.getTeams();
-        return teams
-            .filter(team => this.#volunteers.isTeamLead(team.id))
-            .sort((lhs, rhs) => {
-                const lhsMember = this.#volunteers.isMemberTeam(lhs.id) ? 0 : 1;
-                const rhsMember = this.#volunteers.isMemberTeam(rhs.id) ? 0 : 1;
-                if (lhsMember !== rhsMember)
-                    return lhsMember - rhsMember;
-
-                return lhs.name.localeCompare(rhs.name);
-            });
     }
 
     #collectTeamAssignments(teamId: number): {

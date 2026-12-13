@@ -47,42 +47,41 @@ export async function getScheduleLastSeenMap(): Promise<Map<number, number>> {
     return cached ?? new Map();
 }
 
+function isStale(map: ReadonlyMap<number, number>, userId: number, nowMs: number): boolean {
+    const previous = map.get(userId);
+    return previous === undefined || nowMs - previous >= kRecordThrottleMs;
+}
+
+async function persistScheduleSeen(userId: number, nowMs: number): Promise<void> {
+    try {
+        await writeUserSetting(userId, kLastSeenSettingKey, nowMs);
+    } catch (error) {
+        console.error('Unable to persist schedule last-seen timestamp:', error);
+    }
+}
+
 /**
  * Records that `userId` opened the schedule portal at `nowMs`. Updates the in-memory cache
  * immediately and persists to `users_settings` asynchronously via `after()`, throttled to at most
  * once per `kRecordThrottleMs` per volunteer.
  */
 export function recordScheduleSeen(userId: number, nowMs: number): void {
-    const cache = Cache.getInstance('ScheduleLastSeen');
-    const existing = cache.get();
-
+    const existing = Cache.getInstance('ScheduleLastSeen').get();
     if (existing) {
-        const previous = existing.get(userId);
-        if (previous !== undefined && nowMs - previous < kRecordThrottleMs)
+        if (!isStale(existing, userId, nowMs))
             return;
 
         existing.set(userId, nowMs);
-        after(async () => {
-            try {
-                await writeUserSetting(userId, kLastSeenSettingKey, nowMs);
-            } catch (error) {
-                console.error('Unable to persist schedule last-seen timestamp:', error);
-            }
-        });
+        after(() => persistScheduleSeen(userId, nowMs));
         return;
     }
 
     after(async () => {
-        try {
-            const map = await getScheduleLastSeenMap();
-            const previous = map.get(userId);
-            if (previous !== undefined && nowMs - previous < kRecordThrottleMs)
-                return;
+        const map = await getScheduleLastSeenMap();
+        if (!isStale(map, userId, nowMs))
+            return;
 
-            map.set(userId, nowMs);
-            await writeUserSetting(userId, kLastSeenSettingKey, nowMs);
-        } catch (error) {
-            console.error('Unable to persist schedule last-seen timestamp:', error);
-        }
+        map.set(userId, nowMs);
+        await persistScheduleSeen(userId, nowMs);
     });
 }

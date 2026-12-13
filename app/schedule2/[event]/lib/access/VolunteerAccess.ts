@@ -143,6 +143,24 @@ export class VolunteerAccess {
     }
 
     /**
+     * Returns all enabled teams for which the signed-in viewer is a lead, ordered with the
+     * viewer's own member teams first and alphabetically within each group.
+     */
+    getLeadTeams(): EventTeam[] {
+        const teams = this.#eventState?.volunteers.getTeams() ?? [];
+        return teams
+            .filter(team => this.isTeamLead(team.id))
+            .sort((lhs, rhs) => {
+                const lhsMember = this.#memberTeams.has(lhs.id) ? 0 : 1;
+                const rhsMember = this.#memberTeams.has(rhs.id) ? 0 : 1;
+                if (lhsMember !== rhsMember)
+                    return lhsMember - rhsMember;
+
+                return lhs.name.localeCompare(rhs.name);
+            });
+    }
+
+    /**
      * Evaluates visibility and field-level permissions for `targetUserId`. Returns `undefined` when
      * the volunteer does not participate in an enabled team or is not visible to the viewer.
      */
