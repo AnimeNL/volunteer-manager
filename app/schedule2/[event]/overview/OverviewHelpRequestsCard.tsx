@@ -33,9 +33,6 @@ interface OverviewHelpRequestsCardProps {
  */
 export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
     const { eventSlug, nowMs, requests } = props;
-    if (!requests.length)
-        return null;
-
     const latest = requests[0];
     const single = requests.length === 1;
     const title = single
@@ -46,7 +43,15 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
         : requests.map(request => `${request.display} (${request.targetLabel})`).join(' · ');
 
     return (
-        <AlertCard>
+        <Card sx={theme => {
+            const palette = (theme.vars || theme).palette;
+            return {
+                backgroundColor: mixColor(palette.error.main, 16, palette.m3.sheet),
+                ...theme.applyStyles('dark', {
+                    backgroundColor: mixColor(palette.error.main, 22, palette.m3.sheet),
+                }),
+            };
+        }}>
             <InteractiveSurface
                 href={getSchedulePath(eventSlug, '/help-requests')}
                 sx={{ px: 1.5, py: 1.25 }}>
@@ -74,19 +79,16 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
                             <Typography
                                 color="textSecondary"
                                 component="span"
-                                sx={{ lineHeight: 1.3 }}
-                                variant="caption">
-                                ·
-                            </Typography>
-                            <Typography
-                                color="textSecondary"
-                                component="span"
                                 sx={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}
                                 variant="caption">
-                                {formatShortRelativeTime(latest.receivedMs, nowMs)}
+                                · {formatShortRelativeTime(latest.receivedMs, nowMs)}
                             </Typography>
                         </Stack>
-                        <Typography color="textPrimary" noWrap sx={{ mt: 0.25 }} variant="subtitle2">
+                        <Typography
+                            color="textPrimary"
+                            noWrap
+                            sx={{ mt: 0.25 }}
+                            variant="subtitle2">
                             {title}
                         </Typography>
                         <Typography
@@ -98,10 +100,12 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
                         </Typography>
                     </Box>
 
-                    <ChevronRightIcon fontSize="small" sx={{ color: 'error.main', flexShrink: 0 }} />
+                    <ChevronRightIcon
+                        fontSize="small"
+                        sx={{ color: 'error.main', flexShrink: 0 }} />
                 </Stack>
             </InteractiveSurface>
-        </AlertCard>
+        </Card>
     );
 }
 
@@ -109,17 +113,6 @@ const kPulseRing = keyframes({
     '0%': { opacity: 0.75, transform: 'scale(0.95)' },
     '70%': { opacity: 0, transform: 'scale(1.9)' },
     '100%': { opacity: 0, transform: 'scale(1.9)' },
-});
-
-const AlertCard = styled(Card)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: mixColor(palette.error.main, 16, palette.m3.sheet),
-        ...theme.applyStyles('dark', {
-            backgroundColor: mixColor(palette.error.main, 22, palette.m3.sheet),
-        }),
-    };
 });
 
 const LiveDot = styled('span')(({ theme }) => {

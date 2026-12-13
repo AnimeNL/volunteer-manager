@@ -247,8 +247,8 @@ async function OverviewUnseenShifts(props: { context: ScheduleAccessContext }) {
 }
 
 /**
- * Renders the urgent help requests alert card when the signed-in volunteer has `event.help-requests`
- * access and at least one unacknowledged request is open.
+ * Renders the urgent help requests alert card when the signed-in volunteer has
+ * `event.help-requests` access and at least one unacknowledged request is open.
  */
 async function OverviewHelpRequests(props: { context: ScheduleAccessContext }) {
     const { access, currentTime, event } = props.context;

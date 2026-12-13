@@ -36,27 +36,30 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
     const { data, onNavigate, relativePathname } = props;
     const { eventSlug, hasDutyBook, hasHelpRequests, hasKnowledgeBase, pendingHelpRequests } = data;
 
-    const helpRequestsBadge = !!pendingHelpRequests && pendingHelpRequests > 0 ? (
-        <Box
-            component="span"
-            sx={{
-                alignItems: 'center',
-                backgroundColor: 'error.main',
-                borderRadius: kPillBorderRadius,
-                color: 'error.contrastText',
-                display: 'inline-flex',
-                fontSize: '0.6875rem',
-                fontWeight: 700,
-                fontVariantNumeric: 'tabular-nums',
-                justifyContent: 'center',
-                lineHeight: 1.2,
-                minWidth: 18,
-                px: 0.75,
-                py: 0.25,
-            }}>
-            {pendingHelpRequests}
-        </Box>
-    ) : undefined;
+    let helpRequestsBadge: React.ReactNode;
+    if ((pendingHelpRequests ?? 0) > 0) {
+        helpRequestsBadge = (
+            <Box
+                component="span"
+                sx={{
+                    alignItems: 'center',
+                    backgroundColor: 'error.main',
+                    borderRadius: kPillBorderRadius,
+                    color: 'error.contrastText',
+                    display: 'inline-flex',
+                    fontSize: '0.6875rem',
+                    fontWeight: 700,
+                    fontVariantNumeric: 'tabular-nums',
+                    justifyContent: 'center',
+                    lineHeight: 1.2,
+                    minWidth: 18,
+                    px: 0.75,
+                    py: 0.25,
+                }}>
+                {pendingHelpRequests}
+            </Box>
+        );
+    }
 
     const secondaryLinks = [
         {

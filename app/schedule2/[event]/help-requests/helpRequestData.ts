@@ -10,10 +10,10 @@ import db, { tDisplays, tDisplaysRequests, tUsers } from '@lib/database';
 
 import { kDisplayHelpRequestTarget } from '@lib/database/Types';
 
-/**
- * Lifecycle status of a volunteering display help request.
- */
-export type HelpRequestStatus = 'pending' | 'acknowledged' | 'closed';
+const kFullTimeFormat = 'dddd[, at ]HH:mm';
+const kShortTimeFormat = 'ddd, HH:mm';
+
+type HelpRequestStatus = 'pending' | 'acknowledged' | 'closed';
 
 /**
  * Serializable help request entry rendered on the schedule portal's Help requests page.
@@ -34,15 +34,6 @@ export interface HelpRequestEntry {
     receivedTime: string;
     status: HelpRequestStatus;
     target: DisplayHelpRequestTarget;
-    targetLabel: string;
-}
-
-/**
- * Partitioned help requests payload for an event.
- */
-export interface HelpRequestsPageData {
-    active: HelpRequestEntry[];
-    closed: HelpRequestEntry[];
 }
 
 /**
@@ -50,9 +41,7 @@ export interface HelpRequestsPageData {
  */
 export interface PendingHelpRequestSummary {
     display: string;
-    id: number;
     receivedMs: number;
-    target: DisplayHelpRequestTarget;
     targetLabel: string;
 }
 
@@ -95,41 +84,35 @@ export function projectHelpRequestRow(
         status = 'acknowledged';
 
     const latestZdt = closedZdt ?? acknowledgedZdt ?? receivedZdt;
+    const elapsedSince = (target?: Temporal.ZonedDateTime) =>
+        target ? formatDuration(row.date.until(target), /* noPrefix= */ true) : undefined;
 
     return {
         acknowledgedBy: row.acknowledgedBy,
-        acknowledgedDiff: row.acknowledgedDate
-            ? formatDuration(row.date.until(row.acknowledgedDate), /* noPrefix= */ true)
-            : undefined,
-        acknowledgedFull: acknowledgedZdt
-            ? formatDate(acknowledgedZdt, 'dddd[, at ]HH:mm')
-            : undefined,
-        acknowledgedTime: acknowledgedZdt
-            ? formatDate(acknowledgedZdt, 'ddd, HH:mm')
-            : undefined,
+        acknowledgedDiff: elapsedSince(row.acknowledgedDate),
+        acknowledgedFull: acknowledgedZdt ? formatDate(acknowledgedZdt, kFullTimeFormat) : undefined,
+        acknowledgedTime: acknowledgedZdt ? formatDate(acknowledgedZdt, kShortTimeFormat) : undefined,
         closedBy: row.closedBy,
-        closedDiff: row.closedDate
-            ? formatDuration(row.date.until(row.closedDate), /* noPrefix= */ true)
-            : undefined,
-        closedFull: closedZdt
-            ? formatDate(closedZdt, 'dddd[, at ]HH:mm')
-            : undefined,
+        closedDiff: elapsedSince(row.closedDate),
+        closedFull: closedZdt ? formatDate(closedZdt, kFullTimeFormat) : undefined,
         closedReason: row.closedReason,
         display: row.display,
-        displayTime: formatDate(latestZdt, 'ddd, HH:mm'),
+        displayTime: formatDate(latestZdt, kShortTimeFormat),
         id: row.id,
-        receivedFull: formatDate(receivedZdt, 'dddd[, at ]HH:mm'),
-        receivedTime: formatDate(receivedZdt, 'ddd, HH:mm'),
+        receivedFull: formatDate(receivedZdt, kFullTimeFormat),
+        receivedTime: formatDate(receivedZdt, kShortTimeFormat),
         status,
         target: row.target,
-        targetLabel: formatHelpRequestTarget(row.target),
     };
 }
 
 /**
  * Partitions projected help requests into `active` (pending or acknowledged) and `closed` lists.
  */
-export function partitionHelpRequests(entries: readonly HelpRequestEntry[]): HelpRequestsPageData {
+export function partitionHelpRequests(entries: readonly HelpRequestEntry[]): {
+    active: HelpRequestEntry[];
+    closed: HelpRequestEntry[];
+} {
     const active: HelpRequestEntry[] = [];
     const closed: HelpRequestEntry[] = [];
 
@@ -147,9 +130,7 @@ export function partitionHelpRequests(entries: readonly HelpRequestEntry[]): Hel
  * Fetches and partitions all help requests for `eventId`, ordered with pending requests first,
  * followed by acknowledged and closed requests in reverse chronological order.
  */
-export async function getHelpRequests(
-    eventId: number, timeZone: string): Promise<HelpRequestsPageData>
-{
+export async function getHelpRequests(eventId: number, timeZone: string) {
     const acknowledgedUserJoin = tUsers.forUseInLeftJoinAs('auj');
     const closedUserJoin = tUsers.forUseInLeftJoinAs('cuj');
 
@@ -195,19 +176,16 @@ export const getPendingHelpRequests = cache(
                 .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
                 .and(tDisplaysRequests.requestClosedBy.isNull())
             .select({
-                id: tDisplaysRequests.requestId,
                 date: tDisplaysRequests.requestReceivedDate,
-                target: tDisplaysRequests.requestReceivedTarget,
                 display: tDisplays.displayLabel.valueWhenNull(tDisplays.displayIdentifier),
+                target: tDisplaysRequests.requestReceivedTarget,
             })
             .orderBy('date', 'desc')
             .executeSelectMany();
 
         return rows.map(row => ({
             display: row.display,
-            id: row.id,
             receivedMs: row.date.epochMilliseconds,
-            target: row.target,
             targetLabel: formatHelpRequestTarget(row.target),
         }));
     });
