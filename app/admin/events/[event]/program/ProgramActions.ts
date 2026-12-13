@@ -4,13 +4,20 @@
 'use server';
 
 import { notFound } from 'next/navigation';
+import { z } from 'zod/v4';
 
+import { LogBuilder } from '@lib/log';
+import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { executeServerAction } from '@lib/serverAction';
-import { requireAuthenticationWithEvent } from '@lib/auth';
+import { invalidateCache } from '@lib/cache';
 import { kCommunicationData, sendCommunication }
     from '@app/admin/components/CommunicationDialog/sendCommunication';
-import db, { tActivities, tActivitiesLogs } from '@lib/database';
+import { requireAuthenticationWithEvent } from '@lib/auth';
+import { serializeMapPolygon } from '@lib/map/MapPolygon';
+import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tActivitiesLogs }
+    from '@lib/database';
 
+import { kMapPolygonSchema } from '@lib/map/MapPolygon';
 import { kMutation, kMutationSeverity } from '@lib/database/Types';
 
 /**
@@ -91,5 +98,84 @@ export async function sendCommunicationToActivityOwner(
             refresh: true,
             message: 'The e-mail has been sent, thank you for keeping them in the loop!',
         };
+    });
+}
+
+/**
+ * Payload accepted by `updateProgramPolygon`.
+ */
+const kUpdateProgramPolygonData = z.object({
+    entityName: z.string().nonempty(),
+    id: z.number().int().positive(),
+    kind: z.enum([ 'area', 'location' ]),
+    polygon: kMapPolygonSchema.nullable(),
+});
+
+/**
+ * Server Action that updates or clears the map polygon associated with an event area or location.
+ */
+export async function updateProgramPolygon(eventSlug: string, formData: unknown) {
+    return executeServerAction(formData, kUpdateProgramPolygonData, async (data, props) => {
+        const { event } = await requireAuthenticationWithEvent(
+            props.authenticationContext, eventSlug, 'event.settings');
+
+        const festivalId = event.integrations?.anPlanFestivalId;
+        if (!festivalId)
+            notFound();
+
+        const serialized = serializeMapPolygon(data.polygon);
+        let affectedRows = 0;
+
+        if (data.kind === 'area') {
+            affectedRows = await db.update(tActivitiesAreas)
+                .set({
+                    areaPolygon: serialized,
+                    areaUpdated: db.currentZonedDateTime(),
+                })
+                .where(tActivitiesAreas.areaFestivalId.equals(festivalId))
+                    .and(tActivitiesAreas.areaId.equals(data.id))
+                    .and(tActivitiesAreas.areaDeleted.isNull())
+                .executeUpdate();
+        } else {
+            affectedRows = await db.update(tActivitiesLocations)
+                .set({
+                    locationPolygon: serialized,
+                    locationUpdated: db.currentZonedDateTime(),
+                })
+                .where(tActivitiesLocations.locationFestivalId.equals(festivalId))
+                    .and(tActivitiesLocations.locationId.equals(data.id))
+                    .and(tActivitiesLocations.locationDeleted.isNull())
+                .executeUpdate();
+        }
+
+        if (!affectedRows)
+            return { success: false, error: 'Unable to update the map polygon.' };
+
+        ScheduleCache.clear('program', festivalId);
+        invalidateCache('event.program', { festivalId });
+
+        await db.insertInto(tActivitiesLogs)
+            .set({
+                festivalId,
+                areaId: data.kind === 'area' ? data.id : undefined,
+                locationId: data.kind === 'location' ? data.id : undefined,
+                mutation: kMutation.Updated,
+                mutationFields: 'map polygon',
+                mutationSeverity: kMutationSeverity.Important,
+                mutationUserId: props.user.id,
+                mutationDate: db.currentZonedDateTime(),
+            })
+            .executeInsert();
+
+        LogBuilder.for('UpdateProgramEntity')
+            .withCondition(!!affectedRows)
+            .withInitiatorUser(props.user)
+            .record({
+                event: event.shortName,
+                entity: data.entityName,
+                entityType: data.kind,
+            });
+
+        return { success: true };
     });
 }

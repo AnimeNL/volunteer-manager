@@ -6,12 +6,12 @@ import { z } from 'zod/v4';
 /**
  * Normalised `[x, y]` coordinate pair on a festival map, each in `[0, 1]`.
  */
-export type MapPoint = readonly [ number, number ];
+export type MapPoint = [ number, number ];
 
 /**
  * Closed polygon represented as an ordered list of normalised map vertices.
  */
-export type MapPolygon = readonly MapPoint[];
+export type MapPolygon = MapPoint[];
 
 /**
  * Bounding box covering one or more normalised map polygons.
@@ -97,4 +97,14 @@ export function getMapPolygonBounds(
         return undefined;
 
     return { maxX, maxY, minX, minY };
+}
+
+/**
+ * Formats a normalised polygon into an SVG `points` attribute string for an image of `width` ×
+ * `height` pixels.
+ */
+export function formatSvgPoints(polygon: MapPolygon, width: number, height: number): string {
+    return polygon
+        .map(([ x, y ]) => `${(x * width).toFixed(1)},${(y * height).toFixed(1)}`)
+        .join(' ');
 }

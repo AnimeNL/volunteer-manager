@@ -7,7 +7,9 @@ import { z } from 'zod/v4';
 import MapIcon from '@mui/icons-material/Map';
 
 import type { Column, ExtractRowModel } from '@app/admin/components/DataTable';
+import type { MapPolygon } from '@lib/map/MapPolygon';
 import { HistorySection } from '../HistorySection';
+import { MapPolygonCell, MapPolygonHeader } from '../MapPolygonCell';
 import { AnPlanLinkCell, AnPlanLinkHeader, DisplayNameCell } from '../ProgramCells';
 import { DataTable, createDataSource, kEventTransformer, withContext, withRowModel }
     from '@app/admin/components/DataTable';
@@ -17,11 +19,14 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getAnPlanAreaUrl } from '@lib/AnPlan';
+import { getEventState } from '@lib/event';
 import { invalidateCache } from '@lib/cache';
+import { parseMapPolygon } from '@lib/map/MapPolygon';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tActivitiesAreas, tActivitiesLogs } from '@lib/database';
 
 import { kActivityType, kMutation, kMutationSeverity } from '@lib/database/Types';
+import { kMapPolygonSchema } from '@lib/map/MapPolygon';
 
 /**
  * Offset to use for internal Area IDs, to avoid overlap with AnPlan data.
@@ -57,6 +62,11 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
      * Link to this area in AnPlan, when sourced externally.
      */
     anplanLink: z.string().optional(),
+
+    /**
+     * Normalised map polygon associated with this area, if any.
+     */
+    polygon: kMapPolygonSchema.optional(),
 
     /**
      * Whether the row is protected from deletion (AnPlan areas).
@@ -188,6 +198,7 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
                 type: tActivitiesAreas.areaType,
                 name: tActivitiesAreas.areaName,
                 displayName: tActivitiesAreas.areaDisplayName,
+                polygon: tActivitiesAreas.areaPolygon,
             })
             .orderBy(params.sort.field, params.sort.direction)
             .limit(params.page.limit)
@@ -201,6 +212,7 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
                 type: area.type,
                 name: area.name,
                 displayName: area.displayName,
+                polygon: parseMapPolygon(area.polygon),
                 anplanLink: area.id > kInternalAreaIdOffset
                     ? undefined
                     : getAnPlanAreaUrl(area.id),
@@ -262,9 +274,18 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
 export default async function ProgramAreasPage(
     props: PageProps<'/admin/events/[event]/program/areas'>)
 {
-    const { event } = await requireAuthenticationWithEvent(props);
+    const { access, event } = await requireAuthenticationWithEvent(props);
     if (!event.integrations?.anPlanFestivalId)
         notFound();
+
+    const eventState = await getEventState(event);
+    const siblingPolygons: Record<number, MapPolygon> = {};
+    for (const area of eventState?.program.getAreas() ?? []) {
+        if (area.polygon)
+            siblingPolygons[area.id] = area.polygon;
+    }
+
+    const canEdit = access.can('event.settings', { event: event.slug });
 
     const columns: Column<ExtractRowModel<typeof programAreasDataSource>>[] = [
         {
@@ -279,6 +300,27 @@ export default async function ProgramAreasPage(
             templateProps: {
                 headerComponent: AnPlanLinkHeader,
                 component: AnPlanLinkCell,
+            },
+        },
+        {
+            field: 'polygon',
+            headerName: '',
+            align: 'center',
+            headerAlign: 'center',
+            sortable: false,
+            width: 50,
+
+            template: 'component',
+            templateProps: {
+                headerComponent: MapPolygonHeader,
+                component: MapPolygonCell,
+                componentContext: {
+                    canEdit,
+                    eventSlug: event.slug,
+                    kind: 'area',
+                    mapUrl: event.mapUrl,
+                    siblingPolygons,
+                },
             },
         },
         {

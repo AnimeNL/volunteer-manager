@@ -7,7 +7,9 @@ import { z } from 'zod/v4';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 
 import type { Column, ExtractRowModel } from '@app/admin/components/DataTable';
+import type { MapPolygon } from '@lib/map/MapPolygon';
 import { HistorySection } from '../HistorySection';
+import { MapPolygonCell, MapPolygonHeader } from '../MapPolygonCell';
 import { AnPlanLinkCell, AnPlanLinkHeader, DisplayNameCell } from '../ProgramCells';
 import { DataTable, createDataSource, kEventTransformer, withContext, withRowModel }
     from '@app/admin/components/DataTable';
@@ -17,11 +19,14 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getAnPlanLocationUrl } from '@lib/AnPlan';
+import { getEventState } from '@lib/event';
 import { invalidateCache } from '@lib/cache';
+import { parseMapPolygon } from '@lib/map/MapPolygon';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tActivitiesAreas, tActivitiesLocations, tActivitiesLogs } from '@lib/database';
 
 import { kActivityType, kMutation, kMutationSeverity } from '@lib/database/Types';
+import { kMapPolygonSchema } from '@lib/map/MapPolygon';
 
 /**
  * Offset to use for internal Location IDs, to avoid overlap with AnPlan data.
@@ -67,6 +72,11 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
      * Link to this location in AnPlan, when sourced externally.
      */
     anplanLink: z.string().optional(),
+
+    /**
+     * Normalised map polygon associated with this location, if any.
+     */
+    polygon: kMapPolygonSchema.optional(),
 
     /**
      * Whether the row is protected from deletion (AnPlan locations).
@@ -206,6 +216,7 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
                 type: tActivitiesLocations.locationType,
                 name: tActivitiesLocations.locationName,
                 displayName: tActivitiesLocations.locationDisplayName,
+                polygon: tActivitiesLocations.locationPolygon,
                 areaId: tActivitiesLocations.locationAreaId,
                 area: areasJoin.areaDisplayName.valueWhenNull(areasJoin.areaName),
             })
@@ -220,6 +231,7 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
                 id: location.id,
                 name: location.name,
                 displayName: location.displayName,
+                polygon: parseMapPolygon(location.polygon),
                 areaId: location.areaId,
                 area: location.area ?? 'Unknown area',
                 anplanLink: location.id > kInternalLocationIdOffset
@@ -294,19 +306,36 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
 export default async function ProgramLocationsPage(
     props: PageProps<'/admin/events/[event]/program/locations'>)
 {
-    const { event } = await requireAuthenticationWithEvent(props);
+    const { access, event } = await requireAuthenticationWithEvent(props);
     if (!event.integrations?.anPlanFestivalId)
         notFound();
 
-    const areas = await db.selectFrom(tActivitiesAreas)
-        .where(tActivitiesAreas.areaFestivalId.equals(event.integrations.anPlanFestivalId))
-            .and(tActivitiesAreas.areaDeleted.isNull())
-        .select({
-            value: tActivitiesAreas.areaId,
-            label: tActivitiesAreas.areaDisplayName.valueWhenNull(tActivitiesAreas.areaName),
-        })
-        .orderBy('label', 'asc')
-        .executeSelectMany();
+    const [ areas, eventState ] = await Promise.all([
+        db.selectFrom(tActivitiesAreas)
+            .where(tActivitiesAreas.areaFestivalId.equals(event.integrations.anPlanFestivalId))
+                .and(tActivitiesAreas.areaDeleted.isNull())
+            .select({
+                value: tActivitiesAreas.areaId,
+                label: tActivitiesAreas.areaDisplayName.valueWhenNull(tActivitiesAreas.areaName),
+            })
+            .orderBy('label', 'asc')
+            .executeSelectMany(),
+        getEventState(event),
+    ]);
+
+    const parentPolygons: Record<number, MapPolygon> = {};
+    for (const area of eventState?.program.getAreas() ?? []) {
+        if (area.polygon)
+            parentPolygons[area.id] = area.polygon;
+    }
+
+    const siblingPolygons: Record<number, MapPolygon> = {};
+    for (const location of eventState?.program.getLocations() ?? []) {
+        if (location.polygon)
+            siblingPolygons[location.id] = location.polygon;
+    }
+
+    const canEdit = access.can('event.settings', { event: event.slug });
 
     const columns: Column<ExtractRowModel<typeof programLocationsDataSource>>[] = [
         {
@@ -321,6 +350,28 @@ export default async function ProgramLocationsPage(
             templateProps: {
                 headerComponent: AnPlanLinkHeader,
                 component: AnPlanLinkCell,
+            },
+        },
+        {
+            field: 'polygon',
+            headerName: '',
+            align: 'center',
+            headerAlign: 'center',
+            sortable: false,
+            width: 50,
+
+            template: 'component',
+            templateProps: {
+                headerComponent: MapPolygonHeader,
+                component: MapPolygonCell,
+                componentContext: {
+                    canEdit,
+                    eventSlug: event.slug,
+                    kind: 'location',
+                    mapUrl: event.mapUrl,
+                    parentPolygons,
+                    siblingPolygons,
+                },
             },
         },
         {
