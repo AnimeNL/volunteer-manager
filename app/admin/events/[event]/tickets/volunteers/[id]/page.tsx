@@ -12,7 +12,7 @@ import LocalActivityOutlinedIcon from '@mui/icons-material/LocalActivityOutlined
 import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
 
 import { ActionBar } from '@app/admin/components/ActionBar';
-import { CancelPurchaseQuickAction, ResendConfirmationQuickAction }
+import { CancelPurchaseQuickAction, ResendConfirmationQuickAction, SyncTicketQuickAction }
     from '../../PurchaseQuickActions';
 import { FormGrid } from '@components/FormGrid';
 import { PurchaseSummary } from '../../PurchaseSummary';
@@ -27,7 +27,7 @@ import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tTeams, tUsers, tUsersEvents } from '@lib/database';
 
-import { cancelPurchase, disassociatePurchase, resendPurchaseConfirmation,
+import { cancelPurchase, disassociatePurchase, resendPurchaseConfirmation, syncVolunteerTicket,
     updateVolunteerPrimaryTeam, updateVolunteerTicket } from '../../TicketActions';
 
 /**
@@ -138,6 +138,11 @@ export default async function EventTicketsVolunteerPage(
             ? resendPurchaseConfirmation.bind(null, event.slug, purchaseId)
             : undefined;
 
+    const syncTicketFn =
+        canUpdateOrder && !!purchaseId
+            ? syncVolunteerTicket.bind(null, event.slug, participation.user.id)
+            : undefined;
+
     const updatePrimaryTeamFn =
         canUpdateTickets ? updateVolunteerPrimaryTeam.bind(null, event.slug, participation.user.id)
                          : undefined!;
@@ -226,10 +231,12 @@ export default async function EventTicketsVolunteerPage(
                             )
                         }
                         actions={
-                            (!!disassociateAction || !!resendConfirmationFn ||
+                            (!!disassociateAction || !!syncTicketFn || !!resendConfirmationFn ||
                                     !!cancelPurchaseFn) && (
                                 <>
                                     {disassociateAction}
+                                    { !!syncTicketFn &&
+                                        <SyncTicketQuickAction action={syncTicketFn} /> }
                                     { !!resendConfirmationFn &&
                                         <ResendConfirmationQuickAction
                                             action={resendConfirmationFn} /> }

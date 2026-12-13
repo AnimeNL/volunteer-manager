@@ -491,6 +491,8 @@ export class VolunteerTicketManager {
             ticketId: ticket.id,
             details: {
                 name: `${resolved.details.firstName} ${resolved.details.lastName}`,
+                firstName: resolved.details.firstName,
+                lastName: resolved.details.lastName,
                 email: resolved.details.email,
                 function: resolved.details.function,
                 organisation: resolved.details.organisation,
@@ -554,7 +556,30 @@ export class VolunteerTicketManager {
         if (!affectedRows)
             return false;
 
-        await this.syncTicket(userId);
+        const service = await this.getService();
+        if (service?.capabilities.canUpdateOrder) {
+            const synced = await this.syncTicket(userId);
+            if (!synced)
+                return false;
+        }
+
         return true;
+    }
+
+    /**
+     * Handles ticketing side effects after `userId` moves from `previousTeamId` to `newTeamId`:
+     * remaps `teamIdPrimary` if it pointed to the old team, then syncs the ticket if active.
+     */
+    async onTeamChanged(userId: number, previousTeamId: number, newTeamId: number): Promise<void> {
+        await db.update(tUsersEventsTickets)
+            .set({
+                teamIdPrimary: newTeamId,
+            })
+            .where(tUsersEventsTickets.userId.equals(userId))
+                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+                .and(tUsersEventsTickets.teamIdPrimary.equals(previousTeamId))
+            .executeUpdate();
+
+        await this.syncTicket(userId);
     }
 }

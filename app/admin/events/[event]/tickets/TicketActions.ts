@@ -430,6 +430,36 @@ export async function updatePurchaseEmail(
 }
 
 /**
+ * Server Action that re-synchronises a volunteer's active ticket with the ticketing provider using
+ * their current account details, primary team, and any persisted overrides.
+ */
+export async function syncVolunteerTicket(eventSlug: string, userId: number) {
+    return executeServerAction({ /* none */ }, z.object(), async (_data, props) => {
+        const { event } = await requireAuthenticationWithEvent(
+            props.authenticationContext, eventSlug, {
+                permission: 'volunteers.tickets',
+                operation: 'update',
+            });
+
+        const ticketManager = new VolunteerTicketManager(event);
+        const synced = await ticketManager.syncTicket(userId);
+        if (!synced) {
+            return {
+                success: false,
+                error: 'Unable to synchronise the ticket with the ticketing provider at this time.',
+            };
+        }
+
+        return {
+            success: true,
+            close: true,
+            message: 'The ticket has been synchronised.',
+            refresh: true,
+        };
+    });
+}
+
+/**
  * Data required to update a volunteer's preferred primary team for their ticket.
  */
 const kUpdateVolunteerPrimaryTeamData = z.object({
