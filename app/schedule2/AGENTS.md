@@ -5,7 +5,7 @@ React Server Components backed by `@lib/cache`, React View Transitions, and a **
 (Material You)** visual language.
 
 ## Routing, Caching & Data Loading
-* `app/schedule2/[event]/layout.tsx` opts the schedule portal out of Cache Components instant
+* `app/schedule2/layout.tsx` opts the schedule portal out of Cache Components instant
   navigation (`export const instant = false`). Individual pages should not export `instant` or
   `prefetch`.
 * Await `params`, `requireScheduleAccess(eventSlug)`, and page data directly at the top of `async`

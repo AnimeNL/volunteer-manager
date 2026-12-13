@@ -164,8 +164,3 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[eve
         </ScheduleTheme>
     );
 }
-
-/**
- * Opt the schedule portal out of Cache Components instant-navigation validation.
- */
-export const instant = false;
