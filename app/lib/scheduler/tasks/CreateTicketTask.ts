@@ -8,7 +8,10 @@ import { TaskWithParams } from '../Task';
 import { createTicketService } from '@lib/tickets';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
 import { executeTaskNow, scheduleTask } from '@lib/scheduler';
-import db, { tEvents, tUsersEventsTickets, tWeeztixOrders, tWeeztixTickets } from '@lib/database';
+import db, { tEvents, tUsersEvents, tUsersEventsTickets, tWeeztixOrders, tWeeztixTickets }
+    from '@lib/database';
+
+import { kRegistrationStatus } from '@lib/database/Types';
 
 /**
  * Parameter scheme applying to the `CreateTicketTask`.
@@ -145,6 +148,9 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
             return false;
         }
 
+        if (params.userId && await this.shouldSkipVolunteerCreation(eventInfo.eventId, params))
+            return true;
+
         const client = await createWeeztixClient();
         const { details } = params;
 
@@ -234,11 +240,49 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
                         ticketProvider: 'Weeztix',
                         ticketProviderPurchaseId: order.guid,
                     })
-                    .onConflictDoNothing()
+                    .onConflictDoUpdateSet({
+                        ticketProvider: 'Weeztix',
+                        ticketProviderPurchaseId: order.guid,
+                    })
                     .executeInsert();
             }
         });
 
         return true;
+    }
+
+    /**
+     * Verifies right before calling Weeztix that `params.userId` is still an accepted volunteer
+     * without an active ticket, preventing duplicate issuance from races or stale retries.
+     */
+    private async shouldSkipVolunteerCreation(eventId: number, params: TaskParams): Promise<boolean> {
+        const userId = params.userId!;
+
+        const isAccepted = await db.selectFrom(tUsersEvents)
+            .where(tUsersEvents.userId.equals(userId))
+                .and(tUsersEvents.eventId.equals(eventId))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .selectCountAll()
+            .executeSelectOne();
+
+        if (!isAccepted) {
+            this.log.warning(
+                `Skipping ticket creation: user ${userId} is no longer an accepted volunteer ` +
+                `for event "${params.event}".`);
+            return true;
+        }
+
+        const service = await createTicketService(eventId);
+        const existingTicket =
+            (await service?.listVolunteerTickets(eventId, [ userId ]))?.get(userId);
+
+        if (existingTicket && !existingTicket.cancelled) {
+            this.log.info(
+                `Skipping ticket creation: user ${userId} already has active order ` +
+                `${existingTicket.purchaseId}.`);
+            return true;
+        }
+
+        return false;
     }
 }
