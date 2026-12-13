@@ -294,7 +294,7 @@ export const kSettingsConfiguration = {
             },
         ],
     },
-    'Reminder settings': {
+    'Schedule: Reminders': {
         description:
             'Settings controlling the notification channels, scope, and automation of ' +
             'schedule reminders.',
@@ -381,36 +381,10 @@ export const kSettingsConfiguration = {
             },
         ],
     },
-    'Schedule settings': {
-        description: 'Settings relevant to the Volunteer Portal, where folks get their shifts.',
+    'Schedule: Features': {
+        description:
+            'Feature toggles and configuration for optional Volunteer Portal capabilities.',
         settings: [
-            {
-                setting: 'schedule-activity-list-limit',
-                type: 'number',
-                defaultValue: 5,
-
-                label: 'Activity list size',
-                description:
-                    'Number of active and pending activities to list for an area or location',
-            },
-            {
-                setting: 'schedule-calendar-refresh-minutes',
-                type: 'number',
-                defaultValue: 15,
-
-                label: 'Calendar refresh interval (minutes)',
-                description:
-                    'Suggested refresh interval advertised in subscribed ICS calendar feeds',
-            },
-            {
-                setting: 'schedule-check-in-rate-seconds',
-                type: 'number',
-                defaultValue: 5 * 60,
-
-                label: 'Client check-in rate (seconds)',
-                description:
-                    'Cadence at which clients should check in for an update on the schedule',
-            },
             {
                 setting: 'schedule-del-a-rie-advies',
                 type: 'boolean',
@@ -449,6 +423,15 @@ export const kSettingsConfiguration = {
                     'Whether volunteers can subscribe to their schedule via a live ICS feed',
             },
             {
+                setting: 'schedule-calendar-refresh-minutes',
+                type: 'number',
+                defaultValue: 15,
+
+                label: 'Calendar refresh interval (minutes)',
+                description:
+                    'Suggested refresh interval advertised in subscribed ICS calendar feeds',
+            },
+            {
                 setting: 'schedule-enable-scanner',
                 type: 'boolean',
                 defaultValue: false,
@@ -459,6 +442,40 @@ export const kSettingsConfiguration = {
                     'portal',
             },
             {
+                setting: 'schedule-unseen-shift-warning-hours',
+                type: 'number',
+                defaultValue: 24,
+
+                label: 'Unseen shift warning threshold (hours)',
+                description:
+                    'Hours without opening the schedule portal before a lead is warned 30 ' +
+                    'minutes ahead of a volunteer\'s shift. Set to 0 to disable.',
+            },
+        ],
+    },
+    'Schedule: Display & behaviour': {
+        description:
+            'Settings controlling how schedules, program lists, and sales info are presented.',
+        settings: [
+            {
+                setting: 'schedule-activity-list-limit',
+                type: 'number',
+                defaultValue: 5,
+
+                label: 'Activity list size',
+                description:
+                    'Number of active and pending activities to list for an area or location',
+            },
+            {
+                setting: 'schedule-check-in-rate-seconds',
+                type: 'number',
+                defaultValue: 5 * 60,
+
+                label: 'Client check-in rate (seconds)',
+                description:
+                    'Cadence at which clients should check in for an update on the schedule',
+            },
+            {
                 setting: 'schedule-logical-days',
                 type: 'boolean',
                 defaultValue: false,
@@ -467,6 +484,34 @@ export const kSettingsConfiguration = {
                 description:
                     'Whether shifts that finish before 4am should be counted as part of ' +
                     'the previous day',
+            },
+            {
+                setting: 'schedule-sort-past-days-last',
+                type: 'boolean',
+                defaultValue: true,
+
+                label: 'Sort historic days last',
+                description:
+                    'Whether past days should be sorted to the bottom of the list',
+            },
+            {
+                setting: 'schedule-sort-past-events-last',
+                type: 'boolean',
+                defaultValue: true,
+
+                label: 'Sort historic events last',
+                description:
+                    'Whether past events should be sorted to the bottom of the list',
+            },
+            {
+                setting: 'schedule-show-sales-information',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Show sales information',
+                description:
+                    'Whether volunteers can see ticket sales information on program event ' +
+                    'pages',
             },
             {
                 setting: 'schedule-sales-product-panel',
@@ -487,6 +532,28 @@ export const kSettingsConfiguration = {
                 description:
                     'Whether all volunteers should be able to see Sold Out warnings',
             },
+            {
+                setting: 'schedule-vendor-first-aid-card',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Vendor card (first aid)',
+                description: 'Inform all volunteers of on-site first aid vendors',
+            },
+            {
+                setting: 'schedule-vendor-security-card',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Vendor card (security)',
+                description: 'Inform all volunteers of on-site security vendors',
+            },
+        ],
+    },
+    'Schedule: Search': {
+        description:
+            'Tuning parameters for fuzzy search matching in the Volunteer Portal.',
+        settings: [
             {
                 setting: 'schedule-search-candidate-fuzziness',
                 type: 'number',
@@ -511,60 +578,6 @@ export const kSettingsConfiguration = {
 
                 label: 'Search result limit (inline)',
                 description: 'Maximum number of inline search results that will be shown',
-            },
-            {
-                setting: 'schedule-show-sales-information',
-                type: 'boolean',
-                defaultValue: false,
-
-                label: 'Show sales information',
-                description:
-                    'Whether volunteers can see ticket sales information on program event ' +
-                    'pages',
-            },
-            {
-                setting: 'schedule-sort-past-days-last',
-                type: 'boolean',
-                defaultValue: true,
-
-                label: 'Sort historic days last',
-                description:
-                    'Whether past days should be sorted to the bottom of the list',
-            },
-            {
-                setting: 'schedule-sort-past-events-last',
-                type: 'boolean',
-                defaultValue: true,
-
-                label: 'Sort historic events last',
-                description:
-                    'Whether past events should be sorted to the bottom of the list',
-            },
-            {
-                setting: 'schedule-unseen-shift-warning-hours',
-                type: 'number',
-                defaultValue: 24,
-
-                label: 'Unseen shift warning threshold (hours)',
-                description:
-                    'Hours without opening the schedule portal before a lead is warned 30 ' +
-                    'minutes ahead of a volunteer\'s shift. Set to 0 to disable.',
-            },
-            {
-                setting: 'schedule-vendor-first-aid-card',
-                type: 'boolean',
-                defaultValue: false,
-
-                label: 'Vendor card (first aid)',
-                description: 'Inform all volunteers of on-site first aid vendors',
-            },
-            {
-                setting: 'schedule-vendor-security-card',
-                type: 'boolean',
-                defaultValue: false,
-
-                label: 'Vendor card (security)',
-                description: 'Inform all volunteers of on-site security vendors',
             },
         ],
     },
