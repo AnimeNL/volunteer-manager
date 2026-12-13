@@ -8,6 +8,7 @@ import type { TicketService } from '@lib/tickets/TicketService';
 import { CancelTicketTask } from '@lib/scheduler/tasks/CancelTicketTask';
 import { CreateTicketTask } from '@lib/scheduler/tasks/CreateTicketTask';
 import { LogBuilder } from '@lib/log';
+import { UpdateTicketTask } from '@lib/scheduler/tasks/UpdateTicketTask';
 import { createTicketService } from '@lib/tickets';
 import db, { tRoles, tTeams, tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
@@ -188,6 +189,8 @@ export class VolunteerTicketManager {
                     .where(tUsersEventsTickets.userId.equals(userId))
                         .and(tUsersEventsTickets.eventId.equals(this.#event.id))
                     .executeUpdate();
+
+                await this.syncTicket(userId);
             }
 
             return;
@@ -361,6 +364,103 @@ export class VolunteerTicketManager {
                 event: this.#event.shortName,
             });
 
+        return true;
+    }
+
+    /**
+     * Synchronises the volunteer's active ticket with the ticketing provider using their current
+     * resolved account details, primary team, and any persisted overrides.
+     */
+    async syncTicket(userId: number): Promise<boolean> {
+        const service = await this.getService();
+        if (!service?.capabilities.canUpdateOrder)
+            return false;
+
+        const ticketInfo = (await service.listVolunteerTickets(this.#event.id, [ userId ]))
+            .get(userId);
+
+        if (!ticketInfo || ticketInfo.cancelled)
+            return false;
+
+        const purchase = await service.fetchPurchase(ticketInfo.purchaseId);
+        const ticket = purchase?.tickets.at(0);
+        if (!purchase || purchase.cancelled || !ticket)
+            return false;
+
+        const resolved = await this.resolveDetails(userId);
+        if (!resolved)
+            return false;
+
+        return UpdateTicketTask.ExecuteNow({
+            event: this.#event.slug,
+            orderId: purchase.id,
+            ticketId: ticket.id,
+            details: {
+                name: `${resolved.details.firstName} ${resolved.details.lastName}`,
+                email: resolved.details.email,
+                function: resolved.details.function,
+                organisation: resolved.details.organisation,
+                nickname: resolved.details.nickname,
+            },
+        });
+    }
+
+    /**
+     * Persists optional function and organisation overrides for `userId`'s associated ticket and
+     * immediately synchronises the effective values with the ticketing provider when supported.
+     */
+    async updateOverrides(
+        userId: number,
+        overrides: { function: string | null; organisation: string | null },
+        initiatorUserId?: number): Promise<boolean>
+    {
+        const affectedRows = await db.update(tUsersEventsTickets)
+            .set({
+                ticketFunctionOverride: overrides.function,
+                ticketOrganisationOverride: overrides.organisation,
+            })
+            .where(tUsersEventsTickets.userId.equals(userId))
+                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .executeUpdate();
+
+        if (!affectedRows)
+            return false;
+
+        const service = await this.getService();
+        if (service?.capabilities.canUpdateOrder) {
+            const synced = await this.syncTicket(userId);
+            if (!synced)
+                return false;
+        }
+
+        LogBuilder.for('UpdateVolunteerTicket')
+            .withInitiatorUser(initiatorUserId)
+            .withAffectedUser(userId)
+            .withSeverity('Warning')
+            .record({
+                event: this.#event.shortName,
+            });
+
+        return true;
+    }
+
+    /**
+     * Updates the preferred primary team for `userId`'s associated ticket and synchronises their
+     * ticket details with the ticketing provider when supported.
+     */
+    async updatePrimaryTeam(userId: number, teamIdPrimary: number | null): Promise<boolean> {
+        const affectedRows = await db.update(tUsersEventsTickets)
+            .set({
+                teamIdPrimary,
+            })
+            .where(tUsersEventsTickets.userId.equals(userId))
+                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .executeUpdate();
+
+        if (!affectedRows)
+            return false;
+
+        await this.syncTicket(userId);
         return true;
     }
 }
