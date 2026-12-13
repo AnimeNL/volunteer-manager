@@ -394,6 +394,15 @@ export const kSettingsConfiguration = {
                     'Number of active and pending activities to list for an area or location',
             },
             {
+                setting: 'schedule-calendar-refresh-minutes',
+                type: 'number',
+                defaultValue: 15,
+
+                label: 'Calendar refresh interval (minutes)',
+                description:
+                    'Suggested refresh interval advertised in subscribed ICS calendar feeds',
+            },
+            {
                 setting: 'schedule-check-in-rate-seconds',
                 type: 'number',
                 defaultValue: 5 * 60,
@@ -429,6 +438,15 @@ export const kSettingsConfiguration = {
                 description:
                     'Number of minutes that a particular piece of excellent advice should ' +
                     'be shown for',
+            },
+            {
+                setting: 'schedule-enable-calendar-subscription',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Enable calendar subscription',
+                description:
+                    'Whether volunteers can subscribe to their schedule via a live ICS feed',
             },
             {
                 setting: 'schedule-enable-scanner',

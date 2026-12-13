@@ -190,10 +190,12 @@ export type Settings = {
     // ---------------------------------------------------------------------------------------------
 
     'schedule-activity-list-limit': number;
+    'schedule-calendar-refresh-minutes': number;
     'schedule-check-in-rate-seconds': number;
     'schedule-del-a-rie-advies': boolean;
     'schedule-del-a-rie-advies-genai': boolean;
     'schedule-del-a-rie-advies-time-limit': number;
+    'schedule-enable-calendar-subscription': boolean;
     'schedule-enable-scanner': boolean;
     'schedule-logical-days': boolean;
     'schedule-sales-product-panel': boolean;
