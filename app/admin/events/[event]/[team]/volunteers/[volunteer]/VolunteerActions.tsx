@@ -7,9 +7,9 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log/LogBuilder';
+import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { executeServerAction } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';
-import { maybeRevokeVolunteerTicket } from '@lib/tickets/maybeRevokeVolunteerTicket';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { sendOptionalCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tRoles, tTeamsRoles, tUsersEvents } from '@lib/database';
@@ -92,11 +92,8 @@ export async function updateVolunteerStatus(
         }
 
         if (isCancelled && !!affectedRows) {
-            await maybeRevokeVolunteerTicket({
-                event,
-                initiatorUserId: props.user.id,
-                userId: parsedArgs.data.userId,
-            });
+            const ticketManager = new VolunteerTicketManager(event);
+            await ticketManager.maybeAutoRevoke(parsedArgs.data.userId, props.user.id);
         }
 
         LogBuilder.for('UpdateVolunteerStatus')
