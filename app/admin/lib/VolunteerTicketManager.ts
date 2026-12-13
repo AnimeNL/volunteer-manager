@@ -34,6 +34,15 @@ export interface ResolvedVolunteerTicketDetails {
 }
 
 /**
+ * Persisted association preferences and metadata overrides for a volunteer's ticket.
+ */
+export interface VolunteerTicketRecord {
+    teamIdPrimary?: number;
+    ticketFunctionOverride?: string;
+    ticketOrganisationOverride?: string;
+}
+
+/**
  * Subset of `CachedEvent` required by `VolunteerTicketManager`.
  */
 export type VolunteerTicketManagerEvent = Pick<CachedEvent, 'id' | 'shortName' | 'slug' | 'tickets'>;
@@ -93,6 +102,67 @@ export class VolunteerTicketManager {
             .get(userId);
 
         return ticketInfo && !ticketInfo.cancelled ? ticketInfo : undefined;
+    }
+
+    /**
+     * Returns the persisted ticket association record (primary team and overrides) for `userId`
+     * in this event, if any.
+     */
+    async getVolunteerRecord(userId: number): Promise<VolunteerTicketRecord | undefined> {
+        const record = await db.selectFrom(tUsersEventsTickets)
+            .where(tUsersEventsTickets.userId.equals(userId))
+                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .select({
+                teamIdPrimary: tUsersEventsTickets.teamIdPrimary,
+                ticketFunctionOverride: tUsersEventsTickets.ticketFunctionOverride,
+                ticketOrganisationOverride: tUsersEventsTickets.ticketOrganisationOverride,
+            })
+            .executeSelectNoneOrOne();
+
+        return record ?? undefined;
+    }
+
+    /**
+     * Returns the set of purchase IDs currently associated with accepted volunteers for this event.
+     */
+    async listAssociatedPurchaseIds(): Promise<Set<string>> {
+        const purchaseIds = await db.selectFrom(tUsersEventsTickets)
+            .innerJoin(tUsersEvents)
+                .on(tUsersEvents.userId.equals(tUsersEventsTickets.userId))
+                    .and(tUsersEvents.eventId.equals(tUsersEventsTickets.eventId))
+                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .where(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .selectOneColumn(tUsersEventsTickets.ticketProviderPurchaseId)
+            .executeSelectMany();
+
+        return new Set(purchaseIds);
+    }
+
+    /**
+     * Lists all accepted volunteers for this event as candidates for ticket association, marking
+     * volunteers who already hold an associated ticket as `disabled`.
+     */
+    async listAssociationCandidates()
+        : Promise<{ id: number; label: string; disabled: boolean }[]>
+    {
+        const usersEventsTicketsJoin = tUsersEventsTickets.forUseInLeftJoin();
+
+        return db.selectFrom(tUsersEvents)
+            .innerJoin(tUsers)
+                .on(tUsers.userId.equals(tUsersEvents.userId))
+            .leftJoin(usersEventsTicketsJoin)
+                .on(usersEventsTicketsJoin.userId.equals(tUsersEvents.userId))
+                    .and(usersEventsTicketsJoin.eventId.equals(tUsersEvents.eventId))
+            .where(tUsersEvents.eventId.equals(this.#event.id))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .select({
+                id: tUsers.userId,
+                label: tUsers.name,
+                disabled: usersEventsTicketsJoin.ticketProviderPurchaseId.isNotNull(),
+            })
+            .groupBy(tUsersEvents.userId)
+            .orderBy('label', 'asc')
+            .executeSelectMany();
     }
 
     /**
@@ -264,7 +334,9 @@ export class VolunteerTicketManager {
      * any persisted function/organisation overrides on top of their primary team and role. Returns
      * `undefined` when any required information is missing or invalid.
      */
-    async resolveDetails(userId: number): Promise<ResolvedVolunteerTicketDetails | undefined> {
+    async resolveDetails(userId: number, existingRecord?: VolunteerTicketRecord)
+        : Promise<ResolvedVolunteerTicketDetails | undefined>
+    {
         const service = await this.getService();
         const ticketTypeId = service?.volunteerTicketTypeId;
         if (!ticketTypeId)
@@ -298,15 +370,9 @@ export class VolunteerTicketManager {
                 })
                 .orderBy(tTeams.teamName, 'asc')
                 .executeSelectMany(),
-            db.selectFrom(tUsersEventsTickets)
-                .where(tUsersEventsTickets.userId.equals(userId))
-                    .and(tUsersEventsTickets.eventId.equals(this.#event.id))
-                .select({
-                    teamIdPrimary: tUsersEventsTickets.teamIdPrimary,
-                    ticketFunctionOverride: tUsersEventsTickets.ticketFunctionOverride,
-                    ticketOrganisationOverride: tUsersEventsTickets.ticketOrganisationOverride,
-                })
-                .executeSelectNoneOrOne(),
+            existingRecord !== undefined
+                ? Promise.resolve(existingRecord)
+                : this.getVolunteerRecord(userId),
         ]);
 
         if (!user || !participations.length)

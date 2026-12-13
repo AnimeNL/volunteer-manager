@@ -20,7 +20,6 @@ import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import db, { tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
 import { createAssociateTicket } from '../TicketActions';
 
@@ -86,16 +85,8 @@ const eventAssociateTicketDataSource = createDataSource('event/tickets/associate
         if (!context.event.tickets?.volunteerTicketId)
             return { rowCount: 0, rows: [] };  // no ticket has been specified
 
-        const validAssociatedTickets = await db.selectFrom(tUsersEventsTickets)
-            .innerJoin(tUsersEvents)
-                .on(tUsersEvents.userId.equals(tUsersEventsTickets.userId))
-                    .and(tUsersEvents.eventId.equals(tUsersEventsTickets.eventId))
-                    .and(tUsersEvents.registrationStatus.equals('Accepted'))
-            .where(tUsersEventsTickets.eventId.equals(context.event.id))
-            .selectOneColumn(tUsersEventsTickets.ticketProviderPurchaseId)
-            .executeSelectMany();
-
-        const validAssociatedTicketsSet = new Set(validAssociatedTickets);
+        const ticketManager = new VolunteerTicketManager(context.event, service);
+        const validAssociatedTicketsSet = await ticketManager.listAssociatedPurchaseIds();
 
         const searchQuery = params.search?.toLocaleLowerCase();
 

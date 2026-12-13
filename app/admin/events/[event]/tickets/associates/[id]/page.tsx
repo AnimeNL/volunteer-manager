@@ -18,7 +18,6 @@ import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import db, { tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
 import { associatePurchase, cancelPurchase, resendPurchaseConfirmation,
     updateAssociateTicket, updatePurchaseEmail } from '../../TicketActions';
@@ -48,28 +47,8 @@ export default async function EventTicketsAssociatesPage(
     if (!containsVolunteerTicket && !access.can('root'))
         forbidden();
 
-    // ---------------------------------------------------------------------------------------------
-    // Functionality: Associating the ticket with a volunteer
-    // ---------------------------------------------------------------------------------------------
-
-    const usersEventsTicketsJoin = tUsersEventsTickets.forUseInLeftJoin();
-
-    const associateVolunteers = await db.selectFrom(tUsersEvents)
-        .innerJoin(tUsers)
-            .on(tUsers.userId.equals(tUsersEvents.userId))
-        .leftJoin(usersEventsTicketsJoin)
-            .on(usersEventsTicketsJoin.userId.equals(tUsersEvents.userId))
-                .and(usersEventsTicketsJoin.eventId.equals(tUsersEvents.eventId))
-        .where(tUsersEvents.eventId.equals(event.id))
-            .and(tUsersEvents.registrationStatus.equals('Accepted'))
-        .select({
-            id: tUsers.userId,
-            label: tUsers.name,
-            disabled: usersEventsTicketsJoin.ticketProviderPurchaseId.isNotNull(),
-        })
-        .groupBy(tUsersEvents.userId)
-        .orderBy('label', 'asc')
-        .executeSelectMany();
+    const ticketManager = new VolunteerTicketManager(event, service);
+    const associateVolunteers = await ticketManager.listAssociationCandidates();
 
     // ---------------------------------------------------------------------------------------------
 

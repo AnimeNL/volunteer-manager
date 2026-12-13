@@ -25,7 +25,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import db, { tTeams, tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
+import db, { tTeams, tUsers, tUsersEvents } from '@lib/database';
 
 import { cancelPurchase, disassociatePurchase, resendPurchaseConfirmation,
     updateVolunteerPrimaryTeam, updateVolunteerTicket } from '../../TicketActions';
@@ -80,24 +80,16 @@ export default async function EventTicketsVolunteerPage(
     const acceptedTeams = teams.filter(team => team.accepted);
 
     const service = await createTicketService(event.id);
+    const ticketManager = new VolunteerTicketManager(event, service);
     const ticketInfo = service
         ? (await service.listVolunteerTickets(event.id, [ userId ])).get(userId)
         : undefined;
 
     const purchaseId = ticketInfo?.purchaseId;
-    const purchase = purchaseId && service ? await service.fetchPurchase(purchaseId) : undefined;
-
-    const ticketRecord = purchaseId
-        ? await db.selectFrom(tUsersEventsTickets)
-            .where(tUsersEventsTickets.userId.equals(userId))
-                .and(tUsersEventsTickets.eventId.equals(event.id))
-            .select({
-                teamIdPrimary: tUsersEventsTickets.teamIdPrimary,
-                ticketFunctionOverride: tUsersEventsTickets.ticketFunctionOverride,
-                ticketOrganisationOverride: tUsersEventsTickets.ticketOrganisationOverride,
-            })
-            .executeSelectNoneOrOne()
-        : undefined;
+    const [ purchase, ticketRecord ] = await Promise.all([
+        purchaseId && service ? service.fetchPurchase(purchaseId) : undefined,
+        purchaseId ? ticketManager.getVolunteerRecord(userId) : undefined,
+    ]);
 
     const primaryTeamId = ticketRecord?.teamIdPrimary;
 
@@ -158,7 +150,7 @@ export default async function EventTicketsVolunteerPage(
 
     const [ resolvedDetails, { roles: knownRoles, teams: knownTeams } ] = updateTicketFn
         ? await Promise.all([
-            new VolunteerTicketManager(event, service).resolveDetails(userId),
+            ticketManager.resolveDetails(userId, ticketRecord),
             VolunteerTicketManager.listMetadataSuggestions(),
         ])
         : [ undefined, { roles: [], teams: [] } ];

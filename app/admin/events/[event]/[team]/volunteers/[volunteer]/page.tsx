@@ -25,6 +25,8 @@ import { VolunteerContactSection } from './VolunteerContactSection';
 import { VolunteerIdentitySection } from './VolunteerIdentitySection';
 import { VolunteerQuickActions } from './VolunteerQuickActions';
 import { VolunteerSchedule } from './VolunteerSchedule';
+import { VolunteerTicketManager, type VolunteerTicketManagerEvent }
+    from '@app/admin/lib/VolunteerTicketManager';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { getBlobUrl } from '@lib/database/BlobStore';
@@ -33,7 +35,7 @@ import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tEvents, tEventsTeams, tHotelsBookings, tRoles, tSchedule, tShifts, tStorage, tTeams,
     tTeamsRoles, tTrainingsAssignments, tUsers, tUsersEvents, tUsersEventsPreferencesHotel,
-    tUsersEventsPreferencesTraining, tUsersEventsTickets }
+    tUsersEventsPreferencesTraining }
     from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database/Types';
@@ -145,7 +147,7 @@ export default async function EventTeamVolunteerPage(
 
     const ticketService = await createTicketService(event.id);
     const ticketStatus = ticketService?.capabilities.canManageVolunteerTickets
-        ? <TicketStatusTile event={event.id} user={volunteer.id} />
+        ? <TicketStatusTile event={event} service={ticketService} user={volunteer.id} />
         : undefined;
 
     const canManageTrainings = access.can('event.trainings', { event: event.slug });
@@ -541,18 +543,19 @@ async function HotelStatusTile(props: HotelStatusTileProps) {
  * Tile that displays the status of a volunteer's ticket, which we intend to grant (automatically)
  * before the festival starts.
  */
-async function TicketStatusTile(props: { event: number; user: number; }) {
-    const ticket = await db.selectFrom(tUsersEventsTickets)
-        .where(tUsersEventsTickets.userId.equals(props.user))
-            .and(tUsersEventsTickets.eventId.equals(props.event))
-        .selectOneColumn(tUsersEventsTickets.ticketProviderPurchaseId.isNotNull())
-        .executeSelectNoneOrOne();
+async function TicketStatusTile(props: {
+    event: VolunteerTicketManagerEvent;
+    service: Awaited<ReturnType<typeof createTicketService>>;
+    user: number;
+}) {
+    const ticket = await new VolunteerTicketManager(props.event, props.service)
+        .hasActiveTicket(props.user);
 
-    const href = !!ticket ? `../../tickets/volunteers/${props.user}` : undefined;
+    const href = ticket ? `../../tickets/volunteers/${props.user}` : undefined;
 
     return (
         <StatusTile href={href} title="Festival ticket" type="ticket">
-            { !!ticket && <Chip color="success" label="Issued" size="small" /> }
+            { ticket && <Chip color="success" label="Issued" size="small" /> }
             { !ticket && <Chip color="warning" label="Pending" size="small" /> }
         </StatusTile>
     );
