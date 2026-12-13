@@ -74,17 +74,6 @@ export class VolunteerTicketManager {
     }
 
     /**
-     * Resolves the provider-specific volunteer ticket type ID for `event` and `service`.
-     */
-    static resolveVolunteerTicketTypeId(
-        event: Pick<CachedEvent, 'tickets'>, service: Pick<TicketService, 'id'>): string | undefined
-    {
-        return service.id === 'Weeztix'
-            ? (event.tickets?.weeztixVolunteerTicketGuid ?? event.tickets?.volunteerTicketId)
-            : event.tickets?.volunteerTicketId;
-    }
-
-    /**
      * Returns the configured `TicketService` for the event, caching the lookup per instance.
      */
     protected async getService(): Promise<TicketService | undefined> {
@@ -277,12 +266,7 @@ export class VolunteerTicketManager {
      */
     async resolveDetails(userId: number): Promise<ResolvedVolunteerTicketDetails | undefined> {
         const service = await this.getService();
-        if (!service)
-            return undefined;
-
-        const ticketTypeId = VolunteerTicketManager.resolveVolunteerTicketTypeId(
-            this.#event, service);
-
+        const ticketTypeId = service?.volunteerTicketTypeId;
         if (!ticketTypeId)
             return undefined;
 

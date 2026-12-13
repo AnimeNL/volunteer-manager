@@ -95,6 +95,7 @@ export class Weeztix implements TicketService {
 
     get id(): EventTicketProvider { return 'Weeztix' };
     get eventId(): number | string { return this.#eventId; }
+    get volunteerTicketTypeId(): string | undefined { return this.#volunteerTicketGuid; }
 
     get capabilities(): TicketServiceCapabilities {
         return {

@@ -46,7 +46,7 @@ export async function createTicketService(eventIdentifier: number | string)
                 service = new Weeztix(
                     event.integrations.weeztixEventId,
                     weeztixCompanyId,
-                    event.tickets?.weeztixVolunteerTicketGuid,
+                    event.tickets?.weeztixVolunteerTicketGuid ?? event.tickets?.volunteerTicketId,
                     event.tickets?.weeztixShopGuid);
             }
 
@@ -54,8 +54,11 @@ export async function createTicketService(eventIdentifier: number | string)
         }
 
         case 'YourTicketProvider':
-            if (!!event?.integrations?.yourTicketProviderEventId)
-                service = new YourTicketProvider(event.integrations.yourTicketProviderEventId);
+            if (!!event?.integrations?.yourTicketProviderEventId) {
+                service = new YourTicketProvider(
+                    event.integrations.yourTicketProviderEventId,
+                    event.tickets?.volunteerTicketId);
+            }
 
             break;
     }

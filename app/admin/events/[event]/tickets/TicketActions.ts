@@ -95,7 +95,7 @@ export async function associatePurchase(
  */
 export async function cancelPurchase(eventSlug: string, purchaseId: number | string) {
     return executeServerAction({ /* none */ }, z.object(), async (data, props) => {
-        const { event, purchase } = await requireMutablePurchase(
+        const { event, purchase, service } = await requireMutablePurchase(
             props.authenticationContext, eventSlug, purchaseId, 'delete', 'canCancelOrder');
 
         if (!!purchase.cancelled) {
@@ -119,7 +119,7 @@ export async function cancelPurchase(eventSlug: string, purchaseId: number | str
         }
 
         // Disassociate the purchase from any linked volunteer(s) once cancelled.
-        const ticketManager = new VolunteerTicketManager(event);
+        const ticketManager = new VolunteerTicketManager(event, service);
         const affectedUsers = await ticketManager.disassociateByPurchase(purchaseId);
 
         // Write log entries for the affected tickets; associate them with a particular user when
@@ -180,9 +180,7 @@ export async function createAssociateTicket(eventSlug: string, formData: unknown
             });
 
         const service = await createTicketService(event.id);
-        const ticketTypeId = service
-            ? VolunteerTicketManager.resolveVolunteerTicketTypeId(event, service)
-            : undefined;
+        const ticketTypeId = service?.volunteerTicketTypeId;
 
         if (!service?.capabilities.canCreateOrder || !ticketTypeId)
             notFound();

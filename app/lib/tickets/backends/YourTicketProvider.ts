@@ -21,9 +21,11 @@ import db, { tEventsTicketsConfiguration, tUsersEventsTickets, tYourTicketProvid
  */
 export class YourTicketProvider implements TicketService {
     #eventId: number;
+    #volunteerTicketId: string | undefined;
 
-    constructor(eventId: number) {
+    constructor(eventId: number, volunteerTicketId?: string) {
         this.#eventId = eventId;
+        this.#volunteerTicketId = volunteerTicketId;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -32,6 +34,7 @@ export class YourTicketProvider implements TicketService {
 
     get id(): EventTicketProvider { return 'YourTicketProvider' };
     get eventId(): number | string { return this.#eventId; }
+    get volunteerTicketTypeId(): string | undefined { return this.#volunteerTicketId; }
 
     get capabilities(): TicketServiceCapabilities {
         return {

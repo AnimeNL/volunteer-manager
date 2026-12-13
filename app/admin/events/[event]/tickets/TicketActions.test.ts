@@ -148,6 +148,7 @@ describe('TicketActions', () => {
         mockCreateTicketService.mockResolvedValueOnce({
             id: 'Weeztix',
             capabilities: { canCreateOrder: true },
+            volunteerTicketTypeId: 'vol-ticket-1',
         });
         mockCreateTicketExecuteNow.mockResolvedValueOnce(true);
 

@@ -64,6 +64,11 @@ export interface TicketService {
     get capabilities(): TicketServiceCapabilities;
 
     /**
+     * Provider-specific ticket type ID used when issuing volunteer tickets, when configured.
+     */
+    get volunteerTicketTypeId(): string | undefined;
+
+    /**
      * Anonymizes personally identifiable information stored for non-complimentary visitor tickets
      * for this event. Returns the number of database rows affected.
      */
