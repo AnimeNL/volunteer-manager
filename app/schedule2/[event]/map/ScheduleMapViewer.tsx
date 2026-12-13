@@ -1,0 +1,64 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+'use client';
+
+import Card from '@mui/material/Card';
+import { useTheme } from '@mui/material/styles';
+
+import type { MapPolygon } from '@lib/map/MapPolygon';
+import { MapViewport } from '@components/MapViewport';
+import { formatSvgPoints } from '@lib/map/MapPolygon';
+
+/**
+ * Props accepted by the `<ScheduleMapViewer>` component.
+ */
+interface ScheduleMapViewerProps {
+    alt: string;
+    mapUrl: string;
+    parentPolygon?: MapPolygon;
+    polygons: readonly MapPolygon[];
+}
+
+/**
+ * Schedule portal map viewer wrapping `<MapViewport>` with subtle M3 tonal polygon highlights.
+ */
+export function ScheduleMapViewer(props: ScheduleMapViewerProps) {
+    const { alt, mapUrl, parentPolygon, polygons } = props;
+    const theme = useTheme();
+    const palette = (theme.vars || theme).palette;
+
+    return (
+        <Card sx={{ overflow: 'hidden' }}>
+            <MapViewport
+                alt={alt}
+                focusPolygons={polygons.length > 0 ? polygons : undefined}
+                height={{ xs: 'calc(100dvh - 210px)', md: 580 }}
+                mapUrl={mapUrl}
+                overlay={({ height, width }) => (
+                    <>
+                        { !!parentPolygon &&
+                            <polygon
+                                points={formatSvgPoints(parentPolygon, width, height)}
+                                fill="none"
+                                stroke={palette.primary.main}
+                                strokeDasharray="6 4"
+                                strokeOpacity={0.45}
+                                strokeWidth={1.5}
+                                vectorEffect="non-scaling-stroke" /> }
+                        { polygons.map((polygon, index) => (
+                            <polygon
+                                key={index}
+                                points={formatSvgPoints(polygon, width, height)}
+                                fill={palette.primary.main}
+                                fillOpacity={0.22}
+                                stroke={palette.primary.main}
+                                strokeLinejoin="round"
+                                strokeWidth={2.5}
+                                vectorEffect="non-scaling-stroke" />
+                        )) }
+                    </>
+                )} />
+        </Card>
+    );
+}

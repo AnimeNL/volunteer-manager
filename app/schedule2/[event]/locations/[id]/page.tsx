@@ -7,6 +7,7 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Stack from '@mui/material/Stack';
 
 import { Header } from '../../components/Header';
+import { MapLinkButton } from '../../components/MapLinkButton';
 import { Page } from '../../components/Page';
 import { ProgramActivityRow } from '../../events/ProgramActivityRow';
 import { ScheduleSection } from '../../components/ScheduleSection';
@@ -78,11 +79,17 @@ export default async function ScheduleLocationPage(
     }
 
     const days = groupEntriesByDay(entries, event.timeZone);
+    const hasLocationMap = Boolean(event.mapUrl && location.polygon);
 
     return (
         <Page
             header={
                 <Header
+                    actions={hasLocationMap ? (
+                        <MapLinkButton
+                            href={getSchedulePath(event.slug, `/map?location=${location.id}`)}
+                            label="Show location on map" />
+                    ) : undefined}
                     description={area.name}
                     icon={ <PlaceOutlinedIcon /> }
                     title={location.name} />

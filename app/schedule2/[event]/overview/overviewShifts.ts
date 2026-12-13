@@ -14,6 +14,7 @@ import { formatShiftLocationLabel, getLogicalDate, getTimeslotTiming, resolveTim
 interface OverviewActiveShift {
     id: number;
     location?: string;
+    mapLocationId?: number;
     progress: number;
     title: string;
     until: string;
@@ -25,6 +26,7 @@ interface OverviewActiveShift {
 interface OverviewUpcomingShift {
     id: number;
     location?: string;
+    mapLocationId?: number;
     startLabel: string;
     title: string;
 }
@@ -43,8 +45,20 @@ export interface OverviewShifts {
  */
 interface OverviewShiftsContext {
     currentTime: Temporal.ZonedDateTime;
+    event: { mapUrl?: string };
     eventState?: EventState;
     user: { id: number };
+}
+
+function resolveMappedLocationId(
+    hasMap: boolean,
+    eventState: EventState,
+    locationId: number | undefined): number | undefined
+{
+    if (!hasMap || locationId === undefined)
+        return undefined;
+
+    return eventState.program.getLocation(locationId)?.polygon ? locationId : undefined;
 }
 
 /**
@@ -57,6 +71,7 @@ export function getOverviewShifts(context: OverviewShiftsContext): OverviewShift
     if (!eventState)
         return undefined;
 
+    const hasMap = Boolean(context.event.mapUrl);
     const nowMs = context.currentTime.epochMilliseconds;
     const nowLogicalDate = getLogicalDate(toEventTime(nowMs, eventState.timeZone));
     const volunteerState = eventState.at(context.currentTime).volunteer(context.user.id);
@@ -77,6 +92,7 @@ export function getOverviewShifts(context: OverviewShiftsContext): OverviewShift
             active = {
                 id: activeAssignment.id,
                 location: formatShiftLocationLabel(eventState, shift),
+                mapLocationId: resolveMappedLocationId(hasMap, eventState, shift.locationId),
                 progress: progress ?? 0,
                 title: shift.name,
                 until: formatDate(end, 'HH:mm'),
@@ -97,6 +113,7 @@ export function getOverviewShifts(context: OverviewShiftsContext): OverviewShift
             upcoming = {
                 id: nextAssignment.id,
                 location: formatShiftLocationLabel(eventState, shift),
+                mapLocationId: resolveMappedLocationId(hasMap, eventState, shift.locationId),
                 startLabel,
                 title: shift.name,
             };

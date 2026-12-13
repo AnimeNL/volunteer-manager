@@ -19,6 +19,7 @@ interface OverviewCardFooterContentProps {
     timing: string;
     title: string;
     titleVariant?: 'body2' | 'subtitle2';
+    trailingSpacer?: boolean;
 }
 
 /**
@@ -26,7 +27,14 @@ interface OverviewCardFooterContentProps {
  * and optional navigation chevron) used by `<OverviewShiftCard>` and `<OverviewBackupCard>`.
  */
 export function OverviewCardFooterContent(props: OverviewCardFooterContentProps) {
-    const { chevron = false, imminent = false, timing, title, titleVariant = 'body2' } = props;
+    const {
+        chevron = false,
+        imminent = false,
+        timing,
+        title,
+        titleVariant = 'body2',
+        trailingSpacer = false,
+    } = props;
 
     return (
         <Stack
@@ -46,7 +54,11 @@ export function OverviewCardFooterContent(props: OverviewCardFooterContentProps)
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexShrink: 0 }}>
                 <Typography
                     color={imminent ? 'warning.main' : 'textSecondary'}
-                    sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+                    sx={{
+                        fontVariantNumeric: 'tabular-nums',
+                        mr: trailingSpacer ? 4 : 0,
+                        whiteSpace: 'nowrap',
+                    }}
                     variant="caption">
                     {timing}
                 </Typography>

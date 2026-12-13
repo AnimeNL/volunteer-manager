@@ -7,6 +7,7 @@ import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 
 import { Header } from '../../components/Header';
+import { MapLinkButton } from '../../components/MapLinkButton';
 import { Page } from '../../components/Page';
 import { ProgramActivityRow } from '../../events/ProgramActivityRow';
 import { ScheduleListRow } from '../../components/ScheduleList';
@@ -82,10 +83,17 @@ export default async function ScheduleAreaPage(
             Number(!lhs.events.length) - Number(!rhs.events.length) ||
             lhs.name.localeCompare(rhs.name));
 
+    const hasAreaMap = Boolean(event.mapUrl && areaRecord.polygon);
+
     return (
         <Page
             header={
                 <Header
+                    actions={hasAreaMap ? (
+                        <MapLinkButton
+                            href={getSchedulePath(event.slug, `/map?area=${areaRecord.id}`)}
+                            label="Show area on map" />
+                    ) : undefined}
                     description={`${pluralize(programLocations.length, 'location')} in this area`}
                     icon={ <EventNoteOutlinedIcon /> }
                     title={areaRecord.name} />

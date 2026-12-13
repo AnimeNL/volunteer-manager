@@ -7,6 +7,7 @@ import Tooltip from '@mui/material/Tooltip';
 
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
+import { MapLinkButton } from '../components/MapLinkButton';
 import { Page } from '../components/Page';
 import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
@@ -34,6 +35,11 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[ev
         <Page
             header={
                 <Header
+                    actions={event.mapUrl ? (
+                        <MapLinkButton
+                            href={getSchedulePath(event.slug, '/map')}
+                            label="View festival map" />
+                    ) : undefined}
                     description="Browse festival areas and scheduled program events."
                     icon={ <EventNoteOutlinedIcon /> }
                     title="Events" />

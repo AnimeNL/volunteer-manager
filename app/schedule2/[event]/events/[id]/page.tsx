@@ -13,6 +13,7 @@ import { EventFavouriteButton } from './EventFavouriteButton';
 import { EventTicketSalesSection } from './EventTicketSalesSection';
 import { EventVolunteersSection } from './EventVolunteersSection';
 import { Header } from '../../components/Header';
+import { MapLinkButton } from '../../components/MapLinkButton';
 import { Page } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
@@ -105,11 +106,15 @@ export default async function ScheduleEventPage(
 
     const nowMs = currentTime.epochMilliseconds;
     const locationNames = new Set<string>();
+    const mappedLocationIds = new Set<number>();
     const timeslots = rawTimeslots
         .map(slot => {
-            const locationName = program.getLocation(slot.locationId)?.name ?? '';
+            const locationRecord = program.getLocation(slot.locationId);
+            const locationName = locationRecord?.name ?? '';
             if (locationName)
                 locationNames.add(locationName);
+            if (locationRecord?.polygon)
+                mappedLocationIds.add(slot.locationId);
 
             const linkToLocation =
                 program.getSingleActivityForLocation(slot.locationId) !== activityId;
@@ -139,6 +144,14 @@ export default async function ScheduleEventPage(
         ? ''
         : (locationNames.size === 1 ? [ ...locationNames ][0] : 'Multiple locations…');
 
+    const mapHref = event.mapUrl && mappedLocationIds.size > 0
+        ? getSchedulePath(
+            event.slug,
+            mappedLocationIds.size === 1
+                ? `/map?location=${[ ...mappedLocationIds ][0]}`
+                : `/map?event=${activityId}`)
+        : undefined;
+
     const canViewTickets = access.can('event.tickets', 'read', { event: event.slug });
     const volunteerShifts = resolveEventVolunteerShifts(
         eventState, volunteerAccess, activityId, event.timeZone, nowMs);
@@ -149,11 +162,15 @@ export default async function ScheduleEventPage(
             header={
                 <Header
                     actions={
-                        <EventFavouriteButton
-                            key={activityId}
-                            activityId={activityId}
-                            eventSlug={event.slug}
-                            initialFavourited={favouritedActivityIds.has(activityId)} />
+                        <>
+                            <EventFavouriteButton
+                                key={activityId}
+                                activityId={activityId}
+                                eventSlug={event.slug}
+                                initialFavourited={favouritedActivityIds.has(activityId)} />
+                            { !!mapHref &&
+                                <MapLinkButton href={mapHref} label="Show on map" /> }
+                        </>
                     }
                     description={location}
                     icon={ <EventNoteOutlinedIcon /> }

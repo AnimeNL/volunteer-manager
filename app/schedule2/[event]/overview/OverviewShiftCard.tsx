@@ -13,6 +13,7 @@ import { keyframes, styled, useTheme } from '@mui/material/styles';
 
 import type { OverviewShifts } from './overviewShifts';
 import { InteractiveSurface } from '../components/InteractiveSurface';
+import { MapLinkButton } from '../components/MapLinkButton';
 import { OverviewCardFooterContent } from './OverviewCardFooterContent';
 import { clampProgress } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -49,14 +50,15 @@ function ShiftHeroRow(props: {
     location?: string;
     timing: string;
     title: string;
+    trailingSpacer?: boolean;
 }) {
-    const { label, leading, location, timing, title } = props;
+    const { label, leading, location, timing, title, trailingSpacer = false } = props;
 
     return (
         <Stack direction="row" spacing={1.5}
                sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
             {leading}
-            <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+            <Box sx={{ flex: '1 1 auto', minWidth: 0, pr: trailingSpacer ? 4.5 : 0 }}>
                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                     <Typography
                         color="primary"
@@ -128,46 +130,68 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
             overflow: 'hidden',
         }}>
             { !!active &&
-                <ActiveShiftRow href={`${scheduleBasePath}?shift=${active.id}`} surface="none">
-                    <ShiftHeroRow
-                        label="On shift"
-                        leading={ <ProgressRing progress={active.progress} /> }
-                        location={active.location}
-                        timing={`until ${active.until}`}
-                        title={active.title} />
-                </ActiveShiftRow> }
-            { !!upcoming &&
-                <UpcomingShiftRow
-                    href={`${scheduleBasePath}?shift=${upcoming.id}`}
-                    solo={!active}>
-                    { !!active &&
-                        <OverviewCardFooterContent
-                            chevron
-                            timing={upcoming.startLabel}
-                            title={upcoming.title}
-                            titleVariant="subtitle2" /> }
-                    { !active &&
+                <ShiftRowHost>
+                    <ActiveShiftRow href={`${scheduleBasePath}?shift=${active.id}`} surface="none">
                         <ShiftHeroRow
-                            label="Next shift"
-                            leading={
-                                <Box sx={{
-                                    alignItems: 'center',
-                                    bgcolor: mixColor(palette.primary.main, 20),
-                                    borderRadius: '50%',
-                                    color: 'primary.main',
-                                    display: 'flex',
-                                    flexShrink: 0,
-                                    height: kRingSizePx,
-                                    justifyContent: 'center',
-                                    width: kRingSizePx,
-                                }}>
-                                    <ArrowForwardIcon fontSize="small" />
-                                </Box>
-                            }
-                            location={upcoming.location}
-                            timing={upcoming.startLabel}
-                            title={upcoming.title} /> }
-                </UpcomingShiftRow> }
+                            label="On shift"
+                            leading={ <ProgressRing progress={active.progress} /> }
+                            location={active.location}
+                            timing={`until ${active.until}`}
+                            title={active.title}
+                            trailingSpacer={active.mapLocationId !== undefined} />
+                    </ActiveShiftRow>
+                    { active.mapLocationId !== undefined &&
+                        <MapButtonSlot>
+                            <MapLinkButton
+                                href={getSchedulePath(
+                                    eventSlug, `/map?location=${active.mapLocationId}`)}
+                                label="Show shift location on map" />
+                        </MapButtonSlot> }
+                </ShiftRowHost> }
+            { !!upcoming &&
+                <ShiftRowHost>
+                    <UpcomingShiftRow
+                        href={`${scheduleBasePath}?shift=${upcoming.id}`}
+                        solo={!active}>
+                        { !!active &&
+                            <OverviewCardFooterContent
+                                chevron
+                                timing={upcoming.startLabel}
+                                title={upcoming.title}
+                                titleVariant="subtitle2"
+                                trailingSpacer={upcoming.mapLocationId !== undefined} /> }
+                        { !active &&
+                            <ShiftHeroRow
+                                label="Next shift"
+                                leading={
+                                    <Box sx={{
+                                        alignItems: 'center',
+                                        bgcolor: mixColor(palette.primary.main, 20),
+                                        borderRadius: '50%',
+                                        color: 'primary.main',
+                                        display: 'flex',
+                                        flexShrink: 0,
+                                        height: kRingSizePx,
+                                        justifyContent: 'center',
+                                        width: kRingSizePx,
+                                    }}>
+                                        <ArrowForwardIcon fontSize="small" />
+                                    </Box>
+                                }
+                                location={upcoming.location}
+                                timing={upcoming.startLabel}
+                                title={upcoming.title}
+                                trailingSpacer={upcoming.mapLocationId !== undefined} /> }
+                    </UpcomingShiftRow>
+                    { upcoming.mapLocationId !== undefined &&
+                        <MapButtonSlot compact={!!active}>
+                            <MapLinkButton
+                                href={getSchedulePath(
+                                    eventSlug, `/map?location=${upcoming.mapLocationId}`)}
+                                label="Show shift location on map"
+                                size={active ? 'small' : 'medium'} />
+                        </MapButtonSlot> }
+                </ShiftRowHost> }
         </Card>
     );
 }
@@ -298,3 +322,26 @@ const LiveDot = styled('span')(({ theme }) => ({
         animation: 'none',
     },
 }));
+
+const ShiftRowHost = styled(Box)({
+    position: 'relative',
+});
+
+const MapButtonSlot = styled(Box, {
+    shouldForwardProp: prop => prop !== 'compact',
+})<{ compact?: boolean }>({
+    position: 'absolute',
+    right: 34,
+    top: '50%',
+    transform: 'translateY(-50%)',
+    zIndex: 1,
+
+    variants: [
+        {
+            props: { compact: true },
+            style: {
+                right: 30,
+            },
+        },
+    ],
+});
