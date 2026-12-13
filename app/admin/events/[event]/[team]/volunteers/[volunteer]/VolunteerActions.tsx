@@ -91,9 +91,12 @@ export async function updateVolunteerStatus(
             });
         }
 
-        if (isCancelled && !!affectedRows) {
+        if (!!affectedRows) {
             const ticketManager = new VolunteerTicketManager(event);
-            await ticketManager.maybeAutoRevoke(parsedArgs.data.userId, props.user.id);
+            if (isCancelled)
+                await ticketManager.maybeAutoRevoke(parsedArgs.data.userId, props.user.id);
+            else
+                await ticketManager.maybeAutoGrant(parsedArgs.data.userId, props.user.id);
         }
 
         LogBuilder.for('UpdateVolunteerStatus')

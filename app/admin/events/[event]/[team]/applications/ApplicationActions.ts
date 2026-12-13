@@ -8,6 +8,7 @@ import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { Publish } from '@lib/subscriptions';
+import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
@@ -142,6 +143,9 @@ export async function decideApplication(
                     eventId: event.id,
                     userId: data.userId,
                 });
+
+                const ticketManager = new VolunteerTicketManager(event);
+                await ticketManager.maybeAutoGrant(data.userId, props.user.id);
             } else {
                 invalidateCache('user.auth', { userId: data.userId });
             }

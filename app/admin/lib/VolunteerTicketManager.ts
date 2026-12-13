@@ -368,6 +368,44 @@ export class VolunteerTicketManager {
     }
 
     /**
+     * Automatically schedules a `CreateTicketTask` for `userId` when auto-granting is enabled for
+     * the event, the ticketing provider supports creating orders, the volunteer does not already
+     * hold an active ticket, and all required ticket details are available.
+     */
+    async maybeAutoGrant(userId: number, initiatorUserId?: number): Promise<boolean> {
+        if (!this.#event.tickets?.enableAutoGrant)
+            return false;
+
+        const service = await this.getService();
+        if (!service?.capabilities.canCreateOrder)
+            return false;
+
+        if (await this.hasActiveTicket(userId))
+            return false;
+
+        const resolved = await this.resolveDetails(userId);
+        if (!resolved)
+            return false;
+
+        await CreateTicketTask.Schedule({
+            event: this.#event.slug,
+            ticketTypeId: resolved.ticketTypeId,
+            userId,
+            details: resolved.details,
+        });
+
+        LogBuilder.for('CreateVolunteerTicket')
+            .withInitiatorUser(initiatorUserId)
+            .withAffectedUser(userId)
+            .withSeverity('Error')
+            .record({
+                event: this.#event.shortName,
+            });
+
+        return true;
+    }
+
+    /**
      * Synchronises the volunteer's active ticket with the ticketing provider using their current
      * resolved account details, primary team, and any persisted overrides.
      */
