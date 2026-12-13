@@ -16,6 +16,7 @@ import { getAuthenticationContext, requireVolunteerAuthenticationWithEvent } fro
 import { getEvent } from '@lib/cache';
 import { getEventState } from '@lib/event';
 import { readUserSettings } from '@lib/UserSettings';
+import { recordScheduleSeen } from '../scheduleLastSeen';
 
 import { kAnyTeam } from '@lib/auth/access';
 
@@ -133,6 +134,9 @@ async function buildScheduleAccessContext(
 
     const { currentTime, hasTimeOffset } =
         await resolveScheduleClock(access, user, event, wallClockNow);
+
+    if (!hasTimeOffset && eventState?.volunteers.getVolunteer(user.id))
+        recordScheduleSeen(user.id, wallClockNow.epochMilliseconds);
 
     return {
         ...authenticationContext,

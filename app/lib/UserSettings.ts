@@ -53,6 +53,7 @@ export type UserSettingsMap = {
     'user-schedule-expand-events': boolean;
     'user-schedule-hide-hotel-tile': boolean;
     'user-schedule-hide-ticket-tile': boolean;
+    'user-schedule-last-seen-ms': number;
     'user-schedule-reminder-channel': ReminderDeliveryChannel;
     'user-schedule-reminder-sms-welcome-time': number;
     'user-schedule-time-offset-seconds': number;

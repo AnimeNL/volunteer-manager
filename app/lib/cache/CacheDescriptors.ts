@@ -185,6 +185,11 @@ interface CacheDescriptorMap {
         Contents: any;  // portal-specific
     };
 
+    ScheduleLastSeen: {
+        Parameters: undefined;
+        Contents: Map<number, number>;  // userId -> lastSeenMs
+    };
+
     NardoAdvice: {
         Parameters: number;  // rotation seed
         Contents: {
@@ -721,6 +726,13 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
                 cache.delete({ type: 'hotels' });
             },
         },
+    },
+
+    ScheduleLastSeen: {
+        name: 'ScheduleLastSeen',
+        description: 'Last-seen schedule portal timestamps (epoch ms) keyed by user ID.',
+        type: 'permanent',
+        invalidation: 'manual',
     },
 
     NardoAdvice: {
