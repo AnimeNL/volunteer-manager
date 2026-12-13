@@ -13,6 +13,7 @@ export type TeamCommunicationParameters =
     AuthorContextParameters & EventContextParameters & RecipientContextParameters &
     TeamContextParameters & {
         recipient: {
+            hasTicket: boolean;
             otherTeams?: string;
         };
     };
@@ -25,6 +26,7 @@ export const kTeamCommunicationExampleParameters = {
     event: kEventContextExampleParameters,
     recipient: {
         ...kRecipientContextExampleParameters,
+        hasTicket: false,
         otherTeams: 'Volunteering Crew',
     },
     team: kTeamContextExampleParameters,

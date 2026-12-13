@@ -10,6 +10,7 @@ import type { CommunicationPromptId } from './PromptFactory';
 import type { Language } from './Language';
 import { PromptExecutor, type GetPromptParameters } from './PromptExecutor';
 import { PromptFactory } from './PromptFactory';
+import { createTicketService } from '@lib/tickets';
 import { executeServerAction } from '@lib/serverAction';
 import { getEvent } from '@lib/cache';
 import { markdownToJsx } from '@components/Markdown';
@@ -160,11 +161,18 @@ export async function executeCommunicationPrompt(
             case 'participation-cancelled':
             case 'participation-reinstated': {
                 const data = inputData as TypedPromptData<'participation-cancelled'>;
+                const ticketService = await createTicketService(data.eventId);
+                const ticketInfo = ticketService
+                    ? (await ticketService.listVolunteerTickets(data.eventId, [ recipientId! ]))
+                        .get(recipientId!)
+                    : undefined;
+
                 parameters = {
                     author,
                     event: await queryEventContext(db, data.eventId),
                     recipient: {
                         ...recipient,
+                        hasTicket: !!ticketInfo && !ticketInfo.cancelled,
                         otherTeams: await queryRecipientOtherTeams(
                             db, recipientId!, data.eventId, data.teamId),
                     },
