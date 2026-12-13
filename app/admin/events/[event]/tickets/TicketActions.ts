@@ -15,7 +15,6 @@ import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createTicketService } from '@lib/tickets';
 import { executeServerAction } from '@lib/serverAction';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import db, { tUsersEventsTickets } from '@lib/database';
 
 /**
  * Authenticates the request, verifies the ticket service supports |capability|, fetches the
@@ -453,15 +452,10 @@ export async function updateVolunteerPrimaryTeam(
                 operation: 'update',
             });
 
-        const affectedRows = await db.update(tUsersEventsTickets)
-            .set({
-                teamIdPrimary: data.teamIdPrimary,
-            })
-            .where(tUsersEventsTickets.userId.equals(userId))
-                .and(tUsersEventsTickets.eventId.equals(event.id))
-            .executeUpdate();
+        const ticketManager = new VolunteerTicketManager(event);
+        const updated = await ticketManager.updatePrimaryTeam(userId, data.teamIdPrimary);
 
-        if (!affectedRows) {
+        if (!updated) {
             return {
                 success: false,
                 error: 'Unable to update the preferred team; does this volunteer have a ticket?',
@@ -471,6 +465,50 @@ export async function updateVolunteerPrimaryTeam(
         return {
             success: true,
             message: 'The preferred team association has been updated.',
+            refresh: true,
+        };
+    });
+}
+
+/**
+ * Data required to update optional function and organisation overrides for a volunteer's ticket.
+ */
+const kUpdateVolunteerTicketData = z.object({
+    function: z.string().trim().max(128).optional()
+        .transform(value => value || null),
+    organisation: z.string().trim().max(128).optional()
+        .transform(value => value || null),
+});
+
+/**
+ * Server Action that updates optional function and organisation overrides on a volunteer's ticket.
+ */
+export async function updateVolunteerTicket(
+    eventSlug: string, userId: number, formData: unknown)
+{
+    return executeServerAction(formData, kUpdateVolunteerTicketData, async (data, props) => {
+        const { event } = await requireAuthenticationWithEvent(
+            props.authenticationContext, eventSlug, {
+                permission: 'volunteers.tickets',
+                operation: 'update',
+            });
+
+        const ticketManager = new VolunteerTicketManager(event);
+        const updated = await ticketManager.updateOverrides(userId, {
+            function: data.function,
+            organisation: data.organisation,
+        }, props.user.id);
+
+        if (!updated) {
+            return {
+                success: false,
+                error: 'Unable to update the ticket overrides at this time.',
+            };
+        }
+
+        return {
+            success: true,
+            message: 'The ticket details have been updated.',
             refresh: true,
         };
     });

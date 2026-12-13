@@ -28,6 +28,11 @@ export interface FreeSoloAutocompleteElementProps {
     options: string[];
 
     /**
+     * Optional placeholder text shown when the field is empty.
+     */
+    placeholder?: string;
+
+    /**
      * Whether a non-empty value is required to submit the form.
      */
     required?: boolean;
@@ -38,7 +43,7 @@ export interface FreeSoloAutocompleteElementProps {
  * arbitrary freeform text input, keeping react-hook-form state in sync on every edit.
  */
 export function FreeSoloAutocompleteElement(props: FreeSoloAutocompleteElementProps) {
-    const { label, name, options, required } = props;
+    const { label, name, options, placeholder, required } = props;
 
     return (
         <Controller
@@ -65,6 +70,7 @@ export function FreeSoloAutocompleteElement(props: FreeSoloAutocompleteElementPr
                             inputRef={field.ref}
                             name={field.name}
                             label={label}
+                            placeholder={placeholder}
                             required={required}
                             error={!!fieldState.error}
                             helperText={fieldState.error?.message} />
