@@ -44,7 +44,7 @@ const ScheduleRowProgress = styled(LinearProgress)(({ theme }) => ({
 /**
  * Colour tone for `<StatusIcon>`.
  */
-type StatusIconTone = 'disabled' | 'primary' | 'secondary' | 'warning';
+type StatusIconTone = 'disabled' | 'primary' | 'secondary' | 'success' | 'warning';
 
 /**
  * Props accepted by the `<StatusIcon>` primitive.
@@ -102,6 +102,10 @@ const StatusIconBox = styled('span', {
             {
                 props: { tone: 'secondary' },
                 style: { color: palette.text.secondary },
+            },
+            {
+                props: { tone: 'success' },
+                style: { color: palette.success.main },
             },
             {
                 props: { tone: 'warning' },
