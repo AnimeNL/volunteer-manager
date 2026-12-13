@@ -109,7 +109,6 @@ describe('TicketActions', () => {
         });
 
         mockConnection.expect('selectOneColumnManyRows', () => [ 101 ]);
-        mockConnection.expect('delete', () => 1);
         mockCancelTicketExecuteNow.mockResolvedValueOnce(true);
 
         const result = await cancelPurchase('2026', 'order-1');

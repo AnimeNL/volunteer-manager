@@ -7,7 +7,8 @@ import { TaskWithParams } from '../Task';
 import { createTicketService } from '@lib/tickets';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
 import { executeTaskNow, scheduleTask } from '@lib/scheduler';
-import db, { tEvents, tWeeztixOrders, tWeeztixPurchases, tWeeztixTickets } from '@lib/database';
+import db, { tEvents, tUsersEventsTickets, tWeeztixOrders, tWeeztixPurchases, tWeeztixTickets }
+    from '@lib/database';
 
 /**
  * Parameter scheme applying to the `CancelTicketTask`.
@@ -107,6 +108,7 @@ export class CancelTicketTask extends TaskWithParams<TaskParams> {
         const eventTickets = await db.selectFrom(tEvents)
             .where(tEvents.eventSlug.equals(params.event))
             .select({
+                eventId: tEvents.eventId,
                 guestTicketGuid: tEvents.eventWeeztixGuestTicketGuid,
                 vendorTicketGuid: tEvents.eventWeeztixVendorTicketGuid,
                 volunteerTicketGuid: tEvents.eventWeeztixVolunteerTicketGuid,
@@ -206,6 +208,14 @@ export class CancelTicketTask extends TaskWithParams<TaskParams> {
                 .where(tWeeztixPurchases.weeztixOrderGuid.equals(orderGuid))
                     .and(tWeeztixPurchases.weeztixPurchaseDeleted.isNull())
                 .executeUpdate();
+
+            if (eventTickets?.eventId) {
+                await tx.deleteFrom(tUsersEventsTickets)
+                    .where(tUsersEventsTickets.eventId.equals(eventTickets.eventId))
+                        .and(tUsersEventsTickets.ticketProvider.equals('Weeztix'))
+                        .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(orderGuid))
+                    .executeDelete();
+            }
         });
 
         return true;

@@ -105,6 +105,11 @@ export async function cancelPurchase(eventSlug: string, purchaseId: number | str
             };
         }
 
+        // Capture linked volunteers before `CancelTicketTask` disassociates the purchase on
+        // successful cancellation, so audit logs attribute the cancellation appropriately.
+        const ticketManager = new VolunteerTicketManager(event, service);
+        const affectedUsers = await ticketManager.listUsersByPurchase(purchaseId);
+
         const result = await CancelTicketTask.ExecuteNow({
             event: event.slug,
             orderId: purchaseId,
@@ -117,10 +122,6 @@ export async function cancelPurchase(eventSlug: string, purchaseId: number | str
                 error: 'Unable to cancel this purchase at this time.',
             };
         }
-
-        // Disassociate the purchase from any linked volunteer(s) once cancelled.
-        const ticketManager = new VolunteerTicketManager(event, service);
-        const affectedUsers = await ticketManager.disassociateByPurchase(purchaseId);
 
         // Write log entries for the affected tickets; associate them with a particular user when
         // it involves a known volunteer, otherwise assume that this is an associate ticket.

@@ -228,31 +228,21 @@ export class VolunteerTicketManager {
     }
 
     /**
-     * Disassociates all volunteers linked to `purchaseId` for the event's ticket provider and
-     * returns the affected user IDs.
+     * Lists all volunteer user IDs currently linked to `purchaseId` for the event's ticket
+     * provider.
      */
-    async disassociateByPurchase(purchaseId: number | string): Promise<number[]> {
+    async listUsersByPurchase(purchaseId: number | string): Promise<number[]> {
         const service = await this.getService();
         if (!service)
             return [];
 
         const purchaseIdString = purchaseId.toString();
-        const affectedUsers = await db.selectFrom(tUsersEventsTickets)
+        return db.selectFrom(tUsersEventsTickets)
             .where(tUsersEventsTickets.eventId.equals(this.#event.id))
                 .and(tUsersEventsTickets.ticketProvider.equals(service.id))
                 .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(purchaseIdString))
             .selectOneColumn(tUsersEventsTickets.userId)
             .executeSelectMany();
-
-        if (affectedUsers.length > 0) {
-            await db.deleteFrom(tUsersEventsTickets)
-                .where(tUsersEventsTickets.eventId.equals(this.#event.id))
-                    .and(tUsersEventsTickets.ticketProvider.equals(service.id))
-                    .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(purchaseIdString))
-                .executeDelete();
-        }
-
-        return affectedUsers;
     }
 
     /**
@@ -307,11 +297,6 @@ export class VolunteerTicketManager {
         const ticketInfo = await this.#getActiveTicket(userId);
         if (!ticketInfo)
             return;
-
-        await db.deleteFrom(tUsersEventsTickets)
-            .where(tUsersEventsTickets.userId.equals(userId))
-                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
-            .executeDelete();
 
         await CancelTicketTask.Schedule({
             event: this.#event.slug,

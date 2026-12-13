@@ -42,6 +42,7 @@ describe('CancelTicketTask', () => {
         });
 
         mockConnection.expect('selectOneRow', () => ({
+            eventId: 42,
             guestTicketGuid: 'guest-type-guid',
             vendorTicketGuid: 'vendor-type-guid',
             volunteerTicketGuid: 'volunteer-type-guid',
@@ -56,6 +57,7 @@ describe('CancelTicketTask', () => {
         mockConnection.expect('update', () => 1);
         mockConnection.expect('update', () => 2);
         mockConnection.expect('update', () => 0);
+        mockConnection.expect('delete', () => 1);
         mockConnection.expect('commit');
 
         const task = createTask();
@@ -84,6 +86,7 @@ describe('CancelTicketTask', () => {
         mockCreateTicketService.mockResolvedValueOnce({ id: 'Weeztix' });
 
         mockConnection.expect('selectOneRow', () => ({
+            eventId: 42,
             guestTicketGuid: 'guest-type-guid',
             vendorTicketGuid: 'vendor-type-guid',
             volunteerTicketGuid: 'volunteer-type-guid',
@@ -117,6 +120,7 @@ describe('CancelTicketTask', () => {
         });
 
         mockConnection.expect('selectOneRow', () => ({
+            eventId: 42,
             guestTicketGuid: null,
             vendorTicketGuid: null,
             volunteerTicketGuid: 'volunteer-type-guid',
