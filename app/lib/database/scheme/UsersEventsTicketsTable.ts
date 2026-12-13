@@ -16,6 +16,8 @@ export class UsersEventsTicketsTable extends Table<DBConnection, 'UsersEventsTic
     userId = this.column('user_id', 'int');
     eventId = this.column('event_id', 'int');
     teamIdPrimary = this.optionalColumnWithDefaultValue('team_id_primary', 'int');
+    ticketFunctionOverride = this.optionalColumnWithDefaultValue('ticket_function_override', 'string');
+    ticketOrganisationOverride = this.optionalColumnWithDefaultValue('ticket_organisation_override', 'string');
     ticketProvider = this.column<EventTicketProvider>('ticket_provider', 'enum', 'EventTicketProvider');
     ticketProviderPurchaseId = this.column('ticket_provider_purchase_id', 'string');
 
