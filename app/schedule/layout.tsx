@@ -8,8 +8,8 @@
 export const instant = false;
 
 /**
- * Pass-through layout for the `app/schedule2/` subtree.
+ * Pass-through layout for the `app/schedule/` subtree.
  */
-export default function ScheduleRootLayout(props: LayoutProps<'/schedule2'>) {
+export default function ScheduleRootLayout(props: LayoutProps<'/schedule'>) {
     return props.children;
 }

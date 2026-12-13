@@ -113,7 +113,7 @@ function resolveMapTarget(
  * Interactive festival map route for the schedule portal. Supports optional `?area=`, `?location=`,
  * and `?event=` query parameters to focus and subtly highlight the corresponding polygon(s).
  */
-export default async function ScheduleMapPage(props: PageProps<'/schedule2/[event]/map'>) {
+export default async function ScheduleMapPage(props: PageProps<'/schedule/[event]/map'>) {
     const [ { event: eventSlug }, searchParams ] = await Promise.all([
         props.params,
         props.searchParams,

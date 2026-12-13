@@ -24,7 +24,7 @@ function emptyResponse(status: number): Response {
  */
 export async function GET(
     _request: NextRequest,
-    context: RouteContext<'/schedule2/[event]/offline'>): Promise<Response>
+    context: RouteContext<'/schedule/[event]/offline'>): Promise<Response>
 {
     const { event: eventSlug } = await context.params;
 

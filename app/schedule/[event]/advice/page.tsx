@@ -124,7 +124,7 @@ async function AdviceContent(props: {
 /**
  * Personalised Del a Rie Advies page for the schedule portal.
  */
-export default async function ScheduleAdvicePage(props: PageProps<'/schedule2/[event]/advice'>) {
+export default async function ScheduleAdvicePage(props: PageProps<'/schedule/[event]/advice'>) {
     const { event: eventSlug } = await props.params;
     const [ context, settings ] = await Promise.all([
         requireScheduleAccess(eventSlug),

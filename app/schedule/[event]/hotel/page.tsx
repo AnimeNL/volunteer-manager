@@ -99,7 +99,7 @@ function HotelBookingDetails(props: { booking: HotelBooking }) {
  * Hotel room page for the schedule portal, displaying confirmation cards for each confirmed hotel
  * booking assigned to the signed-in volunteer.
  */
-export default async function ScheduleHotelPage(props: PageProps<'/schedule2/[event]/hotel'>) {
+export default async function ScheduleHotelPage(props: PageProps<'/schedule/[event]/hotel'>) {
     const { event: eventSlug } = await props.params;
     const { event, user } = await requireScheduleAccess(eventSlug);
     const bookings = await getVolunteerHotelBookings(event, user.id);

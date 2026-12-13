@@ -16,7 +16,7 @@ const kErrorHeaders = {
  */
 export async function GET(
     request: NextRequest,
-    context: RouteContext<'/schedule2/[event]/search'>): Promise<Response>
+    context: RouteContext<'/schedule/[event]/search'>): Promise<Response>
 {
     const { event: eventSlug } = await context.params;
 

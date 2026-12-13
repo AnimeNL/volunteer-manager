@@ -12,7 +12,7 @@ import db, { tDutyBook, tEvents, tTeams } from '@lib/database';
  * directly via query parameters.
  */
 export default async function EventlessDutyBookPageWithId(
-    props: PageProps<'/schedule2/duty-book/[id]'>)
+    props: PageProps<'/schedule/duty-book/[id]'>)
 {
     const { user } = await getAuthenticationContext();
     if (!user)
@@ -41,7 +41,7 @@ export default async function EventlessDutyBookPageWithId(
         notFound();
 
     const target =
-        `/schedule2/${incident.event}/duty-book?team=${incident.team}&incident=${incidentId}`;
+        `/schedule/${incident.event}/duty-book?team=${incident.team}&incident=${incidentId}`;
     if (incident.environment)
         redirect(`https://${incident.environment}${target}`);
     else

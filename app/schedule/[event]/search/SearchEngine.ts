@@ -46,7 +46,7 @@ interface IndexedSearchEntry {
 
 /**
  * Pre-compiled, pre-normalized schedule search engine executing synchronous fuzzy queries over
- * the compact `SearchIndexPayload` returned by `GET /schedule2/[event]/search`.
+ * the compact `SearchIndexPayload` returned by `GET /schedule/[event]/search`.
  */
 export class SearchEngine {
     readonly #config: SearchIndexConfig;

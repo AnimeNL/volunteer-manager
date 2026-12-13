@@ -24,7 +24,7 @@ export default async function EventlessSchedulePage() {
                 .executeSelectNoneOrOne();
 
             if (eventSlug)
-                redirect(`/schedule2/${eventSlug}`);
+                redirect(`/schedule/${eventSlug}`);
         }
     }
 

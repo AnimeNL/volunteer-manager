@@ -4,11 +4,11 @@
 import { redirect } from 'next/navigation';
 
 /**
- * Legacy index route redirecting `/schedule2/[event]/locations` to `/schedule2/[event]`.
+ * Legacy index route redirecting `/schedule/[event]/locations` to `/schedule/[event]`.
  */
 export default async function ScheduleLocationsIndexRedirectPage(
-    props: PageProps<'/schedule2/[event]/locations'>)
+    props: PageProps<'/schedule/[event]/locations'>)
 {
     const { event } = await props.params;
-    redirect(`/schedule2/${event}`);
+    redirect(`/schedule/${event}`);
 }

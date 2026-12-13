@@ -111,7 +111,7 @@ function renderIcsCalendar(
  */
 export async function GET(
     request: NextRequest,
-    context: RouteContext<'/schedule2/[event]/ics'>): Promise<Response>
+    context: RouteContext<'/schedule/[event]/ics'>): Promise<Response>
 {
     const { event: eventSlug } = await context.params;
     const settings = await readSettings([

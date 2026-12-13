@@ -27,7 +27,7 @@ import { requireScheduleAccess } from '../../lib/access';
  * Area detail page listing each location in the area and its active and upcoming program events.
  */
 export default async function ScheduleAreaPage(
-    props: PageProps<'/schedule2/[event]/areas/[area]'>)
+    props: PageProps<'/schedule/[event]/areas/[area]'>)
 {
     const { area, event: eventSlug } = await props.params;
     const areaId = parsePositiveId(area);

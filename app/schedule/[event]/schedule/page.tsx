@@ -7,7 +7,7 @@ import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 /**
  * Personal volunteer schedule page for the schedule portal.
  */
-export default function SchedulePage(props: PageProps<'/schedule2/[event]/schedule'>) {
+export default function SchedulePage(props: PageProps<'/schedule/[event]/schedule'>) {
     return <VolunteerSchedulePage params={props.params} />;
 }
 

@@ -10,7 +10,7 @@ import { requireScheduleAccess } from '../../lib/access';
  * Redirects legacy team-scoped Duty book URLs to the unified Duty book page filtered by team.
  */
 export default async function ScheduleDutyBookTeamPage(
-    props: PageProps<'/schedule2/[event]/duty-book/[team]'>)
+    props: PageProps<'/schedule/[event]/duty-book/[team]'>)
 {
     const { event: eventSlug, team } = await props.params;
     const { event, volunteers } = await requireScheduleAccess(eventSlug);

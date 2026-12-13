@@ -270,7 +270,7 @@ async function OverviewHelpRequests(props: { context: ScheduleAccessContext }) {
 /**
  * Overview landing page for the event schedule portal.
  */
-export default async function ScheduleLandingPage(props: PageProps<'/schedule2/[event]'>) {
+export default async function ScheduleLandingPage(props: PageProps<'/schedule/[event]'>) {
     const { event: eventSlug } = await props.params;
     const context = await requireScheduleAccess(eventSlug);
 

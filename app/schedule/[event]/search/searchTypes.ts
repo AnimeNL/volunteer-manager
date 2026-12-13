@@ -43,7 +43,7 @@ export interface SearchIndexConfig {
 }
 
 /**
- * Compact tuple-based search index payload returned by `GET /schedule2/[event]/search`.
+ * Compact tuple-based search index payload returned by `GET /schedule/[event]/search`.
  */
 export interface SearchIndexPayload {
     config: SearchIndexConfig;

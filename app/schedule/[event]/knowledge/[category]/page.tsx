@@ -21,7 +21,7 @@ import { requireScheduleAccess } from '../../lib/access';
  * Knowledge Base category detail page displaying all alphabetically sorted FAQ questions.
  */
 export default async function ScheduleKnowledgeCategoryPage(
-    props: PageProps<'/schedule2/[event]/knowledge/[category]'>)
+    props: PageProps<'/schedule/[event]/knowledge/[category]'>)
 {
     const { category: categoryParam, event: eventSlug } = await props.params;
     const context = await requireScheduleAccess(eventSlug);

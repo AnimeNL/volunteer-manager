@@ -15,7 +15,7 @@ import { requireScheduleAccess } from '../lib/access';
  * leads with the `event.help-requests` permission.
  */
 export default async function ScheduleHelpRequestsPage(
-    props: PageProps<'/schedule2/[event]/help-requests'>)
+    props: PageProps<'/schedule/[event]/help-requests'>)
 {
     const { event: eventSlug } = await props.params;
     const { event } = await requireScheduleAccess(eventSlug, { permission: 'event.help-requests' });

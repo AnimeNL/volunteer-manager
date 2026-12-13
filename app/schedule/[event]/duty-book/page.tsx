@@ -18,7 +18,7 @@ import { requireScheduleAccess } from '../lib/access';
  * signed-in volunteer.
  */
 export default async function ScheduleDutyBookPage(
-    props: PageProps<'/schedule2/[event]/duty-book'>)
+    props: PageProps<'/schedule/[event]/duty-book'>)
 {
     const { event: eventSlug } = await props.params;
     const context = await requireScheduleAccess(eventSlug);

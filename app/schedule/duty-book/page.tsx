@@ -4,7 +4,7 @@
 import { redirect } from 'next/navigation';
 
 /**
- * Redirects event-less `/schedule2/duty-book` requests back to the homepage; an incident ID is
+ * Redirects event-less `/schedule/duty-book` requests back to the homepage; an incident ID is
  * required to resolve the target event and team.
  */
 export default async function EventlessDutyBookPage() {

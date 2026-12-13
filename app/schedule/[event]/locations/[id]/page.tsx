@@ -25,7 +25,7 @@ import { requireScheduleAccess } from '../../lib/access';
  * Redirects directly to the event page when the location only hosts a single event.
  */
 export default async function ScheduleLocationPage(
-    props: PageProps<'/schedule2/[event]/locations/[id]'>)
+    props: PageProps<'/schedule/[event]/locations/[id]'>)
 {
     const { event: eventSlug, id } = await props.params;
     const locationId = parsePositiveId(id);

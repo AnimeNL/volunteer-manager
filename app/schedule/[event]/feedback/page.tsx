@@ -18,7 +18,7 @@ import { requireScheduleAccess } from '../lib/access';
  * organisation team and review their past submissions grouped by year.
  */
 export default async function ScheduleFeedbackPage(
-    props: PageProps<'/schedule2/[event]/feedback'>)
+    props: PageProps<'/schedule/[event]/feedback'>)
 {
     const { event: eventSlug } = await props.params;
     const context = await requireScheduleAccess(eventSlug);

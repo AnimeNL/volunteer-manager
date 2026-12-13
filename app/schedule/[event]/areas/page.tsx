@@ -18,7 +18,7 @@ import { requireScheduleAccess } from '../lib/access';
 /**
  * Program areas index page for the schedule portal.
  */
-export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[event]/areas'>) {
+export default async function ScheduleAreasPage(props: PageProps<'/schedule/[event]/areas'>) {
     const { event: eventSlug } = await props.params;
     const { currentTime, event, eventState } = await requireScheduleAccess(eventSlug);
     const program = eventState?.scheduleProgram;

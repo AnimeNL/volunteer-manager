@@ -23,7 +23,7 @@ import { kActivityType } from '@lib/database/Types';
  * Ticket holders page for a specific program event ticket product.
  */
 export default async function ScheduleEventTicketHoldersPage(
-    props: PageProps<'/schedule2/[event]/events/[id]/tickets/[ticketId]'>)
+    props: PageProps<'/schedule/[event]/events/[id]/tickets/[ticketId]'>)
 {
     const { event: eventSlug, id, ticketId: ticketIdParam } = await props.params;
     const { event, eventState } = await requireScheduleAccess(

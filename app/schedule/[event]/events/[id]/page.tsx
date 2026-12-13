@@ -76,7 +76,7 @@ function resolveEventVolunteerShifts(
  * Program event detail page displaying event details and scheduled timeslots.
  */
 export default async function ScheduleEventPage(
-    props: PageProps<'/schedule2/[event]/events/[id]'>)
+    props: PageProps<'/schedule/[event]/events/[id]'>)
 {
     const { event: eventSlug, id } = await props.params;
     const activityId = parsePositiveId(id);

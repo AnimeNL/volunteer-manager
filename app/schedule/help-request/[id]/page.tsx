@@ -14,7 +14,7 @@ import { kRegistrationStatus } from '@lib/database/Types';
  * request detail page identified by `id` (used in WhatsApp notification links).
  */
 export default async function EventlessHelpRequestPageWithId(
-    props: PageProps<'/schedule2/help-request/[id]'>)
+    props: PageProps<'/schedule/help-request/[id]'>)
 {
     const { access, user } = await getAuthenticationContext();
     if (!user)
@@ -49,7 +49,7 @@ export default async function EventlessHelpRequestPageWithId(
         .selectOneColumn(tTeams.teamEnvironment)
         .executeSelectNoneOrOne();
 
-    const target = `/schedule2/${event}/help-requests/${requestId}`;
+    const target = `/schedule/${event}/help-requests/${requestId}`;
     if (environment)
         redirect(`https://${environment}${target}`);
     else

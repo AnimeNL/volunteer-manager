@@ -28,7 +28,7 @@ import Typography from '@mui/material/Typography';
  */
 interface VolunteerCalendarMenuProps {
     /**
-     * Base relative subscription path (`/schedule2/[event]/ics?u=...&t=...`) without the
+     * Base relative subscription path (`/schedule/[event]/ics?u=...&t=...`) without the
      * optional `&f=1` favourites flag.
      */
     subscriptionPath: string;

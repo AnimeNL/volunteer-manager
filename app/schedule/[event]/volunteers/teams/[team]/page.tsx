@@ -17,7 +17,7 @@ import { requireScheduleAccess } from '../../../lib/access';
  * Team volunteer roster spoke page for the schedule portal.
  */
 export default async function ScheduleVolunteerTeamPage(
-    props: PageProps<'/schedule2/[event]/volunteers/teams/[team]'>)
+    props: PageProps<'/schedule/[event]/volunteers/teams/[team]'>)
 {
     const { event: eventSlug, team: teamSlug } = await props.params;
     const scheduleContext = await requireScheduleAccess(eventSlug);

@@ -105,7 +105,7 @@ export async function generateViewport(): Promise<Viewport> {
  * header dock and rounded content sheet on wide viewports, and an edge-to-edge top-rounded sheet
  * with floating bottom pill navigation on mobile.
  */
-export default async function ScheduleLayout(props: LayoutProps<'/schedule2/[event]'>) {
+export default async function ScheduleLayout(props: LayoutProps<'/schedule/[event]'>) {
     const [ { event: eventSlug }, configuredCheckInRateSeconds, themeColor ] = await Promise.all([
         props.params,
         readCachedSetting('schedule-check-in-rate-seconds', kDefaultCheckInRateSeconds),

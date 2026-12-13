@@ -4,7 +4,7 @@
 import { redirect } from 'next/navigation';
 
 /**
- * Redirects event-less `/schedule2/help-request` requests back to the homepage; a help request ID
+ * Redirects event-less `/schedule/help-request` requests back to the homepage; a help request ID
  * is required to resolve the target event.
  */
 export default async function EventlessHelpRequestPage() {

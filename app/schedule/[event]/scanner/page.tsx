@@ -17,7 +17,7 @@ import { requireScheduleAccess } from '../lib/access';
 /**
  * QR code scanner page for the schedule portal.
  */
-export default async function ScheduleScannerPage(props: PageProps<'/schedule2/[event]/scanner'>) {
+export default async function ScheduleScannerPage(props: PageProps<'/schedule/[event]/scanner'>) {
     const { event: eventSlug } = await props.params;
     const [ { event }, scannerEnabled ] = await Promise.all([
         requireScheduleAccess(eventSlug),

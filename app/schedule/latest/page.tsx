@@ -10,7 +10,7 @@ import db, { tEvents } from '@lib/database';
 /**
  * Redirects signed-in volunteers to their schedule for the most recent visible event they have
  * access to. Unauthenticated visitors on `animecon.team` are forwarded to
- * `stewards.team/schedule2/latest` in case they hold an active session there; everyone else is
+ * `stewards.team/schedule/latest` in case they hold an active session there; everyone else is
  * redirected to the homepage.
  */
 export default async function LatestSchedulePage() {
@@ -27,7 +27,7 @@ export default async function LatestSchedulePage() {
                 .executeSelectNoneOrOne();
 
             if (eventSlug)
-                redirect(`/schedule2/${eventSlug}/schedule`);
+                redirect(`/schedule/${eventSlug}/schedule`);
         }
 
         redirect('/');
@@ -37,7 +37,7 @@ export default async function LatestSchedulePage() {
     // landing on it are forwarded to stewards.team in case they hold an active session there.
     const environment = await determineEnvironment();
     if (environment?.domain === 'animecon.team')
-        redirect('https://stewards.team/schedule2/latest');
+        redirect('https://stewards.team/schedule/latest');
 
     redirect('/');
 }

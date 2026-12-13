@@ -4,11 +4,11 @@
 import { redirect } from 'next/navigation';
 
 /**
- * Legacy route alias redirecting `/schedule2/[event]/shifts` to `/schedule2/[event]/schedule`.
+ * Legacy route alias redirecting `/schedule/[event]/shifts` to `/schedule/[event]/schedule`.
  */
 export default async function ScheduleShiftsRedirectPage(
-    props: PageProps<'/schedule2/[event]/shifts'>)
+    props: PageProps<'/schedule/[event]/shifts'>)
 {
     const { event } = await props.params;
-    redirect(`/schedule2/${event}/schedule`);
+    redirect(`/schedule/${event}/schedule`);
 }

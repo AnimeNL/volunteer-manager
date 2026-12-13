@@ -19,7 +19,7 @@ import { requireScheduleAccess } from '../lib/access';
  * Your ticket page for the schedule portal, displaying a scannable QR code for the signed-in
  * volunteer's festival ticket.
  */
-export default async function ScheduleTicketPage(props: PageProps<'/schedule2/[event]/ticket'>) {
+export default async function ScheduleTicketPage(props: PageProps<'/schedule/[event]/ticket'>) {
     const { event: eventSlug } = await props.params;
     const { event, user } = await requireScheduleAccess(eventSlug);
     const ticket = await getVolunteerTicket(event, user.id);

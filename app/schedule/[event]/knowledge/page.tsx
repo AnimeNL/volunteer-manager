@@ -15,7 +15,7 @@ import { requireScheduleAccess } from '../lib/access';
  * Knowledge Base index page for the schedule portal.
  */
 export default async function ScheduleKnowledgePage(
-    props: PageProps<'/schedule2/[event]/knowledge'>)
+    props: PageProps<'/schedule/[event]/knowledge'>)
 {
     const { event: eventSlug } = await props.params;
     const context = await requireScheduleAccess(eventSlug);

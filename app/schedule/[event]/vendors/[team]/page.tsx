@@ -20,7 +20,7 @@ import { kVendorPresentation } from '../vendorPresentation';
  * when at least one shift is scheduled for the requested vendor team.
  */
 export default async function ScheduleVendorTeamPage(
-    props: PageProps<'/schedule2/[event]/vendors/[team]'>)
+    props: PageProps<'/schedule/[event]/vendors/[team]'>)
 {
     const { event: eventSlug, team: rawTeam } = await props.params;
     const team = parseVendorTeam(rawTeam);

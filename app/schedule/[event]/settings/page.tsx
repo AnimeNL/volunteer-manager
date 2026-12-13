@@ -16,7 +16,7 @@ import { requireScheduleAccess } from '../lib/access';
  * Developer settings page for the schedule portal.
  */
 export default async function ScheduleSettingsPage(
-    props: PageProps<'/schedule2/[event]/settings'>)
+    props: PageProps<'/schedule/[event]/settings'>)
 {
     const { event: eventSlug } = await props.params;
     const { currentTime, event, hasTimeOffset } = await requireScheduleAccess(

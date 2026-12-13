@@ -33,7 +33,7 @@ export interface NavigationData {
  * Builds an absolute URL path within the event schedule portal.
  */
 export function getSchedulePath(eventSlug: string, segment?: string): string {
-    return segment ? `/schedule2/${eventSlug}${segment}` : `/schedule2/${eventSlug}`;
+    return segment ? `/schedule/${eventSlug}${segment}` : `/schedule/${eventSlug}`;
 }
 
 /**

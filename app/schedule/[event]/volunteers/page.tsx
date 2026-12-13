@@ -77,7 +77,7 @@ function renderTeamGroup(
  * Volunteers hub page for the schedule portal.
  */
 export default async function ScheduleVolunteersPage(
-    props: PageProps<'/schedule2/[event]/volunteers'>)
+    props: PageProps<'/schedule/[event]/volunteers'>)
 {
     const { event: eventSlug } = await props.params;
     const scheduleContext = await requireScheduleAccess(eventSlug);
