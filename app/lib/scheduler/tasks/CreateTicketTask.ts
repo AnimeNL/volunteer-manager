@@ -8,7 +8,10 @@ import { TaskWithParams } from '../Task';
 import { createTicketService } from '@lib/tickets';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
 import { executeTaskNow, scheduleTask } from '@lib/scheduler';
-import db, { tEvents, tUsersEventsTickets, tWeeztixOrders, tWeeztixTickets } from '@lib/database';
+import db, { tEvents, tUsersEvents, tUsersEventsTickets, tWeeztixOrders, tWeeztixTickets }
+    from '@lib/database';
+
+import { kRegistrationStatus } from '@lib/database/Types';
 
 /**
  * Parameter scheme applying to the `CreateTicketTask`.
@@ -145,6 +148,9 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
             return false;
         }
 
+        if (params.userId && await this.shouldSkipVolunteerCreation(eventInfo.eventId, params))
+            return true;
+
         const client = await createWeeztixClient();
         const { details } = params;
 
@@ -180,8 +186,22 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
             ],
         });
 
-        this.log.info(`Fetching created Weeztix order ${created.order_id}.`);
-        const order = await client.getOrder(created.order_id);
+        const now = Temporal.Now.zonedDateTimeISO('UTC');
+        const fullName = `${details.firstName} ${details.lastName}`;
+
+        let order;
+        try {
+            this.log.info(`Fetching created Weeztix order ${created.order_id}.`);
+            order = await client.getOrder(created.order_id);
+        } catch (error) {
+            this.log.error(
+                `Created Weeztix order ${created.order_id}, but failed to fetch order details; ` +
+                `persisting stub association for later import.`, error);
+
+            await this.persistStubOrder(
+                eventInfo.eventId, eventGuid, created.order_id, fullName, now, params.userId);
+            return false;
+        }
 
         Cache.getInstance('TicketProvider').set(`weeztix/order/${order.guid}`, {
             order: {
@@ -189,40 +209,47 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
             },
         });
 
-        const now = Temporal.Now.zonedDateTimeISO('UTC');
-        const fullName = `${details.firstName} ${details.lastName}`;
-
         this.log.info(`Persisting Weeztix order ${order.guid} into the local database.`);
 
         await db.transaction(async tx => {
+            const orderValues = {
+                weeztixEventGuid: eventGuid,
+                weeztixOrderName: fullName,
+                weeztixOrderStatus: order.status ?? 'paid',
+                weeztixOrderCreated: parseWeeztixTimestamp(order.created_at, now),
+                weeztixOrderUpdated: parseWeeztixTimestamp(order.updated_at, now),
+                weeztixOrderUpdatedManual: 1,
+            };
+
             await tx.insertInto(tWeeztixOrders)
                 .set({
                     weeztixGuid: order.guid,
-                    weeztixEventGuid: eventGuid,
-                    weeztixOrderName: fullName,
-                    weeztixOrderStatus: order.status ?? 'paid',
-                    weeztixOrderCreated: parseWeeztixTimestamp(order.created_at, now),
-                    weeztixOrderUpdated: parseWeeztixTimestamp(order.updated_at, now),
-                    weeztixOrderUpdatedManual: 1,
+                    ...orderValues,
                 })
+                .onConflictDoUpdateSet(orderValues)
                 .executeInsert();
 
             for (const ticket of order.tickets ?? []) {
+                const ticketValues = {
+                    weeztixOrderGuid: order.guid,
+                    weeztixEventGuid: eventGuid,
+                    weeztixTicketTypeGuid: ticket.ticket?.guid ?? ticketTypeGuid,
+                    weeztixTicketBarcode: ticket.ticket_number ?? '',
+                    weeztixTicketName: fullName,
+                    weeztixTicketMetaFunction: details.function,
+                    weeztixTicketMetaNickname: details.nickname || null,
+                    weeztixTicketMetaOrganisation: details.organisation,
+                    weeztixTicketPrice: 0,
+                    weeztixTicketCreated: parseWeeztixTimestamp(ticket.created_at, now),
+                    weeztixTicketUpdated: parseWeeztixTimestamp(ticket.updated_at, now),
+                };
+
                 await tx.insertInto(tWeeztixTickets)
                     .set({
                         weeztixGuid: ticket.guid,
-                        weeztixOrderGuid: order.guid,
-                        weeztixEventGuid: eventGuid,
-                        weeztixTicketTypeGuid: ticket.ticket?.guid ?? ticketTypeGuid,
-                        weeztixTicketBarcode: ticket.ticket_number ?? '',
-                        weeztixTicketName: fullName,
-                        weeztixTicketMetaFunction: details.function,
-                        weeztixTicketMetaNickname: details.nickname || null,
-                        weeztixTicketMetaOrganisation: details.organisation,
-                        weeztixTicketPrice: 0,
-                        weeztixTicketCreated: parseWeeztixTimestamp(ticket.created_at, now),
-                        weeztixTicketUpdated: parseWeeztixTimestamp(ticket.updated_at, now),
+                        ...ticketValues,
                     })
+                    .onConflictDoUpdateSet(ticketValues)
                     .executeInsert();
             }
 
@@ -234,11 +261,89 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
                         ticketProvider: 'Weeztix',
                         ticketProviderPurchaseId: order.guid,
                     })
-                    .onConflictDoNothing()
+                    .onConflictDoUpdateSet({
+                        ticketProvider: 'Weeztix',
+                        ticketProviderPurchaseId: order.guid,
+                    })
                     .executeInsert();
             }
         });
 
         return true;
+    }
+
+    /**
+     * Persists a minimal order stub and volunteer association when Weeztix created an order but
+     * the follow-up `getOrder()` call failed, so `WeeztixImportTask` can backfill full details and
+     * retries will not mint a duplicate ticket.
+     */
+    private async persistStubOrder(
+        eventId: number, eventGuid: string, orderGuid: string, fullName: string,
+        now: Temporal.ZonedDateTime, userId?: number): Promise<void>
+    {
+        await db.transaction(async tx => {
+            await tx.insertInto(tWeeztixOrders)
+                .set({
+                    weeztixGuid: orderGuid,
+                    weeztixEventGuid: eventGuid,
+                    weeztixOrderName: fullName,
+                    weeztixOrderStatus: 'paid',
+                    weeztixOrderCreated: now,
+                    weeztixOrderUpdated: now,
+                    weeztixOrderUpdatedManual: 1,
+                })
+                .onConflictDoNothing()
+                .executeInsert();
+
+            if (userId) {
+                await tx.insertInto(tUsersEventsTickets)
+                    .set({
+                        userId,
+                        eventId,
+                        ticketProvider: 'Weeztix',
+                        ticketProviderPurchaseId: orderGuid,
+                    })
+                    .onConflictDoUpdateSet({
+                        ticketProvider: 'Weeztix',
+                        ticketProviderPurchaseId: orderGuid,
+                    })
+                    .executeInsert();
+            }
+        });
+    }
+
+    /**
+     * Verifies right before calling Weeztix that `params.userId` is still an accepted volunteer
+     * without an active ticket, preventing duplicate issuance from races or stale retries.
+     */
+    private async shouldSkipVolunteerCreation(eventId: number, params: TaskParams): Promise<boolean> {
+        const userId = params.userId!;
+
+        const isAccepted = await db.selectFrom(tUsersEvents)
+            .where(tUsersEvents.userId.equals(userId))
+                .and(tUsersEvents.eventId.equals(eventId))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .selectCountAll()
+            .executeSelectOne();
+
+        if (!isAccepted) {
+            this.log.warning(
+                `Skipping ticket creation: user ${userId} is no longer an accepted volunteer ` +
+                `for event "${params.event}".`);
+            return true;
+        }
+
+        const service = await createTicketService(eventId);
+        const existingTicket =
+            (await service?.listVolunteerTickets(eventId, [ userId ]))?.get(userId);
+
+        if (existingTicket && !existingTicket.cancelled) {
+            this.log.info(
+                `Skipping ticket creation: user ${userId} already has active order ` +
+                `${existingTicket.purchaseId}.`);
+            return true;
+        }
+
+        return false;
     }
 }

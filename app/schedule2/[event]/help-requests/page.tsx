@@ -3,22 +3,34 @@
 
 import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocationOutlined';
 
-import { PlaceholderPage } from '../components/PlaceholderPage';
+import { Header } from '../components/Header';
+import { HelpRequestsFeed } from './HelpRequestsFeed';
+import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
+import { getHelpRequests } from './helpRequestData';
+import { requireScheduleAccess } from '../lib/access';
 
 /**
- * Placeholder Help requests page for the schedule portal.
+ * Help requests page displaying active triage cards and closed request history for volunteering
+ * leads with the `event.help-requests` permission.
  */
-export default function ScheduleHelpRequestsPage(
+export default async function ScheduleHelpRequestsPage(
     props: PageProps<'/schedule2/[event]/help-requests'>)
 {
+    const { event: eventSlug } = await props.params;
+    const { event } = await requireScheduleAccess(eventSlug, { permission: 'event.help-requests' });
+    const { active, closed } = await getHelpRequests(event.id, event.timeZone);
+
     return (
-        <PlaceholderPage
-            description="Active requests for assistance across the venue."
-            icon={ <NotListedLocationOutlinedIcon /> }
-            params={props.params}
-            permission="event.help-requests"
-            title="Help requests" />
+        <Page
+            header={
+                <Header
+                    description="Active requests for assistance across the venue."
+                    icon={ <NotListedLocationOutlinedIcon /> }
+                    title="Help requests" />
+            }>
+            <HelpRequestsFeed active={active} closed={closed} eventSlug={event.slug} />
+        </Page>
     );
 }
 

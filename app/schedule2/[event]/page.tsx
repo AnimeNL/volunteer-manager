@@ -10,6 +10,7 @@ import { OverviewAnnouncements } from './overview/OverviewAnnouncements';
 import { OverviewBackupCard } from './overview/OverviewBackupCard';
 import { OverviewBackupSelector } from './overview/OverviewBackupSelector';
 import { OverviewCompletedCard } from './overview/OverviewCompletedCard';
+import { OverviewHelpRequestsCard } from './overview/OverviewHelpRequestsCard';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
 import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewUnseenShiftsCard } from './overview/OverviewUnseenShiftsCard';
@@ -20,6 +21,7 @@ import { formatShortRelativeTime } from './lib/format';
 import { getDutyBookUnreadSummary } from './duty-book/dutyBookData';
 import { getNardoAdvice } from './advice/adviceData';
 import { getOverviewShifts } from './overview/overviewShifts';
+import { getPendingHelpRequests } from './help-requests/helpRequestData';
 import { getScheduleLastSeenMap } from './lib/scheduleLastSeen';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVendorTeamsOverview } from './vendors/vendorData';
@@ -245,6 +247,27 @@ async function OverviewUnseenShifts(props: { context: ScheduleAccessContext }) {
 }
 
 /**
+ * Renders the urgent help requests alert card when the signed-in volunteer has
+ * `event.help-requests` access and at least one unacknowledged request is open.
+ */
+async function OverviewHelpRequests(props: { context: ScheduleAccessContext }) {
+    const { access, currentTime, event } = props.context;
+    if (!access.can('event.help-requests', { event: event.slug }))
+        return null;
+
+    const requests = await getPendingHelpRequests(event.id);
+    if (!requests.length)
+        return null;
+
+    return (
+        <OverviewHelpRequestsCard
+            eventSlug={event.slug}
+            nowMs={currentTime.epochMilliseconds}
+            requests={requests} />
+    );
+}
+
+/**
  * Overview landing page for the event schedule portal.
  */
 export default async function ScheduleLandingPage(props: PageProps<'/schedule2/[event]'>) {
@@ -253,6 +276,7 @@ export default async function ScheduleLandingPage(props: PageProps<'/schedule2/[
 
     return (
         <Page banner={ <MobileEventBanner eventSlug={context.event.slug} /> }>
+            <OverviewHelpRequests context={context} />
             <OverviewAnnouncementsSection context={context} />
             <OverviewUnseenShifts context={context} />
             <OverviewActions context={context} />

@@ -3,6 +3,7 @@
 
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
+import SyncIcon from '@mui/icons-material/Sync';
 
 import type { ServerAction } from '@lib/serverAction';
 import { QuickActionButton } from '@app/admin/components/QuickActionButton';
@@ -56,6 +57,25 @@ export function ResendConfirmationQuickAction(props: PurchaseQuickActionProps) {
                 "The ticket's recipient will receive another e-mail from our ticketing partner " +
                 'with information about their ticket. Most of our volunteers will be able to ' +
                 'access this directly from the Volunteer Portal.'
+            } />
+    );
+}
+
+/**
+ * Re-synchronises a volunteer's ticket metadata and receiver details with the ticketing partner.
+ */
+export function SyncTicketQuickAction(props: PurchaseQuickActionProps) {
+    return (
+        <QuickActionButton
+            action={props.action}
+            icon={ <SyncIcon /> }
+            label="Sync ticket"
+            submitColor="success"
+            submitLabel="Sync ticket"
+            title="Synchronise this ticket?"
+            description={
+                "This will push the volunteer's current name, e-mail address, role, and team " +
+                '(including any overrides) to our ticketing partner immediately.'
             } />
     );
 }

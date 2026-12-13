@@ -39,6 +39,16 @@ const kUpdateTicketTaskParamScheme = z.object({
         name: z.string().trim().nonempty(),
 
         /**
+         * Optional explicit first name; avoids splitting multi-word first names from `name`.
+         */
+        firstName: z.string().trim().nonempty().optional(),
+
+        /**
+         * Optional explicit last name; paired with `firstName` when provided.
+         */
+        lastName: z.string().trim().optional(),
+
+        /**
          * E-mail address associated with the ticket and/or order.
          */
         email: z.email(),
@@ -150,7 +160,9 @@ export class UpdateTicketTask extends TaskWithParams<TaskParams> {
             entry
         ]));
 
-        const { firstName, lastName } = splitFullName(params.details.name);
+        const { firstName, lastName } = params.details.firstName !== undefined
+            ? { firstName: params.details.firstName, lastName: params.details.lastName ?? '' }
+            : splitFullName(params.details.name);
         const desiredMetadata: [ string, string, string ][] = [
             [ 'first_name', client.metaFirstNameId, firstName ],
             [ 'last_name', client.metaLastNameId, lastName ],

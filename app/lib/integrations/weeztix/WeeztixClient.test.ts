@@ -186,6 +186,57 @@ describe('WeeztixClient', () => {
         expect(fetchSpy).toHaveBeenCalledTimes(3);
     });
 
+    it('deduplicates concurrent token refreshes across client instances', async () => {
+        const clientA = new WeeztixClient(createSettings(299));
+        const clientB = new WeeztixClient(createSettings(299));
+
+        const eventPayload = JSON.stringify([
+            {
+                guid: 'event-guid',
+                company_id: 'company-guid-456',
+                name: 'Event Name',
+                location: { guid: 'loc-guid', name: 'Loc Name' },
+            },
+        ]);
+
+        fetchSpy.mockImplementation(async (url: string) => {
+            if (url === 'https://auth.weeztix.com/tokens') {
+                return new Response(JSON.stringify({
+                    token_type: 'Bearer',
+                    expires_in: 3600,
+                    access_token: 'shared-access-token',
+                    refresh_token: 'shared-refresh-token',
+                    refresh_token_expires_in: 86400,
+                }), { status: 200 });
+            }
+
+            return new Response(eventPayload, { status: 200 });
+        });
+
+        const [ eventsA, eventsB ] = await Promise.all([
+            clientA.listEvents(),
+            clientB.listEvents(),
+        ]);
+
+        expect(eventsA).toHaveLength(1);
+        expect(eventsB).toHaveLength(1);
+
+        const refreshCalls = fetchSpy.mock.calls.filter(
+            (call: any[]) => call[0] === 'https://auth.weeztix.com/tokens');
+        const apiCalls = fetchSpy.mock.calls.filter(
+            (call: any[]) => call[0] === 'https://api.weeztix.com/event/normal');
+
+        expect(refreshCalls).toHaveLength(1);
+        expect(apiCalls).toHaveLength(2);
+        expect(writeSettings).toHaveBeenCalledTimes(1);
+
+        for (const call of apiCalls) {
+            expect(call[1].headers).toEqual({
+                Authorization: 'Bearer shared-access-token',
+            });
+        }
+    });
+
     it('generalises event GUIDs in instrumentation operations for listTicketTypes', async () => {
         const withContextSpy = vi.spyOn(Instrumentation, 'withContext');
         const client = new WeeztixClient(createSettings(600));

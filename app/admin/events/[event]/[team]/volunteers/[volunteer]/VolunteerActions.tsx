@@ -167,8 +167,12 @@ export async function changeRole(
                 .and(tUsersEvents.teamId.equals(team.id))
             .executeUpdate();
 
-        if (affectedRows)
+        if (affectedRows) {
             invalidateCache('event.volunteer.membership', { eventId: event.id, userId });
+
+            const ticketManager = new VolunteerTicketManager(event);
+            await ticketManager.syncTicket(userId);
+        }
 
         LogBuilder.for('UpdateVolunteerRole')
             .withCondition(!!affectedRows)
@@ -258,8 +262,12 @@ export async function changeTeam(
                 .and(tUsersEvents.teamId.equals(currentTeam.id))
             .executeUpdate();
 
-        if (affectedRows)
+        if (affectedRows) {
             invalidateCache('event.volunteer.membership', { eventId: event.id, userId });
+
+            const ticketManager = new VolunteerTicketManager(event);
+            await ticketManager.onTeamChanged(userId, currentTeam.id, targetTeam.id);
+        }
 
         LogBuilder.for('UpdateVolunteerTeam')
             .withCondition(!!affectedRows)
