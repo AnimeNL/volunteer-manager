@@ -223,6 +223,39 @@ export async function createAssociateTicket(eventSlug: string, formData: unknown
 }
 
 /**
+ * Server Action through which a ticket can be issued to a confirmed volunteer.
+ */
+export async function createVolunteerTicket(eventSlug: string, userId: number) {
+    return executeServerAction({ /* none */ }, z.object(), async (data, props) => {
+        const { event } = await requireAuthenticationWithEvent(
+            props.authenticationContext, eventSlug, {
+                permission: 'volunteers.tickets',
+                operation: 'create',
+            });
+
+        const service = await createTicketService(event.id);
+        if (!service?.capabilities.canCreateOrder)
+            notFound();
+
+        const ticketManager = new VolunteerTicketManager(event);
+        const created = await ticketManager.issueTicket(userId, props.user.id);
+        if (!created) {
+            return {
+                success: false,
+                error: 'Unable to issue a ticket for this volunteer at this time.',
+            };
+        }
+
+        return {
+            success: true,
+            close: true,
+            message: 'The ticket has been created.',
+            refresh: true,
+        };
+    });
+}
+
+/**
  * Server Action through which the ticket associated with |userId| will be disassociated.
  */
 export async function disassociatePurchase(eventSlug: string, userId: number) {
