@@ -11,6 +11,7 @@ import { OverviewBackupCard } from './overview/OverviewBackupCard';
 import { OverviewBackupSelector } from './overview/OverviewBackupSelector';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
 import { OverviewTiles } from './overview/OverviewTiles';
+import { OverviewUnseenShiftsCard } from './overview/OverviewUnseenShiftsCard';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
 import { Page } from './components/Page';
 import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
@@ -18,6 +19,7 @@ import { formatShortRelativeTime } from './lib/format';
 import { getDutyBookUnreadSummary } from './duty-book/dutyBookData';
 import { getNardoAdvice } from './advice/adviceData';
 import { getOverviewShifts } from './overview/overviewShifts';
+import { getScheduleLastSeenMap } from './lib/scheduleLastSeen';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVendorTeamsOverview } from './vendors/vendorData';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
@@ -26,10 +28,11 @@ import { hasKnowledgeBaseAccess } from './knowledge/knowledgeData';
 import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from './lib/access';
+import { selectOverviewUnseenShifts } from './overview/OverviewUnseenShiftsSelector';
 import { selectVolunteerAnnouncements } from './overview/overviewAnnouncementsData';
 
 import { kAnyTeam } from '@lib/auth/access';
-import { kDismissibleOverviewTileSettings } from './Constants';
+import { kDefaultUnseenShiftWarningHours, kDismissibleOverviewTileSettings } from './Constants';
 import { kVendorTeam } from '@lib/database/Types';
 
 /**
@@ -223,6 +226,35 @@ function OverviewAnnouncementsSection(props: { context: ScheduleAccessContext })
 }
 
 /**
+ * Renders an expandable warning card for team leads when volunteers have a contribution shift
+ * starting within 30 minutes and have not opened the schedule portal recently.
+ */
+async function OverviewUnseenShifts(props: { context: ScheduleAccessContext }) {
+    const { currentTime, event, eventState, user, volunteers } = props.context;
+    if (!volunteers.hasLeadTeams())
+        return null;
+
+    const [ lastSeenByUser, configuredHours ] = await Promise.all([
+        getScheduleLastSeenMap(),
+        readSetting('schedule-unseen-shift-warning-hours'),
+    ]);
+
+    const data = selectOverviewUnseenShifts({
+        eventState,
+        lastSeenByUser,
+        nowMs: currentTime.epochMilliseconds,
+        thresholdHours: configuredHours ?? kDefaultUnseenShiftWarningHours,
+        viewerUserId: user.id,
+        volunteers,
+    });
+
+    if (!data)
+        return null;
+
+    return <OverviewUnseenShiftsCard data={data} eventSlug={event.slug} />;
+}
+
+/**
  * Overview landing page for the event schedule portal.
  */
 export default async function ScheduleLandingPage(props: PageProps<'/schedule2/[event]'>) {
@@ -232,6 +264,7 @@ export default async function ScheduleLandingPage(props: PageProps<'/schedule2/[
     return (
         <Page banner={ <MobileEventBanner eventSlug={context.event.slug} /> }>
             <OverviewAnnouncementsSection context={context} />
+            <OverviewUnseenShifts context={context} />
             <OverviewActions context={context} />
             <OverviewShifts context={context} />
             <OverviewBackup context={context} />
