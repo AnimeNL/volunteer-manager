@@ -523,6 +523,16 @@ export const kSettingsConfiguration = {
                     'Whether past events should be sorted to the bottom of the list',
             },
             {
+                setting: 'schedule-unseen-shift-warning-hours',
+                type: 'number',
+                defaultValue: 24,
+
+                label: 'Unseen shift warning threshold (hours)',
+                description:
+                    'Hours without opening the schedule portal before a lead is warned 30 ' +
+                    'minutes ahead of a volunteer\'s shift. Set to 0 to disable.',
+            },
+            {
                 setting: 'schedule-vendor-first-aid-card',
                 type: 'boolean',
                 defaultValue: false,

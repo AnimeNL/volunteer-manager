@@ -22,6 +22,12 @@ export const kMinCheckInRateSeconds = 5;
 export const kMaxCheckInRateSeconds = 900;
 
 /**
+ * Default threshold, in hours, without opening the schedule portal before leads are warned ahead
+ * of a volunteer's upcoming shift when `schedule-unseen-shift-warning-hours` is unset.
+ */
+export const kDefaultUnseenShiftWarningHours = 24;
+
+/**
  * Width, in pixels, the main menu should occupy on desktop platforms. This is a fixed size, and
  * will be applied no matter the width that will be taken by the content.
  */

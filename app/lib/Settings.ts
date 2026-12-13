@@ -204,6 +204,7 @@ export type Settings = {
     'schedule-show-sales-information': boolean;
     'schedule-sort-past-days-last': boolean;
     'schedule-sort-past-events-last': boolean;
+    'schedule-unseen-shift-warning-hours': number;
 
     // ---------------------------------------------------------------------------------------------
     // UserSettings defaults
