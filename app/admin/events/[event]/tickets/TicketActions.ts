@@ -11,6 +11,7 @@ import { CancelTicketTask } from '@lib/scheduler/tasks/CancelTicketTask';
 import { CreateTicketTask } from '@lib/scheduler/tasks/CreateTicketTask';
 import { LogBuilder } from '@lib/log';
 import { UpdateTicketTask } from '@lib/scheduler/tasks/UpdateTicketTask';
+import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createTicketService } from '@lib/tickets';
 import { executeServerAction } from '@lib/serverAction';
 import { requireAuthenticationWithEvent } from '@lib/auth';
@@ -74,29 +75,14 @@ export async function associatePurchase(
         if (!service)
             notFound();
 
-        const affectedRows = await db.insertInto(tUsersEventsTickets)
-            .set({
-                userId: data.userId,
-                eventId: event.id,
-                ticketProvider: service.id,
-                ticketProviderPurchaseId: purchaseId.toString(),
-            })
-            .onConflictDoNothing()
-            .executeInsert();
-
-        if (!affectedRows) {
+        const ticketManager = new VolunteerTicketManager(event);
+        const associated = await ticketManager.associate(data.userId, purchaseId, props.user.id);
+        if (!associated) {
             return {
                 success: false,
                 error: 'Unable to associate the ticket, do they already have one?',
             };
         }
-
-        LogBuilder.for('AssociateTicketWithVolunteer')
-            .withInitiatorUser(props.user)
-            .withAffectedUser(data.userId)
-            .record({
-                event: event.shortName,
-            });
 
         return {
             success: true,
@@ -110,7 +96,7 @@ export async function associatePurchase(
  */
 export async function cancelPurchase(eventSlug: string, purchaseId: number | string) {
     return executeServerAction({ /* none */ }, z.object(), async (data, props) => {
-        const { event, purchase, service } = await requireMutablePurchase(
+        const { event, purchase } = await requireMutablePurchase(
             props.authenticationContext, eventSlug, purchaseId, 'delete', 'canCancelOrder');
 
         if (!!purchase.cancelled) {
@@ -134,20 +120,8 @@ export async function cancelPurchase(eventSlug: string, purchaseId: number | str
         }
 
         // Disassociate the purchase from any linked volunteer(s) once cancelled.
-        const affectedUsers = await db.selectFrom(tUsersEventsTickets)
-            .where(tUsersEventsTickets.eventId.equals(event.id))
-                .and(tUsersEventsTickets.ticketProvider.equals(service.id))
-                .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(purchaseId.toString()))
-            .selectOneColumn(tUsersEventsTickets.userId)
-            .executeSelectMany();
-
-        if (!!affectedUsers.length) {
-            await db.deleteFrom(tUsersEventsTickets)
-                .where(tUsersEventsTickets.eventId.equals(event.id))
-                    .and(tUsersEventsTickets.ticketProvider.equals(service.id))
-                    .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(purchaseId.toString()))
-                .executeDelete();
-        }
+        const ticketManager = new VolunteerTicketManager(event);
+        const affectedUsers = await ticketManager.disassociateByPurchase(purchaseId);
 
         // Write log entries for the affected tickets; associate them with a particular user when
         // it involves a known volunteer, otherwise assume that this is an associate ticket.
@@ -259,18 +233,8 @@ export async function disassociatePurchase(eventSlug: string, userId: number) {
                 operation: 'update',
             });
 
-        const affectedRows = await db.deleteFrom(tUsersEventsTickets)
-            .where(tUsersEventsTickets.userId.equals(userId))
-                .and(tUsersEventsTickets.eventId.equals(event.id))
-            .executeDelete();
-
-        LogBuilder.for('DisassociateTicketFromVolunteer')
-            .withCondition(!!affectedRows)
-            .withInitiatorUser(props.user)
-            .withAffectedUser(userId)
-            .record({
-                event: event.shortName,
-            });
+        const ticketManager = new VolunteerTicketManager(event);
+        await ticketManager.disassociate(userId, props.user.id);
 
         return {
             success: true,
