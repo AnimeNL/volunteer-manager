@@ -5,6 +5,7 @@ import { z } from 'zod/v4';
 
 import type { CachedEvent } from '@lib/cache/Types';
 import type { TicketService } from '@lib/tickets/TicketService';
+import type { VolunteerTicket } from '@lib/tickets/Types';
 import { CancelTicketTask } from '@lib/scheduler/tasks/CancelTicketTask';
 import { CreateTicketTask } from '@lib/scheduler/tasks/CreateTicketTask';
 import { LogBuilder } from '@lib/log';
@@ -45,8 +46,42 @@ export class VolunteerTicketManager {
     #event: VolunteerTicketManagerEvent;
     #servicePromise?: Promise<TicketService | undefined>;
 
-    constructor(event: VolunteerTicketManagerEvent) {
+    constructor(event: VolunteerTicketManagerEvent, service?: TicketService) {
         this.#event = event;
+        if (service)
+            this.#servicePromise = Promise.resolve(service);
+    }
+
+    /**
+     * Queries sorted role and team names used as autocomplete suggestions for ticket `function`
+     * and `organisation` fields.
+     */
+    static async listMetadataSuggestions(): Promise<{ roles: string[]; teams: string[] }> {
+        const [ roles, teams ] = await Promise.all([
+            db.selectFrom(tRoles)
+                .selectOneColumn(tRoles.roleName)
+                .orderBy(tRoles.roleName, 'asc')
+                .executeSelectMany(),
+            db.selectFrom(tTeams)
+                .where(tTeams.teamDeleted.isNull())
+                .selectOneColumn(tTeams.teamName)
+                .groupBy(tTeams.teamName)
+                .orderBy(tTeams.teamName, 'asc')
+                .executeSelectMany(),
+        ]);
+
+        return { roles, teams };
+    }
+
+    /**
+     * Resolves the provider-specific volunteer ticket type ID for `event` and `service`.
+     */
+    static resolveVolunteerTicketTypeId(
+        event: Pick<CachedEvent, 'tickets'>, service: Pick<TicketService, 'id'>): string | undefined
+    {
+        return service.id === 'Weeztix'
+            ? (event.tickets?.weeztixVolunteerTicketGuid ?? event.tickets?.volunteerTicketId)
+            : event.tickets?.volunteerTicketId;
     }
 
     /**
@@ -58,17 +93,24 @@ export class VolunteerTicketManager {
     }
 
     /**
-     * Returns whether `userId` currently has an active (non-cancelled) ticket for this event.
+     * Returns the active (non-cancelled) `VolunteerTicket` for `userId` in this event, if any.
      */
-    async hasActiveTicket(userId: number): Promise<boolean> {
+    async #getActiveTicket(userId: number): Promise<VolunteerTicket | undefined> {
         const service = await this.getService();
         if (!service)
-            return false;
+            return undefined;
 
         const ticketInfo = (await service.listVolunteerTickets(this.#event.id, [ userId ]))
             .get(userId);
 
-        return !!ticketInfo && !ticketInfo.cancelled;
+        return ticketInfo && !ticketInfo.cancelled ? ticketInfo : undefined;
+    }
+
+    /**
+     * Returns whether `userId` currently has an active (non-cancelled) ticket for this event.
+     */
+    async hasActiveTicket(userId: number): Promise<boolean> {
+        return !!(await this.#getActiveTicket(userId));
     }
 
     /**
@@ -203,10 +245,8 @@ export class VolunteerTicketManager {
         if (!service?.capabilities.canCancelOrder)
             return;
 
-        const ticketInfo = (await service.listVolunteerTickets(this.#event.id, [ userId ]))
-            .get(userId);
-
-        if (!ticketInfo || ticketInfo.cancelled)
+        const ticketInfo = await this.#getActiveTicket(userId);
+        if (!ticketInfo)
             return;
 
         await db.deleteFrom(tUsersEventsTickets)
@@ -240,27 +280,52 @@ export class VolunteerTicketManager {
         if (!service)
             return undefined;
 
-        const ticketTypeId = service.id === 'Weeztix'
-            ? (this.#event.tickets?.weeztixVolunteerTicketGuid
-                ?? this.#event.tickets?.volunteerTicketId)
-            : this.#event.tickets?.volunteerTicketId;
+        const ticketTypeId = VolunteerTicketManager.resolveVolunteerTicketTypeId(
+            this.#event, service);
 
         if (!ticketTypeId)
             return undefined;
 
-        const user = await db.selectFrom(tUsers)
-            .where(tUsers.userId.equals(userId))
-                .and(tUsers.anonymized.isNull())
-            .select({
-                firstName: tUsers.firstName,
-                lastName: tUsers.lastName,
-                username: tUsers.username,
-                displayName: tUsers.displayName,
-                language: tUsers.language,
-            })
-            .executeSelectNoneOrOne();
+        const [ user, participations, ticketRecord ] = await Promise.all([
+            db.selectFrom(tUsers)
+                .where(tUsers.userId.equals(userId))
+                    .and(tUsers.anonymized.isNull())
+                .select({
+                    firstName: tUsers.firstName,
+                    lastName: tUsers.lastName,
+                    username: tUsers.username,
+                    displayName: tUsers.displayName,
+                    language: tUsers.language,
+                })
+                .executeSelectNoneOrOne(),
+            db.selectFrom(tUsersEvents)
+                .innerJoin(tRoles)
+                    .on(tRoles.roleId.equals(tUsersEvents.roleId))
+                .innerJoin(tTeams)
+                    .on(tTeams.teamId.equals(tUsersEvents.teamId))
+                .where(tUsersEvents.userId.equals(userId))
+                    .and(tUsersEvents.eventId.equals(this.#event.id))
+                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .select({
+                    teamId: tTeams.teamId,
+                    teamName: tTeams.teamName,
+                    teamDepartment: tTeams.teamDepartment,
+                    roleName: tRoles.roleName,
+                })
+                .orderBy(tTeams.teamName, 'asc')
+                .executeSelectMany(),
+            db.selectFrom(tUsersEventsTickets)
+                .where(tUsersEventsTickets.userId.equals(userId))
+                    .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+                .select({
+                    teamIdPrimary: tUsersEventsTickets.teamIdPrimary,
+                    ticketFunctionOverride: tUsersEventsTickets.ticketFunctionOverride,
+                    ticketOrganisationOverride: tUsersEventsTickets.ticketOrganisationOverride,
+                })
+                .executeSelectNoneOrOne(),
+        ]);
 
-        if (!user)
+        if (!user || !participations.length)
             return undefined;
 
         const firstName = user.firstName.trim();
@@ -269,36 +334,6 @@ export class VolunteerTicketManager {
 
         if (!firstName || !lastName || !emailResult.success)
             return undefined;
-
-        const participations = await db.selectFrom(tUsersEvents)
-            .innerJoin(tRoles)
-                .on(tRoles.roleId.equals(tUsersEvents.roleId))
-            .innerJoin(tTeams)
-                .on(tTeams.teamId.equals(tUsersEvents.teamId))
-            .where(tUsersEvents.userId.equals(userId))
-                .and(tUsersEvents.eventId.equals(this.#event.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .select({
-                teamId: tTeams.teamId,
-                teamName: tTeams.teamName,
-                teamDepartment: tTeams.teamDepartment,
-                roleName: tRoles.roleName,
-            })
-            .orderBy(tTeams.teamName, 'asc')
-            .executeSelectMany();
-
-        if (!participations.length)
-            return undefined;
-
-        const ticketRecord = await db.selectFrom(tUsersEventsTickets)
-            .where(tUsersEventsTickets.userId.equals(userId))
-                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
-            .select({
-                teamIdPrimary: tUsersEventsTickets.teamIdPrimary,
-                ticketFunctionOverride: tUsersEventsTickets.ticketFunctionOverride,
-                ticketOrganisationOverride: tUsersEventsTickets.ticketOrganisationOverride,
-            })
-            .executeSelectNoneOrOne();
 
         const primary =
             participations.find(entry => entry.teamId === ticketRecord?.teamIdPrimary)
@@ -402,19 +437,17 @@ export class VolunteerTicketManager {
         if (!service?.capabilities.canUpdateOrder)
             return false;
 
-        const ticketInfo = (await service.listVolunteerTickets(this.#event.id, [ userId ]))
-            .get(userId);
-
-        if (!ticketInfo || ticketInfo.cancelled)
+        const ticketInfo = await this.#getActiveTicket(userId);
+        if (!ticketInfo)
             return false;
 
-        const purchase = await service.fetchPurchase(ticketInfo.purchaseId);
+        const [ purchase, resolved ] = await Promise.all([
+            service.fetchPurchase(ticketInfo.purchaseId),
+            this.resolveDetails(userId),
+        ]);
+
         const ticket = purchase?.tickets.at(0);
-        if (!purchase || purchase.cancelled || !ticket)
-            return false;
-
-        const resolved = await this.resolveDetails(userId);
-        if (!resolved)
+        if (!purchase || purchase.cancelled || !ticket || !resolved)
             return false;
 
         return UpdateTicketTask.ExecuteNow({
