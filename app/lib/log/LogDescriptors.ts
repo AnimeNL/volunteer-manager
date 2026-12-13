@@ -331,6 +331,11 @@ interface LogTypeParameterMap {
         purchaseId?: number | string;
     };
 
+    CreateVolunteerTicket: {
+        event: string;  // short name
+        purchaseId?: number | string;
+    };
+
     CreateEvent: {
         event: string;  // short name
     };
@@ -429,6 +434,11 @@ interface LogTypeParameterMap {
         event: string;  // short name
         recipient: string;
         purchaseId: number | string;
+    };
+
+    UpdateVolunteerTicket: {
+        event: string;  // short name
+        purchaseId?: number | string;
     };
 
     UpdateEventImage: {
