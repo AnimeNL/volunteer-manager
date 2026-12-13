@@ -6,7 +6,6 @@ import { z } from 'zod/v4';
 import { DataTable, createDataSource, kEventTransformer, withContext, withRowModel, type Column,
     type ExtractRowModel } from '@app/admin/components/DataTable';
 import { LogBuilder } from '@app/lib/log/index';
-import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import { requireAuthenticationWithEvent } from '@lib/auth';
@@ -124,7 +123,6 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
             .executeInsert();
 
         invalidateCache('event.vendors', { eventId: context.event.id });
-        ScheduleCache.clear('vendors', context.event.id);
 
         LogBuilder.for('CreateVendor')
             .withCondition(!!insertId)
@@ -149,7 +147,6 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
             .executeUpdate();
 
         invalidateCache('event.vendors', { eventId: context.event.id });
-        ScheduleCache.clear('vendors', context.event.id);
 
         LogBuilder.for('DeleteVendor')
             .withCondition(!!affectedRows)
@@ -210,7 +207,6 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
             .executeUpdate();
 
         invalidateCache('event.vendors', { eventId: context.event.id });
-        ScheduleCache.clear('vendors', context.event.id);
 
         LogBuilder.for('UpdateVendor')
             .withCondition(!!affectedRows)

@@ -33,31 +33,8 @@ export function normalizeString(input: string): string {
  * @return A number between 0 and 1. 0 being no match and 1 being perfect match.
  */
 export function stringScore(target: string, query: string, fuzzyFactor?: number) {
-    return stringScoreEx(target, query, normalizeString(query), fuzzyFactor);
-}
-
-/**
- * Scores a target string against a query string. This method takes an already lowercased query
- * string for comparison, to reduce the number of redundant string operations.
- *
- * @param target The target string to score the query against.
- * @param query The query to score against the target string.
- * @param queryNormalized The query to score against the target string, in normalized format.
- * @param fuzzyFactor A number between 0 and 1 which increases scores of non-perfect matches.
- * @return A number between 0 and 1. 0 being no match and 1 being perfect match.
- */
-export function stringScoreEx(
-    target: string, query: string, queryNormalized: string, fuzzyFactor?: number)
-{
-    if (target === query)
-        return 1;
-
-    // If it's not a perfect match and is empty return 0.
-    if (query === '')
-        return 0;
-
     return stringScorePreNormalized(
-        target, normalizeString(target), query, queryNormalized, fuzzyFactor);
+        target, normalizeString(target), query, normalizeString(query), fuzzyFactor);
 }
 
 /**

@@ -7,7 +7,6 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
-import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { executeServerAction } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { kCommunicationData, sendCommunication }
@@ -151,7 +150,6 @@ export async function updateProgramPolygon(eventSlug: string, formData: unknown)
         if (!affectedRows)
             return { success: false, error: 'Unable to update the map polygon.' };
 
-        ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
         await db.insertInto(tActivitiesLogs)

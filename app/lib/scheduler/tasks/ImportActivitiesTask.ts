@@ -5,7 +5,6 @@ import { z } from 'zod/v4';
 
 import type { Activity, Location, Timeslot } from '@lib/integrations/animecon';
 import type { DBConnection } from '@lib/database';
-import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { TaskWithParams } from '../Task';
 import { createAnimeConClient } from '@lib/integrations/animecon';
 import { invalidateCache } from '@lib/cache';
@@ -216,7 +215,6 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
             });
         }
 
-        ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
         return true;

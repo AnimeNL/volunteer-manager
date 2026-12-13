@@ -97,8 +97,6 @@ export function ThemeProvider(props: React.PropsWithChildren<ThemeProviderProps>
                     },
                 },
             },
-            acThemeDarkColor: '--undefined--',
-            acThemeLightColor: '--undefined--',
         },
         cssVariables: {
             colorSchemeSelector: 'class',

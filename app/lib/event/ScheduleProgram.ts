@@ -11,7 +11,7 @@ import { kActivityType } from '@lib/database/Types';
 
 /**
  * Deterministic offset for activity IDs synthesised from shifts that are not associated with an
- * AnPlan activity. Matches `app/api/event/schedule/getSchedule.ts`.
+ * AnPlan activity.
  */
 export const kInternalActivityOffset = 15_000_000;
 

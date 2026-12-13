@@ -195,15 +195,10 @@ export type Settings = {
     'schedule-del-a-rie-advies-time-limit': number;
     'schedule-enable-calendar-subscription': boolean;
     'schedule-enable-scanner': boolean;
-    'schedule-logical-days': boolean;
-    'schedule-sales-product-panel': boolean;
-    'schedule-sales-sold-out': boolean;
     'schedule-search-candidate-fuzziness': number;
     'schedule-search-candidate-minimum-score': number;
     'schedule-search-result-limit': number;
     'schedule-show-sales-information': boolean;
-    'schedule-sort-past-days-last': boolean;
-    'schedule-sort-past-events-last': boolean;
     'schedule-unseen-shift-warning-hours': number;
 
     // ---------------------------------------------------------------------------------------------

@@ -7,7 +7,6 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
-import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { executeServerAction } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
@@ -131,7 +130,6 @@ export async function updateVendorSchedule(
         });
 
         invalidateCache('event.vendors', { eventId: event.id });
-        ScheduleCache.clear('vendors', event.id);
 
         LogBuilder.for('UpdateVendorSchedule')
             .withInitiatorUser(props.user)

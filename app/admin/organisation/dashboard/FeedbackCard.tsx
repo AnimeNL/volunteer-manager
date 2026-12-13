@@ -20,8 +20,6 @@ import ListItemText from '@mui/material/ListItemText';
 import { formatDate } from '@lib/Temporal';
 import db, { tFeedback, tUsers } from '@lib/database';
 
-import { kEnforceSingleLine } from '@app/schedule/[event]/Constants';
-
 /**
  * Number of feedback entries that should be shown in the table.
  */
@@ -73,8 +71,8 @@ export async function FeedbackCard() {
                                 <ListItemText primary={entry.feedback}
                                             secondary={`— ${entry.author}, ${entry.date}`}
                                             slotProps={{
-                                                primary: { sx: kEnforceSingleLine },
-                                            }}/>
+                                                primary: { noWrap: true },
+                                            }} />
                             </ListItemButton>
                             <Divider component="li" />
                         </React.Fragment> )}

@@ -56,7 +56,6 @@ const kThemeCache = new Map<string, Theme>();
 const kThemePaletteModeMixins: { [key in PaletteMode]: ThemeOptions } = {
     dark: {
         palette: {
-            animecon: { /* empty */ } as any,  // not applicable for the registration layout
             backgroundHighlight: lighten(grey[900], .01),
             background: {
                 default: '#000000',

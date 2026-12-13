@@ -10,7 +10,7 @@
  * https://github.com/joshaven/string_score (Joshaven Potter, joshaven.com)
  */
 
-import { normalizeString, stringScore, stringScoreEx, stringScorePreNormalized } from './StringScore';
+import { normalizeString, stringScore, stringScorePreNormalized } from './StringScore';
 
 describe('StringScore', () => {
     const hello = 'Hello, World!';
@@ -105,7 +105,7 @@ describe('StringScore', () => {
         expect(normalizeString('ä â ë í ő ń ü')).toEqual('a a e i o n u');
     });
 
-    it('should match stringScoreEx when pre-normalized strings are supplied', () => {
+    it('should match stringScore when pre-normalized strings are supplied', () => {
         const cases: [ string, string, number? ][] = [
             [ 'Cosplay Catwalk Competition', 'cosplay', undefined ],
             [ 'Café Stage', 'cafe', 0.04 ],
@@ -118,7 +118,7 @@ describe('StringScore', () => {
             const targetNorm = normalizeString(target);
             const queryNorm = normalizeString(query);
             expect(stringScorePreNormalized(target, targetNorm, query, queryNorm, fuzzyFactor))
-                .toEqual(stringScoreEx(target, query, queryNorm, fuzzyFactor));
+                .toEqual(stringScore(target, query, fuzzyFactor));
         }
     });
 });

@@ -6,7 +6,6 @@ import { z } from 'zod/v4';
 
 import type { ExtractRowModel } from '@app/admin/components/DataTable/server';
 import { LogBuilder } from '@lib/log';
-import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { createDataSource, withContext, withRowModel } from '@app/admin/components/DataTable/server';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEvent } from '@lib/auth';
@@ -101,7 +100,6 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
             .executeInsert();
 
         if (insertId) {
-            ScheduleCache.clear('knowledge', context.event.id);
             invalidateCache('event.content', {
                 categoryId: insertId,
                 eventId: context.event.id,
@@ -143,7 +141,6 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
             .executeUpdate();
 
         if (affectedRows) {
-            ScheduleCache.clear('knowledge', context.event.id);
             invalidateCache('event.content', {
                 categoryId: row.id,
                 eventId: context.event.id,
@@ -212,7 +209,6 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
             }
         });
 
-        ScheduleCache.clear('knowledge', context.event.id);
         invalidateCache('event.content', {
             eventId: context.event.id,
             type: kContentType.FAQ,
@@ -237,7 +233,6 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
             .executeUpdate();
 
         if (affectedRows) {
-            ScheduleCache.clear('knowledge', context.event.id);
             invalidateCache('event.content', {
                 categoryId: updatedRow.id,
                 eventId: context.event.id,

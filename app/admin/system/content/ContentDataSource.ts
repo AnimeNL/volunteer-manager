@@ -8,7 +8,6 @@ import type { ContentScope } from './ContentScope';
 import type { ContentType } from '@lib/database/Types';
 import type { ExtractRowModel } from '@app/admin/components/DataTable/server';
 import { LogBuilder } from '@lib/log';
-import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { createDataSource, withContext, withRowModel } from '@app/admin/components/DataTable/server';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthentication, requireAuthenticationWithEventAndTeam } from '@lib/auth';
@@ -34,9 +33,6 @@ export async function authorizeContentScope(
  * Clears all content caches for the given `eventId` and `type`.
  */
 export function clearContentCacheForEventAndType(eventId: number, type: ContentType) {
-    if (type === 'FAQ')
-        ScheduleCache.clear('knowledge', eventId);
-
     invalidateCache('event.content', { eventId, type });
 }
 

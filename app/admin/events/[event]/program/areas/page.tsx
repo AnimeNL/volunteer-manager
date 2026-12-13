@@ -13,7 +13,6 @@ import { DataTable, createDataSource, kEventTransformer, withContext, withRowMod
 import { HistorySection } from '../HistorySection';
 import { LogBuilder } from '@lib/log';
 import { MapPolygonCell, MapPolygonHeader } from '../MapPolygonCell';
-import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { collectMapPolygons, parseMapPolygon } from '@lib/map/MapPolygon';
@@ -112,7 +111,6 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
         if (!insertedRows)
             return false;
 
-        ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
         await db.insertInto(tActivitiesLogs)
@@ -156,7 +154,6 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
         if (!affectedRows)
             return false;
 
-        ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
         await db.insertInto(tActivitiesLogs)
@@ -239,7 +236,6 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
         if (!affectedRows)
             return false;
 
-        ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
         await db.insertInto(tActivitiesLogs)

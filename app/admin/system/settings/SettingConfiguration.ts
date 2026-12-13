@@ -476,34 +476,6 @@ export const kSettingsConfiguration = {
                     'Cadence at which clients should check in for an update on the schedule',
             },
             {
-                setting: 'schedule-logical-days',
-                type: 'boolean',
-                defaultValue: false,
-
-                label: 'Logical days',
-                description:
-                    'Whether shifts that finish before 4am should be counted as part of ' +
-                    'the previous day',
-            },
-            {
-                setting: 'schedule-sort-past-days-last',
-                type: 'boolean',
-                defaultValue: true,
-
-                label: 'Sort historic days last',
-                description:
-                    'Whether past days should be sorted to the bottom of the list',
-            },
-            {
-                setting: 'schedule-sort-past-events-last',
-                type: 'boolean',
-                defaultValue: true,
-
-                label: 'Sort historic events last',
-                description:
-                    'Whether past events should be sorted to the bottom of the list',
-            },
-            {
                 setting: 'schedule-show-sales-information',
                 type: 'boolean',
                 defaultValue: false,
@@ -512,25 +484,6 @@ export const kSettingsConfiguration = {
                 description:
                     'Whether volunteers can see ticket sales information on program event ' +
                     'pages',
-            },
-            {
-                setting: 'schedule-sales-product-panel',
-                type: 'boolean',
-                defaultValue: false,
-
-                label: 'Sales: Product panel w/o permission',
-                description:
-                    'Whether all senior volunteer should be able to see product panels ' +
-                    'sales information',
-            },
-            {
-                setting: 'schedule-sales-sold-out',
-                type: 'boolean',
-                defaultValue: false,
-
-                label: 'Sales: Sold Out warnings',
-                description:
-                    'Whether all volunteers should be able to see Sold Out warnings',
             },
         ],
     },

@@ -5,7 +5,6 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
-import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { createDataSource, kEventTransformer, withContext, withRowModel }
     from '@app/admin/components/DataTable/server';
 import { getAnPlanActivityUrl } from '@lib/AnPlan';
@@ -135,7 +134,6 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
         if (!insertedRows)
             return false;
 
-        ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
         await db.insertInto(tActivitiesLogs)
@@ -179,7 +177,6 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
         if (!affectedRows)
             return false;
 
-        ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
         await db.insertInto(tActivitiesLogs)
@@ -324,7 +321,6 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
         if (!affectedRows)
             return false;
 
-        ScheduleCache.clear('program', festivalId);
         invalidateCache('event.program', { festivalId });
 
         await db.insertInto(tActivitiesLogs)
