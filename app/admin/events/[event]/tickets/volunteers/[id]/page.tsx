@@ -17,19 +17,21 @@ import { ActionBar } from '@app/admin/components/ActionBar';
 import { CancelPurchaseQuickAction, ResendConfirmationQuickAction }
     from '../../PurchaseQuickActions';
 import { FormGrid } from '@components/FormGrid';
+import { FreeSoloAutocompleteElement } from '@app/admin/components/FreeSoloAutocompleteElement';
 import { PurchaseSummary } from '../../PurchaseSummary';
 import { QuickActionButton } from '@app/admin/components/QuickActionButton';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TicketQrAction } from '../../TicketQrAction';
+import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import db, { tTeams, tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
+import db, { tRoles, tTeams, tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
 import { cancelPurchase, disassociatePurchase, resendPurchaseConfirmation,
-    updateVolunteerPrimaryTeam } from '../../TicketActions';
+    updateVolunteerPrimaryTeam, updateVolunteerTicket } from '../../TicketActions';
 
 /**
  * Page that provides insight in the ticket granted for an individual volunteer. It provides options
@@ -88,13 +90,19 @@ export default async function EventTicketsVolunteerPage(
     const purchaseId = ticketInfo?.purchaseId;
     const purchase = purchaseId && service ? await service.fetchPurchase(purchaseId) : undefined;
 
-    const primaryTeamId = purchaseId
+    const ticketRecord = purchaseId
         ? await db.selectFrom(tUsersEventsTickets)
             .where(tUsersEventsTickets.userId.equals(userId))
                 .and(tUsersEventsTickets.eventId.equals(event.id))
-            .selectOneColumn(tUsersEventsTickets.teamIdPrimary)
+            .select({
+                teamIdPrimary: tUsersEventsTickets.teamIdPrimary,
+                ticketFunctionOverride: tUsersEventsTickets.ticketFunctionOverride,
+                ticketOrganisationOverride: tUsersEventsTickets.ticketOrganisationOverride,
+            })
             .executeSelectNoneOrOne()
         : undefined;
+
+    const primaryTeamId = ticketRecord?.teamIdPrimary;
 
     // ---------------------------------------------------------------------------------------------
 
@@ -124,6 +132,8 @@ export default async function EventTicketsVolunteerPage(
     const canCancelOrder = !!service?.capabilities.canCancelOrder && canDeleteTickets;
     const canResendConfirmation =
         !!service?.capabilities.canResendConfirmation && canUpdateTickets;
+    const canUpdateOrder =
+        !!service?.capabilities.canUpdateOrder && canUpdateTickets && !hasBeenCancelled;
 
     const cancelPurchaseFn =
         canCancelOrder && !!purchaseId && !hasBeenCancelled
@@ -143,6 +153,32 @@ export default async function EventTicketsVolunteerPage(
         canUpdateTickets ? updateVolunteerPrimaryTeam.bind(null, event.slug, participation.user.id)
                          : undefined!;
 
+    const ticket = purchase?.tickets.at(0);
+    const updateTicketFn =
+        canUpdateOrder && !!ticket
+            ? updateVolunteerTicket.bind(null, event.slug, participation.user.id)
+            : undefined;
+
+    const resolvedDetails = updateTicketFn
+        ? await new VolunteerTicketManager(event).resolveDetails(userId)
+        : undefined;
+
+    const knownRoles = updateTicketFn
+        ? await db.selectFrom(tRoles)
+            .selectOneColumn(tRoles.roleName)
+            .orderBy(tRoles.roleName, 'asc')
+            .executeSelectMany()
+        : [];
+
+    const knownTeams = updateTicketFn
+        ? await db.selectFrom(tTeams)
+            .where(tTeams.teamDeleted.isNull())
+            .selectOneColumn(tTeams.teamName)
+            .groupBy(tTeams.teamName)
+            .orderBy(tTeams.teamName, 'asc')
+            .executeSelectMany()
+        : [];
+
     const disassociateAction = !!disassociateFn && (
         <QuickActionButton
             action={disassociateFn}
@@ -158,8 +194,6 @@ export default async function EventTicketsVolunteerPage(
                 </>
             } />
     );
-
-    const ticket = purchase?.tickets.at(0);
 
     return (
         <>
@@ -260,33 +294,88 @@ export default async function EventTicketsVolunteerPage(
                                          barcode={ticket.barcode}
                                          title={`Ticket ${service.formatTicketId(ticket.id)}`} />
                                  }>
-                            <Alert severity="warning" variant="outlined">
-                                This ticket is linked to {participation.user.firstName}'s account,
-                                so its details are read-only and managed through their account.
-                            </Alert>
-                            <Grid container spacing={2}>
-                                <Grid size={{ xs: 12, md: 6 }}>
-                                    <TextField label="Ticket holder" value={ticket.holder ?? ''}
-                                               fullWidth size="small"
-                                               slotProps={{ input: { readOnly: true } }} />
-                                </Grid>
-                                <Grid size={{ xs: 12, md: 6 }}>
-                                    <TextField label="Nickname" value={ticket.nickname ?? ''}
-                                               fullWidth size="small"
-                                               slotProps={{ input: { readOnly: true } }} />
-                                </Grid>
-                                <Grid size={{ xs: 12, md: 6 }}>
-                                    <TextField label="Function" value={ticket.function ?? ''}
-                                               fullWidth size="small"
-                                               slotProps={{ input: { readOnly: true } }} />
-                                </Grid>
-                                <Grid size={{ xs: 12, md: 6 }}>
-                                    <TextField label="Organisation"
-                                               value={ticket.organisation ?? ''}
-                                               fullWidth size="small"
-                                               slotProps={{ input: { readOnly: true } }} />
-                                </Grid>
-                            </Grid>
+                            { !!updateTicketFn ? (
+                                <>
+                                    <Alert severity="info" variant="outlined">
+                                        Ticket holder and nickname are managed through{' '}
+                                        {participation.user.firstName}'s account. You can override
+                                        their function or organisation below—leave either blank to
+                                        use the automatic value.
+                                    </Alert>
+                                    <FormGrid action={updateTicketFn} defaultValues={{
+                                        function: ticketRecord?.ticketFunctionOverride ?? '',
+                                        organisation:
+                                            ticketRecord?.ticketOrganisationOverride ?? '',
+                                    }}>
+                                        <Grid size={{ xs: 12, md: 6 }}>
+                                            <TextField label="Ticket holder"
+                                                       value={ticket.holder ?? ''}
+                                                       fullWidth size="small"
+                                                       slotProps={{ input: { readOnly: true } }} />
+                                        </Grid>
+                                        <Grid size={{ xs: 12, md: 6 }}>
+                                            <TextField label="Nickname"
+                                                       value={ticket.nickname ?? ''}
+                                                       fullWidth size="small"
+                                                       slotProps={{ input: { readOnly: true } }} />
+                                        </Grid>
+                                        <Grid size={{ xs: 12, md: 6 }}>
+                                            <FreeSoloAutocompleteElement
+                                                name="function"
+                                                label="Function"
+                                                options={knownRoles}
+                                                placeholder={
+                                                    resolvedDetails?.derivedFunction
+                                                        ?? ticket.function
+                                                } />
+                                        </Grid>
+                                        <Grid size={{ xs: 12, md: 6 }}>
+                                            <FreeSoloAutocompleteElement
+                                                name="organisation"
+                                                label="Organisation"
+                                                options={knownTeams}
+                                                placeholder={
+                                                    resolvedDetails?.derivedOrganisation
+                                                        ?? ticket.organisation
+                                                } />
+                                        </Grid>
+                                    </FormGrid>
+                                </>
+                            ) : (
+                                <>
+                                    <Alert severity="warning" variant="outlined">
+                                        This ticket is linked to {participation.user.firstName}'s
+                                        account, so its details are read-only and managed through
+                                        their account.
+                                    </Alert>
+                                    <Grid container spacing={2}>
+                                        <Grid size={{ xs: 12, md: 6 }}>
+                                            <TextField label="Ticket holder"
+                                                       value={ticket.holder ?? ''}
+                                                       fullWidth size="small"
+                                                       slotProps={{ input: { readOnly: true } }} />
+                                        </Grid>
+                                        <Grid size={{ xs: 12, md: 6 }}>
+                                            <TextField label="Nickname"
+                                                       value={ticket.nickname ?? ''}
+                                                       fullWidth size="small"
+                                                       slotProps={{ input: { readOnly: true } }} />
+                                        </Grid>
+                                        <Grid size={{ xs: 12, md: 6 }}>
+                                            <TextField label="Function"
+                                                       value={ticket.function ?? ''}
+                                                       fullWidth size="small"
+                                                       slotProps={{ input: { readOnly: true } }} />
+                                        </Grid>
+                                        <Grid size={{ xs: 12, md: 6 }}>
+                                            <TextField label="Organisation"
+                                                       value={ticket.organisation ?? ''}
+                                                       fullWidth size="small"
+                                                       slotProps={{ input: { readOnly: true } }} />
+                                        </Grid>
+                                    </Grid>
+                                </>
+                            ) }
                         </Section> }
                 </> }
         </>
