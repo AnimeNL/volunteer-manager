@@ -9,6 +9,7 @@ import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewAnnouncements } from './overview/OverviewAnnouncements';
 import { OverviewBackupCard } from './overview/OverviewBackupCard';
 import { OverviewBackupSelector } from './overview/OverviewBackupSelector';
+import { OverviewCompletedCard } from './overview/OverviewCompletedCard';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
 import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewUnseenShiftsCard } from './overview/OverviewUnseenShiftsCard';
@@ -95,6 +96,9 @@ function OverviewShifts(props: { context: ScheduleAccessContext }) {
     const shifts = getOverviewShifts(props.context);
     if (!shifts)
         return null;
+
+    if (shifts.completed)
+        return <OverviewCompletedCard />;
 
     return <OverviewShiftCard eventSlug={props.context.event.slug} shifts={shifts} />;
 }

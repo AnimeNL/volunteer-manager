@@ -34,6 +34,7 @@ interface OverviewUpcomingShift {
  */
 export interface OverviewShifts {
     active?: OverviewActiveShift;
+    completed: boolean;
     upcoming?: OverviewUpcomingShift;
 }
 
@@ -48,7 +49,8 @@ interface OverviewShiftsContext {
 
 /**
  * Returns the signed-in volunteer's current active shift and next upcoming shift for the overview
- * page, or `undefined` when they have no remaining shifts.
+ * page, a `completed` flag when all assigned shifts have ended, or `undefined` when they have no
+ * shifts at all.
  */
 export function getOverviewShifts(context: OverviewShiftsContext): OverviewShifts | undefined {
     const { eventState } = context;
@@ -101,8 +103,10 @@ export function getOverviewShifts(context: OverviewShiftsContext): OverviewShift
         }
     }
 
-    if (!active && !upcoming)
-        return undefined;
+    if (!active && !upcoming) {
+        const hasShifts = eventState.shifts.getAssignmentsForVolunteer(context.user.id).length > 0;
+        return hasShifts ? { completed: true } : undefined;
+    }
 
-    return { active, upcoming };
+    return { active, completed: false, upcoming };
 }
