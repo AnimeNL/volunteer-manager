@@ -445,6 +445,10 @@ interface LogTypeParameterMap {
         event: string;  // short name
     };
 
+    UpdateEventMap: {
+        event: string;  // short name
+    };
+
     UpdateEventKeyDate: {
         event: string;  // short name
         title: string;

@@ -5,6 +5,7 @@
 
 import React from 'react';
 
+import type { DialogProps } from '@mui/material/Dialog';
 import type { Theme } from '@mui/material/styles';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -53,6 +54,11 @@ export interface ResponsiveDialogProps<T extends React.JSXElementConstructor<any
     description?: React.ReactNode;
 
     /**
+     * Optional maximum width of the desktop dialog.
+     */
+    maxWidth?: DialogProps['maxWidth'];
+
+    /**
      * Callback when the dialog/drawer is closed or cancelled.
      */
     onClose?: () => void;
@@ -97,7 +103,7 @@ const DrawerTitle = styled(Typography)(({ theme }) => ({
 function ResponsiveDialogDesktop(props: React.PropsWithChildren<ResponsiveDialogProps>) {
     const Container = props.Container || React.Fragment;
     return (
-        <Dialog open={props.open} onClose={props.onClose} fullWidth>
+        <Dialog open={props.open} onClose={props.onClose} fullWidth maxWidth={props.maxWidth}>
             <Container {...props.ContainerProps}>
                 <DialogTitle sx={{ pb: 1 }}>
                     {props.title}

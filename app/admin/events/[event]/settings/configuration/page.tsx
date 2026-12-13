@@ -18,6 +18,7 @@ import Typography from '@mui/material/Typography';
 import type { EventAvailabilityStatus } from '@lib/database/Types';
 import { ActionBar } from '@app/admin/components/ActionBar';
 import { ChangeImageQuickAction } from './ChangeImageQuickAction';
+import { ChangeMapQuickAction } from './ChangeMapQuickAction';
 import { ChangeSlugQuickAction } from './ChangeSlugQuickAction';
 import { EventSettingsForm } from './EventSettingsForm';
 import { FormGridSection } from '@app/admin/components/FormGridSection';
@@ -122,6 +123,7 @@ export default async function EventSettingsConfigurationPage(
         : undefined!;
 
     const changeImageAction = actions.changeEventImage.bind(null, event.slug);
+    const changeMapAction = actions.changeEventMap.bind(null, event.slug);
     const changeSlugAction = actions.changeEventSlug.bind(null, event.slug);
     const publishAction = actions.publishEvent.bind(null, event.slug);
 
@@ -167,6 +169,7 @@ export default async function EventSettingsConfigurationPage(
                               'volunteers will be activated.' } />
                     <ChangeImageQuickAction action={changeImageAction}
                                             imageHash={defaultValues.identityHash} />
+                    <ChangeMapQuickAction action={changeMapAction} mapUrl={event.mapUrl} />
                     <ChangeSlugQuickAction action={changeSlugAction} slug={event.slug} />
                 </ActionBar>
             </Section>

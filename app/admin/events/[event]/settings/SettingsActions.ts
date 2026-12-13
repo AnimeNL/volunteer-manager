@@ -123,6 +123,87 @@ export async function changeEventImage(eventSlug: string, formData: unknown) {
 }
 
 /**
+ * MIME types accepted for uploaded festival base maps.
+ */
+const kMapImageMimeType = z.enum([ 'image/jpeg', 'image/png', 'image/webp' ]);
+
+/**
+ * Data accepted when updating or removing an event's festival map.
+ */
+const kChangeEventMapData = z.union([
+    z.object({
+        imageData: z.string().nonempty(),
+        mimeType: kMapImageMimeType,
+    }),
+    z.object({
+        imageData: z.null(),
+    }),
+]);
+
+/**
+ * Verifies that `bytes` begins with the expected file signature for `mimeType`.
+ */
+function hasExpectedImageSignature(
+    bytes: Buffer, mimeType: z.infer<typeof kMapImageMimeType>): boolean
+{
+    if (mimeType === 'image/png') {
+        return bytes.length >= 8 &&
+            bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+    }
+
+    if (mimeType === 'image/jpeg')
+        return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+
+    return bytes.length >= 12 &&
+        bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        bytes.subarray(8, 12).toString('ascii') === 'WEBP';
+}
+
+/**
+ * Server Action through which an event's festival map can be uploaded or removed.
+ */
+export async function changeEventMap(eventSlug: string, formData: unknown) {
+    return executeServerAction(formData, kChangeEventMapData, async (data, props) => {
+        const { event } = await requireAuthenticationWithEvent(
+            props.authenticationContext, eventSlug, 'event.settings');
+
+        let eventMapId: number | null = null;
+        if (data.imageData !== null) {
+            const bytes = Buffer.from(data.imageData, 'base64');
+            if (!hasExpectedImageSignature(bytes, data.mimeType))
+                return { success: false, error: 'The uploaded file is not a valid image.' };
+
+            const storedId = await storeBlobData({
+                bytes,
+                mimeType: data.mimeType,
+                type: kFileType.EventMap,
+            });
+
+            if (storedId === false)
+                return { success: false, error: 'The festival map could not be stored.' };
+
+            eventMapId = storedId;
+        }
+
+        const affectedRows = await db.update(tEvents)
+            .set({ eventMapId })
+            .where(tEvents.eventId.equals(event.id))
+            .executeUpdate();
+
+        invalidateCache('event', { eventId: event.id, eventSlug: event.slug });
+
+        LogBuilder.for('UpdateEventMap')
+            .withCondition(!!affectedRows)
+            .withInitiatorUser(props.user)
+            .record({
+                event: event.shortName,
+            });
+
+        return { success: true };
+    });
+}
+
+/**
  * Data that needs to be available to update an event's URL-safe slug.
  */
 const kChangeEventSlugData = z.object({
