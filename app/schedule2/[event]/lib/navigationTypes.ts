@@ -25,6 +25,7 @@ export interface NavigationData {
     hasDutyBook: boolean;
     hasHelpRequests: boolean;
     hasKnowledgeBase: boolean;
+    pendingHelpRequests?: number;
     shiftStatus?: NavigationShiftStatus;
 }
 

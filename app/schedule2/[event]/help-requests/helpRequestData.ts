@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import 'server-only';
+import { cache } from 'react';
 
 import type { DisplayHelpRequestTarget } from '@lib/database/Types';
 import { formatDate, formatDuration } from '@lib/Temporal';
@@ -182,32 +183,31 @@ export async function getHelpRequests(
 }
 
 /**
- * Fetches unacknowledged, open help requests for `eventId` (most recent first) for Overview and
- * navigation indicators.
+ * Request-cached loader fetching unacknowledged, open help requests for `eventId` (most recent
+ * first) for Overview and navigation indicators.
  */
-export async function getPendingHelpRequests(
-    eventId: number): Promise<PendingHelpRequestSummary[]>
-{
-    const rows = await db.selectFrom(tDisplaysRequests)
-        .innerJoin(tDisplays)
-            .on(tDisplays.displayId.equals(tDisplaysRequests.displayId))
-        .where(tDisplaysRequests.requestEventId.equals(eventId))
-            .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
-            .and(tDisplaysRequests.requestClosedBy.isNull())
-        .select({
-            id: tDisplaysRequests.requestId,
-            date: tDisplaysRequests.requestReceivedDate,
-            target: tDisplaysRequests.requestReceivedTarget,
-            display: tDisplays.displayLabel.valueWhenNull(tDisplays.displayIdentifier),
-        })
-        .orderBy('date', 'desc')
-        .executeSelectMany();
+export const getPendingHelpRequests = cache(
+    async (eventId: number): Promise<PendingHelpRequestSummary[]> => {
+        const rows = await db.selectFrom(tDisplaysRequests)
+            .innerJoin(tDisplays)
+                .on(tDisplays.displayId.equals(tDisplaysRequests.displayId))
+            .where(tDisplaysRequests.requestEventId.equals(eventId))
+                .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
+                .and(tDisplaysRequests.requestClosedBy.isNull())
+            .select({
+                id: tDisplaysRequests.requestId,
+                date: tDisplaysRequests.requestReceivedDate,
+                target: tDisplaysRequests.requestReceivedTarget,
+                display: tDisplays.displayLabel.valueWhenNull(tDisplays.displayIdentifier),
+            })
+            .orderBy('date', 'desc')
+            .executeSelectMany();
 
-    return rows.map(row => ({
-        display: row.display,
-        id: row.id,
-        receivedMs: row.date.epochMilliseconds,
-        target: row.target,
-        targetLabel: formatHelpRequestTarget(row.target),
-    }));
-}
+        return rows.map(row => ({
+            display: row.display,
+            id: row.id,
+            receivedMs: row.date.epochMilliseconds,
+            target: row.target,
+            targetLabel: formatHelpRequestTarget(row.target),
+        }));
+    });

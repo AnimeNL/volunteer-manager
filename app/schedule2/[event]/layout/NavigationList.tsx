@@ -5,6 +5,7 @@
 
 import BookIcon from '@mui/icons-material/Book';
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
+import Box from '@mui/material/Box';
 import GroupIcon from '@mui/icons-material/Group';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import InfoIcon from '@mui/icons-material/Info';
@@ -15,6 +16,8 @@ import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocation
 import type { NavigationData } from '../lib/navigationTypes';
 import { NavigationLink } from './NavigationItem';
 import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
+
+import { kPillBorderRadius } from '../Constants';
 
 /**
  * Props accepted by the <SecondaryNavigationItems> component.
@@ -31,7 +34,29 @@ interface SecondaryNavigationItemsProps {
  */
 export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
     const { data, onNavigate, relativePathname } = props;
-    const { eventSlug, hasDutyBook, hasHelpRequests, hasKnowledgeBase } = data;
+    const { eventSlug, hasDutyBook, hasHelpRequests, hasKnowledgeBase, pendingHelpRequests } = data;
+
+    const helpRequestsBadge = !!pendingHelpRequests && pendingHelpRequests > 0 ? (
+        <Box
+            component="span"
+            sx={{
+                alignItems: 'center',
+                backgroundColor: 'error.main',
+                borderRadius: kPillBorderRadius,
+                color: 'error.contrastText',
+                display: 'inline-flex',
+                fontSize: '0.6875rem',
+                fontWeight: 700,
+                fontVariantNumeric: 'tabular-nums',
+                justifyContent: 'center',
+                lineHeight: 1.2,
+                minWidth: 18,
+                px: 0.75,
+                py: 0.25,
+            }}>
+            {pendingHelpRequests}
+        </Box>
+    ) : undefined;
 
     const secondaryLinks = [
         {
@@ -46,6 +71,7 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
             icon: <NotListedLocationOutlinedIcon fontSize="small" />,
             label: 'Help requests',
             segment: '/help-requests',
+            trailing: helpRequestsBadge,
             visible: hasHelpRequests,
         },
         {
@@ -74,7 +100,8 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
                     icon={link.icon}
                     label={link.label}
                     onClick={onNavigate}
-                    selected={isNavigationPathActive(relativePathname, link.segment)} />
+                    selected={isNavigationPathActive(relativePathname, link.segment)}
+                    trailing={link.trailing} />
             )) }
         </>
     );

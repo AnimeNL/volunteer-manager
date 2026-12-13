@@ -6,6 +6,7 @@ import { cache } from 'react';
 
 import type { EventShiftAssignment } from '@lib/event';
 import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTypes';
+import { getPendingHelpRequests } from '../help-requests/helpRequestData';
 import { getScheduleAccess } from '../lib/access';
 import { hasKnowledgeBaseAccess } from '../knowledge/knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
@@ -50,8 +51,11 @@ export const getNavigationData = cache(
         const { access, currentTime, event, eventState, user,
             volunteers: volunteerAccess } = scheduleContext;
 
-        const [ hasKnowledgeBase, userSettings ] = await Promise.all([
+        const hasHelpRequests = access.can('event.help-requests', { event: event.slug });
+
+        const [ hasKnowledgeBase, pendingRequests, userSettings ] = await Promise.all([
             hasKnowledgeBaseAccess(scheduleContext),
+            hasHelpRequests ? getPendingHelpRequests(event.id) : [],
             readUserSettings(user.id, [
                 'user-schedule-expand-events',
             ], /* disableFallback= */ true),
@@ -82,8 +86,6 @@ export const getNavigationData = cache(
         const hasDutyBook = (eventState?.volunteers.getTeams() ?? []).some(
             team => volunteerAccess.canSeeDutyBook(team.id));
 
-        const hasHelpRequests = access.can('event.help-requests', { event: event.slug });
-
         return {
             areas,
             eventSlug: event.slug,
@@ -91,6 +93,7 @@ export const getNavigationData = cache(
             hasDutyBook,
             hasHelpRequests,
             hasKnowledgeBase,
+            pendingHelpRequests: pendingRequests.length || undefined,
             shiftStatus,
         };
     });
