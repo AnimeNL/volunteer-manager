@@ -93,7 +93,7 @@ export async function updateTeamAnnouncement(
 
         invalidateCache('event.teams', { eventId: event.id });
         revalidatePath(`/admin/events/${event.slug}/${team.slug}/volunteers`);
-        revalidatePath(`/schedule2/${event.slug}`);
+        revalidatePath(`/schedule/${event.slug}`);
 
         return {
             success: true,

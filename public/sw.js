@@ -4,7 +4,7 @@
 const kCacheName = 'schedule-offline-v1';
 const kLatestKey = '/__offline-schedule-latest';
 const kMinRefreshIntervalMs = 5 * 60 * 1000;
-const kSchedulePathRegex = /^\/schedule2\/([^/]+)(?:\/|$)/;
+const kSchedulePathRegex = /^\/schedule\/([^/]+)(?:\/|$)/;
 
 self.addEventListener('install', () => {
     self.skipWaiting();
@@ -26,7 +26,7 @@ self.addEventListener('message', event => {
 
     if (data.type === 'REFRESH_OFFLINE_SCHEDULE' && typeof data.eventSlug === 'string') {
         const slug = encodeURIComponent(data.eventSlug);
-        const snapshotUrl = `/schedule2/${slug}/offline`;
+        const snapshotUrl = `/schedule/${slug}/offline`;
         event.waitUntil(refreshSnapshot(snapshotUrl, Boolean(data.force)));
     }
 });
@@ -63,7 +63,7 @@ async function matchOfflineSnapshot(eventSlug) {
     const cache = await caches.open(kCacheName);
 
     if (eventSlug) {
-        const eventSnapshot = await cache.match(`/schedule2/${eventSlug}/offline`);
+        const eventSnapshot = await cache.match(`/schedule/${eventSlug}/offline`);
         if (eventSnapshot)
             return eventSnapshot;
     }

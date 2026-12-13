@@ -68,7 +68,7 @@ describe('ReminderPublisher', () => {
                 to: 'sara@animecon.nl',
                 subject: 'Reminder: Main Stage Doors starts at 10:00',
                 markdown: expect.stringContaining(
-                    'https://crew.animecon.nl/schedule2/2026/schedule'),
+                    'https://crew.animecon.nl/schedule/2026/schedule'),
             },
             attribution: {
                 sourceUserId: 99,

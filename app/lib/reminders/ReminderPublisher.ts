@@ -198,7 +198,7 @@ export class ReminderPublisher {
         const domain = payload.domain ?? this.#domain;
         const template = this.#templates.get(channel)!;
         const locationSuffix = payload.location ? ` in ${payload.location}` : '';
-        const url = `https://${domain}/schedule2/${payload.eventSlug}/schedule`;
+        const url = `https://${domain}/schedule/${payload.eventSlug}/schedule`;
 
         const substitutions: Record<string, string> = {
             environment: domain,

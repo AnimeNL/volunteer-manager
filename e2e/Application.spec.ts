@@ -88,7 +88,7 @@ test.describe('Event application & progress', () => {
                 await adminContext.close();
             }
 
-            // (5) Reload the volunteer's page, confirm accepted status, and open the schedule2 portal.
+            // (5) Reload the volunteer's page, confirm accepted status, and open the schedule portal.
             await page.reload();
             await expect(
                 page.getByText(
@@ -98,9 +98,9 @@ test.describe('Event application & progress', () => {
                 page.getByRole('link', { name: /AnimeCon 2026 Volunteer Portal/ }),
             ).toBeVisible();
 
-            const portalResponse = await page.goto('/schedule2/2026');
+            const portalResponse = await page.goto('/schedule/2026');
             expect(portalResponse?.status()).toBe(200);
-            await expect(page.locator('a[href="/schedule2/2026/schedule"]').first()).toBeVisible();
+            await expect(page.locator('a[href="/schedule/2026/schedule"]').first()).toBeVisible();
         });
 
     test('updates hotel, training, and participation preferences after acceptance',

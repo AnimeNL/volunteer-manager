@@ -5,14 +5,14 @@ import type { MetadataRoute } from 'next';
 import { notFound } from 'next/navigation';
 
 import { Cache } from '@lib/cache';
-import { computeM3ColorScheme } from './schedule2/[event]/lib/m3ColorScheme';
+import { computeM3ColorScheme } from './schedule/[event]/lib/m3ColorScheme';
 import { determineEnvironment } from '@lib/Environment';
 import { getAuthenticationContext } from '@lib/auth';
 import { readSetting } from '@lib/Settings';
 import db, { tEvents } from '@lib/database';
 
 import { kAnyEvent, kAnyTeam } from '@lib/auth/access';
-import { kDefaultThemeColor } from './schedule2/[event]/Constants';
+import { kDefaultThemeColor } from './schedule/[event]/Constants';
 
 /**
  * Generates the Web App Manifest file for the Volunteer Manager. We'll consider both the site's

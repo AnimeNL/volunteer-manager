@@ -9,7 +9,7 @@ import { tUsersEvents } from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database/Types';
 
-test.describe('Schedule portal (schedule2)', () => {
+test.describe('Schedule portal', () => {
     let db: E2eDatabase;
 
     test.beforeAll(() => {
@@ -24,12 +24,12 @@ test.describe('Schedule portal (schedule2)', () => {
         await bootstrapDatabase(db);
     });
 
-    test('blocks unauthenticated visitors from opening /schedule2/2026', async ({ page }) => {
-        const response = await page.goto('/schedule2/2026');
+    test('blocks unauthenticated visitors from opening /schedule/2026', async ({ page }) => {
+        const response = await page.goto('/schedule/2026');
         expect(response?.status()).toBe(401);
     });
 
-    test('opens /schedule2/2026 for an accepted volunteer and navigates to personal schedule',
+    test('opens /schedule/2026 for an accepted volunteer and navigates to personal schedule',
         async ({ page }) => {
             const pageErrors: string[] = [];
             const consoleErrors: string[] = [];
@@ -65,16 +65,16 @@ test.describe('Schedule portal (schedule2)', () => {
 
             await expect(page.getByText(kBootstrapVolunteer.firstName)).toBeVisible();
 
-            // (3) Open the schedule2 overview portal and confirm it renders without errors.
-            const response = await page.goto('/schedule2/2026');
+            // (3) Open the schedule overview portal and confirm it renders without errors.
+            const response = await page.goto('/schedule/2026');
             expect(response?.status()).toBe(200);
 
-            const scheduleLink = page.locator('a[href="/schedule2/2026/schedule"]').first();
+            const scheduleLink = page.locator('a[href="/schedule/2026/schedule"]').first();
             await expect(scheduleLink).toBeVisible();
 
             // (4) Navigate to the personal schedule view and verify it loads cleanly.
             await scheduleLink.click();
-            await expect(page).toHaveURL(/\/schedule2\/2026\/schedule$/);
+            await expect(page).toHaveURL(/\/schedule\/2026\/schedule$/);
             await expect(
                 page.getByRole('heading', {
                     level: 1,
