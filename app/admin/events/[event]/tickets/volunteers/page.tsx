@@ -9,7 +9,7 @@ import { DataTable, createDataSource, kEventTransformer, withContext, withRowMod
     type ExtractRowModel } from '@app/admin/components/DataTable';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
-import { IssuedCell, IssuedHeaderCell } from '../TicketCells';
+import { CreateVolunteerTicketCell, IssuedCell, IssuedHeaderCell } from '../TicketCells';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { requireAuthenticationWithEvent } from '@lib/auth';
@@ -29,6 +29,11 @@ const eventTicketDataSource = createDataSource('admin/event/tickets/volunteers',
      * Unique ID of the volunteer's account.
      */
     id: z.number(),
+
+    /**
+     * Whether an active ticket has been issued to the volunteer.
+     */
+    issued: z.boolean(),
 
     /**
      * The volunteer's display name, or full name.
@@ -113,6 +118,7 @@ const eventTicketDataSource = createDataSource('admin/event/tickets/volunteers',
 
                 return {
                     id: volunteer.id,
+                    issued: !!activeTicket,
                     name: volunteer.name,
                     role,
                     order: activeTicket
@@ -132,14 +138,23 @@ const eventTicketDataSource = createDataSource('admin/event/tickets/volunteers',
 export default async function EventTicketsVolunteersPage(
     props: PageProps<'/admin/events/[event]/tickets/volunteers'>)
 {
-    const { event } = await requireAuthenticationWithEvent(props, {
+    const { access, event } = await requireAuthenticationWithEvent(props, {
         permission: 'volunteers.tickets',
         operation: 'read',
     });
 
+    const service = await createTicketService(event.id);
+    const canCreateTickets =
+        !!service?.capabilities.canCreateOrder &&
+        access.can('volunteers.tickets', 'create', { event: event.slug });
+
+    const createTicketContext = canCreateTickets
+        ? { eventShortName: event.shortName, eventSlug: event.slug }
+        : undefined;
+
     const columns: Column<ExtractRowModel<typeof eventTicketDataSource>>[] = [
         {
-            field: 'id',
+            field: 'issued',
             headerAlign: 'center',
             align: 'center',
             sortable: false,
@@ -191,6 +206,22 @@ export default async function EventTicketsVolunteersPage(
         },
     ];
 
+    if (canCreateTickets) {
+        columns.push({
+            field: 'id',
+            headerName: '',
+            align: 'center',
+            sortable: false,
+            width: 50,
+
+            template: 'component',
+            templateProps: {
+                component: CreateVolunteerTicketCell,
+                componentContext: createTicketContext,
+            },
+        });
+    }
+
     return (
         <>
             <Section icon={ <LocalActivityOutlinedIcon color="primary" /> }
@@ -208,11 +239,16 @@ export default async function EventTicketsVolunteersPage(
                 <DataTable columns={columns} source={eventTicketDataSource}
                            context={{ event: event.slug }}
                            defaultSort={{ field: 'name', sort: 'asc' }}
+                           refreshKey={Date.now()}
                            search="prominent" subject="ticket"
                            listViewProps={{
                                primaryField: 'name',
                                secondaryField: 'order',
                                startComponent: IssuedCell,
+                               endComponent: canCreateTickets
+                                   ? CreateVolunteerTicketCell
+                                   : undefined,
+                               endComponentContext: createTicketContext,
                                linkTemplate: './volunteers/{id}',
                            }} />
             </Section>
