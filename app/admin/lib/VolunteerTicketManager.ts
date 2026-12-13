@@ -1,14 +1,35 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { z } from 'zod/v4';
+
 import type { CachedEvent } from '@lib/cache/Types';
 import type { TicketService } from '@lib/tickets/TicketService';
 import { CancelTicketTask } from '@lib/scheduler/tasks/CancelTicketTask';
+import { CreateTicketTask } from '@lib/scheduler/tasks/CreateTicketTask';
 import { LogBuilder } from '@lib/log';
 import { createTicketService } from '@lib/tickets';
-import db, { tUsersEvents, tUsersEventsTickets } from '@lib/database';
+import db, { tRoles, tTeams, tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database/Types';
+
+/**
+ * Resolved ticket holder and metadata details for a volunteer within an event.
+ */
+export interface ResolvedVolunteerTicketDetails {
+    ticketTypeId: string;
+    derivedFunction: string;
+    derivedOrganisation: string;
+    details: {
+        firstName: string;
+        lastName: string;
+        email: string;
+        function: string;
+        organisation: string;
+        nickname?: string;
+        locale: string;
+    };
+}
 
 /**
  * Subset of `CachedEvent` required by `VolunteerTicketManager`.
@@ -204,5 +225,142 @@ export class VolunteerTicketManager {
                 event: this.#event.shortName,
                 purchaseId: ticketInfo.purchaseId,
             });
+    }
+
+    /**
+     * Resolves the ticketing metadata required to create or update a volunteer's ticket, applying
+     * any persisted function/organisation overrides on top of their primary team and role. Returns
+     * `undefined` when any required information is missing or invalid.
+     */
+    async resolveDetails(userId: number): Promise<ResolvedVolunteerTicketDetails | undefined> {
+        const service = await this.getService();
+        if (!service)
+            return undefined;
+
+        const ticketTypeId = service.id === 'Weeztix'
+            ? (this.#event.tickets?.weeztixVolunteerTicketGuid
+                ?? this.#event.tickets?.volunteerTicketId)
+            : this.#event.tickets?.volunteerTicketId;
+
+        if (!ticketTypeId)
+            return undefined;
+
+        const user = await db.selectFrom(tUsers)
+            .where(tUsers.userId.equals(userId))
+                .and(tUsers.anonymized.isNull())
+            .select({
+                firstName: tUsers.firstName,
+                lastName: tUsers.lastName,
+                username: tUsers.username,
+                displayName: tUsers.displayName,
+                language: tUsers.language,
+            })
+            .executeSelectNoneOrOne();
+
+        if (!user)
+            return undefined;
+
+        const firstName = user.firstName.trim();
+        const lastName = user.lastName.trim();
+        const emailResult = z.email().safeParse(user.username?.trim());
+
+        if (!firstName || !lastName || !emailResult.success)
+            return undefined;
+
+        const participations = await db.selectFrom(tUsersEvents)
+            .innerJoin(tRoles)
+                .on(tRoles.roleId.equals(tUsersEvents.roleId))
+            .innerJoin(tTeams)
+                .on(tTeams.teamId.equals(tUsersEvents.teamId))
+            .where(tUsersEvents.userId.equals(userId))
+                .and(tUsersEvents.eventId.equals(this.#event.id))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .select({
+                teamId: tTeams.teamId,
+                teamName: tTeams.teamName,
+                teamDepartment: tTeams.teamDepartment,
+                roleName: tRoles.roleName,
+            })
+            .orderBy(tTeams.teamName, 'asc')
+            .executeSelectMany();
+
+        if (!participations.length)
+            return undefined;
+
+        const ticketRecord = await db.selectFrom(tUsersEventsTickets)
+            .where(tUsersEventsTickets.userId.equals(userId))
+                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .select({
+                teamIdPrimary: tUsersEventsTickets.teamIdPrimary,
+                ticketFunctionOverride: tUsersEventsTickets.ticketFunctionOverride,
+                ticketOrganisationOverride: tUsersEventsTickets.ticketOrganisationOverride,
+            })
+            .executeSelectNoneOrOne();
+
+        const primary =
+            participations.find(entry => entry.teamId === ticketRecord?.teamIdPrimary)
+                ?? participations[0];
+
+        const derivedFunction = primary.roleName.trim();
+        const derivedOrganisation = (primary.teamDepartment || primary.teamName).trim();
+
+        const resolvedFunction = (ticketRecord?.ticketFunctionOverride || derivedFunction).trim();
+        const resolvedOrganisation =
+            (ticketRecord?.ticketOrganisationOverride || derivedOrganisation).trim();
+
+        if (!resolvedFunction || !resolvedOrganisation)
+            return undefined;
+
+        return {
+            ticketTypeId,
+            derivedFunction,
+            derivedOrganisation,
+            details: {
+                firstName,
+                lastName,
+                email: emailResult.data,
+                function: resolvedFunction,
+                organisation: resolvedOrganisation,
+                nickname: user.displayName?.trim() || undefined,
+                locale: user.language === 'Dutch' ? 'nl_NL' : 'en_GB',
+            },
+        };
+    }
+
+    /**
+     * Immediately issues a ticket for `userId` via `CreateTicketTask.ExecuteNow`. Returns whether
+     * issuance succeeded.
+     */
+    async issueTicket(userId: number, initiatorUserId?: number): Promise<boolean> {
+        const service = await this.getService();
+        if (!service?.capabilities.canCreateOrder)
+            return false;
+
+        if (await this.hasActiveTicket(userId))
+            return false;
+
+        const resolved = await this.resolveDetails(userId);
+        if (!resolved)
+            return false;
+
+        const created = await CreateTicketTask.ExecuteNow({
+            event: this.#event.slug,
+            ticketTypeId: resolved.ticketTypeId,
+            userId,
+            details: resolved.details,
+        });
+
+        if (!created)
+            return false;
+
+        LogBuilder.for('CreateVolunteerTicket')
+            .withInitiatorUser(initiatorUserId)
+            .withAffectedUser(userId)
+            .withSeverity('Error')
+            .record({
+                event: this.#event.shortName,
+            });
+
+        return true;
     }
 }
