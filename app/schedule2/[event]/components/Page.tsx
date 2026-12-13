@@ -13,7 +13,7 @@ import { kSheetBorderRadiusPx } from '../Constants';
 /**
  * Bottom padding clearing the mobile floating navigation pill and safe-area inset.
  */
-const kMobileSheetBottomPadding = 'calc(80px + env(safe-area-inset-bottom, 0px))';
+const kMobileSheetBottomPadding = 'calc(76px + env(safe-area-inset-bottom, 0px))';
 
 /**
  * Props accepted by the <Page> component.
