@@ -3,9 +3,9 @@
 
 import type { EventTicketCategory, EventTicketProvider } from '@lib/database/Types';
 import type { FinancialFilter, FinancialFilterOptions, ProviderProduct, ProviderProductSales,
-    Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketCreateRequest,
-    TicketFinancialSummary, TicketSearchRequest, TicketSearchResults, TicketStatistics,
-    TicketType, VolunteerTicket } from '../Types';
+    Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketFinancialSummary,
+    TicketSearchRequest, TicketSearchResults, TicketStatistics, TicketType, VolunteerTicket }
+    from '../Types';
 import type { TicketService, TicketServiceCapabilities } from '../TicketService';
 import { Cache } from '@lib/cache';
 import { computeWeeztixTicketCapacity, createWeeztixClient } from '@lib/integrations/weeztix';
@@ -147,20 +147,12 @@ export class Weeztix implements TicketService {
         });
     }
 
-    async cancelPurchase(purchaseId: number | string): Promise<void> {
-        throw new Error('Not yet implemented');
-    }
-
     createPurchaseLink(purchaseId: number | string): string | undefined {
         if (!this.#companyId)
             return undefined;
 
         const baseUrl = 'https://app.weeztix.com/orders';
         return `${baseUrl}/${purchaseId}?company=${this.#companyId}&classic=true`;
-    }
-
-    async createTicket(request: TicketCreateRequest): Promise<Pick<Ticket, 'purchaseId'>> {
-        throw new Error('Not yet implemented');
     }
 
     async fetchFinancialFilterOptions(): Promise<FinancialFilterOptions> {

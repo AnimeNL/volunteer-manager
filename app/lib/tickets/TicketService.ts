@@ -3,9 +3,9 @@
 
 import type { EventTicketCategory, EventTicketProvider } from '@lib/database/Types';
 import type { FinancialFilter, FinancialFilterOptions, ProviderProduct, ProviderProductSales,
-    Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketCreateRequest,
-    TicketFinancialSummary, TicketSearchRequest, TicketSearchResults, TicketStatistics,
-    TicketType, VolunteerTicket } from './Types';
+    Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketFinancialSummary,
+    TicketSearchRequest, TicketSearchResults, TicketStatistics, TicketType, VolunteerTicket }
+    from './Types';
 
 /**
  * Capabilities exposed by a `TicketService` implementation, used to gate UI controls and server
@@ -70,19 +70,9 @@ export interface TicketService {
     anonymizeTickets(): Promise<number>;
 
     /**
-     * Cancels the purchase identified by the given `purchaseId`.
-     */
-    cancelPurchase(purchaseId: number | string): Promise<void>;
-
-    /**
      * Creates a link to the ticketing partner's overview page for the given `purchaseId`.
      */
     createPurchaseLink(purchaseId: number | string): string | undefined;
-
-    /**
-     * Creates a new ticket based on the given `request`.
-     */
-    createTicket(request: TicketCreateRequest): Promise<Pick<Ticket, 'purchaseId'>>;
 
     /**
      * Fetches the purchase identified by the given `purchaseId`.

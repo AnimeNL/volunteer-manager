@@ -161,31 +161,6 @@ export interface Ticket {
 }
 
 /**
- * Interface that describes the information necessary to request creation of a ticket.
- */
-export interface TicketCreateRequest {
-    /**
-     * Unique ID of the ticket type that should be issued.
-     */
-    type: number | string;
-
-    /**
-     * First name of the ticket holder.
-     */
-    firstName: string;
-
-    /**
-     * Last name of the ticket holder.
-     */
-    lastName: string;
-
-    /**
-     * E-mail address to which ticket information should be sent.
-     */
-    emailAddress: string;
-}
-
-/**
  * Interface that describes high level statistics that should be available for tickets.
  */
 export interface TicketStatistics {

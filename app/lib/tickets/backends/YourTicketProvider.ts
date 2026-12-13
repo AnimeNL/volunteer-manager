@@ -3,9 +3,9 @@
 
 import type { EventTicketCategory, EventTicketProvider } from '@lib/database/Types';
 import type { FinancialFilter, FinancialFilterOptions, ProviderProduct, ProviderProductSales,
-    Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketCreateRequest,
-    TicketFinancialSummary, TicketSearchRequest, TicketSearchResults, TicketStatistics,
-    TicketType, VolunteerTicket } from '../Types';
+    Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketFinancialSummary,
+    TicketSearchRequest, TicketSearchResults, TicketStatistics, TicketType, VolunteerTicket }
+    from '../Types';
 import type { TicketService, TicketServiceCapabilities } from '../TicketService';
 import { fetchYourTicketProviderProductSales, fetchYourTicketProviderProducts,
     hasYourTicketProviderSales } from './YourTicketProviderFinancialData';
@@ -59,14 +59,6 @@ export class YourTicketProvider implements TicketService {
     createPurchaseLink(purchaseId: number | string): string | undefined {
         const baseUrl = 'https://www.yourticketprovider.nl/account/events/manage/guests';
         return `${baseUrl}/purchaseitems.aspx?y=${this.#eventId}&purchaseid=${purchaseId}`;
-    }
-
-    async cancelPurchase(purchaseId: number | string): Promise<void> {
-        throw new Error('Not implemented');
-    }
-
-    async createTicket(request: TicketCreateRequest): Promise<Pick<Ticket, 'purchaseId'>> {
-        throw new Error('Not implemented');
     }
 
     async fetchFinancialFilterOptions(): Promise<FinancialFilterOptions> {
