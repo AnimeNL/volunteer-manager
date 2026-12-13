@@ -92,14 +92,14 @@ export class OverviewBackupSelector {
      * currently on backup.
      */
     select(): OverviewBackupData | undefined {
-        if (!this.#eventState)
+        if (!this.#eventState || !this.#volunteers.hasLeadTeams())
             return undefined;
 
         const active: OverviewBackupVolunteer[] = [];
         const teams: OverviewBackupTeamSummary[] = [];
         const upcomingCandidates: UpcomingCandidate[] = [];
 
-        for (const team of this.#getVisibleTeams()) {
+        for (const team of this.#getLeadTeams()) {
             const { activeByUser, upcoming } = this.#collectTeamAssignments(team.id);
             const teamActive = this.#projectActiveVolunteers(team, activeByUser);
 
@@ -130,10 +130,10 @@ export class OverviewBackupSelector {
         };
     }
 
-    #getVisibleTeams(): EventTeam[] {
+    #getLeadTeams(): EventTeam[] {
         const teams = this.#eventState!.volunteers.getTeams();
         return teams
-            .filter(team => this.#volunteers.canSeeTeam(team.id))
+            .filter(team => this.#volunteers.isTeamLead(team.id))
             .sort((lhs, rhs) => {
                 const lhsMember = this.#volunteers.isMemberTeam(lhs.id) ? 0 : 1;
                 const rhsMember = this.#volunteers.isMemberTeam(rhs.id) ? 0 : 1;

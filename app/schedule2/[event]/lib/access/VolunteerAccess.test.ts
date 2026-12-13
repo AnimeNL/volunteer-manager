@@ -835,4 +835,44 @@ describe('VolunteerAccess', () => {
             })).toBe(true);
         });
     });
+
+    describe('team lead access', () => {
+        it('grants lead access only for visible teams with volunteers.participation read', () => {
+            const access = new AccessControl({
+                grants: [
+                    {
+                        permission: 'volunteers.participation:read',
+                        event: kEventSlug,
+                        team: kTeamStewards.slug,
+                    },
+                ],
+            });
+
+            const policy = createPolicy({
+                viewerUserId: 1,
+                access,
+                participations: [
+                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
+                ],
+            });
+
+            expect(policy.hasLeadTeams()).toBe(true);
+            expect(policy.isTeamLead(kTeamStewards.id)).toBe(true);
+            expect(policy.isTeamLead(kTeamStewards.slug)).toBe(true);
+            expect(policy.isTeamLead(kTeamCrew.id)).toBe(false);
+            expect(policy.isTeamLead(kTeamHosts.id)).toBe(false);
+        });
+
+        it('returns false when viewer has no volunteers.participation read permission', () => {
+            const policy = createPolicy({
+                viewerUserId: 1,
+                participations: [
+                    { userId: 1, teamId: kTeamCrew.id, isLeader: true },
+                ],
+            });
+
+            expect(policy.hasLeadTeams()).toBe(false);
+            expect(policy.isTeamLead(kTeamCrew.id)).toBe(false);
+        });
+    });
 });

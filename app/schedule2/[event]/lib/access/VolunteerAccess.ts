@@ -121,6 +121,28 @@ export class VolunteerAccess {
     }
 
     /**
+     * Returns whether the signed-in viewer is a lead for `team` (ID or slug), defined as having
+     * visibility of the team in the schedule portal and `volunteers.participation` read permission.
+     */
+    isTeamLead(team: number | string): boolean {
+        const teamId = this.#resolveTeamId(team);
+        return teamId !== undefined &&
+            this.#visibleTeams.has(teamId) &&
+            this.#readableNoteTeams.has(teamId);
+    }
+
+    /**
+     * Returns whether the signed-in viewer is a lead for at least one enabled team in the event.
+     */
+    hasLeadTeams(): boolean {
+        for (const teamId of this.#readableNoteTeams) {
+            if (this.#visibleTeams.has(teamId))
+                return true;
+        }
+        return false;
+    }
+
+    /**
      * Evaluates visibility and field-level permissions for `targetUserId`. Returns `undefined` when
      * the volunteer does not participate in an enabled team or is not visible to the viewer.
      */
