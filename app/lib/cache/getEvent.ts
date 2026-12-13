@@ -26,8 +26,8 @@ export async function getEvent(event: number | string): Promise<CachedEvent | un
     if (cached)
         return cached;
 
-    const storageJoin = tStorage.forUseInLeftJoin();
-    const mapStorageJoin = tStorage.forUseInLeftJoin();
+    const storageJoin = tStorage.forUseInLeftJoinAs('isj');
+    const mapStorageJoin = tStorage.forUseInLeftJoinAs('msj');
     const record = await db.selectFrom(tEvents)
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tEvents.eventIdentityId))
