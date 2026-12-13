@@ -3,41 +3,16 @@
 
 'use client';
 
-import { useId, useState } from 'react';
-
-import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
-import Card from '@mui/material/Card';
-import Chip from '@mui/material/Chip';
-import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
-import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { OverviewBackupData, OverviewBackupTeamSummary,
-    OverviewBackupVolunteer, OverviewUpcomingBackupVolunteer } from './OverviewBackupSelector';
-import { Avatar } from '@components/Avatar';
-import { ExpandChevron } from '../components/ScheduleRowPrimitives';
-import { IconBadge } from '../components/IconBadge';
+import type { OverviewBackupData, OverviewUpcomingBackupVolunteer } from './OverviewBackupSelector';
 import { OverviewCardFooterContent } from './OverviewCardFooterContent';
-import { ScheduleListRow } from '../components/ScheduleList';
-import { TeamDot } from '../components/TeamDot';
+import { OverviewExpandableCard, OverviewToggleRow, OverviewVolunteerRow,
+    formatVolunteerNames } from './OverviewExpandableCard';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { mixColor } from '../lib/scheduleStyles';
-import { pluralize } from '../lib/format';
-
-import { kCollapseTimeoutMs } from '../Constants';
-
-/**
- * List formatter joining backup volunteer first names as English prose (e.g. "A, B and C").
- */
-const kNameFormatter = new Intl.ListFormat('en-GB', {
-    style: 'long',
-    type: 'conjunction',
-});
 
 /**
  * Threshold (in minutes) at which a starting backup shift is highlighted as imminent.
@@ -50,62 +25,6 @@ const kImminentThresholdMinutes = 15;
 interface OverviewBackupCardProps {
     data: OverviewBackupData;
     eventSlug: string;
-}
-
-function BackupVolunteerRow(props: {
-    eventSlug: string;
-    showTeam: boolean;
-    timing: string;
-    volunteer: OverviewBackupVolunteer;
-}) {
-    const { eventSlug, showTeam, timing, volunteer } = props;
-
-    const subtitle = showTeam
-        ? (
-            <Stack
-                component="span"
-                direction="row"
-                spacing={0.75}
-                sx={{ alignItems: 'center', display: 'inline-flex', maxWidth: '100%' }}>
-                <TeamDot color={volunteer.teamColourLight} size={6} />
-                <Box
-                    component="span"
-                    sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {volunteer.teamName} · {timing}
-                </Box>
-            </Stack>
-        )
-        : timing;
-
-    return (
-        <ScheduleListRow
-            chevron
-            href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
-            leading={ <Avatar src={volunteer.avatar}>{volunteer.name}</Avatar> }
-            subtitle={subtitle}
-            title={volunteer.name} />
-    );
-}
-
-function TeamCountChip(props: { team: OverviewBackupTeamSummary }) {
-    const { team } = props;
-    const label = `${team.name}: ${pluralize(team.count, 'volunteer')}`;
-
-    return (
-        <Tooltip title={label}>
-            <StyledTeamChip
-                aria-label={label}
-                colourDark={team.colourDark}
-                colourLight={team.colourLight}
-                label={
-                    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                        <TeamDot color="currentColor" size={6} />
-                        <span>{team.count}</span>
-                    </Stack>
-                }
-                size="small" />
-        </Tooltip>
-    );
 }
 
 function BackupUpNextFooter(props: {
@@ -123,7 +42,7 @@ function BackupUpNextFooter(props: {
                 <OverviewCardFooterContent
                     imminent={imminent}
                     timing={`at ${earliest.from}`}
-                    title={kNameFormatter.format(upcoming.map(volunteer => volunteer.firstName))} />
+                    title={formatVolunteerNames(upcoming.map(volunteer => volunteer.firstName))} />
             </FooterRow>
         </>
     );
@@ -138,116 +57,59 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
     const { data, eventSlug } = props;
     const { active, teams, upcoming } = data;
 
-    const [ expanded, setExpanded ] = useState(false);
-    const drawerId = useId();
-
     if (!active.length)
         return null;
 
     const isMultiTeam = teams.length > 1;
-    const singleTeamColor = !isMultiTeam
-        ? { dark: teams[0].colourDark, light: teams[0].colourLight }
-        : undefined;
-
-    const activeNames = kNameFormatter.format(active.map(volunteer => volunteer.firstName));
-    const handleToggle = () => setExpanded(current => !current);
+    const activeNames = formatVolunteerNames(active.map(volunteer => volunteer.firstName));
 
     return (
-        <Card>
-            <ToggleRow
-                aria-controls={drawerId}
-                aria-expanded={expanded}
-                onClick={handleToggle}>
-                <Stack
-                    direction="row"
-                    spacing={1.5}
-                    sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
-                    <IconBadge customColor={singleTeamColor} size="sm" tone="info">
-                        <HourglassBottomOutlinedIcon fontSize="small" />
-                    </IconBadge>
-                    <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                        <Typography color="textPrimary" variant="subtitle2">
-                            Available for backup
-                        </Typography>
-                        <Typography color="textSecondary" noWrap variant="body2">
-                            {activeNames}
-                        </Typography>
-                    </Box>
-                    <Stack
-                        direction="row"
-                        spacing={0.5}
-                        sx={{ alignItems: 'center', flexShrink: 0 }}>
-                        { teams.map(team => <TeamCountChip key={team.slug} team={team} />) }
-                    </Stack>
-                    <ExpandChevron expanded={expanded} fontSize="small" />
-                </Stack>
-            </ToggleRow>
+        <OverviewExpandableCard
+            collapsedFooter={upcoming.length > 0
+                ? onToggle => <BackupUpNextFooter onToggle={onToggle} upcoming={upcoming} />
+                : undefined}
+            icon={ <HourglassBottomOutlinedIcon fontSize="small" /> }
+            subtitle={activeNames}
+            teams={teams}
+            title="Available for backup">
+            { active.map(volunteer => (
+                <OverviewVolunteerRow
+                    key={volunteer.id}
+                    avatar={volunteer.avatar}
+                    href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
+                    name={volunteer.name}
+                    showTeam={isMultiTeam}
+                    subtitle={isMultiTeam ? `until ${volunteer.until}` : `Until ${volunteer.until}`}
+                    teamColourLight={volunteer.teamColourLight}
+                    teamName={volunteer.teamName} />
+            )) }
 
             { upcoming.length > 0 &&
-                <Collapse in={!expanded} timeout={kCollapseTimeoutMs}>
-                    <BackupUpNextFooter onToggle={handleToggle} upcoming={upcoming} />
-                </Collapse> }
-
-            <Collapse id={drawerId} in={expanded} timeout={kCollapseTimeoutMs}>
-                <Divider />
-                { active.map(volunteer => (
-                    <BackupVolunteerRow
-                        key={volunteer.id}
-                        eventSlug={eventSlug}
-                        showTeam={isMultiTeam}
-                        timing={isMultiTeam ? `until ${volunteer.until}` : `Until ${volunteer.until}`}
-                        volunteer={volunteer} />
-                )) }
-
-                { upcoming.length > 0 &&
-                    <>
-                        <Divider />
-                        <Typography
-                            color="textSecondary"
-                            component="div"
-                            sx={{ px: 1.5, pt: 1 }}
-                            variant="overline">
-                            Up next
-                        </Typography>
-                        { upcoming.map(volunteer => (
-                            <BackupVolunteerRow
-                                key={`upcoming-${volunteer.id}`}
-                                eventSlug={eventSlug}
-                                showTeam={isMultiTeam}
-                                timing={`${volunteer.from} until ${volunteer.until}`}
-                                volunteer={volunteer} />
-                        )) }
-                    </> }
-            </Collapse>
-        </Card>
+                <>
+                    <Divider />
+                    <Typography
+                        color="textSecondary"
+                        component="div"
+                        sx={{ px: 1.5, pt: 1 }}
+                        variant="overline">
+                        Up next
+                    </Typography>
+                    { upcoming.map(volunteer => (
+                        <OverviewVolunteerRow
+                            key={`upcoming-${volunteer.id}`}
+                            avatar={volunteer.avatar}
+                            href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
+                            name={volunteer.name}
+                            showTeam={isMultiTeam}
+                            subtitle={`${volunteer.from} until ${volunteer.until}`}
+                            teamColourLight={volunteer.teamColourLight}
+                            teamName={volunteer.teamName} />
+                    )) }
+                </> }
+        </OverviewExpandableCard>
     );
 }
 
-const ToggleRow = styled(ButtonBase)(({ theme }) => ({
-    display: 'flex',
-    padding: theme.spacing(1.25, 1.5),
-    textAlign: 'left',
-    transition: theme.transitions.create('background-color', {
-        duration: theme.transitions.duration.shorter,
-    }),
-    width: '100%',
-
-    '&:hover': {
-        backgroundColor: (theme.vars || theme).palette.action.hover,
-    },
-}));
-
-const FooterRow = styled(ToggleRow)(({ theme }) => ({
+const FooterRow = styled(OverviewToggleRow)(({ theme }) => ({
     padding: theme.spacing(1, 1.5),
-}));
-
-const StyledTeamChip = styled(Chip, {
-    shouldForwardProp: prop => prop !== 'colourDark' && prop !== 'colourLight',
-})<{ colourDark: string; colourLight: string }>(({ colourDark, colourLight, theme }) => ({
-    backgroundColor: mixColor(colourLight, 14),
-    color: colourLight,
-    ...theme.applyStyles('dark', {
-        backgroundColor: mixColor(colourDark, 16),
-        color: colourDark,
-    }),
 }));

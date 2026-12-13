@@ -18,7 +18,7 @@ type IconBadgeSize = 'sm' | 'lg' | 'xl';
 /**
  * Supported colour treatments for `<IconBadge>`.
  */
-export type IconBadgeTone = 'error' | 'info' | 'muted' | 'secondary';
+export type IconBadgeTone = 'error' | 'info' | 'muted' | 'secondary' | 'warning';
 
 /**
  * Optional light/dark hex colour pair used to tint `<IconBadge>` to a team's identity.
@@ -141,6 +141,13 @@ const StyledIconBadge = styled(Avatar, {
                 style: {
                     backgroundColor: palette.action.hover,
                     color: palette.text.disabled,
+                },
+            },
+            {
+                props: { tone: 'warning' },
+                style: {
+                    backgroundColor: mixColor(palette.warning.main, 16),
+                    color: palette.warning.main,
                 },
             },
         ],
