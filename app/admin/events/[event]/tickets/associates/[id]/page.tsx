@@ -3,24 +3,17 @@
 
 import { forbidden, notFound } from 'next/navigation';
 
-import { TextFieldElement } from '@app/components/proxy/react-hook-form-mui';
-
 import Alert from '@mui/material/Alert';
-import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
-import Grid from '@mui/material/Grid';
 import LocalActivityOutlinedIcon from '@mui/icons-material/LocalActivityOutlined';
-import TextField from '@mui/material/TextField';
 
 import { AssociateOrderSection } from './AssociateOrderSection';
 import { AssociateQuickAction } from './AssociateQuickAction';
 import { CancelPurchaseQuickAction, ResendConfirmationQuickAction }
     from '../../PurchaseQuickActions';
-import { FormGrid } from '@components/FormGrid';
-import { FreeSoloAutocompleteElement } from '@app/admin/components/FreeSoloAutocompleteElement';
 import { PurchaseSummary } from '../../PurchaseSummary';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
-import { TicketQrAction } from '../../TicketQrAction';
+import { TicketDetailsSection } from '../../TicketDetailsSection';
 import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
@@ -170,68 +163,25 @@ export default async function EventTicketsAssociatesPage(
                     purchaseId={purchase.id}
                     service={service} /> }
             { !!ticket &&
-                <Section icon={ <ConfirmationNumberOutlinedIcon /> } title="Ticket"
-                         headerAction={
-                             !!ticket.barcode && !hasBeenCancelled &&
-                             <TicketQrAction
-                                 barcode={ticket.barcode}
-                                 title={ticket.holder
-                                            ?? `Ticket ${service.formatTicketId(ticket.id)}`} />
-                         }>
-                    <SectionIntroduction>
-                        Changes made here will be reflected in the real ticket immediately.
-                    </SectionIntroduction>
-                    { !!updateTicketFn ? (
-                        <FormGrid action={updateTicketFn} defaultValues={{
-                            holder: ticket.holder ?? '',
-                            nickname: ticket.nickname ?? '',
-                            function: ticket.function ?? '',
-                            organisation: ticket.organisation ?? '',
-                        }}>
-                            <Grid size={{ xs: 12, md: 6 }}>
-                                <TextFieldElement name="holder" label="Ticket holder" required
-                                                  fullWidth size="small" />
-                            </Grid>
-                            <Grid size={{ xs: 12, md: 6 }}>
-                                <TextFieldElement name="nickname" label="Nickname"
-                                                  fullWidth size="small" />
-                            </Grid>
-                            <Grid size={{ xs: 12, md: 6 }}>
-                                <FreeSoloAutocompleteElement
-                                    name="function" label="Function" options={knownRoles}
-                                    required />
-                            </Grid>
-                            <Grid size={{ xs: 12, md: 6 }}>
-                                <FreeSoloAutocompleteElement
-                                    name="organisation" label="Organisation"
-                                    options={knownTeams} required />
-                            </Grid>
-                        </FormGrid>
-                    ) : (
-                        <Grid container spacing={2}>
-                            <Grid size={{ xs: 12, md: 6 }}>
-                                <TextField label="Ticket holder" value={ticket.holder ?? ''}
-                                           fullWidth size="small"
-                                           slotProps={{ input: { readOnly: true } }} />
-                            </Grid>
-                            <Grid size={{ xs: 12, md: 6 }}>
-                                <TextField label="Nickname" value={ticket.nickname ?? ''}
-                                           fullWidth size="small"
-                                           slotProps={{ input: { readOnly: true } }} />
-                            </Grid>
-                            <Grid size={{ xs: 12, md: 6 }}>
-                                <TextField label="Function" value={ticket.function ?? ''}
-                                           fullWidth size="small"
-                                           slotProps={{ input: { readOnly: true } }} />
-                            </Grid>
-                            <Grid size={{ xs: 12, md: 6 }}>
-                                <TextField label="Organisation" value={ticket.organisation ?? ''}
-                                           fullWidth size="small"
-                                           slotProps={{ input: { readOnly: true } }} />
-                            </Grid>
-                        </Grid>
-                    ) }
-                </Section> }
+                <TicketDetailsSection
+                    action={updateTicketFn}
+                    defaultValues={{
+                        holder: ticket.holder ?? '',
+                        nickname: ticket.nickname ?? '',
+                        function: ticket.function ?? '',
+                        organisation: ticket.organisation ?? '',
+                    }}
+                    editableIdentity
+                    intro={
+                        <SectionIntroduction>
+                            Changes made here will be reflected in the real ticket immediately.
+                        </SectionIntroduction>
+                    }
+                    knownRoles={knownRoles}
+                    knownTeams={knownTeams}
+                    qrTitle={ticket.holder ?? `Ticket ${service.formatTicketId(ticket.id)}`}
+                    showQr={!hasBeenCancelled}
+                    ticket={ticket} /> }
         </>
     );
 }
