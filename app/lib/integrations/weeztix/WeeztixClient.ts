@@ -133,6 +133,20 @@ const kWeeztixApiEndpoint = 'https://api.weeztix.com';
 const kWeeztixTokenRefreshEndpoint = 'https://auth.weeztix.com/tokens';
 
 /**
+ * Newly obtained OAuth tokens returned by a single in-flight token refresh.
+ */
+interface RefreshedWeeztixTokens {
+    accessToken: WeeztixClientSettings['accessToken'];
+    refreshToken: WeeztixClientSettings['refreshToken'];
+}
+
+/**
+ * Process-wide in-flight token refresh promise shared across `WeeztixClient` instances so
+ * concurrent requests do not race on Weeztix's rotating refresh tokens.
+ */
+let kPendingTokenRefresh: Promise<RefreshedWeeztixTokens> | undefined;
+
+/**
  * Client through which we communicate with the Weeztix API, utilising their REST endpoints.
  *
  * @see https://docs.weeztix.com/api/dashboard/dashboard
@@ -515,6 +529,28 @@ export class WeeztixClient {
         if (request.retry)
             throw new Error(`Multiple token refresh attempts for ${request.api}, aborting`);
 
+        if (!kPendingTokenRefresh) {
+            kPendingTokenRefresh = this.performTokenRefresh().finally(() => {
+                kPendingTokenRefresh = undefined;
+            });
+        }
+
+        const refreshed = await kPendingTokenRefresh;
+
+        // Replace the internal state of this instance with the new token information, which will
+        // allow us to immediately (re)issue the request with the newly obtained token.
+        this.#settings.accessToken = refreshed.accessToken;
+        this.#settings.refreshToken = refreshed.refreshToken;
+
+        // Re-issue the request now that a refreshed token is available. We expect it to succeed.
+        return this.issueRequest<T>(schema, { ...request, retry: true });
+    }
+
+    /**
+     * Exchanges the current refresh token for a fresh access/refresh token pair and persists both
+     * to application settings.
+     */
+    private async performTokenRefresh(): Promise<RefreshedWeeztixTokens> {
         const instrumentation = Instrumentation.withContext({
             integration: 'Weeztix',
             operation: kWeeztixTokenRefreshEndpoint,
@@ -563,19 +599,15 @@ export class WeeztixClient {
                 refreshTokenExpiration.epochMilliseconds,
         });
 
-        // Replace the internal state of this instance with the new token information, which will
-        // allow us to immediately (re)issue the request with the newly obtained token.
-        this.#settings.accessToken = {
-            token: accessToken,
-            expiration: accessTokenExpiration,
+        return {
+            accessToken: {
+                token: accessToken,
+                expiration: accessTokenExpiration,
+            },
+            refreshToken: {
+                token: refreshToken,
+                expiration: refreshTokenExpiration,
+            },
         };
-
-        this.#settings.refreshToken = {
-            token: refreshToken,
-            expiration: refreshTokenExpiration,
-        };
-
-        // Re-issue the request now that a refreshed token is available. We expect it to succeed.
-        return this.issueRequest<T>(schema, { ...request, retry: true });
     }
 }
