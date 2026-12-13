@@ -7,21 +7,20 @@ import { z } from 'zod/v4';
 import MapIcon from '@mui/icons-material/Map';
 
 import type { Column, ExtractRowModel } from '@app/admin/components/DataTable';
-import type { MapPolygon } from '@lib/map/MapPolygon';
-import { HistorySection } from '../HistorySection';
-import { MapPolygonCell, MapPolygonHeader } from '../MapPolygonCell';
 import { AnPlanLinkCell, AnPlanLinkHeader, DisplayNameCell } from '../ProgramCells';
 import { DataTable, createDataSource, kEventTransformer, withContext, withRowModel }
     from '@app/admin/components/DataTable';
+import { HistorySection } from '../HistorySection';
 import { LogBuilder } from '@lib/log';
+import { MapPolygonCell, MapPolygonHeader } from '../MapPolygonCell';
 import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
+import { collectMapPolygons, parseMapPolygon } from '@lib/map/MapPolygon';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getAnPlanAreaUrl } from '@lib/AnPlan';
 import { getEventState } from '@lib/event';
 import { invalidateCache } from '@lib/cache';
-import { parseMapPolygon } from '@lib/map/MapPolygon';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tActivitiesAreas, tActivitiesLogs } from '@lib/database';
 
@@ -278,12 +277,8 @@ export default async function ProgramAreasPage(
     if (!event.integrations?.anPlanFestivalId)
         notFound();
 
-    const eventState = await getEventState(event);
-    const siblingPolygons: Record<number, MapPolygon> = {};
-    for (const area of eventState?.program.getAreas() ?? []) {
-        if (area.polygon)
-            siblingPolygons[area.id] = area.polygon;
-    }
+    const eventState = event.mapUrl ? await getEventState(event) : undefined;
+    const siblingPolygons = collectMapPolygons(eventState?.program.getAreas());
 
     const canEdit = access.can('event.settings', { event: event.slug });
 

@@ -26,8 +26,8 @@ interface MapPolygonBounds {
 /**
  * Minimum and maximum vertex counts accepted for a valid map polygon.
  */
-const kMinPolygonVertices = 3;
-const kMaxPolygonVertices = 64;
+export const kMinPolygonVertices = 3;
+export const kMaxPolygonVertices = 64;
 
 /**
  * Zod schema validating a normalised map polygon payload.
@@ -97,6 +97,24 @@ export function getMapPolygonBounds(
         return undefined;
 
     return { maxX, maxY, minX, minY };
+}
+
+/**
+ * Collects defined map polygons from an iterable of identified entities into a lookup record.
+ */
+export function collectMapPolygons(
+    entities: Iterable<{ id: number; polygon?: MapPolygon }> | undefined,
+): Record<number, MapPolygon> {
+    const result: Record<number, MapPolygon> = {};
+    if (!entities)
+        return result;
+
+    for (const entity of entities) {
+        if (entity.polygon)
+            result[entity.id] = entity.polygon;
+    }
+
+    return result;
 }
 
 /**

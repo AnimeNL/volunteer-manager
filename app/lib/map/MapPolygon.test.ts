@@ -1,7 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { getMapPolygonBounds, parseMapPolygon, serializeMapPolygon } from './MapPolygon';
+import { collectMapPolygons, formatSvgPoints, getMapPolygonBounds, parseMapPolygon,
+    serializeMapPolygon } from './MapPolygon';
 
 describe('MapPolygon', () => {
     it('round-trips valid polygons and rounds coordinates to 4 decimal places', () => {
@@ -40,5 +41,15 @@ describe('MapPolygon', () => {
             maxX: 0.9,
             maxY: 0.8,
         });
+    });
+
+    it('collects polygons by entity id and formats SVG points', () => {
+        const triangle: [ number, number ][] = [ [ 0, 0 ], [ 0.5, 0.25 ], [ 1, 1 ] ];
+        expect(collectMapPolygons(undefined)).toEqual({});
+        expect(collectMapPolygons([
+            { id: 1 },
+            { id: 2, polygon: triangle },
+        ])).toEqual({ 2: triangle });
+        expect(formatSvgPoints(triangle, 200, 100)).toBe('0.0,0.0 100.0,25.0 200.0,100.0');
     });
 });

@@ -130,7 +130,7 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
             overflow: 'hidden',
         }}>
             { !!active &&
-                <ShiftRowHost>
+                <Box sx={{ position: 'relative' }}>
                     <ActiveShiftRow href={`${scheduleBasePath}?shift=${active.id}`} surface="none">
                         <ShiftHeroRow
                             label="On shift"
@@ -147,9 +147,9 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                                     eventSlug, `/map?location=${active.mapLocationId}`)}
                                 label="Show shift location on map" />
                         </MapButtonSlot> }
-                </ShiftRowHost> }
+                </Box> }
             { !!upcoming &&
-                <ShiftRowHost>
+                <Box sx={{ position: 'relative' }}>
                     <UpcomingShiftRow
                         href={`${scheduleBasePath}?shift=${upcoming.id}`}
                         solo={!active}>
@@ -184,14 +184,14 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                                 trailingSpacer={upcoming.mapLocationId !== undefined} /> }
                     </UpcomingShiftRow>
                     { upcoming.mapLocationId !== undefined &&
-                        <MapButtonSlot compact={!!active}>
+                        <MapButtonSlot>
                             <MapLinkButton
                                 href={getSchedulePath(
                                     eventSlug, `/map?location=${upcoming.mapLocationId}`)}
                                 label="Show shift location on map"
                                 size={active ? 'small' : 'medium'} />
                         </MapButtonSlot> }
-                </ShiftRowHost> }
+                </Box> }
         </Card>
     );
 }
@@ -323,25 +323,10 @@ const LiveDot = styled('span')(({ theme }) => ({
     },
 }));
 
-const ShiftRowHost = styled(Box)({
-    position: 'relative',
-});
-
-const MapButtonSlot = styled(Box, {
-    shouldForwardProp: prop => prop !== 'compact',
-})<{ compact?: boolean }>({
+const MapButtonSlot = styled(Box)({
     position: 'absolute',
     right: 34,
     top: '50%',
     transform: 'translateY(-50%)',
     zIndex: 1,
-
-    variants: [
-        {
-            props: { compact: true },
-            style: {
-                right: 30,
-            },
-        },
-    ],
 });

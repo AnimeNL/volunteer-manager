@@ -140,16 +140,16 @@ const kChangeEventMapData = z.union([
     }),
 ]);
 
+const kPngSignature = Buffer.from([ 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a ]);
+
 /**
  * Verifies that `bytes` begins with the expected file signature for `mimeType`.
  */
 function hasExpectedImageSignature(
     bytes: Buffer, mimeType: z.infer<typeof kMapImageMimeType>): boolean
 {
-    if (mimeType === 'image/png') {
-        return bytes.length >= 8 &&
-            bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
-    }
+    if (mimeType === 'image/png')
+        return bytes.length >= 8 && bytes.subarray(0, 8).equals(kPngSignature);
 
     if (mimeType === 'image/jpeg')
         return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;

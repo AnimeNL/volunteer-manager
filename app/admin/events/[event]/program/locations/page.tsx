@@ -7,21 +7,20 @@ import { z } from 'zod/v4';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 
 import type { Column, ExtractRowModel } from '@app/admin/components/DataTable';
-import type { MapPolygon } from '@lib/map/MapPolygon';
-import { HistorySection } from '../HistorySection';
-import { MapPolygonCell, MapPolygonHeader } from '../MapPolygonCell';
 import { AnPlanLinkCell, AnPlanLinkHeader, DisplayNameCell } from '../ProgramCells';
 import { DataTable, createDataSource, kEventTransformer, withContext, withRowModel }
     from '@app/admin/components/DataTable';
+import { HistorySection } from '../HistorySection';
 import { LogBuilder } from '@lib/log';
+import { MapPolygonCell, MapPolygonHeader } from '../MapPolygonCell';
 import { ScheduleCache } from '@app/api/event/schedule/ScheduleCache';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
+import { collectMapPolygons, parseMapPolygon } from '@lib/map/MapPolygon';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getAnPlanLocationUrl } from '@lib/AnPlan';
 import { getEventState } from '@lib/event';
 import { invalidateCache } from '@lib/cache';
-import { parseMapPolygon } from '@lib/map/MapPolygon';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tActivitiesAreas, tActivitiesLocations, tActivitiesLogs } from '@lib/database';
 
@@ -320,20 +319,11 @@ export default async function ProgramLocationsPage(
             })
             .orderBy('label', 'asc')
             .executeSelectMany(),
-        getEventState(event),
+        event.mapUrl ? getEventState(event) : undefined,
     ]);
 
-    const parentPolygons: Record<number, MapPolygon> = {};
-    for (const area of eventState?.program.getAreas() ?? []) {
-        if (area.polygon)
-            parentPolygons[area.id] = area.polygon;
-    }
-
-    const siblingPolygons: Record<number, MapPolygon> = {};
-    for (const location of eventState?.program.getLocations() ?? []) {
-        if (location.polygon)
-            siblingPolygons[location.id] = location.polygon;
-    }
+    const parentPolygons = collectMapPolygons(eventState?.program.getAreas());
+    const siblingPolygons = collectMapPolygons(eventState?.program.getLocations());
 
     const canEdit = access.can('event.settings', { event: event.slug });
 

@@ -85,11 +85,10 @@ export default async function ScheduleLocationPage(
         <Page
             header={
                 <Header
-                    actions={hasLocationMap ? (
+                    actions={hasLocationMap &&
                         <MapLinkButton
                             href={getSchedulePath(event.slug, `/map?location=${location.id}`)}
-                            label="Show location on map" />
-                    ) : undefined}
+                            label="Show location on map" />}
                     description={area.name}
                     icon={ <PlaceOutlinedIcon /> }
                     title={location.name} />

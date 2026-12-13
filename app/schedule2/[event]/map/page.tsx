@@ -29,78 +29,84 @@ function resolveSingleParam(value: string | string[] | undefined): number | unde
     return raw ? parsePositiveId(raw) : undefined;
 }
 
+function resolveActivityMapTarget(
+    program: ScheduleProgram,
+    activityId: number,
+    eventShortName: string): MapTarget | undefined
+{
+    const activity = program.getActivity(activityId);
+    if (!activity)
+        return undefined;
+
+    const seenLocationIds = new Set<number>();
+    const locationNames: string[] = [];
+    const polygons: MapPolygon[] = [];
+
+    for (const slot of program.getTimeslotsForActivity(activityId)) {
+        if (seenLocationIds.has(slot.locationId))
+            continue;
+
+        seenLocationIds.add(slot.locationId);
+        const location = program.getLocation(slot.locationId);
+        if (!location)
+            continue;
+
+        locationNames.push(location.name);
+        if (location.polygon)
+            polygons.push(location.polygon);
+    }
+
+    const description = locationNames.length === 1
+        ? locationNames[0]
+        : (locationNames.length > 1
+            ? pluralize(locationNames.length, 'location')
+            : eventShortName);
+
+    return { description, polygons, title: activity.title };
+}
+
 function resolveMapTarget(
     program: ScheduleProgram | undefined,
     eventShortName: string,
     searchParams: Record<string, string | string[] | undefined>): MapTarget
 {
-    const locationId = resolveSingleParam(searchParams.location);
-    if (locationId && program) {
-        const location = program.getLocation(locationId);
-        if (location) {
-            const area = program.getArea(location.areaId);
-            return {
-                description: area?.name ?? eventShortName,
-                parentPolygon: area?.polygon,
-                polygons: location.polygon ? [ location.polygon ] : [],
-                title: location.name,
-            };
-        }
-    }
-
-    const areaId = resolveSingleParam(searchParams.area);
-    if (areaId && program) {
-        const area = program.getArea(areaId);
-        if (area) {
-            return {
-                description: pluralize(program.getLocations(area.id).length, 'location'),
-                polygons: area.polygon ? [ area.polygon ] : [],
-                title: area.name,
-            };
-        }
-    }
-
-    const activityId = resolveSingleParam(searchParams.event);
-    if (activityId && program) {
-        const activity = program.getActivity(activityId);
-        if (activity) {
-            const seenLocationIds = new Set<number>();
-            const locationNames: string[] = [];
-            const polygons: MapPolygon[] = [];
-
-            for (const slot of program.getTimeslotsForActivity(activityId)) {
-                if (seenLocationIds.has(slot.locationId))
-                    continue;
-
-                seenLocationIds.add(slot.locationId);
-                const location = program.getLocation(slot.locationId);
-                if (!location)
-                    continue;
-
-                locationNames.push(location.name);
-                if (location.polygon)
-                    polygons.push(location.polygon);
-            }
-
-            const description = locationNames.length === 1
-                ? locationNames[0]
-                : (locationNames.length > 1
-                    ? `${locationNames.length} locations`
-                    : eventShortName);
-
-            return {
-                description,
-                polygons,
-                title: activity.title,
-            };
-        }
-    }
-
-    return {
+    const fallback: MapTarget = {
         description: eventShortName,
         polygons: [],
         title: 'Festival map',
     };
+
+    if (!program)
+        return fallback;
+
+    const locationId = resolveSingleParam(searchParams.location);
+    const location = locationId ? program.getLocation(locationId) : undefined;
+    if (location) {
+        const area = program.getArea(location.areaId);
+        return {
+            description: area?.name ?? eventShortName,
+            parentPolygon: area?.polygon,
+            polygons: location.polygon ? [ location.polygon ] : [],
+            title: location.name,
+        };
+    }
+
+    const areaId = resolveSingleParam(searchParams.area);
+    const area = areaId ? program.getArea(areaId) : undefined;
+    if (area) {
+        return {
+            description: pluralize(program.getLocations(area.id).length, 'location'),
+            polygons: area.polygon ? [ area.polygon ] : [],
+            title: area.name,
+        };
+    }
+
+    const activityId = resolveSingleParam(searchParams.event);
+    const activityTarget = activityId
+        ? resolveActivityMapTarget(program, activityId, eventShortName)
+        : undefined;
+
+    return activityTarget ?? fallback;
 }
 
 /**

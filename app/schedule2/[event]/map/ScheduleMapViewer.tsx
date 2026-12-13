@@ -28,11 +28,15 @@ export function ScheduleMapViewer(props: ScheduleMapViewerProps) {
     const theme = useTheme();
     const palette = (theme.vars || theme).palette;
 
+    const focusPolygons = polygons.length > 0
+        ? polygons
+        : (parentPolygon ? [ parentPolygon ] : undefined);
+
     return (
         <Card sx={{ overflow: 'hidden' }}>
             <MapViewport
                 alt={alt}
-                focusPolygons={polygons.length > 0 ? polygons : undefined}
+                focusPolygons={focusPolygons}
                 height={{ xs: 'calc(100dvh - 210px)', md: 580 }}
                 mapUrl={mapUrl}
                 overlay={({ height, width }) => (

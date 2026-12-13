@@ -35,11 +35,10 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule2/[ev
         <Page
             header={
                 <Header
-                    actions={event.mapUrl ? (
+                    actions={!!event.mapUrl &&
                         <MapLinkButton
                             href={getSchedulePath(event.slug, '/map')}
-                            label="View festival map" />
-                    ) : undefined}
+                            label="View festival map" />}
                     description="Browse festival areas and scheduled program events."
                     icon={ <EventNoteOutlinedIcon /> }
                     title="Events" />

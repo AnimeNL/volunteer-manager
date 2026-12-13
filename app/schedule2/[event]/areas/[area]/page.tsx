@@ -89,11 +89,10 @@ export default async function ScheduleAreaPage(
         <Page
             header={
                 <Header
-                    actions={hasAreaMap ? (
+                    actions={hasAreaMap &&
                         <MapLinkButton
                             href={getSchedulePath(event.slug, `/map?area=${areaRecord.id}`)}
-                            label="Show area on map" />
-                    ) : undefined}
+                            label="Show area on map" />}
                     description={`${pluralize(programLocations.length, 'location')} in this area`}
                     icon={ <EventNoteOutlinedIcon /> }
                     title={areaRecord.name} />

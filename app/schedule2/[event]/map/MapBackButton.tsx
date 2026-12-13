@@ -19,7 +19,8 @@ interface MapBackButtonProps {
 }
 
 /**
- * Leading back navigation button for the `/map` route header, sized to match `<IconBadge size="lg">`.
+ * Leading back navigation button for the `/map` route header, sized to match
+ * `<IconBadge size="lg">`.
  */
 export function MapBackButton(props: MapBackButtonProps) {
     const { fallbackHref } = props;

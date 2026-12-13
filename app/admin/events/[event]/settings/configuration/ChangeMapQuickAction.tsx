@@ -4,14 +4,13 @@
 'use client';
 
 import type React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import IconButton from '@mui/material/IconButton';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import Stack from '@mui/material/Stack';
@@ -20,13 +19,10 @@ import Typography from '@mui/material/Typography';
 import type { ServerAction } from '@lib/serverAction';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 
-/**
- * Accepted raster MIME types for uploaded festival maps.
- */
-type MapImageMimeType = 'image/jpeg' | 'image/png' | 'image/webp';
-
-const kAcceptedMimeTypes = new Set<string>([ 'image/jpeg', 'image/png', 'image/webp' ]);
+const kAcceptedMimeTypes = [ 'image/jpeg', 'image/png', 'image/webp' ] as const;
 const kMaxRawBytes = 3.5 * 1024 * 1024;
+
+type MapImageMimeType = (typeof kAcceptedMimeTypes)[number];
 
 /**
  * Payload submitted to the `changeEventMap` Server Action.
@@ -43,6 +39,22 @@ interface ChangeMapQuickActionProps {
     mapUrl?: string;
 }
 
+function readFileAsBase64(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            const result = typeof reader.result === 'string' ? reader.result : '';
+            const comma = result.indexOf(',');
+            if (comma >= 0)
+                resolve(result.slice(comma + 1));
+            else
+                reject(new Error('Failed to read image'));
+        };
+        reader.onerror = () => reject(new Error('Failed to read image'));
+        reader.readAsDataURL(file);
+    });
+}
+
 /**
  * Allows an administrator to upload, replace, or remove an event's festival base map from the
  * event settings action bar, preserving the image's native aspect ratio.
@@ -54,7 +66,9 @@ export function ChangeMapQuickAction(props: ChangeMapQuickActionProps) {
     const [ selectedFile, setSelectedFile ] = useState<File | undefined>();
     const [ previewUrl, setPreviewUrl ] = useState<string | undefined>();
     const [ error, setError ] = useState<string | undefined>();
-    const [ saving, setSaving ] = useState(false);
+    const [ pendingAction, setPendingAction ] = useState<'remove' | 'upload' | undefined>();
+
+    const busy = pendingAction !== undefined;
 
     useEffect(() => {
         if (!selectedFile) {
@@ -67,22 +81,22 @@ export function ChangeMapQuickAction(props: ChangeMapQuickActionProps) {
         return () => URL.revokeObjectURL(url);
     }, [ selectedFile ]);
 
-    const handleClose = useCallback(() => {
-        if (saving)
+    function handleClose() {
+        if (busy)
             return;
 
         setOpen(false);
         setSelectedFile(undefined);
         setError(undefined);
-    }, [ saving ]);
+    }
 
-    const handleFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0];
         event.target.value = '';
         if (!file)
             return;
 
-        if (!kAcceptedMimeTypes.has(file.type)) {
+        if (!kAcceptedMimeTypes.includes(file.type as MapImageMimeType)) {
             setError('Please select a PNG, JPEG, or WebP image.');
             return;
         }
@@ -94,136 +108,96 @@ export function ChangeMapQuickAction(props: ChangeMapQuickActionProps) {
 
         setError(undefined);
         setSelectedFile(file);
-    }, []);
+    }
 
-    const handleUpload = useCallback(async () => {
-        if (!selectedFile || saving)
+    async function submitMap(
+        action: 'remove' | 'upload',
+        createPayload: () => Promise<ChangeEventMapPayload>,
+        fallbackError: string)
+    {
+        if (busy)
             return;
 
         setError(undefined);
-        setSaving(true);
+        setPendingAction(action);
 
         try {
-            const base64 = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                    const result = typeof reader.result === 'string' ? reader.result : '';
-                    const comma = result.indexOf(',');
-                    if (comma >= 0)
-                        resolve(result.slice(comma + 1));
-                    else
-                        reject(new Error('Failed to read image'));
-                };
-                reader.onerror = () => reject(new Error('Failed to read image'));
-                reader.readAsDataURL(selectedFile);
-            });
-
-            const response = await props.action({
-                imageData: base64,
-                mimeType: selectedFile.type as MapImageMimeType,
-            });
-
+            const response = await props.action(await createPayload());
             if (response.success) {
                 setOpen(false);
                 setSelectedFile(undefined);
                 router.refresh();
             } else {
-                setError(response.error ?? 'The festival map could not be uploaded.');
+                setError(response.error ?? fallbackError);
             }
         } catch {
-            setError('The festival map could not be uploaded.');
+            setError(fallbackError);
         } finally {
-            setSaving(false);
+            setPendingAction(undefined);
         }
-    }, [ props.action, router, saving, selectedFile ]);
-
-    const handleRemove = useCallback(async () => {
-        if (saving)
-            return;
-
-        setError(undefined);
-        setSaving(true);
-
-        try {
-            const response = await props.action({ imageData: null });
-            if (response.success) {
-                setOpen(false);
-                setSelectedFile(undefined);
-                router.refresh();
-            } else {
-                setError(response.error ?? 'The festival map could not be removed.');
-            }
-        } catch {
-            setError('The festival map could not be removed.');
-        } finally {
-            setSaving(false);
-        }
-    }, [ props.action, router, saving ]);
+    }
 
     const displayedSrc = previewUrl ?? props.mapUrl;
+    const triggerLabel = props.mapUrl ? 'Change map' : 'Upload map';
 
     return (
         <>
             <Button startIcon={ <MapOutlinedIcon /> } size="small" variant="outlined"
                     color="inherit" onClick={() => setOpen(true)}>
-                { props.mapUrl ? 'Change map' : 'Upload map' }
+                {triggerLabel}
             </Button>
             <ResponsiveDialog
-                open={open}
-                onClose={handleClose}
-                maxWidth="lg"
-                title="Upload a new map"
+                open={open} onClose={handleClose} maxWidth="lg" title="Upload a new map"
                 additionalButtons={
                     <>
-                        <Button
-                            variant="contained"
-                            size="small"
-                            disabled={!selectedFile}
-                            loading={saving}
-                            loadingPosition="start"
-                            startIcon={ <CloudUploadIcon /> }
-                            onClick={handleUpload}>
+                        <Button variant="contained" size="small"
+                                disabled={!selectedFile || pendingAction === 'remove'}
+                                loading={pendingAction === 'upload'} loadingPosition="start"
+                                startIcon={ <CloudUploadIcon /> }
+                                onClick={() => selectedFile && void submitMap(
+                                    'upload',
+                                    async () => ({
+                                        imageData: await readFileAsBase64(selectedFile),
+                                        mimeType: selectedFile.type as MapImageMimeType,
+                                    }),
+                                    'The festival map could not be uploaded.')}>
                             Upload
                         </Button>
                         { !!props.mapUrl &&
-                            <Button
-                                color="error"
-                                size="small"
-                                disabled={saving}
-                                onClick={handleRemove}>
+                            <Button color="error" size="small"
+                                    disabled={pendingAction === 'upload'}
+                                    loading={pendingAction === 'remove'}
+                                    onClick={() => void submitMap(
+                                        'remove',
+                                        async () => ({ imageData: null }),
+                                        'The festival map could not be removed.')}>
                                 Remove
                             </Button> }
                     </>
                 }>
                 { !!error && <Alert severity="error">{error}</Alert> }
                 { !!displayedSrc &&
-                    <Box
-                        component="img"
-                        src={displayedSrc}
-                        alt="Festival map preview"
-                        sx={{
-                            borderRadius: 1,
-                            display: 'block',
-                            maxHeight: 420,
-                            mx: 'auto',
-                            maxWidth: '100%',
-                            objectFit: 'contain',
-                        }} /> }
+                    <Box component="img" src={displayedSrc} alt="Festival map preview" sx={{
+                        borderRadius: 1,
+                        display: 'block',
+                        maxHeight: 420,
+                        maxWidth: '100%',
+                        mx: 'auto',
+                        objectFit: 'contain',
+                    }} /> }
                 { !displayedSrc &&
                     <Typography variant="body2" color="text.secondary"
                                 sx={{ py: 4, textAlign: 'center' }}>
                         No festival map uploaded yet. Choose a PNG, JPEG, or WebP floorplan below.
                     </Typography> }
-                <Stack direction="row" spacing={1}
+                <Stack direction="row" spacing={1.5}
                        sx={{ alignItems: 'center', justifyContent: 'center' }}>
-                    <IconButton component="label" aria-label="Choose a map image">
-                        <input
-                            hidden
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            onChange={handleFileChange} />
-                        <PhotoCameraIcon />
-                    </IconButton>
+                    <Button component="label" variant="outlined" size="small" disabled={busy}
+                            startIcon={ <PhotoCameraIcon /> }>
+                        Choose image
+                        <input hidden type="file" accept={kAcceptedMimeTypes.join(',')}
+                               onChange={handleFileChange} />
+                    </Button>
                     { !!selectedFile &&
                         <Typography variant="caption" color="text.secondary">
                             {selectedFile.name}
