@@ -135,4 +135,32 @@ describe('CreateTicketTask', () => {
         expect(result).toBe(true);
         expect(mockCreateTicket).toHaveBeenCalledTimes(1);
     });
+
+    it('persists a stub order and volunteer association when getOrder fails after creation',
+        async () =>
+    {
+        const mockService = {
+            id: 'Weeztix',
+            eventId: 'event-guid-1',
+            listVolunteerTickets: vi.fn().mockResolvedValue(new Map()),
+        };
+
+        mockCreateTicketService.mockResolvedValue(mockService);
+        mockCreateTicket.mockResolvedValueOnce({ order_id: 'created-order-2' });
+        mockGetOrder.mockRejectedValueOnce(new Error('HTTP 502 Bad Gateway'));
+
+        mockConnection.expect('selectOneRow', () => eventRow);
+        mockConnection.expect('selectOneColumnOneRow', () => 1);
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('commit');
+
+        const task = createTask();
+        const result = await task.execute(baseParams);
+
+        expect(result).toBe(false);
+        expect(mockCreateTicket).toHaveBeenCalledTimes(1);
+        expect(mockGetOrder).toHaveBeenCalledWith('created-order-2');
+    });
 });

@@ -186,8 +186,22 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
             ],
         });
 
-        this.log.info(`Fetching created Weeztix order ${created.order_id}.`);
-        const order = await client.getOrder(created.order_id);
+        const now = Temporal.Now.zonedDateTimeISO('UTC');
+        const fullName = `${details.firstName} ${details.lastName}`;
+
+        let order;
+        try {
+            this.log.info(`Fetching created Weeztix order ${created.order_id}.`);
+            order = await client.getOrder(created.order_id);
+        } catch (error) {
+            this.log.error(
+                `Created Weeztix order ${created.order_id}, but failed to fetch order details; ` +
+                `persisting stub association for later import.`, error);
+
+            await this.persistStubOrder(
+                eventInfo.eventId, eventGuid, created.order_id, fullName, now, params.userId);
+            return false;
+        }
 
         Cache.getInstance('TicketProvider').set(`weeztix/order/${order.guid}`, {
             order: {
@@ -195,40 +209,47 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
             },
         });
 
-        const now = Temporal.Now.zonedDateTimeISO('UTC');
-        const fullName = `${details.firstName} ${details.lastName}`;
-
         this.log.info(`Persisting Weeztix order ${order.guid} into the local database.`);
 
         await db.transaction(async tx => {
+            const orderValues = {
+                weeztixEventGuid: eventGuid,
+                weeztixOrderName: fullName,
+                weeztixOrderStatus: order.status ?? 'paid',
+                weeztixOrderCreated: parseWeeztixTimestamp(order.created_at, now),
+                weeztixOrderUpdated: parseWeeztixTimestamp(order.updated_at, now),
+                weeztixOrderUpdatedManual: 1,
+            };
+
             await tx.insertInto(tWeeztixOrders)
                 .set({
                     weeztixGuid: order.guid,
-                    weeztixEventGuid: eventGuid,
-                    weeztixOrderName: fullName,
-                    weeztixOrderStatus: order.status ?? 'paid',
-                    weeztixOrderCreated: parseWeeztixTimestamp(order.created_at, now),
-                    weeztixOrderUpdated: parseWeeztixTimestamp(order.updated_at, now),
-                    weeztixOrderUpdatedManual: 1,
+                    ...orderValues,
                 })
+                .onConflictDoUpdateSet(orderValues)
                 .executeInsert();
 
             for (const ticket of order.tickets ?? []) {
+                const ticketValues = {
+                    weeztixOrderGuid: order.guid,
+                    weeztixEventGuid: eventGuid,
+                    weeztixTicketTypeGuid: ticket.ticket?.guid ?? ticketTypeGuid,
+                    weeztixTicketBarcode: ticket.ticket_number ?? '',
+                    weeztixTicketName: fullName,
+                    weeztixTicketMetaFunction: details.function,
+                    weeztixTicketMetaNickname: details.nickname || null,
+                    weeztixTicketMetaOrganisation: details.organisation,
+                    weeztixTicketPrice: 0,
+                    weeztixTicketCreated: parseWeeztixTimestamp(ticket.created_at, now),
+                    weeztixTicketUpdated: parseWeeztixTimestamp(ticket.updated_at, now),
+                };
+
                 await tx.insertInto(tWeeztixTickets)
                     .set({
                         weeztixGuid: ticket.guid,
-                        weeztixOrderGuid: order.guid,
-                        weeztixEventGuid: eventGuid,
-                        weeztixTicketTypeGuid: ticket.ticket?.guid ?? ticketTypeGuid,
-                        weeztixTicketBarcode: ticket.ticket_number ?? '',
-                        weeztixTicketName: fullName,
-                        weeztixTicketMetaFunction: details.function,
-                        weeztixTicketMetaNickname: details.nickname || null,
-                        weeztixTicketMetaOrganisation: details.organisation,
-                        weeztixTicketPrice: 0,
-                        weeztixTicketCreated: parseWeeztixTimestamp(ticket.created_at, now),
-                        weeztixTicketUpdated: parseWeeztixTimestamp(ticket.updated_at, now),
+                        ...ticketValues,
                     })
+                    .onConflictDoUpdateSet(ticketValues)
                     .executeInsert();
             }
 
@@ -249,6 +270,46 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
         });
 
         return true;
+    }
+
+    /**
+     * Persists a minimal order stub and volunteer association when Weeztix created an order but
+     * the follow-up `getOrder()` call failed, so `WeeztixImportTask` can backfill full details and
+     * retries will not mint a duplicate ticket.
+     */
+    private async persistStubOrder(
+        eventId: number, eventGuid: string, orderGuid: string, fullName: string,
+        now: Temporal.ZonedDateTime, userId?: number): Promise<void>
+    {
+        await db.transaction(async tx => {
+            await tx.insertInto(tWeeztixOrders)
+                .set({
+                    weeztixGuid: orderGuid,
+                    weeztixEventGuid: eventGuid,
+                    weeztixOrderName: fullName,
+                    weeztixOrderStatus: 'paid',
+                    weeztixOrderCreated: now,
+                    weeztixOrderUpdated: now,
+                    weeztixOrderUpdatedManual: 1,
+                })
+                .onConflictDoNothing()
+                .executeInsert();
+
+            if (userId) {
+                await tx.insertInto(tUsersEventsTickets)
+                    .set({
+                        userId,
+                        eventId,
+                        ticketProvider: 'Weeztix',
+                        ticketProviderPurchaseId: orderGuid,
+                    })
+                    .onConflictDoUpdateSet({
+                        ticketProvider: 'Weeztix',
+                        ticketProviderPurchaseId: orderGuid,
+                    })
+                    .executeInsert();
+            }
+        });
     }
 
     /**
