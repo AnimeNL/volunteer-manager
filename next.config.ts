@@ -99,6 +99,15 @@ const nextConfig: NextConfig = {
             ],
         },
         {
+            source: '/images/logo.svg',
+            headers: [
+                {
+                    key: 'X-Frame-Options',
+                    value: 'SAMEORIGIN',
+                },
+            ],
+        },
+        {
             source: '/sw.js',
             headers: [
                 {
