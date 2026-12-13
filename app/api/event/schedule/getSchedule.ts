@@ -1024,7 +1024,6 @@ export async function getSchedule(
         'schedule-search-result-limit',
         'schedule-sort-past-days-last',
         'schedule-sort-past-events-last',
-        'schedule-vendor-security-card',
     ]);
 
     const userSettings = access.can('event.settings', { event: event.slug })
@@ -1096,12 +1095,10 @@ export async function getSchedule(
         team: kAnyTeam
     });
 
-    const includeSecurityVendors = !!settings['schedule-vendor-security-card'];
-
-    if (fullVendorAccess || includeSecurityVendors) {
+    if (fullVendorAccess) {
         await populateVendors(
             schedule, currentTime, event.id, /* includeFirstAid= */ false,
-            includeSecurityVendors, fullVendorAccess);
+            /* includeSecurity= */ false, fullVendorAccess);
     }
 
     const unavailabilityFn = determineVolunteerUnavailability.bind(null, {

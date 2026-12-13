@@ -121,26 +121,15 @@ async function OverviewVendors(props: { context: ScheduleAccessContext }) {
         event: event.slug,
         team: kAnyTeam,
     });
-
-    const showSecurityCard = fullVendorAccess
-        ? false
-        : !!(await readSetting('schedule-vendor-security-card'));
-
-    const showFirstAid = fullVendorAccess;
-    const showSecurity = fullVendorAccess || showSecurityCard;
-
-    const requestedTeams = [
-        ...(showFirstAid ? [ kVendorTeam.FirstAid ] : []),
-        ...(showSecurity ? [ kVendorTeam.Security ] : []),
-    ];
-    if (!requestedTeams.length)
+    if (!fullVendorAccess)
         return null;
 
+    const requestedTeams = [ kVendorTeam.FirstAid, kVendorTeam.Security ];
     const overview = await getVendorTeamsOverview(event, requestedTeams, currentTime);
     const entries: OverviewVendorEntry[] = requestedTeams.map(team => {
         const data = overview.get(team)!;
         return {
-            clickable: fullVendorAccess && data.hasSchedule,
+            clickable: data.hasSchedule,
             names: data.activeNames,
             team,
         };

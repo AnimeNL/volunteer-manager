@@ -532,14 +532,6 @@ export const kSettingsConfiguration = {
                 description:
                     'Whether all volunteers should be able to see Sold Out warnings',
             },
-            {
-                setting: 'schedule-vendor-security-card',
-                type: 'boolean',
-                defaultValue: false,
-
-                label: 'Vendor card (security)',
-                description: 'Inform all volunteers of on-site security vendors',
-            },
         ],
     },
     'Schedule: Search': {

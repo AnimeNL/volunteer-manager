@@ -60,7 +60,6 @@ export type Settings = {
     'schedule-event-view-end-hours': number;
     'schedule-recent-shift-count': number;
     'schedule-time-step-minutes': number;
-    'schedule-vendor-security-card': boolean;
 
     // Vendors:
     'vendor-first-aid-email-address': string;
