@@ -11,9 +11,7 @@ import Stack from '@mui/material/Stack';
 
 import type { DutyBookIncident, DutyBookTeam } from './dutyBookData';
 import { DutyBookIncidentRow } from './DutyBookIncidentRow';
-import { EmptyStateCard } from '../components/EmptyStateCard';
-import { ExpandableScheduleGroup } from '../components/ExpandableScheduleRow';
-import { ScheduleSection } from '../components/ScheduleSection';
+import { GroupedExpandableFeed, groupScheduleEntries } from '../components/GroupedExpandableFeed';
 import { TeamFilterChip } from './TeamFilterChip';
 
 import { markIncidentAsRead } from './DutyBookActions';
@@ -25,34 +23,6 @@ interface DutyBookListProps {
     eventSlug: string;
     incidents: readonly DutyBookIncident[];
     teams: readonly DutyBookTeam[];
-}
-
-interface DutyBookDayGroup {
-    dateKey: string;
-    incidents: DutyBookIncident[];
-    label: string;
-}
-
-function groupIncidentsByDay(incidents: readonly DutyBookIncident[]): DutyBookDayGroup[] {
-    const days: DutyBookDayGroup[] = [];
-    const byKey = new Map<string, DutyBookDayGroup>();
-
-    for (const incident of incidents) {
-        let group = byKey.get(incident.dateKey);
-        if (!group) {
-            group = {
-                dateKey: incident.dateKey,
-                incidents: [],
-                label: incident.dayLabel,
-            };
-            byKey.set(incident.dateKey, group);
-            days.push(group);
-        }
-
-        group.incidents.push(incident);
-    }
-
-    return days;
 }
 
 /**
@@ -126,7 +96,9 @@ export function DutyBookList(props: DutyBookListProps) {
     }, [ activeTeamSlug, incidents ]);
 
     const days = useMemo(
-        () => groupIncidentsByDay(filteredIncidents),
+        () => groupScheduleEntries(
+            filteredIncidents,
+            incident => ({ key: incident.dateKey, label: incident.dayLabel })),
         [ filteredIncidents ]);
 
     const expandedIncidentId = activeIncidentId ? Number(activeIncidentId) : undefined;
@@ -152,29 +124,23 @@ export function DutyBookList(props: DutyBookListProps) {
                     }) }
                 </Stack> }
 
-            { !days.length &&
-                <EmptyStateCard
-                    description="Perhaps everything is actually going according to plan this year?"
-                    title="No incidents have been reported yet" /> }
-
-            { days.length > 0 &&
-                <ExpandableScheduleGroup onChange={handleActiveChange} queryParam="incident">
-                    { days.map(day => (
-                        <ScheduleSection key={day.dateKey} title={day.label} variant="segmented">
-                            { day.incidents.map(incident => (
-                                <DutyBookIncidentRow
-                                    key={incident.id}
-                                    incident={incident}
-                                    showTeam={showTeams}
-                                    visuallyUnread={
-                                        !incident.read &&
-                                        (!sessionReadIds.has(incident.id) ||
-                                            expandedIncidentId === incident.id)
-                                    } />
-                            )) }
-                        </ScheduleSection>
-                    )) }
-                </ExpandableScheduleGroup> }
+            <GroupedExpandableFeed
+                emptyDescription="Perhaps everything is actually going according to plan this year?"
+                emptyTitle="No incidents have been reported yet"
+                groups={days}
+                onActiveChange={handleActiveChange}
+                queryParam="incident"
+                renderItem={incident => (
+                    <DutyBookIncidentRow
+                        key={incident.id}
+                        incident={incident}
+                        showTeam={showTeams}
+                        visuallyUnread={
+                            !incident.read &&
+                            (!sessionReadIds.has(incident.id) ||
+                                expandedIncidentId === incident.id)
+                        } />
+                )} />
         </Stack>
     );
 }
