@@ -21,6 +21,7 @@ export class ActivitiesLocationsTable extends Table<DBConnection, 'ActivitiesLoc
     locationType = this.column<ActivityType>('location_type', 'enum', 'ActivityType');
     locationName = this.column('location_name', 'string');
     locationDisplayName = this.optionalColumnWithDefaultValue('location_display_name', 'string');
+    locationPolygon = this.optionalColumnWithDefaultValue('location_polygon', 'string');
     locationAreaId = this.column('location_area_id', 'int');
     locationCreated = this.column<Temporal.ZonedDateTime>('location_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     locationUpdated = this.column<Temporal.ZonedDateTime>('location_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);

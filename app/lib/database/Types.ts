@@ -188,6 +188,7 @@ export type FileType = Values<typeof kFileType>;
 export const kFileType = {
     Avatar: 'Avatar',
     EventIdentity: 'EventIdentity',
+    EventMap: 'EventMap',
 } as const;
 
 /**

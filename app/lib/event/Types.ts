@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { ActivityType } from '@lib/database/Types';
+import type { MapPolygon } from '@lib/map/MapPolygon';
 
 /**
  * Time input accepted by `EventState` query methods. Converted immediately to epoch milliseconds
@@ -28,6 +29,7 @@ export interface EventArea {
     readonly id: number;
     readonly name: string;
     readonly type: ActivityType;
+    readonly polygon?: MapPolygon;
     readonly locationIds: readonly number[];
 }
 
@@ -39,6 +41,7 @@ export interface EventLocation {
     readonly areaId: number;
     readonly name: string;
     readonly type: ActivityType;
+    readonly polygon?: MapPolygon;
 }
 
 /**

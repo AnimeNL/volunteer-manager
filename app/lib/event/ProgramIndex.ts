@@ -3,6 +3,7 @@
 
 import type { ActivityType } from '@lib/database/Types';
 import type { EventActivity, EventArea, EventLocation, EventTimeslot } from './Types';
+import type { MapPolygon } from '@lib/map/MapPolygon';
 import { IntervalIndex } from './IntervalIndex';
 
 import { kActivityType } from '@lib/database/Types';
@@ -14,12 +15,14 @@ export interface ProgramSlice {
     readonly areas: readonly {
         readonly id: number;
         readonly name: string;
+        readonly polygon?: MapPolygon;
         readonly type: ActivityType;
     }[];
     readonly locations: readonly {
         readonly id: number;
         readonly areaId: number;
         readonly name: string;
+        readonly polygon?: MapPolygon;
         readonly type: ActivityType;
     }[];
     readonly activities: readonly {
@@ -242,6 +245,7 @@ export class ProgramIndex {
                 id: rawLocation.id,
                 areaId: rawLocation.areaId,
                 name: rawLocation.name,
+                polygon: rawLocation.polygon,
                 type: rawLocation.type,
             };
 
@@ -366,6 +370,7 @@ export class ProgramIndex {
             const area: EventArea = {
                 id: rawArea.id,
                 name: rawArea.name,
+                polygon: rawArea.polygon,
                 type: rawArea.type,
                 locationIds: locations.map(location => location.id),
             };

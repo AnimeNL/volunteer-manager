@@ -610,6 +610,10 @@ tables:
     type: int(8) unsigned
     nullable: true
     default: "NULL"
+  - name: event_map_id
+    type: int(8) unsigned
+    nullable: true
+    default: "NULL"
   - name: event_ytp_event_id
     type: int(4)
     nullable: true
@@ -689,6 +693,7 @@ tables:
       `event_hotel_room_form` text DEFAULT NULL,
       `event_festival_id` int(8) unsigned DEFAULT NULL,
       `event_identity_id` int(8) unsigned DEFAULT NULL,
+      `event_map_id` int(8) unsigned DEFAULT NULL,
       `event_ytp_event_id` int(4) DEFAULT NULL,
       `event_ytp_external_event_id` text DEFAULT NULL,
       `event_weeztix_guid` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci DEFAULT NULL,
@@ -1417,6 +1422,10 @@ tables:
     type: text
     nullable: true
     default: "NULL"
+  - name: location_polygon
+    type: text
+    nullable: true
+    default: "NULL"
   - name: location_area_id
     type: int(8) unsigned
     nullable: false
@@ -1452,6 +1461,7 @@ tables:
       `location_type` enum('Program','Internal') NOT NULL,
       `location_name` text NOT NULL,
       `location_display_name` text DEFAULT NULL,
+      `location_polygon` text DEFAULT NULL,
       `location_area_id` int(8) unsigned NOT NULL,
       `location_created` datetime NOT NULL,
       `location_updated` datetime NOT NULL,
@@ -4687,6 +4697,10 @@ tables:
     type: text
     nullable: true
     default: "NULL"
+  - name: area_polygon
+    type: text
+    nullable: true
+    default: "NULL"
   - name: area_created
     type: datetime
     nullable: false
@@ -4719,6 +4733,7 @@ tables:
       `area_type` enum('Program','Internal') NOT NULL,
       `area_name` text NOT NULL,
       `area_display_name` text DEFAULT NULL,
+      `area_polygon` text DEFAULT NULL,
       `area_created` datetime NOT NULL,
       `area_updated` datetime NOT NULL,
       `area_deleted` datetime DEFAULT NULL,
@@ -4735,7 +4750,7 @@ tables:
     type: varchar(16)
     nullable: false
   - name: file_type
-    type: enum('Avatar','EventIdentity')
+    type: enum('Avatar','EventIdentity','EventMap')
     nullable: false
   - name: file_mime_type
     type: varchar(64)
@@ -4786,7 +4801,7 @@ tables:
     CREATE TABLE `storage` (
       `file_id` int(4) unsigned NOT NULL AUTO_INCREMENT,
       `file_hash` varchar(16) NOT NULL,
-      `file_type` enum('Avatar','EventIdentity') NOT NULL,
+      `file_type` enum('Avatar','EventIdentity','EventMap') NOT NULL,
       `file_mime_type` varchar(64) NOT NULL,
       `file_date` datetime NOT NULL,
       `file_data` mediumblob NOT NULL,

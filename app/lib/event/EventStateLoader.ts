@@ -7,6 +7,7 @@ import type { RawVolunteerRecord, TeamsSlice, VolunteersSlice } from './Voluntee
 import type { ScheduleSlice, ShiftsSlice } from './ShiftIndex';
 import { AvailabilityTimeline } from './AvailabilityTimeline';
 import { getBlobUrl } from '@lib/database/BlobStore';
+import { parseMapPolygon } from '@lib/map/MapPolygon';
 import { readSettings } from '@lib/Settings';
 import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tActivitiesTimeslots,
     tEnvironmentsEvents, tEventsTeams, tRoles, tSchedule, tShifts, tShiftsCategories, tStorage,
@@ -65,13 +66,14 @@ export class EventStateLoader implements EventStateDataSource {
             };
         }
 
-        const [ areas, locations, activities, rawTimeslots ] = await Promise.all([
+        const [ rawAreas, rawLocations, activities, rawTimeslots ] = await Promise.all([
             db.selectFrom(tActivitiesAreas)
                 .where(tActivitiesAreas.areaFestivalId.equals(festivalId))
                     .and(tActivitiesAreas.areaDeleted.isNull())
                 .select({
                     id: tActivitiesAreas.areaId,
                     name: tActivitiesAreas.areaDisplayName.valueWhenNull(tActivitiesAreas.areaName),
+                    polygon: tActivitiesAreas.areaPolygon,
                     type: tActivitiesAreas.areaType,
                 })
                 .executeSelectMany(),
@@ -84,6 +86,7 @@ export class EventStateLoader implements EventStateDataSource {
                     areaId: tActivitiesLocations.locationAreaId,
                     name: tActivitiesLocations.locationDisplayName.valueWhenNull(
                         tActivitiesLocations.locationName),
+                    polygon: tActivitiesLocations.locationPolygon,
                     type: tActivitiesLocations.locationType,
                 })
                 .executeSelectMany(),
@@ -117,8 +120,19 @@ export class EventStateLoader implements EventStateDataSource {
         ]);
 
         return {
-            areas,
-            locations,
+            areas: rawAreas.map(area => ({
+                id: area.id,
+                name: area.name,
+                polygon: parseMapPolygon(area.polygon),
+                type: area.type,
+            })),
+            locations: rawLocations.map(location => ({
+                id: location.id,
+                areaId: location.areaId,
+                name: location.name,
+                polygon: parseMapPolygon(location.polygon),
+                type: location.type,
+            })),
             activities,
             timeslots: rawTimeslots.map(slot => ({
                 id: slot.id,

@@ -27,9 +27,12 @@ export async function getEvent(event: number | string): Promise<CachedEvent | un
         return cached;
 
     const storageJoin = tStorage.forUseInLeftJoin();
+    const mapStorageJoin = tStorage.forUseInLeftJoin();
     const record = await db.selectFrom(tEvents)
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tEvents.eventIdentityId))
+        .leftJoin(mapStorageJoin)
+            .on(mapStorageJoin.fileId.equals(tEvents.eventMapId))
         .where(tEvents.eventSlug.equals(slug))
         .select({
             id: tEvents.eventId,
@@ -37,6 +40,7 @@ export async function getEvent(event: number | string): Promise<CachedEvent | un
             name: tEvents.eventName,
             shortName: tEvents.eventShortName,
             imageUrl: storageJoin.fileHash,
+            mapUrl: mapStorageJoin.fileHash,
             published: tEvents.eventHidden.equals(/* false= */ 0),
             location: tEvents.eventLocation,
             startTime: tEvents.eventStartTime,
@@ -75,6 +79,7 @@ export async function getEvent(event: number | string): Promise<CachedEvent | un
     const result: CachedEvent = {
         ...record,
         imageUrl: getBlobUrl(record.imageUrl),
+        mapUrl: getBlobUrl(record.mapUrl),
     };
 
     cache.set(slug, result);

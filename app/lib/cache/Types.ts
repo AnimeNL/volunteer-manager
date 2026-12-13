@@ -33,6 +33,11 @@ export interface CachedEvent {
     imageUrl?: string;
 
     /**
+     * URL to the festival map image associated with this event.
+     */
+    mapUrl?: string;
+
+    /**
      * Whether the event has been published.
      */
     published: boolean;
