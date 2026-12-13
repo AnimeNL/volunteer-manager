@@ -1,26 +1,25 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocationOutlined';
+import { notFound, redirect } from 'next/navigation';
 
-import { PlaceholderPage } from '../../components/PlaceholderPage';
-import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
+import { getSchedulePath } from '../../lib/navigationTypes';
+import { parsePositiveId } from '../../lib/format';
+import { requireScheduleAccess } from '../../lib/access';
 
 /**
- * Placeholder Help request detail page for the schedule portal.
+ * Redirects `/schedule2/[event]/help-requests/[id]` deep-links (including WhatsApp notification
+ * redirects) onto the unified Help requests feed with that request highlighted or expanded.
  */
-export default function ScheduleHelpRequestPage(
+export default async function ScheduleHelpRequestPage(
     props: PageProps<'/schedule2/[event]/help-requests/[id]'>)
 {
-    return (
-        <PlaceholderPage
-            description="Details and status for this request for assistance."
-            icon={ <NotListedLocationOutlinedIcon /> }
-            numericParam="id"
-            params={props.params}
-            permission="event.help-requests"
-            title="Help requests" />
-    );
-}
+    const { event: eventSlug, id } = await props.params;
+    const { event } = await requireScheduleAccess(eventSlug, { permission: 'event.help-requests' });
 
-export const generateMetadata = createScheduleMetadataFn('Help requests', { event: 'event' });
+    const requestId = parsePositiveId(id);
+    if (!requestId)
+        notFound();
+
+    redirect(`${getSchedulePath(event.slug, '/help-requests')}?request=${requestId}`);
+}
