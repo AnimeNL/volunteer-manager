@@ -7,12 +7,16 @@ import { Avatar } from '@components/Avatar';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 import { VolunteerAvatar } from './VolunteerAvatar';
+import { VolunteerCalendarMenu } from './VolunteerCalendarMenu';
 import { VolunteerContactActions } from './VolunteerContactActions';
 import { VolunteerRemindersMenu, type VolunteerRemindersConfig } from './VolunteerRemindersMenu';
 import { VolunteerSchedule } from './VolunteerSchedule';
+import { createCalendarSubscriptionToken } from '../ics/icsToken';
+import { getSchedulePath } from '../lib/navigationTypes';
 import { getVolunteerSchedule } from './volunteerScheduleData';
 import { parsePositiveId } from '../lib/format';
 import { readReminderSettings } from '@lib/reminders/ReminderSettings';
+import { readSetting } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from '../lib/access';
 
@@ -85,17 +89,32 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
     if (!schedule)
         notFound();
 
-    const reminders = schedule.isSelf
-        ? await loadVolunteerRemindersConfig(
-            scheduleContext.user.id,
-            !!scheduleContext.user.username,
-            !!schedule.phoneNumber,
-            schedule.hasShifts,
-            schedule.hasFavourites)
+    const [ calendarEnabled, reminders ] = schedule.isSelf
+        ? await Promise.all([
+            readSetting('schedule-enable-calendar-subscription'),
+            loadVolunteerRemindersConfig(
+                scheduleContext.user.id,
+                !!scheduleContext.user.username,
+                !!schedule.phoneNumber,
+                schedule.hasShifts,
+                schedule.hasFavourites),
+        ])
+        : [ false, undefined ];
+
+    const calendarPath = calendarEnabled && (schedule.hasShifts || schedule.hasFavourites)
+        ? `${getSchedulePath(scheduleContext.event.slug, '/ics')}?u=${scheduleContext.user.id}` +
+            `&t=${createCalendarSubscriptionToken(
+                scheduleContext.event.slug, scheduleContext.user.id)}`
         : undefined;
 
-    const actions = reminders ? (
-        <VolunteerRemindersMenu config={reminders} eventSlug={scheduleContext.event.slug} />
+    const actions = schedule.isSelf && (calendarPath || reminders) ? (
+        <>
+            { !!calendarPath && <VolunteerCalendarMenu subscriptionPath={calendarPath} /> }
+            { !!reminders &&
+                <VolunteerRemindersMenu
+                    config={reminders}
+                    eventSlug={scheduleContext.event.slug} /> }
+        </>
     ) : !schedule.isSelf && schedule.phoneNumber ? (
         <VolunteerContactActions name={schedule.name} phoneNumber={schedule.phoneNumber} />
     ) : undefined;

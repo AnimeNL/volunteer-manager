@@ -1,0 +1,158 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+'use client';
+
+import { useId, useState } from 'react';
+
+import AddCircleIcon from '@mui/icons-material/AddCircle';
+import Badge from '@mui/material/Badge';
+import Box from '@mui/material/Box';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import CheckIcon from '@mui/icons-material/Check';
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
+import Divider from '@mui/material/Divider';
+import IconButton from '@mui/material/IconButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
+import Snackbar from '@mui/material/Snackbar';
+import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+
+/**
+ * Props accepted by `<VolunteerCalendarMenu>`.
+ */
+interface VolunteerCalendarMenuProps {
+    /**
+     * Base relative subscription path (`/schedule2/[event]/ics?u=...&t=...`) without the
+     * optional `&f=1` favourites flag.
+     */
+    subscriptionPath: string;
+}
+
+/**
+ * Header icon button and anchored subscription menu allowing the signed-in volunteer to subscribe
+ * to their live ICS schedule feed, styled to match `<VolunteerRemindersMenu>`.
+ */
+export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
+    const { subscriptionPath } = props;
+
+    const menuId = useId();
+    const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
+    const [ includeFavourites, setIncludeFavourites ] = useState(true);
+    const [ feedback, setFeedback ] = useState<string | undefined>();
+
+    const menuOpen = !!anchorEl;
+    const resolvedPath = includeFavourites ? `${subscriptionPath}&f=1` : subscriptionPath;
+
+    function handleOpenMenu(event: React.MouseEvent<HTMLElement>) {
+        setAnchorEl(event.currentTarget);
+    }
+
+    function handleCloseMenu() {
+        setAnchorEl(null);
+    }
+
+    function handleOpenCalendarApp() {
+        setAnchorEl(null);
+        window.location.href = `webcal://${window.location.host}${resolvedPath}`;
+    }
+
+    async function handleCopyUrl() {
+        setAnchorEl(null);
+        const url = `${window.location.origin}${resolvedPath}`;
+        try {
+            await navigator.clipboard.writeText(url);
+            setFeedback('Subscription link copied');
+        } catch {
+            setFeedback('Unable to copy subscription link');
+        }
+    }
+
+    const scopeLabel = includeFavourites ? 'shifts and favourited events' : 'assigned shifts';
+
+    return (
+        <>
+            <Tooltip title="Subscribe to calendar">
+                <IconButton
+                    aria-controls={menuOpen ? menuId : undefined}
+                    aria-expanded={menuOpen}
+                    aria-haspopup="menu"
+                    aria-label="Subscribe to calendar"
+                    onClick={handleOpenMenu}>
+                    <Badge
+                        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+                        badgeContent={
+                            <AddCircleIcon
+                                color="primary"
+                                sx={{
+                                    bgcolor: 'm3.sheet',
+                                    borderRadius: '50%',
+                                    fontSize: '0.85rem',
+                                }} />
+                        }
+                        overlap="circular">
+                        <CalendarMonthOutlinedIcon />
+                    </Badge>
+                </IconButton>
+            </Tooltip>
+
+            <Menu
+                anchorEl={anchorEl}
+                anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+                id={menuId}
+                onClose={handleCloseMenu}
+                open={menuOpen}
+                slotProps={{ list: { dense: true }, paper: { sx: { width: 240 } } }}
+                transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
+                <Box sx={{ px: 2, py: 1 }}>
+                    <Typography color="primary" component="div" variant="subtitle2">
+                        Calendar
+                    </Typography>
+                    <Typography color="textSecondary" component="div" variant="caption">
+                        Updates automatically for {scopeLabel}.
+                    </Typography>
+                </Box>
+
+                <Divider sx={{ mb: 0.5 }} />
+
+                <MenuItem onClick={handleOpenCalendarApp}>
+                    <ListItemIcon>
+                        <OpenInNewOutlinedIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText primary="Open in calendar app" />
+                </MenuItem>
+
+                <MenuItem onClick={() => void handleCopyUrl()}>
+                    <ListItemIcon>
+                        <ContentCopyOutlinedIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText primary="Copy subscription URL" />
+                </MenuItem>
+
+                <Divider sx={{ my: 0.5 }} />
+
+                <MenuItem
+                    onClick={() => setIncludeFavourites(current => !current)}
+                    selected={includeFavourites}>
+                    <ListItemIcon>
+                        <StarBorderOutlinedIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText primary="Include favourites" />
+                    { includeFavourites &&
+                        <CheckIcon color="primary" fontSize="small" sx={{ ml: 1.5 }} /> }
+                </MenuItem>
+            </Menu>
+
+            <Snackbar
+                autoHideDuration={4000}
+                message={feedback}
+                onClose={() => setFeedback(undefined)}
+                open={!!feedback} />
+        </>
+    );
+}
