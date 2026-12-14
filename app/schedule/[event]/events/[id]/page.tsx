@@ -3,13 +3,13 @@
 
 import { notFound } from 'next/navigation';
 
-import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 
 import type { EventState } from '@lib/event';
 import type { EventVolunteerShift } from './eventVolunteers';
 import type { VolunteerAccess } from '../../lib/access';
 import { EventFavouriteButton } from './EventFavouriteButton';
+import { EventInfoTrigger } from './EventInfoTrigger';
 import { EventTicketSalesSection } from './EventTicketSalesSection';
 import { EventVolunteersSection } from './EventVolunteersSection';
 import { Header } from '../../components/Header';
@@ -27,6 +27,7 @@ import { parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 import { sortEventVolunteerShifts } from './eventVolunteers';
+import db, { tActivities } from '@lib/database';
 
 /**
  * Resolves visible volunteer shift assignments for `activityId`, sorted chronologically.
@@ -99,9 +100,22 @@ export default async function ScheduleEventPage(
         notFound();
 
     const isSynthetic = program.isSyntheticActivity(activityId);
-    const [ favouritedActivityIds, sales ] = await Promise.all([
+    const [ favouritedActivityIds, sales, activityDetails ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
         showSales && !isSynthetic ? getEventTicketSales(event, activityId, activity.title) : [],
+        !isSynthetic
+            ? db.selectFrom(tActivities)
+                .where(tActivities.activityId.equals(activityId))
+                    .and(tActivities.activityDeleted.isNull())
+                .select({
+                    adultsOnly: tActivities.activityTypeAdultsOnly.equals(/* true= */ 1),
+                    description: tActivities.activityDescription,
+                    descriptionWeb: tActivities.activityDescriptionWeb,
+                    maxVisitors: tActivities.activityMaxVisitors,
+                    url: tActivities.activityUrl,
+                })
+                .executeSelectNoneOrOne()
+            : undefined,
     ]);
 
     const nowMs = currentTime.epochMilliseconds;
@@ -143,6 +157,15 @@ export default async function ScheduleEventPage(
     const location = locationNames.size === 0
         ? ''
         : (locationNames.size === 1 ? [ ...locationNames ][0] : 'Multiple locations…');
+    const dialogLocation = locationNames.size === 0
+        ? undefined
+        : (locationNames.size === 1 ? [ ...locationNames ][0] : 'Multiple locations');
+    const description =
+        activityDetails?.description?.trim() || activityDetails?.descriptionWeb?.trim() ||
+        undefined;
+    const websiteUrl = activityDetails?.url && /^https?:\/\//i.test(activityDetails.url)
+        ? activityDetails.url
+        : undefined;
 
     const mapHref = event.mapUrl && mappedLocationIds.size > 0
         ? getSchedulePath(
@@ -173,7 +196,15 @@ export default async function ScheduleEventPage(
                         </>
                     }
                     description={location}
-                    icon={ <EventNoteOutlinedIcon /> }
+                    leading={
+                        <EventInfoTrigger
+                            adultsOnly={activityDetails?.adultsOnly}
+                            description={description}
+                            location={dialogLocation}
+                            maxVisitors={activityDetails?.maxVisitors}
+                            title={activity.title}
+                            url={websiteUrl} />
+                    }
                     title={activity.title} />
             }>
             <Stack spacing={2} useFlexGap>
