@@ -4,6 +4,7 @@
 'use client';
 
 import type React from 'react';
+import Link from '@app/LinkProxy';
 import { createContext, useCallback, useMemo, useState } from 'react';
 import useSWR from 'swr';
 
@@ -19,6 +20,7 @@ import PeopleIcon from '@mui/icons-material/People';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Switch from '@mui/material/Switch';
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -290,6 +292,9 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
 
     }), [ data, inclusiveShifts, processMutation ]);
 
+    const requestsHref =
+        `/admin/events/${props.event.slug}/${props.team.slug}/schedule/requests`;
+
     return (
         <ScheduleContext.Provider value={scheduleContext}>
 
@@ -345,6 +350,11 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                                          <PendingActionsIcon fontSize="small" />
                                      </IconButton>
                                  </Badge>
+                             </Tooltip>
+                             <Tooltip title="Shift offer requests">
+                                 <IconButton component={Link} href={requestsHref}>
+                                     <SwapHorizIcon fontSize="small" />
+                                 </IconButton>
                              </Tooltip>
                              <ToggleButtonGroup exclusive value={date} size="small"
                                                 onChange={handleDateChange}>
