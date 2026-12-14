@@ -11,6 +11,8 @@ import { TimePickerElement } from '@proxy/react-hook-form-mui-date-pickers';
 
 import type { PopoverPosition } from '@mui/material/Popover';
 import Button from '@mui/material/Button';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import Divider from '@mui/material/Divider';
@@ -281,6 +283,40 @@ export function ScheduleImpl(props: ScheduleImplProps) {
 
     }, [ contextMenuEvent, contextMenuResolver ]);
 
+    const handleRightClickMenuApproveOffer = useCallback(() => {
+        if (!contextMenuEvent || !contextMenuResolver)
+            return;
+
+        const current = contextMenuEvent as ScheduleEvent & {
+            available?: boolean;
+            offerRequested?: boolean;
+        };
+        contextMenuResolver({
+            update: {
+                ...current,
+                available: true,
+                offerRequested: false,
+            } as ScheduleEventMutation['update'],
+        });
+        setContextMenuEvent(undefined);
+
+    }, [ contextMenuEvent, contextMenuResolver ]);
+
+    const handleRightClickMenuDismissOffer = useCallback(() => {
+        if (!contextMenuEvent || !contextMenuResolver)
+            return;
+
+        const current = contextMenuEvent as ScheduleEvent & { offerRequested?: boolean };
+        contextMenuResolver({
+            update: {
+                ...current,
+                offerRequested: false,
+            } as ScheduleEventMutation['update'],
+        });
+        setContextMenuEvent(undefined);
+
+    }, [ contextMenuEvent, contextMenuResolver ]);
+
     const handleRightClickMenuToggleAvailable = useCallback(() => {
         if (!contextMenuEvent || !contextMenuResolver)
             return;
@@ -472,9 +508,29 @@ export function ScheduleImpl(props: ScheduleImplProps) {
                             </ListItemIcon>
                             Shift
                         </MenuItem> }
+                    { !readOnly &&
+                        contextMenuEvent.resource !== 0 &&
+                        !!(contextMenuEvent as ScheduleEvent & { offerRequested?: boolean })
+                            .offerRequested &&
+                        <>
+                            <MenuItem onClick={handleRightClickMenuApproveOffer}>
+                                <ListItemIcon>
+                                    <CheckCircleOutlinedIcon fontSize="small" />
+                                </ListItemIcon>
+                                Approve offer (mark available)
+                            </MenuItem>
+                            <MenuItem onClick={handleRightClickMenuDismissOffer}>
+                                <ListItemIcon>
+                                    <CancelOutlinedIcon fontSize="small" />
+                                </ListItemIcon>
+                                Dismiss offer request
+                            </MenuItem>
+                        </> }
                     { context.schedule.metadata.openShiftsEnabled &&
                         !readOnly &&
                         contextMenuEvent.resource !== 0 &&
+                        !(contextMenuEvent as ScheduleEvent & { offerRequested?: boolean })
+                            .offerRequested &&
                         <MenuItem onClick={handleRightClickMenuToggleAvailable}>
                             <ListItemIcon>
                                 <SwapHorizIcon fontSize="small" />

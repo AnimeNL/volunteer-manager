@@ -48,6 +48,11 @@ const kScheduleShiftData = z.object({
     available: z.boolean().optional(),
 
     /**
+     * Whether the volunteer has requested to offer this shift (pass `false` to dismiss).
+     */
+    offerRequested: z.boolean().optional(),
+
+    /**
      * Time at which the shift will start.
      */
     start: kTemporalZonedDateTime,
@@ -287,6 +292,7 @@ export async function updateScheduleEntry(
                 userId: tSchedule.userId,
                 shiftId: tSchedule.shiftId,
                 available: tSchedule.scheduleAvailable,
+                offerRequested: tSchedule.scheduleOfferRequested,
                 start: tSchedule.scheduleTimeStart,
                 end: tSchedule.scheduleTimeEnd,
             })
@@ -354,6 +360,12 @@ export async function updateScheduleEntry(
                 scheduleAvailable = shift.available;
         }
 
+        const clearOffer =
+            targetUserId === undefined ||
+            scheduleAvailable === 1 ||
+            shift.userId !== targetUserId ||
+            data.shift.offerRequested === false;
+
         const affectedRows = await db.transaction(async tx => {
             const affectedRows = await tx.update(tSchedule)
                 .setIfValue({
@@ -362,6 +374,7 @@ export async function updateScheduleEntry(
                 .set({
                     userId: targetUserId,
                     scheduleAvailable,
+                    scheduleOfferRequested: clearOffer ? null : (shift.offerRequested ?? null),
                     scheduleTimeStart: data.shift.start,
                     scheduleTimeEnd: data.shift.end,
                     scheduleUpdatedBy: user.id,
@@ -706,6 +719,11 @@ export interface GetScheduleResult {
          * Whether the shift is marked as available for volunteers to claim.
          */
         available?: boolean;
+
+        /**
+         * Whether the assigned volunteer has requested to offer this shift.
+         */
+        offerRequested?: boolean;
     }[];
 
     /**
@@ -1292,6 +1310,7 @@ async function appendScheduledShifts(
             resource: tSchedule.userId,
             shiftId: tSchedule.shiftId,
             available: tSchedule.scheduleAvailable,
+            offerRequested: tSchedule.scheduleOfferRequested,
         })
         .executeSelectMany();
 
@@ -1309,16 +1328,24 @@ async function appendScheduledShifts(
 
         const isAvailable = !!scheduledShift.available;
         const isAssigned = scheduledShift.resource !== undefined;
+        const isOfferRequested = !!scheduledShift.offerRequested && !isAvailable && isAssigned;
+
+        let title = shift.name;
+        if (isAvailable && isAssigned)
+            title = `${shift.name} (open)`;
+        else if (isOfferRequested)
+            title = `${shift.name} (offered)`;
 
         schedule.shifts.push({
             id: scheduledShift.id,
             shiftId: scheduledShift.shiftId,
             start: scheduledShift.start.toString({ timeZoneName: 'never' }),
             end: scheduledShift.end.toString({ timeZoneName: 'never' }),
-            title: isAvailable && isAssigned ? `${shift.name} (open)` : shift.name,
+            title,
             color: shift.colour,
             resource: scheduledShift.resource ?? kOpenShiftsResourceId,
             available: isAvailable || undefined,
+            offerRequested: isOfferRequested || undefined,
             noContribution: shift.categoryContributionCounts ? undefined : true,
         });
     }
