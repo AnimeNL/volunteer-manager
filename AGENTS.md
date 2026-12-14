@@ -67,6 +67,12 @@ written for humans, not machines. Follow the style and structure of `app/lib/aut
   `globalThis` wiring), Mermaid diagrams, or boilerplate code snippets that go stale as code
   evolves.
 
+## Deployment Environment
+
+Production deployments run on **Coolify**. Any changes affecting Dockerfiles, container build or
+runtime configuration, environment variables, health checks, or deployment setup must take
+Coolify's conventions and constraints into account.
+
 <!-- BEGIN:nextjs-agent-upgrade -->
 
 ## Next.js upgrade reminders
