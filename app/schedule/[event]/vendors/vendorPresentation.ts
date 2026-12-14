@@ -6,7 +6,7 @@ import LocalHospitalOutlinedIcon from '@mui/icons-material/LocalHospitalOutlined
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 
 import type { IconBadgeTone } from '../components/IconBadge';
-import type { VendorTeam } from '@lib/database/Types';
+import type { VendorTeam } from '@lib/database';
 
 /**
  * Full 24-hour natural height (89px day header + 24 * 46px hour rows, plus buffer) so the

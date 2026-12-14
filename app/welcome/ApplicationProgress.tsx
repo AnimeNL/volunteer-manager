@@ -26,7 +26,6 @@ import { deepmerge } from '@mui/utils';
 import { green, red, yellow } from '@mui/material/colors';
 
 import type { EnvironmentContextApplication } from '@lib/EnvironmentContext';
-import { kRegistrationStatus } from '@lib/database/Types';
 
 /**
  * Name of the state, stored in local storage, indicating whether the progress bar should be open.
@@ -174,7 +173,7 @@ export function ApplicationProgress(props: ApplicationProgressProps) {
         }
     }
 
-    if (application.status === kRegistrationStatus.Accepted)
+    if (application.status === 'Accepted')
         return <ApplicationProgressAccepted {...props} />;
 
     let containerStyle: SxProps<Theme> = { /* no styles */ };
@@ -183,7 +182,7 @@ export function ApplicationProgress(props: ApplicationProgressProps) {
     let explanation: React.ReactNode;
 
     switch (application.status) {
-        case kRegistrationStatus.Registered:
+        case 'Registered':
             containerStyle = kStyles.containerRegistered;
             icon = <HowToVoteIcon fontSize="inherit" />;
             title = <>Your {props.application.teamName} application is <b>being considered</b></>;
@@ -197,7 +196,7 @@ export function ApplicationProgress(props: ApplicationProgressProps) {
 
             break;
 
-        case kRegistrationStatus.Cancelled:
+        case 'Cancelled':
             containerStyle = kStyles.containerCancelledOrRejected;
             icon = <DoNotDisturbAltIcon fontSize="inherit" />;
             title = <>Your {props.application.teamName} participation has been <b>cancelled</b></>;
@@ -210,7 +209,7 @@ export function ApplicationProgress(props: ApplicationProgressProps) {
 
             break;
 
-        case kRegistrationStatus.Rejected:
+        case 'Rejected':
             containerStyle = kStyles.containerCancelledOrRejected;
             icon = <DoNotDisturbAltIcon fontSize="inherit" />;
             title = <>Your {props.application.teamName} participation has been <b>declined</b></>;

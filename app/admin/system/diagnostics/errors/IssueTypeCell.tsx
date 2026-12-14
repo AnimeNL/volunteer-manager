@@ -5,16 +5,16 @@
 
 import Chip from '@mui/material/Chip';
 
-import { kErrorSource, type ErrorSource } from '@lib/database/Types';
+import type { ErrorSource } from '@lib/database';
 
 /**
  * Cell that renders the error source label in a colored chip.
  */
 export function IssueTypeCell({ row }: { row: { source: ErrorSource } }) {
     switch (row.source) {
-        case kErrorSource.Client:
+        case 'Client':
             return <Chip color="primary" label="Client" size="small" />;
-        case kErrorSource.Server:
+        case 'Server':
             return <Chip color="info" label="Server" size="small" />;
     }
 }

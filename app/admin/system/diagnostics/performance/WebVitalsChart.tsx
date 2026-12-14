@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 
 import { LineChartPro } from '@mui/x-charts-premium';
 
-import type { WebVitalMetric } from '@lib/database/Types';
+import type { WebVitalMetric } from '@lib/database';
 
 /**
  * Single time-series measurement returned by the route performance Server Action.

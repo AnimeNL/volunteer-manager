@@ -13,7 +13,7 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
-import type { CommunicationLanguage } from '@lib/database/Types';
+import type { CommunicationLanguage } from '@lib/database';
 import type { CommunicationPromptId } from '@lib/ai/PromptFactory';
 import type { ServerActionResult } from '@lib/serverAction';
 import { CommunicationIconButton } from '@app/admin/components/CommunicationDialog';

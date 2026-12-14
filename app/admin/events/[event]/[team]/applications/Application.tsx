@@ -33,7 +33,7 @@ import Tooltip from '@mui/material/Tooltip';
 import TransferWithinAStationIcon from '@mui/icons-material/TransferWithinAStation';
 import Typography from '@mui/material/Typography';
 
-import type { CommunicationLanguage } from '@lib/database/Types';
+import type { CommunicationLanguage } from '@lib/database';
 import type { ServerAction, ServerActionResult } from '@lib/serverAction';
 import { AdminClientContext } from '@app/admin/AdminClientContext';
 import { ApplicationRestrictedChip } from './ApplicationRestrictedChip';

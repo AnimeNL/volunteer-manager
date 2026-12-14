@@ -10,9 +10,8 @@ import Chip, { type ChipProps } from '@mui/material/Chip';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
+import type { DisplayHelpRequestStatus } from '@lib/database';
 import { formatDuration } from '@lib/Temporal';
-
-import { kDisplayHelpRequestStatus } from '@lib/database/Types';
 
 /**
  * Component that renders the display's identifier as a chip, colour-coded based on when it last
@@ -92,18 +91,18 @@ export function DisplayColorCell({ row }: {
  */
 export function DisplayHelpRequestStatusCell({ row }: {
     row: {
-        helpRequestStatus?: string;
+        helpRequestStatus?: DisplayHelpRequestStatus | string;
     };
 }) {
     switch (row.helpRequestStatus) {
-        case kDisplayHelpRequestStatus.Pending:
+        case 'Pending':
             return (
                 <Tooltip title="The request has been issued">
                     <Chip label="Pending" color="error" size="small" />
                 </Tooltip>
             );
 
-        case kDisplayHelpRequestStatus.Acknowledged:
+        case 'Acknowledged':
             return (
                 <Tooltip title="The request has been acknowledged">
                     <Chip label="Acknowledged" color="warning" size="small" />

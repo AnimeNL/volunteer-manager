@@ -8,7 +8,7 @@ import ThumbDownOffAltIcon from '@mui/icons-material/ThumbDownOffAlt';
 import ThumbUpOffAltIcon from '@mui/icons-material/ThumbUpOffAlt';
 import Tooltip from '@mui/material/Tooltip';
 
-import { kFeedbackResponse, type FeedbackResponse } from '@lib/database/Types';
+import type { FeedbackResponse } from '@lib/database';
 
 /**
  * Header to display in the response column to indicate what it's about.
@@ -26,28 +26,28 @@ export function ResponseHeader() {
  */
 export function ResponseCell({ row }: { row: { response?: FeedbackResponse } }) {
     switch (row.response) {
-        case kFeedbackResponse.Acknowledged:
+        case 'Acknowledged':
             return (
                 <Tooltip title="The feedback has been acknowledged">
                     <MoreHorizIcon color="success" fontSize="small" />
                 </Tooltip>
             );
 
-        case kFeedbackResponse.Archived:
+        case 'Archived':
             return (
                 <Tooltip title="The feedback is archived">
                     <MoreHorizIcon color="disabled" fontSize="small" />
                 </Tooltip>
             );
 
-        case kFeedbackResponse.Declined:
+        case 'Declined':
             return (
                 <Tooltip title="Feedback has been declined">
                     <ThumbDownOffAltIcon color="error" fontSize="small" />
                 </Tooltip>
             );
 
-        case kFeedbackResponse.Resolved:
+        case 'Resolved':
             return (
                 <Tooltip title="Feedback has been resolved">
                     <ThumbUpOffAltIcon color="success" fontSize="small" />

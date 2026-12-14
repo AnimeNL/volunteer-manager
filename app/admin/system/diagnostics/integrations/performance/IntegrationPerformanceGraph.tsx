@@ -16,7 +16,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { IntegrationLogTarget } from '@lib/database/Types';
+import type { IntegrationLogTarget } from '@lib/database';
 import type { ServerAction } from '@lib/serverAction';
 import { formatDate } from '@lib/Temporal';
 

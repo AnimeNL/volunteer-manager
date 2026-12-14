@@ -1,8 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { ShirtFit, ShirtSize } from '@lib/database/Types';
-import { kShirtFit, kShirtSize } from '@lib/database/Types';
+import type { ShirtFit, ShirtSize } from '@lib/database';
 
 /**
  * Options for a <SelectElement> for binary answers.
@@ -15,19 +14,21 @@ export const kBooleanOptions = [
 /**
  * Options for a <SelectElement> for t-shirt fit options.
  */
-export const kTShirtFitOptions: { id: ShirtFit, label: string }[] =
-    Object.values(kShirtFit).map(fit => ({ id: fit, label: fit }));
+export const kTShirtFitOptions: { id: ShirtFit, label: string }[] = [
+    { id: 'Regular', label: 'Regular' },
+    { id: 'Girly', label: 'Girly' },
+];
 
 /**
  * Options for a <SelectElement> for t-shirt size options.
  */
 export const kTShirtSizeOptions: { id: ShirtSize, label: string }[] = [
-    { id: kShirtSize.XS, label: 'XS' },
-    { id: kShirtSize.S, label: 'Small' },
-    { id: kShirtSize.M, label: 'Medium' },
-    { id: kShirtSize.L, label: 'Large' },
-    { id: kShirtSize.XL, label: 'XL' },
-    { id: kShirtSize.XXL, label: 'XXL' },
-    { id: kShirtSize['3XL'], label: '3XL' },
-    { id: kShirtSize['4XL'], label: '4XL' },
+    { id: 'XS', label: 'XS' },
+    { id: 'S', label: 'Small' },
+    { id: 'M', label: 'Medium' },
+    { id: 'L', label: 'Large' },
+    { id: 'XL', label: 'XL' },
+    { id: 'XXL', label: 'XXL' },
+    { id: '3XL', label: '3XL' },
+    { id: '4XL', label: '4XL' },
 ];

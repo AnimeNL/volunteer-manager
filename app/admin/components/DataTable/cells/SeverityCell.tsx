@@ -10,7 +10,8 @@ import QuestionMarkIcon from '@mui/icons-material/QuestionMark';
 import Tooltip from '@mui/material/Tooltip';
 import WarningOutlinedIcon from '@mui/icons-material/WarningOutlined';
 
-import type { LogSeverity, MutationSeverity } from '@lib/database/Types';
+import type { LogSeverity } from '@lib/ErrorLog';
+import type { MutationSeverity } from '@lib/database';
 
 /**
  * Header component for the severity column.

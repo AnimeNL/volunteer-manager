@@ -7,20 +7,18 @@ import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import Tooltip from '@mui/material/Tooltip';
 
-import type { IntegrationLogStatus, IntegrationLogTarget } from '@lib/database/Types';
+import type { IntegrationLogStatus, IntegrationLogTarget } from '@lib/database';
 import { Chip } from '@app/admin/components/Chip';
-
-import { kIntegrationLogStatus, kIntegrationLogTarget } from '@lib/database/Types';
 
 /**
  * Colours assigned to chips for each integration target.
  */
 const kIntegrationColours: { [k in IntegrationLogTarget]: string } = {
-    [kIntegrationLogTarget.AnimeCon]: '#00897b',
-    [kIntegrationLogTarget.GenAI]: '#8e24aa',
-    [kIntegrationLogTarget.IMAP]: '#f4511e',
-    [kIntegrationLogTarget.Weeztix]: '#1e88e5',
-    [kIntegrationLogTarget.YourTicketProvider]: '#d81b60',
+    AnimeCon: '#00897b',
+    GenAI: '#8e24aa',
+    IMAP: '#f4511e',
+    Weeztix: '#1e88e5',
+    YourTicketProvider: '#d81b60',
 };
 
 /**
@@ -48,21 +46,21 @@ export function StatusHeader() {
  */
 export function StatusCell(props: { row: { status: IntegrationLogStatus } }) {
     switch (props.row.status) {
-        case kIntegrationLogStatus.Success:
+        case 'Success':
             return (
                 <Tooltip title="The call succeeded">
                     <TaskAltIcon color="success" fontSize="small" />
                 </Tooltip>
             );
 
-        case kIntegrationLogStatus.Failure:
+        case 'Failure':
             return (
                 <Tooltip title="The call returned a failure response">
                     <ErrorOutlinedIcon color="error" fontSize="small" />
                 </Tooltip>
             );
 
-        case kIntegrationLogStatus.Exception:
+        case 'Exception':
             return (
                 <Tooltip title="The call threw an exception">
                     <ErrorOutlinedIcon color="error" fontSize="small" />

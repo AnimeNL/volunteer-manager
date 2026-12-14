@@ -23,8 +23,6 @@ import { ExportTrainings } from './ExportTrainings';
 import { ExportVolunteers } from './ExportVolunteers';
 import { ExportWhatsapp } from './ExportWhatsapp';
 
-import { kExportType } from '@lib/database/Types';
-
 import { accessExport } from './ExportActions';
 
 /**
@@ -47,28 +45,28 @@ export function ExportAvailable(props: ExportAvailableProps) {
 
     let description: string;
     switch (metadata.type) {
-        case kExportType.BuildUp:
+        case 'BuildUp':
             description = 'build-up volunteers';
             break;
-        case kExportType.Credits:
+        case 'Credits':
             description = 'credit real consent';
             break;
-        case kExportType.Discord:
+        case 'Discord':
             description = 'Discord handles';
             break;
-        case kExportType.Refunds:
+        case 'Refunds':
             description = 'ticket refund requests';
             break;
-        case kExportType.TearDown:
+        case 'TearDown':
             description = 'tear-down volunteers';
             break;
-        case kExportType.Trainings:
+        case 'Trainings':
             description = 'training participation';
             break;
-        case kExportType.Volunteers:
+        case 'Volunteers':
             description = 'volunteer participation';
             break;
-        case kExportType.WhatsApp:
+        case 'WhatsApp':
             description = 'WhatsApp contact details';
             break;
         default:

@@ -19,7 +19,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 
-import type { RegistrationStatus } from '@lib/database/Types';
+import type { RegistrationStatus } from '@lib/database';
 import type { User } from '@lib/auth';
 import { ApplicationAvailabilityForm } from './ApplicationParticipation';
 import { AuthenticationContext } from '../../AuthenticationContext';

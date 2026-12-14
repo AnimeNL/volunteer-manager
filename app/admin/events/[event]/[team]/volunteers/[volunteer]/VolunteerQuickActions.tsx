@@ -12,7 +12,7 @@ import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
 
-import type { CommunicationLanguage } from '@lib/database/Types';
+import type { CommunicationLanguage } from '@lib/database';
 import type { ServerAction, ServerActionResult } from '@lib/serverAction';
 import { CommunicationDialog } from '@app/admin/components/CommunicationDialog';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';

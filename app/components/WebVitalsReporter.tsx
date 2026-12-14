@@ -6,9 +6,7 @@
 import { useEffect } from 'react';
 import { useReportWebVitals } from 'next/web-vitals';
 
-import type { WebVitalDeviceType, WebVitalMetric, WebVitalNavigationType } from '@lib/database/Types';
-
-import { kWebVitalDeviceType, kWebVitalMetric, kWebVitalNavigationType } from '@lib/database/Types';
+import type { WebVitalDeviceType, WebVitalMetric, WebVitalNavigationType } from '@lib/database';
 
 /**
  * Delay, in milliseconds, after the first buffered metric before flushing a coalesced batch.
@@ -28,12 +26,28 @@ const kMobileMediaQuery = '(max-width: 839.95px)';
 /**
  * Valid metric names accepted by `POST /api/vitals`.
  */
-const kValidMetrics = new Set<string>(Object.values(kWebVitalMetric));
+const kMetricEntries: Record<WebVitalMetric, true> = {
+    TTFB: true,
+    FCP: true,
+    LCP: true,
+    INP: true,
+    CLS: true,
+};
+const kValidMetrics = new Set<string>(Object.keys(kMetricEntries));
 
 /**
  * Valid navigation types accepted by `POST /api/vitals`.
  */
-const kValidNavigationTypes = new Set<string>(Object.values(kWebVitalNavigationType));
+const kNavigationTypeEntries: Record<WebVitalNavigationType, true> = {
+    navigate: true,
+    reload: true,
+    'back-forward': true,
+    'back-forward-cache': true,
+    prerender: true,
+    restore: true,
+    'soft-navigation': true,
+};
+const kValidNavigationTypes = new Set<string>(Object.keys(kNavigationTypeEntries));
 
 /**
  * Queued metric payload awaiting the next beacon flush.
@@ -74,9 +88,9 @@ function extractPathname(navigationUrl?: string): string {
  */
 function detectDeviceType(): WebVitalDeviceType {
     if (typeof window.matchMedia === 'function' && window.matchMedia(kMobileMediaQuery).matches)
-        return kWebVitalDeviceType.Mobile;
+        return 'Mobile';
 
-    return kWebVitalDeviceType.Desktop;
+    return 'Desktop';
 }
 
 /**

@@ -6,7 +6,7 @@
 import Typography from '@mui/material/Typography';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 
-import type { EventTicketCategory } from '@lib/database/Types';
+import type { EventTicketCategory } from '@lib/database';
 
 import { kEventTicketCategoryOptions } from './Settings';
 

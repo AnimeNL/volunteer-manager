@@ -19,37 +19,34 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import VerifiedIcon from '@mui/icons-material/Verified';
 
-import type { EventTicketCategory } from '@lib/database/Types';
+import type { EventTicketCategory } from '@lib/database';
 import type { RemoteGraphFnReturn } from './graphs/RemoteGraphFn';
 import { RemoteGraphDialog } from './graphs/RemoteGraphDialog';
 import { SalesDataGridGroupingCell } from './SalesDataGridGroupingCell';
 import { formatMetric } from './kpi/ValueFormatter';
 
-import { kEventTicketCategory } from '@lib/database/Types';
-
 /**
  * Optional category labels to translate to a human readable name. Falls back to the category name.
  */
 const kCategoryLabels: { [key in EventTicketCategory]?: string } = {
-    [kEventTicketCategory.Donation]: 'Donations',
-    [kEventTicketCategory.LockerFriday]: 'Friday lockers',
-    [kEventTicketCategory.LockerSaturday]: 'Saturday lockers',
-    [kEventTicketCategory.LockerSunday]: 'Sunday lockers',
-    [kEventTicketCategory.LockerWeekend]: 'Weekend lockers',
-    [kEventTicketCategory.Merchandise]: 'Merchandise',
-    [kEventTicketCategory.TicketFriday]: 'Friday tickets',
-    [kEventTicketCategory.TicketSaturday]: 'Saturday tickets',
-    [kEventTicketCategory.TicketSunday]: 'Sunday tickets',
-    [kEventTicketCategory.TicketWeekend]: 'Weekend tickets',
+    Donation: 'Donations',
+    LockerFriday: 'Friday lockers',
+    LockerSaturday: 'Saturday lockers',
+    LockerSunday: 'Sunday lockers',
+    LockerWeekend: 'Weekend lockers',
+    Merchandise: 'Merchandise',
+    TicketFriday: 'Friday tickets',
+    TicketSaturday: 'Saturday tickets',
+    TicketSunday: 'Sunday tickets',
+    TicketWeekend: 'Weekend tickets',
 };
 
 /**
  * Returns the tree data path for category grouping as supported by the <SalesDataGrid> component.
  */
 function getTreeDataPathForCategories(row: SalesDataGridRow): string[] {
-    if (row.avoidCategoryAggregation && (
-        row.category === kEventTicketCategory.Donation ||
-        row.category === kEventTicketCategory.Merchandise))
+    if (row.avoidCategoryAggregation &&
+        (row.category === 'Donation' || row.category === 'Merchandise'))
     {
         return [ row.product ];
     }

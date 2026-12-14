@@ -13,7 +13,7 @@ import ListItemText from '@mui/material/ListItemText';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import PeopleIcon from '@mui/icons-material/People';
 
-import type { CommunicationLanguage, RegistrationStatus } from '@lib/database/Types';
+import type { CommunicationLanguage, RegistrationStatus } from '@lib/database';
 import type { ServerAction, ServerActionResult } from '@lib/serverAction';
 import { CommunicationDialog } from '@app/admin/components/CommunicationDialog';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';

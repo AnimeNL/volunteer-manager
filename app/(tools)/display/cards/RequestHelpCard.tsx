@@ -21,10 +21,9 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { DisplayHelpRequestStatus, DisplayHelpRequestTarget } from '@lib/database/Types';
+import type { DisplayHelpRequestStatus, DisplayHelpRequestTarget } from '@lib/database';
 import { DisplayContext } from '../DisplayContext';
 
-import { kDisplayHelpRequestStatus, kDisplayHelpRequestTarget } from '@lib/database/Types';
 import { kThemeImageVersion } from '@app/config';
 
 import { requestHelp } from '../DisplayActions';
@@ -141,11 +140,11 @@ export function RequestHelpCard(props: RequestHelpCardProps) {
     }, [ display, handleClose ]);
 
     const handleRequestCrew =
-        useCallback(() => sendHelpRequest(kDisplayHelpRequestTarget.Crew), [ sendHelpRequest ]);
+        useCallback(() => sendHelpRequest('Crew'), [ sendHelpRequest ]);
     const handleRequestNardo =
-        useCallback(() => sendHelpRequest(kDisplayHelpRequestTarget.Nardo), [ sendHelpRequest ]);
+        useCallback(() => sendHelpRequest('Nardo'), [ sendHelpRequest ]);
     const handleRequestStewards =
-        useCallback(() => sendHelpRequest(kDisplayHelpRequestTarget.Stewards), [ sendHelpRequest ]);
+        useCallback(() => sendHelpRequest('Stewards'), [ sendHelpRequest ]);
 
     // ---------------------------------------------------------------------------------------------
 
@@ -165,13 +164,13 @@ export function RequestHelpCard(props: RequestHelpCardProps) {
                     You can request help from a Volunteering Lead in case of safety or security
                     concerns, or when scheduled volunteers did not show up.
                 </Typography>
-                { status === kDisplayHelpRequestStatus.Acknowledged &&
+                { status === 'Acknowledged' &&
                     <Button fullWidth color="warning" variant="contained"
                             startIcon={ <CircularProgress color="inherit" thickness={6}
                                                           size={16} sx={{ mr: 0.5 }} /> }>
                         Help is on its way
                     </Button> }
-                { status === kDisplayHelpRequestStatus.Pending &&
+                { status === 'Pending' &&
                     <Button fullWidth color="error" variant="contained"
                             startIcon={ <CircularProgress color="inherit" thickness={6}
                                                           size={16} sx={{ mr: 0.5 }} /> }>

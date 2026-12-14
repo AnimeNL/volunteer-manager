@@ -18,7 +18,7 @@ import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { DisplayHelpRequestTarget } from '@lib/database/Types';
+import type { DisplayHelpRequestTarget } from '@lib/database';
 import type { HelpRequestEntry } from './helpRequestData';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableDetailCard } from '../components/ExpandableDetailCard';
@@ -31,7 +31,6 @@ import { mixColor } from '../lib/scheduleStyles';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
 import { kCardBorderRadiusPx, kPillBorderRadius } from '../Constants';
-import { kDisplayHelpRequestTarget } from '@lib/database/Types';
 import { kHelpRequestColours } from '@app/admin/organisation/displays/requests/HelpRequestColours';
 
 import { updateHelpRequest } from './HelpRequestActions';
@@ -50,7 +49,7 @@ interface HelpRequestsFeedProps {
  */
 function TargetPill(props: { target: DisplayHelpRequestTarget }) {
     const [ foreground, background ] = kHelpRequestColours[props.target];
-    const label = props.target === kDisplayHelpRequestTarget.Nardo ? 'Advice' : props.target;
+    const label = props.target === 'Nardo' ? 'Advice' : props.target;
 
     return <Pill sx={{ backgroundColor: background, color: foreground }}>{label}</Pill>;
 }
