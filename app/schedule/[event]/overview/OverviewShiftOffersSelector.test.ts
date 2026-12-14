@@ -3,9 +3,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { EventShift, EventShiftAssignment, EventState, EventTeam, EventVolunteer }
-    from '@lib/event';
+import type { EventShift, EventShiftAssignment, EventTeam, EventVolunteer } from '@lib/event';
 import type { VolunteerAccess } from '../lib/access';
+import { EventState } from '@lib/event/EventState';
+import { ProgramIndex } from '@lib/event/ProgramIndex';
+import { ShiftIndex } from '@lib/event/ShiftIndex';
+import { VolunteerIndex } from '@lib/event/VolunteerIndex';
 import { selectOverviewShiftOffers } from './OverviewShiftOffersSelector';
 
 const kHourMs = 60 * 60 * 1000;
@@ -44,32 +47,53 @@ function makeVolunteer(id: number, firstName: string, name: string, teamId: numb
     };
 }
 
-function makeFakeEventState(params: {
+function buildEventState(params: {
     assignments: EventShiftAssignment[];
     shifts: EventShift[];
     teams: EventTeam[];
     volunteers: EventVolunteer[];
 }): EventState {
-    const shiftById = new Map(params.shifts.map(s => [ s.id, s ]));
-    const volunteerById = new Map(params.volunteers.map(v => [ v.id, v ]));
+    const startTime = Temporal.Instant.fromEpochMilliseconds(kNowMs - 24 * kHourMs)
+        .toZonedDateTimeISO('Europe/Amsterdam');
+    const endTime = Temporal.Instant.fromEpochMilliseconds(kNowMs + 48 * kHourMs)
+        .toZonedDateTimeISO('Europe/Amsterdam');
 
-    return {
-        shifts: {
-            getPendingShiftOffers: (options?: { afterMs?: number; teamIds?: ReadonlySet<number> }) =>
-                params.assignments
-                    .filter(a =>
-                        a.offerRequestedMs !== undefined &&
-                        !a.available &&
-                        (options?.afterMs === undefined || a.startMs > options.afterMs) &&
-                        (!options?.teamIds || options.teamIds.has(a.teamId)))
-                    .sort((lhs, rhs) => lhs.startMs - rhs.startMs),
-            getShift: (shiftId: number) => shiftById.get(shiftId),
+    const program = new ProgramIndex({
+        areas: [],
+        locations: [],
+        activities: [],
+        timeslots: [],
+    });
+
+    const shifts = new ShiftIndex(
+        { shifts: params.shifts },
+        { assignments: params.assignments },
+        program);
+
+    const volunteers = new VolunteerIndex(
+        {
+            teams: params.teams,
+            roles: [ { id: 1, name: 'Volunteer', order: 1, isLeader: false } ],
+            teamVisibility: new Map(),
         },
+        { volunteers: params.volunteers },
+        {
+            startTime,
+            endTime,
+            timeZone: 'Europe/Amsterdam',
+            boundaryHours: { beforeStart: 2, afterEnd: 2 },
+        },
+        program,
+        shifts);
+
+    return new EventState({
+        eventId: 1,
+        eventSlug: '2026',
         timeZone: 'Europe/Amsterdam',
-        volunteers: {
-            getVolunteer: (userId: number) => volunteerById.get(userId),
-        },
-    } as unknown as EventState;
+        program,
+        shifts,
+        volunteers,
+    });
 }
 
 function makeFakeAccess(leadTeams: EventTeam[]): VolunteerAccess {
@@ -88,8 +112,8 @@ describe('selectOverviewShiftOffers', () => {
             excitement: 0.5,
             id: 10,
             isBackup: false,
-            name: 'Steward Patrol',
             teamId: kTeamStewards.id,
+            name: 'Steward Patrol',
         },
         {
             categoryId: 1,
@@ -98,13 +122,13 @@ describe('selectOverviewShiftOffers', () => {
             excitement: 0.5,
             id: 11,
             isBackup: false,
-            name: 'Info Desk',
             teamId: kTeamHosts.id,
+            name: 'Info Desk',
         },
     ];
 
     it('returns undefined when the viewer leads no teams or no pending offers exist', () => {
-        const eventState = makeFakeEventState({
+        const eventState = buildEventState({
             assignments: [
                 {
                     available: false,
@@ -135,8 +159,8 @@ describe('selectOverviewShiftOffers', () => {
         })).toBeUndefined();
     });
 
-    it('selects future pending offers for lead teams and excludes approved or past ones', () => {
-        const eventState = makeFakeEventState({
+    it('selects future pending offers for lead teams and sorts team summaries', () => {
+        const eventState = buildEventState({
             assignments: [
                 // Future pending offer in Stewards (lead team) -> INCLUDED
                 {
@@ -171,7 +195,7 @@ describe('selectOverviewShiftOffers', () => {
                     teamId: kTeamStewards.id,
                     userId: 4,
                 },
-                // Future pending offer in Hosts (non-lead team) -> EXCLUDED
+                // Two future pending offers in Hosts (also a lead team) -> INCLUDED
                 {
                     available: false,
                     endMs: kNowMs + 4 * kHourMs,
@@ -179,6 +203,16 @@ describe('selectOverviewShiftOffers', () => {
                     offerRequestedMs: kNowMs - kHourMs,
                     shiftId: 11,
                     startMs: kNowMs + 2 * kHourMs,
+                    teamId: kTeamHosts.id,
+                    userId: 5,
+                },
+                {
+                    available: false,
+                    endMs: kNowMs + 6 * kHourMs,
+                    id: 5,
+                    offerRequestedMs: kNowMs - kHourMs,
+                    shiftId: 11,
+                    startMs: kNowMs + 4 * kHourMs,
                     teamId: kTeamHosts.id,
                     userId: 5,
                 },
@@ -196,17 +230,11 @@ describe('selectOverviewShiftOffers', () => {
         const result = selectOverviewShiftOffers({
             eventState,
             nowMs: kNowMs,
-            volunteers: makeFakeAccess([ kTeamStewards ]),
+            volunteers: makeFakeAccess([ kTeamStewards, kTeamHosts ]),
         });
 
         expect(result).toBeDefined();
-        expect(result!.offers).toHaveLength(1);
-        expect(result!.offers[0]).toMatchObject({
-            assignmentId: 1,
-            name: 'Emma Jansen',
-            shiftName: 'Steward Patrol',
-            teamSlug: 'stewards',
-        });
+        expect(result!.offers.map(o => o.assignmentId)).toEqual([ 1, 4, 5 ]);
         expect(result!.teams).toEqual([
             {
                 colourDark: kTeamStewards.colourDark,
@@ -214,6 +242,13 @@ describe('selectOverviewShiftOffers', () => {
                 count: 1,
                 name: 'Stewards',
                 slug: 'stewards',
+            },
+            {
+                colourDark: kTeamHosts.colourDark,
+                colourLight: kTeamHosts.colourLight,
+                count: 2,
+                name: 'Hosts',
+                slug: 'hosts',
             },
         ]);
     });

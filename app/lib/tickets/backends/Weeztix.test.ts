@@ -204,7 +204,7 @@ describe('Weeztix', () => {
                 ticketId: 'type-merch',
                 name: undefined,
                 parentTicketId: 'ticket-parent',
-                parentTicketName: encryptWeeztixName('tickets', 'ticket-parent', 'Bob Other'),
+                parentTicketName: encryptWeeztixName('tickets', 'ticket-parent', 'Bob Smith'),
                 nickname: undefined,
                 orderName: encryptWeeztixName('orders', 'order-3', 'Order Three'),
                 ticketName: 'T-Shirt',
@@ -223,7 +223,7 @@ describe('Weeztix', () => {
         });
 
         expect(result).toEqual({
-            count: 2,
+            count: 3,
             results: [
                 {
                     id: 'ticket-1',
@@ -232,6 +232,16 @@ describe('Weeztix', () => {
                     holder: 'Alice Smith',
                     ticketName: 'Weekend Pass',
                     purchased: '2026-08-02T10:00:00Z[UTC]',
+                    cancelled: false,
+                    complimentary: false,
+                },
+                {
+                    id: 'purchase-1',
+                    purchaseId: 'order-3',
+                    ticketId: 'type-merch',
+                    holder: 'Bob Smith',
+                    ticketName: 'T-Shirt',
+                    purchased: '2026-08-03T10:00:00Z[UTC]',
                     cancelled: false,
                     complimentary: false,
                 },
