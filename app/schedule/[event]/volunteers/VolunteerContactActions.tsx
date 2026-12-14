@@ -36,7 +36,6 @@ export function VolunteerContactActions(props: VolunteerContactActionsProps) {
                 <Tooltip title="Give them a call">
                     <IconButton
                         aria-label={`Call ${name}`}
-                        color="primary"
                         component="a"
                         href={`tel:${telNumber}`}>
                         <PhoneIcon />
@@ -46,7 +45,6 @@ export function VolunteerContactActions(props: VolunteerContactActionsProps) {
                 <Tooltip title="Send them a WhatsApp message">
                     <IconButton
                         aria-label={`Send ${name} a WhatsApp message`}
-                        color="primary"
                         component="a"
                         href={`https://wa.me/${whatsAppDigits}`}
                         rel="noopener noreferrer"

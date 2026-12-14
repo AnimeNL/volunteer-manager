@@ -26,7 +26,6 @@ export function MapLinkButton(props: MapLinkButtonProps) {
         <Tooltip title={label}>
             <IconButton
                 aria-label={label}
-                color="primary"
                 component={Link}
                 href={href}
                 size={size}>
