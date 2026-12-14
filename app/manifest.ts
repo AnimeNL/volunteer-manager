@@ -56,10 +56,32 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
         });
     }
 
+    const deploymentEnvironment = process.env.APP_DEPLOYMENT_ENVIRONMENT;
+
+    let appName = 'AnimeCon';
+    let iconSuffix = '';
+
+    switch (deploymentEnvironment) {
+        case 'staging':
+            appName = 'AnimeCon Beta';
+            iconSuffix = '-beta';
+            break;
+
+        case 'dev':
+        case 'development':
+            appName = 'AnimeCon Dev';
+            break;
+    }
+
+    const iconPath = (size: number, maskable = false) => {
+        const prefix = maskable ? 'launchericon-maskable' : 'launchericon';
+        return `/images/${environment.domain}/${prefix}${iconSuffix}-${size}.png`;
+    };
+
     return {
         id: '/',
-        name: 'AnimeCon',
-        short_name: 'AnimeCon',
+        name: appName,
+        short_name: appName,
         description: `Volunteer Portal for ${event?.fullName || 'AnimeCon events'}`,
         start_url: '/?app',
         scope: '/',
@@ -71,43 +93,43 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
         theme_color: scheme.dark.sheet,
         icons: [
             {
-                src: `/images/${environment.domain}/launchericon-512.png`,
+                src: iconPath(512),
                 sizes: '512x512',
                 type: 'image/png',
                 purpose: 'any',
             },
             {
-                src: `/images/${environment.domain}/launchericon-256.png`,
+                src: iconPath(256),
                 sizes: '256x256',
                 type: 'image/png',
                 purpose: 'any',
             },
             {
-                src: `/images/${environment.domain}/launchericon-192.png`,
+                src: iconPath(192),
                 sizes: '192x192',
                 type: 'image/png',
                 purpose: 'any',
             },
             {
-                src: `/images/${environment.domain}/launchericon-144.png`,
+                src: iconPath(144),
                 sizes: '144x144',
                 type: 'image/png',
                 purpose: 'any',
             },
             {
-                src: `/images/${environment.domain}/launchericon-96.png`,
+                src: iconPath(96),
                 sizes: '96x96',
                 type: 'image/png',
                 purpose: 'any',
             },
             {
-                src: `/images/${environment.domain}/launchericon-maskable-512.png`,
+                src: iconPath(512, /* maskable= */ true),
                 sizes: '512x512',
                 type: 'image/png',
                 purpose: 'maskable',
             },
             {
-                src: `/images/${environment.domain}/launchericon-maskable-192.png`,
+                src: iconPath(192, /* maskable= */ true),
                 sizes: '192x192',
                 type: 'image/png',
                 purpose: 'maskable',

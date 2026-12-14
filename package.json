@@ -9,6 +9,7 @@
     "circular": "npx madge --circular --extensions ts,tsx .",
     "dev": "next dev --turbo",
     "dev-with-scheduler": "cross-env APP_SCHEDULER_ENABLED=1 next dev --turbo",
+    "generate-icons": "node generate-icons.mjs",
     "serve": "next dev --turbo",
     "lint": "biome check",
     "lint:fix": "biome lint --write",
@@ -99,6 +100,7 @@
     "cross-env": "^10.1.0",
     "jsdom": "^31.3.0",
     "nodemailer-mock": "^2.3.3",
+    "sharp": "^0.35.6",
     "ts-sql-codegen": "^3.23.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
