@@ -452,6 +452,16 @@ export const kSettingsConfiguration = {
                     'portal',
             },
             {
+                setting: 'schedule-enable-open-shifts',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Enable open shifts',
+                description:
+                    'Whether volunteers can claim unassigned or offered-up shifts from the ' +
+                    'schedule portal',
+            },
+            {
                 setting: 'schedule-unseen-shift-warning-hours',
                 type: 'number',
                 defaultValue: 24,
