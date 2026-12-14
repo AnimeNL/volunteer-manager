@@ -42,6 +42,27 @@ import { useWindowHeight } from '@app/admin/lib/useWindowHeight';
 import { updateScheduleSettings } from './ScheduleActions';
 
 /**
+ * Builds the CSS custom property overrides for the "Open shifts" timeline group header.
+ */
+function createOpenShiftsGroupStyles(
+    fallbackAccent: string,
+    bgPercentage: number,
+    hoverPercentage: number,
+    textMix: string)
+{
+    const accent = 'var(--acon-timeline-accent)';
+    const surface = 'var(--acon-timeline-surface)';
+    return {
+        '--acon-timeline-accent': `var(--mui-palette-info-main, ${fallbackAccent})`,
+        '--acon-timeline-group-bg':
+            `color-mix(in srgb, ${accent} ${bgPercentage}%, ${surface})`,
+        '--acon-timeline-group-bg-hover':
+            `color-mix(in srgb, ${accent} ${hoverPercentage}%, ${surface})`,
+        '--acon-timeline-group-text': `color-mix(in srgb, ${accent} ${textMix})`,
+    };
+}
+
+/**
  * Background color to issue to markers on the schedule, depending on what they represent.
  */
 const kMarkerBackgroundColor = {
@@ -120,6 +141,8 @@ export function ScheduleImpl(props: ScheduleImplProps) {
                 resources.push({
                     ...resource,
                     collapsed: sections[resource.name] ?? resource.collapsed,
+                    cssClass:
+                        resource.id === 'open-shifts' ? 'acon-timeline-open-shifts' : undefined,
                     eventCreation: false,
                     name: `${resource.name} (${resource.children.length})`,
                     originalName: resource.name,
@@ -445,6 +468,10 @@ export function ScheduleImpl(props: ScheduleImplProps) {
             '& .acon-sidebar-hours.ideal': { color: theme.palette.success.main },
             '& .acon-sidebar-hours.surplus': { color: theme.palette.warning.dark },
             '& .acon-sidebar-hours.excessive': { color: theme.palette.error.main },
+            '& .mbsc-material.mbsc-eventcalendar .acon-timeline-open-shifts':
+                createOpenShiftsGroupStyles('#0288d1', 10, 16, '65%, #000'),
+            '& .mbsc-material-dark.mbsc-eventcalendar .acon-timeline-open-shifts':
+                createOpenShiftsGroupStyles('#29b6f6', 14, 22, '30%, #fff'),
         })}>
 
             <Schedule min={context.schedule.min} max={context.schedule.max} readOnly={readOnly}
