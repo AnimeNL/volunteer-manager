@@ -111,7 +111,7 @@ function ResponsiveDialogDesktop(props: React.PropsWithChildren<ResponsiveDialog
                 <DialogContent>
                     <Stack direction="column" spacing={2}>
                         { !!props.description &&
-                            <Typography variant="body2">
+                            <Typography component="div" variant="body2">
                                 {props.description}
                             </Typography> }
                         {props.children}
@@ -146,7 +146,7 @@ function ResponsiveDialogMobile(props: React.PropsWithChildren<ResponsiveDialogP
                     </DrawerTitle> }
                 <Stack direction="column" spacing={2}>
                     { props.description &&
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography component="div" variant="body2" color="text.secondary">
                             {props.description}
                         </Typography> }
                     {props.children}
