@@ -39,20 +39,31 @@ function formatMutation(mutation: MutationInfo, timezone: string): string {
 
     switch (mutation.mutation) {
         case kMutation.Created:
-            return `Created a new shift for ${mutation.afterUser}`;
+            return mutation.afterUser
+                ? `Created a new shift for ${mutation.afterUser}`
+                : `Created an unassigned ${afterShiftName} shift`;
 
         case kMutation.Deleted:
-            return `Removed a ${beforeShiftName} shift for ${mutation.beforeUser}`;
+            return mutation.beforeUser
+                ? `Removed a ${beforeShiftName} shift for ${mutation.beforeUser}`
+                : `Removed an unassigned ${beforeShiftName} shift`;
 
         case kMutation.Updated: {
             if (!!mutation.afterShift && mutation.beforeShift !== mutation.afterShift) {
+                const target = mutation.afterUser ?? mutation.beforeUser ?? 'unassigned';
                 return `Changed a ${beforeShiftName} shift to a ${afterShiftName} shift ` +
-                    `for ${mutation.afterUser ?? mutation.beforeUser}`;
+                    `for ${target}`;
             }
 
             if (!!mutation.afterUser && mutation.beforeUser !== mutation.afterUser) {
-                return `Moved a ${beforeShiftName} shift from ${mutation.beforeUser} ` +
-                    `to ${mutation.afterUser}`;
+                return mutation.beforeUser
+                    ? `Moved a ${beforeShiftName} shift from ${mutation.beforeUser} ` +
+                        `to ${mutation.afterUser}`
+                    : `Assigned an unassigned ${beforeShiftName} shift to ${mutation.afterUser}`;
+            }
+
+            if (!!mutation.beforeUser && !mutation.afterUser) {
+                return `Made a ${beforeShiftName} shift from ${mutation.beforeUser} unassigned`;
             }
 
             const beforeTimeStart = mutation.beforeTimeStart?.withTimeZone(timezone);

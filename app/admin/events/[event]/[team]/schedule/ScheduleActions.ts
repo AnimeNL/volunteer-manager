@@ -12,7 +12,7 @@ import { executeServerAction } from '@lib/serverAction';
 import { getShiftsForEvent } from '@app/admin/lib/getShiftsForEvent';
 import { invalidateCache } from '@lib/cache';
 import { isAfter } from '@lib/Temporal';
-import { readSettings } from '@lib/Settings';
+import { readSetting, readSettings } from '@lib/Settings';
 import { requireAuthentication, requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { writeUserSetting, writeUserSettings } from '@lib/UserSettings';
 import db, { tActivities, tActivitiesTimeslots, tRoles, tSchedule, tScheduleLogs, tShifts, tUsers,
@@ -23,11 +23,17 @@ import { kMutation, kRegistrationStatus } from '@lib/database/Types';
 import { kTemporalPlainDate, kTemporalZonedDateTime } from '@lib/ZodHelpers';
 
 /**
+ * Synthetic resource ID representing the unassigned "Open shifts" row at the bottom of the admin
+ * schedule timeline. Real user IDs auto-increment from 1.
+ */
+const kOpenShiftsResourceId = 0;
+
+/**
  * Zod schema describing the shift payload for creating or updating a schedule entry.
  */
 const kScheduleShiftData = z.object({
     /**
-     * User ID of the volunteer to whom the shift belongs.
+     * User ID of the volunteer to whom the shift belongs, or `0` for an unassigned open shift.
      */
     userId: z.number(),
 
@@ -35,6 +41,11 @@ const kScheduleShiftData = z.object({
      * Unique ID of the defined shift, as it exists in the database.
      */
     shiftId: z.number().optional(),
+
+    /**
+     * Whether the shift is marked as available for volunteers to claim.
+     */
+    available: z.boolean().optional(),
 
     /**
      * Time at which the shift will start.
@@ -65,42 +76,57 @@ export async function createScheduleEntry(eventSlug: string, teamSlug: string, s
             };
         }
 
-        const availabilityPreferencesJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
+        let volunteerId: number | undefined;
+        let scheduleAvailable = shift.available ? 1 : 0;
 
-        const volunteer = await db.selectFrom(tUsersEvents)
-            .leftJoin(availabilityPreferencesJoin)
-                .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId))
-                    .and(availabilityPreferencesJoin.eventId.equals(tUsersEvents.eventId))
-                    .and(availabilityPreferencesJoin.teamId.equals(tUsersEvents.teamId))
-                    .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
-            .where(tUsersEvents.userId.equals(shift.userId))
-                .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .select({
-                id: tUsersEvents.userId,
-                availabilityExceptions: availabilityPreferencesJoin.availabilityExceptions,
-                availabilityTimeslots: availabilityPreferencesJoin.availabilityTimeslots,
-            })
-            .executeSelectNoneOrOne();
+        if (shift.userId === kOpenShiftsResourceId) {
+            if (!await readSetting('schedule-enable-open-shifts'))
+                return { success: false, error: 'Open shifts are not enabled' };
 
-        if (!volunteer)
-            return { success: false, error: 'The selected volunteer is not part of this team' };
+            scheduleAvailable = 1;
+        } else {
+            const availabilityPreferencesJoin =
+                tUsersEventsPreferencesAvailability.forUseInLeftJoin();
 
-        const valid = await isValidShift(event, volunteer, shift);
-        if (!valid) {
-            return {
-                success: false,
-                error: 'Cannot schedule a shift at that time for the volunteer',
-            };
+            const volunteer = await db.selectFrom(tUsersEvents)
+                .leftJoin(availabilityPreferencesJoin)
+                    .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId))
+                        .and(availabilityPreferencesJoin.eventId.equals(tUsersEvents.eventId))
+                        .and(availabilityPreferencesJoin.teamId.equals(tUsersEvents.teamId))
+                        .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(
+                            /* true= */ 1))
+                .where(tUsersEvents.userId.equals(shift.userId))
+                    .and(tUsersEvents.eventId.equals(event.id))
+                    .and(tUsersEvents.teamId.equals(team.id))
+                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .select({
+                    id: tUsersEvents.userId,
+                    availabilityExceptions: availabilityPreferencesJoin.availabilityExceptions,
+                    availabilityTimeslots: availabilityPreferencesJoin.availabilityTimeslots,
+                })
+                .executeSelectNoneOrOne();
+
+            if (!volunteer)
+                return { success: false, error: 'The selected volunteer is not part of this team' };
+
+            const valid = await isValidShift(event, volunteer, shift);
+            if (!valid) {
+                return {
+                    success: false,
+                    error: 'Cannot schedule a shift at that time for the volunteer',
+                };
+            }
+
+            volunteerId = volunteer.id;
         }
 
         await db.transaction(async tx => {
             const scheduleId = await tx.insertInto(tSchedule)
                 .set({
-                    userId: volunteer.id,
+                    userId: volunteerId,
                     eventId: event.id,
                     shiftId: shift.shiftId,
+                    scheduleAvailable,
                     scheduleTimeStart: shift.start,
                     scheduleTimeEnd: shift.end,
                     scheduleUpdatedBy: user.id,
@@ -117,7 +143,7 @@ export async function createScheduleEntry(eventSlug: string, teamSlug: string, s
                     mutationAfterShiftId: shift.shiftId,
                     mutationAfterTimeStart: shift.start,
                     mutationAfterTimeEnd: shift.end,
-                    mutationAfterUserId: volunteer.id,
+                    mutationAfterUserId: volunteerId,
                     mutationUserId: user.id,
                 })
                 .executeInsert();
@@ -153,14 +179,22 @@ export async function deleteScheduleEntry(
         if (!Number.isSafeInteger(scheduleId))
             return { success: false, error: 'The selected shift has not been saved yet' };
 
+        const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
+        const shiftsJoin = tShifts.forUseInLeftJoin();
+
         const scheduledShift = await db.selectFrom(tSchedule)
-            .innerJoin(tUsersEvents)
-                .on(tUsersEvents.userId.equals(tSchedule.userId))
-                    .and(tUsersEvents.eventId.equals(tSchedule.eventId))
-                    .and(tUsersEvents.teamId.equals(team.id))
+            .leftJoin(usersEventsJoin)
+                .on(usersEventsJoin.userId.equals(tSchedule.userId))
+                    .and(usersEventsJoin.eventId.equals(tSchedule.eventId))
+                    .and(usersEventsJoin.teamId.equals(team.id))
+            .leftJoin(shiftsJoin)
+                .on(shiftsJoin.shiftId.equals(tSchedule.shiftId))
             .where(tSchedule.scheduleId.equals(scheduleId))
                 .and(tSchedule.eventId.equals(event.id))
                 .and(tSchedule.scheduleDeleted.isNull())
+                .and(usersEventsJoin.teamId.equals(team.id).or(
+                    tSchedule.userId.isNull().and(
+                        tSchedule.shiftId.isNull().or(shiftsJoin.teamId.equals(team.id)))))
             .select({
                 shiftId: tSchedule.shiftId,
                 timeStart: tSchedule.scheduleTimeStart,
@@ -233,17 +267,26 @@ export async function updateScheduleEntry(
         if (!Number.isSafeInteger(scheduleId))
             return { success: false, error: 'The selected shift has not been saved yet' };
 
+        const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
+        const shiftsJoin = tShifts.forUseInLeftJoin();
+
         const shift = await db.selectFrom(tSchedule)
-            .innerJoin(tUsersEvents)
-                .on(tUsersEvents.userId.equals(tSchedule.userId))
-                    .and(tUsersEvents.eventId.equals(tSchedule.eventId))
-                    .and(tUsersEvents.teamId.equals(team.id))
+            .leftJoin(usersEventsJoin)
+                .on(usersEventsJoin.userId.equals(tSchedule.userId))
+                    .and(usersEventsJoin.eventId.equals(tSchedule.eventId))
+                    .and(usersEventsJoin.teamId.equals(team.id))
+            .leftJoin(shiftsJoin)
+                .on(shiftsJoin.shiftId.equals(tSchedule.shiftId))
             .where(tSchedule.scheduleId.equals(scheduleId))
                 .and(tSchedule.eventId.equals(event.id))
                 .and(tSchedule.scheduleDeleted.isNull())
+                .and(usersEventsJoin.teamId.equals(team.id).or(
+                    tSchedule.userId.isNull().and(
+                        tSchedule.shiftId.isNull().or(shiftsJoin.teamId.equals(team.id)))))
             .select({
                 userId: tSchedule.userId,
                 shiftId: tSchedule.shiftId,
+                available: tSchedule.scheduleAvailable,
                 start: tSchedule.scheduleTimeStart,
                 end: tSchedule.scheduleTimeEnd,
             })
@@ -252,28 +295,6 @@ export async function updateScheduleEntry(
         if (!shift)
             return { success: false, error: 'The selected shift does not exist anymore' };
 
-        const availabilityPreferencesJoin = tUsersEventsPreferencesAvailability.forUseInLeftJoin();
-
-        const volunteer = await db.selectFrom(tUsersEvents)
-            .leftJoin(availabilityPreferencesJoin)
-                .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId))
-                    .and(availabilityPreferencesJoin.eventId.equals(tUsersEvents.eventId))
-                    .and(availabilityPreferencesJoin.teamId.equals(tUsersEvents.teamId))
-                    .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
-            .where(tUsersEvents.userId.equals(data.shift.userId))
-                .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .select({
-                id: tUsersEvents.userId,
-                availabilityExceptions: availabilityPreferencesJoin.availabilityExceptions,
-                availabilityTimeslots: availabilityPreferencesJoin.availabilityTimeslots,
-            })
-            .executeSelectNoneOrOne();
-
-        if (!volunteer)
-            return { success: false, error: 'The selected volunteer is not part of this team' };
-
         if (!isAfter(data.shift.end, data.shift.start)) {
             return {
                 success: false,
@@ -281,12 +302,56 @@ export async function updateScheduleEntry(
             };
         }
 
-        const valid = await isValidShift(event, volunteer, data.shift, /* ignoreShift= */ scheduleId);
-        if (!valid) {
-            return {
-                success: false,
-                error: 'Cannot schedule a shift at that time for the volunteer',
-            };
+        let targetUserId: number | undefined;
+        let scheduleAvailable: number;
+
+        if (data.shift.userId === kOpenShiftsResourceId) {
+            if (!await readSetting('schedule-enable-open-shifts'))
+                return { success: false, error: 'Open shifts are not enabled' };
+
+            targetUserId = undefined;
+            scheduleAvailable = 1;
+        } else {
+            const availabilityPreferencesJoin =
+                tUsersEventsPreferencesAvailability.forUseInLeftJoin();
+
+            const volunteer = await db.selectFrom(tUsersEvents)
+                .leftJoin(availabilityPreferencesJoin)
+                    .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId))
+                        .and(availabilityPreferencesJoin.eventId.equals(tUsersEvents.eventId))
+                        .and(availabilityPreferencesJoin.teamId.equals(tUsersEvents.teamId))
+                        .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(
+                            /* true= */ 1))
+                .where(tUsersEvents.userId.equals(data.shift.userId))
+                    .and(tUsersEvents.eventId.equals(event.id))
+                    .and(tUsersEvents.teamId.equals(team.id))
+                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .select({
+                    id: tUsersEvents.userId,
+                    availabilityExceptions: availabilityPreferencesJoin.availabilityExceptions,
+                    availabilityTimeslots: availabilityPreferencesJoin.availabilityTimeslots,
+                })
+                .executeSelectNoneOrOne();
+
+            if (!volunteer)
+                return { success: false, error: 'The selected volunteer is not part of this team' };
+
+            const valid = await isValidShift(
+                event, volunteer, data.shift, /* ignoreShift= */ scheduleId);
+            if (!valid) {
+                return {
+                    success: false,
+                    error: 'Cannot schedule a shift at that time for the volunteer',
+                };
+            }
+
+            targetUserId = data.shift.userId;
+            if (data.shift.available !== undefined)
+                scheduleAvailable = data.shift.available ? 1 : 0;
+            else if (shift.userId !== targetUserId)
+                scheduleAvailable = 0;
+            else
+                scheduleAvailable = shift.available;
         }
 
         const affectedRows = await db.transaction(async tx => {
@@ -295,7 +360,8 @@ export async function updateScheduleEntry(
                     shiftId: data.shift.shiftId,
                 })
                 .set({
-                    userId: data.shift.userId,
+                    userId: targetUserId,
+                    scheduleAvailable,
                     scheduleTimeStart: data.shift.start,
                     scheduleTimeEnd: data.shift.end,
                     scheduleUpdatedBy: user.id,
@@ -330,25 +396,33 @@ export async function updateScheduleEntry(
                 const mutationBeforeUserId = shift.userId;
                 let mutationAfterUserId: number | undefined;
 
-                if (shift.userId !== data.shift.userId)
-                    mutationAfterUserId = data.shift.userId;
+                if (shift.userId !== targetUserId)
+                    mutationAfterUserId = targetUserId;
 
-                await tx.insertInto(tScheduleLogs)
-                    .set({
-                        eventId: event.id,
-                        scheduleId,
-                        mutation: kMutation.Updated,
-                        mutationBeforeShiftId,
-                        mutationBeforeTimeStart,
-                        mutationBeforeTimeEnd,
-                        mutationBeforeUserId,
-                        mutationAfterShiftId,
-                        mutationAfterTimeStart,
-                        mutationAfterTimeEnd,
-                        mutationAfterUserId,
-                        mutationUserId: user.id,
-                    })
-                    .executeInsert();
+                const hasFieldMutation =
+                    mutationAfterShiftId !== undefined ||
+                    mutationAfterTimeStart !== undefined ||
+                    mutationAfterTimeEnd !== undefined ||
+                    shift.userId !== targetUserId;
+
+                if (hasFieldMutation) {
+                    await tx.insertInto(tScheduleLogs)
+                        .set({
+                            eventId: event.id,
+                            scheduleId,
+                            mutation: kMutation.Updated,
+                            mutationBeforeShiftId,
+                            mutationBeforeTimeStart,
+                            mutationBeforeTimeEnd,
+                            mutationBeforeUserId,
+                            mutationAfterShiftId,
+                            mutationAfterTimeStart,
+                            mutationAfterTimeEnd,
+                            mutationAfterUserId,
+                            mutationUserId: user.id,
+                        })
+                        .executeInsert();
+                }
             }
 
             return affectedRows;
@@ -515,6 +589,11 @@ export interface GetScheduleResult {
              */
             label: string;
         }>;
+
+        /**
+         * Whether open shifts are enabled in the schedule portal.
+         */
+        openShiftsEnabled: boolean;
     };
 
     /**
@@ -555,6 +634,11 @@ export interface GetScheduleResult {
              * The volunteer's preferred number of hours as an array of minimum and maximum.
              */
             preferredHours?: [ number, number ];
+
+            /**
+             * Whether overlapping shifts are allowed on this resource row.
+             */
+            eventOverlap?: boolean;
         }[];
 
         /**
@@ -607,6 +691,11 @@ export interface GetScheduleResult {
          * When set, time scheduled for this shift will not count towards total contribution.
          */
         noContribution?: true;
+
+        /**
+         * Whether the shift is marked as available for volunteers to claim.
+         */
+        available?: boolean;
     }[];
 
     /**
@@ -730,11 +819,13 @@ export async function getSchedule(
         const settings = await readSettings([
             'schedule-day-view-start-time',
             'schedule-day-view-end-time',
+            'schedule-enable-open-shifts',
             'schedule-event-view-start-hours',
             'schedule-event-view-end-hours',
             'schedule-recent-shift-count',
         ]);
 
+        const openShiftsEnabled = settings['schedule-enable-open-shifts'] ?? false;
         const { min, max } = determineDateRange({ date: data.date, event, settings });
 
         const schedule: GetScheduleResult = {
@@ -742,6 +833,7 @@ export async function getSchedule(
             max: max.toString({ timeZoneName: 'never' }),
             markers: [],
             metadata: {
+                openShiftsEnabled,
                 recent: [ /* empty */ ],
                 shifts: [ /* empty */ ],
                 teams: { /* empty */ },
@@ -931,46 +1023,16 @@ export async function getSchedule(
         const shifts = await getShiftsForEvent(event.id, festivalId ?? 0);
         const shiftsMap = new Map(shifts.map(shift => [ shift.id, shift ]));
 
-        const scheduledShifts = await db.selectFrom(tSchedule)
-            .where(tSchedule.eventId.equals(event.id))
-                .and(tSchedule.scheduleDeleted.isNull())
-                .and(tSchedule.userId.in(users))
-                .and(tSchedule.scheduleTimeEnd.greaterOrEqual(min))
-                .and(tSchedule.scheduleTimeStart.lessOrEqual(max))
-            .select({
-                id: tSchedule.scheduleId,
-                start: tSchedule.scheduleTimeStart,
-                end: tSchedule.scheduleTimeEnd,
-                resource: tSchedule.userId,
-                shiftId: tSchedule.shiftId,
-            })
-            .executeSelectMany();
-
-        for (const scheduledShift of scheduledShifts) {
-            const shift =
-                !!scheduledShift.shiftId ? shiftsMap.get(scheduledShift.shiftId)
-                                         : {
-                                               name: 'Unscheduled',
-                                               colour: '#760707',
-                                               categoryContributionCounts: false,
-                                           };
-
-            if (!shift)
-                continue;  // the |scheduledShift| is not associated with a valid shift
-
-            schedule.shifts.push({
-                id: scheduledShift.id,
-                shiftId: scheduledShift.shiftId,
-                start: scheduledShift.start.toString({ timeZoneName: 'never' }),
-                end: scheduledShift.end.toString({ timeZoneName: 'never' }),
-                title: shift.name,
-                color: shift.colour,
-                resource: scheduledShift.resource!,
-                noContribution: shift.categoryContributionCounts ? undefined : true,
-            });
-
-            // TODO: Compute warnings
-        }
+        await appendScheduledShifts(schedule, {
+            eventId: event.id,
+            max,
+            min,
+            openShiftsEnabled,
+            shifts,
+            shiftsMap,
+            teamId: team.id,
+            users,
+        });
 
         // -----------------------------------------------------------------------------------------
         // Include information about the `shifts` that exist for this festival
@@ -1160,4 +1222,92 @@ async function isValidShift(
         return true;  // the only conflicting shift is the one we ignore
 
     return false;  // one or more actually conflicting shifts were found
+}
+
+/**
+ * Populates `schedule.resources` (when open shifts are enabled) and `schedule.shifts` for the
+ * given team and time window.
+ */
+async function appendScheduledShifts(
+    schedule: GetScheduleResult,
+    params: {
+        eventId: number;
+        max: Temporal.ZonedDateTime;
+        min: Temporal.ZonedDateTime;
+        openShiftsEnabled: boolean;
+        shifts: Awaited<ReturnType<typeof getShiftsForEvent>>;
+        shiftsMap: Map<number, Awaited<ReturnType<typeof getShiftsForEvent>>[number]>;
+        teamId: number;
+        users: number[];
+    }): Promise<void>
+{
+    const { eventId, max, min, openShiftsEnabled, shifts, shiftsMap, teamId, users } = params;
+    const teamShiftIds = shifts
+        .filter(shift => shift.team.id === teamId)
+        .map(shift => shift.id);
+
+    if (openShiftsEnabled) {
+        schedule.resources.push({
+            id: 'open-shifts',
+            name: 'Open shifts',
+            collapsed: false,
+            children: [
+                {
+                    id: kOpenShiftsResourceId,
+                    name: 'Unassigned',
+                    new: false,
+                    eventOverlap: true,
+                },
+            ],
+        });
+    }
+
+    const scheduledShifts = await db.selectFrom(tSchedule)
+        .where(tSchedule.eventId.equals(eventId))
+            .and(tSchedule.scheduleDeleted.isNull())
+            .and(openShiftsEnabled
+                ? tSchedule.userId.in(users).or(
+                    tSchedule.userId.isNull().and(
+                        tSchedule.shiftId.isNull().or(
+                            tSchedule.shiftId.inIfValue(teamShiftIds))))
+                : tSchedule.userId.in(users))
+            .and(tSchedule.scheduleTimeEnd.greaterOrEqual(min))
+            .and(tSchedule.scheduleTimeStart.lessOrEqual(max))
+        .select({
+            id: tSchedule.scheduleId,
+            start: tSchedule.scheduleTimeStart,
+            end: tSchedule.scheduleTimeEnd,
+            resource: tSchedule.userId,
+            shiftId: tSchedule.shiftId,
+            available: tSchedule.scheduleAvailable,
+        })
+        .executeSelectMany();
+
+    for (const scheduledShift of scheduledShifts) {
+        const shift = scheduledShift.shiftId
+            ? shiftsMap.get(scheduledShift.shiftId)
+            : {
+                name: 'Unscheduled',
+                colour: '#760707',
+                categoryContributionCounts: false,
+            };
+
+        if (!shift)
+            continue;  // the |scheduledShift| is not associated with a valid shift
+
+        const isAvailable = !!scheduledShift.available;
+        const isAssigned = scheduledShift.resource !== undefined;
+
+        schedule.shifts.push({
+            id: scheduledShift.id,
+            shiftId: scheduledShift.shiftId,
+            start: scheduledShift.start.toString({ timeZoneName: 'never' }),
+            end: scheduledShift.end.toString({ timeZoneName: 'never' }),
+            title: isAvailable && isAssigned ? `${shift.name} (open)` : shift.name,
+            color: shift.colour,
+            resource: scheduledShift.resource ?? kOpenShiftsResourceId,
+            available: isAvailable || undefined,
+            noContribution: shift.categoryContributionCounts ? undefined : true,
+        });
+    }
 }

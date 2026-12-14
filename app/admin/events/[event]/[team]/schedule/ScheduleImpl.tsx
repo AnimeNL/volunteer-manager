@@ -23,6 +23,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
 import Skeleton from '@mui/material/Skeleton';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 
 import type { ExtractContext } from '@app/admin/components/DataTable';
 import type { ScheduleEvent, ScheduleEventMutation, ScheduleMarker, ScheduleResource }
@@ -280,6 +281,21 @@ export function ScheduleImpl(props: ScheduleImplProps) {
 
     }, [ contextMenuEvent, contextMenuResolver ]);
 
+    const handleRightClickMenuToggleAvailable = useCallback(() => {
+        if (!contextMenuEvent || !contextMenuResolver)
+            return;
+
+        const current = contextMenuEvent as ScheduleEvent & { available?: boolean };
+        contextMenuResolver({
+            update: {
+                ...current,
+                available: !current.available,
+            } as ScheduleEventMutation['update'],
+        });
+        setContextMenuEvent(undefined);
+
+    }, [ contextMenuEvent, contextMenuResolver ]);
+
     const handleRightClickMenuSelect = useCallback((shiftId: number) => {
         if (!contextMenuEvent || !contextMenuResolver)
             return;
@@ -454,6 +470,18 @@ export function ScheduleImpl(props: ScheduleImplProps) {
                                 <PendingActionsIcon fontSize="small" />
                             </ListItemIcon>
                             Shift
+                        </MenuItem> }
+                    { context.schedule.metadata.openShiftsEnabled &&
+                        !readOnly &&
+                        contextMenuEvent.resource !== 0 &&
+                        <MenuItem onClick={handleRightClickMenuToggleAvailable}>
+                            <ListItemIcon>
+                                <SwapHorizIcon fontSize="small" />
+                            </ListItemIcon>
+                            { (contextMenuEvent as ScheduleEvent & { available?: boolean })
+                                .available
+                                ? 'Withdraw from open shifts'
+                                : 'Offer up for grabs' }
                         </MenuItem> }
                     <MenuItem onClick={handleRightClickMenuRemove}>
                         <ListItemIcon>

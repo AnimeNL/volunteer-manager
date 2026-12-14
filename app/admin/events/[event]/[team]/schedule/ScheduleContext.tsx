@@ -232,12 +232,14 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                 response = await deleteScheduleEntry(
                     props.event.slug, props.team.slug, change.deleted.id);
             } else if ('updated' in change) {
+                const updated = change.updated as ScheduleEvent & { available?: boolean };
                 response = await updateScheduleEntry(
-                    props.event.slug, props.team.slug, change.updated.id, {
-                        userId: change.updated.resource! as number,
-                        shiftId: change.updated.shiftId,
-                        start: change.updated.start,
-                        end: change.updated.end,
+                    props.event.slug, props.team.slug, updated.id, {
+                        userId: updated.resource! as number,
+                        shiftId: updated.shiftId,
+                        available: updated.available,
+                        start: updated.start,
+                        end: updated.end,
                     });
             } else {
                 throw new Error(`Invalid change given: ${'' + change}`);
