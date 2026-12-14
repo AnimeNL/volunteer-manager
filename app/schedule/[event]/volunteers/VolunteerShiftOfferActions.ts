@@ -198,8 +198,8 @@ export async function cancelShiftOffer(formData: unknown) {
         const { currentTime, event, eventState, user } = await requireScheduleAccess(
             props.authenticationContext, data.event);
 
-        if (!eventState || !await readSetting('schedule-enable-shift-offers'))
-            return { success: false, error: 'Shift offers are not enabled for this event.' };
+        if (!eventState)
+            return { success: false, error: 'Schedule data is unavailable for this event.' };
 
         const result: CancelTransactionResult = await db.transaction(async tx => {
             const row = await tx.selectFrom(tSchedule)

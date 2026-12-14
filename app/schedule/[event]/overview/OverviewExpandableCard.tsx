@@ -115,9 +115,9 @@ export function OverviewVolunteerRow(props: OverviewVolunteerRowProps) {
     );
 }
 
-function TeamCountChip(props: { team: OverviewTeamSummary }) {
-    const { team } = props;
-    const label = `${team.name}: ${pluralize(team.count, 'volunteer')}`;
+function TeamCountChip(props: { team: OverviewTeamSummary; unitLabel: string }) {
+    const { team, unitLabel } = props;
+    const label = `${team.name}: ${pluralize(team.count, unitLabel)}`;
 
     return (
         <Tooltip title={label}>
@@ -169,6 +169,11 @@ interface OverviewExpandableCardProps {
      * Surface tone of the card. Defaults to `'default'`.
      */
     tone?: 'default' | 'error' | 'warning';
+
+    /**
+     * Singular noun used in team count chip tooltips and aria labels. Defaults to `'volunteer'`.
+     */
+    unitLabel?: string;
 }
 
 /**
@@ -178,7 +183,16 @@ interface OverviewExpandableCardProps {
 export function OverviewExpandableCard(
     props: React.PropsWithChildren<OverviewExpandableCardProps>)
 {
-    const { children, collapsedFooter, icon, subtitle, teams, title, tone = 'default' } = props;
+    const {
+        children,
+        collapsedFooter,
+        icon,
+        subtitle,
+        teams,
+        title,
+        tone = 'default',
+        unitLabel = 'volunteer',
+    } = props;
 
     const [ expanded, setExpanded ] = useState(false);
     const drawerId = useId();
@@ -217,7 +231,8 @@ export function OverviewExpandableCard(
                         direction="row"
                         spacing={0.5}
                         sx={{ alignItems: 'center', flexShrink: 0 }}>
-                        { teams.map(team => <TeamCountChip key={team.slug} team={team} />) }
+                        { teams.map(team =>
+                            <TeamCountChip key={team.slug} team={team} unitLabel={unitLabel} />) }
                     </Stack>
                     <ExpandChevron expanded={expanded} fontSize="small" />
                 </Stack>

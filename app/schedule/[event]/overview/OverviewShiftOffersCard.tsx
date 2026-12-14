@@ -33,7 +33,7 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
     const title = offers.length === 1
         ? '1 shift offer needs review'
         : `${offers.length} shift offers need review`;
-    const names = formatVolunteerNames(offers.map(offer => offer.firstName));
+    const names = formatVolunteerNames([ ...new Set(offers.map(offer => offer.firstName)) ]);
 
     return (
         <OverviewExpandableCard
@@ -41,7 +41,8 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
             subtitle={names}
             teams={teams}
             title={title}
-            tone="error">
+            tone="error"
+            unitLabel="shift offer">
             { offers.map(offer => (
                 <OverviewVolunteerRow
                     key={offer.assignmentId}

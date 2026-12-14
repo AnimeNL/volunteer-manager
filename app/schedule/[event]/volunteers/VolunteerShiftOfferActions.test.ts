@@ -80,17 +80,11 @@ describe('VolunteerShiftOfferActions', () => {
         });
     });
 
-    it('rejects offering or cancelling when the setting is disabled', async () => {
+    it('rejects offering when the setting is disabled', async () => {
         mockReadSetting.mockResolvedValue(false);
 
         const offerResult = await offerShift({ event: '2026', scheduleId: 101 });
         expect(offerResult).toEqual({
-            success: false,
-            error: 'Shift offers are not enabled for this event.',
-        });
-
-        const cancelResult = await cancelShiftOffer({ event: '2026', scheduleId: 101 });
-        expect(cancelResult).toEqual({
             success: false,
             error: 'Shift offers are not enabled for this event.',
         });
@@ -234,6 +228,29 @@ describe('VolunteerShiftOfferActions', () => {
         expect(await cancelShiftOffer({ event: '2026', scheduleId: 101 })).toEqual({
             success: false,
             error: 'This shift is no longer assigned to you — someone may have claimed it.',
+        });
+    });
+
+    it('allows cancelling an existing offer even when new shift offers are disabled', async () => {
+        mockReadSetting.mockResolvedValue(false);
+
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            available: 0,
+            offerRequested: kOfferRequested,
+            shiftId: 5,
+            shiftName: 'Steward Patrol',
+            start: kFutureStart,
+            teamName: 'Stewards',
+            userId: 42,
+        }));
+        mockConnection.expect('update', () => 1);
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('commit');
+
+        expect(await cancelShiftOffer({ event: '2026', scheduleId: 101 })).toEqual({
+            success: true,
+            refresh: true,
         });
     });
 });
