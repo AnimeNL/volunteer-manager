@@ -89,6 +89,7 @@ export async function claimOpenShift(formData: unknown) {
                 .set({
                     userId: user.id,
                     scheduleAvailable: 0,
+                    scheduleOfferRequested: null,
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
                 })

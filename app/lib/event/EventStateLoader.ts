@@ -286,6 +286,7 @@ export class EventStateLoader implements EventStateDataSource {
                 shiftId: tSchedule.shiftId,
                 userId: tSchedule.userId,
                 available: tSchedule.scheduleAvailable,
+                offerRequested: tSchedule.scheduleOfferRequested,
                 start: tSchedule.scheduleTimeStart,
                 end: tSchedule.scheduleTimeEnd,
             })
@@ -297,6 +298,7 @@ export class EventStateLoader implements EventStateDataSource {
                 shiftId: row.shiftId!,
                 userId: row.userId,
                 available: !!row.available,
+                offerRequestedMs: row.offerRequested?.epochMilliseconds,
                 startMs: row.start.epochMilliseconds,
                 endMs: row.end.epochMilliseconds,
             })),

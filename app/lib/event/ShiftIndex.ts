@@ -33,6 +33,7 @@ export interface ScheduleSlice {
         readonly shiftId: number;
         readonly userId?: number;
         readonly available?: boolean;
+        readonly offerRequestedMs?: number;
         readonly startMs: number;
         readonly endMs: number;
     }[];
@@ -176,6 +177,35 @@ export class ShiftIndex {
 
     getAssignmentsForLocation(locationId: number): readonly EventShiftAssignment[] {
         return this.#assignmentsByLocation.get(locationId)?.all ?? [];
+    }
+
+    /**
+     * Returns assigned shifts with a pending volunteer offer request (`offerRequestedMs !==
+     * undefined && !available`), optionally filtered by `afterMs` and `teamIds`, sorted by
+     * `startMs` ascending.
+     */
+    getPendingShiftOffers(options?: {
+        afterMs?: number;
+        teamIds?: ReadonlySet<number>;
+    }): EventShiftAssignment[] {
+        const afterMs = options?.afterMs;
+        const teamIds = options?.teamIds;
+        const offers: EventShiftAssignment[] = [];
+
+        for (const assignment of this.#allAssignments.all) {
+            if (assignment.offerRequestedMs === undefined || assignment.available)
+                continue;
+            if (afterMs !== undefined && assignment.startMs <= afterMs)
+                continue;
+            if (teamIds && !teamIds.has(assignment.teamId))
+                continue;
+
+            offers.push(assignment);
+        }
+
+        offers.sort((lhs, rhs) => lhs.startMs - rhs.startMs || lhs.endMs - rhs.endMs ||
+            lhs.id - rhs.id);
+        return offers;
     }
 
     /**
@@ -431,6 +461,8 @@ export class ShiftIndex {
                 activityId: shift.activityId,
                 locationId: shift.locationId,
                 areaId: shift.areaId,
+                available: !!raw.available,
+                offerRequestedMs: raw.offerRequestedMs,
                 startMs: raw.startMs,
                 endMs: raw.endMs,
             };

@@ -240,4 +240,48 @@ describe('ShiftIndex', () => {
         expect(index.getOpenShifts({ excludeUserId: 10 }).map(s => s.id))
             .toEqual([ 803, 801 ]);
     });
+
+    it('tracks available and offerRequestedMs on assignments and queries pending offers', () => {
+        const index = new ShiftIndex(
+            {
+                shifts: [
+                    ...kShiftsSlice.shifts,
+                    {
+                        id: 3,
+                        teamId: 6,
+                        categoryId: 1,
+                        categoryName: 'Security',
+                        countsContribution: true,
+                        name: 'Security Gate',
+                        excitement: 0.5,
+                        activityId: 100,
+                    },
+                ],
+            },
+            {
+                assignments: [
+                    { id: 901, shiftId: 1, userId: 10, available: false,
+                        offerRequestedMs: 100, startMs: 4000, endMs: 5000 },
+                    { id: 902, shiftId: 3, userId: 11, available: false,
+                        offerRequestedMs: 200, startMs: 2000, endMs: 3000 },
+                    // Approved (available: true) should not appear in getPendingShiftOffers.
+                    { id: 903, shiftId: 1, userId: 12, available: true,
+                        offerRequestedMs: 150, startMs: 3000, endMs: 4000 },
+                    // Normal assignment without offerRequestedMs.
+                    { id: 904, shiftId: 1, userId: 13, available: false,
+                        startMs: 5000, endMs: 6000 },
+                ],
+            },
+            kProgram);
+
+        expect(index.getAssignment(901)?.available).toBe(false);
+        expect(index.getAssignment(901)?.offerRequestedMs).toBe(100);
+        expect(index.getAssignment(903)?.available).toBe(true);
+        expect(index.getAssignment(904)?.offerRequestedMs).toBeUndefined();
+
+        expect(index.getPendingShiftOffers().map(a => a.id)).toEqual([ 902, 901 ]);
+        expect(index.getPendingShiftOffers({ afterMs: 2000 }).map(a => a.id)).toEqual([ 901 ]);
+        expect(index.getPendingShiftOffers({ teamIds: new Set([ 5 ]) }).map(a => a.id))
+            .toEqual([ 901 ]);
+    });
 });

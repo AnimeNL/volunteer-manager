@@ -173,6 +173,8 @@ export interface EventShiftAssignment extends TimeInterval {
     readonly activityId?: number;
     readonly locationId?: number;
     readonly areaId?: number;
+    readonly available?: boolean;
+    readonly offerRequestedMs?: number;
 }
 
 /**
