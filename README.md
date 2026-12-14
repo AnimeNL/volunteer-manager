@@ -13,14 +13,14 @@ backed by overview dashboards for event readiness, deadlines, finances, and syst
 Everything needed to plan and run an edition in one place:
 
 - **Program & Scheduling**: Automatic program sync with AnimeCon's AnPlan tool (with change history
-  and owner outreach), shift definitions, and cross-team scheduling aligned with the festival
-  program.
+  and owner outreach), shift definitions, cross-team scheduling aligned with the festival program,
+  and review workflows for open shift offer requests.
 - **Volunteers & Applications**: Dedicated workflows for incoming applications (including claiming),
   active volunteer rosters, retention tracking, and external vendors.
 - **Logistics & Finances**: Hotel and training management (with versioned preference history,
-  payment tracking, and non-volunteer guests), ticket refunds, and ticketing/financial dashboards
-  covering volunteer, associate, and visitor tickets with QR codes, UTM filtering, and
-  anonymisation.
+  payment tracking, and non-volunteer guests), ticket refunds, automated volunteer and associate
+  ticket issuance, and ticketing/financial dashboards covering volunteer, associate, and visitor
+  tickets with QR codes, UTM filtering, encrypted attendee names, and anonymisation.
 - **Operations**: On-site Duty Book with AI-generated summaries, and a categorised Knowledge Base.
 
 ### Organisation Management
@@ -53,15 +53,15 @@ When the festival doors open, volunteers switch to a mobile-first, installable P
 
 - **Personal Schedules & Self-Service**: Day-grouped shift timetables interleaved with favourited
   festival program events, shift handoff and relief visibility ("working with" / "after your shift"
-  / no-relief flags), self-service open shift claiming with overlap detection, iCal/ICS calendar
-  subscriptions, and opt-in reminders over e-mail, SMS, or WhatsApp.
+  / no-relief flags), self-service shift offering and open shift claiming with overlap detection,
+  iCal/ICS calendar subscriptions, and opt-in reminders over e-mail, SMS, or WhatsApp.
 - **Festival Program & Interactive Map**: Live "what's on now" area views, searchable program
   activities with assigned volunteer coverage, and an interactive venue map with highlighted
   location and area polygons.
 - **On-Site Operations & Triage**: Real-time help-request triage and acknowledgement from physical
   venue displays, team Duty Book incident logging with unread tracking and AI summaries, per-team
-  announcements, proactive unseen-shift warnings for team leads, on-duty backup rosters, and live
-  First Aid and Security vendor schedules.
+  announcements, pending shift offer alerts and muteable unseen-shift warnings for team leads,
+  on-duty backup rosters, and live First Aid and Security vendor schedules.
 - **Credentials, Logistics & Knowledge**: Digital festival ticket QR codes, confirmed hotel room
   and roommate assignments, a role- and team-scoped Knowledge Base, privacy-preserving team
   directories, and post-event feedback.
