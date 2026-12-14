@@ -12,8 +12,11 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { VolunteerShiftDetails as VolunteerShiftDetailsData } from './volunteerScheduleData';
+import type { ShiftOfferStatus, VolunteerShiftDetails as VolunteerShiftDetailsData }
+    from './volunteerScheduleData';
 import { ShiftPersonList } from './ShiftPersonList';
+import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
+import { VolunteerShiftOfferWarning } from './VolunteerShiftOfferWarning';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
@@ -29,9 +32,14 @@ const kMaxVisibleAfterMobile = 3;
  */
 interface VolunteerShiftDetailsProps {
     activityId?: number;
+    assignmentId: number;
+    canOffer?: boolean;
     details: VolunteerShiftDetailsData;
     eventSlug: string;
+    fullTime?: string;
     isSelf: boolean;
+    offerStatus?: ShiftOfferStatus;
+    title: string;
 }
 
 /**
@@ -73,14 +81,25 @@ function NoReliefIndicator(props: { variant: 'inline' | 'pill' }) {
  * cross-team colleagues, and post-shift coverage or minimal relief notice.
  */
 export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
-    const { activityId, details, eventSlug, isSelf } = props;
+    const {
+        activityId,
+        assignmentId,
+        canOffer = false,
+        details,
+        eventSlug,
+        fullTime,
+        isSelf,
+        offerStatus,
+        title,
+    } = props;
     const { after, colleagues, location } = details;
 
     const hasColleagues = colleagues.length > 0;
     const hasAfter = after.length > 0;
+    const showOfferButton = isSelf && (canOffer || !!offerStatus);
     const showSoloLabel = !location && !hasColleagues;
     const showNoReliefPill = !hasColleagues && !hasAfter;
-    const showHeaderRow = !!location || showSoloLabel || showNoReliefPill ||
+    const showHeaderRow = !!location || showSoloLabel || showNoReliefPill || showOfferButton ||
         activityId !== undefined;
 
     return (
@@ -124,6 +143,14 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                            sx={{ alignItems: 'center', flexShrink: 0, ml: 'auto' }}>
                         { showNoReliefPill &&
                             <NoReliefIndicator variant="pill" /> }
+                        { showOfferButton &&
+                            <VolunteerShiftOfferButton
+                                assignmentId={assignmentId}
+                                eventSlug={eventSlug}
+                                fullTime={fullTime}
+                                location={location?.label}
+                                offerStatus={offerStatus}
+                                title={title} /> }
                         { activityId !== undefined &&
                             <MuiLink
                                 component={Link}
@@ -143,7 +170,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                     whiteSpace: 'nowrap',
                                     '&:hover': { opacity: 0.9, textDecoration: 'none' },
                                 }}>
-                                <span>View details</span>
+                                <span>Details</span>
                                 <ChevronRightIcon fontSize="small" sx={{ mr: -0.5 }} />
                             </MuiLink> }
                     </Stack>
@@ -202,6 +229,11 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                             </Stack>
                         </Grid> }
                 </Grid> }
+            { isSelf && !!offerStatus &&
+                <VolunteerShiftOfferWarning
+                    assignmentId={assignmentId}
+                    eventSlug={eventSlug}
+                    offerStatus={offerStatus} /> }
         </Stack>
     );
 }

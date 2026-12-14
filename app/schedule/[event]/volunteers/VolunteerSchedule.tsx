@@ -9,11 +9,15 @@ import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
-import type { VolunteerScheduleData, VolunteerScheduleEntry } from './volunteerScheduleData';
+import type { ShiftOfferStatus, VolunteerScheduleData, VolunteerScheduleEntry }
+    from './volunteerScheduleData';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableScheduleGroup, ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';
@@ -122,6 +126,28 @@ function renderEntryTitle(entry: VolunteerScheduleEntry): React.ReactNode {
 }
 
 /**
+ * Builds the compact 16px amber summary icon rendered on shifts with an active offer request.
+ */
+function renderOfferStatusAdornment(status?: ShiftOfferStatus): React.ReactNode {
+    if (!status)
+        return undefined;
+
+    if (status === 'pending') {
+        return (
+            <Tooltip title="Waiting for lead approval">
+                <ScheduleOutlinedIcon sx={{ color: 'warning.main', fontSize: 16 }} />
+            </Tooltip>
+        );
+    }
+
+    return (
+        <Tooltip title="Approved — awaiting reassignment">
+            <SwapHorizIcon sx={{ color: 'warning.main', fontSize: 16 }} />
+        </Tooltip>
+    );
+}
+
+/**
  * Shared day-grouped volunteer schedule view displaying assigned shifts and (when viewing oneself)
  * interleaved favourited program events.
  */
@@ -183,12 +209,18 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                             queryValue={String(entry.assignmentId)}
                             state={entry.state}
                             title={entry.title}
-                            trailing={entry.time}>
+                            trailing={entry.time}
+                            trailingAdornment={renderOfferStatusAdornment(entry.offerStatus)}>
                             <VolunteerShiftDetails
                                 activityId={entry.activityId}
+                                assignmentId={entry.assignmentId}
+                                canOffer={entry.canOffer}
                                 details={entry.shiftDetails}
                                 eventSlug={eventSlug}
-                                isSelf={isSelf} />
+                                fullTime={entry.fullTime}
+                                isSelf={isSelf}
+                                offerStatus={entry.offerStatus}
+                                title={entry.title} />
                         </ExpandableScheduleRow>
                     );
                 }
