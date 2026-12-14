@@ -456,7 +456,7 @@ export const kSettingsConfiguration = {
                 type: 'boolean',
                 defaultValue: false,
 
-                label: 'Enable open shifts',
+                label: 'Shift marketplace: Claiming',
                 description:
                     'Whether volunteers can claim unassigned or offered-up shifts from the ' +
                     'schedule portal',
@@ -466,7 +466,7 @@ export const kSettingsConfiguration = {
                 type: 'boolean',
                 defaultValue: false,
 
-                label: 'Enable shift offers',
+                label: 'Shift marketplace: Offering',
                 description:
                     'Whether volunteers can offer assigned future shifts for lead approval and ' +
                     'reassignment from the schedule portal',
