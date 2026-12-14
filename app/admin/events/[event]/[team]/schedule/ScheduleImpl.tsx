@@ -92,10 +92,9 @@ export function ScheduleImpl(props: ScheduleImplProps) {
     // Compose the resources that should be shown on the schedule
     // ---------------------------------------------------------------------------------------------
 
-    const { events, markers, resources } = useMemo(() => {
+    const { events, markers } = useMemo(() => {
         const events: ScheduleEvent[] = [];
         const markers: ScheduleMarker[] = [];
-        const resources: ScheduleResource[] = [];
 
         if (!!context.schedule) {
             for (const marker of context.schedule.markers) {
@@ -105,6 +104,18 @@ export function ScheduleImpl(props: ScheduleImplProps) {
                 });
             }
 
+            for (const shift of context.schedule.shifts)
+                events.push(shift);
+        }
+
+        return { events, markers };
+
+    }, [ context.schedule ]);
+
+    const resources = useMemo(() => {
+        const resources: ScheduleResource[] = [];
+
+        if (!!context.schedule) {
             for (const resource of context.schedule.resources) {
                 resources.push({
                     ...resource,
@@ -114,12 +125,9 @@ export function ScheduleImpl(props: ScheduleImplProps) {
                     originalName: resource.name,
                 });
             }
-
-            for (const shift of context.schedule.shifts)
-                events.push(shift);
         }
 
-        return { events, markers, resources };
+        return resources;
 
     }, [ context.schedule, sections ]);
 
