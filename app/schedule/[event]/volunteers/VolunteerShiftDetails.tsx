@@ -105,13 +105,13 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     return (
         <Stack spacing={1.5} sx={{ px: 1.5, pb: 1.5, pt: 0.25 }} useFlexGap>
             { showHeaderRow &&
-                <Stack direction="row" spacing={1} sx={{
+                <Stack direction="row" spacing={1} useFlexGap sx={{
                     alignItems: 'center',
                     minWidth: 0,
                     px: 0.25,
                 }}>
                     { !!location &&
-                        <Stack direction="row" spacing={0.75}
+                        <Stack direction="row" spacing={0.75} useFlexGap
                                sx={{ alignItems: 'center', minWidth: 0 }}>
                             <PlaceOutlinedIcon
                                 fontSize="small"
@@ -121,7 +121,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                     component={Link}
                                     href={getSchedulePath(eventSlug, `/locations/${location.id}`)}
                                     noWrap
-                                    sx={{ color: 'secondary.contrastText' }}
+                                    sx={{ color: 'secondary.contrastText', minWidth: 0 }}
                                     underline="hover"
                                     variant="body2">
                                     {location.label}
@@ -129,7 +129,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                             { location.id === undefined &&
                                 <Typography
                                     noWrap
-                                    sx={{ color: 'secondary.contrastText' }}
+                                    sx={{ color: 'secondary.contrastText', minWidth: 0 }}
                                     variant="body2">
                                     {location.label}
                                 </Typography> }
@@ -139,7 +139,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                             Solo shift
                         </Typography> }
 
-                    <Stack direction="row" spacing={0.75}
+                    <Stack direction="row" spacing={0.75} useFlexGap
                            sx={{ alignItems: 'center', flexShrink: 0, ml: 'auto' }}>
                         { showNoReliefPill &&
                             <NoReliefIndicator variant="pill" /> }
