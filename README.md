@@ -46,17 +46,25 @@ portal where they can apply and manage their participation:
 - Self-service, versioned preferences for hotels, trainings, availability, language, and ticket
   refunds.
 
-## Volunteer Schedules
+## On-Site Volunteer Portal
 
-When the festival doors open, volunteers switch to a dedicated on-site schedule portal (with offline
-support) complemented by live venue displays:
+When the festival doors open, volunteers switch to a mobile-first, installable Progressive Web App
+(PWA) with offline schedule fallback, instant client-side search, and live venue displays:
 
-- Personal shift schedules, festival ticket QR codes, a searchable Knowledge Base, Duty Book access,
-  and feedback tracking.
-- Opt-in reminders for upcoming shifts and favourited events delivered over e-mail, SMS, or
-  WhatsApp, with self-service opt-out.
-- Physical venue displays showing live schedules with integrated help-request support so teams can
-  respond quickly on the floor.
+- **Personal Schedules & Self-Service**: Day-grouped shift timetables interleaved with favourited
+  festival program events, shift handoff and relief visibility ("working with" / "after your shift"
+  / no-relief flags), self-service open shift claiming with overlap detection, iCal/ICS calendar
+  subscriptions, and opt-in reminders over e-mail, SMS, or WhatsApp.
+- **Festival Program & Interactive Map**: Live "what's on now" area views, searchable program
+  activities with assigned volunteer coverage, and an interactive venue map with highlighted
+  location and area polygons.
+- **On-Site Operations & Triage**: Real-time help-request triage and acknowledgement from physical
+  venue displays, team Duty Book incident logging with unread tracking and AI summaries, per-team
+  announcements, proactive unseen-shift warnings for team leads, on-duty backup rosters, and live
+  First Aid and Security vendor schedules.
+- **Credentials, Logistics & Knowledge**: Digital festival ticket QR codes, confirmed hotel room
+  and roommate assignments, a role- and team-scoped Knowledge Base, privacy-preserving team
+  directories, and post-event feedback.
 
 ## Architecture
 
