@@ -25,7 +25,7 @@ RUN git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".ins
 RUN --mount=type=cache,target=/root/.npm \
     --mount=type=cache,target=/root/.local/share/pnpm/store \
   if [ -f package-lock.json ]; then \
-    npm ci --no-audit --no-fund; \
+    npm ci --no-audit --no-fund --ignore-scripts; \
   elif [ -f pnpm-lock.yaml ]; then \
     corepack enable pnpm && pnpm install --frozen-lockfile; \
   else \
