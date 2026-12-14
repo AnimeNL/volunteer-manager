@@ -12,6 +12,7 @@ import { OverviewBackupSelector } from './overview/OverviewBackupSelector';
 import { OverviewCompletedCard } from './overview/OverviewCompletedCard';
 import { OverviewHelpRequestsCard } from './overview/OverviewHelpRequestsCard';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
+import { OverviewShiftOffersCard } from './overview/OverviewShiftOffersCard';
 import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewUnseenShiftsCard } from './overview/OverviewUnseenShiftsCard';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
@@ -31,6 +32,7 @@ import { hasKnowledgeBaseAccess } from './knowledge/knowledgeData';
 import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from './lib/access';
+import { selectOverviewShiftOffers } from './overview/OverviewShiftOffersSelector';
 import { selectOverviewUnseenShifts } from './overview/OverviewUnseenShiftsSelector';
 import { selectVolunteerAnnouncements } from './overview/overviewAnnouncementsData';
 
@@ -252,6 +254,27 @@ async function OverviewUnseenShifts(props: { context: ScheduleAccessContext }) {
 }
 
 /**
+ * Renders an expandable warning card for team leads when volunteers have offered up an assigned
+ * future shift for approval, linking strictly to the admin schedule.
+ */
+async function OverviewShiftOffers(props: { context: ScheduleAccessContext }) {
+    const { currentTime, event, eventState, volunteers } = props.context;
+    if (!volunteers.hasLeadTeams() || !await readSetting('schedule-enable-shift-offers'))
+        return null;
+
+    const data = selectOverviewShiftOffers({
+        eventState,
+        nowMs: currentTime.epochMilliseconds,
+        volunteers,
+    });
+
+    if (!data)
+        return null;
+
+    return <OverviewShiftOffersCard data={data} eventSlug={event.slug} />;
+}
+
+/**
  * Renders the urgent help requests alert card when the signed-in volunteer has
  * `event.help-requests` access and at least one unacknowledged request is open.
  */
@@ -283,6 +306,7 @@ export default async function ScheduleLandingPage(props: PageProps<'/schedule/[e
         <Page banner={ <MobileEventBanner eventSlug={context.event.slug} /> }>
             <OverviewHelpRequests context={context} />
             <OverviewAnnouncementsSection context={context} />
+            <OverviewShiftOffers context={context} />
             <OverviewUnseenShifts context={context} />
             <OverviewActions context={context} />
             <OverviewShifts context={context} />
