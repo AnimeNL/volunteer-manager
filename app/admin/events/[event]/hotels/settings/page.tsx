@@ -14,7 +14,7 @@ import { DataTable, createDataSource, withContext, withRowModel }
     from '@app/admin/components/DataTable';
 import { FormGridSection } from '@app/admin/components/FormGridSection';
 import { LogBuilder } from '@lib/log';
-import { PriceCell, PrivateCell, PrivateHeader } from './HotelSettingsCells';
+import { LocationCell, PriceCell, PrivateCell, PrivateHeader } from './HotelSettingsCells';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
@@ -50,6 +50,11 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
      * Description of the hotel in which the room is located.
      */
     hotelDescription: z.string().nullish(),
+
+    /**
+     * Google Maps URL for the hotel's location.
+     */
+    hotelLocation: z.string().nullish(),
 
     /**
      * Name of the room that can be booked.
@@ -99,6 +104,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 eventId: context.event.id,
                 hotelName: partialRow.hotelName,
                 hotelDescription: partialRow.hotelDescription ?? '',
+                hotelLocation: partialRow.hotelLocation?.trim() || null,
                 hotelRoomName: partialRow.roomName,
                 hotelRoomPeople: partialRow.roomPeople,
                 hotelRoomPrice: partialRow.roomPrice,
@@ -178,6 +184,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 id: tHotels.hotelId,
                 hotelName: tHotels.hotelName,
                 hotelDescription: tHotels.hotelDescription,
+                hotelLocation: tHotels.hotelLocation,
                 roomName: tHotels.hotelRoomName,
                 roomPeople: tHotels.hotelRoomPeople,
                 roomPrice: tHotels.hotelRoomPrice,
@@ -197,6 +204,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 id: hotel.id,
                 hotelName: hotel.hotelName,
                 hotelDescription: hotel.hotelDescription,
+                hotelLocation: hotel.hotelLocation,
                 roomName: hotel.roomName,
                 roomPeople: hotel.roomPeople,
                 roomPrice: hotel.roomPrice,
@@ -214,6 +222,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
             .set({
                 hotelName: row.hotelName,
                 hotelDescription: row.hotelDescription ?? '',
+                hotelLocation: row.hotelLocation?.trim() || null,
                 hotelRoomName: row.roomName,
                 hotelRoomPeople: row.roomPeople,
                 hotelRoomPrice: row.roomPrice,
@@ -236,6 +245,10 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 'Hotel description': {
                     before: previousRow.hotelDescription ?? '',
                     after: row.hotelDescription ?? '',
+                },
+                'Hotel location': {
+                    before: previousRow.hotelLocation ?? '',
+                    after: row.hotelLocation?.trim() ?? '',
                 },
                 'Room name': {
                     before: previousRow.roomName,
@@ -310,6 +323,18 @@ export default async function EventHotelSettingsPage(
             flex: 2,
 
             template: 'text',
+        },
+        {
+            field: 'hotelLocation',
+            headerName: 'Hotel (location)',
+            editable: true,
+            sortable: false,
+            flex: 1,
+
+            template: 'component',
+            templateProps: {
+                component: LocationCell,
+            },
         },
         {
             field: 'roomName',

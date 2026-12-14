@@ -3,6 +3,7 @@
 
 'use client';
 
+import MuiLink from '@mui/material/Link';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -44,6 +45,26 @@ export function PriceCell(props: PriceCellProps) {
     }
 
     return <>{formattedPrice}</>;
+}
+
+/**
+ * Cell component for displaying a hotel room's Google Maps location URL.
+ */
+export function LocationCell(props: { row: { hotelLocation?: string | null } }) {
+    if (!props.row.hotelLocation) {
+        return (
+            <Typography variant="body2" color="textDisabled">
+                —
+            </Typography>
+        );
+    }
+
+    return (
+        <MuiLink href={props.row.hotelLocation} onClick={event => event.stopPropagation()}
+                 rel="noopener noreferrer" target="_blank" variant="body2">
+            Google Maps
+        </MuiLink>
+    );
 }
 
 /**
