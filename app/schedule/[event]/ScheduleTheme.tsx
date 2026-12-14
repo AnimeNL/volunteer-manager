@@ -160,6 +160,7 @@ function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOpt
         },
         divider: palette.outlineVariant,
         error: {
+            dark: '#ba1a1a',
             main: dark ? '#f09494' : '#c62828',
         },
         info: {

@@ -7,9 +7,11 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 
-import { BannerHeading, BannerScrim, BannerSubtitle } from '../components/EventBannerChrome';
+import { BannerActions, BannerHeading, BannerScrim, BannerSubtitle } from '../components/EventBannerChrome';
 import { formatDate } from '@lib/Temporal';
 import { getEvent } from '@lib/cache';
+import { getSchedulePath } from '../lib/navigationTypes';
+import { readSetting } from '@lib/Settings';
 
 import { kSheetBorderRadiusPx } from '../Constants';
 
@@ -83,6 +85,7 @@ const loadEventBanner = cache(async (eventSlug: string) => {
     }
 
     return {
+        hasMap: Boolean(event?.mapUrl),
         imageUrl,
         subtitle: subtitleParts.join(' · '),
         title,
@@ -139,7 +142,15 @@ export function SidebarEventBanner(props: EventBannerProps) {
 /**
  * Mobile-only widescreen event banner rendered flush at the top of the overview sheet.
  */
-export function MobileEventBanner(props: EventBannerProps) {
+export async function MobileEventBanner(props: EventBannerProps) {
+    const [ banner, emergencySetting ] = await Promise.all([
+        loadEventBanner(props.eventSlug),
+        readSetting('schedule-emergency-phone-number'),
+    ]);
+
+    const emergencyHref = emergencySetting?.trim() || undefined;
+    const mapHref = banner.hasMap ? getSchedulePath(props.eventSlug, '/map') : undefined;
+
     return (
         <Card sx={{
             aspectRatio: '22 / 9',
@@ -149,6 +160,8 @@ export function MobileEventBanner(props: EventBannerProps) {
             position: 'relative',
         }}>
             <EventBannerContent eventSlug={props.eventSlug} variant="mobile" />
+            { (!!emergencyHref || !!mapHref) &&
+                <BannerActions emergencyHref={emergencyHref} mapHref={mapHref} /> }
         </Card>
     );
 }

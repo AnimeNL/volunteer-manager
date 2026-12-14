@@ -414,6 +414,16 @@ export const kSettingsConfiguration = {
                     'be shown for',
             },
             {
+                setting: 'schedule-emergency-phone-number',
+                type: 'string',
+                defaultValue: '',
+
+                label: 'Emergency phone number',
+                description:
+                    'Full link (e.g. tel:+440000) opened by the emergency button on the ' +
+                    'schedule overview banner. Leave empty to hide the button.',
+            },
+            {
                 setting: 'schedule-enable-calendar-subscription',
                 type: 'boolean',
                 defaultValue: false,

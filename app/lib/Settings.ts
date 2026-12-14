@@ -193,6 +193,7 @@ export type Settings = {
     'schedule-del-a-rie-advies': boolean;
     'schedule-del-a-rie-advies-genai': boolean;
     'schedule-del-a-rie-advies-time-limit': number;
+    'schedule-emergency-phone-number': string;
     'schedule-enable-calendar-subscription': boolean;
     'schedule-enable-scanner': boolean;
     'schedule-search-candidate-fuzziness': number;
