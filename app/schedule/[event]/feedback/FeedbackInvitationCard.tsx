@@ -77,8 +77,7 @@ export function FeedbackInvitationCard(props: FeedbackInvitationCardProps) {
                         We’d love to hear from you
                     </Typography>
                     <Typography color="inherit" sx={{ mt: 0.25, opacity: 0.88 }} variant="body2">
-                        Compliment, suggestion, or something we can improve? Every submission
-                        receives a personal reply from the team.
+                        Every submission gets a personal reply from the team.
                     </Typography>
                 </Box>
                 <ShareButton
