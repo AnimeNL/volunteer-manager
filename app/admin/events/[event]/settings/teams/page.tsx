@@ -19,7 +19,7 @@ import { getTeam, invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tContent, tEventsTeams, tTeams } from '@lib/database';
 
-import { kContentType } from '@lib/database/Types';
+import { kContentType } from '@lib/database';
 import { kEventTransformer } from '@app/admin/components/DataTable';
 
 /**

@@ -23,7 +23,7 @@ import { and, requireAuthentication } from '@lib/auth';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import db, { tIntegrationsLogs, tTasks, tUsers } from '@lib/database';
 
-import { kIntegrationLogStatus } from '@lib/database/Types';
+import { kIntegrationLogStatus } from '@lib/database';
 
 /**
  * Formats a logged integration payload as pretty-printed JSON when possible, falling back to the

@@ -3,14 +3,14 @@
 
 import { z } from 'zod/v4';
 
-import type { Mutation } from '@lib/database/Types';
+import type { Mutation } from '@lib/database';
 import { createDataSource, withContext, withRowModel } from '@app/admin/components/DataTable';
 import { formatDate } from '@lib/Temporal';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tSchedule, tScheduleLogs, tShifts, tUsers } from '@lib/database';
 
 import { kEventTransformer, kTeamTransformer } from '@app/admin/components/DataTable';
-import { kMutation } from '@lib/database/Types';
+import { kMutation } from '@lib/database';
 
 /**
  * Type definition of the information contained for a mutation.

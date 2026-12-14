@@ -13,7 +13,7 @@ import { Section } from '@app/admin/components/Section';
 import { WebhookDataTable } from '../webhooks/WebhookDataTable';
 import db, { tOutboxTwilio, tUsers } from '@lib/database';
 
-import { kTwilioOutboxType, type TwilioOutboxType } from '@lib/database/Types';
+import { kTwilioOutboxType, type TwilioOutboxType } from '@lib/database';
 
 /**
  * Props accepted by the <TwilioDetailsPage> component.

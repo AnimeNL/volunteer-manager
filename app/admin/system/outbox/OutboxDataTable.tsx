@@ -10,7 +10,7 @@ import { DataTable, createDataSource, withContext, withRowModel, type Column }
 import { requireAuthentication } from '@lib/auth';
 import db, { tOutboxTwilio, tUsers } from '@lib/database';
 
-import { kTwilioOutboxType, type TwilioOutboxType } from '@lib/database/Types';
+import { kTwilioOutboxType, type TwilioOutboxType } from '@lib/database';
 
 /**
  * Data source through which the Twilio outbox lists can be populated.

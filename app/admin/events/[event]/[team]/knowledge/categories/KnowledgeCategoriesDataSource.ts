@@ -11,7 +11,7 @@ import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tContent, tContentCategories } from '@lib/database';
 
-import { kContentType } from '@lib/database/Types';
+import { kContentType } from '@lib/database';
 import { kEventTransformer, kTeamTransformer } from '@app/admin/components/DataTable/server';
 
 /**

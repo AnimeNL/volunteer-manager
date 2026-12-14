@@ -14,7 +14,7 @@ import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { sendOptionalCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tRoles, tTeamsRoles, tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Zod type defining the schema for cancelling or reinstating a volunteer's participation.

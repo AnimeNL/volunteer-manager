@@ -17,7 +17,7 @@ import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tActivitiesLog
     from '@lib/database';
 
 import { kMapPolygonSchema } from '@lib/map/MapPolygon';
-import { kMutation, kMutationSeverity } from '@lib/database/Types';
+import { kMutation, kMutationSeverity } from '@lib/database';
 
 /**
  * Server Action that will be invoked by the <CommunicationIconButton> component when a message

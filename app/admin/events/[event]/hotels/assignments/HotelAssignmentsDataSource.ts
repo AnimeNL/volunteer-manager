@@ -12,7 +12,7 @@ import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tHotels, tHotelsBookings, tRoles, tTeams, tUsers, tUsersCommunication, tUsersEvents }
     from '@lib/database';
 
-import { kCommunicationLanguage, kRegistrationStatus } from '@lib/database/Types';
+import { kCommunicationLanguage, kRegistrationStatus } from '@lib/database';
 import { kEventTransformer } from '@app/admin/components/DataTable/server';
 
 /**

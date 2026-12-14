@@ -22,7 +22,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 
-import { kEventTicketCategory } from '@lib/database/Types';
+import { kEventTicketCategory } from '@lib/database';
 
 /**
  * Ticket categories that represent primary visitor/volunteer admission tickets.

@@ -16,7 +16,7 @@ import db, {
     tEvents, tPermissionsRoles, tRoles, tTeams, tUsers, tUsersEvents } from '@lib/database';
 
 import { kAnyEvent, kAnyTeam } from '@lib/auth/access';
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 import { kRootRole } from './Root';
 
 /**

@@ -11,7 +11,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 
-import { kTwilioOutboxType } from '@lib/database/Types';
+import { kTwilioOutboxType } from '@lib/database';
 
 /**
  * The outbox page details an outgoing SMS message, with all information we have collected in

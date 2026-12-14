@@ -14,7 +14,7 @@ import { kCommunicationData, sendCommunication }
     from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tFeedback } from '@lib/database';
 
-import { kFeedbackResponse } from '@lib/database/Types';
+import { kFeedbackResponse } from '@lib/database';
 
 /**
  * Zod type that describes the data required when assigning a piece of feedback to a volunteer.

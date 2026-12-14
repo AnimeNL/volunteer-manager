@@ -29,7 +29,7 @@ import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tEvents, tEventsTeams, tStorage, tTeams, tUsers, tUsersEvents,
     tUsersEventsPreferencesAvailability } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 import * as actions from './ApplicationActions';
 

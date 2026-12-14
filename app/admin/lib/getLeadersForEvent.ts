@@ -3,7 +3,7 @@
 
 import db, { tRoles, tUsers, tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Returns the leaders for the given `eventId`, as an array of objects which contain the user Id as

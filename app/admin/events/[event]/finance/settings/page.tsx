@@ -19,7 +19,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { formatTicketPrice } from '@lib/tickets/TicketHelpers';
 
-import { kEventTicketCategory } from '@lib/database/Types';
+import { kEventTicketCategory } from '@lib/database';
 import { kEventTicketCategoryOptions } from './Settings';
 import { kEventTransformer } from '@app/admin/components/DataTable';
 

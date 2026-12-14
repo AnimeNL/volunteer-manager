@@ -12,7 +12,7 @@ import db, { tTeams, tUsers, tUsersEvents, tUsersEventsPreferencesAvailability,
     tUsersEventsPreferencesRefunds, tUsersEventsPreferencesTraining } from '@lib/database';
 
 import { kEventTransformer } from '@app/admin/components/DataTable/server';
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Definition of the preference tables that will be queried for volunteer changes.

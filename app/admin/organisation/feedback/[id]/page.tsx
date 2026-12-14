@@ -21,7 +21,7 @@ import { queryUsersWithPermission } from '@app/admin/lib/queryUsersWithPermissio
 import { requireAuthentication } from '@lib/auth';
 import db, { tFeedback, tUsers } from '@lib/database';
 
-import { kFeedbackResponse, type FeedbackResponse } from '@lib/database/Types';
+import { kFeedbackResponse, type FeedbackResponse } from '@lib/database';
 
 import { assignFeedback, recordResponse, sendFeedbackResponseEmail } from './FeedbackActions';
 

@@ -22,7 +22,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEvents, tTeams } from '@lib/database';
 
-import { kExportType } from '@lib/database/Types';
+import { kExportType } from '@lib/database';
 
 import * as actions from '../ExportsActions';
 

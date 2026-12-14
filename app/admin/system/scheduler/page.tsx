@@ -18,7 +18,7 @@ import { requireAuthentication } from '@lib/auth';
 import db, { tTasks } from '@lib/database';
 
 import { kTaskFormatFn } from '@lib/scheduler/TaskRegistry';
-import { kTaskResult } from '@lib/database/Types';
+import { kTaskResult } from '@lib/database';
 
 /**
  * Data source through which the scheduler tasks can be retrieved.

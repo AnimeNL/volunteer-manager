@@ -16,7 +16,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { paymentsDataSource } from './HotelPaymentsDataSource';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 
-import { kHotelPaymentResponsible } from '@lib/database/Types';
+import { kHotelPaymentResponsible } from '@lib/database';
 
 /**
  * The <EventHotelPaymentsPage> page allows event administrators to track payments for all people in

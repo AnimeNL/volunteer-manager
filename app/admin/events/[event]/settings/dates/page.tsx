@@ -6,7 +6,7 @@ import { z } from 'zod/v4';
 import EditCalendarIcon from '@mui/icons-material/EditCalendar';
 
 import type { Column, ExtractRowModel } from '@app/admin/components/DataTable';
-import type { DateType } from '@lib/database/Types';
+import type { DateType } from '@lib/database';
 import { BooleanCell } from '@app/admin/components/DataTable/cells/BooleanCell';
 import { DataTable, createDataSource, withContext, withRowModel }
     from '@app/admin/components/DataTable';
@@ -19,7 +19,7 @@ import { getLeadersForEvent } from '@app/admin/lib/getLeadersForEvent';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tEventsDates, tUsers } from '@lib/database';
 
-import { kDateType } from '@lib/database/Types';
+import { kDateType } from '@lib/database';
 import { kEventTransformer } from '@app/admin/components/DataTable';
 
 /**

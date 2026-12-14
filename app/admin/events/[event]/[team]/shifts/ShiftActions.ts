@@ -13,7 +13,7 @@ import { writeUserSetting } from '@lib/UserSettings';
 import db, { tActivities, tShifts, tShiftsCategories } from '@lib/database';
 
 import { kShiftDemand } from './ShiftDemandSchema';
-import { kShiftDemandOverlap } from '@lib/database/Types';
+import { kShiftDemandOverlap } from '@lib/database';
 
 /**
  * Zod schema describing the parameters required to create a new shift.

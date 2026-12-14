@@ -31,7 +31,7 @@ import db, { tActivities, tEvents, tEventsTeams, tHotels, tHotelsBookings, tRole
     tTrainingsAssignments, tTrainingsExtra, tUsersEvents, tUsersEventsPreferencesHotel,
     tUsersEventsPreferencesTraining } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * This variant of the parallel route composes the menu for a particular event, including the teams

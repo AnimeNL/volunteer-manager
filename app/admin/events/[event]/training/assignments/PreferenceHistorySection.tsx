@@ -17,7 +17,7 @@ import db, { tTeams, tTrainings, tUsers, tUsersEvents, tUsersEventsPreferencesTr
     from '@lib/database';
 
 import { kEventTransformer } from '@app/admin/components/DataTable';
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Data source for recent changes to training preferences made by volunteers.

@@ -14,7 +14,7 @@ import { requireAuthenticationWithEvent } from '@lib/auth';
 import { storeBlobData } from '@lib/database/BlobStore';
 import db, { tEvents, tUsersEventsPreferencesRefunds } from '@lib/database';
 
-import { kEventAvailabilityStatus, kEventTicketProvider, kFileType } from '@lib/database/Types';
+import { kEventAvailabilityStatus, kEventTicketProvider, kFileType } from '@lib/database';
 import { kTemporalZonedDateTime } from '@lib/ZodHelpers';
 
 /**

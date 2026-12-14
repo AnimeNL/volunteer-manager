@@ -16,7 +16,7 @@ import { isAfter, isBefore } from '@lib/Temporal';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tEventsDates } from '@lib/database';
 
-import { kDateType } from '@lib/database/Types';
+import { kDateType } from '@lib/database';
 import { kProductHighlightColors } from './ProductHighlightColors';
 import { kRemoteGraphColorScheme, kRemoteGraphLimitColour } from './RemoteGraphFn';
 

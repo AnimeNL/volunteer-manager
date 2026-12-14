@@ -17,7 +17,7 @@ import { readSetting } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
 import db, { tActivitiesLocations, tDisplays, tEvents } from '@lib/database';
 
-import { type DisplayHelpRequestStatus, kDisplayHelpRequestStatus } from '@lib/database/Types';
+import { type DisplayHelpRequestStatus, kDisplayHelpRequestStatus } from '@lib/database';
 
 /**
  * Data source through which the physical displays can be retrieved, configured, and deleted.

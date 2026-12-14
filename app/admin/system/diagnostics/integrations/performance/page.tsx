@@ -14,7 +14,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { executeServerAction } from '@lib/serverAction';
 import db, { tIntegrationsLogs } from '@lib/database';
 
-import { kIntegrationLogTarget } from '@lib/database/Types';
+import { kIntegrationLogTarget } from '@lib/database';
 
 /**
  * Schema for requesting performance data of a specific `{integration, operation}` pair.

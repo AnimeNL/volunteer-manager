@@ -36,7 +36,7 @@ import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { volunteerDataSource } from './dataSource';
 import db, { tEventsTeams, tUsers, tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 import { sendCommunicationToVolunteer, updateTeamAnnouncement } from './VolunteerActions';
 

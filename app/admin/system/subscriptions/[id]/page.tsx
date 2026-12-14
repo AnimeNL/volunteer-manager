@@ -28,7 +28,7 @@ import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tSubscriptions, tUsers } from '@lib/database';
 
-import { kSubscriptionType } from '@lib/database/Types';
+import { kSubscriptionType } from '@lib/database';
 
 import { updateSubscriptions } from '../SubscriptionActions';
 

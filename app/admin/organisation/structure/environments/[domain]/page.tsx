@@ -17,7 +17,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import PublicIcon from '@mui/icons-material/Public';
 import Stack from '@mui/material/Stack';
 
-import type { EnvironmentPurpose } from '@lib/database/Types';
+import type { EnvironmentPurpose } from '@lib/database';
 import { ColorInput } from '@app/admin/components/ColorInput';
 import { DeleteEnvironmentAction } from './DeleteEnvironmentAction';
 import { FormGridSection } from '@app/admin/components/FormGridSection';

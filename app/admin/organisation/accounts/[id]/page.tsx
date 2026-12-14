@@ -12,7 +12,7 @@ import PersonIcon from '@mui/icons-material/Person';
 import ReportOutlinedIcon from '@mui/icons-material/ReportOutlined';
 import Stack from '@mui/material/Stack';
 
-import type { RegistrationStatus } from '@lib/database/Types';
+import type { RegistrationStatus } from '@lib/database';
 import type { ServerAction } from '@lib/serverAction';
 import { AccountInformation } from './AccountInformation';
 import { AccountQuickActions } from './AccountQuickActions';
@@ -33,7 +33,7 @@ import { readSetting } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEvents, tRoles, tStorage, tTeams, tUsers, tUsersEvents } from '@lib/database';
 
-import { kFileType } from '@lib/database/Types';
+import { kFileType } from '@lib/database';
 
 import * as actions from './AccountActions';
 

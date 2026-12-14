@@ -11,7 +11,7 @@ import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 
 import type { CachedEvent } from '@lib/cache';
-import type { CommunicationLanguage } from '@lib/database/Types';
+import type { CommunicationLanguage } from '@lib/database';
 import type { ServerAction } from '@lib/serverAction';
 import type { TimelineEvent } from '@app/admin/components/Timeline';
 import { ActionBar } from '@app/admin/components/ActionBar';
@@ -38,7 +38,7 @@ import db, { tEvents, tEventsTeams, tHotelsBookings, tRoles, tSchedule, tShifts,
     tUsersEventsPreferencesTraining }
     from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 import * as actions from './VolunteerActions';
 

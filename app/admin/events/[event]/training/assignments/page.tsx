@@ -29,7 +29,7 @@ import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tEvents, tRoles, tTeams, tTrainings, tTrainingsAssignments, tTrainingsExtra, tUsers,
     tUsersCommunication, tUsersEvents, tUsersEventsPreferencesTraining } from '@lib/database';
 
-import { kCommunicationLanguage, kRegistrationStatus } from '@lib/database/Types';
+import { kCommunicationLanguage, kRegistrationStatus } from '@lib/database';
 import { kEventTransformer } from '@app/admin/components/DataTable';
 
 import { sendTrainingConfirmationCommunication } from '../TrainingActions';

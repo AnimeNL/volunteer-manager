@@ -26,7 +26,7 @@ import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import db, { tRoles, tTeams, tTrainings, tTrainingsAssignments, tTrainingsExtra, tUsers,
     tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Information about an individual participant assigned to a training session.

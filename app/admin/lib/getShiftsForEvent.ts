@@ -5,7 +5,7 @@ import { createColourInterpolator, type ColourInterpolator } from './createColou
 import db, { tActivities, tSchedule, tShifts, tShiftsCategories, tTeams, tUsersEvents }
     from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 import { kShiftDemand } from '@app/admin/events/[event]/[team]/shifts/ShiftDemandSchema';
 
 /**

@@ -14,7 +14,7 @@ import { createGenerateMetadataFn } from '../../lib/generatePageMetadata';
 import { requireAuthentication } from '@lib/auth';
 import db, { tFeedback, tUsers } from '@lib/database';
 
-import { kFeedbackResponse } from '@lib/database/Types';
+import { kFeedbackResponse } from '@lib/database';
 
 /**
  * Data source through which the feedback logs can be retrieved.

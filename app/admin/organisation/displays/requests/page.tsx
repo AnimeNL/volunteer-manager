@@ -14,7 +14,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { requireAuthentication } from '@lib/auth';
 import db, { tDisplays, tDisplaysRequests, tEvents, tUsers } from '@lib/database';
 
-import { kDisplayHelpRequestTarget } from '@lib/database/Types';
+import { kDisplayHelpRequestTarget } from '@lib/database';
 
 /**
  * Data source through which the help requests can be retrieved.

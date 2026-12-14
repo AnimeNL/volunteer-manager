@@ -22,7 +22,7 @@ import { createWeeztixClient } from '@lib/integrations/weeztix';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tEvents } from '@lib/database';
 
-import { kEventTicketProvider } from '@lib/database/Types';
+import { kEventTicketProvider } from '@lib/database';
 
 import * as actions from '../SettingsActions';
 

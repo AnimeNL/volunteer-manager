@@ -37,7 +37,7 @@ import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tActivities, tActivitiesLocations, tActivitiesTimeslots, tShifts, tTeams }
     from '@lib/database';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 
 /**
  * Detail page for a specific activity part of an event's program.

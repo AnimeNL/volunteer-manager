@@ -19,7 +19,7 @@ import db, { tActivities, tActivitiesTimeslots, tRoles, tSchedule, tScheduleLogs
     tUsersEvents, tUsersEventsPreferencesAvailability } from '@lib/database';
 
 import type { kServiceHoursProperty } from '@app/(registration)/registration/[slug]/application/ApplicationActions';
-import { kMutation, kRegistrationStatus } from '@lib/database/Types';
+import { kMutation, kRegistrationStatus } from '@lib/database';
 import { kTemporalPlainDate, kTemporalZonedDateTime } from '@lib/ZodHelpers';
 
 /**

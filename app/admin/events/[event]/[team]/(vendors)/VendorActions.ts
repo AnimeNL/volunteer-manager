@@ -12,9 +12,9 @@ import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tVendors, tVendorsSchedule } from '@lib/database';
 
-import type { VendorTeam } from '@lib/database/Types';
+import type { VendorTeam } from '@lib/database';
 import { kTemporalZonedDateTime } from '@lib/ZodHelpers';
-import { kVendorTeam } from '@lib/database/Types';
+import { kVendorTeam } from '@lib/database';
 import { kVendorTeamName } from './VendorTable';
 
 /**

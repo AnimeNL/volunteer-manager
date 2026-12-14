@@ -1,7 +1,7 @@
 // Copyright 2025 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventTicketProvider } from '@lib/database/Types';
+import type { EventTicketProvider } from '@lib/database';
 import type { FinancialData } from './processor/FinancialData';
 import type { FinancialFilter } from '@lib/tickets/Types';
 import { Cache } from '@lib/cache';

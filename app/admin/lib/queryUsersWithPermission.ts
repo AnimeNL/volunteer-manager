@@ -5,7 +5,7 @@ import type { Grant, PermissionAccessCheck } from '@lib/auth/access';
 import { AccessControl, checkPermission } from '@lib/auth/access';
 import db, { tEvents, tRoles, tTeams, tUsersEvents, tUsers } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Type that describes the user information returned from an access query.

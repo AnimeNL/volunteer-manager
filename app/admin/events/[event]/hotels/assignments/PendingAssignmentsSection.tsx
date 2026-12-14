@@ -17,7 +17,7 @@ import db, { tHotels, tHotelsBookings, tTeams, tUsers, tUsersEvents,
     tUsersEventsPreferencesHotel } from '@lib/database';
 
 import { kEventTransformer } from '@app/admin/components/DataTable';
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Data source for volunteers whose hotel room requests are pending assignment.

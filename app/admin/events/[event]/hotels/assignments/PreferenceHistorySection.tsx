@@ -16,7 +16,7 @@ import db, { tHotels, tTeams, tUsers, tUsersEvents, tUsersEventsPreferencesHotel
     from '@lib/database';
 
 import { kEventTransformer } from '@app/admin/components/DataTable';
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Data source for recent changes to hotel room preferences made by volunteers.

@@ -12,7 +12,7 @@ import { requireAuthentication } from '@lib/auth';
 import db, { tEvents } from '@lib/database';
 
 import { kAnyEvent } from '@lib/auth/access';
-import { kEventAvailabilityStatus } from '@lib/database/Types';
+import { kEventAvailabilityStatus } from '@lib/database';
 import { kTemporalZonedDateTime } from '@lib/ZodHelpers';
 
 /**

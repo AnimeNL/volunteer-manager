@@ -12,7 +12,7 @@ import Link from '@mui/material/Link';
 import PublicIcon from '@mui/icons-material/Public';
 import Stack from '@mui/material/Stack';
 
-import type { EnvironmentPurpose } from '@lib/database/Types';
+import type { EnvironmentPurpose } from '@lib/database';
 import { DataTable, createDataSource, withRowModel, type Column, type ExtractRowModel }
     from '@app/admin/components/DataTable';
 import { FormGridSection } from '@app/admin/components/FormGridSection';

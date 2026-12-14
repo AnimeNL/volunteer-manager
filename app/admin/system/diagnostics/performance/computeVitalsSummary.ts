@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { WebVitalMetric } from '@lib/database/Types';
+import type { WebVitalMetric } from '@lib/database';
 
 /**
  * Minimal Web Vitals row needed for percentile summary aggregation.

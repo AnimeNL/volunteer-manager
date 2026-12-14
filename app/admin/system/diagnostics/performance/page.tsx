@@ -15,7 +15,7 @@ import { requireAuthentication } from '@lib/auth';
 import { summarizeRouteVitals } from './computeVitalsSummary';
 import db, { tWebVitals } from '@lib/database';
 
-import { kWebVitalDeviceType } from '@lib/database/Types';
+import { kWebVitalDeviceType } from '@lib/database';
 
 /**
  * Whether measurements recorded by local `"dev"` builds should be excluded. Only non-production

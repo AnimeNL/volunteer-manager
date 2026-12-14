@@ -5,7 +5,7 @@ import { formatDate, isBefore } from '@lib/Temporal';
 import db, { tHotelsBookings, tUsers, tUsersEvents, tUsersEventsPreferencesHotel }
     from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Formats a list of ISO date strings into a comma-separated list of weekday names.

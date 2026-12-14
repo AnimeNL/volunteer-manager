@@ -11,8 +11,8 @@ import { readSetting } from '@lib/Settings';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tVendors } from '@lib/database';
 
-import type { ShirtFit, ShirtSize, VendorTeam } from '@lib/database/Types';
-import { kShirtFit, kShirtSize, kVendorGender, kVendorTeam } from '@lib/database/Types';
+import type { ShirtFit, ShirtSize, VendorTeam } from '@lib/database';
+import { kShirtFit, kShirtSize, kVendorGender, kVendorTeam } from '@lib/database';
 
 /**
  * Names of the known vendor teams, for presentation in user interfaces.

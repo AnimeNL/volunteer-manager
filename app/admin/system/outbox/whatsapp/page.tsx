@@ -9,7 +9,7 @@ import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { requireAuthentication } from '@lib/auth';
 
-import { kTwilioOutboxType } from '@lib/database/Types';
+import { kTwilioOutboxType } from '@lib/database';
 
 /**
  * The outbox page summarises all outgoing WhatsApp messages. This includes both human readable

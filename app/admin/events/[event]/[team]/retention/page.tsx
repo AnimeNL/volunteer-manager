@@ -19,7 +19,7 @@ import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { retentionDataSource } from './RetentionDataSource';
 import db, { tRetention, tUsers, tUsersEvents } from '@lib/database';
 
-import { kRetentionStatus } from '@lib/database/Types';
+import { kRetentionStatus } from '@lib/database';
 
 import { sendRetentionEmail } from './RetentionActions';
 

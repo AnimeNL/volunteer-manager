@@ -31,7 +31,7 @@ import db, { tActivitiesTimeslots, tSchedule, tShifts, tShiftsCategories, tTeams
     from '@lib/database';
 
 import { kExcitementOptions } from '@app/admin/components/ExcitementIcon';
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 import { kShiftDemand } from '../ShiftDemandSchema';
 
 import { updateShift, updateShiftDemand, updateTeamVisibility } from '../ShiftActions';

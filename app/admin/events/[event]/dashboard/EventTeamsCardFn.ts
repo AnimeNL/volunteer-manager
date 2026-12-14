@@ -14,7 +14,7 @@ import { isAfter, isBefore } from '@lib/Temporal';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tEvents, tEventsDates, tEventsTeams, tUsersEvents } from '@lib/database';
 
-import { kDateType, kRegistrationStatus } from '@lib/database/Types';
+import { kDateType, kRegistrationStatus } from '@lib/database';
 import { kProductHighlightColors } from '../finance/graphs/ProductHighlightColors';
 
 /**

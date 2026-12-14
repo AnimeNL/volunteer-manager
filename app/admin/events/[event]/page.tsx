@@ -14,7 +14,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tEvents } from '@lib/database';
 
-import { kEventAvailabilityStatus } from '@lib/database/Types';
+import { kEventAvailabilityStatus } from '@lib/database';
 
 /**
  * Dashboard for the volunteering area of a particular event.

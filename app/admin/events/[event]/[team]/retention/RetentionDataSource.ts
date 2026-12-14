@@ -10,7 +10,7 @@ import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tEvents, tRetention, tTeams, tUsers, tUsersEvents } from '@lib/database';
 
 import { kCommunicationLanguage, kRegistrationStatus, type RetentionStatus }
-    from '@lib/database/Types';
+    from '@lib/database';
 import { kEventTransformer, kTeamTransformer } from '@app/admin/components/DataTable/server';
 
 /**

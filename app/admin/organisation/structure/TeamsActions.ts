@@ -14,7 +14,7 @@ import { readSetting } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEnvironments, tTeams, tTeamsRoles, tTeamsVisibility } from '@lib/database';
 
-import { kEnvironmentPurpose } from '@lib/database/Types';
+import { kEnvironmentPurpose } from '@lib/database';
 
 /**
  * Utility function that generates a team's key, used for invitations. These have a fixed size, and

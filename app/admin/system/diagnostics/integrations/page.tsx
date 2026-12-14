@@ -19,7 +19,7 @@ import { and, requireAuthentication } from '@lib/auth';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import db, { tIntegrationsLogs } from '@lib/database';
 
-import { kIntegrationLogStatus, kIntegrationLogTarget } from '@lib/database/Types';
+import { kIntegrationLogStatus, kIntegrationLogTarget } from '@lib/database';
 
 /**
  * Data source through which integration log entries can be retrieved.

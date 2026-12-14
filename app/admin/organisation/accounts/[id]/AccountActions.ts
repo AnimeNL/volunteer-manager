@@ -6,7 +6,7 @@
 import { notFound } from 'next/navigation';
 import { type ZodType, z } from 'zod/v4';
 
-import type { CommunicationLanguage } from '@lib/database/Types';
+import type { CommunicationLanguage } from '@lib/database';
 import type { PermissionAccessCheck } from '@lib/auth/access';
 import type { ServerActionResult } from '@lib/serverAction';
 import type { User } from '@lib/auth';
@@ -24,7 +24,7 @@ import { writeUserSettings } from '@lib/UserSettings';
 import db, { tFeedback, tNardoPersonalised, tOutboxEmail, tStorage, tSubscriptions, tUsers,
     tUsersAuth, tUsersPasskeys } from '@lib/database';
 
-import { kCommunicationLanguage, kFileType } from '@lib/database/Types';
+import { kCommunicationLanguage, kFileType } from '@lib/database';
 import { kTemporalPlainDate } from '@lib/ZodHelpers';
 
 const kRootAccountError = 'You are not allowed to manage a root account…';

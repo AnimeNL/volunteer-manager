@@ -15,7 +15,7 @@ import SettingsSuggestIcon from '@mui/icons-material/SettingsSuggest';
 import StopCircleOutlinedIcon from '@mui/icons-material/StopCircleOutlined';
 import Typography from '@mui/material/Typography';
 
-import type { EventAvailabilityStatus } from '@lib/database/Types';
+import type { EventAvailabilityStatus } from '@lib/database';
 import { ActionBar } from '@app/admin/components/ActionBar';
 import { ChangeImageQuickAction } from './ChangeImageQuickAction';
 import { ChangeMapQuickAction } from './ChangeMapQuickAction';
@@ -29,7 +29,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tEvents, tStorage } from '@lib/database';
 
-import { kEventAvailabilityStatus } from '@lib/database/Types';
+import { kEventAvailabilityStatus } from '@lib/database';
 
 import * as actions from '../SettingsActions';
 

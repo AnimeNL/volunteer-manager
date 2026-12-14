@@ -1,13 +1,13 @@
 // Copyright 2025 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventTicketCategory, EventTicketProvider } from '@lib/database/Types';
+import type { EventTicketCategory, EventTicketProvider } from '@lib/database';
 import type { FinancialFilter } from '@lib/tickets/Types';
 import type { ProviderProduct } from './Types';
 import { createTicketServiceForProvider } from '@lib/tickets';
 import db, { tEvents, tEventsTicketsConfiguration } from '@lib/database';
 
-import { kEventTicketProvider } from '@lib/database/Types';
+import { kEventTicketProvider } from '@lib/database';
 
 /**
  * Information about sales on a specific day.

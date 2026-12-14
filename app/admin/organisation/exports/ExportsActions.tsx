@@ -4,7 +4,7 @@
 import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
-import type { ExportType } from '@lib/database/Types';
+import type { ExportType } from '@lib/database';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { nanoid } from '@lib/nanoid';

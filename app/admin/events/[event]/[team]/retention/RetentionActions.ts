@@ -12,7 +12,7 @@ import { formatDate } from '@lib/Temporal';
 import { sendCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tRetention, tUsers } from '@lib/database';
 
-import { kRetentionStatus } from '@lib/database/Types';
+import { kRetentionStatus } from '@lib/database';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 
 /**

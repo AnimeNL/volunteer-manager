@@ -16,7 +16,7 @@ import { sendOptionalCommunication } from '@app/admin/components/CommunicationDi
 import db, { tTeams, tTeamsRoles, tUsers, tUsersEvents, tUsersEventsPreferencesAvailability,
     tUsersEventsPreferencesParticipation } from '@lib/database';
 
-import { kRegistrationStatus, kShirtFit, kShirtSize, kSubscriptionType } from '@lib/database/Types';
+import { kRegistrationStatus, kShirtFit, kShirtSize, kSubscriptionType } from '@lib/database';
 import { kServiceHoursProperty, kServiceTimingProperty } from '@app/(registration)/registration/[slug]/application/ApplicationActions';
 
 /**

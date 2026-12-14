@@ -14,7 +14,7 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { requireAuthentication } from '@lib/auth';
 import db, { tErrorLogs, tUsers } from '@lib/database';
 
-import { kErrorSource } from '@lib/database/Types';
+import { kErrorSource } from '@lib/database';
 import { kLogSeverity } from '@lib/ErrorLog';
 
 /**

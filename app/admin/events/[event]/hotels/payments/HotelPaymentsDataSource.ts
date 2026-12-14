@@ -11,7 +11,7 @@ import db, { tHotels, tHotelsBookings, tHotelsPayments, tRoles, tTeams, tUsers, 
     from '@lib/database';
 
 import { kEventTransformer } from '@app/admin/components/DataTable/server';
-import { kHotelPaymentResponsible } from '@lib/database/Types';
+import { kHotelPaymentResponsible } from '@lib/database';
 
 /**
  * Helper function for formatting payment amounts in mobile list views.

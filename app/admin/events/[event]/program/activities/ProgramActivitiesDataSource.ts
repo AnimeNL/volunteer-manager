@@ -13,7 +13,7 @@ import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tActivities, tActivitiesLocations, tActivitiesLogs, tActivitiesTimeslots,
     tShifts } from '@lib/database';
 
-import { kActivityType, kMutation, kMutationSeverity } from '@lib/database/Types';
+import { kActivityType, kMutation, kMutationSeverity } from '@lib/database';
 
 /**
  * Offset to use for internal Activity IDs, to avoid overlap with AnPlan data.

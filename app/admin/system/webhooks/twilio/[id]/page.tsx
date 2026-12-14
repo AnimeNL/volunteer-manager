@@ -12,7 +12,7 @@ import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import WebhookIcon from '@mui/icons-material/Webhook';
 
-import type { TwilioOutboxType } from '@lib/database/Types';
+import type { TwilioOutboxType } from '@lib/database';
 import { KeyValueList } from '@app/admin/components/KeyValueList';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';

@@ -15,7 +15,7 @@ import db, { tEvents, tHotelsBookings, tRefunds, tRoles, tSchedule, tShifts, tSh
     tUsersEventsPreferencesRefunds, tUsersEventsPreferencesTraining } from '@lib/database';
 
 import { kCommunicationLanguage, kEventAvailabilityStatus, kRegistrationStatus }
-    from '@lib/database/Types';
+    from '@lib/database';
 
 /**
  * Processes volunteer communication records to extract the latest communication date per prompt.

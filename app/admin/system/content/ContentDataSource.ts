@@ -5,7 +5,7 @@ import { z } from 'zod/v4';
 
 import type { AuthenticationContext, User } from '@lib/auth';
 import type { ContentScope } from './ContentScope';
-import type { ContentType } from '@lib/database/Types';
+import type { ContentType } from '@lib/database';
 import type { ExtractRowModel } from '@app/admin/components/DataTable/server';
 import { LogBuilder } from '@lib/log';
 import { createDataSource, withContext, withRowModel } from '@app/admin/components/DataTable/server';
@@ -13,7 +13,7 @@ import { invalidateCache } from '@lib/cache';
 import { requireAuthentication, requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tContent, tContentCategories, tEvents, tTeams, tUsers } from '@lib/database';
 
-import { kContentType } from '@lib/database/Types';
+import { kContentType } from '@lib/database';
 
 /**
  * Authorizes access to content within the given `scope`.

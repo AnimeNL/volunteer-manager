@@ -20,7 +20,7 @@ import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tActivities, tActivitiesLogs, tEventsTeams, tShifts, tTeams, tUsers }
     from '@lib/database';
 
-import { kMutation, kMutationSeverity } from '@lib/database/Types';
+import { kMutation, kMutationSeverity } from '@lib/database';
 
 /**
  * Sort order mapping for program request statuses.

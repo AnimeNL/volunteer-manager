@@ -23,7 +23,7 @@ import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tActivitiesAreas, tActivitiesLogs } from '@lib/database';
 
-import { kActivityType, kMutation, kMutationSeverity } from '@lib/database/Types';
+import { kActivityType, kMutation, kMutationSeverity } from '@lib/database';
 import { kMapPolygonSchema } from '@lib/map/MapPolygon';
 
 /**

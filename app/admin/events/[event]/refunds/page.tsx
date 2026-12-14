@@ -28,7 +28,7 @@ import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tEvents, tRefunds, tTeams, tUsers, tUsersEvents, tUsersEventsPreferencesRefunds } from '@lib/database';
 
 import { kEventTransformer } from '@app/admin/components/DataTable';
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 import { updateRefundConfiguration } from './RefundsActions';
 
