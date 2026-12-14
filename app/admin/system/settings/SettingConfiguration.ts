@@ -468,6 +468,35 @@ export const kSettingsConfiguration = {
             'Settings controlling how schedules, program lists, and sales info are presented.',
         settings: [
             {
+                setting: 'schedule-active-include-hidden',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Include hidden activities in active events',
+                description:
+                    'Whether hidden (non-public) program activities appear on the active ' +
+                    'events page',
+            },
+            {
+                setting: 'schedule-active-include-synthetic',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Include synthetic activities in active events',
+                description:
+                    'Whether shift-synthesised internal activities appear on the active events ' +
+                    'page',
+            },
+            {
+                setting: 'schedule-active-ongoing-threshold-hours',
+                type: 'number',
+                defaultValue: 4,
+
+                label: 'Active events ongoing threshold (hours)',
+                description:
+                    'Minimum duration in hours before an active event is deprioritised as ongoing',
+            },
+            {
                 setting: 'schedule-activity-list-limit',
                 type: 'number',
                 defaultValue: 5,

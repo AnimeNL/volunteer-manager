@@ -187,6 +187,9 @@ export type Settings = {
     // Schedule settings:
     // ---------------------------------------------------------------------------------------------
 
+    'schedule-active-include-hidden': boolean;
+    'schedule-active-include-synthetic': boolean;
+    'schedule-active-ongoing-threshold-hours': number;
     'schedule-activity-list-limit': number;
     'schedule-calendar-refresh-minutes': number;
     'schedule-check-in-rate-seconds': number;
