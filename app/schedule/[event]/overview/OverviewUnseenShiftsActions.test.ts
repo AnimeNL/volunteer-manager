@@ -44,26 +44,33 @@ describe('OverviewUnseenShiftsActions', () => {
     });
 
     it('allows a team lead to mute warnings for a volunteer in their led team', async () => {
-        mockRequireScheduleAccess.mockResolvedValue({
-            currentTime: kNow,
-            eventState: {
-                shifts: {
-                    getAssignmentsForVolunteer: () => [],
+        const simulatedFuture = Temporal.ZonedDateTime.from('2026-07-01T12:00:00Z[UTC]');
+        const instantSpy = vi.spyOn(Temporal.Now, 'instant').mockReturnValue(kNow.toInstant());
+
+        try {
+            mockRequireScheduleAccess.mockResolvedValue({
+                currentTime: simulatedFuture,
+                eventState: {
+                    shifts: {
+                        getAssignmentsForVolunteer: () => [],
+                    },
+                    volunteers: {
+                        getVolunteer: (userId: number) => userId === 99
+                            ? { participations: [ { teamId: 3 } ] }
+                            : undefined,
+                    },
                 },
                 volunteers: {
-                    getVolunteer: (userId: number) => userId === 99
-                        ? { participations: [ { teamId: 3 } ] }
-                        : undefined,
+                    isTeamLead: (teamId: number) => teamId === 3,
                 },
-            },
-            volunteers: {
-                isTeamLead: (teamId: number) => teamId === 3,
-            },
-        });
+            });
 
-        const result = await muteUnseenShiftWarning({ event: '2026', userId: 99 });
-        expect(result).toEqual({ success: true, refresh: true });
-        expect(mockMarkScheduleSeen).toHaveBeenCalledWith(99, kNow.epochMilliseconds);
+            const result = await muteUnseenShiftWarning({ event: '2026', userId: 99 });
+            expect(result).toEqual({ success: true, refresh: true });
+            expect(mockMarkScheduleSeen).toHaveBeenCalledWith(99, kNow.epochMilliseconds);
+        } finally {
+            instantSpy.mockRestore();
+        }
     });
 
     it('rejects muting when the caller is not a lead for the volunteer team', async () => {

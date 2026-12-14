@@ -67,8 +67,8 @@ async function persistScheduleSeen(userId: number, nowMs: number): Promise<void>
  */
 export async function markScheduleSeen(userId: number, nowMs: number): Promise<void> {
     const map = await getScheduleLastSeenMap();
-    map.set(userId, nowMs);
     await writeUserSetting(userId, kLastSeenSettingKey, nowMs);
+    map.set(userId, nowMs);
 }
 
 /**

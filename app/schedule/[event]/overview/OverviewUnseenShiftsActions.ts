@@ -23,7 +23,7 @@ const kMuteUnseenShiftWarningData = z.object({
  */
 export async function muteUnseenShiftWarning(formData: unknown) {
     return executeServerAction(formData, kMuteUnseenShiftWarningData, async (data, props) => {
-        const { currentTime, eventState, volunteers } = await requireScheduleAccess(
+        const { eventState, volunteers } = await requireScheduleAccess(
             props.authenticationContext, data.event);
 
         const target = eventState?.volunteers.getVolunteer(data.userId);
@@ -40,7 +40,7 @@ export async function muteUnseenShiftWarning(formData: unknown) {
             };
         }
 
-        await markScheduleSeen(data.userId, currentTime.epochMilliseconds);
+        await markScheduleSeen(data.userId, Temporal.Now.instant().epochMilliseconds);
         return { success: true, refresh: true };
     });
 }
