@@ -12,6 +12,7 @@ import {
     tTeams, tTeamsRoles, tUsers, tUsersAuth, tUsersEvents, tUsersEventsPreferencesAvailability,
     tUsersEventsPreferencesHotel, tUsersEventsPreferencesParticipation,
     tUsersEventsPreferencesRefunds, tUsersEventsPreferencesTraining, tUsersPasskeys, tUsersSessions,
+    tUsersSettings,
 } from '@lib/database';
 
 import {
@@ -259,6 +260,7 @@ const kBootstrapTables: readonly BootstrapTableEntry[] = [
 
     // Runtime tables cleared on each bootstrap so tests start with a clean slate:
     defineBootstrapTable(tUsersSessions, []),
+    defineBootstrapTable(tUsersSettings, []),
     defineBootstrapTable(tUsersPasskeys, []),
     defineBootstrapTable(tUsersEvents, []),
     defineBootstrapTable(tUsersEventsPreferencesAvailability, []),

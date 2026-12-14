@@ -66,34 +66,42 @@ export interface Environment {
  * that it can be quickly accessed thereafter.
  */
 async function loadCachedEnvironmentsFromDatabase() {
-    return Cache.getInstance('Environments').getOrInsert(async () => {
-        const teamsJoin = tTeams.forUseInLeftJoin();
+    const cache = Cache.getInstance('Environments');
+    const cached = cache.get();
+    if (cached && cached.length > 0)
+        return cached;
 
-        const environments = await db.selectFrom(tEnvironments)
-            .leftJoin(teamsJoin)
-                .on(teamsJoin.teamEnvironmentId.equals(tEnvironments.environmentId))
-                    .and(teamsJoin.teamDeleted.isNull())
-            .where(tEnvironments.environmentDeleted.isNull())
-            .select({
-                id: tEnvironments.environmentId,
-                colours: {
-                    dark: tEnvironments.environmentColourDarkMode,
-                    light: tEnvironments.environmentColourLightMode,
-                },
-                description: tEnvironments.environmentDescription,
-                domain: tEnvironments.environmentDomain,
-                purpose: tEnvironments.environmentPurpose,
-                teams: db.aggregateAsArrayOfOneColumn(teamsJoin.teamSlug),
-                title: tEnvironments.environmentTitle,
-            })
-            .groupBy(tEnvironments.environmentId)
-            .executeSelectMany();
+    const teamsJoin = tTeams.forUseInLeftJoin();
 
-        return environments.map(environment => ({
-            ...environment,
-            domain: environment.domain as EnvironmentDomain,
-        }));
-    });
+    const environments = await db.selectFrom(tEnvironments)
+        .leftJoin(teamsJoin)
+            .on(teamsJoin.teamEnvironmentId.equals(tEnvironments.environmentId))
+                .and(teamsJoin.teamDeleted.isNull())
+        .where(tEnvironments.environmentDeleted.isNull())
+        .select({
+            id: tEnvironments.environmentId,
+            colours: {
+                dark: tEnvironments.environmentColourDarkMode,
+                light: tEnvironments.environmentColourLightMode,
+            },
+            description: tEnvironments.environmentDescription,
+            domain: tEnvironments.environmentDomain,
+            purpose: tEnvironments.environmentPurpose,
+            teams: db.aggregateAsArrayOfOneColumn(teamsJoin.teamSlug),
+            title: tEnvironments.environmentTitle,
+        })
+        .groupBy(tEnvironments.environmentId)
+        .executeSelectMany();
+
+    const mapped = environments.map(environment => ({
+        ...environment,
+        domain: environment.domain as EnvironmentDomain,
+    }));
+
+    if (mapped.length > 0)
+        cache.set(mapped);
+
+    return mapped;
 }
 
 /**
