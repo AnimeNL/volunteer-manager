@@ -73,6 +73,23 @@ const kMarkerBackgroundColor = {
 };
 
 /**
+ * Returns the CSS class name for a scheduled shift based on its offer/open status.
+ */
+function getEventCssClass(shift: {
+    available?: boolean;
+    offerRequested?: boolean;
+    resource?: number | string | Array<number | string>;
+}): string | undefined {
+    if (!!shift.available && shift.resource !== 0)
+        return 'acon-schedule-event-open';
+
+    if (shift.offerRequested)
+        return 'acon-schedule-event-offer-requested';
+
+    return undefined;
+}
+
+/**
  * Props accepted by the <ScheduleImpl> component.
  */
 interface ScheduleImplProps {
@@ -125,8 +142,12 @@ export function ScheduleImpl(props: ScheduleImplProps) {
                 });
             }
 
-            for (const shift of context.schedule.shifts)
-                events.push(shift);
+            for (const shift of context.schedule.shifts) {
+                events.push({
+                    ...shift,
+                    cssClass: getEventCssClass(shift),
+                });
+            }
         }
 
         return { events, markers };
@@ -322,11 +343,15 @@ export function ScheduleImpl(props: ScheduleImplProps) {
             available?: boolean;
             offerRequested?: boolean;
         };
+        const updated = {
+            ...current,
+            available: true,
+            offerRequested: false,
+        };
         contextMenuResolver({
             update: {
-                ...current,
-                available: true,
-                offerRequested: false,
+                ...updated,
+                cssClass: getEventCssClass(updated),
             } as ScheduleEventMutation['update'],
         });
         setContextMenuEvent(undefined);
@@ -338,10 +363,14 @@ export function ScheduleImpl(props: ScheduleImplProps) {
             return;
 
         const current = contextMenuEvent as ScheduleEvent & { offerRequested?: boolean };
+        const updated = {
+            ...current,
+            offerRequested: false,
+        };
         contextMenuResolver({
             update: {
-                ...current,
-                offerRequested: false,
+                ...updated,
+                cssClass: getEventCssClass(updated),
             } as ScheduleEventMutation['update'],
         });
         setContextMenuEvent(undefined);
@@ -353,10 +382,14 @@ export function ScheduleImpl(props: ScheduleImplProps) {
             return;
 
         const current = contextMenuEvent as ScheduleEvent & { available?: boolean };
+        const updated = {
+            ...current,
+            available: !current.available,
+        };
         contextMenuResolver({
             update: {
-                ...current,
-                available: !current.available,
+                ...updated,
+                cssClass: getEventCssClass(updated),
             } as ScheduleEventMutation['update'],
         });
         setContextMenuEvent(undefined);
@@ -472,6 +505,24 @@ export function ScheduleImpl(props: ScheduleImplProps) {
                 createOpenShiftsGroupStyles('#0288d1', 10, 16, '65%, #000'),
             '& .mbsc-material-dark.mbsc-eventcalendar .acon-timeline-open-shifts':
                 createOpenShiftsGroupStyles('#29b6f6', 14, 22, '30%, #fff'),
+            '& .mbsc-material.mbsc-eventcalendar .acon-schedule-event-open .mbsc-schedule-event-background': {
+                border: '1.5px dashed rgba(0, 0, 0, 0.6)',
+                boxSizing: 'border-box',
+            },
+            '& .mbsc-material-dark.mbsc-eventcalendar .acon-schedule-event-open .mbsc-schedule-event-background': {
+                border: '1.5px dashed rgba(255, 255, 255, 0.85)',
+                boxSizing: 'border-box',
+            },
+            '& .acon-schedule-event-open .mbsc-schedule-event-title::before': {
+                content: '"⇄ "',
+            },
+            '& .acon-schedule-event-offer-requested .mbsc-schedule-event-background': {
+                border: '1.5px solid #ffca28',
+                boxSizing: 'border-box',
+            },
+            '& .acon-schedule-event-offer-requested .mbsc-schedule-event-title::before': {
+                content: '"⏳ "',
+            },
         })}>
 
             <Schedule min={context.schedule.min} max={context.schedule.max} readOnly={readOnly}

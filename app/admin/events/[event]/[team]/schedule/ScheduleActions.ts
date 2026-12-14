@@ -724,6 +724,11 @@ export interface GetScheduleResult {
         title: string;
 
         /**
+         * Optional tooltip overriding the default timeline tooltip.
+         */
+        tooltip?: string;
+
+        /**
          * Colour in which the shift should be displayed on the schedule.
          */
         color: string;
@@ -1353,18 +1358,19 @@ async function appendScheduledShifts(
         const isAssigned = scheduledShift.resource !== undefined;
         const isOfferRequested = !!scheduledShift.offerRequested && !isAvailable && isAssigned;
 
-        let title = shift.name;
+        let tooltip: string | undefined;
         if (isAvailable && isAssigned)
-            title = `${shift.name} (open)`;
+            tooltip = `${shift.name} (up for grabs)`;
         else if (isOfferRequested)
-            title = `${shift.name} (offered)`;
+            tooltip = `${shift.name} (offer requested)`;
 
         schedule.shifts.push({
             id: scheduledShift.id,
             shiftId: scheduledShift.shiftId,
             start: scheduledShift.start.toString({ timeZoneName: 'never' }),
             end: scheduledShift.end.toString({ timeZoneName: 'never' }),
-            title,
+            title: shift.name,
+            tooltip,
             color: shift.colour,
             resource: scheduledShift.resource ?? kOpenShiftsResourceId,
             available: isAvailable || undefined,
