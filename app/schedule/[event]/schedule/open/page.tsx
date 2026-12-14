@@ -30,7 +30,7 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
     if (!await readSetting('schedule-enable-open-shifts'))
         notFound();
 
-    const days = await getOpenShiftsData(scheduleContext);
+    const days = getOpenShiftsData(scheduleContext);
 
     return (
         <Page

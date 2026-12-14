@@ -90,9 +90,7 @@ export async function getOpenShiftsCount(context: ScheduleAccessContext): Promis
  * Loads future open shifts for the signed-in volunteer's teams, strictly ordered by start time and
  * grouped by logical festival day, annotated with any clashing shift on the volunteer's schedule.
  */
-export async function getOpenShiftsData(
-    context: ScheduleAccessContext): Promise<OpenShiftsDay[]>
-{
+export function getOpenShiftsData(context: ScheduleAccessContext): OpenShiftsDay[] {
     const { currentTime, eventState, user } = context;
     if (!eventState)
         return [];

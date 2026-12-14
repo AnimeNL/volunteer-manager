@@ -65,7 +65,6 @@ interface OverviewVolunteerRowProps {
     teamColourLight: string;
     teamName: string;
     trailing?: React.ReactNode;
-    trailingAdornment?: React.ReactNode;
 }
 
 /**
@@ -83,7 +82,6 @@ export function OverviewVolunteerRow(props: OverviewVolunteerRowProps) {
         teamColourLight,
         teamName,
         trailing,
-        trailingAdornment,
     } = props;
 
     const resolvedSubtitle = showTeam
@@ -110,8 +108,7 @@ export function OverviewVolunteerRow(props: OverviewVolunteerRowProps) {
             leading={ <Avatar src={avatar}>{name}</Avatar> }
             subtitle={resolvedSubtitle}
             title={name}
-            trailing={trailing}
-            trailingAdornment={trailingAdornment} />
+            trailing={trailing} />
     );
 }
 

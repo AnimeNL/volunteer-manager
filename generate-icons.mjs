@@ -21,7 +21,7 @@ const kAnyIconSizes = [ 512, 256, 192, 144, 96 ];
 const kMaskableIconSizes = [ 512, 192 ];
 
 /**
- * Label and colours used for the Option D (curved bottom cap) Beta overlay.
+ * Label and colours used for the Beta bottom-cap overlay.
  */
 const kBetaOverlayLabel = 'BETA';
 const kBetaOverlayBackgroundColour = '#f59e0b';
@@ -46,7 +46,7 @@ async function fileExists(filePath) {
 }
 
 /**
- * Builds an SVG buffer for the Option D bottom cap overlay at 512x512.
+ * Builds an SVG buffer for the Beta bottom-cap overlay at 512x512.
  */
 function createBetaOverlaySvg(isMaskable) {
     const capY = isMaskable ? 330 : 344;
@@ -100,44 +100,36 @@ async function writeResizedIcon(sourceBuffer, size, outputPath) {
 }
 
 /**
- * Generates resized standard and Beta-badged icons for a single domain directory.
+ * Generates resized standard and Beta-badged icons for a single launcher icon variant.
  */
-async function generateDomainIcons(domainDir, domainName) {
-    const anySourcePath = join(domainDir, 'launchericon-512.png');
-    const anySourceBuffer = await readFile(anySourcePath);
-    const anyBetaBuffer = await applyBetaOverlay(anySourceBuffer, /* isMaskable= */ false);
+async function generateIconVariant(domainDir, prefix, sizes, isMaskable) {
+    const sourceBuffer = await readFile(join(domainDir, `${prefix}-${kSourceSize}.png`));
+    const betaBuffer = await applyBetaOverlay(sourceBuffer, isMaskable);
 
     let generatedCount = 0;
-
-    for (const size of kAnyIconSizes) {
+    for (const size of sizes) {
         if (size !== kSourceSize) {
-            await writeResizedIcon(anySourceBuffer, size, join(domainDir, `launchericon-${size}.png`));
+            await writeResizedIcon(sourceBuffer, size, join(domainDir, `${prefix}-${size}.png`));
             generatedCount++;
         }
 
-        await writeResizedIcon(anyBetaBuffer, size, join(domainDir, `launchericon-beta-${size}.png`));
+        await writeResizedIcon(betaBuffer, size, join(domainDir, `${prefix}-beta-${size}.png`));
         generatedCount++;
     }
 
-    const maskableSourcePath = join(domainDir, 'launchericon-maskable-512.png');
-    if (await fileExists(maskableSourcePath)) {
-        const maskableSourceBuffer = await readFile(maskableSourcePath);
-        const maskableBetaBuffer =
-            await applyBetaOverlay(maskableSourceBuffer, /* isMaskable= */ true);
+    return generatedCount;
+}
 
-        for (const size of kMaskableIconSizes) {
-            if (size !== kSourceSize) {
-                await writeResizedIcon(
-                    maskableSourceBuffer, size,
-                    join(domainDir, `launchericon-maskable-${size}.png`));
-                generatedCount++;
-            }
+/**
+ * Generates resized standard and Beta-badged icons for a single domain directory.
+ */
+async function generateDomainIcons(domainDir, domainName) {
+    let generatedCount = await generateIconVariant(
+        domainDir, 'launchericon', kAnyIconSizes, /* isMaskable= */ false);
 
-            await writeResizedIcon(
-                maskableBetaBuffer, size,
-                join(domainDir, `launchericon-maskable-beta-${size}.png`));
-            generatedCount++;
-        }
+    if (await fileExists(join(domainDir, `launchericon-maskable-${kSourceSize}.png`))) {
+        generatedCount += await generateIconVariant(
+            domainDir, 'launchericon-maskable', kMaskableIconSizes, /* isMaskable= */ true);
     }
 
     console.log(`Generated ${generatedCount} icons for ${domainName}`);

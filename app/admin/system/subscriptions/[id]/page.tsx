@@ -93,7 +93,6 @@ export default async function AccountSubscriptionPage(
         notFound();
 
     const subscriptionTypes = await getSubscriptionTypes();
-    const subscriptionTypeIds = new Set<string>();
 
     let hasEmailSubscription = false;
     let hasPhoneNumberSubscription = false;
@@ -114,8 +113,6 @@ export default async function AccountSubscriptionPage(
                 type = `${subscription.type}`;
                 break;
         }
-
-        subscriptionTypeIds.add(type);
 
         const values: string[] = [ /* none yet */ ];
         for (const [ channel, enabled ] of Object.entries(subscription.channels || [])) {

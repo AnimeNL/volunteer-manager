@@ -54,11 +54,7 @@ export async function executeTaskNow<ParamsType = unknown>(
         delayMs: 0,
     });
 
-    const actualScheduler = scheduler ?? globalScheduler;
-    const taskRunner = TaskRunner.getOrCreateForScheduler(actualScheduler);
-    const result = await taskRunner.executeTask({ taskId });
-
-    return result === kTaskResult.TaskSuccess;
+    return await executeExistingTaskNow(taskId, scheduler) === kTaskResult.TaskSuccess;
 }
 
 /**

@@ -16,7 +16,6 @@ interface OverviewPendingShiftOffer {
     name: string;
     shiftName: string;
     shiftTimeLabel: string;
-    teamColourDark: string;
     teamColourLight: string;
     teamName: string;
     teamSlug: string;
@@ -80,7 +79,6 @@ export function selectOverviewShiftOffers(
             name: volunteer.name,
             shiftName: shift.name,
             shiftTimeLabel: formatTimeRange(start, end, { includeDay: true }),
-            teamColourDark: team.colourDark,
             teamColourLight: team.colourLight,
             teamName: team.name,
             teamSlug: team.slug,

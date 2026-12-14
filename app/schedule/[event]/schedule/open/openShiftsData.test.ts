@@ -197,7 +197,7 @@ describe('getOpenShiftsCount and getOpenShiftsData', () => {
 
         expect(await getOpenShiftsCount(context)).toBe(2);
 
-        const days = await getOpenShiftsData(context);
+        const days = getOpenShiftsData(context);
         expect(days).toHaveLength(1);
         expect(days[0].entries).toHaveLength(2);
 
