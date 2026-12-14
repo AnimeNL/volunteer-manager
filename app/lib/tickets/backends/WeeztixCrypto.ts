@@ -35,7 +35,7 @@ const kAnonymizedLabel = '(anonymized)';
  * Sentinel binary value stored in encrypted Weeztix name columns for anonymized rows.
  */
 export const kAnonymizedNameSentinel: Uint8Array<ArrayBuffer> =
-    new Uint8Array([ kAnonymizedMarkerByte ]);
+    Buffer.from([ kAnonymizedMarkerByte ]);
 
 /**
  * Weeztix tables whose name column is encrypted at rest.
@@ -167,7 +167,7 @@ function deriveNonce(nonceKey: Buffer, table: WeeztixEncryptedTable, guid: strin
 function buildAad(table: WeeztixEncryptedTable, guid: string, keyVersion: number): Buffer {
     const tableBuf = Buffer.from(table, 'utf8');
     const guidBuf = Buffer.from(guid, 'utf8');
-    const aad = Buffer.allocUnsafe(2 + tableBuf.length + 2 + guidBuf.length + 1);
+    const aad = Buffer.alloc(2 + tableBuf.length + 2 + guidBuf.length + 1);
 
     let offset = 0;
     aad.writeUInt16BE(tableBuf.length, offset);
@@ -212,7 +212,7 @@ export function encryptWeeztixName(
     const finalBlock = cipher.final();
     const authTag = cipher.getAuthTag();
 
-    const output = new Uint8Array(
+    const output = Buffer.alloc(
         1 + ciphertext.length + finalBlock.length + authTag.length);
     output[0] = primary.version;
     output.set(ciphertext, 1);

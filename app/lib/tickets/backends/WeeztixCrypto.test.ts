@@ -24,6 +24,7 @@ describe('WeeztixCrypto', () => {
         for (const sample of samples) {
             const encrypted = encryptWeeztixName('tickets', kGuid, sample);
             expect(encrypted).toBeInstanceOf(Uint8Array);
+            expect(Buffer.isBuffer(encrypted)).toBe(true);
             expect(encrypted!.byteLength).toBe(Buffer.byteLength(sample, 'utf8') + 17);
             expect(decryptWeeztixName('tickets', kGuid, encrypted)).toBe(sample);
         }
@@ -37,6 +38,7 @@ describe('WeeztixCrypto', () => {
     it('encodes and decodes "(anonymized)" using the 1-byte 0x00 sentinel', () => {
         const encrypted = encryptWeeztixName('tickets', kGuid, '(anonymized)');
         expect(encrypted).toEqual(kAnonymizedNameSentinel);
+        expect(Buffer.isBuffer(kAnonymizedNameSentinel)).toBe(true);
         expect(encrypted!.byteLength).toBe(1);
         expect(Array.from(encrypted!)).toEqual([ 0x00 ]);
         expect(decryptWeeztixName('tickets', kGuid, kAnonymizedNameSentinel)).toBe('(anonymized)');
