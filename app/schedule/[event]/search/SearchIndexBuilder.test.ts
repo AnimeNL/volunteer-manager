@@ -153,8 +153,11 @@ describe('SearchIndexBuilder', () => {
             [ 10, 'Crew Care' ],
         ]);
         expect(payload!.teams.map(([ slug ]) => slug)).toEqual([ 'crew', 'crew-care' ]);
-        expect(payload!.activities.map(([ id ]) => id)).toEqual([
-            500, 501, 502, kInternalActivityOffset + 52,
+        expect(payload!.activities.map(([ id, , location ]) => [ id, location ])).toEqual([
+            [ 500, 'Main Hall · Main Building' ],
+            [ 501, 'Stage 2 · Main Building' ],
+            [ 502, 'Stage 2 · Main Building' ],
+            [ kInternalActivityOffset + 52, 'Stage 2 · Main Building' ],
         ]);
         expect(payload!.shifts.map(([ activityId, name ]) => [ activityId, name ])).toEqual([
             [ 500, 'Opening Crowd Control' ],

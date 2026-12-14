@@ -119,14 +119,21 @@ export default async function ScheduleEventPage(
     ]);
 
     const nowMs = currentTime.epochMilliseconds;
-    const locationNames = new Set<string>();
+    const locationLabels = new Set<string>();
     const mappedLocationIds = new Set<number>();
     const timeslots = rawTimeslots
         .map(slot => {
             const locationRecord = program.getLocation(slot.locationId);
             const locationName = locationRecord?.name ?? '';
-            if (locationName)
-                locationNames.add(locationName);
+            if (locationName) {
+                const areaName = locationRecord
+                    ? program.getArea(locationRecord.areaId)?.name
+                    : undefined;
+                locationLabels.add(
+                    areaName && areaName !== locationName
+                        ? `${locationName} · ${areaName}`
+                        : locationName);
+            }
             if (locationRecord?.polygon)
                 mappedLocationIds.add(slot.locationId);
 
@@ -154,12 +161,12 @@ export default async function ScheduleEventPage(
             compareTimeslots(lhs, rhs) ||
             lhs.locationName.localeCompare(rhs.locationName));
 
-    const location = locationNames.size === 0
+    const location = locationLabels.size === 0
         ? ''
-        : (locationNames.size === 1 ? [ ...locationNames ][0] : 'Multiple locations…');
-    const dialogLocation = locationNames.size === 0
+        : (locationLabels.size === 1 ? [ ...locationLabels ][0] : 'Multiple locations…');
+    const dialogLocation = locationLabels.size === 0
         ? undefined
-        : (locationNames.size === 1 ? [ ...locationNames ][0] : 'Multiple locations');
+        : (locationLabels.size === 1 ? [ ...locationLabels ][0] : 'Multiple locations');
     const description =
         activityDetails?.description?.trim() || activityDetails?.descriptionWeb?.trim() ||
         undefined;

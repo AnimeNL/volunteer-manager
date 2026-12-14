@@ -409,17 +409,23 @@ export class SearchIndexBuilder {
         program: ScheduleProgram,
         locationIds: readonly number[]): string
     {
-        const names = new Set<string>();
+        const labels = new Set<string>();
         for (const locationId of locationIds) {
-            const name = program.getLocation(locationId)?.name;
-            if (name)
-                names.add(name);
+            const location = program.getLocation(locationId);
+            if (!location?.name)
+                continue;
+
+            const areaName = program.getArea(location.areaId)?.name;
+            labels.add(
+                areaName && areaName !== location.name
+                    ? `${location.name} · ${areaName}`
+                    : location.name);
         }
 
-        if (names.size === 0)
+        if (labels.size === 0)
             return '';
-        if (names.size === 1)
-            return [ ...names ][0];
+        if (labels.size === 1)
+            return [ ...labels ][0];
 
         return 'Multiple locations';
     }
