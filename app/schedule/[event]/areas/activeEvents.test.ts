@@ -65,7 +65,7 @@ describe('getActiveProgramOverview', () => {
                         startMs: nowMs + 2 * kHourMs,
                         endMs: nowMs + 3 * kHourMs,
                     },
-                    // 5h long-running event on Theatre 1 (>= 4h threshold)
+                    // 5h long-running event on Theatre 1 (>= 3h threshold)
                     {
                         id: 3,
                         activityId: 102,
@@ -103,7 +103,7 @@ describe('getActiveProgramOverview', () => {
         ]);
     });
 
-    it('applies custom ongoingThresholdHours on the exact boundary', () => {
+    it('applies custom ongoingThresholdMinutes on the exact boundary', () => {
         const nowMs = 10 * kHourMs;
         const program = buildScheduleProgram({
             program: {
@@ -132,9 +132,9 @@ describe('getActiveProgramOverview', () => {
             },
         });
 
-        expect(getActiveProgramOverview(program, nowMs, { ongoingThresholdHours: 2 }).ongoing)
+        expect(getActiveProgramOverview(program, nowMs, { ongoingThresholdMinutes: 120 }).ongoing)
             .toHaveLength(1);
-        expect(getActiveProgramOverview(program, nowMs, { ongoingThresholdHours: 3 }).main)
+        expect(getActiveProgramOverview(program, nowMs, { ongoingThresholdMinutes: 180 }).main)
             .toHaveLength(1);
     });
 

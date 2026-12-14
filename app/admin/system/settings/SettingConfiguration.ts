@@ -165,16 +165,6 @@ export const kSettingsConfiguration = {
         description: 'Settings relevant to event management across the system.',
         settings: [
             {
-                setting: 'availability-max-event-duration-minutes',
-                type: 'number',
-                defaultValue: 180,
-
-                label: 'Availability - maximum duration',
-                description:
-                    'What is the longest event, in minutes, to consider for availability ' +
-                    'preferences?',
-            },
-            {
                 setting: 'availability-time-step-minutes',
                 type: 'number',
                 defaultValue: 15,
@@ -192,6 +182,16 @@ export const kSettingsConfiguration = {
                 label: 'Communication - sender suffix',
                 description:
                     'Suffix to append after someone\'s full name when sending an e-mail.',
+            },
+            {
+                setting: 'program-ongoing-event-threshold-minutes',
+                type: 'number',
+                defaultValue: 180,
+
+                label: 'Program - ongoing event threshold (minutes)',
+                description:
+                    'Duration in minutes at or above which a program timeslot is treated as an ' +
+                    'ongoing event',
             },
             {
                 setting: 'retention-number-of-events-to-consider',
@@ -496,15 +496,6 @@ export const kSettingsConfiguration = {
                 description:
                     'Whether shift-synthesised internal activities appear on the active events ' +
                     'page',
-            },
-            {
-                setting: 'schedule-active-ongoing-threshold-hours',
-                type: 'number',
-                defaultValue: 4,
-
-                label: 'Active events ongoing threshold (hours)',
-                description:
-                    'Minimum duration in hours before an active event is deprioritised as ongoing',
             },
             {
                 setting: 'schedule-activity-list-limit',

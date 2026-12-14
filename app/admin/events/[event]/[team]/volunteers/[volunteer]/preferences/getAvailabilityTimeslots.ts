@@ -47,8 +47,8 @@ export async function getAvailabilityTimeslots(eventOrId: CachedEvent | number, 
 export async function getAvailabilityTimeslots(
     eventOrId: CachedEvent | number, includeTimes: boolean)
 {
-    const maxDurationMinutes =
-        await readSetting('availability-max-event-duration-minutes') ?? Number.MAX_SAFE_INTEGER;
+    const ongoingThresholdMinutes =
+        await readSetting('program-ongoing-event-threshold-minutes') ?? 180;
 
     const event = typeof eventOrId === 'number' ? await getEvent(eventOrId) : eventOrId;
     const timeslots: Timeslot[] = [];
@@ -75,7 +75,7 @@ export async function getAvailabilityTimeslots(
 
     for (const timeslot of activityTimeslots) {
         const duration = timeslot.startTime.until(timeslot.endTime, { largestUnit: 'minute' });
-        if (duration.minutes < 0 || duration.minutes > maxDurationMinutes)
+        if (duration.minutes < 0 || duration.minutes >= ongoingThresholdMinutes)
             continue;
 
         const localStartTime = timeslot.startTime.withTimeZone(event.timeZone);

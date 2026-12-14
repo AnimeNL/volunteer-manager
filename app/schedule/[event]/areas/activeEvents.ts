@@ -5,14 +5,14 @@ import type { EventActivity, EventTimeslot } from '@lib/event/Types';
 import type { ScheduleProgram } from '@lib/event';
 
 /**
- * Default minimum timeslot duration (in hours) before an active event is classified as ongoing.
+ * Default minimum timeslot duration (in minutes) before an active event is classified as ongoing.
  */
-const kDefaultOngoingThresholdHours = 4;
+const kDefaultOngoingThresholdMinutes = 180;
 
 /**
- * Number of milliseconds in one hour.
+ * Number of milliseconds in one minute.
  */
-const kHoursToMs = 60 * 60 * 1000;
+const kMinutesToMs = 60 * 1000;
 
 /**
  * Lookahead window (in milliseconds) for events starting soon.
@@ -47,7 +47,7 @@ export interface ActiveProgramOverview {
 export interface ActiveProgramOptions {
     includeHidden?: boolean;
     includeSynthetic?: boolean;
-    ongoingThresholdHours?: number;
+    ongoingThresholdMinutes?: number;
 }
 
 function shouldIncludeActivity(
@@ -115,10 +115,10 @@ export function getActiveProgramOverview(
     nowMs: number,
     options: ActiveProgramOptions = {},
 ): ActiveProgramOverview {
-    const thresholdHours = options.ongoingThresholdHours && options.ongoingThresholdHours > 0
-        ? options.ongoingThresholdHours
-        : kDefaultOngoingThresholdHours;
-    const thresholdMs = thresholdHours * kHoursToMs;
+    const thresholdMinutes = options.ongoingThresholdMinutes && options.ongoingThresholdMinutes > 0
+        ? options.ongoingThresholdMinutes
+        : kDefaultOngoingThresholdMinutes;
+    const thresholdMs = thresholdMinutes * kMinutesToMs;
 
     const main: ActiveProgramEntry[] = [];
     const ongoing: ActiveProgramEntry[] = [];

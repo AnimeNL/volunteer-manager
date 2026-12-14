@@ -61,9 +61,9 @@ export default async function ScheduleActiveEventsPage(
     const [ favouritedActivityIds, settings, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
         readSettings([
+            'program-ongoing-event-threshold-minutes',
             'schedule-active-include-hidden',
             'schedule-active-include-synthetic',
-            'schedule-active-ongoing-threshold-hours',
         ]),
         getTicketedActivityIds(event),
     ]);
@@ -73,7 +73,7 @@ export default async function ScheduleActiveEventsPage(
         ? getActiveProgramOverview(program, nowMs, {
             includeHidden: settings['schedule-active-include-hidden'],
             includeSynthetic: settings['schedule-active-include-synthetic'],
-            ongoingThresholdHours: settings['schedule-active-ongoing-threshold-hours'],
+            ongoingThresholdMinutes: settings['program-ongoing-event-threshold-minutes'],
         })
         : { main: [], ongoing: [], upcomingSoon: [] };
 

@@ -40,16 +40,16 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
     const nowMs = currentTime.epochMilliseconds;
 
     const settings = await readSettings([
+        'program-ongoing-event-threshold-minutes',
         'schedule-active-include-hidden',
         'schedule-active-include-synthetic',
-        'schedule-active-ongoing-threshold-hours',
     ]);
 
     const overview = program
         ? getActiveProgramOverview(program, nowMs, {
             includeHidden: settings['schedule-active-include-hidden'],
             includeSynthetic: settings['schedule-active-include-synthetic'],
-            ongoingThresholdHours: settings['schedule-active-ongoing-threshold-hours'],
+            ongoingThresholdMinutes: settings['program-ongoing-event-threshold-minutes'],
         })
         : { main: [], ongoing: [], upcomingSoon: [] };
 

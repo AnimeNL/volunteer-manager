@@ -43,11 +43,13 @@ export type Settings = {
     // ---------------------------------------------------------------------------------------------
 
     // Availability:
-    'availability-max-event-duration-minutes': number;
     'availability-time-step-minutes': number;
 
     // Communication:
     'communication-name-suffix': string;
+
+    // Program:
+    'program-ongoing-event-threshold-minutes': number;
 
     // Retention:
     'retention-number-of-events-to-consider': number;
@@ -189,7 +191,6 @@ export type Settings = {
 
     'schedule-active-include-hidden': boolean;
     'schedule-active-include-synthetic': boolean;
-    'schedule-active-ongoing-threshold-hours': number;
     'schedule-activity-list-limit': number;
     'schedule-calendar-refresh-minutes': number;
     'schedule-check-in-rate-seconds': number;
