@@ -27,7 +27,7 @@ import { VolunteerNotesEditor } from './VolunteerNotesEditor';
 import { VolunteerShiftDetails } from './VolunteerShiftDetails';
 import { getSchedulePath } from '../lib/navigationTypes';
 
-import { kPillBorderRadius } from '../Constants';
+import { kCardBorderRadiusPx, kPillBorderRadius } from '../Constants';
 
 /**
  * Props accepted by the `<VolunteerSchedule>` component.
@@ -39,7 +39,7 @@ interface VolunteerScheduleProps {
 }
 
 /**
- * Renders the M3 tonal pill button linking to `/schedule/[event]/schedule/open` when at least one
+ * Renders the M3 tonal button linking to `/schedule/[event]/schedule/open` when at least one
  * open shift is available for the signed-in volunteer.
  */
 function renderOpenShiftsButton(eventSlug: string, count: number): React.ReactNode {
@@ -50,7 +50,7 @@ function renderOpenShiftsButton(eventSlug: string, count: number): React.ReactNo
             href={getSchedulePath(eventSlug, '/schedule/open')}
             sx={{
                 bgcolor: 'm3.tileAccentC.background',
-                borderRadius: `${kPillBorderRadius}px`,
+                borderRadius: `${kCardBorderRadiusPx}px`,
                 color: 'm3.tileAccentC.text',
                 fontWeight: 600,
                 justifyContent: 'space-between',
