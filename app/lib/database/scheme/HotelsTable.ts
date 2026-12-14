@@ -17,6 +17,7 @@ export class HotelsTable extends Table<DBConnection, 'HotelsTable'> {
     eventId = this.column('event_id', 'int');
     hotelName = this.columnWithDefaultValue('hotel_name', 'string');
     hotelDescription = this.columnWithDefaultValue('hotel_description', 'string');
+    hotelLocation = this.optionalColumnWithDefaultValue('hotel_location', 'string');
     hotelRoomName = this.columnWithDefaultValue('hotel_room_name', 'string');
     hotelRoomPeople = this.columnWithDefaultValue('hotel_room_people', 'int');
     hotelRoomPrice = this.columnWithDefaultValue('hotel_room_price', 'int');

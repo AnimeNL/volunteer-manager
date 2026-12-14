@@ -647,12 +647,26 @@ tables:
     nullable: true
     default: "NULL"
   indexes:
+  - name: events_ibfk_2
+    def: KEY events_ibfk_2 (event_map_id) USING BTREE
+    table: events
+    columns:
+    - event_map_id
   - name: PRIMARY
     def: PRIMARY KEY (event_id) USING BTREE
     table: events
     columns:
     - event_id
   constraints:
+  - name: events_ibfk_2
+    type: FOREIGN KEY
+    def: FOREIGN KEY (event_map_id) REFERENCES storage (file_id)
+    table: events
+    referencedTable: storage
+    columns:
+    - event_map_id
+    referencedColumns:
+    - file_id
   - name: PRIMARY
     type: PRIMARY KEY
     def: PRIMARY KEY (event_id)
@@ -702,7 +716,9 @@ tables:
       `event_weeztix_guest_ticket_guid` char(36) DEFAULT NULL,
       `event_weeztix_vendor_ticket_guid` char(36) DEFAULT NULL,
       `event_weeztix_volunteer_ticket_guid` char(36) DEFAULT NULL,
-      PRIMARY KEY (`event_id`)
+      PRIMARY KEY (`event_id`),
+      KEY `events_ibfk_2` (`event_map_id`),
+      CONSTRAINT `events_ibfk_2` FOREIGN KEY (`event_map_id`) REFERENCES `storage` (`file_id`) ON DELETE SET NULL
     ) ENGINE=InnoDB AUTO_INCREMENT=[Redacted by tbls] DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 - name: nardo
   type: BASE TABLE
@@ -910,6 +926,10 @@ tables:
     type: text
     nullable: false
     default: "''"
+  - name: hotel_location
+    type: text
+    nullable: true
+    default: "NULL"
   - name: hotel_room_name
     type: varchar(64)
     nullable: false
@@ -970,6 +990,7 @@ tables:
       `event_id` int(8) unsigned NOT NULL,
       `hotel_name` varchar(64) NOT NULL DEFAULT '',
       `hotel_description` text NOT NULL DEFAULT '',
+      `hotel_location` text DEFAULT NULL,
       `hotel_room_name` varchar(64) NOT NULL DEFAULT '',
       `hotel_room_people` int(8) NOT NULL DEFAULT 1,
       `hotel_room_price` int(8) NOT NULL DEFAULT 0,
@@ -3991,86 +4012,6 @@ tables:
       KEY `schedule_id` (`schedule_id`),
       KEY `event_id` (`event_id`)
     ) ENGINE=InnoDB AUTO_INCREMENT=[Redacted by tbls] DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-- name: schedule_reminders
-  type: BASE TABLE
-  columns:
-  - name: reminder_id
-    type: int(8) unsigned
-    nullable: false
-    extraDef: auto_increment
-  - name: event_id
-    type: int(8) unsigned
-    nullable: false
-  - name: user_id
-    type: int(8) unsigned
-    nullable: false
-  - name: target_type
-    type: enum('Shift','Favourite')
-    nullable: false
-  - name: target_id
-    type: int(8) unsigned
-    nullable: false
-  - name: target_start_time
-    type: datetime
-    nullable: false
-  - name: reminder_channel
-    type: enum('Email','Sms','WhatsApp')
-    nullable: false
-  - name: reminder_sent
-    type: datetime
-    nullable: false
-  indexes:
-  - name: PRIMARY
-    def: PRIMARY KEY (reminder_id) USING BTREE
-    table: schedule_reminders
-    columns:
-    - reminder_id
-  - name: schedule_reminders_unique
-    def: UNIQUE KEY schedule_reminders_unique (event_id, user_id, target_type, target_id, target_start_time) USING BTREE
-    table: schedule_reminders
-    columns:
-    - event_id
-    - user_id
-    - target_type
-    - target_id
-    - target_start_time
-  - name: schedule_reminders_event_sent
-    def: KEY schedule_reminders_event_sent (event_id, reminder_sent) USING BTREE
-    table: schedule_reminders
-    columns:
-    - event_id
-    - reminder_sent
-  constraints:
-  - name: PRIMARY
-    type: PRIMARY KEY
-    def: PRIMARY KEY (reminder_id)
-    table: schedule_reminders
-    columns:
-    - reminder_id
-  - name: schedule_reminders_unique
-    type: UNIQUE
-    def: UNIQUE KEY schedule_reminders_unique (event_id, user_id, target_type, target_id, target_start_time)
-    table: schedule_reminders
-    columns:
-    - event_id
-    - user_id
-    - target_type
-    - target_id
-    - target_start_time
-  def: |-
-    CREATE TABLE `schedule_reminders` (
-      `reminder_id` int(8) unsigned NOT NULL AUTO_INCREMENT,
-      `event_id` int(8) unsigned NOT NULL,
-      `user_id` int(8) unsigned NOT NULL,
-      `target_type` enum('Shift','Favourite') NOT NULL,
-      `target_id` int(8) unsigned NOT NULL,
-      `target_start_time` datetime NOT NULL,
-      `reminder_channel` enum('Email','Sms','WhatsApp') NOT NULL,
-      `reminder_sent` datetime NOT NULL,
-      PRIMARY KEY (`reminder_id`),
-      UNIQUE KEY `schedule_reminders_unique` (`event_id`,`user_id`,`target_type`,`target_id`,`target_start_time`),
-      KEY `schedule_reminders_event_sent` (`event_id`,`reminder_sent`)
-    ) ENGINE=InnoDB AUTO_INCREMENT=[Redacted by tbls] DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 - name: duty_book_viewers
   type: BASE TABLE
   columns:
@@ -4165,6 +4106,86 @@ tables:
       PRIMARY KEY (`export_log_id`),
       KEY `export_id` (`export_id`)
     ) ENGINE=InnoDB AUTO_INCREMENT=[Redacted by tbls] DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+- name: schedule_reminders
+  type: BASE TABLE
+  columns:
+  - name: reminder_id
+    type: int(8) unsigned
+    nullable: false
+    extraDef: auto_increment
+  - name: event_id
+    type: int(8) unsigned
+    nullable: false
+  - name: user_id
+    type: int(8) unsigned
+    nullable: false
+  - name: target_type
+    type: enum('Shift','Favourite')
+    nullable: false
+  - name: target_id
+    type: int(8) unsigned
+    nullable: false
+  - name: target_start_time
+    type: datetime
+    nullable: false
+  - name: reminder_channel
+    type: enum('Email','Sms','WhatsApp')
+    nullable: false
+  - name: reminder_sent
+    type: datetime
+    nullable: false
+  indexes:
+  - name: schedule_reminders_event_sent
+    def: KEY schedule_reminders_event_sent (event_id, reminder_sent) USING BTREE
+    table: schedule_reminders
+    columns:
+    - event_id
+    - reminder_sent
+  - name: PRIMARY
+    def: PRIMARY KEY (reminder_id) USING BTREE
+    table: schedule_reminders
+    columns:
+    - reminder_id
+  - name: schedule_reminders_unique
+    def: UNIQUE KEY schedule_reminders_unique (event_id, user_id, target_type, target_id, target_start_time) USING BTREE
+    table: schedule_reminders
+    columns:
+    - event_id
+    - user_id
+    - target_type
+    - target_id
+    - target_start_time
+  constraints:
+  - name: PRIMARY
+    type: PRIMARY KEY
+    def: PRIMARY KEY (reminder_id)
+    table: schedule_reminders
+    columns:
+    - reminder_id
+  - name: schedule_reminders_unique
+    type: UNIQUE
+    def: UNIQUE KEY schedule_reminders_unique (event_id, user_id, target_type, target_id, target_start_time)
+    table: schedule_reminders
+    columns:
+    - event_id
+    - user_id
+    - target_type
+    - target_id
+    - target_start_time
+  def: |-
+    CREATE TABLE `schedule_reminders` (
+      `reminder_id` int(8) unsigned NOT NULL AUTO_INCREMENT,
+      `event_id` int(8) unsigned NOT NULL,
+      `user_id` int(8) unsigned NOT NULL,
+      `target_type` enum('Shift','Favourite') NOT NULL,
+      `target_id` int(8) unsigned NOT NULL,
+      `target_start_time` datetime NOT NULL,
+      `reminder_channel` enum('Email','Sms','WhatsApp') NOT NULL,
+      `reminder_sent` datetime NOT NULL,
+      PRIMARY KEY (`reminder_id`),
+      UNIQUE KEY `schedule_reminders_unique` (`event_id`,`user_id`,`target_type`,`target_id`,`target_start_time`),
+      KEY `schedule_reminders_event_sent` (`event_id`,`reminder_sent`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 - name: teams
   type: BASE TABLE
   columns:
@@ -6620,6 +6641,16 @@ relations:
   - team_id
   parentCardinality: exactly_one
   def: FOREIGN KEY (team_id) REFERENCES teams (team_id)
+  virtual: false
+- table: events
+  columns:
+  - event_map_id
+  cardinality: zero_or_more
+  parentTable: storage
+  parentColumns:
+  - file_id
+  parentCardinality: zero_or_one
+  def: FOREIGN KEY (event_map_id) REFERENCES storage (file_id)
   virtual: false
 - table: hotels
   columns:
