@@ -1,12 +1,17 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Box from '@mui/material/Box';
-import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
+import Link from '@app/LinkProxy';
+
+import AddIcon from '@mui/icons-material/Add';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
+import Typography from '@mui/material/Typography';
 
 import type { VolunteerScheduleData, VolunteerScheduleEntry } from './volunteerScheduleData';
 import { EmptyStateCard } from '../components/EmptyStateCard';
@@ -18,12 +23,61 @@ import { VolunteerNotesEditor } from './VolunteerNotesEditor';
 import { VolunteerShiftDetails } from './VolunteerShiftDetails';
 import { getSchedulePath } from '../lib/navigationTypes';
 
+import { kPillBorderRadius } from '../Constants';
+
 /**
  * Props accepted by the `<VolunteerSchedule>` component.
  */
 interface VolunteerScheduleProps {
     eventSlug: string;
+    openShiftCount?: number;
     schedule: VolunteerScheduleData;
+}
+
+/**
+ * Renders the M3 tonal pill button linking to `/schedule/[event]/schedule/open` when at least one
+ * open shift is available for the signed-in volunteer.
+ */
+function renderOpenShiftsButton(eventSlug: string, count: number): React.ReactNode {
+    return (
+        <Button
+            component={Link}
+            fullWidth
+            href={getSchedulePath(eventSlug, '/schedule/open')}
+            sx={{
+                bgcolor: 'm3.tileAccentC.background',
+                borderRadius: `${kPillBorderRadius}px`,
+                color: 'm3.tileAccentC.text',
+                fontWeight: 600,
+                justifyContent: 'space-between',
+                px: 2,
+                py: 1.125,
+                textTransform: 'none',
+                '&:hover': {
+                    bgcolor: 'm3.tileAccentC.background',
+                    opacity: 0.92,
+                },
+            }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+                <AddIcon fontSize="small" />
+                <span>Up for another shift?</span>
+            </Stack>
+            <Typography
+                component="span"
+                variant="caption"
+                sx={{
+                    bgcolor: 'm3.tileAccentC.iconBackground',
+                    borderRadius: `${kPillBorderRadius}px`,
+                    color: 'm3.tileAccentC.icon',
+                    flexShrink: 0,
+                    fontWeight: 600,
+                    px: 1.25,
+                    py: 0.25,
+                }}>
+                {count} open
+            </Typography>
+        </Button>
+    );
 }
 
 /**
@@ -72,8 +126,9 @@ function renderEntryTitle(entry: VolunteerScheduleEntry): React.ReactNode {
  * interleaved favourited program events.
  */
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
-    const { eventSlug, schedule } = props;
+    const { eventSlug, openShiftCount = 0, schedule } = props;
     const { accessLevel, days, hasFavourites, hasShifts, id, isSelf, name, notes } = schedule;
+    const showOpenShiftsButton = isSelf && openShiftCount > 0;
 
     const editableNotes = notes.filter(entry => entry.canEdit);
     const hasExistingNotes = notes.some(entry => !!entry.notes);
@@ -100,9 +155,58 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                             ? 'Your shifts haven’t been scheduled yet.'
                             : `${name} hasn’t been assigned any shifts yet.`
                     } />
+                { showOpenShiftsButton && renderOpenShiftsButton(eventSlug, openShiftCount) }
             </Stack>
         );
     }
+
+    const firstPastIndex = days.findIndex(day => day.isPast);
+    const openShiftsInsertIndex = firstPastIndex === -1 ? days.length : firstPastIndex;
+
+    const renderDaySection = (day: VolunteerScheduleData['days'][number]) => (
+        <ScheduleSection
+            key={day.dateKey}
+            muted={day.isPast}
+            showPastDivider={day.showPastDivider}
+            title={day.label}
+            variant="segmented">
+            { day.entries.map(entry => {
+                const leading = hasMixedEntries || entry.type === 'favourite'
+                    ? renderEntryIcon(entry)
+                    : undefined;
+                if (entry.type === 'shift') {
+                    return (
+                        <ExpandableScheduleRow
+                            key={`s/${entry.assignmentId}`}
+                            leading={leading}
+                            progress={entry.progress}
+                            queryValue={String(entry.assignmentId)}
+                            state={entry.state}
+                            title={entry.title}
+                            trailing={entry.time}>
+                            <VolunteerShiftDetails
+                                activityId={entry.activityId}
+                                details={entry.shiftDetails}
+                                eventSlug={eventSlug}
+                                isSelf={isSelf} />
+                        </ExpandableScheduleRow>
+                    );
+                }
+
+                return (
+                    <ScheduleListRow
+                        key={`f/${entry.timeslotId}`}
+                        chevron
+                        href={getSchedulePath(eventSlug, `/events/${entry.activityId}`)}
+                        leading={leading}
+                        progress={entry.progress}
+                        state={entry.state}
+                        title={renderEntryTitle(entry)}
+                        trailing={entry.time} />
+                );
+            }) }
+        </ScheduleSection>
+    );
 
     return (
         <Stack spacing={2} useFlexGap>
@@ -124,50 +228,9 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     not to confuse them.
                 </Alert> }
             <ExpandableScheduleGroup queryParam="shift">
-                { days.map(day => (
-                    <ScheduleSection
-                        key={day.dateKey}
-                        muted={day.isPast}
-                        showPastDivider={day.showPastDivider}
-                        title={day.label}
-                        variant="segmented">
-                        { day.entries.map(entry => {
-                            const leading = hasMixedEntries || entry.type === 'favourite'
-                                ? renderEntryIcon(entry)
-                                : undefined;
-                            if (entry.type === 'shift') {
-                                return (
-                                    <ExpandableScheduleRow
-                                        key={`s/${entry.assignmentId}`}
-                                        leading={leading}
-                                        progress={entry.progress}
-                                        queryValue={String(entry.assignmentId)}
-                                        state={entry.state}
-                                        title={entry.title}
-                                        trailing={entry.time}>
-                                        <VolunteerShiftDetails
-                                            activityId={entry.activityId}
-                                            details={entry.shiftDetails}
-                                            eventSlug={eventSlug}
-                                            isSelf={isSelf} />
-                                    </ExpandableScheduleRow>
-                                );
-                            }
-
-                            return (
-                                <ScheduleListRow
-                                    key={`f/${entry.timeslotId}`}
-                                    chevron
-                                    href={getSchedulePath(eventSlug, `/events/${entry.activityId}`)}
-                                    leading={leading}
-                                    progress={entry.progress}
-                                    state={entry.state}
-                                    title={renderEntryTitle(entry)}
-                                    trailing={entry.time} />
-                            );
-                        }) }
-                    </ScheduleSection>
-                )) }
+                { days.slice(0, openShiftsInsertIndex).map(renderDaySection) }
+                { showOpenShiftsButton && renderOpenShiftsButton(eventSlug, openShiftCount) }
+                { days.slice(openShiftsInsertIndex).map(renderDaySection) }
             </ExpandableScheduleGroup>
         </Stack>
     );

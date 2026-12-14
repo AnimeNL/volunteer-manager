@@ -12,6 +12,7 @@ import { VolunteerContactActions } from './VolunteerContactActions';
 import { VolunteerRemindersMenu, type VolunteerRemindersConfig } from './VolunteerRemindersMenu';
 import { VolunteerSchedule } from './VolunteerSchedule';
 import { createCalendarSubscriptionToken } from '../ics/icsToken';
+import { getOpenShiftsCount } from '../schedule/open/openShiftsData';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { getVolunteerSchedule } from './volunteerScheduleData';
 import { parsePositiveId } from '../lib/format';
@@ -89,9 +90,10 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
     if (!schedule)
         notFound();
 
-    const [ calendarEnabled, reminders ] = schedule.isSelf
+    const [ calendarEnabled, openShiftCount, reminders ] = schedule.isSelf
         ? await Promise.all([
             readSetting('schedule-enable-calendar-subscription'),
+            getOpenShiftsCount(scheduleContext),
             loadVolunteerRemindersConfig(
                 scheduleContext.user.id,
                 !!scheduleContext.user.username,
@@ -99,7 +101,7 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
                 schedule.hasShifts,
                 schedule.hasFavourites),
         ])
-        : [ false, undefined ];
+        : [ false, 0, undefined ];
 
     const calendarPath = calendarEnabled && (schedule.hasShifts || schedule.hasFavourites)
         ? `${getSchedulePath(scheduleContext.event.slug, '/ics')}?u=${scheduleContext.user.id}` +
@@ -138,6 +140,7 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
             }>
             <VolunteerSchedule
                 eventSlug={scheduleContext.event.slug}
+                openShiftCount={openShiftCount}
                 schedule={schedule} />
         </Page>
     );
