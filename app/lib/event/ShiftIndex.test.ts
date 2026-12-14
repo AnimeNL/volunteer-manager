@@ -193,4 +193,51 @@ describe('ShiftIndex', () => {
         expect(internalResult.after.map(a => a.userId).sort((a, b) => a - b))
             .toEqual([ 17, 18 ]);
     });
+
+    it('indexes open shifts (unassigned and offered up) sorted by start time', () => {
+        const index = new ShiftIndex(
+            {
+                shifts: [
+                    ...kShiftsSlice.shifts,
+                    {
+                        id: 3,
+                        teamId: 6,
+                        categoryId: 1,
+                        categoryName: 'Security',
+                        countsContribution: true,
+                        name: 'Security Gate',
+                        excitement: 0.5,
+                        activityId: 100,
+                    },
+                ],
+            },
+            {
+                assignments: [
+                    { id: 801, shiftId: 1, userId: undefined, available: true,
+                        startMs: 4000, endMs: 5000 },
+                    { id: 802, shiftId: 1, userId: 10, available: true,
+                        startMs: 2000, endMs: 3000 },
+                    { id: 803, shiftId: 3, userId: undefined, available: true,
+                        startMs: 3000, endMs: 4000 },
+                    { id: 804, shiftId: 1, userId: 11, available: false,
+                        startMs: 2500, endMs: 3500 },
+                ],
+            },
+            kProgram);
+
+        // Unassigned rows are excluded from volunteer assignments, while offered-up rows remain.
+        expect(index.getAllAssignments().map(a => a.id)).toEqual([ 802, 804 ]);
+        expect(index.getActiveAssignmentsAt(4500)).toEqual([]);
+        expect(index.getAssignmentsForVolunteer(10).map(a => a.id)).toEqual([ 802 ]);
+
+        // Open shifts are strictly ordered by startMs.
+        expect(index.getOpenShifts().map(s => s.id)).toEqual([ 802, 803, 801 ]);
+
+        // Filtering by afterMs, teamIds, and excludeUserId works as expected.
+        expect(index.getOpenShifts({ afterMs: 2000 }).map(s => s.id)).toEqual([ 803, 801 ]);
+        expect(index.getOpenShifts({ teamIds: new Set([ 5 ]) }).map(s => s.id))
+            .toEqual([ 802, 801 ]);
+        expect(index.getOpenShifts({ excludeUserId: 10 }).map(s => s.id))
+            .toEqual([ 803, 801 ]);
+    });
 });

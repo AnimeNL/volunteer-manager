@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventShift, EventShiftAssignment, ShiftStateAtTime } from './Types';
+import type { EventOpenShift, EventShift, EventShiftAssignment, ShiftStateAtTime } from './Types';
 import type { ProgramIndex } from './ProgramIndex';
 import { IntervalIndex } from './IntervalIndex';
 
@@ -31,7 +31,8 @@ export interface ScheduleSlice {
     readonly assignments: readonly {
         readonly id: number;
         readonly shiftId: number;
-        readonly userId: number;
+        readonly userId?: number;
+        readonly available?: boolean;
         readonly startMs: number;
         readonly endMs: number;
     }[];
@@ -66,6 +67,7 @@ export class ShiftIndex {
     readonly #assignmentsByActivity = new Map<number, IntervalIndex<EventShiftAssignment>>();
     readonly #assignmentsByLocation = new Map<number, IntervalIndex<EventShiftAssignment>>();
     readonly #assignmentsByArea = new Map<number, IntervalIndex<EventShiftAssignment>>();
+    readonly #openShifts: EventOpenShift[] = [];
 
     constructor(
         shiftsSlice: ShiftsSlice,
@@ -116,6 +118,29 @@ export class ShiftIndex {
 
     getAllAssignments(): readonly EventShiftAssignment[] {
         return this.#allAssignments.all;
+    }
+
+    /**
+     * Returns open shifts (unassigned or offered up for grabs), strictly ordered by start time.
+     */
+    getOpenShifts(filter?: {
+        teamIds?: ReadonlySet<number>;
+        afterMs?: number;
+        excludeUserId?: number;
+    }): readonly EventOpenShift[] {
+        if (!filter)
+            return this.#openShifts;
+
+        return this.#openShifts.filter(shift => {
+            if (filter.afterMs !== undefined && shift.startMs <= filter.afterMs)
+                return false;
+            if (filter.teamIds !== undefined && !filter.teamIds.has(shift.teamId))
+                return false;
+            if (filter.excludeUserId !== undefined && shift.userId === filter.excludeUserId)
+                return false;
+
+            return true;
+        });
     }
 
     getAssignmentsForShift(shiftId: number): readonly EventShiftAssignment[] {
@@ -308,7 +333,9 @@ export class ShiftIndex {
      * Approximate heap footprint in bytes for cache diagnostics reporting.
      */
     estimateByteSize(): number {
-        return this.#shifts.size * 320 + this.#assignments.size * 192;
+        return this.#shifts.size * 320 +
+            this.#assignments.size * 192 +
+            this.#openShifts.length * 160;
     }
 
     #indexShifts(shiftsSlice: ShiftsSlice, program: ProgramIndex): EventShift[] {
@@ -379,6 +406,23 @@ export class ShiftIndex {
             if (!shift || raw.endMs <= raw.startMs)
                 continue;
 
+            if (raw.available) {
+                this.#openShifts.push({
+                    id: raw.id,
+                    shiftId: shift.id,
+                    userId: raw.userId,
+                    teamId: shift.teamId,
+                    activityId: shift.activityId,
+                    locationId: shift.locationId,
+                    areaId: shift.areaId,
+                    startMs: raw.startMs,
+                    endMs: raw.endMs,
+                });
+            }
+
+            if (raw.userId === undefined)
+                continue;
+
             const assignment: EventShiftAssignment = {
                 id: raw.id,
                 shiftId: shift.id,
@@ -419,6 +463,9 @@ export class ShiftIndex {
             this.#assignmentsByLocation.set(locationId, new IntervalIndex(list));
         for (const [ areaId, list ] of assignmentsByArea)
             this.#assignmentsByArea.set(areaId, new IntervalIndex(list));
+
+        this.#openShifts.sort(
+            (lhs, rhs) => lhs.startMs - rhs.startMs || lhs.endMs - rhs.endMs || lhs.id - rhs.id);
 
         return new IntervalIndex(allAssignments);
     }

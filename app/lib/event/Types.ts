@@ -175,6 +175,20 @@ export interface EventShiftAssignment extends TimeInterval {
     readonly areaId?: number;
 }
 
+/**
+ * Scheduled shift instance marked as available for volunteers to claim (either unassigned or
+ * offered up by its current assignee).
+ */
+export interface EventOpenShift extends TimeInterval {
+    readonly id: number;
+    readonly shiftId: number;
+    readonly userId?: number;
+    readonly teamId: number;
+    readonly activityId?: number;
+    readonly locationId?: number;
+    readonly areaId?: number;
+}
+
 // -------------------------------------------------------------------------------------------------
 // Compiled volunteer availability timeline & point-in-time results
 // -------------------------------------------------------------------------------------------------

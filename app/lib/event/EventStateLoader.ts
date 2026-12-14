@@ -279,13 +279,13 @@ export class EventStateLoader implements EventStateDataSource {
     async loadSchedule(eventId: number): Promise<ScheduleSlice> {
         const rows = await db.selectFrom(tSchedule)
             .where(tSchedule.eventId.equals(eventId))
-                .and(tSchedule.userId.isNotNull())
                 .and(tSchedule.shiftId.isNotNull())
                 .and(tSchedule.scheduleDeleted.isNull())
             .select({
                 id: tSchedule.scheduleId,
                 shiftId: tSchedule.shiftId,
                 userId: tSchedule.userId,
+                available: tSchedule.scheduleAvailable,
                 start: tSchedule.scheduleTimeStart,
                 end: tSchedule.scheduleTimeEnd,
             })
@@ -295,7 +295,8 @@ export class EventStateLoader implements EventStateDataSource {
             assignments: rows.map(row => ({
                 id: row.id,
                 shiftId: row.shiftId!,
-                userId: row.userId!,
+                userId: row.userId,
+                available: !!row.available,
                 startMs: row.start.epochMilliseconds,
                 endMs: row.end.epochMilliseconds,
             })),
