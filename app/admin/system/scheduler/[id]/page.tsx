@@ -12,6 +12,7 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import LoopIcon from '@mui/icons-material/Loop';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PlayCircleOutlinedIcon from '@mui/icons-material/PlayCircleOutlined';
 import Stack from '@mui/material/Stack';
 import TaskOutlinedIcon from '@mui/icons-material/TaskOutlined';
@@ -19,15 +20,17 @@ import Typography from '@mui/material/Typography';
 
 import { DetailedLogs } from '../../outbox/email/[id]/DetailedLogs';
 import { KeyValueList } from '@app/admin/components/KeyValueList';
+import { QuickActionButton } from '@app/admin/components/QuickActionButton';
 import { RerunTaskButton } from './RerunTaskButton';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { StatusCell } from '../../diagnostics/integrations/IntegrationLogsCells';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { executeSchedulerTask, rerunSchedulerTask } from '../SchedulerActions';
 import { formatDuration } from '@lib/Temporal';
+import { globalScheduler } from '@lib/scheduler/SchedulerImpl';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
-import { rerunSchedulerTask } from '../SchedulerActions';
 import db, { tIntegrationsLogs, tTasks } from '@lib/database';
 
 /**
@@ -84,6 +87,7 @@ export default async function TaskPage(props: PageProps<'/admin/system/scheduler
         taskInterval = formatDuration(duration);
     }
 
+    const executeFn = executeSchedulerTask.bind(null, task.taskId, task.taskName);
     const repeatFn = rerunSchedulerTask.bind(null, task.taskId, task.taskName);
 
     const taskParamsObject = !!task.taskParams ? JSON.parse(task.taskParams) : undefined;
@@ -145,6 +149,26 @@ export default async function TaskPage(props: PageProps<'/admin/system/scheduler
                     }
                 ]} />
             </Section>
+            { (!task.result && !globalScheduler.lastExecution) &&
+                <Section icon={ <PlayCircleOutlinedIcon color="warning" /> } title="Execution">
+                    <SectionIntroduction>
+                        The scheduler is not running on this instance, so this task will not run
+                        automatically. You can execute it synchronously below.
+                    </SectionIntroduction>
+                    <QuickActionButton
+                        action={executeFn}
+                        color="warning"
+                        icon={ <PlayArrowIcon /> }
+                        label="Execute now…"
+                        submitColor="warning"
+                        submitLabel="Execute"
+                        title="Execute task now"
+                        description={
+                            'Executing this task will run it synchronously on this server, as ' +
+                            'if it were invoked by the scheduler. Its result, logs, and any ' +
+                            'external API calls will be recorded on this page.'
+                        } />
+                </Section> }
             { !!task.result &&
                 <Section icon={ <PlayCircleOutlinedIcon /> } title="Execution">
                     <KeyValueList items={[

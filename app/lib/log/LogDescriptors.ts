@@ -78,6 +78,12 @@ interface LogTypeParameterMap {
         role: string;
     };
 
+    ExecuteSchedulerTask: {
+        taskId: number;
+        taskName: string;
+        result: string;
+    };
+
     RepeatSchedulerTask: {
         taskId: number;
         taskName: string;

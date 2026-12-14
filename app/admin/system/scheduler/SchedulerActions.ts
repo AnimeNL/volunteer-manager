@@ -6,9 +6,10 @@
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
+import { executeExistingTaskNow, rerunTask, scheduleTask } from '@lib/scheduler';
 import { executeServerAction } from '@lib/serverAction';
+import { globalScheduler } from '@lib/scheduler/SchedulerImpl';
 import { requireAuthentication } from '@lib/auth';
-import { rerunTask, scheduleTask } from '@lib/scheduler';
 
 import { kTaskRegistry, type RegisteredTasks } from '@lib/scheduler/TaskRegistry';
 
@@ -110,4 +111,49 @@ export async function rerunSchedulerTask(taskId: number, taskName: string) {
             taskId: repeatedTaskId,
         };
     });
+}
+
+/**
+ * Zod type that describes the data required when executing a pending task synchronously.
+ */
+const kExecuteSchedulerTaskData = z.object({
+    taskId: z.number(),
+    taskName: z.string(),
+});
+
+/**
+ * Server action that synchronously executes a pending task when the scheduler is not running.
+ */
+export async function executeSchedulerTask(taskId: number, taskName: string) {
+    return executeServerAction(
+        { taskId, taskName }, kExecuteSchedulerTaskData, async (data, props) => {
+            await requireAuthentication(
+                props.authenticationContext, 'system.internals.scheduler');
+
+            if (!!globalScheduler.lastExecution) {
+                return {
+                    success: false,
+                    error: 'Tasks can only be executed manually when the scheduler is not running.',
+                };
+            }
+
+            const result = await executeExistingTaskNow(data.taskId);
+            if (result === 'InvalidTaskId') {
+                return {
+                    success: false,
+                    error: 'Unable to execute the selected task.',
+                };
+            }
+
+            LogBuilder.for('ExecuteSchedulerTask')
+                .withInitiatorUser(props.user)
+                .withSeverity('Debug')
+                .record({ taskId: data.taskId, taskName: data.taskName, result });
+
+            return {
+                success: true,
+                close: true,
+                refresh: true,
+            };
+        });
 }
