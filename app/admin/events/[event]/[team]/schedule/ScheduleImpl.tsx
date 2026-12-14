@@ -27,6 +27,7 @@ import PendingActionsIcon from '@mui/icons-material/PendingActions';
 import Skeleton from '@mui/material/Skeleton';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 
+import type { AdminScheduleEvent } from './ScheduleContext';
 import type { ExtractContext } from '@app/admin/components/DataTable';
 import type { ScheduleEvent, ScheduleEventMutation, ScheduleMarker, ScheduleResource }
     from '@app/admin/components/Schedule';
@@ -335,18 +336,13 @@ export function ScheduleImpl(props: ScheduleImplProps) {
 
     }, [ contextMenuEvent, contextMenuResolver ]);
 
-    const handleRightClickMenuApproveOffer = useCallback(() => {
+    const applyContextMenuUpdate = useCallback((patch: Partial<AdminScheduleEvent>) => {
         if (!contextMenuEvent || !contextMenuResolver)
             return;
 
-        const current = contextMenuEvent as ScheduleEvent & {
-            available?: boolean;
-            offerRequested?: boolean;
-        };
-        const updated = {
-            ...current,
-            available: true,
-            offerRequested: false,
+        const updated: AdminScheduleEvent = {
+            ...contextMenuEvent as AdminScheduleEvent,
+            ...patch,
         };
         contextMenuResolver({
             update: {
@@ -357,44 +353,22 @@ export function ScheduleImpl(props: ScheduleImplProps) {
         setContextMenuEvent(undefined);
 
     }, [ contextMenuEvent, contextMenuResolver ]);
+
+    const handleRightClickMenuApproveOffer = useCallback(() => {
+        applyContextMenuUpdate({ available: true, offerRequested: false });
+    }, [ applyContextMenuUpdate ]);
 
     const handleRightClickMenuDismissOffer = useCallback(() => {
-        if (!contextMenuEvent || !contextMenuResolver)
-            return;
-
-        const current = contextMenuEvent as ScheduleEvent & { offerRequested?: boolean };
-        const updated = {
-            ...current,
-            offerRequested: false,
-        };
-        contextMenuResolver({
-            update: {
-                ...updated,
-                cssClass: getEventCssClass(updated),
-            } as ScheduleEventMutation['update'],
-        });
-        setContextMenuEvent(undefined);
-
-    }, [ contextMenuEvent, contextMenuResolver ]);
+        applyContextMenuUpdate({ offerRequested: false });
+    }, [ applyContextMenuUpdate ]);
 
     const handleRightClickMenuToggleAvailable = useCallback(() => {
-        if (!contextMenuEvent || !contextMenuResolver)
+        const current = contextMenuEvent as AdminScheduleEvent | undefined;
+        if (!current)
             return;
 
-        const current = contextMenuEvent as ScheduleEvent & { available?: boolean };
-        const updated = {
-            ...current,
-            available: !current.available,
-        };
-        contextMenuResolver({
-            update: {
-                ...updated,
-                cssClass: getEventCssClass(updated),
-            } as ScheduleEventMutation['update'],
-        });
-        setContextMenuEvent(undefined);
-
-    }, [ contextMenuEvent, contextMenuResolver ]);
+        applyContextMenuUpdate({ available: !current.available });
+    }, [ applyContextMenuUpdate, contextMenuEvent ]);
 
     const handleRightClickMenuSelect = useCallback((shiftId: number) => {
         if (!contextMenuEvent || !contextMenuResolver)
@@ -596,8 +570,7 @@ export function ScheduleImpl(props: ScheduleImplProps) {
                         </MenuItem> }
                     { !readOnly &&
                         contextMenuEvent.resource !== 0 &&
-                        !!(contextMenuEvent as ScheduleEvent & { offerRequested?: boolean })
-                            .offerRequested &&
+                        !!(contextMenuEvent as AdminScheduleEvent).offerRequested &&
                         <>
                             <MenuItem onClick={handleRightClickMenuApproveOffer}>
                                 <ListItemIcon>
@@ -615,14 +588,12 @@ export function ScheduleImpl(props: ScheduleImplProps) {
                     { context.schedule.metadata.openShiftsEnabled &&
                         !readOnly &&
                         contextMenuEvent.resource !== 0 &&
-                        !(contextMenuEvent as ScheduleEvent & { offerRequested?: boolean })
-                            .offerRequested &&
+                        !(contextMenuEvent as AdminScheduleEvent).offerRequested &&
                         <MenuItem onClick={handleRightClickMenuToggleAvailable}>
                             <ListItemIcon>
                                 <SwapHorizIcon fontSize="small" />
                             </ListItemIcon>
-                            { (contextMenuEvent as ScheduleEvent & { available?: boolean })
-                                .available
+                            { (contextMenuEvent as AdminScheduleEvent).available
                                 ? 'Withdraw from open shifts'
                                 : 'Offer up for grabs' }
                         </MenuItem> }

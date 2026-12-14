@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography';
 
 import type { ShiftOfferStatus } from './volunteerScheduleData';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
+import { ShiftSummaryCard } from '../components/ShiftSummaryCard';
 import { mixColor } from '../lib/scheduleStyles';
 
 import { kPillBorderRadius } from '../Constants';
@@ -87,33 +88,7 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
                     <Typography color="textSecondary" variant="body2">
                         You’re requesting to offer <strong>{title}</strong> for reassignment.
                     </Typography>
-                    { (!!fullTime || !!location) &&
-                        <Stack spacing={0.75} sx={{ bgcolor: 'm3.sheet', borderRadius: 1.5, p: 1.5 }}>
-                            { !!fullTime &&
-                                <Stack
-                                    direction="row"
-                                    spacing={1}
-                                    sx={{ justifyContent: 'space-between' }}>
-                                    <Typography color="textSecondary" variant="caption">
-                                        Time
-                                    </Typography>
-                                    <Typography sx={{ fontWeight: 500 }} variant="caption">
-                                        {fullTime}
-                                    </Typography>
-                                </Stack> }
-                            { !!location &&
-                                <Stack
-                                    direction="row"
-                                    spacing={1}
-                                    sx={{ justifyContent: 'space-between' }}>
-                                    <Typography color="textSecondary" variant="caption">
-                                        Location
-                                    </Typography>
-                                    <Typography sx={{ fontWeight: 500 }} variant="caption">
-                                        {location}
-                                    </Typography>
-                                </Stack> }
-                        </Stack> }
+                    <ShiftSummaryCard fullTime={fullTime} location={location} />
                     <Typography color="textSecondary" variant="body2">
                         Offering a shift should be rare, and we expect you to pick up another shift
                         in return.

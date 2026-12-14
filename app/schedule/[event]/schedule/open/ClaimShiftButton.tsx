@@ -10,6 +10,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
+import { ShiftSummaryCard } from '../../components/ShiftSummaryCard';
 
 import { kPillBorderRadius } from '../../Constants';
 
@@ -71,28 +72,7 @@ export function ClaimShiftButton(props: ClaimShiftButtonProps) {
                     <Typography color="textSecondary" variant="body2">
                         You’re about to pick up <strong>{title}</strong> for {teamName}.
                     </Typography>
-                    <Stack spacing={0.75} sx={{ bgcolor: 'm3.sheet', borderRadius: 1.5, p: 1.5 }}>
-                        <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
-                            <Typography color="textSecondary" variant="caption">
-                                Time
-                            </Typography>
-                            <Typography sx={{ fontWeight: 500 }} variant="caption">
-                                {fullTime}
-                            </Typography>
-                        </Stack>
-                        { !!location &&
-                            <Stack
-                                direction="row"
-                                spacing={1}
-                                sx={{ justifyContent: 'space-between' }}>
-                                <Typography color="textSecondary" variant="caption">
-                                    Location
-                                </Typography>
-                                <Typography sx={{ fontWeight: 500 }} variant="caption">
-                                    {location}
-                                </Typography>
-                            </Stack> }
-                    </Stack>
+                    <ShiftSummaryCard fullTime={fullTime} location={location} />
                     <Typography color="textSecondary" variant="body2">
                         This shift will be added to your schedule right away.
                     </Typography>

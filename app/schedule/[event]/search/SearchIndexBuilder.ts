@@ -8,6 +8,7 @@ import type { EventTeam, EventVolunteer, ScheduleProgram } from '@lib/event';
 import type { KnowledgeBaseCategoryDetail } from '../knowledge/knowledgeData';
 import type { ScheduleAccessContext } from '../lib/access';
 import type { SearchIndexConfig, SearchIndexPayload } from './searchTypes';
+import { formatProgramLocationLabel } from '../lib/programTime';
 import { getVisibleKnowledgeBase } from '../knowledge/knowledgeData';
 import { getVolunteerHotelBookings } from '../hotel/hotelData';
 import { hasVendorSchedule } from '../vendors/vendorData';
@@ -410,15 +411,9 @@ export class SearchIndexBuilder {
     {
         const labels = new Set<string>();
         for (const locationId of locationIds) {
-            const location = program.getLocation(locationId);
-            if (!location?.name)
-                continue;
-
-            const areaName = program.getArea(location.areaId)?.name;
-            labels.add(
-                areaName && areaName !== location.name
-                    ? `${location.name} · ${areaName}`
-                    : location.name);
+            const label = formatProgramLocationLabel(program, locationId);
+            if (label)
+                labels.add(label);
         }
 
         if (labels.size === 0)

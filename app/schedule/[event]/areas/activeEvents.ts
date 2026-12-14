@@ -3,6 +3,7 @@
 
 import type { EventActivity, EventTimeslot } from '@lib/event/Types';
 import type { ScheduleProgram } from '@lib/event';
+import { formatProgramLocationLabel } from '../lib/programTime';
 import { readSettings } from '@lib/Settings';
 
 /**
@@ -77,17 +78,6 @@ function isOngoingTimeslot(
     return program.getSingleActivityForLocation(slot.locationId) !== undefined;
 }
 
-function formatLocationLabel(program: ScheduleProgram, locationId: number): string {
-    const location = program.getLocation(locationId);
-    if (!location)
-        return '';
-
-    const area = program.getArea(location.areaId);
-    return area && area.name !== location.name
-        ? `${location.name} · ${area.name}`
-        : location.name;
-}
-
 function toEntry(
     program: ScheduleProgram,
     slot: EventTimeslot,
@@ -102,7 +92,7 @@ function toEntry(
         areaId: slot.areaId,
         endMs: slot.endMs,
         hidden: !activity.visible,
-        locationLabel: formatLocationLabel(program, slot.locationId),
+        locationLabel: formatProgramLocationLabel(program, slot.locationId),
         startMs: slot.startMs,
         timeslotId: slot.id,
         title: activity.title,

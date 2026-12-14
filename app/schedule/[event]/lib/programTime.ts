@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventShift, EventState } from '@lib/event';
+import type { EventShift, EventState, ScheduleProgram } from '@lib/event';
 import { formatDate } from '@lib/Temporal';
 
 /**
@@ -154,4 +154,18 @@ export function groupEntriesByDay<T extends { endMs: number; isPast: boolean; st
         ...day,
         showPastDivider: index > 0 && day.isPast && !sorted[index - 1].isPast,
     }));
+}
+
+/**
+ * Formats a program location label, appending the area name when it differs from the location.
+ */
+export function formatProgramLocationLabel(program: ScheduleProgram, locationId: number): string {
+    const location = program.getLocation(locationId);
+    if (!location?.name)
+        return '';
+
+    const area = program.getArea(location.areaId);
+    return area && area.name !== location.name
+        ? `${location.name} · ${area.name}`
+        : location.name;
 }

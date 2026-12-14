@@ -17,7 +17,7 @@ import { MapLinkButton } from '../../components/MapLinkButton';
 import { Page } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { compareTimeslots, formatTimeRange, getTimeslotTiming,
+import { compareTimeslots, formatProgramLocationLabel, formatTimeRange, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getEventTicketSales } from '../eventTicketData';
@@ -124,16 +124,9 @@ export default async function ScheduleEventPage(
     const timeslots = rawTimeslots
         .map(slot => {
             const locationRecord = program.getLocation(slot.locationId);
-            const locationName = locationRecord?.name ?? '';
-            if (locationName) {
-                const areaName = locationRecord
-                    ? program.getArea(locationRecord.areaId)?.name
-                    : undefined;
-                locationLabels.add(
-                    areaName && areaName !== locationName
-                        ? `${locationName} · ${areaName}`
-                        : locationName);
-            }
+            const locationLabel = formatProgramLocationLabel(program, slot.locationId);
+            if (locationLabel)
+                locationLabels.add(locationLabel);
             if (locationRecord?.polygon)
                 mappedLocationIds.add(slot.locationId);
 
@@ -149,7 +142,7 @@ export default async function ScheduleEventPage(
                 isPast,
                 linkToLocation,
                 locationId: slot.locationId,
-                locationName,
+                locationName: locationRecord?.name ?? '',
                 progress,
                 startMs: slot.startMs,
                 state,
