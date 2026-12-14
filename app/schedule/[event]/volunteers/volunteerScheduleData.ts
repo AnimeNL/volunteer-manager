@@ -13,6 +13,7 @@ import { formatShiftLocationLabel, formatTimeRange, getTimeslotTiming, groupEntr
     toEventTime } from '../lib/programTime';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
+import { readSetting } from '@lib/Settings';
 
 /**
  * Colleague working alongside or continuing after a volunteer on a shift.
@@ -26,6 +27,11 @@ export interface VolunteerShiftPerson {
     teamName?: string;
     until?: string;
 }
+
+/**
+ * Two-step offer state for a volunteer's future assigned shift.
+ */
+export type ShiftOfferStatus = 'pending' | 'approved';
 
 /**
  * Expandable operational details for a scheduled shift on a volunteer's schedule.
@@ -46,8 +52,11 @@ export type VolunteerScheduleEntry =
     | {
         activityId?: number;
         assignmentId: number;
+        canOffer?: boolean;
         endMs: number;
+        fullTime?: string;
         isPast: boolean;
+        offerStatus?: ShiftOfferStatus;
         progress: number | undefined;
         shiftDetails: VolunteerShiftDetails;
         startMs: number;
@@ -277,6 +286,22 @@ function collectShiftColleaguesAndRelief(
     };
 }
 
+function resolveShiftOfferStatus(
+    assignment: EventShiftAssignment,
+    isFutureShift: boolean,
+    showOfferStatus: boolean): ShiftOfferStatus | undefined
+{
+    if (!showOfferStatus || !isFutureShift)
+        return undefined;
+
+    if (assignment.available)
+        return 'approved';
+    if (assignment.offerRequestedMs !== undefined)
+        return 'pending';
+
+    return undefined;
+}
+
 /**
  * Collects visible shift entries for `targetUserId`, resolving program links for shifts
  * represented on `scheduleProgram`.
@@ -286,7 +311,8 @@ function collectVisibleShiftEntries(
     scheduleProgram: ScheduleProgram,
     volunteerAccess: VolunteerAccess,
     targetUserId: number,
-    nowMs: number): VolunteerScheduleEntry[]
+    nowMs: number,
+    options: { isSelf: boolean; offersEnabled: boolean }): VolunteerScheduleEntry[]
 {
     const entries: VolunteerScheduleEntry[] = [];
     const assignments = eventState.shifts.getAssignmentsForVolunteer(targetUserId);
@@ -318,11 +344,19 @@ function collectVisibleShiftEntries(
         const { after, colleagues } = collectShiftColleaguesAndRelief(
             eventState, volunteerAccess, assignment);
 
+        const isFutureShift = state === 'default' && !isPast;
+        const canOffer = options.isSelf && options.offersEnabled && isFutureShift;
+        const offerStatus = resolveShiftOfferStatus(
+            assignment, isFutureShift, options.isSelf);
+
         entries.push({
             activityId: linkableActivityId,
             assignmentId: assignment.id,
+            canOffer,
             endMs: assignment.endMs,
+            fullTime: formatTimeRange(start, end, { includeDay: true }),
             isPast,
+            offerStatus,
             progress,
             shiftDetails: {
                 after,
@@ -429,9 +463,10 @@ export async function getVolunteerSchedule(
     const { access, currentTime, event, user } = context;
     const isSelf = targetUserId === user.id;
 
-    const [ eventState, favouritedActivityIds ] = await Promise.all([
+    const [ eventState, favouritedActivityIds, offersEnabled ] = await Promise.all([
         context.eventState ? Promise.resolve(context.eventState) : getEventState(event),
         isSelf ? getFavouritedActivityIds(event.id, targetUserId) : Promise.resolve(undefined),
+        isSelf ? readSetting('schedule-enable-shift-offers') : Promise.resolve(false),
     ]);
 
     if (!eventState)
@@ -466,7 +501,10 @@ export async function getVolunteerSchedule(
     }
 
     const shiftEntries = collectVisibleShiftEntries(
-        eventState, scheduleProgram, volunteerAccess, targetUserId, nowMs);
+        eventState, scheduleProgram, volunteerAccess, targetUserId, nowMs, {
+            isSelf,
+            offersEnabled: !!offersEnabled,
+        });
 
     const sharedTeamIds = accessResult.level === 'shared-shift'
         ? accessResult.sharedTeamIds

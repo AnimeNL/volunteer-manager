@@ -15,6 +15,11 @@ import { kInternalActivityOffset } from '@lib/event';
 
 const mockGetEventState = vi.fn();
 const mockGetFavouritedActivityIds = vi.fn();
+const mockReadSetting = vi.fn();
+
+vi.mock('@lib/Settings', () => ({
+    readSetting: (...args: unknown[]) => mockReadSetting(...args),
+}));
 
 vi.mock('@lib/event', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/event')>();
@@ -234,6 +239,8 @@ describe('volunteerData', () => {
 
     beforeEach(() => {
         mockGetEventState.mockReset();
+        mockReadSetting.mockReset();
+        mockReadSetting.mockResolvedValue(false);
     });
 
     it('lists visible non-empty teams with active counts filtered by shift access', async () => {
@@ -1047,5 +1054,129 @@ describe('volunteerData', () => {
         expect(colleagues).toHaveLength(1);
         expect(colleagues[0].teamName).toBe('Crew Care');
         expect(colleagues[0].teamColour).toBe('#c2185b');
+    });
+
+    it('projects canOffer and offerStatus onto future self shifts when enabled', async () => {
+        const event = buildMockEvent();
+        const t12 = Temporal.ZonedDateTime.from('2026-06-06T12:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t14 = Temporal.ZonedDateTime.from('2026-06-06T14:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t15 = Temporal.ZonedDateTime.from('2026-06-06T15:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t16 = Temporal.ZonedDateTime.from('2026-06-06T16:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t17 = Temporal.ZonedDateTime.from('2026-06-06T17:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+
+        const program = new ProgramIndex({
+            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Desk', type: kActivityType.Program } ],
+            activities: [
+                { id: 100, title: 'Desk Duty', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                { id: 1000, activityId: 100, locationId: 10, startMs: t12, endMs: t17 },
+            ],
+        });
+
+        const shifts = new ShiftIndex(
+            {
+                shifts: [
+                    {
+                        id: 1,
+                        teamId: 1,
+                        categoryId: 1,
+                        categoryName: 'Crew',
+                        countsContribution: true,
+                        name: 'Desk Shift',
+                        excitement: 0.5,
+                        activityId: 100,
+                    },
+                ],
+            },
+            {
+                assignments: [
+                    // Active shift: cannot offer
+                    { id: 500, shiftId: 1, userId: 10, startMs: t12, endMs: t14 },
+                    // Future normal shift: canOffer = true, offerStatus = undefined
+                    { id: 501, shiftId: 1, userId: 10, startMs: t14, endMs: t15 },
+                    // Future pending offer
+                    { id: 502, shiftId: 1, userId: 10, available: false,
+                        offerRequestedMs: t12, startMs: t15, endMs: t16 },
+                    // Future approved offer
+                    { id: 503, shiftId: 1, userId: 10, available: true,
+                        startMs: t16, endMs: t17 },
+                ],
+            },
+            program);
+
+        const volunteers = new VolunteerIndex(
+            {
+                teams: [
+                    {
+                        id: 1,
+                        slug: 'crew',
+                        name: 'Crew',
+                        title: 'Crew',
+                        colourLight: '#1976d2',
+                        colourDark: '#90caf9',
+                        enableDutyBook: true,
+                        enableScheduling: true,
+                    },
+                ],
+                roles: [ { id: 1, name: 'Volunteer', order: 0, isLeader: false } ],
+                teamVisibility: new Map(),
+            },
+            {
+                volunteers: [
+                    {
+                        id: 10,
+                        name: 'John Crew',
+                        firstName: 'John',
+                        participations: [ { teamId: 1, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                ],
+            },
+            {
+                startTime: event.startTime,
+                endTime: event.endTime,
+                timeZone: event.timeZone,
+                boundaryHours: { beforeStart: 2, afterEnd: 0 },
+            },
+            program,
+            shifts);
+
+        mockGetEventState.mockResolvedValue(new EventState({
+            eventId: event.id,
+            eventSlug: event.slug,
+            timeZone: event.timeZone,
+            program,
+            shifts,
+            volunteers,
+        }));
+        mockGetFavouritedActivityIds.mockResolvedValue(new Set());
+        mockReadSetting.mockResolvedValue(true);
+
+        const schedule = await getVolunteerSchedule({
+            access: new AccessControl({}),
+            currentTime: Temporal.ZonedDateTime.from('2026-06-06T12:30:00+02:00[Europe/Amsterdam]'),
+            event,
+            user: { id: 10 },
+        }, 10);
+
+        const entries = schedule?.days[0]?.entries.filter(e => e.type === 'shift') ?? [];
+        expect(entries.map(e => ({
+            id: e.assignmentId,
+            canOffer: e.canOffer,
+            offerStatus: e.offerStatus,
+        }))).toEqual([
+            { id: 500, canOffer: false, offerStatus: undefined },
+            { id: 501, canOffer: true, offerStatus: undefined },
+            { id: 502, canOffer: true, offerStatus: 'pending' },
+            { id: 503, canOffer: true, offerStatus: 'approved' },
+        ]);
+        expect(entries[1]?.fullTime).toContain('14:00');
     });
 });
