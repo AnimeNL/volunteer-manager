@@ -1,11 +1,9 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Link from '@app/LinkProxy';
 import { notFound } from 'next/navigation';
 
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import Stack from '@mui/material/Stack';
 
@@ -18,11 +16,8 @@ import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamDot } from '../../components/TeamDot';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getOpenShiftsData } from './openShiftsData';
-import { getSchedulePath } from '../../lib/navigationTypes';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
-
-import { kPillBorderRadius } from '../../Constants';
 
 /**
  * Day-grouped list of future open shifts available for the signed-in volunteer to claim.
@@ -44,19 +39,9 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
                     title="Open shifts" />
             }>
             { !days.length &&
-                <Stack spacing={2} sx={{ alignItems: 'flex-start' }} useFlexGap>
-                    <EmptyStateCard
-                        description="All available shifts have been claimed — check back later."
-                        title="No open shifts right now" />
-                    <Button
-                        component={Link}
-                        color="secondary"
-                        href={getSchedulePath(eventSlug, '/schedule')}
-                        variant="contained"
-                        sx={{ borderRadius: `${kPillBorderRadius}px`, textTransform: 'none' }}>
-                        Back to my schedule
-                    </Button>
-                </Stack> }
+                <EmptyStateCard
+                    description="All available shifts have been claimed — check back later."
+                    title="No open shifts right now" /> }
             { days.length > 0 &&
                 <Stack spacing={2} useFlexGap>
                     { days.map(day => (
