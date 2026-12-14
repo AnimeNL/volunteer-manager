@@ -110,7 +110,7 @@ export class ShiftOfferDriver extends Driver<ShiftOfferMessage> {
             contentVariables: {
                 '1': message.name,
                 '2': message.shift,
-                '3': `${message.eventSlug}/${message.teamSlug}/schedule`,
+                '3': `${message.eventSlug}/${message.teamSlug}/schedule/requests`,
             },
             attribution: {
                 sourceUserId: message.userId,
