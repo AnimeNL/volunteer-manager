@@ -17,6 +17,7 @@ interface ProgramActivityRowProps {
     hidden: boolean;
     progress?: number;
     state: ScheduleListRowState;
+    subtitle?: string;
     ticketed: boolean;
     time: string;
     title: string;
@@ -26,8 +27,18 @@ interface ProgramActivityRowProps {
  * Shared program activity row rendered on area and location schedule pages.
  */
 export function ProgramActivityRow(props: ProgramActivityRowProps) {
-    const { activityId, eventSlug, favourited, hidden, progress, state, ticketed, time, title } =
-        props;
+    const {
+        activityId,
+        eventSlug,
+        favourited,
+        hidden,
+        progress,
+        state,
+        subtitle,
+        ticketed,
+        time,
+        title,
+    } = props;
 
     return (
         <ScheduleListRow
@@ -36,6 +47,7 @@ export function ProgramActivityRow(props: ProgramActivityRowProps) {
             progress={progress}
             state={state}
             striped={hidden}
+            subtitle={subtitle}
             title={title}
             trailing={time}
             trailingAdornment={(favourited || ticketed)
