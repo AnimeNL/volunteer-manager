@@ -99,8 +99,14 @@ function OverviewShifts(props: { context: ScheduleAccessContext }) {
     if (!shifts)
         return null;
 
-    if (shifts.completed)
-        return <OverviewCompletedCard />;
+    if (shifts.completed) {
+        return (
+            <OverviewCompletedCard
+                eventName={props.context.event.shortName}
+                firstName={props.context.user.firstName}
+                summary={shifts.completed} />
+        );
+    }
 
     return <OverviewShiftCard eventSlug={props.context.event.slug} shifts={shifts} />;
 }

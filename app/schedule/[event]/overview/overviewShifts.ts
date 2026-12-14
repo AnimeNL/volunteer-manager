@@ -32,11 +32,19 @@ interface OverviewUpcomingShift {
 }
 
 /**
+ * Completed shift contribution summary rendered in `<OverviewCompletedCard>`.
+ */
+export interface OverviewCompletedSummary {
+    shiftCount: number;
+    totalMinutes: number;
+}
+
+/**
  * Current and next upcoming shift summaries for the signed-in volunteer on the overview page.
  */
 export interface OverviewShifts {
     active?: OverviewActiveShift;
-    completed: boolean;
+    completed?: OverviewCompletedSummary;
     upcoming?: OverviewUpcomingShift;
 }
 
@@ -121,9 +129,21 @@ export function getOverviewShifts(context: OverviewShiftsContext): OverviewShift
     }
 
     if (!active && !upcoming) {
-        const hasShifts = eventState.shifts.getAssignmentsForVolunteer(context.user.id).length > 0;
-        return hasShifts ? { completed: true } : undefined;
+        const assignments = eventState.shifts.getAssignmentsForVolunteer(context.user.id);
+        if (!assignments.length)
+            return undefined;
+
+        const totalMinutes = assignments.reduce((sum, assignment) => {
+            return sum + Math.max(0, Math.round((assignment.endMs - assignment.startMs) / 60_000));
+        }, 0);
+
+        return {
+            completed: {
+                shiftCount: assignments.length,
+                totalMinutes,
+            },
+        };
     }
 
-    return { active, completed: false, upcoming };
+    return { active, upcoming };
 }
