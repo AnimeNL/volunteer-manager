@@ -1,0 +1,152 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+'use server';
+
+import { z } from 'zod/v4';
+
+import { LogBuilder } from '@lib/log';
+import { executeServerAction } from '@lib/serverAction';
+import { getEligibleTeamIds } from './openShiftsData';
+import { invalidateCache } from '@lib/cache';
+import { readSetting } from '@lib/Settings';
+import { requireScheduleAccess } from '../../lib/access';
+import db, { tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
+
+import { kMutation } from '@lib/database/Types';
+
+/**
+ * Zod schema describing the payload accepted by `claimOpenShift`.
+ */
+const kClaimOpenShiftData = z.object({
+    event: z.string().nonempty(),
+    scheduleId: z.number().int().positive(),
+});
+
+type ClaimTransactionResult =
+    | { status: 'claimed'; beforeUserId?: number; shiftName: string; teamName: string }
+    | { status: 'clash' }
+    | { status: 'unavailable' };
+
+/**
+ * Server Action allowing a volunteer to claim an available open shift on their team. Validates
+ * eligibility, future start time, and schedule non-overlap atomically inside a transaction.
+ */
+export async function claimOpenShift(formData: unknown) {
+    return executeServerAction(formData, kClaimOpenShiftData, async (data, props) => {
+        const { currentTime, event, eventState, user } = await requireScheduleAccess(
+            props.authenticationContext, data.event);
+
+        if (!eventState || !await readSetting('schedule-enable-open-shifts'))
+            return { success: false, error: 'Open shifts are not enabled for this event.' };
+
+        const eligibleTeamIds = getEligibleTeamIds(eventState, user.id);
+        if (!eligibleTeamIds.size)
+            return { success: false, error: 'You are not eligible to claim shifts.' };
+
+        const result: ClaimTransactionResult = await db.transaction(async tx => {
+            const row = await tx.selectFrom(tSchedule)
+                .innerJoin(tShifts)
+                    .on(tShifts.shiftId.equals(tSchedule.shiftId))
+                        .and(tShifts.shiftDeleted.isNull())
+                .innerJoin(tTeams)
+                    .on(tTeams.teamId.equals(tShifts.teamId))
+                .where(tSchedule.scheduleId.equals(data.scheduleId))
+                    .and(tSchedule.eventId.equals(event.id))
+                    .and(tSchedule.scheduleAvailable.equals(/* true= */ 1))
+                    .and(tSchedule.scheduleDeleted.isNull())
+                .select({
+                    end: tSchedule.scheduleTimeEnd,
+                    shiftId: tShifts.shiftId,
+                    shiftName: tShifts.shiftName,
+                    start: tSchedule.scheduleTimeStart,
+                    teamId: tTeams.teamId,
+                    teamName: tTeams.teamName,
+                    userId: tSchedule.userId,
+                })
+                .executeSelectNoneOrOne();
+
+            if (!row || !eligibleTeamIds.has(row.teamId) || row.userId === user.id)
+                return { status: 'unavailable' };
+
+            if (row.start.epochMilliseconds <= currentTime.epochMilliseconds)
+                return { status: 'unavailable' };
+
+            const overlappingId = await tx.selectFrom(tSchedule)
+                .where(tSchedule.eventId.equals(event.id))
+                    .and(tSchedule.userId.equals(user.id))
+                    .and(tSchedule.scheduleDeleted.isNull())
+                    .and(tSchedule.scheduleTimeStart.lessThan(row.end))
+                    .and(tSchedule.scheduleTimeEnd.greaterThan(row.start))
+                .selectOneColumn(tSchedule.scheduleId)
+                .limit(1)
+                .executeSelectNoneOrOne();
+
+            if (overlappingId !== null && overlappingId !== undefined)
+                return { status: 'clash' };
+
+            const affectedRows = await tx.update(tSchedule)
+                .set({
+                    userId: user.id,
+                    scheduleAvailable: 0,
+                    scheduleUpdatedBy: user.id,
+                    scheduleUpdated: tx.currentZonedDateTime(),
+                })
+                .where(tSchedule.scheduleId.equals(data.scheduleId))
+                    .and(tSchedule.eventId.equals(event.id))
+                    .and(tSchedule.scheduleAvailable.equals(/* true= */ 1))
+                    .and(tSchedule.scheduleDeleted.isNull())
+                    .and(tSchedule.scheduleTimeStart.greaterThan(currentTime))
+                .executeUpdate();
+
+            if (!affectedRows)
+                return { status: 'unavailable' };
+
+            await tx.insertInto(tScheduleLogs)
+                .set({
+                    eventId: event.id,
+                    scheduleId: data.scheduleId,
+                    mutation: kMutation.Updated,
+                    mutationBeforeShiftId: row.shiftId,
+                    mutationBeforeUserId: row.userId,
+                    mutationAfterUserId: user.id,
+                    mutationUserId: user.id,
+                })
+                .executeInsert();
+
+            return {
+                status: 'claimed',
+                beforeUserId: row.userId,
+                shiftName: row.shiftName,
+                teamName: row.teamName,
+            };
+        });
+
+        if (result.status === 'clash') {
+            return {
+                success: false,
+                error: 'This shift overlaps with another shift on your schedule.',
+            };
+        }
+
+        if (result.status === 'unavailable') {
+            return {
+                success: false,
+                error: 'This shift is no longer available — someone else may have just claimed it.',
+            };
+        }
+
+        invalidateCache('event.schedule', { eventId: event.id });
+
+        LogBuilder.for('ScheduleClaimShift')
+            .withInitiatorUser(props.user)
+            .withAffectedUser(result.beforeUserId)
+            .record({
+                event: event.shortName,
+                shift: result.shiftName,
+                team: result.teamName,
+            });
+
+        return { success: true, refresh: true };
+    });
+}
