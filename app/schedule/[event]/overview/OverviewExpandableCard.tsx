@@ -166,7 +166,7 @@ interface OverviewExpandableCardProps {
     /**
      * Surface tone of the card. Defaults to `'default'`.
      */
-    tone?: 'default' | 'warning';
+    tone?: 'default' | 'error' | 'warning';
 }
 
 /**
@@ -181,15 +181,14 @@ export function OverviewExpandableCard(
     const [ expanded, setExpanded ] = useState(false);
     const drawerId = useId();
 
-    const isWarning = tone === 'warning';
-    const singleTeamColor = !isWarning && teams.length === 1
+    const singleTeamColor = tone === 'default' && teams.length === 1
         ? { dark: teams[0].colourDark, light: teams[0].colourLight }
         : undefined;
 
     const handleToggle = () => setExpanded(current => !current);
 
     return (
-        <ExpandableCardRoot warningTone={isWarning}>
+        <ExpandableCardRoot cardTone={tone}>
             <OverviewToggleRow
                 aria-controls={drawerId}
                 aria-expanded={expanded}
@@ -201,7 +200,7 @@ export function OverviewExpandableCard(
                     <IconBadge
                         customColor={singleTeamColor}
                         size="sm"
-                        tone={isWarning ? 'warning' : 'info'}>
+                        tone={tone === 'default' ? 'info' : tone}>
                         {icon}
                     </IconBadge>
                     <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
@@ -236,18 +235,27 @@ export function OverviewExpandableCard(
 }
 
 const ExpandableCardRoot = styled(Card, {
-    shouldForwardProp: prop => prop !== 'warningTone',
-})<{ warningTone: boolean }>(({ theme }) => {
+    shouldForwardProp: prop => prop !== 'cardTone',
+})<{ cardTone: 'default' | 'error' | 'warning' }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
         variants: [
             {
-                props: { warningTone: true },
+                props: { cardTone: 'warning' },
                 style: {
                     backgroundColor: mixColor(palette.warning.main, 22, palette.m3.sheet),
                     ...theme.applyStyles('dark', {
                         backgroundColor: mixColor(palette.warning.main, 24, palette.m3.sheet),
+                    }),
+                },
+            },
+            {
+                props: { cardTone: 'error' },
+                style: {
+                    backgroundColor: mixColor(palette.error.main, 16, palette.m3.sheet),
+                    ...theme.applyStyles('dark', {
+                        backgroundColor: mixColor(palette.error.main, 22, palette.m3.sheet),
                     }),
                 },
             },

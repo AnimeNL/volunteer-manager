@@ -42,7 +42,7 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
             subtitle={names}
             teams={teams}
             title={title}
-            tone="warning">
+            tone="error">
             { volunteers.map(volunteer => (
                 <OverviewVolunteerRow
                     key={volunteer.id}

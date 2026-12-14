@@ -41,7 +41,7 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
             subtitle={names}
             teams={teams}
             title={title}
-            tone="warning">
+            tone="error">
             { offers.map(offer => (
                 <OverviewVolunteerRow
                     key={offer.assignmentId}
