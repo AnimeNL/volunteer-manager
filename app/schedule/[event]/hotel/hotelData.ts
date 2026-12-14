@@ -127,7 +127,9 @@ export async function getVolunteerHotelBookings(
             checkOut: row.checkOut,
             hotelName: row.hotelName,
             id: row.id,
-            location: row.hotelLocation,
+            location: row.hotelLocation && /^https?:\/\//i.test(row.hotelLocation)
+                ? row.hotelLocation
+                : undefined,
             reservation: row.reservation,
             roomName: row.roomName,
             sharingWith,

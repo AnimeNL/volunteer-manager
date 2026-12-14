@@ -54,7 +54,18 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
     /**
      * Google Maps URL for the hotel's location.
      */
-    hotelLocation: z.string().nullish(),
+    hotelLocation: z.string().nullish().refine(value => {
+        const trimmed = value?.trim();
+        if (!trimmed)
+            return true;
+
+        try {
+            const url = new URL(trimmed);
+            return url.protocol === 'http:' || url.protocol === 'https:';
+        } catch {
+            return false;
+        }
+    }, { message: 'Location must be a valid HTTP or HTTPS URL' }),
 
     /**
      * Name of the room that can be booked.
