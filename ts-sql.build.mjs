@@ -103,11 +103,11 @@ do {
         fieldMappings: [
             // -------------------------------------------------------------------------------------
 
-            // Blob types will be represented as a Buffer, which is the type that the underlying
-            // MariaDB library uses on the transport layer anyway. Type adapters are defined in the
-            // DBConnection implementation in /app/lib/database/Connection.ts.
+            // Blob and VARBINARY types will be represented as a Uint8Array, which is compatible
+            // with the Buffer that the underlying MariaDB library uses on the transport layer.
+            // Type adapters are defined in /app/lib/database/BlobTypeAdapter.ts.
             {
-                columnType: /^(tiny|medium|long)?blob$/,
+                columnType: /^((tiny|medium|long)?blob|varbinary\(\d+\))$/i,
                 generatedField: {
                     type: {
                         kind: 'custom',

@@ -71,6 +71,7 @@ export default defineConfig({
             APP_SMTP_PORT: '587',
             APP_SMTP_USERNAME: 'user@example.com',
             APP_SMTP_PASSWORD: 'password',
+            APP_WEEZTIX_ENCRYPTION_KEYS: '1:rV9!mQ4@xL2#pN8$wK5^zT1&bH7*cJ3%',
 
             // Used for the <DataTable> tests, which rely on MUI X DataGrid Premium:
             MUI_X_TELEMETRY_DISABLED: 'true',
