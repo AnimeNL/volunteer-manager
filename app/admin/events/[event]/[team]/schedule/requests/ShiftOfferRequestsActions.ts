@@ -11,7 +11,7 @@ import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tSchedule, tScheduleLogs, tUsersEvents } from '@lib/database';
 
-import { kMutation } from '@lib/database';
+import { kScheduleMutation } from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `decideShiftOfferRequest`.
@@ -80,7 +80,9 @@ export async function decideShiftOfferRequest(
                 .set({
                     eventId: event.id,
                     scheduleId: data.scheduleId,
-                    mutation: kMutation.Updated,
+                    mutation: data.approved
+                        ? kScheduleMutation.Opened
+                        : kScheduleMutation.OfferDismissed,
                     mutationBeforeShiftId: row.shiftId,
                     mutationBeforeUserId: row.userId,
                     mutationAfterUserId: row.userId,

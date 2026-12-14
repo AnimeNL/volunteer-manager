@@ -83,5 +83,49 @@ describe('formatMutation', () => {
             beforeUser: 'Sara Visser',
             afterUser: 'Peter Beverloo',
         }, kTimezone)).toBe('Moved a Steward Patrol shift from Sara Visser to Peter Beverloo');
+
+        expect(formatMutation({
+            mutation: kScheduleMutation.Updated,
+            beforeShift: 'Steward Patrol',
+            beforeUser: 'Sara Visser',
+        }, kTimezone)).toBe('Made a Steward Patrol shift from Sara Visser unassigned');
+    });
+
+    it('formats time-only updates on assigned shifts', () => {
+        const startBefore = Temporal.ZonedDateTime.from('2026-06-05T10:00:00[Europe/Amsterdam]');
+        const endBefore = Temporal.ZonedDateTime.from('2026-06-05T14:00:00[Europe/Amsterdam]');
+        const startAfter = Temporal.ZonedDateTime.from('2026-06-05T11:00:00[Europe/Amsterdam]');
+        const endAfter = Temporal.ZonedDateTime.from('2026-06-05T15:00:00[Europe/Amsterdam]');
+
+        expect(formatMutation({
+            mutation: kScheduleMutation.Updated,
+            beforeShift: 'Steward Patrol',
+            beforeUser: 'Sara Visser',
+            beforeTimeStart: startBefore,
+            beforeTimeEnd: endBefore,
+            afterTimeStart: startAfter,
+            afterTimeEnd: endAfter,
+        }, kTimezone)).toBe(
+            'Moved a Steward Patrol shift for Sara Visser from Fri 10:00–14:00 to Fri 11:00–15:00');
+
+        expect(formatMutation({
+            mutation: kScheduleMutation.Updated,
+            beforeShift: 'Steward Patrol',
+            beforeUser: 'Sara Visser',
+            beforeTimeStart: startBefore,
+            afterTimeStart: startAfter,
+        }, kTimezone)).toBe(
+            'Changed a Steward Patrol shift for Sara Visser to begin at 11:00 instead of 10:00 ' +
+            'on Friday');
+
+        expect(formatMutation({
+            mutation: kScheduleMutation.Updated,
+            beforeShift: 'Steward Patrol',
+            beforeUser: 'Sara Visser',
+            beforeTimeEnd: endBefore,
+            afterTimeEnd: endAfter,
+        }, kTimezone)).toBe(
+            'Changed a Steward Patrol shift for Sara Visser to end at 15:00 instead of 14:00 ' +
+            'on Friday');
     });
 });

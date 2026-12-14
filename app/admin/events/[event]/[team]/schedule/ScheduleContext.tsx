@@ -234,12 +234,16 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                 response = await deleteScheduleEntry(
                     props.event.slug, props.team.slug, change.deleted.id);
             } else if ('updated' in change) {
-                const updated = change.updated as ScheduleEvent & { available?: boolean };
+                const updated = change.updated as ScheduleEvent & {
+                    available?: boolean;
+                    offerRequested?: boolean;
+                };
                 response = await updateScheduleEntry(
                     props.event.slug, props.team.slug, updated.id, {
                         userId: updated.resource! as number,
                         shiftId: updated.shiftId,
                         available: updated.available,
+                        offerRequested: updated.offerRequested,
                         start: updated.start,
                         end: updated.end,
                     });

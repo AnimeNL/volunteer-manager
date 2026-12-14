@@ -62,10 +62,6 @@ export function formatMutation(mutation: MutationInfo, timezone: string): string
                     : `Assigned an unassigned ${beforeShiftName} shift to ${mutation.afterUser}`;
             }
 
-            if (!!mutation.beforeUser && !mutation.afterUser) {
-                return `Made a ${beforeShiftName} shift from ${mutation.beforeUser} unassigned`;
-            }
-
             const beforeTimeStart = mutation.beforeTimeStart?.withTimeZone(timezone);
             const beforeTimeEnd = mutation.beforeTimeEnd?.withTimeZone(timezone);
             const afterTimeStart = mutation.afterTimeStart?.withTimeZone(timezone);
@@ -87,6 +83,10 @@ export function formatMutation(mutation: MutationInfo, timezone: string): string
                 return `Changed a ${beforeShiftName} shift for ${mutation.beforeUser} to end ` +
                     `at ${formatDate(afterTimeEnd, 'HH:mm')} instead of ` +
                     `${formatDate(beforeTimeEnd, 'HH:mm [on] dddd')}`;
+            }
+
+            if (!!mutation.beforeUser && !mutation.afterUser) {
+                return `Made a ${beforeShiftName} shift from ${mutation.beforeUser} unassigned`;
             }
 
             break;
