@@ -1,0 +1,203 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { spyOnRecordedLogs } from '@lib/test/logCapture';
+import { useMockConnection } from '@lib/database/ConnectionMock';
+
+import { cancelShiftOffer, offerShift } from './VolunteerShiftOfferActions';
+
+const mockInvalidateCache = vi.fn();
+const mockLogRecord = spyOnRecordedLogs();
+const mockReadSetting = vi.fn();
+const mockRequireAuth = vi.fn();
+
+vi.mock('@lib/cache', async importOriginal => {
+    const actual = await importOriginal<typeof import('@lib/cache')>();
+    return {
+        ...actual,
+        invalidateCache: (...args: unknown[]) => mockInvalidateCache(...args),
+    };
+});
+
+vi.mock('@lib/auth', async importOriginal => {
+    const actual = await importOriginal<typeof import('@lib/auth')>();
+    const context = buildAuthenticationContext({
+        user: {
+            id: 42,
+            firstName: 'Sara',
+            lastName: 'Visser',
+            name: 'Sara Visser',
+            nameOrFirstName: 'Sara',
+            username: 'sara@animecon.nl',
+        },
+    });
+
+    return {
+        ...actual,
+        getAuthenticationContext: async () => context,
+    };
+});
+
+vi.mock('../lib/access', () => ({
+    requireScheduleAccess: (...args: unknown[]) => mockRequireAuth(...args),
+}));
+
+vi.mock('@lib/Settings', () => ({
+    readSetting: (...args: unknown[]) => mockReadSetting(...args),
+}));
+
+describe('VolunteerShiftOfferActions', () => {
+    const mockConnection = useMockConnection();
+    const kNow = Temporal.ZonedDateTime.from('2026-06-05T12:00:00Z[UTC]');
+    const kFutureStart = '2026-06-05 14:00:00';
+    const kPastStart = '2026-06-05 11:00:00';
+    const kOfferRequested = '2026-06-05 12:00:00';
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockReadSetting.mockResolvedValue(true);
+        mockRequireAuth.mockResolvedValue({
+            currentTime: kNow,
+            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026' },
+            eventState: {},
+            user: { id: 42 },
+        });
+    });
+
+    it('rejects offering or cancelling when the setting is disabled', async () => {
+        mockReadSetting.mockResolvedValue(false);
+
+        const offerResult = await offerShift({ event: '2026', scheduleId: 101 });
+        expect(offerResult).toEqual({
+            success: false,
+            error: 'Shift offers are not enabled for this event.',
+        });
+
+        const cancelResult = await cancelShiftOffer({ event: '2026', scheduleId: 101 });
+        expect(cancelResult).toEqual({
+            success: false,
+            error: 'Shift offers are not enabled for this event.',
+        });
+    });
+
+    it('records a shift offer for a future shift assigned to the caller', async () => {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            available: 0,
+            offerRequested: null,
+            shiftId: 5,
+            shiftName: 'Steward Patrol',
+            start: kFutureStart,
+            teamName: 'Stewards',
+            userId: 42,
+        }));
+        mockConnection.expect('update', () => 1);
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('commit');
+
+        const result = await offerShift({ event: '2026', scheduleId: 101 });
+        expect(result).toEqual({ success: true, refresh: true });
+        expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
+        expect(mockLogRecord).toHaveBeenCalledTimes(1);
+        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleOfferShift');
+        expect(mockLogRecord.mock.calls[0][0].parameters).toEqual({
+            event: 'AnimeCon 2026',
+            shift: 'Steward Patrol',
+            team: 'Stewards',
+        });
+    });
+
+    it('rejects offering a shift owned by someone else, already started, or already offered',
+        async () =>
+    {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            available: 0,
+            offerRequested: null,
+            shiftId: 5,
+            shiftName: 'Steward Patrol',
+            start: kFutureStart,
+            teamName: 'Stewards',
+            userId: 99,
+        }));
+        mockConnection.expect('commit');
+        expect(await offerShift({ event: '2026', scheduleId: 101 })).toEqual({
+            success: false,
+            error: 'This shift is no longer assigned to you.',
+        });
+
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            available: 0,
+            offerRequested: null,
+            shiftId: 5,
+            shiftName: 'Steward Patrol',
+            start: kPastStart,
+            teamName: 'Stewards',
+            userId: 42,
+        }));
+        mockConnection.expect('commit');
+        expect(await offerShift({ event: '2026', scheduleId: 101 })).toEqual({
+            success: false,
+            error: 'This shift has already started or finished.',
+        });
+
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            available: 0,
+            offerRequested: kOfferRequested,
+            shiftId: 5,
+            shiftName: 'Steward Patrol',
+            start: kFutureStart,
+            teamName: 'Stewards',
+            userId: 42,
+        }));
+        mockConnection.expect('commit');
+        expect(await offerShift({ event: '2026', scheduleId: 101 })).toEqual({
+            success: false,
+            error: 'An offer has already been requested for this shift.',
+        });
+    });
+
+    it('cancels a pending or approved shift offer and handles concurrent claims', async () => {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            available: 1,
+            offerRequested: null,
+            shiftId: 5,
+            shiftName: 'Steward Patrol',
+            start: kFutureStart,
+            teamName: 'Stewards',
+            userId: 42,
+        }));
+        mockConnection.expect('update', () => 1);
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('commit');
+
+        const result = await cancelShiftOffer({ event: '2026', scheduleId: 101 });
+        expect(result).toEqual({ success: true, refresh: true });
+        expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
+        expect(mockLogRecord).toHaveBeenCalledTimes(1);
+        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleCancelShiftOffer');
+
+        // Concurrent claim race: update affects 0 rows.
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            available: 1,
+            offerRequested: null,
+            shiftId: 5,
+            shiftName: 'Steward Patrol',
+            start: kFutureStart,
+            teamName: 'Stewards',
+            userId: 42,
+        }));
+        mockConnection.expect('update', () => 0);
+        mockConnection.expect('commit');
+
+        expect(await cancelShiftOffer({ event: '2026', scheduleId: 101 })).toEqual({
+            success: false,
+            error: 'This shift is no longer assigned to you — someone may have claimed it.',
+        });
+    });
+});

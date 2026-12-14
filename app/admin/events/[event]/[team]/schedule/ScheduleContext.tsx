@@ -266,21 +266,8 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
     const handleHighlightDialogClose = useCallback(() => setHighlightDialogOpen(false), []);
     const handleHighlightDialogOpen = useCallback(() => setHighlightDialogOpen(true), []);
 
-    const handleToggleShiftHighlight = useCallback(async (shiftId: number) => {
-        const highlightedShiftIds =
-            !!highlightedShifts ? new Set(highlightedShifts.split(',').map(v => parseInt(v, 10)))
-                                : new Set();
-
-        highlightedShiftIds.has(shiftId) ? highlightedShiftIds.delete(shiftId)
-                                         : highlightedShiftIds.add(shiftId);
-
-        setHighlightedShifts([ ...highlightedShiftIds ].join(','));
-        await mutate();  // invalidate the `schedule`
-
-    }, [ highlightedShifts, mutate ]);
-
-    const handleClearShiftHighlight = useCallback(async () => {
-        setHighlightedShifts(/* none= */ '');
+    const handleUpdateHighlightedShifts = useCallback(async (shiftIds: number[]) => {
+        setHighlightedShifts(shiftIds.join(','));
         await mutate();  // invalidate the `schedule`
 
     }, [ mutate ]);
@@ -377,8 +364,7 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                                          inclusiveShifts={inclusiveShifts}
                                          shifts={scheduleContext.schedule.metadata.shifts}
                                          teams={scheduleContext.schedule.metadata.teams}
-                                         onChange={handleToggleShiftHighlight}
-                                         onClear={handleClearShiftHighlight}
+                                         onChange={handleUpdateHighlightedShifts}
                                          onClose={handleHighlightDialogClose} /> }
 
             <Snackbar autoHideDuration={3000} onClose={doCloseError} open={!!processingError}>

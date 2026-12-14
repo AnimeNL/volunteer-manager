@@ -548,6 +548,11 @@ export interface GetScheduleResult {
             label: string;
 
             /**
+             * Number of minutes requested for this shift.
+             */
+            demandInMinutes: number;
+
+            /**
              * Colour in which the shift should be displayed on the schedule.
              */
             color: string;
@@ -557,6 +562,11 @@ export interface GetScheduleResult {
              * @deprecated
              */
             localTeam: boolean;
+
+            /**
+             * Number of minutes currently scheduled for this shift.
+             */
+            scheduledInMinutes: number;
 
             /**
              * Status of the shift, i.e. has everything been scheduled already?
@@ -1064,7 +1074,9 @@ export async function getSchedule(
                 id: shift.id,
                 label: shift.name,
                 color: shift.colour,
+                demandInMinutes: shift.demandInMinutes,
                 localTeam: shift.team.id === team.id,
+                scheduledInMinutes: shift.scheduledInMinutes,
                 status:
                     shift.scheduledInMinutes === 0
                         ? 'error'
