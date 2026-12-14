@@ -194,11 +194,15 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => ({
             available: 1,
+            end: kFutureEnd,
             offerRequested: null,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
+            teamId: 3,
             teamName: 'Stewards',
+            teamSlug: 'stewards',
+            teamTitle: 'Steward Team',
             userId: 42,
         }));
         mockConnection.expect('update', () => 1);
@@ -215,11 +219,15 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => ({
             available: 1,
+            end: kFutureEnd,
             offerRequested: null,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
+            teamId: 3,
             teamName: 'Stewards',
+            teamSlug: 'stewards',
+            teamTitle: 'Steward Team',
             userId: 42,
         }));
         mockConnection.expect('update', () => 0);
@@ -237,11 +245,15 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => ({
             available: 0,
+            end: kFutureEnd,
             offerRequested: kOfferRequested,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
+            teamId: 3,
             teamName: 'Stewards',
+            teamSlug: 'stewards',
+            teamTitle: 'Steward Team',
             userId: 42,
         }));
         mockConnection.expect('update', () => 1);

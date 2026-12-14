@@ -45,6 +45,61 @@ type CancelTransactionResult =
     | { status: 'past-or-active' }
     | { status: 'unavailable' };
 
+type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function selectShiftOfferRow(
+    tx: DatabaseTransaction,
+    eventId: number,
+    scheduleId: number,
+) {
+    return tx.selectFrom(tSchedule)
+        .innerJoin(tShifts)
+            .on(tShifts.shiftId.equals(tSchedule.shiftId))
+                .and(tShifts.shiftDeleted.isNull())
+        .innerJoin(tTeams)
+            .on(tTeams.teamId.equals(tShifts.teamId))
+        .where(tSchedule.scheduleId.equals(scheduleId))
+            .and(tSchedule.eventId.equals(eventId))
+            .and(tSchedule.scheduleDeleted.isNull())
+        .select({
+            available: tSchedule.scheduleAvailable,
+            end: tSchedule.scheduleTimeEnd,
+            offerRequested: tSchedule.scheduleOfferRequested,
+            shiftId: tShifts.shiftId,
+            shiftName: tShifts.shiftName,
+            start: tSchedule.scheduleTimeStart,
+            teamId: tTeams.teamId,
+            teamName: tTeams.teamName,
+            teamSlug: tTeams.teamSlug,
+            teamTitle: tTeams.teamTitle,
+            userId: tSchedule.userId,
+        })
+        .executeSelectNoneOrOne();
+}
+
+async function insertShiftOfferLog(
+    tx: DatabaseTransaction,
+    params: {
+        eventId: number;
+        mutation: typeof kScheduleMutation.Offered | typeof kScheduleMutation.OfferCancelled;
+        scheduleId: number;
+        shiftId: number;
+        userId: number;
+    },
+) {
+    await tx.insertInto(tScheduleLogs)
+        .set({
+            eventId: params.eventId,
+            scheduleId: params.scheduleId,
+            mutation: params.mutation,
+            mutationBeforeShiftId: params.shiftId,
+            mutationBeforeUserId: params.userId,
+            mutationAfterUserId: params.userId,
+            mutationUserId: params.userId,
+        })
+        .executeInsert();
+}
+
 /**
  * Server Action allowing the signed-in volunteer to offer an assigned future shift for lead
  * approval and reassignment.
@@ -58,30 +113,7 @@ export async function offerShift(formData: unknown) {
             return { success: false, error: 'Shift offers are not enabled for this event.' };
 
         const result: OfferTransactionResult = await db.transaction(async tx => {
-            const row = await tx.selectFrom(tSchedule)
-                .innerJoin(tShifts)
-                    .on(tShifts.shiftId.equals(tSchedule.shiftId))
-                        .and(tShifts.shiftDeleted.isNull())
-                .innerJoin(tTeams)
-                    .on(tTeams.teamId.equals(tShifts.teamId))
-                .where(tSchedule.scheduleId.equals(data.scheduleId))
-                    .and(tSchedule.eventId.equals(event.id))
-                    .and(tSchedule.scheduleDeleted.isNull())
-                .select({
-                    available: tSchedule.scheduleAvailable,
-                    end: tSchedule.scheduleTimeEnd,
-                    offerRequested: tSchedule.scheduleOfferRequested,
-                    shiftId: tShifts.shiftId,
-                    shiftName: tShifts.shiftName,
-                    start: tSchedule.scheduleTimeStart,
-                    teamId: tTeams.teamId,
-                    teamName: tTeams.teamName,
-                    teamSlug: tTeams.teamSlug,
-                    teamTitle: tTeams.teamTitle,
-                    userId: tSchedule.userId,
-                })
-                .executeSelectNoneOrOne();
-
+            const row = await selectShiftOfferRow(tx, event.id, data.scheduleId);
             if (!row || row.userId !== user.id)
                 return { status: 'unavailable' };
 
@@ -109,17 +141,13 @@ export async function offerShift(formData: unknown) {
             if (!affectedRows)
                 return { status: 'unavailable' };
 
-            await tx.insertInto(tScheduleLogs)
-                .set({
-                    eventId: event.id,
-                    scheduleId: data.scheduleId,
-                    mutation: kScheduleMutation.Offered,
-                    mutationBeforeShiftId: row.shiftId,
-                    mutationBeforeUserId: user.id,
-                    mutationAfterUserId: user.id,
-                    mutationUserId: user.id,
-                })
-                .executeInsert();
+            await insertShiftOfferLog(tx, {
+                eventId: event.id,
+                mutation: kScheduleMutation.Offered,
+                scheduleId: data.scheduleId,
+                shiftId: row.shiftId,
+                userId: user.id,
+            });
 
             return {
                 status: 'ok',
@@ -202,26 +230,7 @@ export async function cancelShiftOffer(formData: unknown) {
             return { success: false, error: 'Schedule data is unavailable for this event.' };
 
         const result: CancelTransactionResult = await db.transaction(async tx => {
-            const row = await tx.selectFrom(tSchedule)
-                .innerJoin(tShifts)
-                    .on(tShifts.shiftId.equals(tSchedule.shiftId))
-                        .and(tShifts.shiftDeleted.isNull())
-                .innerJoin(tTeams)
-                    .on(tTeams.teamId.equals(tShifts.teamId))
-                .where(tSchedule.scheduleId.equals(data.scheduleId))
-                    .and(tSchedule.eventId.equals(event.id))
-                    .and(tSchedule.scheduleDeleted.isNull())
-                .select({
-                    available: tSchedule.scheduleAvailable,
-                    offerRequested: tSchedule.scheduleOfferRequested,
-                    shiftId: tShifts.shiftId,
-                    shiftName: tShifts.shiftName,
-                    start: tSchedule.scheduleTimeStart,
-                    teamName: tTeams.teamName,
-                    userId: tSchedule.userId,
-                })
-                .executeSelectNoneOrOne();
-
+            const row = await selectShiftOfferRow(tx, event.id, data.scheduleId);
             if (!row || row.userId !== user.id)
                 return { status: 'unavailable' };
 
@@ -250,17 +259,13 @@ export async function cancelShiftOffer(formData: unknown) {
             if (!affectedRows)
                 return { status: 'unavailable' };
 
-            await tx.insertInto(tScheduleLogs)
-                .set({
-                    eventId: event.id,
-                    scheduleId: data.scheduleId,
-                    mutation: kScheduleMutation.OfferCancelled,
-                    mutationBeforeShiftId: row.shiftId,
-                    mutationBeforeUserId: user.id,
-                    mutationAfterUserId: user.id,
-                    mutationUserId: user.id,
-                })
-                .executeInsert();
+            await insertShiftOfferLog(tx, {
+                eventId: event.id,
+                mutation: kScheduleMutation.OfferCancelled,
+                scheduleId: data.scheduleId,
+                shiftId: row.shiftId,
+                userId: user.id,
+            });
 
             return {
                 status: 'ok',
