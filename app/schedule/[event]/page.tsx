@@ -304,12 +304,12 @@ export default async function ScheduleLandingPage(props: PageProps<'/schedule/[e
 
     return (
         <Page banner={ <MobileEventBanner eventSlug={context.event.slug} /> }>
+            <OverviewActions context={context} />
+            <OverviewShifts context={context} />
             <OverviewHelpRequests context={context} />
             <OverviewAnnouncementsSection context={context} />
             <OverviewShiftOffers context={context} />
             <OverviewUnseenShifts context={context} />
-            <OverviewActions context={context} />
-            <OverviewShifts context={context} />
             <OverviewBackup context={context} />
             <OverviewVendors context={context} />
             <OverviewResources context={context} />
