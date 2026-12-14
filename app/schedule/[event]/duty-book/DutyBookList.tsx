@@ -125,8 +125,8 @@ export function DutyBookList(props: DutyBookListProps) {
                 </Stack> }
 
             <GroupedExpandableFeed
-                emptyDescription="Perhaps everything is actually going according to plan this year?"
-                emptyTitle="No incidents have been reported yet"
+                emptyDescription="Perhaps everything is going to plan this year?"
+                emptyTitle="No incidents reported yet"
                 groups={days}
                 onActiveChange={handleActiveChange}
                 queryParam="incident"
