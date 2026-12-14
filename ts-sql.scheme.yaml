@@ -3231,7 +3231,8 @@ tables:
     extraDef: auto_increment
   - name: user_id
     type: int(8) unsigned
-    nullable: false
+    nullable: true
+    default: "NULL"
   - name: event_id
     type: int(8) unsigned
     nullable: false
@@ -3239,6 +3240,10 @@ tables:
     type: int(8) unsigned
     nullable: true
     default: "NULL"
+  - name: schedule_available
+    type: tinyint(1)
+    nullable: false
+    default: "0"
   - name: schedule_time_start
     type: datetime
     nullable: false
@@ -3327,9 +3332,10 @@ tables:
   def: |-
     CREATE TABLE `schedule` (
       `schedule_id` int(8) unsigned NOT NULL AUTO_INCREMENT,
-      `user_id` int(8) unsigned NOT NULL,
+      `user_id` int(8) unsigned DEFAULT NULL,
       `event_id` int(8) unsigned NOT NULL,
       `shift_id` int(8) unsigned DEFAULT NULL,
+      `schedule_available` tinyint(1) NOT NULL DEFAULT 0,
       `schedule_time_start` datetime NOT NULL,
       `schedule_time_end` datetime NOT NULL,
       `schedule_updated_by` int(8) unsigned NOT NULL,
@@ -6829,7 +6835,7 @@ relations:
   parentTable: users
   parentColumns:
   - user_id
-  parentCardinality: exactly_one
+  parentCardinality: zero_or_one
   def: FOREIGN KEY (user_id) REFERENCES users (user_id)
   virtual: false
 - table: email_accounts_permissions

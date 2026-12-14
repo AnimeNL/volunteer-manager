@@ -965,7 +965,7 @@ export async function getSchedule(
                 end: scheduledShift.end.toString({ timeZoneName: 'never' }),
                 title: shift.name,
                 color: shift.colour,
-                resource: scheduledShift.resource,
+                resource: scheduledShift.resource!,
                 noContribution: shift.categoryContributionCounts ? undefined : true,
             });
 

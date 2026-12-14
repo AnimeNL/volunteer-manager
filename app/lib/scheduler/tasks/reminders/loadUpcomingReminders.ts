@@ -226,6 +226,9 @@ export async function loadUpcomingRemindersForEvent(
     const shiftActivityKeys = new Set<string>();
 
     for (const row of shiftRows) {
+        if (row.userId === undefined)
+            continue;
+
         const volunteer = optedIn.get(row.userId);
         if (!volunteer)
             continue;
