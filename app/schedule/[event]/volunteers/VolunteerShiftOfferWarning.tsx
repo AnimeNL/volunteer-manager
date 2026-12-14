@@ -70,7 +70,7 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
             'claims it.';
 
     return (
-        <Stack spacing={1} useFlexGap>
+        <Stack>
             <Stack
                 direction="row"
                 spacing={1.5}
@@ -123,8 +123,8 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
                     Cancel
                 </Button>
             </Stack>
-            <Collapse in={!!error}>
-                <Alert severity="error" onClose={() => setError(undefined)}>
+            <Collapse in={!!error} unmountOnExit>
+                <Alert severity="error" onClose={() => setError(undefined)} sx={{ mt: 1 }}>
                     {error}
                 </Alert>
             </Collapse>
