@@ -201,6 +201,7 @@ export type Settings = {
     'schedule-enable-calendar-subscription': boolean;
     'schedule-enable-open-shifts': boolean;
     'schedule-enable-scanner': boolean;
+    'schedule-enable-shift-offers': boolean;
     'schedule-search-candidate-fuzziness': number;
     'schedule-search-candidate-minimum-score': number;
     'schedule-search-result-limit': number;

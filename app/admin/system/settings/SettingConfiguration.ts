@@ -462,6 +462,16 @@ export const kSettingsConfiguration = {
                     'schedule portal',
             },
             {
+                setting: 'schedule-enable-shift-offers',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Enable shift offers',
+                description:
+                    'Whether volunteers can offer assigned future shifts for lead approval and ' +
+                    'reassignment from the schedule portal',
+            },
+            {
                 setting: 'schedule-unseen-shift-warning-hours',
                 type: 'number',
                 defaultValue: 24,

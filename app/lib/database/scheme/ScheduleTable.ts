@@ -18,6 +18,7 @@ export class ScheduleTable extends Table<DBConnection, 'ScheduleTable'> {
     eventId = this.column('event_id', 'int');
     shiftId = this.optionalColumnWithDefaultValue('shift_id', 'int');
     scheduleAvailable = this.columnWithDefaultValue('schedule_available', 'int');
+    scheduleOfferRequested = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('schedule_offer_requested', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     scheduleTimeStart = this.column<Temporal.ZonedDateTime>('schedule_time_start', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     scheduleTimeEnd = this.column<Temporal.ZonedDateTime>('schedule_time_end', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     scheduleUpdatedBy = this.column('schedule_updated_by', 'int');

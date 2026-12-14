@@ -3508,6 +3508,10 @@ tables:
     type: tinyint(1)
     nullable: false
     default: "0"
+  - name: schedule_offer_requested
+    type: datetime
+    nullable: true
+    default: "NULL"
   - name: schedule_time_start
     type: datetime
     nullable: false
@@ -3600,6 +3604,7 @@ tables:
       `event_id` int(8) unsigned NOT NULL,
       `shift_id` int(8) unsigned DEFAULT NULL,
       `schedule_available` tinyint(1) NOT NULL DEFAULT 0,
+      `schedule_offer_requested` datetime DEFAULT NULL,
       `schedule_time_start` datetime NOT NULL,
       `schedule_time_end` datetime NOT NULL,
       `schedule_updated_by` int(8) unsigned NOT NULL,
