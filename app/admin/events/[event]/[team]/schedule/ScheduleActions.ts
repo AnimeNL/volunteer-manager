@@ -773,8 +773,6 @@ type DateRangeInput = {
     settings: {
         'schedule-day-view-start-time'?: string;
         'schedule-day-view-end-time'?: string;
-        'schedule-event-view-start-hours'?: number;
-        'schedule-event-view-end-hours'?: number;
     };
 };
 
@@ -801,13 +799,24 @@ function determineDateRange(input: DateRangeInput) {
         };
     }
 
-    const startHours = input.settings['schedule-event-view-start-hours'] ?? 4;
-    const endHours = input.settings['schedule-event-view-end-hours'] ?? 2;
+    const min = input.event.startTime
+        .withTimeZone(input.event.timeZone)
+        .toPlainDate()
+        .toZonedDateTime({
+            timeZone: input.event.timeZone,
+            plainTime: '07:00:00',
+        });
 
-    return {
-        min: input.event.startTime.subtract({ hours: startHours }),
-        max: input.event.endTime.add({ hours: endHours }),
-    };
+    const max = input.event.endTime
+        .withTimeZone(input.event.timeZone)
+        .toPlainDate()
+        .add({ days: 1 })
+        .toZonedDateTime({
+            timeZone: input.event.timeZone,
+            plainTime: '00:00:00',
+        });
+
+    return { min, max };
 }
 
 /**
