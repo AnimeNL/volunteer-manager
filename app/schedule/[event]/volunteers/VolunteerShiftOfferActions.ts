@@ -6,7 +6,9 @@
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
+import { Publish, kSubscriptionType } from '@lib/subscriptions';
 import { executeServerAction } from '@lib/serverAction';
+import { formatTimeRange, toEventTime } from '../lib/programTime';
 import { invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
@@ -23,7 +25,16 @@ const kShiftOfferData = z.object({
 });
 
 type OfferTransactionResult =
-    | { status: 'ok'; shiftName: string; teamName: string }
+    | {
+        status: 'ok';
+        endMs: number;
+        shiftName: string;
+        startMs: number;
+        teamId: number;
+        teamName: string;
+        teamSlug: string;
+        teamTitle: string;
+    }
     | { status: 'already-offered' }
     | { status: 'past-or-active' }
     | { status: 'unavailable' };
@@ -58,11 +69,15 @@ export async function offerShift(formData: unknown) {
                     .and(tSchedule.scheduleDeleted.isNull())
                 .select({
                     available: tSchedule.scheduleAvailable,
+                    end: tSchedule.scheduleTimeEnd,
                     offerRequested: tSchedule.scheduleOfferRequested,
                     shiftId: tShifts.shiftId,
                     shiftName: tShifts.shiftName,
                     start: tSchedule.scheduleTimeStart,
+                    teamId: tTeams.teamId,
                     teamName: tTeams.teamName,
+                    teamSlug: tTeams.teamSlug,
+                    teamTitle: tTeams.teamTitle,
                     userId: tSchedule.userId,
                 })
                 .executeSelectNoneOrOne();
@@ -108,8 +123,13 @@ export async function offerShift(formData: unknown) {
 
             return {
                 status: 'ok',
+                endMs: row.end.epochMilliseconds,
                 shiftName: row.shiftName,
+                startMs: row.start.epochMilliseconds,
+                teamId: row.teamId,
                 teamName: row.teamName,
+                teamSlug: row.teamSlug,
+                teamTitle: row.teamTitle,
             };
         });
 
@@ -143,6 +163,27 @@ export async function offerShift(formData: unknown) {
                 shift: result.shiftName,
                 team: result.teamName,
             });
+
+        const formattedTime = formatTimeRange(
+            toEventTime(result.startMs, event.timeZone),
+            toEventTime(result.endMs, event.timeZone),
+            { includeDay: true });
+
+        await Publish({
+            type: kSubscriptionType.ShiftOffer,
+            typeId: result.teamId,
+            sourceUserId: user.id,
+            message: {
+                event: event.shortName,
+                eventSlug: event.slug,
+                name: props.user.name,
+                shift: result.shiftName,
+                teamSlug: result.teamSlug,
+                teamTitle: result.teamTitle,
+                time: formattedTime,
+                userId: user.id,
+            },
+        });
 
         return { success: true, refresh: true };
     });

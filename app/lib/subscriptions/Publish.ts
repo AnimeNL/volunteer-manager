@@ -5,6 +5,7 @@ import type { ApplicationMessage } from './drivers/ApplicationDriver';
 import type { HelpMessage } from './drivers/HelpDriver';
 import type { IncidentMessage } from './drivers/IncidentDriver';
 import type { RegistrationMessage } from './drivers/RegistrationDriver';
+import type { ShiftOfferMessage } from './drivers/ShiftOfferDriver';
 import type { TestMessage } from './drivers/TestDriver';
 import db, { tSubscriptions, tSubscriptionsPublications, tUsers } from '@lib/database';
 
@@ -28,6 +29,7 @@ type Publication = PublicationBase & (
     { type: 'Help'; typeId: number; message: HelpMessage } |
     { type: 'Incident'; typeId: number; message: IncidentMessage } |
     { type: 'Registration'; typeId?: undefined; message: RegistrationMessage } |
+    { type: 'ShiftOffer'; typeId: number; message: ShiftOfferMessage } |
     { type: 'Test'; typeId?: undefined; message: TestMessage }
 );
 

@@ -17,6 +17,7 @@ export const kPublicationSubscriptionType = {
     Help: "Help",
     Incident: "Incident",
     Registration: "Registration",
+    ShiftOffer: "ShiftOffer",
     Test: "Test",
 } as const;
 

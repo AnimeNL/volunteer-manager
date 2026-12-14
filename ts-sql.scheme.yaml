@@ -403,7 +403,7 @@ tables:
     nullable: true
     default: "NULL"
   - name: publication_subscription_type
-    type: enum('Application','Help','Incident','Registration','Test')
+    type: enum('Application','Help','Incident','Registration','ShiftOffer','Test')
     nullable: false
   - name: publication_subscription_type_id
     type: int(8) unsigned
@@ -429,7 +429,7 @@ tables:
     CREATE TABLE `subscriptions_publications` (
       `publication_id` int(8) unsigned NOT NULL AUTO_INCREMENT,
       `publication_user_id` int(8) unsigned DEFAULT NULL,
-      `publication_subscription_type` enum('Application','Help','Incident','Registration','Test') NOT NULL,
+      `publication_subscription_type` enum('Application','Help','Incident','Registration','ShiftOffer','Test') NOT NULL,
       `publication_subscription_type_id` int(8) unsigned DEFAULT NULL,
       `publication_created` datetime NOT NULL,
       PRIMARY KEY (`publication_id`)
@@ -4140,7 +4140,7 @@ tables:
     type: int(8) unsigned
     nullable: false
   - name: subscription_type
-    type: enum('Application','Help','Incident','Registration','Test')
+    type: enum('Application','Help','Incident','Registration','ShiftOffer','Test')
     nullable: false
   - name: subscription_type_id
     type: int(8) unsigned
@@ -4180,7 +4180,7 @@ tables:
     CREATE TABLE `subscriptions` (
       `subscription_id` int(8) unsigned NOT NULL AUTO_INCREMENT,
       `subscription_user_id` int(8) unsigned NOT NULL,
-      `subscription_type` enum('Application','Help','Incident','Registration','Test') NOT NULL,
+      `subscription_type` enum('Application','Help','Incident','Registration','ShiftOffer','Test') NOT NULL,
       `subscription_type_id` int(8) unsigned DEFAULT NULL,
       `subscription_channel_email` tinyint(1) unsigned NOT NULL,
       `subscription_channel_notification` tinyint(1) unsigned NOT NULL,

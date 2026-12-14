@@ -9,8 +9,17 @@ import { cancelShiftOffer, offerShift } from './VolunteerShiftOfferActions';
 
 const mockInvalidateCache = vi.fn();
 const mockLogRecord = spyOnRecordedLogs();
+const mockPublish = vi.fn();
 const mockReadSetting = vi.fn();
 const mockRequireAuth = vi.fn();
+
+vi.mock('@lib/subscriptions', async importOriginal => {
+    const actual = await importOriginal<typeof import('@lib/subscriptions')>();
+    return {
+        ...actual,
+        Publish: (...args: unknown[]) => mockPublish(...args),
+    };
+});
 
 vi.mock('@lib/cache', async importOriginal => {
     const actual = await importOriginal<typeof import('@lib/cache')>();
@@ -51,6 +60,7 @@ describe('VolunteerShiftOfferActions', () => {
     const mockConnection = useMockConnection();
     const kNow = Temporal.ZonedDateTime.from('2026-06-05T12:00:00Z[UTC]');
     const kFutureStart = '2026-06-05 14:00:00';
+    const kFutureEnd = '2026-06-05 16:00:00';
     const kPastStart = '2026-06-05 11:00:00';
     const kOfferRequested = '2026-06-05 12:00:00';
 
@@ -59,7 +69,12 @@ describe('VolunteerShiftOfferActions', () => {
         mockReadSetting.mockResolvedValue(true);
         mockRequireAuth.mockResolvedValue({
             currentTime: kNow,
-            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026' },
+            event: {
+                id: 10,
+                shortName: 'AnimeCon 2026',
+                slug: '2026',
+                timeZone: 'Europe/Amsterdam',
+            },
             eventState: {},
             user: { id: 42 },
         });
@@ -85,11 +100,15 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => ({
             available: 0,
+            end: kFutureEnd,
             offerRequested: null,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
+            teamId: 3,
             teamName: 'Stewards',
+            teamSlug: 'stewards',
+            teamTitle: 'Steward Team',
             userId: 42,
         }));
         mockConnection.expect('update', () => 1);
@@ -99,6 +118,11 @@ describe('VolunteerShiftOfferActions', () => {
         const result = await offerShift({ event: '2026', scheduleId: 101 });
         expect(result).toEqual({ success: true, refresh: true });
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
+        expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'ShiftOffer',
+            typeId: 3,
+            sourceUserId: 42,
+        }));
         expect(mockLogRecord).toHaveBeenCalledTimes(1);
         expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleOfferShift');
         expect(mockLogRecord.mock.calls[0][0].parameters).toEqual({
@@ -114,11 +138,15 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => ({
             available: 0,
+            end: kFutureEnd,
             offerRequested: null,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
+            teamId: 3,
             teamName: 'Stewards',
+            teamSlug: 'stewards',
+            teamTitle: 'Steward Team',
             userId: 99,
         }));
         mockConnection.expect('commit');
@@ -130,11 +158,15 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => ({
             available: 0,
+            end: kFutureEnd,
             offerRequested: null,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kPastStart,
+            teamId: 3,
             teamName: 'Stewards',
+            teamSlug: 'stewards',
+            teamTitle: 'Steward Team',
             userId: 42,
         }));
         mockConnection.expect('commit');
@@ -146,11 +178,15 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => ({
             available: 0,
+            end: kFutureEnd,
             offerRequested: kOfferRequested,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
+            teamId: 3,
             teamName: 'Stewards',
+            teamSlug: 'stewards',
+            teamTitle: 'Steward Team',
             userId: 42,
         }));
         mockConnection.expect('commit');

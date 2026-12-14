@@ -104,6 +104,7 @@ export default async function AccountSubscriptionPage(
             case kSubscriptionType.Application:
             case kSubscriptionType.Help:
             case kSubscriptionType.Incident:
+            case kSubscriptionType.ShiftOffer:
                 type = `${subscription.type}/${subscription.typeId}`;
                 break;
 

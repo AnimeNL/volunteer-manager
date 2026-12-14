@@ -7,6 +7,7 @@ import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import MultipleStopIcon from '@mui/icons-material/MultipleStop';
 import NewReleasesIcon from '@mui/icons-material/NewReleases';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 
 import type { SubscriptionType } from '@lib/subscriptions';
 import db, { tTeams } from '@lib/database';
@@ -95,6 +96,14 @@ export async function getSubscriptionTypes(): Promise<SubscriptionTypeInfo[]> {
             label: 'New user registrations',
             description: 'Creation of a new user account on the portal',
         },
+        ...teams.map(team => ({
+            id: `${kSubscriptionType.ShiftOffer}/${team.id}`,
+            type: kSubscriptionType.ShiftOffer,
+            typeId: team.id,
+            Icon: SwapHorizIcon,
+            label: `Shift offers for ${team.name}`,
+            description: 'When a volunteer requests to offer an assigned shift',
+        })),
         {
             id: kSubscriptionType.Test,
             type: kSubscriptionType.Test,
