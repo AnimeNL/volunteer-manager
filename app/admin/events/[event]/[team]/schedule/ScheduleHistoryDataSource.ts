@@ -3,20 +3,20 @@
 
 import { z } from 'zod/v4';
 
-import type { Mutation } from '@lib/database';
+import type { ScheduleMutation } from '@lib/database';
 import { createDataSource, withContext, withRowModel } from '@app/admin/components/DataTable';
 import { formatDate } from '@lib/Temporal';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tSchedule, tScheduleLogs, tShifts, tUsers } from '@lib/database';
 
 import { kEventTransformer, kTeamTransformer } from '@app/admin/components/DataTable';
-import { kMutation } from '@lib/database';
+import { kScheduleMutation } from '@lib/database';
 
 /**
  * Type definition of the information contained for a mutation.
  */
 interface MutationInfo {
-    mutation: Mutation;
+    mutation: ScheduleMutation;
 
     beforeShift?: string;
     beforeTimeStart?: Temporal.ZonedDateTime;
@@ -33,22 +33,22 @@ interface MutationInfo {
  * Formats the given `mutation` into a human-readable string. This considers all of the important
  * permutations that can be made to the schedule, clarifying to the reader what has changed.
  */
-function formatMutation(mutation: MutationInfo, timezone: string): string {
+export function formatMutation(mutation: MutationInfo, timezone: string): string {
     const beforeShiftName = mutation.beforeShift ?? 'unassigned';
     const afterShiftName = mutation.afterShift ?? 'unassigned';
 
     switch (mutation.mutation) {
-        case kMutation.Created:
+        case kScheduleMutation.Created:
             return mutation.afterUser
                 ? `Created a new shift for ${mutation.afterUser}`
                 : `Created an unassigned ${afterShiftName} shift`;
 
-        case kMutation.Deleted:
+        case kScheduleMutation.Deleted:
             return mutation.beforeUser
                 ? `Removed a ${beforeShiftName} shift for ${mutation.beforeUser}`
                 : `Removed an unassigned ${beforeShiftName} shift`;
 
-        case kMutation.Updated: {
+        case kScheduleMutation.Updated: {
             if (!!mutation.afterShift && mutation.beforeShift !== mutation.afterShift) {
                 const target = mutation.afterUser ?? mutation.beforeUser ?? 'unassigned';
                 return `Changed a ${beforeShiftName} shift to a ${afterShiftName} shift ` +
@@ -91,6 +91,27 @@ function formatMutation(mutation: MutationInfo, timezone: string): string {
 
             break;
         }
+
+        case kScheduleMutation.Offered:
+            return `Offered a ${beforeShiftName} shift`;
+
+        case kScheduleMutation.OfferCancelled:
+            return `Withdrew the offer for a ${beforeShiftName} shift`;
+
+        case kScheduleMutation.OfferDismissed:
+            return mutation.beforeUser
+                ? `Dismissed the ${beforeShiftName} shift offer for ${mutation.beforeUser}`
+                : `Dismissed the offer for a ${beforeShiftName} shift`;
+
+        case kScheduleMutation.Opened:
+            return mutation.beforeUser
+                ? `Marked a ${beforeShiftName} shift for ${mutation.beforeUser} as open`
+                : `Marked an unassigned ${beforeShiftName} shift as open`;
+
+        case kScheduleMutation.Closed:
+            return mutation.beforeUser
+                ? `Marked a ${beforeShiftName} shift for ${mutation.beforeUser} as no longer open`
+                : `Marked an unassigned ${beforeShiftName} shift as no longer open`;
     }
 
     return 'Unknown mutation';

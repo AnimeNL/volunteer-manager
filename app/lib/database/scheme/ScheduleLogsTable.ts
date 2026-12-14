@@ -16,6 +16,11 @@ export const kMutation = {
     Created: "Created",
     Updated: "Updated",
     Deleted: "Deleted",
+    Offered: "Offered",
+    OfferCancelled: "OfferCancelled",
+    OfferDismissed: "OfferDismissed",
+    Opened: "Opened",
+    Closed: "Closed",
 } as const;
 
 export type Mutation = keyof typeof kMutation;

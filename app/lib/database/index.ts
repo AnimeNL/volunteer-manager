@@ -97,8 +97,6 @@ export {
     type EventSaleCategory,
     type EventTicketCategory,
     type EventTicketProvider,
-    type Mutation,
-    type ScheduleMutation,
     type ShirtFit,
     type ShirtSize,
     type SubscriptionType,
@@ -106,14 +104,15 @@ export {
     kEventSaleCategory,
     kEventTicketCategory,
     kEventTicketProvider,
-    kMutation,
-    kScheduleMutation,
     kShirtFit,
     kShirtSize,
     kSubscriptionType,
 } from './EnumerationCheck';
 
-export { type MutationSeverity, kMutationSeverity } from './scheme/ActivitiesLogsTable';
+export { type Mutation, type MutationSeverity, kMutation, kMutationSeverity }
+    from './scheme/ActivitiesLogsTable';
+export { type Mutation as ScheduleMutation, kMutation as kScheduleMutation }
+    from './scheme/ScheduleLogsTable';
 export { type ContentType, kContentType } from './scheme/ContentTable';
 export { type DisplayHelpRequestStatus, kDisplayHelpRequestStatus } from './scheme/DisplaysTable';
 export {

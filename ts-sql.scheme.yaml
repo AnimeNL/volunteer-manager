@@ -4203,7 +4203,7 @@ tables:
     type: int(4) unsigned
     nullable: false
   - name: mutation
-    type: enum('Created','Updated','Deleted')
+    type: enum('Created','Updated','Deleted','Offered','OfferCancelled','OfferDismissed','Opened','Closed')
     nullable: false
   - name: mutation_before_shift_id
     type: int(4) unsigned
@@ -4272,7 +4272,7 @@ tables:
       `mutation_id` int(4) unsigned NOT NULL AUTO_INCREMENT,
       `event_id` int(4) unsigned NOT NULL,
       `schedule_id` int(4) unsigned NOT NULL,
-      `mutation` enum('Created','Updated','Deleted') NOT NULL,
+      `mutation` enum('Created','Updated','Deleted','Offered','OfferCancelled','OfferDismissed','Opened','Closed') NOT NULL,
       `mutation_before_shift_id` int(4) unsigned DEFAULT NULL,
       `mutation_before_time_start` datetime DEFAULT NULL,
       `mutation_before_time_end` datetime DEFAULT NULL,

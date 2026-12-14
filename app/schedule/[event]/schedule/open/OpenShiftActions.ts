@@ -13,7 +13,7 @@ import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 import db, { tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
 
-import { kMutation } from '@lib/database';
+import { kScheduleMutation } from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `claimOpenShift`.
@@ -107,7 +107,7 @@ export async function claimOpenShift(formData: unknown) {
                 .set({
                     eventId: event.id,
                     scheduleId: data.scheduleId,
-                    mutation: kMutation.Updated,
+                    mutation: kScheduleMutation.Updated,
                     mutationBeforeShiftId: row.shiftId,
                     mutationBeforeUserId: row.userId,
                     mutationAfterUserId: user.id,

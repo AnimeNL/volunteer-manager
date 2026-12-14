@@ -12,13 +12,10 @@ import type { PublicationSubscriptionType } from './scheme/SubscriptionsPublicat
 import type { TicketProvider } from './scheme/UsersEventsTicketsTable';
 import type { VendorShirtFit, VendorShirtSize } from './scheme/VendorsTable';
 import { type ActivityType, kActivityType } from './scheme/ActivitiesTable';
-import { type Mutation, kMutation } from './scheme/ActivitiesLogsTable';
 import { type SaleCategory, kSaleCategory } from './scheme/EventsSalesConfigurationTable';
 import { type EventTicketCategory, kEventTicketCategory }
     from './scheme/EventsTicketsConfigurationTable';
 import { type TicketsProvider, kTicketsProvider } from './scheme/EventsTable';
-import { type Mutation as ScheduleMutation, kMutation as kScheduleMutation }
-    from './scheme/ScheduleLogsTable';
 import { type SubscriptionType, kSubscriptionType } from './scheme/SubscriptionsTable';
 import {
     type ParticipationTshirtFit,
@@ -50,20 +47,15 @@ export type _EnumerationChecks = [
     AssertEqual<SubscriptionType, PublicationSubscriptionType>,
     AssertEqual<LogSeverity, ErrorSeverity>,
     AssertEqual<LogSeverity, ErrorLogSeverity>,
-    AssertSubset<ScheduleMutation, Mutation>,
     AssertSubset<SaleCategory, EventTicketCategory>,
 ];
 
 export {
     type ActivityType,
     type EventTicketCategory,
-    type Mutation,
-    type ScheduleMutation,
     type SubscriptionType,
     kActivityType,
     kEventTicketCategory,
-    kMutation,
-    kScheduleMutation,
     kSubscriptionType,
 };
 

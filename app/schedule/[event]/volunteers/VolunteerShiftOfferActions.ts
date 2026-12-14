@@ -14,7 +14,7 @@ import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
 import db, { tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
 
-import { kMutation } from '@lib/database';
+import { kScheduleMutation } from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `offerShift` and `cancelShiftOffer`.
@@ -113,7 +113,7 @@ export async function offerShift(formData: unknown) {
                 .set({
                     eventId: event.id,
                     scheduleId: data.scheduleId,
-                    mutation: kMutation.Updated,
+                    mutation: kScheduleMutation.Offered,
                     mutationBeforeShiftId: row.shiftId,
                     mutationBeforeUserId: user.id,
                     mutationAfterUserId: user.id,
@@ -254,7 +254,7 @@ export async function cancelShiftOffer(formData: unknown) {
                 .set({
                     eventId: event.id,
                     scheduleId: data.scheduleId,
-                    mutation: kMutation.Updated,
+                    mutation: kScheduleMutation.OfferCancelled,
                     mutationBeforeShiftId: row.shiftId,
                     mutationBeforeUserId: user.id,
                     mutationAfterUserId: user.id,

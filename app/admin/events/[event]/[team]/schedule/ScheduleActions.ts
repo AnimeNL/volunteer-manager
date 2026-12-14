@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import type { CachedEvent } from '@lib/cache';
+import type { ScheduleMutation } from '@lib/database';
 import { determineAvailability, validateTime } from './fn/determineAvailability';
 import { executeServerAction } from '@lib/serverAction';
 import { getShiftsForEvent } from '@app/admin/lib/getShiftsForEvent';
@@ -19,7 +20,7 @@ import db, { tActivities, tActivitiesTimeslots, tRoles, tSchedule, tScheduleLogs
     tUsersEvents, tUsersEventsPreferencesAvailability } from '@lib/database';
 
 import type { kServiceHoursProperty } from '@app/(registration)/registration/[slug]/application/ApplicationActions';
-import { kMutation, kRegistrationStatus } from '@lib/database';
+import { kRegistrationStatus, kScheduleMutation } from '@lib/database';
 import { kTemporalPlainDate, kTemporalZonedDateTime } from '@lib/ZodHelpers';
 
 /**
@@ -144,7 +145,7 @@ export async function createScheduleEntry(eventSlug: string, teamSlug: string, s
                 .set({
                     eventId: event.id,
                     scheduleId,
-                    mutation: kMutation.Created,
+                    mutation: kScheduleMutation.Created,
                     mutationAfterShiftId: shift.shiftId,
                     mutationAfterTimeStart: shift.start,
                     mutationAfterTimeEnd: shift.end,
@@ -225,7 +226,7 @@ export async function deleteScheduleEntry(
                     .set({
                         eventId: event.id,
                         scheduleId,
-                        mutation: kMutation.Deleted,
+                        mutation: kScheduleMutation.Deleted,
                         mutationBeforeShiftId: scheduledShift.shiftId,
                         mutationBeforeTimeStart: scheduledShift.timeStart,
                         mutationBeforeTimeEnd: scheduledShift.timeEnd,
@@ -423,7 +424,7 @@ export async function updateScheduleEntry(
                         .set({
                             eventId: event.id,
                             scheduleId,
-                            mutation: kMutation.Updated,
+                            mutation: kScheduleMutation.Updated,
                             mutationBeforeShiftId,
                             mutationBeforeTimeStart,
                             mutationBeforeTimeEnd,
@@ -435,6 +436,28 @@ export async function updateScheduleEntry(
                             mutationUserId: user.id,
                         })
                         .executeInsert();
+                } else {
+                    let secondaryMutation: ScheduleMutation | undefined;
+                    if (shift.available === 0 && scheduleAvailable === 1)
+                        secondaryMutation = kScheduleMutation.Opened;
+                    else if (shift.available === 1 && scheduleAvailable === 0)
+                        secondaryMutation = kScheduleMutation.Closed;
+                    else if (shift.offerRequested !== undefined && clearOffer)
+                        secondaryMutation = kScheduleMutation.OfferDismissed;
+
+                    if (secondaryMutation) {
+                        await tx.insertInto(tScheduleLogs)
+                            .set({
+                                eventId: event.id,
+                                scheduleId,
+                                mutation: secondaryMutation,
+                                mutationBeforeShiftId: shift.shiftId,
+                                mutationBeforeUserId: shift.userId,
+                                mutationAfterUserId: targetUserId,
+                                mutationUserId: user.id,
+                            })
+                            .executeInsert();
+                    }
                 }
             }
 
