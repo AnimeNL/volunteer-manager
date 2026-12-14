@@ -1,7 +1,9 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
+import CardActions from '@mui/material/CardActions';
 import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
 import HotelOutlinedIcon from '@mui/icons-material/HotelOutlined';
@@ -9,8 +11,10 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
+import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import LoginOutlinedIcon from '@mui/icons-material/LoginOutlined';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
+import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import TagOutlinedIcon from '@mui/icons-material/TagOutlined';
 import Typography from '@mui/material/Typography';
@@ -22,6 +26,8 @@ import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
 import { getVolunteerHotelBookings } from './hotelData';
 import { requireScheduleAccess } from '../lib/access';
+
+import { kPillBorderRadius } from '../Constants';
 
 /**
  * Type describing a single confirmed hotel room booking.
@@ -91,6 +97,29 @@ function HotelBookingDetails(props: { booking: HotelBooking }) {
                             secondary={secondary} />
                     </ListItem> ) }
             </List>
+            { !!booking.location &&
+                <CardActions sx={{ pb: 1.5, pt: 0.5, px: 1.5 }}>
+                    <Button
+                        color="secondary"
+                        component="a"
+                        disableElevation
+                        endIcon={ <OpenInNewOutlinedIcon fontSize="small" /> }
+                        fullWidth
+                        href={booking.location}
+                        rel="noopener noreferrer"
+                        size="small"
+                        startIcon={ <LocationOnOutlinedIcon fontSize="small" /> }
+                        sx={{
+                            borderRadius: kPillBorderRadius,
+                            fontWeight: 600,
+                            py: 0.75,
+                            textTransform: 'none',
+                        }}
+                        target="_blank"
+                        variant="contained">
+                        Open in Google Maps
+                    </Button>
+                </CardActions> }
         </>
     );
 }

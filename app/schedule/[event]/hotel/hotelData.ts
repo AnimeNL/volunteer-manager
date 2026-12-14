@@ -16,6 +16,7 @@ interface VolunteerHotelBooking {
     checkOut: Temporal.PlainDate;
     hotelName: string;
     id: number;
+    location?: string;
     reservation?: string;
     roomName: string;
     sharingWith: string[];
@@ -29,6 +30,7 @@ interface CachedHotelBookingRow {
     checkOut: Temporal.PlainDate;
     firstName?: string;
     firstUserId?: number;
+    hotelLocation?: string;
     hotelName: string;
     id: number;
     reservation?: string;
@@ -70,6 +72,7 @@ const loadEventHotelBookings = cache(
                             id: tHotelsBookings.bookingId,
                             checkIn: tHotelsBookings.bookingCheckIn,
                             checkOut: tHotelsBookings.bookingCheckOut,
+                            hotelLocation: tHotels.hotelLocation,
                             hotelName: tHotels.hotelName,
                             reservation: tHotelsBookings.bookingReservation,
                             roomName: tHotels.hotelRoomName,
@@ -124,6 +127,7 @@ export async function getVolunteerHotelBookings(
             checkOut: row.checkOut,
             hotelName: row.hotelName,
             id: row.id,
+            location: row.hotelLocation,
             reservation: row.reservation,
             roomName: row.roomName,
             sharingWith,
