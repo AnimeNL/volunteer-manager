@@ -56,6 +56,18 @@ the new request is not an obvious iteration or follow-up on the current step, as
 confirmation of their intentions (e.g., whether they meant to commit first or want to combine the
 changes) before proceeding.
 
+## Planning & Iteration Granularity
+
+When writing a technical plan for multi-part work:
+
+* **Keep iterations small and single-concern**: Split work into small, independently reviewable and
+  verifiable commits — typically one cohesive concern per iteration (e.g., adding settings,
+  extending a data-layer API, introducing a pure helper with tests, adding a UI primitive, wiring
+  up a route) rather than bundling multiple layers into a few large commits.
+* **Estimate LOC per iteration**: Include a rough estimated LOC delta (e.g. `~45 LOC`) for each
+  planned iteration so commit scope is visible upfront and oversized steps can be split before
+  writing code.
+
 ## Component READMEs
 
 Component `README.md` files (such as `app/lib/auth/README.md` and `app/lib/database/README.md`) are
