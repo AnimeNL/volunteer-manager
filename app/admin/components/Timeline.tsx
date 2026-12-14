@@ -69,12 +69,13 @@ export function Timeline(props: TimelineProps) {
 
     }, [ subject ]);
 
-    // Only render timelines on the client, never on the server. This is meaningful because the
-    // calendar component calculates text colour, which yields different results.
-    if (!mounted)
-        return null;
-
     const theme = colorScheme.mode === 'system' ? colorScheme.systemMode : colorScheme.mode;
+
+    // Only render timelines on the client, once the active colour scheme has resolved. This is
+    // meaningful because the calendar component calculates text colour (which yields different
+    // results on the server) and otherwise flashes the light theme before switching to dark mode.
+    if (!mounted || !theme)
+        return null;
 
     return (
         <>
