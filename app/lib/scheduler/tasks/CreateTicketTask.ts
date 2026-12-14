@@ -11,7 +11,7 @@ import { executeTaskNow, scheduleTask } from '@lib/scheduler';
 import db, { tEvents, tUsersEvents, tUsersEventsTickets, tWeeztixOrders, tWeeztixTickets }
     from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Parameter scheme applying to the `CreateTicketTask`.

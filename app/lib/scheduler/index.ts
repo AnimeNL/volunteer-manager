@@ -8,7 +8,7 @@ import { globalScheduler } from './SchedulerImpl';
 import { insertTask, scheduleTask, type TaskRequest } from './ScheduleTask';
 import db, { tTasks } from '@lib/database';
 
-import { kTaskResult } from '@lib/database/Types';
+import { kTaskResult } from '@lib/database';
 
 export { scheduleTask };
 

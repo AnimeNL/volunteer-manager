@@ -15,7 +15,7 @@ import { resolveEventDomain } from '@lib/reminders/resolveEventDomain';
 import { resolveReminderSettings } from '@lib/reminders/ReminderSettings';
 import db, { tScheduleReminders } from '@lib/database';
 
-import { kReminderChannel, kReminderTargetType } from '@lib/database/Types';
+import { kReminderChannel, kReminderTargetType } from '@lib/database';
 import { kReminderPreEventMarginHours } from './reminders/loadUpcomingReminders';
 import { kReminderSettingsKeys } from '@lib/reminders/ReminderSettings';
 

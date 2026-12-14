@@ -16,7 +16,7 @@ import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tActivitiesTim
 
 import { kDefaultEventBoundaryEndHours, kDefaultEventBoundaryStartHours }
     from './AvailabilityTimeline';
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Injectable slice-loading contract used by `EventStateStore` and overridden by fakes in unit

@@ -9,7 +9,7 @@ import { normalizeVitalRoute } from './normalizeRoute';
 import { readSetting } from '@lib/Settings';
 import db, { tWebVitals } from '@lib/database';
 
-import { kWebVitalDeviceType, kWebVitalMetric, kWebVitalNavigationType } from '@lib/database/Types';
+import { kWebVitalDeviceType, kWebVitalMetric, kWebVitalNavigationType } from '@lib/database';
 
 /**
  * Maximum number of Web Vitals entries accepted in a single beacon payload.

@@ -24,7 +24,7 @@ import { initialisePermissionRoles } from './access/PermissionRoles';
 import { normalizeClientIp } from './RateLimit';
 import db, { tEvents, tRoles, tStorage, tTeams, tUsers, tUsersEvents } from '../database';
 
-import { kRegistrationStatus } from '../database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Row shape returned by the user authentication query in `loadUserAuthenticationContext()`.

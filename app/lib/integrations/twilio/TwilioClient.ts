@@ -7,7 +7,7 @@ import client from 'twilio';
 import type { TwilioSmsMessage, TwilioWhatsappMessage } from './TwilioTypes';
 import { TwilioLogger } from './TwilioLogger';
 
-import { kTwilioOutboxType } from '@lib/database/Types';
+import { kTwilioOutboxType } from '@lib/database';
 import { kTwilioSmsMessage, kTwilioWhatsappMessage, type TwilioRegion } from './TwilioTypes';
 
 /**

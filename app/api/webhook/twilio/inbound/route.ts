@@ -8,7 +8,7 @@ import twilio from 'twilio';
 import { authenticateAndRecordTwilioRequest } from '../authenticateAndRecordTwilioRequest';
 import { handleInboundMessage } from './handleInboundMessage';
 
-import { kTwilioWebhookEndpoint } from '@lib/database/Types';
+import { kTwilioWebhookEndpoint } from '@lib/database';
 
 /**
  * Webhook invoked when an inbound message has been received over one of our communication channels,

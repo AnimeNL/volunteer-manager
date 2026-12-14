@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { Scheduler } from './Scheduler';
-import type { TaskResult } from '../database/Types';
+import type { TaskResult } from '@lib/database';
 import { insertTask } from './InsertTask';
 import db, { tTasks } from '@lib/database';
 

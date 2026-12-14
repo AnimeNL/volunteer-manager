@@ -3,14 +3,14 @@
 
 import type { Order } from '@lib/integrations/weeztix/WeeztixTypes';
 import type { WeeztixClient } from '@lib/integrations/weeztix';
-import type { WeeztixTicketType } from '@lib/database/Types';
+import type { WeeztixTicketType } from '@lib/database';
 import { FinanceProcessor } from '@app/admin/events/[event]/finance/FinanceProcessor';
 import { Task } from '../Task';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
 import { milliseconds } from '@lib/wait';
 import db, { tEvents, tWeeztixOrders, tWeeztixPurchases, tWeeztixTicketTypes, tWeeztixTickets } from '@lib/database';
 
-import { kWeeztixTicketType } from '@lib/database/Types';
+import { kWeeztixTicketType } from '@lib/database';
 
 /**
  * Configuration options available for the `WeeztixImportTask` mechanism.

@@ -7,7 +7,7 @@ import { ApplicationDriver } from './drivers/ApplicationDriver';
 import { HelpDriver } from './drivers/HelpDriver';
 import { IncidentDriver } from './drivers/IncidentDriver';
 import { RegistrationDriver } from './drivers/RegistrationDriver';
-import { type SubscriptionType, kSubscriptionType } from '@lib/database/Types';
+import { type SubscriptionType, kSubscriptionType } from '@lib/database';
 import { TestDriver } from './drivers/TestDriver';
 
 /**

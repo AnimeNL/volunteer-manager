@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 
 import { validateRequest as validateTwilioRequest } from 'twilio';
 
-import type { TwilioWebhookEndpoint } from '@lib/database/Types';
+import type { TwilioWebhookEndpoint } from '@lib/database';
 import { readSetting } from '@lib/Settings';
 import db, { tTwilioWebhookCalls } from '@lib/database';
 

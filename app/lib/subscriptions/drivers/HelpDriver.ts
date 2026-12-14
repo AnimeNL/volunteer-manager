@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { Driver, type Message, type Recipient } from '../Driver';
-import { type DisplayHelpRequestTarget, kDisplayHelpRequestTarget } from '@lib/database/Types';
+import { type DisplayHelpRequestTarget, kDisplayHelpRequestTarget } from '@lib/database';
 import { SendEmailTask } from '@lib/scheduler/tasks/SendEmailTask';
 import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
 import { SendWhatsappTask } from '@lib/scheduler/tasks/SendWhatsappTask';

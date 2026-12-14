@@ -4,7 +4,7 @@
 import type { PaletteMode } from '@mui/material/styles';
 
 import type { CachedEvent, CachedTeam } from './Types';
-import type { EnvironmentPurpose } from '../database/Types';
+import type { EnvironmentPurpose } from '@lib/database';
 import type { EventStateCacheEntry } from '@lib/event/EventStateCacheEntry';
 import type { InvalidationScope, ResolvedInvalidationContext } from './InvalidationScopes';
 import type { UserAuthenticationContext } from '@lib/auth';

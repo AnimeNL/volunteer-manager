@@ -8,7 +8,7 @@ import type { User } from '@lib/auth';
 import { truncateToByteLength } from '@lib/database/Utilities';
 import db, { tErrorLogs } from '@lib/database';
 
-import { kErrorSource, type ErrorSource } from './database/Types';
+import { kErrorSource, type ErrorSource } from '@lib/database';
 
 /**
  * Enumeration containing all the valid log severities. Will be stored as a string, and must be kept

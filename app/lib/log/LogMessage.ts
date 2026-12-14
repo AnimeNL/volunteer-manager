@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { LogDifferences } from './LogTypes';
-import type { LogSeverity } from '@lib/database/Types';
+import type { LogSeverity } from '@lib/ErrorLog';
 import type { LogType } from './LogDescriptors';
 
 /**

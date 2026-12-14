@@ -6,7 +6,7 @@ import { createPasswordResetToken, createUserAccessCode, verifyUserCredentials }
 import { hashPassword } from './Password';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { kAuthType } from '../database/Types';
+import { kAuthType } from '@lib/database';
 
 describe('AccountStore.verifyUserCredentials', () => {
     const mockConnection = useMockConnection();

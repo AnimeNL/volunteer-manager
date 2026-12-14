@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { CachedEvent } from '@lib/cache/Types';
-import type { EventTicketProvider } from '@lib/database/Types';
+import type { EventTicketProvider } from '@lib/database';
 import type { TicketService } from './TicketService';
 import { Weeztix } from './backends/Weeztix';
 import { YourTicketProvider } from './backends/YourTicketProvider';

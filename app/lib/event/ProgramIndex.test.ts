@@ -3,7 +3,7 @@
 
 import { ProgramIndex, type ProgramSlice } from './ProgramIndex';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 
 const kSampleSlice: ProgramSlice = {
     areas: [

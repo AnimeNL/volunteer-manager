@@ -7,7 +7,7 @@ import { E2eDatabase } from './fixtures/Database';
 import { bootstrapDatabase, kBootstrapVolunteer } from './fixtures/Bootstrap';
 import { tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 test.describe('Schedule portal', () => {
     let db: E2eDatabase;

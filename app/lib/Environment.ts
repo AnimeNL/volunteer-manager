@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 
 import type { PaletteMode } from '@mui/material';
 
-import type { EnvironmentPurpose } from './database/Types';
+import type { EnvironmentPurpose } from '@lib/database';
 
 import { Cache } from '@lib/cache';
 import db, { tEnvironments, tTeams } from '@lib/database';

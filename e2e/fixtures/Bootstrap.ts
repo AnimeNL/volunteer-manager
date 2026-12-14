@@ -16,7 +16,7 @@ import {
 
 import {
     kAuthType, kContentType, kEnvironmentPurpose, kEventAvailabilityStatus,
-} from '@lib/database/Types';
+} from '@lib/database';
 
 /**
  * Generates an OWASP Argon2id PHC string compatible with `app/lib/auth/Password.ts` using a

@@ -7,7 +7,7 @@ import { Cache, invalidateCache } from '@lib/cache';
 import { EventStateStore } from './EventStateStore';
 import { buildTestEvent, ms, zdt } from '@lib/test/eventState';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 
 function createMockEvent(id = 42, festivalId = 9001): CachedEvent {
     return buildTestEvent({

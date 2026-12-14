@@ -7,7 +7,7 @@ import { ShiftIndex, type ScheduleSlice, type ShiftsSlice } from './ShiftIndex';
 import { VolunteerIndex } from './VolunteerIndex';
 import { kInternalActivityOffset } from './ScheduleProgram';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 
 function buildEventState(params: {
     program: ProgramSlice;

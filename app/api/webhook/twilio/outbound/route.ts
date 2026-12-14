@@ -7,7 +7,7 @@ import type { NextRequest } from 'next/server';
 import { authenticateAndRecordTwilioRequest } from '../authenticateAndRecordTwilioRequest';
 import db, { tOutboxTwilio } from '@lib/database';
 
-import { kTwilioWebhookEndpoint } from '@lib/database/Types';
+import { kTwilioWebhookEndpoint } from '@lib/database';
 
 /**
  * Priority of the status values from Twilio, where a higher priority is more progressive or final.

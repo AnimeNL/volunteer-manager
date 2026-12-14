@@ -6,7 +6,7 @@ import {
 } from './loadUpcomingReminders';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { kReminderTargetType } from '@lib/database/Types';
+import { kReminderTargetType } from '@lib/database';
 
 describe('loadUpcomingReminders', () => {
     const mockConnection = useMockConnection();

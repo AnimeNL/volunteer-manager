@@ -4,7 +4,7 @@
 import type { DBConnection } from '@lib/database';
 import { tActivities, tTeams, tUsers, tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Parameters relaying context about the recipient of the message that's been generated.

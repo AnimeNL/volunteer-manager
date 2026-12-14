@@ -17,7 +17,7 @@ import { storeBlobData } from '@lib/database/BlobStore';
 import db, { tUsers } from '@lib/database';
 
 import { kAuthRateLimits } from '../RateLimit';
-import { kCommunicationLanguage, kFileType } from '@lib/database/Types';
+import { kCommunicationLanguage, kFileType } from '@lib/database';
 
 /**
  * Maximum permitted avatar upload size (5 MiB).

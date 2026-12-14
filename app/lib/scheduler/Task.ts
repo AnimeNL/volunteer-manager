@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { TaskContext } from './TaskContext';
-import type { TaskResult as TaskInvocationResult } from '../database/Types';
+import type { TaskResult as TaskInvocationResult } from '@lib/database';
 
 export type TaskResult = TaskInvocationResult | 'InvalidTaskId';
 

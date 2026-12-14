@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventTicketProvider, VendorTeam } from '@lib/database/Types';
+import type { EventTicketProvider, VendorTeam } from '@lib/database';
 
 /**
  * Information globally cached for a particular event.

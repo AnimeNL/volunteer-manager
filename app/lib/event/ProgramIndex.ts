@@ -1,12 +1,12 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { ActivityType } from '@lib/database/Types';
+import type { ActivityType } from '@lib/database';
 import type { EventActivity, EventArea, EventLocation, EventTimeslot } from './Types';
 import type { MapPolygon } from '@lib/map/MapPolygon';
 import { IntervalIndex } from './IntervalIndex';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 
 /**
  * Raw program slice loaded from the database and passed to `ProgramIndex`.

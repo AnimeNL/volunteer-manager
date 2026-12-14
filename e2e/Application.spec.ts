@@ -8,7 +8,7 @@ import { E2eDatabase } from './fixtures/Database';
 import { bootstrapDatabase, kBootstrapAdmin, kBootstrapVolunteer } from './fixtures/Bootstrap';
 import { tUsersEvents, tUsersEventsPreferencesParticipation } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 async function signInWithDialog(page: Page, email: string, password: string): Promise<void> {
     await expect(page.getByText('Hello there!')).toBeVisible();

@@ -3,13 +3,13 @@
 
 import type { FinancialFilter, FinancialFilterOptions, ProviderProduct, ProviderProductSales,
     ProviderSale } from '../Types';
-import type { WeeztixTicketType } from '@lib/database/Types';
+import type { WeeztixTicketType } from '@lib/database';
 import { computeWeeztixTicketCapacity } from '@lib/integrations/weeztix';
 import { groupSalesByKey } from '../TicketHelpers';
 import db, { tActivities, tEventsTicketsConfiguration, tWeeztixOrders, tWeeztixPurchases,
     tWeeztixTicketTypes, tWeeztixTickets } from '@lib/database';
 
-import { kWeeztixTicketType } from '@lib/database/Types';
+import { kWeeztixTicketType } from '@lib/database';
 
 /**
  * Weeztix order statuses that represent settled, active orders eligible for financial reporting.

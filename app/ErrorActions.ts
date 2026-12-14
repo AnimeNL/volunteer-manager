@@ -6,11 +6,11 @@
 import { forbidden } from 'next/navigation';
 import { z } from 'zod/v4';
 
-import type { LogSeverity } from '@lib/database/Types';
+import type { LogSeverity } from '@lib/ErrorLog';
 import { RecordErrorLog } from '@lib/ErrorLog';
 import { executeServerAction } from '@lib/serverAction';
 
-import { kErrorSource } from '@lib/database/Types';
+import { kErrorSource } from '@lib/database';
 import { kLogSeverity } from '@lib/ErrorLog';
 
 /**

@@ -9,7 +9,7 @@ import { RecordErrorLog, kLogSeverity } from '@lib/ErrorLog';
 import { TaskRunner } from '@lib/scheduler/TaskRunner';
 import { globalScheduler } from '@lib/scheduler/SchedulerImpl';
 
-import { kTaskResult } from '@lib/database/Types';
+import { kTaskResult } from '@lib/database';
 
 /**
  * Request schema for the Scheduler API, exposed through /api/scheduler.

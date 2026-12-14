@@ -6,12 +6,12 @@ import { ZodError } from 'zod/v4';
 import { runWithTaskContext } from '@lib/integrations/Instrumentation';
 
 import type { Scheduler, TaskIdentifier } from './Scheduler';
-import type { TaskResult as TaskInvocationResult } from '@lib/database/Types';
+import type { TaskResult as TaskInvocationResult } from '@lib/database';
 import type { TaskResult, TaskWithParams } from './Task';
 import { TaskContext } from './TaskContext';
 import { kTaskRegistry } from './TaskRegistry';
 
-import { kTaskResult } from '@lib/database/Types';
+import { kTaskResult } from '@lib/database';
 
 /**
  * Global cache for the task runner instances. One task runner will be lazily created for each

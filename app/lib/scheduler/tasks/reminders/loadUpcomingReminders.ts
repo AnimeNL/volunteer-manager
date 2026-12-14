@@ -2,14 +2,14 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
-import type { ReminderTargetType } from '@lib/database/Types';
+import type { ReminderTargetType } from '@lib/database';
 import { parseReminderChannel } from '@lib/reminders/ReminderChannels';
 import db, {
     tActivities, tActivitiesLocations, tActivitiesTimeslots, tEvents, tSchedule, tShifts, tUsers,
     tUsersEventsFavourites, tUsersSettings,
 } from '@lib/database';
 
-import { kReminderTargetType } from '@lib/database/Types';
+import { kReminderTargetType } from '@lib/database';
 
 /**
  * Active or upcoming event considered by the reminder sweeper.

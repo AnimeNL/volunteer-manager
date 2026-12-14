@@ -4,7 +4,7 @@
 import { ProgramIndex } from './ProgramIndex';
 import { ShiftIndex } from './ShiftIndex';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 
 const kProgram = new ProgramIndex({
     areas: [

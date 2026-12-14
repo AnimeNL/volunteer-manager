@@ -6,7 +6,7 @@ import { ShiftIndex } from './ShiftIndex';
 import { VolunteerIndex } from './VolunteerIndex';
 import { kTestTimeZone, ms, zdt } from '@lib/test/eventState';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 
 const kContext = {
     startTime: zdt('2026-06-12T12:00:00+02:00'),

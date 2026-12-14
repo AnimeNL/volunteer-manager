@@ -9,11 +9,11 @@ import { TaskWithParams } from '../Task';
 import { createAnimeConClient } from '@lib/integrations/animecon';
 import { invalidateCache } from '@lib/cache';
 
-import type { Mutation, MutationSeverity } from '@lib/database/Types';
+import type { Mutation, MutationSeverity } from '@lib/database';
 import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tActivitiesLogs,
     tActivitiesTimeslots, tEvents } from '@lib/database';
 
-import { kActivityType, kMutation, kMutationSeverity } from '@lib/database/Types';
+import { kActivityType, kMutation, kMutationSeverity } from '@lib/database';
 
 /**
  * Parameter scheme applying to the `ImportActivitiesTask`.

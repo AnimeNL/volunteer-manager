@@ -7,7 +7,7 @@ import { TaskContext } from '../TaskContext';
 import { formatDate } from '@lib/Temporal';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { kMutationSeverity } from '@lib/database/Types';
+import { kMutationSeverity } from '@lib/database';
 
 type PartialWithRequiredId<T> = Partial<T> & { id: number};
 

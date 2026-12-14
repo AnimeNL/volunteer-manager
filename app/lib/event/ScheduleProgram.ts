@@ -7,7 +7,7 @@ import type { ProgramTimeslotFilter } from './ProgramIndex';
 import type { ShiftIndex } from './ShiftIndex';
 import { ProgramIndex, type ProgramSlice } from './ProgramIndex';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 
 /**
  * Deterministic offset for activity IDs synthesised from shifts that are not associated with an

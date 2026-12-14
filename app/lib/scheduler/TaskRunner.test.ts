@@ -6,7 +6,7 @@ import { MockScheduler } from './MockScheduler';
 import { TaskRunner } from './TaskRunner';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { kTaskResult } from '@lib/database/Types';
+import { kTaskResult } from '@lib/database';
 
 describe('TaskRunner', () => {
     const mockConnection = useMockConnection();

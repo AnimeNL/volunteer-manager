@@ -39,7 +39,7 @@ import { sealPasswordResetRequest, sealRegistrationRequest } from '../Tokens';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { kAuthRateLimits } from '../RateLimit';
-import { kAuthType } from '../../database/Types';
+import { kAuthType } from '@lib/database';
 
 describe('AccountAuthActions', () => {
     const mockConnection = useMockConnection();

@@ -5,7 +5,7 @@ import { SendScheduleRemindersTask } from './SendScheduleRemindersTask';
 import { TaskContext } from '../TaskContext';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { kReminderTargetType } from '@lib/database/Types';
+import { kReminderTargetType } from '@lib/database';
 
 const mockLoadEvents = vi.fn();
 const mockLoadOptedIn = vi.fn();

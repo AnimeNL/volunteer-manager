@@ -10,7 +10,7 @@ import { invalidateCache } from '@lib/cache';
 import { sealPasswordResetRequest } from './Tokens';
 import db, { tUsers, tUsersAuth } from '../database';
 
-import { kAuthType } from '../database/Types';
+import { kAuthType } from '@lib/database';
 
 /**
  * Lifetime of newly issued one-time access codes, in seconds (24 hours).

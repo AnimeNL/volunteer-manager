@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventTicketCategory, EventTicketProvider } from '@lib/database/Types';
+import type { EventTicketCategory, EventTicketProvider } from '@lib/database';
 import type { FinancialFilter, FinancialFilterOptions, ProviderProduct, ProviderProductSales,
     Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketFinancialSummary,
     TicketSearchRequest, TicketSearchResults, TicketStatistics, TicketType, VolunteerTicket }
@@ -16,7 +16,7 @@ import { kTicketSearchSortFieldMap, listTicketConfigurationsByProvider,
 import db, { tEventsTicketsConfiguration, tUsersEventsTickets, tWeeztixOrders, tWeeztixPurchases,
     tWeeztixTicketTypes, tWeeztixTickets } from '@lib/database';
 
-import { kWeeztixTicketType } from '@lib/database/Types';
+import { kWeeztixTicketType } from '@lib/database';
 
 /**
  * Normalised row projected from either `weeztix_tickets` or `weeztix_purchases` joined with its

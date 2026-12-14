@@ -5,7 +5,7 @@ import { cache } from 'react';
 import crypto from 'node:crypto';
 
 import type { Environment } from './Environment';
-import type { RegistrationStatus } from './database/Types';
+import type { RegistrationStatus } from '@lib/database';
 import { getAuthenticationContext, type AuthenticationContext } from './auth';
 import { isBefore } from '@lib/Temporal';
 import db, { tEnvironmentsEvents, tEvents, tEventsTeams, tTeams, tUsersEvents }
