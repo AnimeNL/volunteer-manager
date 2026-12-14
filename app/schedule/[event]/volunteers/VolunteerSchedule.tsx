@@ -13,7 +13,6 @@ import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import type { ShiftOfferStatus, VolunteerScheduleData, VolunteerScheduleEntry }
@@ -22,6 +21,7 @@ import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableScheduleGroup, ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
+import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { VolunteerNotesCard } from './VolunteerNotesCard';
 import { VolunteerNotesEditor } from './VolunteerNotesEditor';
 import { VolunteerShiftDetails } from './VolunteerShiftDetails';
@@ -134,16 +134,18 @@ function renderOfferStatusAdornment(status?: ShiftOfferStatus): React.ReactNode 
 
     if (status === 'pending') {
         return (
-            <Tooltip title="Waiting for lead approval">
-                <ScheduleOutlinedIcon sx={{ color: 'warning.main', fontSize: 16 }} />
-            </Tooltip>
+            <StatusIcon
+                icon={ <ScheduleOutlinedIcon sx={{ fontSize: 16 }} /> }
+                title="Waiting for lead approval"
+                tone="warning" />
         );
     }
 
     return (
-        <Tooltip title="Approved — awaiting reassignment">
-            <SwapHorizIcon sx={{ color: 'warning.main', fontSize: 16 }} />
-        </Tooltip>
+        <StatusIcon
+            icon={ <SwapHorizIcon sx={{ fontSize: 16 }} /> }
+            title="Approved — awaiting reassignment"
+            tone="warning" />
     );
 }
 
