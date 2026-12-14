@@ -3,6 +3,7 @@
 
 import type { RegisteredTasks } from './TaskRegistry';
 import type { Scheduler } from './Scheduler';
+import type { TaskResult } from './Task';
 import { TaskRunner } from './TaskRunner';
 import { globalScheduler } from './SchedulerImpl';
 import { insertTask, scheduleTask, type TaskRequest } from './ScheduleTask';
@@ -58,4 +59,18 @@ export async function executeTaskNow<ParamsType = unknown>(
     const result = await taskRunner.executeTask({ taskId });
 
     return result === kTaskResult.TaskSuccess;
+}
+
+/**
+ * Utility function to immediately execute an existing scheduled task identified by `taskId` and
+ * await its completion. The task must not have been executed yet. Returns the task execution
+ * result, or `'InvalidTaskId'` when the task does not exist or has already executed.
+ */
+export async function executeExistingTaskNow(
+    taskId: number, scheduler?: Scheduler): Promise<TaskResult>
+{
+    const actualScheduler = scheduler ?? globalScheduler;
+    const taskRunner = TaskRunner.getOrCreateForScheduler(actualScheduler);
+
+    return await taskRunner.executeTask({ taskId });
 }

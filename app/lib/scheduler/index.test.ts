@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { MockScheduler } from './MockScheduler';
-import { executeTaskNow, scheduleTask } from './index';
+import { executeExistingTaskNow, executeTaskNow, scheduleTask } from './index';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { kTaskResult } from '@lib/database';
@@ -75,5 +75,57 @@ describe('scheduler', () => {
                 succeed ? kTaskResult.TaskSuccess : kTaskResult.TaskFailure);
             expect(scheduler.taskQueueSize).toEqual(0);
         }
+    });
+
+    it('should be able to immediately execute an existing pending task', async () => {
+        const scheduler = new MockScheduler;
+        expect(scheduler.taskQueueSize).toEqual(0);
+
+        for (const succeed of [ true, false ]) {
+            const taskId = succeed ? 300 : 301;
+            const taskParams = { succeed };
+
+            mockConnection.expect('selectOneRow', (query, params) => {
+                expect(params).toEqual([ taskId ]);
+                return {
+                    taskId,
+                    taskName: 'NoopComplexTask',
+                    params: JSON.stringify(taskParams),
+                    parentTaskId: undefined,
+                    intervalMs: null,
+                };
+            });
+
+            let recordedResult: string | undefined;
+            mockConnection.expect('beginTransaction');
+            mockConnection.expect('update', (query, params) => {
+                expect(params).toHaveLength(4);
+                expect(params[3]).toEqual(taskId);
+                recordedResult = params[0];
+            });
+            mockConnection.expect('commit');
+
+            const expectedResult = succeed ? kTaskResult.TaskSuccess : kTaskResult.TaskFailure;
+            const result = await executeExistingTaskNow(taskId, scheduler);
+
+            expect(result).toEqual(expectedResult);
+            expect(recordedResult).toEqual(expectedResult);
+            expect(scheduler.taskQueueSize).toEqual(0);
+        }
+    });
+
+    it('should return InvalidTaskId when executing a missing or already executed task', async () => {
+        const scheduler = new MockScheduler;
+        expect(scheduler.taskQueueSize).toEqual(0);
+
+        mockConnection.expect('selectOneRow', (query, params) => {
+            expect(params).toEqual([ 404 ]);
+            return undefined;
+        });
+
+        const result = await executeExistingTaskNow(404, scheduler);
+
+        expect(result).toEqual('InvalidTaskId');
+        expect(scheduler.taskQueueSize).toEqual(0);
     });
 });
