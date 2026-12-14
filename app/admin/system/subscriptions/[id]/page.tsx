@@ -22,8 +22,9 @@ import { InlineAccountLink } from '@app/admin/components/InlineAccountLink';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { SubscriptionTypeIcon } from './SubscriptionTypeIcon';
+import { TeamSubscriptionGroup } from './TeamSubscriptionGroup';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { getSubscriptionTypes } from '../getSubscriptionTypes';
+import { getSubscriptionTypes, type SubscriptionTypeInfo } from '../getSubscriptionTypes';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tSubscriptions, tUsers } from '@lib/database';
@@ -143,6 +144,58 @@ export default async function AccountSubscriptionPage(
 
     const serverAction = updateSubscriptions.bind(null, user.id);
 
+    const generalSubscriptions: SubscriptionTypeInfo[] = [];
+    const teamGroupMap = new Map<number, {
+        id: number;
+        name: string;
+        subscriptions: SubscriptionTypeInfo[];
+    }>();
+
+    for (const subscriptionType of subscriptionTypes) {
+        if (!subscriptionType.team) {
+            generalSubscriptions.push(subscriptionType);
+            continue;
+        }
+
+        let group = teamGroupMap.get(subscriptionType.team.id);
+        if (!group) {
+            group = {
+                id: subscriptionType.team.id,
+                name: subscriptionType.team.name,
+                subscriptions: [],
+            };
+            teamGroupMap.set(subscriptionType.team.id, group);
+        }
+
+        group.subscriptions.push(subscriptionType);
+    }
+
+    const teamGroups = [ ...teamGroupMap.values() ].sort(
+        (lhs, rhs) => lhs.name.localeCompare(rhs.name));
+
+    const renderSubscriptionItem = (
+        subscriptionType: SubscriptionTypeInfo, divider: boolean, nested: boolean) => (
+        <ListItem key={subscriptionType.id} disableGutters divider={divider}
+                  sx={ nested ? { pl: 7 } : undefined }>
+            <ListItemIcon sx={ nested ? { minWidth: 44 } : undefined }>
+                <SubscriptionTypeIcon Icon={subscriptionType.Icon} name={subscriptionType.id} />
+            </ListItemIcon>
+            <ListItemText primary={ nested
+                              ? (subscriptionType.shortLabel ?? subscriptionType.label)
+                              : subscriptionType.label }
+                          secondary={subscriptionType.description}
+                          slotProps={{
+                              primary: { noWrap: true, variant: 'body2' },
+                              secondary: { noWrap: true, variant: 'body2' },
+                          }} />
+            <Box sx={{ ml: 2 }}>
+                <ToggleButtonGroupElement name={subscriptionType.id}
+                                          options={kChannelOptions}
+                                          color="primary" size="small" />
+            </Box>
+        </ListItem>
+    );
+
     return (
         <>
             <Section icon={ <StreamIcon color="primary" /> }
@@ -157,47 +210,58 @@ export default async function AccountSubscriptionPage(
                     or WhatsApp.
                 </SectionIntroduction>
             </Section>
-            <Section noHeader>
+            <Box sx={{ pb: 2 }}>
                 <FormGrid action={serverAction} defaultValues={defaultValues}>
-                    { (!user.email && hasEmailSubscription) &&
-                        <Grid size={{ xs: 12 }}>
-                            <Alert severity="error">
-                                {user.firstName} has subscriptions to their e-mail address, but we
-                                don't have their address on file.
-                            </Alert>
-                        </Grid> }
-                    { (!user.phoneNumber && hasPhoneNumberSubscription) &&
-                        <Grid size={{ xs: 12 }}>
-                            <Alert severity="error">
-                                {user.firstName} has subscriptions to their phone number, but we
-                                don't have their number on file.
-                            </Alert>
-                        </Grid> }
+                { (!user.email && hasEmailSubscription) &&
                     <Grid size={{ xs: 12 }}>
-                        <List disablePadding sx={{ my: -2 }}>
-                            { subscriptionTypes.map((subscriptionType, index) =>
-                                <ListItem key={index} disableGutters
-                                          divider={ index < subscriptionTypes.length - 1 }>
-                                    <ListItemIcon>
-                                        <SubscriptionTypeIcon Icon={subscriptionType.Icon}
-                                                              name={subscriptionType.id} />
-                                    </ListItemIcon>
-                                    <ListItemText primary={subscriptionType.label}
-                                                  secondary={subscriptionType.description}
-                                                  slotProps={{
-                                                      primary: { noWrap: true, variant: 'body2' },
-                                                      secondary: { noWrap: true, variant: 'body2' },
-                                                  }} />
-                                    <Box sx={{ ml: 2 }}>
-                                        <ToggleButtonGroupElement name={subscriptionType.id}
-                                                                  options={kChannelOptions}
-                                                                  color="primary" size="small" />
-                                    </Box>
-                                </ListItem> ) }
+                        <Alert severity="error">
+                            {user.firstName} has subscriptions to their e-mail address, but we
+                            don't have their address on file.
+                        </Alert>
+                    </Grid> }
+                { (!user.phoneNumber && hasPhoneNumberSubscription) &&
+                    <Grid size={{ xs: 12 }}>
+                        <Alert severity="error">
+                            {user.firstName} has subscriptions to their phone number, but we
+                            don't have their number on file.
+                        </Alert>
+                    </Grid> }
+                <Grid size={{ xs: 12 }}>
+                    <Section title="General subscriptions">
+                        <List disablePadding sx={{ mb: '-16px !important', mt: '8px !important' }}>
+                            { generalSubscriptions.map((subscriptionType, index) =>
+                                renderSubscriptionItem(
+                                    subscriptionType,
+                                    index < generalSubscriptions.length - 1,
+                                    /* nested= */ false)) }
                         </List>
-                    </Grid>
+                    </Section>
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                    <Section title="Team subscriptions">
+                        <List disablePadding sx={{ mb: '-16px !important', mt: '8px !important' }}>
+                            { teamGroups.map((group, index) =>
+                                <TeamSubscriptionGroup
+                                    key={group.id}
+                                    teamName={group.name}
+                                    items={group.subscriptions.map(subscription => ({
+                                        id: subscription.id,
+                                        label: subscription.shortLabel ?? subscription.label,
+                                    }))}
+                                    divider={ index < teamGroups.length - 1 }>
+                                    <List disablePadding>
+                                        { group.subscriptions.map((subscription, subIndex) =>
+                                            renderSubscriptionItem(
+                                                subscription,
+                                                subIndex < group.subscriptions.length - 1,
+                                                /* nested= */ true)) }
+                                    </List>
+                                </TeamSubscriptionGroup>) }
+                        </List>
+                    </Section>
+                </Grid>
                 </FormGrid>
-            </Section>
+            </Box>
         </>
     );
 }

@@ -45,9 +45,22 @@ export interface SubscriptionTypeInfo {
     label: string;
 
     /**
+     * Short category label displayed when nested inside a team group.
+     */
+    shortLabel?: string;
+
+    /**
      * Description with a slightly more elaborate explanation of what it's about.
      */
     description: string;
+
+    /**
+     * Team this subscription is scoped to, if any.
+     */
+    team?: {
+        id: number;
+        name: string;
+    };
 }
 
 /**
@@ -70,23 +83,32 @@ export async function getSubscriptionTypes(): Promise<SubscriptionTypeInfo[]> {
             typeId: team.id,
             Icon: NewReleasesIcon,
             label: `Application for ${team.name}`,
+            shortLabel: 'Applications',
             description: 'When a volunteer applies to help out',
+            team: { id: team.id, name: team.name },
         })),
-        ...Object.entries(kTargetToTypeId).map(([ type, typeId ]) => ({
-            id: `${kSubscriptionType.Help}/${typeId}`,
-            type: kSubscriptionType.Help,
-            typeId: typeId,
-            Icon: HelpOutlineOutlinedIcon,
-            label: `Help request for ${type}`,
-            description: 'Request for help issued through our displays',
-        })),
+        ...Object.entries(kTargetToTypeId).map(([ type, typeId ]) => {
+            const matchingTeam = teams.find(team => team.name === type);
+            return {
+                id: `${kSubscriptionType.Help}/${typeId}`,
+                type: kSubscriptionType.Help,
+                typeId: typeId,
+                Icon: HelpOutlineOutlinedIcon,
+                label: `Help request for ${type}`,
+                shortLabel: matchingTeam ? 'Help requests' : undefined,
+                description: 'Request for help issued through our displays',
+                team: matchingTeam ? { id: matchingTeam.id, name: matchingTeam.name } : undefined,
+            };
+        }),
         ...teams.filter(team => team.enableDutyBook).map(team => ({
             id: `${kSubscriptionType.Incident}/${team.id}`,
             type: kSubscriptionType.Incident,
             typeId: team.id,
             Icon: BookIcon,
             label: `Duty Book incidents for ${team.name}`,
+            shortLabel: 'Duty Book incidents',
             description: 'Report of an incident through the portal',
+            team: { id: team.id, name: team.name },
         })),
         {
             id: kSubscriptionType.Registration,
@@ -102,7 +124,9 @@ export async function getSubscriptionTypes(): Promise<SubscriptionTypeInfo[]> {
             typeId: team.id,
             Icon: SwapHorizIcon,
             label: `Shift offers for ${team.name}`,
+            shortLabel: 'Shift offers',
             description: 'When a volunteer requests to offer an assigned shift',
+            team: { id: team.id, name: team.name },
         })),
         {
             id: kSubscriptionType.Test,
