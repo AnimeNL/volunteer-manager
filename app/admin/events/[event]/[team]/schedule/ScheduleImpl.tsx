@@ -43,10 +43,10 @@ import { updateScheduleSettings } from './ScheduleActions';
  * Background color to issue to markers on the schedule, depending on what they represent.
  */
 const kMarkerBackgroundColor = {
-    avoid: '#ffe082',
-    unavailable: '#eceff1',
-    'highlight-demand': '#ffeb3b60',
-    'highlight-timeslot': '#76ff0350',
+    avoid: 'var(--acon-timeline-marker-avoid)',
+    unavailable: 'var(--acon-timeline-marker-unavailable)',
+    'highlight-demand': 'var(--acon-timeline-marker-highlight-demand)',
+    'highlight-timeslot': 'var(--acon-timeline-marker-highlight-timeslot)',
 };
 
 /**
@@ -395,6 +395,7 @@ export function ScheduleImpl(props: ScheduleImplProps) {
 
     return (
         <Paper sx={theme => ({
+            overflow: 'hidden',
             '& .acon-sidebar-hours': { opacity: 0.75 },
             '& .acon-sidebar-hours.scant': { color: theme.palette.info.main },
             '& .acon-sidebar-hours.ideal': { color: theme.palette.success.main },

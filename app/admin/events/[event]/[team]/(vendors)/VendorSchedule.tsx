@@ -145,7 +145,7 @@ export function VendorSchedule(props: VendorScheduleProps) {
 
             markers.push({
                 resource: vendor.id,
-                background: '#f4f4f4',
+                background: 'var(--acon-timeline-marker-unavailable)',
                 start: Temporal.ZonedDateTime.from(event.startTime)
                     .withTimeZone(event.timezone).with({ hour: 0, minute: 0, second: 0 })
                         .toString({ timeZoneName: 'never' }),
