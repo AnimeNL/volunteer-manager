@@ -21,6 +21,7 @@ import { AuthenticationContext, AuthenticationContextManager } from './Authentic
  * should be activated when a user clicks on the logo.
  */
 export const kLogoContainerStyles: React.CSSProperties = {
+    colorScheme: 'light',
     cursor: 'pointer',
     pointerEvents: 'none',
     width: '256px',

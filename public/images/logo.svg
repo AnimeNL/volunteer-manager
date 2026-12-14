@@ -3,6 +3,10 @@
      found in the LICENSE file. -->
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 500 500">
     <style>
+        :root {
+            color-scheme: light dark;
+        }
+
         circle, path {
             fill: #3e2723;
             stroke: #3e2723;
