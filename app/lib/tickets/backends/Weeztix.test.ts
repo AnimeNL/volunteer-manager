@@ -258,4 +258,34 @@ describe('Weeztix', () => {
             ],
         });
     });
+
+    it('falls back to orderName when the ticket holder name is whitespace-only', async () => {
+        const service = new Weeztix('event-guid-1');
+
+        mockConnection.expect('selectManyRows', () => [
+            {
+                id: 'ticket-ws',
+                purchaseId: 'order-ws',
+                ticketId: 'type-weekend',
+                name: encryptWeeztixName('tickets', 'ticket-ws', '   '),
+                nickname: undefined,
+                orderName: encryptWeeztixName('orders', 'order-ws', 'Fallback Owner'),
+                ticketName: 'Weekend Pass',
+                barcode: 'BC-WS',
+                purchased: '2026-08-01T10:00:00Z[UTC]',
+                cancelled: false,
+                complimentary: false,
+            },
+        ]);
+        mockConnection.expect('selectManyRows', () => []);
+
+        const result = await service.searchTickets({
+            query: 'fallback',
+            limit: 10,
+            offset: 0,
+        });
+
+        expect(result.count).toBe(1);
+        expect(result.results[0].holder).toBe('Fallback Owner');
+    });
 });

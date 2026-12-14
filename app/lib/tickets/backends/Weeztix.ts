@@ -46,6 +46,19 @@ interface RawTicketRow {
 }
 
 /**
+ * Returns the first non-empty trimmed holder name from `candidates`.
+ */
+function resolveHolderName(...candidates: (string | undefined)[]): string | undefined {
+    for (const candidate of candidates) {
+        const trimmed = candidate?.trim();
+        if (trimmed)
+            return trimmed;
+    }
+
+    return undefined;
+}
+
+/**
  * Converts a `RawTicketRow` obtained from the database into a `Ticket` entry.
  */
 function toTicket(row: RawTicketRow, table: Extract<WeeztixEncryptedTable, 'tickets' | 'purchases'>)
@@ -57,7 +70,7 @@ function toTicket(row: RawTicketRow, table: Extract<WeeztixEncryptedTable, 'tick
         : undefined;
     const orderName = decryptWeeztixName('orders', row.purchaseId, row.orderName);
 
-    const holder = (name || parentTicketName || orderName)?.trim() || undefined;
+    const holder = resolveHolderName(name, parentTicketName, orderName);
     const nickname = row.nickname?.trim() || undefined;
     const func = row.function?.trim() || undefined;
     const organisation = row.organisation?.trim() || undefined;
@@ -299,7 +312,7 @@ export class Weeztix implements TicketService {
                         ticketId: row.ticketId,
                         ticketName: row.ticketName?.trim() || undefined,
                         barcode: row.barcode || undefined,
-                        holder: (ticketName || orderName)?.trim() || undefined,
+                        holder: resolveHolderName(ticketName, orderName),
                         nickname: row.nickname?.trim() || undefined,
                         function: row.function?.trim() || undefined,
                         organisation: row.organisation?.trim() || undefined,
@@ -316,7 +329,7 @@ export class Weeztix implements TicketService {
                         ticketId: row.ticketId,
                         ticketName: row.ticketName.trim() || undefined,
                         barcode: row.barcode || undefined,
-                        holder: (purchaseName || parentTicketName || orderName)?.trim() || undefined,
+                        holder: resolveHolderName(purchaseName, parentTicketName, orderName),
                         function: row.function?.trim() || undefined,
                         organisation: row.organisation?.trim() || undefined,
                     };
@@ -702,7 +715,7 @@ export class Weeztix implements TicketService {
                 id: row.id,
                 purchaseId: row.purchaseId,
                 ticketId: row.ticketId,
-                holder: (name || orderName)?.trim() || undefined,
+                holder: resolveHolderName(name, orderName),
                 ticketName: row.ticketName,
                 purchased: row.purchased,
                 cancelled: row.cancelled,
@@ -728,7 +741,7 @@ export class Weeztix implements TicketService {
                 id: row.id,
                 purchaseId: row.purchaseId,
                 ticketId: row.ticketId,
-                holder: (name || parentTicketName || orderName)?.trim() || undefined,
+                holder: resolveHolderName(name, parentTicketName, orderName),
                 ticketName: row.ticketName,
                 purchased: row.purchased,
                 cancelled: row.cancelled,
