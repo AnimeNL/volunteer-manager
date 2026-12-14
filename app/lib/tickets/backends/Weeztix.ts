@@ -4,18 +4,20 @@
 import type { EventTicketCategory, EventTicketProvider } from '@lib/database';
 import type { FinancialFilter, FinancialFilterOptions, ProviderProduct, ProviderProductSales,
     Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketFinancialSummary,
-    TicketSearchRequest, TicketSearchResults, TicketStatistics, TicketType, VolunteerTicket }
-    from '../Types';
+    TicketSearchRequest, TicketSearchResults, TicketSearchSortField, TicketStatistics, TicketType,
+    VolunteerTicket } from '../Types';
 import type { TicketService, TicketServiceCapabilities } from '../TicketService';
 import { Cache } from '@lib/cache';
 import { computeWeeztixTicketCapacity, createWeeztixClient } from '@lib/integrations/weeztix';
+import { decryptWeeztixName, type WeeztixEncryptedTable } from './WeeztixCrypto';
 import { fetchWeeztixFinancialFilterOptions, fetchWeeztixProductSales, fetchWeeztixProducts,
     hasWeeztixSales, kWeeztixSettledOrderStatuses } from './WeeztixFinancialData';
-import { kTicketSearchSortFieldMap, listTicketConfigurationsByProvider,
-    upsertTicketConfigurationByProvider } from '../TicketHelpers';
+import { listTicketConfigurationsByProvider, upsertTicketConfigurationByProvider }
+    from '../TicketHelpers';
 import db, { tEventsTicketsConfiguration, tUsersEventsTickets, tWeeztixOrders, tWeeztixPurchases,
     tWeeztixTicketTypes, tWeeztixTickets } from '@lib/database';
 
+import { kAnonymizedNameSentinel } from './WeeztixCrypto';
 import { kWeeztixTicketType } from '@lib/database';
 
 /**
@@ -27,16 +29,17 @@ interface RawTicketRow {
     purchaseId: string;
     ticketId: string;
     barcode?: string;
-    name?: string;
+    name?: Uint8Array;
     nickname?: string;
     function?: string;
     organisation?: string;
-    parentTicketName?: string;
+    parentTicketId?: string;
+    parentTicketName?: Uint8Array;
     price: number;
     created: Temporal.ZonedDateTime;
     deleted?: Temporal.ZonedDateTime;
     parentTicketDeleted?: Temporal.ZonedDateTime;
-    orderName?: string;
+    orderName?: Uint8Array;
     orderStatus: string;
     orderUpdated: Temporal.ZonedDateTime;
     orderDeleted?: Temporal.ZonedDateTime;
@@ -45,8 +48,16 @@ interface RawTicketRow {
 /**
  * Converts a `RawTicketRow` obtained from the database into a `Ticket` entry.
  */
-function toTicket(row: RawTicketRow): Ticket {
-    const holder = (row.name || row.parentTicketName || row.orderName)?.trim() || undefined;
+function toTicket(row: RawTicketRow, table: Extract<WeeztixEncryptedTable, 'tickets' | 'purchases'>)
+    : Ticket
+{
+    const name = decryptWeeztixName(table, row.id, row.name);
+    const parentTicketName = row.parentTicketId
+        ? decryptWeeztixName('tickets', row.parentTicketId, row.parentTicketName)
+        : undefined;
+    const orderName = decryptWeeztixName('orders', row.purchaseId, row.orderName);
+
+    const holder = (name || parentTicketName || orderName)?.trim() || undefined;
     const nickname = row.nickname?.trim() || undefined;
     const func = row.function?.trim() || undefined;
     const organisation = row.organisation?.trim() || undefined;
@@ -68,6 +79,38 @@ function toTicket(row: RawTicketRow): Ticket {
         cancelled,
         paid,
     };
+}
+
+/**
+ * Compares two `TicketSearchResults['results']` entries according to `field` and `direction`.
+ */
+function compareTicketSearchResults(
+    lhs: TicketSearchResults['results'][number],
+    rhs: TicketSearchResults['results'][number],
+    field: TicketSearchSortField,
+    direction: 'asc' | 'desc',
+): number {
+    let comparison = 0;
+
+    switch (field) {
+        case 'cancelled':
+            comparison = (lhs.cancelled ? 1 : 0) - (rhs.cancelled ? 1 : 0);
+            break;
+        case 'holder':
+            comparison = (lhs.holder ?? '').localeCompare(rhs.holder ?? '');
+            break;
+        case 'order':
+            comparison = String(lhs.purchaseId).localeCompare(String(rhs.purchaseId));
+            break;
+        case 'purchased':
+            comparison = (lhs.purchased ?? '').localeCompare(rhs.purchased ?? '');
+            break;
+        case 'ticket':
+            comparison = (lhs.ticketName ?? '').localeCompare(rhs.ticketName ?? '');
+            break;
+    }
+
+    return direction === 'asc' ? comparison : -comparison;
 }
 
 /**
@@ -112,7 +155,7 @@ export class Weeztix implements TicketService {
         return db.transaction(async tx => {
             const ticketRows = await tx.update(tWeeztixTickets)
                 .set({
-                    weeztixTicketName: '(anonymized)',
+                    weeztixTicketName: kAnonymizedNameSentinel,
                     weeztixTicketMetaNickname: null,
                 })
                 .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId))
@@ -120,28 +163,28 @@ export class Weeztix implements TicketService {
                     .and(tWeeztixTickets.weeztixTicketName.isNotNull().or(
                         tWeeztixTickets.weeztixTicketMetaNickname.isNotNull()))
                     .and(tWeeztixTickets.weeztixTicketName.isNull().or(
-                        tWeeztixTickets.weeztixTicketName.notEquals('(anonymized)')))
+                        tWeeztixTickets.weeztixTicketName.notEquals(kAnonymizedNameSentinel)))
                     .and(tWeeztixTickets.weeztixTicketMetaFunction.isNull())
                     .and(tWeeztixTickets.weeztixTicketMetaOrganisation.isNull())
                 .executeUpdate();
 
             const purchaseRows = await tx.update(tWeeztixPurchases)
                 .set({
-                    weeztixPurchaseName: '(anonymized)',
+                    weeztixPurchaseName: kAnonymizedNameSentinel,
                 })
                 .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId))
                     .and(tWeeztixPurchases.weeztixPurchasePrice.greaterThan(0))
                     .and(tWeeztixPurchases.weeztixPurchaseName.isNotNull())
-                    .and(tWeeztixPurchases.weeztixPurchaseName.notEquals('(anonymized)'))
+                    .and(tWeeztixPurchases.weeztixPurchaseName.notEquals(kAnonymizedNameSentinel))
                 .executeUpdate();
 
             const orderRows = await tx.update(tWeeztixOrders)
                 .set({
-                    weeztixOrderName: '(anonymized)',
+                    weeztixOrderName: kAnonymizedNameSentinel,
                 })
                 .where(tWeeztixOrders.weeztixEventGuid.equals(this.#eventId))
                     .and(tWeeztixOrders.weeztixOrderName.isNotNull())
-                    .and(tWeeztixOrders.weeztixOrderName.notEquals('(anonymized)'))
+                    .and(tWeeztixOrders.weeztixOrderName.notEquals(kAnonymizedNameSentinel))
                 .executeUpdate();
 
             return ticketRows + purchaseRows + orderRows;
@@ -233,38 +276,51 @@ export class Weeztix implements TicketService {
                 name: tWeeztixPurchases.weeztixPurchaseName,
                 function: parentTicketsJoin.weeztixTicketMetaFunction,
                 organisation: parentTicketsJoin.weeztixTicketMetaOrganisation,
+                parentTicketId: parentTicketsJoin.weeztixGuid,
                 parentTicketName: parentTicketsJoin.weeztixTicketName,
             })
             .executeSelectMany();
 
+        const orderName = decryptWeeztixName('orders', order.id, order.name);
+
         return {
             id: order.id,
             eventId: order.eventId,
-            name: order.name?.trim() || undefined,
+            name: orderName?.trim() || undefined,
             cancelled: order.deleted ?? (order.status === 'cancelled' ? order.updated : undefined),
             paid: kWeeztixSettledOrderStatuses.includes(order.status) ? order.created : undefined,
             created: order.created,
             updated: order.updated,
             tickets: [
-                ...ticketRows.map(row => ({
-                    id: row.id,
-                    ticketId: row.ticketId,
-                    ticketName: row.ticketName?.trim() || undefined,
-                    barcode: row.barcode || undefined,
-                    holder: (row.name || order.name)?.trim() || undefined,
-                    nickname: row.nickname?.trim() || undefined,
-                    function: row.function?.trim() || undefined,
-                    organisation: row.organisation?.trim() || undefined,
-                })),
-                ...purchaseRows.map(row => ({
-                    id: row.id,
-                    ticketId: row.ticketId,
-                    ticketName: row.ticketName.trim() || undefined,
-                    barcode: row.barcode || undefined,
-                    holder: (row.name || row.parentTicketName || order.name)?.trim() || undefined,
-                    function: row.function?.trim() || undefined,
-                    organisation: row.organisation?.trim() || undefined,
-                })),
+                ...ticketRows.map(row => {
+                    const ticketName = decryptWeeztixName('tickets', row.id, row.name);
+                    return {
+                        id: row.id,
+                        ticketId: row.ticketId,
+                        ticketName: row.ticketName?.trim() || undefined,
+                        barcode: row.barcode || undefined,
+                        holder: (ticketName || orderName)?.trim() || undefined,
+                        nickname: row.nickname?.trim() || undefined,
+                        function: row.function?.trim() || undefined,
+                        organisation: row.organisation?.trim() || undefined,
+                    };
+                }),
+                ...purchaseRows.map(row => {
+                    const purchaseName = decryptWeeztixName('purchases', row.id, row.name);
+                    const parentTicketName = row.parentTicketId
+                        ? decryptWeeztixName('tickets', row.parentTicketId, row.parentTicketName)
+                        : undefined;
+
+                    return {
+                        id: row.id,
+                        ticketId: row.ticketId,
+                        ticketName: row.ticketName.trim() || undefined,
+                        barcode: row.barcode || undefined,
+                        holder: (purchaseName || parentTicketName || orderName)?.trim() || undefined,
+                        function: row.function?.trim() || undefined,
+                        organisation: row.organisation?.trim() || undefined,
+                    };
+                }),
             ],
         };
     }
@@ -465,7 +521,7 @@ export class Weeztix implements TicketService {
                 })
                 .executeSelectMany();
 
-            return rows.map(toTicket);
+            return rows.map(row => toTicket(row, 'tickets'));
         }
 
         const ticketsJoin = tWeeztixTickets.forUseInLeftJoin();
@@ -486,6 +542,7 @@ export class Weeztix implements TicketService {
                 name: tWeeztixPurchases.weeztixPurchaseName,
                 function: ticketsJoin.weeztixTicketMetaFunction,
                 organisation: ticketsJoin.weeztixTicketMetaOrganisation,
+                parentTicketId: ticketsJoin.weeztixGuid,
                 parentTicketName: ticketsJoin.weeztixTicketName,
                 price: tWeeztixPurchases.weeztixPurchasePrice,
                 created: tWeeztixPurchases.weeztixPurchaseCreated,
@@ -498,7 +555,7 @@ export class Weeztix implements TicketService {
             })
             .executeSelectMany();
 
-        return rows.map(toTicket);
+        return rows.map(row => toTicket(row, 'purchases'));
     }
 
     async listVolunteerTickets(eventId: number, userIds?: number[])
@@ -550,15 +607,8 @@ export class Weeztix implements TicketService {
     }
 
     async searchTickets(request: TicketSearchRequest): Promise<TicketSearchResults> {
-        const { query } = request;
-
         const ticketTypesJoin = tWeeztixTicketTypes.forUseInLeftJoin();
-
-        const ticketHolder = db.fragmentWithType('string', 'optional').sql`
-            NULLIF(TRIM(COALESCE(
-                NULLIF(TRIM(${tWeeztixTickets.weeztixTicketName}), ''),
-                NULLIF(TRIM(${tWeeztixOrders.weeztixOrderName}), '')
-            )), '')`;
+        const parentTicketsJoin = tWeeztixTickets.forUseInLeftJoin();
 
         const ticketPurchased = db.fragmentWithType('string', 'optional').sql`
             CASE WHEN ${tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses)}
@@ -566,98 +616,134 @@ export class Weeztix implements TicketService {
                 ELSE NULL
             END`;
 
-        const ticketsQuery = db.selectFrom(tWeeztixTickets)
-            .innerJoin(tWeeztixOrders)
-                .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
-            .leftJoin(ticketTypesJoin)
-                .on(ticketTypesJoin.weeztixEventGuid.equals(this.#eventId))
-                    .and(ticketTypesJoin.weeztixGuid.equals(
-                        tWeeztixTickets.weeztixTicketTypeGuid))
-            .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId))
-                .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ]))
-                .and(
-                    tWeeztixTickets.weeztixTicketName.containsInsensitive(query).or(
-                    tWeeztixTickets.weeztixTicketMetaNickname.containsInsensitive(query).or(
-                    tWeeztixOrders.weeztixOrderName.containsInsensitive(query).or(
-                    ticketTypesJoin.weeztixTicketName.containsInsensitive(query).or(
-                    tWeeztixTickets.weeztixGuid.containsInsensitive(query).or(
-                    tWeeztixTickets.weeztixOrderGuid.containsInsensitive(query).or(
-                    tWeeztixTickets.weeztixTicketBarcode.containsInsensitive(query))))))))
-            .select({
-                id: tWeeztixTickets.weeztixGuid,
-                purchaseId: tWeeztixTickets.weeztixOrderGuid,
-                ticketId: tWeeztixTickets.weeztixTicketTypeGuid,
-                holder: ticketHolder,
-                ticketName: ticketTypesJoin.weeztixTicketName.asOptional(),
-                purchased: ticketPurchased,
-                cancelled: tWeeztixTickets.weeztixTicketDeleted.isNotNull().or(
-                    tWeeztixOrders.weeztixOrderDeleted.isNotNull()).or(
-                    tWeeztixOrders.weeztixOrderStatus.equals('cancelled')),
-                complimentary: tWeeztixTickets.weeztixTicketPrice.equals(0),
-            });
-
-        const parentTicketsJoin = tWeeztixTickets.forUseInLeftJoin();
-
-        const purchaseHolder = db.fragmentWithType('string', 'optional').sql`
-            NULLIF(TRIM(COALESCE(
-                NULLIF(TRIM(${tWeeztixPurchases.weeztixPurchaseName}), ''),
-                NULLIF(TRIM(${parentTicketsJoin.weeztixTicketName}), ''),
-                NULLIF(TRIM(${tWeeztixOrders.weeztixOrderName}), '')
-            )), '')`;
-
         const purchasePurchased = db.fragmentWithType('string', 'optional').sql`
             CASE WHEN ${tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses)}
                 THEN ${db.dateTimeAsString(tWeeztixPurchases.weeztixPurchaseCreated)}
                 ELSE NULL
             END`;
 
-        const purchasesQuery = db.selectFrom(tWeeztixPurchases)
-            .innerJoin(tWeeztixTicketTypes)
-                .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
-                    .and(tWeeztixTicketTypes.weeztixGuid.equals(
-                        tWeeztixPurchases.weeztixPurchaseTypeGuid))
-                    .and(tWeeztixTicketTypes.weeztixTicketType.equals(kWeeztixTicketType.Product))
-            .innerJoin(tWeeztixOrders)
-                .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixPurchases.weeztixOrderGuid))
-            .leftJoin(parentTicketsJoin)
-                .on(parentTicketsJoin.weeztixGuid.equals(tWeeztixPurchases.weeztixTicketGuid))
-            .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId))
-                .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ]))
-                .and(
-                    tWeeztixPurchases.weeztixPurchaseName.containsInsensitive(query).or(
-                    parentTicketsJoin.weeztixTicketName.containsInsensitive(query).or(
-                    parentTicketsJoin.weeztixTicketMetaNickname.containsInsensitive(query).or(
-                    tWeeztixOrders.weeztixOrderName.containsInsensitive(query).or(
-                    tWeeztixTicketTypes.weeztixTicketName.containsInsensitive(query).or(
-                    tWeeztixPurchases.weeztixGuid.containsInsensitive(query).or(
-                    tWeeztixPurchases.weeztixOrderGuid.containsInsensitive(query).or(
-                    parentTicketsJoin.weeztixTicketBarcode.containsInsensitive(query)))))))))
-            .select({
-                id: tWeeztixPurchases.weeztixGuid,
-                purchaseId: tWeeztixPurchases.weeztixOrderGuid,
-                ticketId: tWeeztixPurchases.weeztixPurchaseTypeGuid,
-                holder: purchaseHolder,
-                ticketName: tWeeztixTicketTypes.weeztixTicketName.asOptional(),
-                purchased: purchasePurchased,
-                cancelled: tWeeztixPurchases.weeztixPurchaseDeleted.isNotNull().or(
-                    parentTicketsJoin.weeztixTicketDeleted.isNotNull()).or(
-                    tWeeztixOrders.weeztixOrderDeleted.isNotNull()).or(
-                    tWeeztixOrders.weeztixOrderStatus.equals('cancelled')),
-                complimentary: tWeeztixPurchases.weeztixPurchasePrice.equals(0),
+        const [ ticketRows, purchaseRows ] = await Promise.all([
+            db.selectFrom(tWeeztixTickets)
+                .innerJoin(tWeeztixOrders)
+                    .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
+                .leftJoin(ticketTypesJoin)
+                    .on(ticketTypesJoin.weeztixEventGuid.equals(this.#eventId))
+                        .and(ticketTypesJoin.weeztixGuid.equals(
+                            tWeeztixTickets.weeztixTicketTypeGuid))
+                .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId))
+                    .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ]))
+                .select({
+                    id: tWeeztixTickets.weeztixGuid,
+                    purchaseId: tWeeztixTickets.weeztixOrderGuid,
+                    ticketId: tWeeztixTickets.weeztixTicketTypeGuid,
+                    name: tWeeztixTickets.weeztixTicketName,
+                    nickname: tWeeztixTickets.weeztixTicketMetaNickname,
+                    orderName: tWeeztixOrders.weeztixOrderName,
+                    ticketName: ticketTypesJoin.weeztixTicketName.asOptional(),
+                    barcode: tWeeztixTickets.weeztixTicketBarcode,
+                    purchased: ticketPurchased,
+                    cancelled: tWeeztixTickets.weeztixTicketDeleted.isNotNull().or(
+                        tWeeztixOrders.weeztixOrderDeleted.isNotNull()).or(
+                        tWeeztixOrders.weeztixOrderStatus.equals('cancelled')),
+                    complimentary: tWeeztixTickets.weeztixTicketPrice.equals(0),
+                })
+                .executeSelectMany(),
+            db.selectFrom(tWeeztixPurchases)
+                .innerJoin(tWeeztixTicketTypes)
+                    .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
+                        .and(tWeeztixTicketTypes.weeztixGuid.equals(
+                            tWeeztixPurchases.weeztixPurchaseTypeGuid))
+                        .and(tWeeztixTicketTypes.weeztixTicketType.equals(
+                            kWeeztixTicketType.Product))
+                .innerJoin(tWeeztixOrders)
+                    .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixPurchases.weeztixOrderGuid))
+                .leftJoin(parentTicketsJoin)
+                    .on(parentTicketsJoin.weeztixGuid.equals(tWeeztixPurchases.weeztixTicketGuid))
+                .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId))
+                    .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ]))
+                .select({
+                    id: tWeeztixPurchases.weeztixGuid,
+                    purchaseId: tWeeztixPurchases.weeztixOrderGuid,
+                    ticketId: tWeeztixPurchases.weeztixPurchaseTypeGuid,
+                    name: tWeeztixPurchases.weeztixPurchaseName,
+                    parentTicketId: parentTicketsJoin.weeztixGuid,
+                    parentTicketName: parentTicketsJoin.weeztixTicketName,
+                    nickname: parentTicketsJoin.weeztixTicketMetaNickname,
+                    orderName: tWeeztixOrders.weeztixOrderName,
+                    ticketName: tWeeztixTicketTypes.weeztixTicketName.asOptional(),
+                    barcode: parentTicketsJoin.weeztixTicketBarcode,
+                    purchased: purchasePurchased,
+                    cancelled: tWeeztixPurchases.weeztixPurchaseDeleted.isNotNull().or(
+                        parentTicketsJoin.weeztixTicketDeleted.isNotNull()).or(
+                        tWeeztixOrders.weeztixOrderDeleted.isNotNull()).or(
+                        tWeeztixOrders.weeztixOrderStatus.equals('cancelled')),
+                    complimentary: tWeeztixPurchases.weeztixPurchasePrice.equals(0),
+                })
+                .executeSelectMany(),
+        ]);
+
+        const needle = request.query.toLowerCase();
+        const matches = (value?: string) => !!value && value.toLowerCase().includes(needle);
+
+        const filtered: TicketSearchResults['results'] = [];
+
+        for (const row of ticketRows) {
+            const name = decryptWeeztixName('tickets', row.id, row.name);
+            const orderName = decryptWeeztixName('orders', row.purchaseId, row.orderName);
+
+            if (!matches(name) && !matches(row.nickname) && !matches(orderName) &&
+                !matches(row.ticketName) && !matches(row.id) && !matches(row.purchaseId) &&
+                !matches(row.barcode))
+            {
+                continue;
+            }
+
+            filtered.push({
+                id: row.id,
+                purchaseId: row.purchaseId,
+                ticketId: row.ticketId,
+                holder: (name || orderName)?.trim() || undefined,
+                ticketName: row.ticketName,
+                purchased: row.purchased,
+                cancelled: row.cancelled,
+                complimentary: row.complimentary,
             });
+        }
 
-        const sortField = kTicketSearchSortFieldMap[request.sort?.field ?? 'purchased'];
+        for (const row of purchaseRows) {
+            const name = decryptWeeztixName('purchases', row.id, row.name);
+            const parentTicketName = row.parentTicketId
+                ? decryptWeeztixName('tickets', row.parentTicketId, row.parentTicketName)
+                : undefined;
+            const orderName = decryptWeeztixName('orders', row.purchaseId, row.orderName);
+
+            if (!matches(name) && !matches(parentTicketName) && !matches(row.nickname) &&
+                !matches(orderName) && !matches(row.ticketName) && !matches(row.id) &&
+                !matches(row.purchaseId) && !matches(row.barcode))
+            {
+                continue;
+            }
+
+            filtered.push({
+                id: row.id,
+                purchaseId: row.purchaseId,
+                ticketId: row.ticketId,
+                holder: (name || parentTicketName || orderName)?.trim() || undefined,
+                ticketName: row.ticketName,
+                purchased: row.purchased,
+                cancelled: row.cancelled,
+                complimentary: row.complimentary,
+            });
+        }
+
+        const sortField = request.sort?.field ?? 'purchased';
         const sortDirection = request.sort?.direction ?? 'desc';
-
-        const { count, data } = await ticketsQuery.unionAll(purchasesQuery)
-            .orderBy(sortField, sortDirection)
-            .limit(request.limit)
-                .offset(request.offset)
-            .executeSelectPage();
+        filtered.sort((lhs, rhs) =>
+            compareTicketSearchResults(lhs, rhs, sortField, sortDirection));
 
         return {
-            count,
-            results: data,
+            count: filtered.length,
+            results: filtered.slice(request.offset, request.offset + request.limit),
         };
     }
 

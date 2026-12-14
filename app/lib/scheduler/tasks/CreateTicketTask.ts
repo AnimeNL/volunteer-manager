@@ -7,6 +7,7 @@ import { Cache } from '@lib/cache';
 import { TaskWithParams } from '../Task';
 import { createTicketService } from '@lib/tickets';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
+import { encryptWeeztixName } from '@lib/tickets/backends/WeeztixCrypto';
 import { executeTaskNow, scheduleTask } from '@lib/scheduler';
 import db, { tEvents, tUsersEvents, tUsersEventsTickets, tWeeztixOrders, tWeeztixTickets }
     from '@lib/database';
@@ -214,7 +215,7 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
         await db.transaction(async tx => {
             const orderValues = {
                 weeztixEventGuid: eventGuid,
-                weeztixOrderName: fullName,
+                weeztixOrderName: encryptWeeztixName('orders', order.guid, fullName),
                 weeztixOrderStatus: order.status ?? 'paid',
                 weeztixOrderCreated: parseWeeztixTimestamp(order.created_at, now),
                 weeztixOrderUpdated: parseWeeztixTimestamp(order.updated_at, now),
@@ -235,7 +236,7 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
                     weeztixEventGuid: eventGuid,
                     weeztixTicketTypeGuid: ticket.ticket?.guid ?? ticketTypeGuid,
                     weeztixTicketBarcode: ticket.ticket_number ?? '',
-                    weeztixTicketName: fullName,
+                    weeztixTicketName: encryptWeeztixName('tickets', ticket.guid, fullName),
                     weeztixTicketMetaFunction: details.function,
                     weeztixTicketMetaNickname: details.nickname || null,
                     weeztixTicketMetaOrganisation: details.organisation,
@@ -286,7 +287,7 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
                 .set({
                     weeztixGuid: orderGuid,
                     weeztixEventGuid: eventGuid,
-                    weeztixOrderName: fullName,
+                    weeztixOrderName: encryptWeeztixName('orders', orderGuid, fullName),
                     weeztixOrderStatus: 'paid',
                     weeztixOrderCreated: now,
                     weeztixOrderUpdated: now,

@@ -4,6 +4,7 @@
 import type { Order } from '@lib/integrations/weeztix/WeeztixTypes';
 import { TaskContext } from '../TaskContext';
 import { WeeztixImportTask } from './WeeztixImportTask';
+import { encryptWeeztixName } from '@lib/tickets/backends/WeeztixCrypto';
 import { formatDate } from '@lib/Temporal';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -539,7 +540,7 @@ describe('WeeztixImportTask', () => {
                     Array.from({ length: 99 }, (_, index) => ({
                         guid: `order-${index + 1}`,
                         eventGuid: 'event-guid-1',
-                        name: 'Jane Doe',
+                        name: encryptWeeztixName('orders', `order-${index + 1}`, 'Jane Doe'),
                         status: 'pending',
                         created: '2026-08-01 10:00:00',
                         updated: '2026-08-02 12:00:00',
@@ -586,7 +587,7 @@ describe('WeeztixImportTask', () => {
                 expect(insertedOrderParams.slice(0, 4)).toEqual([
                     'order-0',
                     'event-guid-1',
-                    'Jane Doe',
+                    encryptWeeztixName('orders', 'order-0', 'Jane Doe'),
                     'paid',
                 ]);
             } finally {
@@ -744,7 +745,7 @@ describe('WeeztixImportTask', () => {
             expect(ordersByGuid.get('order-1')?.slice(0, 12)).toEqual([
                 'order-1',
                 'event-guid-1',
-                'Jane Doe',
+                encryptWeeztixName('orders', 'order-1', 'Jane Doe'),
                 'paid',
                 'newsletter',
                 'email',
@@ -776,7 +777,7 @@ describe('WeeztixImportTask', () => {
                 'event-guid-1',
                 'type-weekend',
                 'BARCODE-777',
-                'John Smith',
+                encryptWeeztixName('tickets', 'ticket-1', 'John Smith'),
                 'Steward',
                 'Johnny S',
                 'AnimeCon',
@@ -792,7 +793,7 @@ describe('WeeztixImportTask', () => {
                 'order-1',
                 'event-guid-1',
                 'type-weekend-product',
-                'Jane Doe',
+                encryptWeeztixName('purchases', 'purchase-ticket-origin', 'Jane Doe'),
                 4000,
                 '2026-08-01 10:00:00',
                 '2026-08-02 12:00:00',
@@ -813,7 +814,7 @@ describe('WeeztixImportTask', () => {
                 'order-1',
                 'event-guid-1',
                 'type-tshirt',
-                'Jane',
+                encryptWeeztixName('purchases', 'purchase-order-merch', 'Jane'),
                 2500,
                 '2026-08-01 10:00:00',
                 '2026-08-02 12:00:00',
@@ -894,7 +895,7 @@ describe('WeeztixImportTask', () => {
                     orderGuid: 'order-1',
                     eventGuid: 'event-guid-1',
                     typeGuid: 'type-product-1',
-                    name: 'Jane Doe',
+                    name: encryptWeeztixName('purchases', 'purchase-ticket', 'Jane Doe'),
                     price: 1000,
                     created: '2026-08-01 10:00:00',
                     updated: '2026-08-02 12:00:00',
@@ -973,7 +974,7 @@ describe('WeeztixImportTask', () => {
                 {
                     guid: 'order-1',
                     eventGuid: 'event-guid-1',
-                    name: 'Jane Doe',
+                    name: encryptWeeztixName('orders', 'order-1', 'Jane Doe'),
                     status: 'paid',
                     created: '2026-08-01 10:00:00',
                     updated: '2026-08-02 12:00:00',
@@ -988,7 +989,7 @@ describe('WeeztixImportTask', () => {
                     eventGuid: 'event-guid-1',
                     typeGuid: 'type-ticket-1',
                     barcode: 'BARCODE-001',
-                    name: 'Jane',
+                    name: encryptWeeztixName('tickets', 'ticket-unchanged', 'Jane'),
                     metaFunction: undefined,
                     metaNickname: 'Janie',
                     metaOrganisation: undefined,
@@ -1111,7 +1112,8 @@ describe('WeeztixImportTask', () => {
             mockConnection.expect('insert', (query, params) => {
                 expect(query).toContain('insert into weeztix_tickets');
                 expect(params[0]).toBe('ticket-invalidated');
-                expect(params[5]).toBe('Alex Lee');
+                expect(params[5]).toEqual(
+                    encryptWeeztixName('tickets', 'ticket-invalidated', 'Alex Lee'));
                 expect(params[6]).toBeNull();
                 expect(params[7]).toBeNull();
                 expect(params[8]).toBeNull();
@@ -1160,7 +1162,7 @@ describe('WeeztixImportTask', () => {
                 {
                     guid: 'order-manual',
                     eventGuid: 'event-guid-1',
-                    name: 'Jane Doe',
+                    name: encryptWeeztixName('orders', 'order-manual', 'Jane Doe'),
                     status: 'paid',
                     utmSource: undefined,
                     utmMedium: undefined,

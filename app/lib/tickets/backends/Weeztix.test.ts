@@ -4,6 +4,8 @@
 import { Cache } from '@lib/cache';
 import { Weeztix } from './Weeztix';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
+import { encryptWeeztixName } from './WeeztixCrypto';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 const mockGetOrder = vi.fn();
 const mockUpdateOrderReceiver = vi.fn();
@@ -20,6 +22,7 @@ vi.mock('@lib/integrations/weeztix', async importOriginal => {
 });
 
 describe('Weeztix', () => {
+    const mockConnection = useMockConnection();
     let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
     beforeEach(() => {
@@ -160,6 +163,89 @@ describe('Weeztix', () => {
         expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
         expect(cache.get('weeztix/order/order-guid-5')).toEqual({
             order: { email: 'existing@example.com' },
+        });
+    });
+
+    it('decrypts names, resolves fallbacks, filters, and sorts in searchTickets', async () => {
+        const service = new Weeztix('event-guid-1');
+
+        mockConnection.expect('selectManyRows', () => [
+            {
+                id: 'ticket-2',
+                purchaseId: 'order-2',
+                ticketId: 'type-weekend',
+                name: encryptWeeztixName('tickets', 'ticket-2', 'Zoe Smith'),
+                nickname: undefined,
+                orderName: encryptWeeztixName('orders', 'order-2', 'Order Owner'),
+                ticketName: 'Weekend Pass',
+                barcode: 'BC-2',
+                purchased: '2026-08-01T10:00:00Z[UTC]',
+                cancelled: false,
+                complimentary: false,
+            },
+            {
+                id: 'ticket-1',
+                purchaseId: 'order-1',
+                ticketId: 'type-weekend',
+                name: undefined,
+                nickname: undefined,
+                orderName: encryptWeeztixName('orders', 'order-1', 'Alice Smith'),
+                ticketName: 'Weekend Pass',
+                barcode: 'BC-1',
+                purchased: '2026-08-02T10:00:00Z[UTC]',
+                cancelled: false,
+                complimentary: false,
+            },
+        ]);
+        mockConnection.expect('selectManyRows', () => [
+            {
+                id: 'purchase-1',
+                purchaseId: 'order-3',
+                ticketId: 'type-merch',
+                name: undefined,
+                parentTicketId: 'ticket-parent',
+                parentTicketName: encryptWeeztixName('tickets', 'ticket-parent', 'Bob Other'),
+                nickname: undefined,
+                orderName: encryptWeeztixName('orders', 'order-3', 'Order Three'),
+                ticketName: 'T-Shirt',
+                barcode: 'BC-3',
+                purchased: '2026-08-03T10:00:00Z[UTC]',
+                cancelled: false,
+                complimentary: false,
+            },
+        ]);
+
+        const result = await service.searchTickets({
+            query: 'smith',
+            limit: 10,
+            offset: 0,
+            sort: { field: 'holder', direction: 'asc' },
+        });
+
+        expect(result).toEqual({
+            count: 2,
+            results: [
+                {
+                    id: 'ticket-1',
+                    purchaseId: 'order-1',
+                    ticketId: 'type-weekend',
+                    holder: 'Alice Smith',
+                    ticketName: 'Weekend Pass',
+                    purchased: '2026-08-02T10:00:00Z[UTC]',
+                    cancelled: false,
+                    complimentary: false,
+                },
+                {
+                    id: 'ticket-2',
+                    purchaseId: 'order-2',
+                    ticketId: 'type-weekend',
+                    holder: 'Zoe Smith',
+                    ticketName: 'Weekend Pass',
+                    purchased: '2026-08-01T10:00:00Z[UTC]',
+                    cancelled: false,
+                    complimentary: false,
+                },
+            ],
         });
     });
 });

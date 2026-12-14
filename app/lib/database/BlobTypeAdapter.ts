@@ -10,8 +10,11 @@ import type { DefaultTypeAdapter, TypeAdapter } from 'ts-sql-query/TypeAdapter';
 export const BlobTypeAdapter = new class implements TypeAdapter {
     transformValueFromDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
         if (type === 'Blob') {
-            if (value || value instanceof Uint8Array)
-                return value ?? new Uint8Array();
+            if (value === null || value === undefined)
+                return value;  // pass-through nullsy values
+
+            if (value instanceof Uint8Array)
+                return value;
 
             throw new Error(`Unable to decode a Blob field from the database: ${value}`);
         }
@@ -21,10 +24,13 @@ export const BlobTypeAdapter = new class implements TypeAdapter {
 
     transformValueToDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
         if (type === 'Blob') {
-            if (value && !(value instanceof Uint8Array))
-                throw new Error(`Unable to encode a Blob field to the database: ${value}`);
+            if (value === null || value === undefined)
+                return value;  // pass-through nullsy values
 
-            return value ?? new Uint8Array();
+            if (value instanceof Uint8Array)
+                return value;
+
+            throw new Error(`Unable to encode a Blob field to the database: ${value}`);
         }
 
         return next.transformValueToDB(value, type);

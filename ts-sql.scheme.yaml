@@ -880,6 +880,93 @@ tables:
       `permission_role_revokes` text DEFAULT NULL,
       PRIMARY KEY (`permission_role_id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+- name: weeztix_orders_bak
+  type: BASE TABLE
+  columns:
+  - name: weeztix_guid
+    type: char(36)
+    nullable: false
+  - name: weeztix_event_guid
+    type: char(36)
+    nullable: false
+  - name: weeztix_order_name
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_order_status
+    type: varchar(32)
+    nullable: false
+  - name: weeztix_order_utm_source
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_order_utm_medium
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_order_utm_campaign
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_order_utm_term
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_order_created
+    type: datetime
+    nullable: false
+  - name: weeztix_order_updated
+    type: datetime
+    nullable: false
+  - name: weeztix_order_updated_manual
+    type: tinyint(1)
+    nullable: false
+    default: "0"
+  - name: weeztix_order_deleted
+    type: datetime
+    nullable: true
+    default: "NULL"
+  - name: weeztix_order_manual_update
+    type: tinyint(1) unsigned
+    nullable: false
+    default: "0"
+  indexes:
+  - name: weeztix_event_updated
+    def: KEY weeztix_event_updated (weeztix_event_guid, weeztix_order_updated) USING BTREE
+    table: weeztix_orders_bak
+    columns:
+    - weeztix_event_guid
+    - weeztix_order_updated
+  - name: weeztix_guid
+    def: UNIQUE KEY weeztix_guid (weeztix_guid) USING BTREE
+    table: weeztix_orders_bak
+    columns:
+    - weeztix_guid
+  constraints:
+  - name: weeztix_guid
+    type: UNIQUE
+    def: UNIQUE KEY weeztix_guid (weeztix_guid)
+    table: weeztix_orders_bak
+    columns:
+    - weeztix_guid
+  def: |-
+    CREATE TABLE `weeztix_orders_bak` (
+      `weeztix_guid` char(36) NOT NULL,
+      `weeztix_event_guid` char(36) NOT NULL,
+      `weeztix_order_name` text DEFAULT NULL,
+      `weeztix_order_status` varchar(32) NOT NULL,
+      `weeztix_order_utm_source` text DEFAULT NULL,
+      `weeztix_order_utm_medium` text DEFAULT NULL,
+      `weeztix_order_utm_campaign` text DEFAULT NULL,
+      `weeztix_order_utm_term` text DEFAULT NULL,
+      `weeztix_order_created` datetime NOT NULL,
+      `weeztix_order_updated` datetime NOT NULL,
+      `weeztix_order_updated_manual` tinyint(1) NOT NULL DEFAULT 0,
+      `weeztix_order_deleted` datetime DEFAULT NULL,
+      `weeztix_order_manual_update` tinyint(1) unsigned NOT NULL DEFAULT 0,
+      UNIQUE KEY `weeztix_guid` (`weeztix_guid`),
+      KEY `weeztix_event_updated` (`weeztix_event_guid`,`weeztix_order_updated`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 - name: settings
   type: BASE TABLE
   columns:
@@ -1623,6 +1710,88 @@ tables:
       PRIMARY KEY (`export_id`),
       KEY `export_slug` (`export_slug`)
     ) ENGINE=InnoDB AUTO_INCREMENT=[Redacted by tbls] DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+- name: weeztix_purchases_bak
+  type: BASE TABLE
+  columns:
+  - name: weeztix_guid
+    type: char(36)
+    nullable: false
+  - name: weeztix_ticket_guid
+    type: char(36)
+    nullable: true
+    default: "NULL"
+  - name: weeztix_order_guid
+    type: char(36)
+    nullable: false
+  - name: weeztix_event_guid
+    type: char(36)
+    nullable: false
+  - name: weeztix_purchase_type_guid
+    type: char(36)
+    nullable: false
+  - name: weeztix_purchase_name
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_purchase_price
+    type: int(4) unsigned
+    nullable: false
+  - name: weeztix_purchase_created
+    type: datetime
+    nullable: false
+  - name: weeztix_purchase_updated
+    type: datetime
+    nullable: false
+  - name: weeztix_purchase_deleted
+    type: datetime
+    nullable: true
+    default: "NULL"
+  indexes:
+  - name: weeztix_event_purchase_type
+    def: KEY weeztix_event_purchase_type (weeztix_event_guid, weeztix_purchase_type_guid) USING BTREE
+    table: weeztix_purchases_bak
+    columns:
+    - weeztix_event_guid
+    - weeztix_purchase_type_guid
+  - name: weeztix_order_guid
+    def: KEY weeztix_order_guid (weeztix_order_guid) USING BTREE
+    table: weeztix_purchases_bak
+    columns:
+    - weeztix_order_guid
+  - name: weeztix_ticket_guid
+    def: KEY weeztix_ticket_guid (weeztix_ticket_guid) USING BTREE
+    table: weeztix_purchases_bak
+    columns:
+    - weeztix_ticket_guid
+  - name: weeztix_guid
+    def: UNIQUE KEY weeztix_guid (weeztix_guid) USING BTREE
+    table: weeztix_purchases_bak
+    columns:
+    - weeztix_guid
+  constraints:
+  - name: weeztix_guid
+    type: UNIQUE
+    def: UNIQUE KEY weeztix_guid (weeztix_guid)
+    table: weeztix_purchases_bak
+    columns:
+    - weeztix_guid
+  def: |-
+    CREATE TABLE `weeztix_purchases_bak` (
+      `weeztix_guid` char(36) NOT NULL,
+      `weeztix_ticket_guid` char(36) DEFAULT NULL,
+      `weeztix_order_guid` char(36) NOT NULL,
+      `weeztix_event_guid` char(36) NOT NULL,
+      `weeztix_purchase_type_guid` char(36) NOT NULL,
+      `weeztix_purchase_name` text DEFAULT NULL,
+      `weeztix_purchase_price` int(4) unsigned NOT NULL,
+      `weeztix_purchase_created` datetime NOT NULL,
+      `weeztix_purchase_updated` datetime NOT NULL,
+      `weeztix_purchase_deleted` datetime DEFAULT NULL,
+      UNIQUE KEY `weeztix_guid` (`weeztix_guid`),
+      KEY `weeztix_order_guid` (`weeztix_order_guid`),
+      KEY `weeztix_ticket_guid` (`weeztix_ticket_guid`),
+      KEY `weeztix_event_purchase_type` (`weeztix_event_guid`,`weeztix_purchase_type_guid`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 - name: weeztix_orders
   type: BASE TABLE
   columns:
@@ -1633,7 +1802,7 @@ tables:
     type: char(36)
     nullable: false
   - name: weeztix_order_name
-    type: text
+    type: varbinary(512)
     nullable: true
     default: "NULL"
   - name: weeztix_order_status
@@ -1696,7 +1865,7 @@ tables:
     CREATE TABLE `weeztix_orders` (
       `weeztix_guid` char(36) NOT NULL,
       `weeztix_event_guid` char(36) NOT NULL,
-      `weeztix_order_name` text DEFAULT NULL,
+      `weeztix_order_name` varbinary(512) DEFAULT NULL,
       `weeztix_order_status` varchar(32) NOT NULL,
       `weeztix_order_utm_source` text DEFAULT NULL,
       `weeztix_order_utm_medium` text DEFAULT NULL,
@@ -2410,6 +2579,101 @@ tables:
       KEY `user_id` (`user_id`),
       CONSTRAINT `users_auth_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+- name: weeztix_tickets_bak
+  type: BASE TABLE
+  columns:
+  - name: weeztix_guid
+    type: char(36)
+    nullable: false
+  - name: weeztix_order_guid
+    type: char(36)
+    nullable: false
+  - name: weeztix_event_guid
+    type: char(36)
+    nullable: false
+  - name: weeztix_ticket_type_guid
+    type: char(36)
+    nullable: false
+  - name: weeztix_ticket_barcode
+    type: varchar(64)
+    nullable: false
+  - name: weeztix_ticket_meta_function
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_ticket_meta_nickname
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_ticket_meta_organisation
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_ticket_name
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_ticket_nickname
+    type: text
+    nullable: true
+    default: "NULL"
+  - name: weeztix_ticket_price
+    type: int(4) unsigned
+    nullable: false
+  - name: weeztix_ticket_created
+    type: datetime
+    nullable: false
+  - name: weeztix_ticket_updated
+    type: datetime
+    nullable: false
+  - name: weeztix_ticket_deleted
+    type: datetime
+    nullable: true
+    default: "NULL"
+  indexes:
+  - name: weeztix_event_ticket_type
+    def: KEY weeztix_event_ticket_type (weeztix_event_guid, weeztix_ticket_type_guid) USING BTREE
+    table: weeztix_tickets_bak
+    columns:
+    - weeztix_event_guid
+    - weeztix_ticket_type_guid
+  - name: weeztix_order_guid
+    def: KEY weeztix_order_guid (weeztix_order_guid) USING BTREE
+    table: weeztix_tickets_bak
+    columns:
+    - weeztix_order_guid
+  - name: weeztix_guid
+    def: UNIQUE KEY weeztix_guid (weeztix_guid) USING BTREE
+    table: weeztix_tickets_bak
+    columns:
+    - weeztix_guid
+  constraints:
+  - name: weeztix_guid
+    type: UNIQUE
+    def: UNIQUE KEY weeztix_guid (weeztix_guid)
+    table: weeztix_tickets_bak
+    columns:
+    - weeztix_guid
+  def: |-
+    CREATE TABLE `weeztix_tickets_bak` (
+      `weeztix_guid` char(36) NOT NULL,
+      `weeztix_order_guid` char(36) NOT NULL,
+      `weeztix_event_guid` char(36) NOT NULL,
+      `weeztix_ticket_type_guid` char(36) NOT NULL,
+      `weeztix_ticket_barcode` varchar(64) NOT NULL,
+      `weeztix_ticket_meta_function` text DEFAULT NULL,
+      `weeztix_ticket_meta_nickname` text DEFAULT NULL,
+      `weeztix_ticket_meta_organisation` text DEFAULT NULL,
+      `weeztix_ticket_name` text DEFAULT NULL,
+      `weeztix_ticket_nickname` text DEFAULT NULL,
+      `weeztix_ticket_price` int(4) unsigned NOT NULL,
+      `weeztix_ticket_created` datetime NOT NULL,
+      `weeztix_ticket_updated` datetime NOT NULL,
+      `weeztix_ticket_deleted` datetime DEFAULT NULL,
+      UNIQUE KEY `weeztix_guid` (`weeztix_guid`),
+      KEY `weeztix_order_guid` (`weeztix_order_guid`),
+      KEY `weeztix_event_ticket_type` (`weeztix_event_guid`,`weeztix_ticket_type_guid`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 - name: activities_logs
   type: BASE TABLE
   columns:
@@ -3371,7 +3635,7 @@ tables:
     type: char(36)
     nullable: false
   - name: weeztix_purchase_name
-    type: text
+    type: varbinary(512)
     nullable: true
     default: "NULL"
   - name: weeztix_purchase_price
@@ -3423,7 +3687,7 @@ tables:
       `weeztix_order_guid` char(36) NOT NULL,
       `weeztix_event_guid` char(36) NOT NULL,
       `weeztix_purchase_type_guid` char(36) NOT NULL,
-      `weeztix_purchase_name` text DEFAULT NULL,
+      `weeztix_purchase_name` varbinary(512) DEFAULT NULL,
       `weeztix_purchase_price` int(4) unsigned NOT NULL,
       `weeztix_purchase_created` datetime NOT NULL,
       `weeztix_purchase_updated` datetime NOT NULL,
@@ -4507,7 +4771,7 @@ tables:
     nullable: true
     default: "NULL"
   - name: weeztix_ticket_name
-    type: text
+    type: varbinary(512)
     nullable: true
     default: "NULL"
   - name: weeztix_ticket_nickname
@@ -4561,7 +4825,7 @@ tables:
       `weeztix_ticket_meta_function` text DEFAULT NULL,
       `weeztix_ticket_meta_nickname` text DEFAULT NULL,
       `weeztix_ticket_meta_organisation` text DEFAULT NULL,
-      `weeztix_ticket_name` text DEFAULT NULL,
+      `weeztix_ticket_name` varbinary(512) DEFAULT NULL,
       `weeztix_ticket_nickname` text DEFAULT NULL,
       `weeztix_ticket_price` int(4) unsigned NOT NULL,
       `weeztix_ticket_created` datetime NOT NULL,

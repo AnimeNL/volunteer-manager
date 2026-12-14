@@ -9,6 +9,9 @@
 import { Table } from "ts-sql-query/Table";
 import type { DBConnection } from "../Connection";
 import {
+    BlobTypeAdapter,
+} from "../BlobTypeAdapter";
+import {
     TemporalTypeAdapter,
 } from "../TemporalTypeAdapter";
 
@@ -21,7 +24,7 @@ export class WeeztixTicketsTable extends Table<DBConnection, 'WeeztixTicketsTabl
     weeztixTicketMetaFunction = this.optionalColumnWithDefaultValue('weeztix_ticket_meta_function', 'string');
     weeztixTicketMetaNickname = this.optionalColumnWithDefaultValue('weeztix_ticket_meta_nickname', 'string');
     weeztixTicketMetaOrganisation = this.optionalColumnWithDefaultValue('weeztix_ticket_meta_organisation', 'string');
-    weeztixTicketName = this.optionalColumnWithDefaultValue('weeztix_ticket_name', 'string');
+    weeztixTicketName = this.optionalColumnWithDefaultValue<Uint8Array<ArrayBuffer>>('weeztix_ticket_name', 'custom', 'Blob', BlobTypeAdapter);
     weeztixTicketNickname = this.optionalColumnWithDefaultValue('weeztix_ticket_nickname', 'string');
     weeztixTicketPrice = this.column('weeztix_ticket_price', 'int');
     weeztixTicketCreated = this.column<Temporal.ZonedDateTime>('weeztix_ticket_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);

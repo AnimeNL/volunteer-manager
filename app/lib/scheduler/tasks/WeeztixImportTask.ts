@@ -7,6 +7,7 @@ import type { WeeztixTicketType } from '@lib/database';
 import { FinanceProcessor } from '@app/admin/events/[event]/finance/FinanceProcessor';
 import { Task } from '../Task';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
+import { decryptWeeztixName, encryptWeeztixName } from '@lib/tickets/backends/WeeztixCrypto';
 import { milliseconds } from '@lib/wait';
 import db, { tEvents, tWeeztixOrders, tWeeztixPurchases, tWeeztixTicketTypes, tWeeztixTickets } from '@lib/database';
 
@@ -493,7 +494,7 @@ export class WeeztixImportTask extends Task {
             knownOrders, liveOrders, false,
             (known, live) =>
                 known.eventGuid !== eventGuid ||
-                (known.name || null) !== live.name ||
+                (decryptWeeztixName('orders', known.guid, known.name) || null) !== live.name ||
                 known.status !== live.status ||
                 (known.utmSource || null) !== live.utmSource ||
                 (known.utmMedium || null) !== live.utmMedium ||
@@ -511,7 +512,7 @@ export class WeeztixImportTask extends Task {
                 known.eventGuid !== eventGuid ||
                 known.typeGuid !== live.typeGuid ||
                 known.barcode !== live.barcode ||
-                (known.name || null) !== live.name ||
+                (decryptWeeztixName('tickets', known.guid, known.name) || null) !== live.name ||
                 (known.metaFunction || null) !== live.metaFunction ||
                 (known.metaNickname || null) !== live.metaNickname ||
                 (known.metaOrganisation || null) !== live.metaOrganisation ||
@@ -527,7 +528,7 @@ export class WeeztixImportTask extends Task {
                 known.orderGuid !== live.orderGuid ||
                 known.eventGuid !== eventGuid ||
                 known.typeGuid !== live.typeGuid ||
-                (known.name || null) !== live.name ||
+                (decryptWeeztixName('purchases', known.guid, known.name) || null) !== live.name ||
                 known.price !== live.price ||
                 !areTimestampsEqual(known.created, live.created) ||
                 !areTimestampsEqual(known.updated, live.updated) ||
@@ -812,7 +813,7 @@ export class WeeztixImportTask extends Task {
             for (const entry of changes.ordersToUpsert) {
                 const values = {
                     weeztixEventGuid: eventGuid,
-                    weeztixOrderName: entry.name,
+                    weeztixOrderName: encryptWeeztixName('orders', entry.guid, entry.name),
                     weeztixOrderStatus: entry.status,
                     weeztixOrderUtmSource: entry.utmSource,
                     weeztixOrderUtmMedium: entry.utmMedium,
@@ -836,7 +837,7 @@ export class WeeztixImportTask extends Task {
                     weeztixEventGuid: eventGuid,
                     weeztixTicketTypeGuid: entry.typeGuid,
                     weeztixTicketBarcode: entry.barcode,
-                    weeztixTicketName: entry.name,
+                    weeztixTicketName: encryptWeeztixName('tickets', entry.guid, entry.name),
                     weeztixTicketMetaFunction: entry.metaFunction,
                     weeztixTicketMetaNickname: entry.metaNickname,
                     weeztixTicketMetaOrganisation: entry.metaOrganisation,
@@ -867,7 +868,7 @@ export class WeeztixImportTask extends Task {
                     weeztixOrderGuid: entry.orderGuid,
                     weeztixEventGuid: eventGuid,
                     weeztixPurchaseTypeGuid: entry.typeGuid,
-                    weeztixPurchaseName: entry.name,
+                    weeztixPurchaseName: encryptWeeztixName('purchases', entry.guid, entry.name),
                     weeztixPurchasePrice: entry.price,
                     weeztixPurchaseCreated: entry.created,
                     weeztixPurchaseUpdated: entry.updated,
