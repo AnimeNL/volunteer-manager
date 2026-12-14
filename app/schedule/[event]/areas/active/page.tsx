@@ -13,12 +13,11 @@ import { ProgramActivityRow } from '../../events/ProgramActivityRow';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
-import { getActiveProgramOverview } from '../activeEvents';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getTicketedActivityIds } from '../../events/eventTicketData';
 import { getTimeslotTiming, toEventTime } from '../../lib/programTime';
+import { loadActiveProgramOverview } from '../activeEvents';
 import { pluralize } from '../../lib/format';
-import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 
 function formatHeaderDescription(
@@ -58,24 +57,12 @@ export default async function ScheduleActiveEventsPage(
     const { currentTime, event, eventState, user } = await requireScheduleAccess(eventSlug);
     const program = eventState?.scheduleProgram;
 
-    const [ favouritedActivityIds, settings, ticketedActivityIds ] = await Promise.all([
+    const nowMs = currentTime.epochMilliseconds;
+    const [ favouritedActivityIds, overview, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
-        readSettings([
-            'program-ongoing-event-threshold-minutes',
-            'schedule-active-include-hidden',
-            'schedule-active-include-synthetic',
-        ]),
+        loadActiveProgramOverview(program, nowMs),
         getTicketedActivityIds(event),
     ]);
-
-    const nowMs = currentTime.epochMilliseconds;
-    const overview = program
-        ? getActiveProgramOverview(program, nowMs, {
-            includeHidden: settings['schedule-active-include-hidden'],
-            includeSynthetic: settings['schedule-active-include-synthetic'],
-            ongoingThresholdMinutes: settings['program-ongoing-event-threshold-minutes'],
-        })
-        : { main: [], ongoing: [], upcomingSoon: [] };
 
     const { main, ongoing, upcomingSoon } = overview;
     const hasAny = main.length > 0 || upcomingSoon.length > 0 || ongoing.length > 0;

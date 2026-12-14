@@ -3,6 +3,7 @@
 
 import type { EventActivity, EventTimeslot } from '@lib/event/Types';
 import type { ScheduleProgram } from '@lib/event';
+import { readSettings } from '@lib/Settings';
 
 /**
  * Default minimum timeslot duration (in minutes) before an active event is classified as ongoing.
@@ -24,6 +25,7 @@ const kUpcomingWindowMs = 30 * 60 * 1000;
  */
 export interface ActiveProgramEntry {
     activityId: number;
+    areaId: number;
     endMs: number;
     hidden: boolean;
     locationLabel: string;
@@ -97,6 +99,7 @@ function toEntry(
 
     return {
         activityId: activity.id,
+        areaId: slot.areaId,
         endMs: slot.endMs,
         hidden: !activity.visible,
         locationLabel: formatLocationLabel(program, slot.locationId),
@@ -162,4 +165,27 @@ export function getActiveProgramOverview(
         lhs.title.localeCompare(rhs.title));
 
     return { main, ongoing, upcomingSoon };
+}
+
+/**
+ * Loads the active-events settings and classifies `program` at `nowMs`.
+ */
+export async function loadActiveProgramOverview(
+    program: ScheduleProgram | undefined,
+    nowMs: number,
+): Promise<ActiveProgramOverview> {
+    if (!program)
+        return { main: [], ongoing: [], upcomingSoon: [] };
+
+    const settings = await readSettings([
+        'program-ongoing-event-threshold-minutes',
+        'schedule-active-include-hidden',
+        'schedule-active-include-synthetic',
+    ]);
+
+    return getActiveProgramOverview(program, nowMs, {
+        includeHidden: settings['schedule-active-include-hidden'],
+        includeSynthetic: settings['schedule-active-include-synthetic'],
+        ongoingThresholdMinutes: settings['program-ongoing-event-threshold-minutes'],
+    });
 }

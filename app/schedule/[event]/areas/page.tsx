@@ -14,10 +14,9 @@ import { Page } from '../components/Page';
 import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
-import { getActiveProgramOverview } from './activeEvents';
 import { getSchedulePath } from '../lib/navigationTypes';
+import { loadActiveProgramOverview } from './activeEvents';
 import { pluralize } from '../lib/format';
-import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
 
 function formatActiveSubtitle(mainCount: number, ongoingCount: number): string {
@@ -39,28 +38,12 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
     const areas = program?.getAreas() ?? [];
     const nowMs = currentTime.epochMilliseconds;
 
-    const settings = await readSettings([
-        'program-ongoing-event-threshold-minutes',
-        'schedule-active-include-hidden',
-        'schedule-active-include-synthetic',
-    ]);
-
-    const overview = program
-        ? getActiveProgramOverview(program, nowMs, {
-            includeHidden: settings['schedule-active-include-hidden'],
-            includeSynthetic: settings['schedule-active-include-synthetic'],
-            ongoingThresholdMinutes: settings['program-ongoing-event-threshold-minutes'],
-        })
-        : { main: [], ongoing: [], upcomingSoon: [] };
-
+    const overview = await loadActiveProgramOverview(program, nowMs);
     const activeTotal = overview.main.length + overview.ongoing.length;
 
     const activeCountByArea = new Map<number, number>();
-    for (const slot of program?.getActiveTimeslotsAt(nowMs) ?? []) {
-        const location = program?.getLocation(slot.locationId);
-        if (location)
-            activeCountByArea.set(location.areaId, (activeCountByArea.get(location.areaId) ?? 0) + 1);
-    }
+    for (const entry of [ ...overview.main, ...overview.ongoing ])
+        activeCountByArea.set(entry.areaId, (activeCountByArea.get(entry.areaId) ?? 0) + 1);
 
     const areaRows = areas.map(area => {
         const locations = program!
