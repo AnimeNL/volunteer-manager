@@ -61,6 +61,17 @@ async function persistScheduleSeen(userId: number, nowMs: number): Promise<void>
 }
 
 /**
+ * Immediately marks `userId` as having seen their schedule at `nowMs`, bypassing the background
+ * recording throttle. Updates the in-memory `ScheduleLastSeen` cache and awaits persistence to
+ * `users_settings` so subsequent renders reflect the change immediately.
+ */
+export async function markScheduleSeen(userId: number, nowMs: number): Promise<void> {
+    const map = await getScheduleLastSeenMap();
+    map.set(userId, nowMs);
+    await writeUserSetting(userId, kLastSeenSettingKey, nowMs);
+}
+
+/**
  * Records that `userId` opened the schedule portal at `nowMs`. Updates the in-memory cache
  * immediately and persists to `users_settings` asynchronously via `after()`, throttled to at most
  * once per `kRecordThrottleMs` per volunteer.

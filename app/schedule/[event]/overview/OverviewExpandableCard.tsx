@@ -57,6 +57,7 @@ export interface OverviewTeamSummary {
  */
 interface OverviewVolunteerRowProps {
     avatar?: string;
+    chevron?: boolean;
     href: string;
     name: string;
     showTeam: boolean;
@@ -74,6 +75,7 @@ interface OverviewVolunteerRowProps {
 export function OverviewVolunteerRow(props: OverviewVolunteerRowProps) {
     const {
         avatar,
+        chevron = true,
         href,
         name,
         showTeam,
@@ -103,7 +105,7 @@ export function OverviewVolunteerRow(props: OverviewVolunteerRowProps) {
 
     return (
         <ScheduleListRow
-            chevron
+            chevron={chevron}
             href={href}
             leading={ <Avatar src={avatar}>{name}</Avatar> }
             subtitle={resolvedSubtitle}
