@@ -35,6 +35,14 @@ interface VolunteerCalendarMenuProps {
 }
 
 /**
+ * Returns whether the current browser runs on an Apple platform (iOS, iPadOS, or macOS), where
+ * `webcal://` links are handled natively by Apple Calendar.
+ */
+function isApplePlatform(): boolean {
+    return /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent);
+}
+
+/**
  * Header icon button and anchored subscription menu allowing the signed-in volunteer to subscribe
  * to their live ICS schedule feed, styled to match `<VolunteerRemindersMenu>`.
  */
@@ -59,7 +67,16 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
 
     function handleOpenCalendarApp() {
         setAnchorEl(null);
-        window.location.href = `webcal://${window.location.host}${resolvedPath}`;
+
+        const webcalUrl = `webcal://${window.location.host}${resolvedPath}`;
+        if (isApplePlatform()) {
+            window.location.href = webcalUrl;
+            return;
+        }
+
+        const googleCalendarUrl =
+            `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl)}`;
+        window.open(googleCalendarUrl, '_blank', 'noopener,noreferrer');
     }
 
     async function handleCopyUrl() {
