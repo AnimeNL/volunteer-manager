@@ -20,10 +20,16 @@ user for selection, you **must** visualise them before implementing code—never
      elevation; for `app/admin/`, MUI desktop patterns).
    * Include realistic domain content (real team colours, shift names, roles, and states) rather
      than generic placeholder text.
+   * Match the spacing, typography, and fonts used on the target page or area. Whenever in doubt,
+     ask the user to take and share a screenshot so you can iterate accurately together.
 3. **Make alternatives easy to compare**:
    * When presenting multiple options (e.g. 4–5 design variants), label each option clearly (A, B, C…)
      so the user can pick one effortlessly, and include interactive toggles where helpful (e.g.
      light/dark colour scheme, single-team vs. multi-team states, hover/expanded/dialog states).
-4. **Wait for selection**:
+4. **Estimate implementation complexity for each version**:
+   * For every mock or variant, include an estimate of the code complexity required to implement
+     it—specifically calling out whether it relies mostly on MUI's built-in primitives or would
+     require substantial custom styling or mark-up.
+5. **Wait for selection**:
    * Present the visualised options and wait for the user's choice or feedback before writing
      production code.
