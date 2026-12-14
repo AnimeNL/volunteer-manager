@@ -7,6 +7,7 @@ import { Inter } from 'next/font/google';
 import { useEffect, useMemo } from 'react';
 
 import type { Components, PaletteOptions, Theme } from '@mui/material/styles';
+import { alertTitleClasses } from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -223,11 +224,14 @@ function createScheduleTheme(scheme: M3ColorScheme) {
                     const palette = (theme.vars || theme).palette;
                     const severity = ownerState.severity ?? 'info';
                     return {
-                        alignItems: 'flex-start',
+                        alignItems: 'center',
                         backgroundColor: mixColor(palette[severity].main, 22, palette.m3.sheet),
                         borderRadius: theme.shape.borderRadius,
                         color: palette.text.primary,
                         padding: theme.spacing(1.5),
+                        [`&:has(.${alertTitleClasses.root})`]: {
+                            alignItems: 'flex-start',
+                        },
                         ...theme.applyStyles('dark', {
                             backgroundColor: mixColor(palette[severity].main, 24, palette.m3.sheet),
                         }),
