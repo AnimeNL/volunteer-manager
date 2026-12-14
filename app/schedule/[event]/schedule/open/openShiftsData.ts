@@ -12,7 +12,7 @@ import { readSetting } from '@lib/Settings';
 /**
  * Serializable open shift entry rendered on `/schedule/[event]/schedule/open`.
  */
-export interface OpenShiftEntry {
+interface OpenShiftEntry {
     clash?: {
         time: string;
         title: string;

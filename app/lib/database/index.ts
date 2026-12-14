@@ -22,7 +22,6 @@ export { tErrorLogs } from './scheme/ErrorLogsTable';
 export { tEvents } from './scheme/EventsTable';
 export { tEventsDates } from './scheme/EventsDatesTable';
 export { tEventsSalesConfiguration } from './scheme/EventsSalesConfigurationTable';
-export { tEventsSales } from './scheme/EventsSalesTable';
 export { tEventsTeams } from './scheme/EventsTeamsTable';
 export { tEventsTicketsConfiguration } from './scheme/EventsTicketsConfigurationTable';
 export { tExports } from './scheme/ExportsTable';
@@ -94,14 +93,12 @@ export type { DBConnection } from './Connection';
 
 export {
     type ActivityType,
-    type EventSaleCategory,
     type EventTicketCategory,
     type EventTicketProvider,
     type ShirtFit,
     type ShirtSize,
     type SubscriptionType,
     kActivityType,
-    kEventSaleCategory,
     kEventTicketCategory,
     kEventTicketProvider,
     kShirtFit,
@@ -120,20 +117,12 @@ export {
     kRequestReceivedTarget as kDisplayHelpRequestTarget,
 } from './scheme/DisplaysRequestsTable';
 export { type EnvironmentPurpose, kEnvironmentPurpose } from './scheme/EnvironmentsTable';
-export {
-    type ErrorSource,
-    type ErrorUserIdConfidence as LogUserIdConfidence,
-    kErrorSource,
-    kErrorUserIdConfidence as kLogUserIdConfidence,
-} from './scheme/ErrorLogsTable';
+export { type ErrorSource, kErrorSource } from './scheme/ErrorLogsTable';
 export { type DateType, kDateType } from './scheme/EventsDatesTable';
 export { type EventAvailabilityStatus, kEventAvailabilityStatus } from './scheme/EventsTable';
 export { type ExportType, kExportType } from './scheme/ExportsTable';
 export { type FeedbackResponse, kFeedbackResponse } from './scheme/FeedbackTable';
-export {
-    type PaymentResponsible as HotelPaymentResponsible,
-    kPaymentResponsible as kHotelPaymentResponsible,
-} from './scheme/HotelsPaymentsTable';
+export { kPaymentResponsible as kHotelPaymentResponsible } from './scheme/HotelsPaymentsTable';
 export {
     type LogIntegration as IntegrationLogTarget,
     type LogStatus as IntegrationLogStatus,
@@ -146,12 +135,11 @@ export {
 } from './scheme/OutboxTwilioTable';
 export { type RetentionStatus, kRetentionStatus } from './scheme/RetentionTable';
 export {
-    type ReminderChannel,
     type TargetType as ReminderTargetType,
     kReminderChannel,
     kTargetType as kReminderTargetType,
 } from './scheme/ScheduleRemindersTable';
-export { type ShiftDemandOverlap, kShiftDemandOverlap } from './scheme/ShiftsTable';
+export { kShiftDemandOverlap } from './scheme/ShiftsTable';
 export { type FileType, kFileType } from './scheme/StorageTable';
 export {
     type TaskInvocationResult as TaskResult,
@@ -161,14 +149,13 @@ export {
     type WebhookCallEndpoint as TwilioWebhookEndpoint,
     kWebhookCallEndpoint as kTwilioWebhookEndpoint,
 } from './scheme/TwilioWebhookCallsTable';
-export { type AuthType, kAuthType } from './scheme/UsersAuthTable';
+export { kAuthType } from './scheme/UsersAuthTable';
 export { type RegistrationStatus, kRegistrationStatus } from './scheme/UsersEventsTable';
 export {
     type Language as CommunicationLanguage,
     kLanguage as kCommunicationLanguage,
 } from './scheme/UsersTable';
 export {
-    type VendorGender,
     type VendorTeam,
     kVendorGender,
     kVendorTeam,

@@ -12,7 +12,7 @@ import type { PublicationSubscriptionType } from './scheme/SubscriptionsPublicat
 import type { TicketProvider } from './scheme/UsersEventsTicketsTable';
 import type { VendorShirtFit, VendorShirtSize } from './scheme/VendorsTable';
 import { type ActivityType, kActivityType } from './scheme/ActivitiesTable';
-import { type SaleCategory, kSaleCategory } from './scheme/EventsSalesConfigurationTable';
+import type { SaleCategory } from './scheme/EventsSalesConfigurationTable';
 import { type EventTicketCategory, kEventTicketCategory }
     from './scheme/EventsTicketsConfigurationTable';
 import { type TicketsProvider, kTicketsProvider } from './scheme/EventsTable';
@@ -37,7 +37,7 @@ type AssertSubset<Sub, Super> = [Sub] extends [Super] ? true : never;
 /**
  * Compile-time checks verifying that shared and subset enumerations stay in sync across tables.
  */
-export type _EnumerationChecks = [
+type _EnumerationChecks = [
     AssertEqual<ActivityType, AreaType>,
     AssertEqual<ActivityType, LocationType>,
     AssertEqual<ActivityType, TimeslotType>,
@@ -62,10 +62,8 @@ export {
 export {
     type ParticipationTshirtFit as ShirtFit,
     type ParticipationTshirtSize as ShirtSize,
-    type SaleCategory as EventSaleCategory,
     type TicketsProvider as EventTicketProvider,
     kParticipationTshirtFit as kShirtFit,
     kParticipationTshirtSize as kShirtSize,
-    kSaleCategory as kEventSaleCategory,
     kTicketsProvider as kEventTicketProvider,
 };

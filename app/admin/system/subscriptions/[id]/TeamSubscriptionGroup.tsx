@@ -21,7 +21,7 @@ import Stack from '@mui/material/Stack';
 /**
  * Metadata for an individual subscription item within a <TeamSubscriptionGroup>.
  */
-export interface TeamSubscriptionGroupItem {
+interface TeamSubscriptionGroupItem {
     /**
      * Form field name / unique subscription ID.
      */
