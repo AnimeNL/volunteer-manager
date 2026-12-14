@@ -232,19 +232,16 @@ describe('selectOverviewUnseenShifts', () => {
         expect(result).toBeDefined();
         expect(result!.volunteers.map(v => ({
             firstName: v.firstName,
-            lastSeenLabel: v.lastSeenLabel,
             minutesUntil: v.minutesUntil,
             shiftName: v.shiftName,
         }))).toEqual([
             {
                 firstName: 'Emma',
-                lastSeenLabel: 'Not seen yet',
                 minutesUntil: 12,
                 shiftName: 'Main Stage Entrance',
             },
             {
                 firstName: 'Lucas',
-                lastSeenLabel: 'Last seen 1d ago',
                 minutesUntil: 25,
                 shiftName: 'Main Stage Entrance',
             },

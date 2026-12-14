@@ -78,7 +78,7 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
                                 href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
                                 name={volunteer.name}
                                 showTeam={isMultiTeam}
-                                subtitle={`${volunteer.shiftName} · ${volunteer.lastSeenLabel}`}
+                                subtitle={volunteer.shiftName}
                                 teamColourLight={volunteer.teamColourLight}
                                 teamName={volunteer.teamName}
                                 trailing={`in ${volunteer.minutesUntil}m`} />
@@ -110,8 +110,8 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
                 title={target ? `Mute warning for ${target.firstName}?` : 'Mute warning?'}>
                 <Typography color="textSecondary" variant="body2">
                     This will hide the unseen-schedule warning for{' '}
-                    <strong>{target?.name}</strong> for everyone (for example, if you have
-                    already confirmed with them that they know about their upcoming shift).
+                    <strong>{target?.name}</strong> for everyone. Use this if you have already
+                    confirmed with them that they know about their upcoming shift.
                 </Typography>
             </ResponsiveConfirmationDialog>
         </>

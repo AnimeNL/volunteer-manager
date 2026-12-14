@@ -4,7 +4,6 @@
 import type { EventState, EventTeam } from '@lib/event';
 import type { OverviewTeamSummary } from './OverviewExpandableCard';
 import type { VolunteerAccess } from '../lib/access';
-import { formatShortRelativeTime } from '../lib/format';
 
 /**
  * Lookahead window (30 minutes) before a shift starts during which unseen-schedule warnings apply.
@@ -21,7 +20,6 @@ interface OverviewUnseenVolunteer {
     avatar?: string;
     firstName: string;
     id: number;
-    lastSeenLabel: string;
     minutesUntil: number;
     name: string;
     shiftName: string;
@@ -113,15 +111,10 @@ export function selectOverviewUnseenShifts(
         if (!volunteer)
             continue;
 
-        const lastSeenMs = lastSeenByUser.get(candidate.userId);
-
         flagged.push({
             avatar: volunteer.avatar,
             firstName: volunteer.firstName,
             id: volunteer.id,
-            lastSeenLabel: lastSeenMs !== undefined
-                ? `Last seen ${formatShortRelativeTime(lastSeenMs, nowMs)}`
-                : 'Not seen yet',
             minutesUntil: Math.max(1, Math.ceil((candidate.startMs - nowMs) / kMinuteMs)),
             name: volunteer.name,
             shiftName: candidate.shiftName,
