@@ -20,6 +20,7 @@ export interface OpenShiftEntry {
     endMs: number;
     fullTime: string;
     id: number;
+    isOwnOffer: boolean;
     isPast: boolean;
     location?: string;
     startMs: number;
@@ -81,7 +82,6 @@ export async function getOpenShiftsCount(context: ScheduleAccessContext): Promis
 
     return context.eventState.shifts.getOpenShifts({
         afterMs: context.currentTime.epochMilliseconds,
-        excludeUserId: context.user.id,
         teamIds,
     }).length;
 }
@@ -103,7 +103,6 @@ export async function getOpenShiftsData(
 
     const openShifts = eventState.shifts.getOpenShifts({
         afterMs: currentTime.epochMilliseconds,
-        excludeUserId: user.id,
         teamIds,
     });
     if (!openShifts.length)
@@ -122,7 +121,8 @@ export async function getOpenShiftsData(
         const start = toEventTime(openShift.startMs, timeZone);
         const end = toEventTime(openShift.endMs, timeZone);
 
-        const clashing = findClashingAssignment(openShift, myAssignments);
+        const isOwnOffer = openShift.userId === user.id;
+        const clashing = isOwnOffer ? undefined : findClashingAssignment(openShift, myAssignments);
         const clashingShift = clashing ? eventState.shifts.getShift(clashing.shiftId) : undefined;
         const clash = clashing && clashingShift
             ? {
@@ -138,6 +138,7 @@ export async function getOpenShiftsData(
             endMs: openShift.endMs,
             fullTime: formatTimeRange(start, end, { includeDay: true }),
             id: openShift.id,
+            isOwnOffer,
             isPast: false,
             location: formatShiftLocationLabel(eventState, shift),
             startMs: openShift.startMs,

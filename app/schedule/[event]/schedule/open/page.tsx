@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import Box from '@mui/material/Box';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 
 import { ClaimShiftButton } from './ClaimShiftButton';
 import { EmptyStateCard } from '../../components/EmptyStateCard';
@@ -53,6 +54,25 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
                                 const timeAndLocation = entry.location
                                     ? `${entry.time} · ${entry.location}`
                                     : entry.time;
+
+                                if (entry.isOwnOffer) {
+                                    return (
+                                        <ScheduleListRow
+                                            key={entry.id}
+                                            leading={ <TeamDot color={entry.teamColour} muted /> }
+                                            state="past"
+                                            subtitle={timeAndLocation}
+                                            title={entry.title}
+                                            trailing={
+                                                <Typography
+                                                    color="textSecondary"
+                                                    sx={{ flexShrink: 0, fontWeight: 500 }}
+                                                    variant="caption">
+                                                    Offered by you
+                                                </Typography>
+                                            } />
+                                    );
+                                }
 
                                 if (entry.clash) {
                                     return (
