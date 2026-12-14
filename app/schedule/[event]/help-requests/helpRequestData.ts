@@ -4,11 +4,11 @@
 import 'server-only';
 import { cache } from 'react';
 
-import type { DisplayHelpRequestTarget } from '@lib/database/Types';
+import type { DisplayHelpRequestTarget } from '@lib/database';
 import { formatDate, formatDuration } from '@lib/Temporal';
 import db, { tDisplays, tDisplaysRequests, tUsers } from '@lib/database';
 
-import { kDisplayHelpRequestTarget } from '@lib/database/Types';
+import { kDisplayHelpRequestTarget } from '@lib/database';
 
 const kFullTimeFormat = 'dddd[, at ]HH:mm';
 const kShortTimeFormat = 'ddd, HH:mm';

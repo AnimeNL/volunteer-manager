@@ -6,7 +6,7 @@ import type { LineGraphData } from '../components/LineGraph';
 import { toLineGraphData } from './toLineGraphData';
 import db, { tEvents, tTeams, tUsers, tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Query that gathers the average age of volunteers participating in our events. The age demographic

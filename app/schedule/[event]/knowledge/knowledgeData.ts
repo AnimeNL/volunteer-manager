@@ -9,7 +9,7 @@ import { Cache } from '@lib/cache';
 import { parsePositiveId } from '../lib/format';
 import db, { tContent, tContentCategories } from '@lib/database';
 
-import { kContentType } from '@lib/database/Types';
+import { kContentType } from '@lib/database';
 
 /**
  * Single Knowledge Base question and its Markdown answer.

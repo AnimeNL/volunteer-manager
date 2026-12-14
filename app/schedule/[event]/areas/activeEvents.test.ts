@@ -9,7 +9,7 @@ import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { getActiveProgramOverview } from './activeEvents';
 import { getScheduleProgram } from '@lib/event/ScheduleProgram';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 
 const kMinuteMs = 60 * 1000;
 const kHourMs = 60 * kMinuteMs;

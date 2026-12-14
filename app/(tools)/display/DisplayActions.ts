@@ -6,7 +6,7 @@
 import { forbidden } from 'next/navigation';
 import { z } from 'zod/v4';
 
-import type { DisplayHelpRequestStatus } from '@lib/database/Types';
+import type { DisplayHelpRequestStatus } from '@lib/database';
 import { Publish } from '@lib/subscriptions';
 import { executeServerAction } from '@lib/serverAction';
 import { getDisplayId, setDisplayId } from '@lib/auth';
@@ -17,7 +17,7 @@ import db, { tActivities, tActivitiesLocations, tActivitiesTimeslots, tDisplays,
     from '@lib/database';
 
 import { kDisplayHelpRequestStatus, kDisplayHelpRequestTarget, kRegistrationStatus,
-    kSubscriptionType } from '@lib/database/Types';
+    kSubscriptionType } from '@lib/database';
 import { kTargetToTypeId } from '@lib/subscriptions/drivers/HelpDriver';
 
 /**

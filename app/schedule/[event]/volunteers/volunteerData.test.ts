@@ -10,7 +10,7 @@ import { VolunteerIndex } from '@lib/event/VolunteerIndex';
 import { getVolunteerSchedule } from './volunteerScheduleData';
 import { getVolunteerTeamDetail, getVolunteerTeams } from './volunteerTeamData';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 import { kInternalActivityOffset } from '@lib/event';
 
 const mockGetEventState = vi.fn();

@@ -21,7 +21,7 @@ import { getAvailabilityTimeslots }
 import { getStaticContent } from '@lib/Content';
 import db, { tEvents, tRoles, tUsersEvents, tUsersEventsPreferencesAvailability } from '@lib/database';
 
-import { kEventAvailabilityStatus } from '@lib/database/Types';
+import { kEventAvailabilityStatus } from '@lib/database';
 
 import { updateAvailabilityPreferences }
     from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/PreferenceActions';

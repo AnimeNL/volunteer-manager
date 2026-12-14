@@ -18,7 +18,7 @@ import ListItemText from '@mui/material/ListItemText';
 import SendIcon from '@mui/icons-material/Send';
 
 import type { EnvironmentContext, EnvironmentContextEventAccess } from '@lib/EnvironmentContext';
-import type { RegistrationStatus, ShirtFit, ShirtSize } from '@lib/database/Types';
+import type { RegistrationStatus, ShirtFit, ShirtSize } from '@lib/database';
 import { EventApplicationForm, type EventApplicationFormProps } from './EventApplicationForm';
 import { EventApplicationStatus } from './[team]/EventApplicationStatus';
 import { FormProvider } from '@components/FormProvider';
@@ -31,7 +31,7 @@ import { getEnvironmentContext } from '@lib/EnvironmentContext';
 import db, { tEnvironments, tEvents, tRoles, tTeams, tUsersEvents,
     tUsersEventsPreferencesParticipation } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 import * as actions from './ApplicationActions';
 

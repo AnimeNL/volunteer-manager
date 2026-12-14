@@ -7,7 +7,7 @@ import { forbidden } from 'next/navigation';
 import { headers } from 'next/headers';
 import { z } from 'zod/v4';
 
-import type { ExportType, VendorTeam } from '@lib/database/Types';
+import type { ExportType, VendorTeam } from '@lib/database';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { formatDate } from '@lib/Temporal';
@@ -19,7 +19,7 @@ import db, { tEvents, tExports, tExportsLogs, tRoles, tTeams, tTrainings, tTrain
 
 import { kAvailabilityBuildUpTearDownScheme }
     from '@app/(registration)/registration/[slug]/application/AvailabilityBuildUpTearDownScheme';
-import { kExportType, kRegistrationStatus } from '@lib/database/Types';
+import { kExportType, kRegistrationStatus } from '@lib/database';
 
 /**
  * Data export type definition for build-up and tear-down volunteer lists.

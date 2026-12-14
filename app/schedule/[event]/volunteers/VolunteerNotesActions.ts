@@ -12,7 +12,7 @@ import { invalidateCache } from '@lib/cache';
 import { requireScheduleAccess } from '../lib/access';
 import db, { tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Zod schema describing the data accepted by `updateVolunteerNotesAction`.

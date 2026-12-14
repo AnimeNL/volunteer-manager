@@ -17,7 +17,7 @@ import { getEventTicketHolders } from '../../../eventTicketData';
 import { parsePositiveId, pluralize } from '../../../../lib/format';
 import { requireScheduleAccess } from '../../../../lib/access';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 
 /**
  * Ticket holders page for a specific program event ticket product.

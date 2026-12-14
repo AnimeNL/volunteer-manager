@@ -8,7 +8,7 @@ import { PlaceholderPage } from '../welcome/PlaceholderPage';
 import { determineEnvironment } from '@lib/Environment';
 import { generatePortalMetadataFn } from './registration/generatePortalMetadataFn';
 
-import { kEnvironmentPurpose } from '@lib/database/Types';
+import { kEnvironmentPurpose } from '@lib/database';
 
 /**
  * The entry point of the AnimeCon Volunteer Manager. Determines what to do based on the purpose of

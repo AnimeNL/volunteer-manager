@@ -4,7 +4,7 @@
 import { formatHelpRequestTarget, partitionHelpRequests, projectHelpRequestRow,
     type RawHelpRequestRow } from './helpRequestData';
 
-import { kDisplayHelpRequestTarget } from '@lib/database/Types';
+import { kDisplayHelpRequestTarget } from '@lib/database';
 
 function makeZdt(iso: string): Temporal.ZonedDateTime {
     return Temporal.ZonedDateTime.from(iso);

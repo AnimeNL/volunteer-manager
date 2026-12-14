@@ -7,7 +7,7 @@ import { toLineGraphData } from './toLineGraphData';
 import db, { tEvents, tSchedule, tShifts, tShiftsCategories, tRoles, tTeams, tUsersEvents }
     from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Query that gathers the average number of shifts that each volunteer has helped out for, separated

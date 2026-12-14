@@ -7,7 +7,7 @@ import { getAuthenticationContext } from '@lib/auth';
 import { parsePositiveId } from '../../[event]/lib/format';
 import db, { tDisplaysRequests, tEvents, tTeams, tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Redirects signed-in users with `event.help-requests` permission to the event-specific help

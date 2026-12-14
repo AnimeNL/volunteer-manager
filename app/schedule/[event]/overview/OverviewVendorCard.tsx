@@ -10,7 +10,7 @@ import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { VendorTeam } from '@lib/database/Types';
+import type { VendorTeam } from '@lib/database';
 import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { getSchedulePath } from '../lib/navigationTypes';

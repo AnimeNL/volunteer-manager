@@ -6,7 +6,7 @@ import type { LineGraphData } from '../components/LineGraph';
 import { toLineGraphData } from './toLineGraphData';
 import db, { tEvents, tTeams, tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Query that gathers the percentage of the team that decided to participate again in the following

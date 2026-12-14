@@ -5,7 +5,7 @@ import 'server-only';
 import { cache } from 'react';
 
 import type { CachedEvent, CachedVendorShift } from '@lib/cache';
-import type { VendorTeam } from '@lib/database/Types';
+import type { VendorTeam } from '@lib/database';
 import { Cache } from '@lib/cache';
 import db, { tVendors, tVendorsSchedule } from '@lib/database';
 

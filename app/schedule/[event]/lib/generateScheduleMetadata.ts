@@ -12,7 +12,7 @@ import { getUnrestrictedKnowledgeCategoryTitle } from '../knowledge/knowledgeDat
 import { parsePositiveId } from './format';
 import { parseVendorTeam } from '../vendors/vendorPresentation';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 import { kVendorTitles } from '../vendors/vendorPresentation';
 
 /**

@@ -15,7 +15,7 @@ import { formatDate } from '@lib/Temporal';
 import { toEventTime } from '../lib/programTime';
 import db, { tNardo, tNardoPersonalised, tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Visible Del a Rie Advies entry selected for the current rotation window.

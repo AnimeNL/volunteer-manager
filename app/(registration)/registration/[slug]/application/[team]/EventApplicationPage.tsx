@@ -18,7 +18,7 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 
 import type { EnvironmentContext, EnvironmentContextEventAccess } from '@lib/EnvironmentContext';
-import type { RegistrationStatus } from '@lib/database/Types';
+import type { RegistrationStatus } from '@lib/database';
 import type { User } from '@lib/auth';
 import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import { formatDate, isAfter, isBefore } from '@lib/Temporal';
@@ -26,7 +26,7 @@ import db, { tEvents, tHotels, tHotelsBookings, tRefunds, tRoles, tTrainings,
     tTrainingsAssignments, tUsersEvents, tUsersEventsPreferencesHotel,
     tUsersEventsPreferencesRefunds, tUsersEventsPreferencesTraining } from '@lib/database';
 
-import { kEventAvailabilityStatus, kRegistrationStatus } from '@lib/database/Types';
+import { kEventAvailabilityStatus, kRegistrationStatus } from '@lib/database';
 
 type WindowStatus =
     undefined | { enabled: boolean; status: 'pending' | 'missed'; secondary: string };

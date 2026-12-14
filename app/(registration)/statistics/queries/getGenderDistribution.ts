@@ -6,7 +6,7 @@ import type { LineGraphData } from '../components/LineGraph';
 import { toLineGraphData } from './toLineGraphData';
 import db, { tEvents, tTeams, tUsers, tUsersEvents } from '@lib/database';
 
-import { kRegistrationStatus } from '@lib/database/Types';
+import { kRegistrationStatus } from '@lib/database';
 
 /**
  * Computes the fraction (0-1) that the `share` represents of the `total`. Safely deals with

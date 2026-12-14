@@ -15,7 +15,7 @@ import db, { tEnvironments, tEnvironmentsEvents, tEvents, tEventsTeams, tTeams, 
     tUsersCommunication, tUsersEvents, tUsersEventsPreferencesAvailability,
     tUsersEventsPreferencesParticipation } from '@lib/database';
 
-import { kRegistrationStatus, kShirtFit, kShirtSize, kSubscriptionType } from '@lib/database/Types';
+import { kRegistrationStatus, kShirtFit, kShirtSize, kSubscriptionType } from '@lib/database';
 
 /**
  * Number of hours that the volunteer would like to help us out with.

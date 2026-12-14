@@ -13,7 +13,7 @@ import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 import db, { tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
 
-import { kMutation } from '@lib/database/Types';
+import { kMutation } from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `claimOpenShift`.

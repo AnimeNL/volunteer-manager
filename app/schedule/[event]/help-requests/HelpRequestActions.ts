@@ -11,7 +11,7 @@ import { executeServerAction } from '@lib/serverAction';
 import { requireScheduleAccess } from '../lib/access';
 import db, { tDisplays, tDisplaysRequests, tUsers } from '@lib/database';
 
-import { kDisplayHelpRequestStatus } from '@lib/database/Types';
+import { kDisplayHelpRequestStatus } from '@lib/database';
 
 /**
  * Minimum number of characters required when recording a help request closing reason.

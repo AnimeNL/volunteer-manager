@@ -9,7 +9,7 @@ import { SearchIndexBuilder } from './SearchIndexBuilder';
 import { VolunteerAccess } from '../lib/access';
 import { buildTestEvent, buildTestEventState, ms } from '@lib/test/eventState';
 
-import { kActivityType } from '@lib/database/Types';
+import { kActivityType } from '@lib/database';
 import { kInternalActivityOffset } from '@lib/event';
 
 function seedSettings(overrides: Partial<{
