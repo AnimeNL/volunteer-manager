@@ -286,4 +286,46 @@ describe('EventState.scheduleProgram', () => {
         expect(scheduleProgram.getAreas()).toEqual([]);
         expect(scheduleProgram.getActivityIdForShift(1)).toBeUndefined();
     });
+
+    it('returns overlapping timeslots across real and synthetic activities', () => {
+        const state = buildEventState({
+            program: {
+                areas: [ { id: 1, name: 'Main Building', type: kActivityType.Program } ],
+                locations: [ { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program } ],
+                activities: [
+                    { id: 500, title: 'Opening', type: kActivityType.Program, visible: true },
+                    { id: 501, title: 'Closing', type: kActivityType.Program, visible: true },
+                ],
+                timeslots: [
+                    { id: 1000, activityId: 500, locationId: 10, startMs: 1000, endMs: 2000 },
+                    { id: 1001, activityId: 501, locationId: 10, startMs: 5000, endMs: 6000 },
+                ],
+            },
+            shifts: {
+                shifts: [
+                    {
+                        id: 42,
+                        teamId: 1,
+                        categoryId: 1,
+                        categoryName: 'General',
+                        countsContribution: true,
+                        name: 'Setup Shift',
+                        excitement: 0.5,
+                        locationId: 10,
+                    },
+                ],
+            },
+            schedule: {
+                assignments: [
+                    { id: 1, shiftId: 42, userId: 1, startMs: 1500, endMs: 3000 },
+                ],
+            },
+        });
+
+        const scheduleProgram = state.scheduleProgram;
+        expect(scheduleProgram.getOverlappingTimeslots(1800, 3500).map(slot => slot.activityId))
+            .toEqual([ 500, kInternalActivityOffset + 42 ]);
+        expect(scheduleProgram.getOverlappingTimeslots(1800, 3500, { includeHidden: false })
+            .map(slot => slot.activityId)).toEqual([ 500 ]);
+    });
 });

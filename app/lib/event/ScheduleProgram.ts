@@ -130,6 +130,15 @@ export class ScheduleProgram {
         return this.#index.getActiveTimeslotsAt(timeMs, { ...filter, programOnly: true });
     }
 
+    getOverlappingTimeslots(
+        startMs: number,
+        endMs: number,
+        filter?: Omit<ProgramTimeslotFilter, 'programOnly'>): EventTimeslot[]
+    {
+        return this.#index.getOverlappingTimeslots(
+            startMs, endMs, { ...filter, programOnly: true });
+    }
+
     /**
      * Returns the program activity ID (real or synthetic) associated with `shiftId`, or `undefined`
      * when the shift is not represented on the program.
