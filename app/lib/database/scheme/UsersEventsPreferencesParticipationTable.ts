@@ -11,10 +11,26 @@ import type { DBConnection } from "../Connection";
 import {
     TemporalTypeAdapter,
 } from "../TemporalTypeAdapter";
-import {
-    ShirtFit,
-    ShirtSize,
-} from "../Types";
+
+export const kParticipationTshirtFit = {
+    Regular: "Regular",
+    Girly: "Girly",
+} as const;
+
+export type ParticipationTshirtFit = keyof typeof kParticipationTshirtFit;
+
+export const kParticipationTshirtSize = {
+    XS: "XS",
+    S: "S",
+    M: "M",
+    L: "L",
+    XL: "XL",
+    XXL: "XXL",
+    "3XL": "3XL",
+    "4XL": "4XL",
+} as const;
+
+export type ParticipationTshirtSize = keyof typeof kParticipationTshirtSize;
 
 export class UsersEventsPreferencesParticipationTable extends Table<DBConnection, 'UsersEventsPreferencesParticipationTable'> {
     userId = this.column('user_id', 'int');
@@ -25,8 +41,8 @@ export class UsersEventsPreferencesParticipationTable extends Table<DBConnection
     participationDietary = this.optionalColumnWithDefaultValue('participation_dietary', 'string');
     participationIncludeCreditReel = this.column('participation_include_credit_reel', 'int');
     participationIncludeSocialMedia = this.column('participation_include_social_media', 'int');
-    participationTshirtFit = this.column<ShirtFit>('participation_tshirt_fit', 'enum', 'ShirtFit');
-    participationTshirtSize = this.column<ShirtSize>('participation_tshirt_size', 'enum', 'ShirtSize');
+    participationTshirtFit = this.column<ParticipationTshirtFit>('participation_tshirt_fit', 'enum', 'ParticipationTshirtFit');
+    participationTshirtSize = this.column<ParticipationTshirtSize>('participation_tshirt_size', 'enum', 'ParticipationTshirtSize');
 
     constructor() {
         super('users_events_preferences_participation');

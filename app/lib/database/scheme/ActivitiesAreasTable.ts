@@ -11,14 +11,18 @@ import type { DBConnection } from "../Connection";
 import {
     TemporalTypeAdapter,
 } from "../TemporalTypeAdapter";
-import {
-    ActivityType,
-} from "../Types";
+
+export const kAreaType = {
+    Program: "Program",
+    Internal: "Internal",
+} as const;
+
+export type AreaType = keyof typeof kAreaType;
 
 export class ActivitiesAreasTable extends Table<DBConnection, 'ActivitiesAreasTable'> {
     areaId = this.column('area_id', 'int');
     areaFestivalId = this.column('area_festival_id', 'int');
-    areaType = this.column<ActivityType>('area_type', 'enum', 'ActivityType');
+    areaType = this.column<AreaType>('area_type', 'enum', 'AreaType');
     areaName = this.column('area_name', 'string');
     areaDisplayName = this.optionalColumnWithDefaultValue('area_display_name', 'string');
     areaPolygon = this.optionalColumnWithDefaultValue('area_polygon', 'string');

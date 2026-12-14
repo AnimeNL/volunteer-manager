@@ -8,9 +8,13 @@
  */
 import { Table } from "ts-sql-query/Table";
 import type { DBConnection } from "../Connection";
-import {
-    EventTicketProvider,
-} from "../Types";
+
+export const kTicketProvider = {
+    Weeztix: "Weeztix",
+    YourTicketProvider: "YourTicketProvider",
+} as const;
+
+export type TicketProvider = keyof typeof kTicketProvider;
 
 export class UsersEventsTicketsTable extends Table<DBConnection, 'UsersEventsTicketsTable'> {
     userId = this.column('user_id', 'int');
@@ -18,7 +22,7 @@ export class UsersEventsTicketsTable extends Table<DBConnection, 'UsersEventsTic
     teamIdPrimary = this.optionalColumnWithDefaultValue('team_id_primary', 'int');
     ticketFunctionOverride = this.optionalColumnWithDefaultValue('ticket_function_override', 'string');
     ticketOrganisationOverride = this.optionalColumnWithDefaultValue('ticket_organisation_override', 'string');
-    ticketProvider = this.column<EventTicketProvider>('ticket_provider', 'enum', 'EventTicketProvider');
+    ticketProvider = this.column<TicketProvider>('ticket_provider', 'enum', 'TicketProvider');
     ticketProviderPurchaseId = this.column('ticket_provider_purchase_id', 'string');
 
     constructor() {

@@ -280,7 +280,7 @@ describe('TaskRunner', () => {
         installTaskContext(100, /* not found= */ undefined);
 
         const invalidResult = await taskRunner.executeTask({ taskId: 100 });
-        expect(invalidResult).toEqual(kTaskResult.InvalidTaskId);
+        expect(invalidResult).toEqual('InvalidTaskId');
 
         installTaskContext(101, { taskName: 'NoopTask' });
 

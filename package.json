@@ -101,7 +101,7 @@
     "jsdom": "^31.3.0",
     "nodemailer-mock": "^2.3.3",
     "sharp": "^0.35.6",
-    "ts-sql-codegen": "^3.23.1",
+    "ts-sql-codegen": "github:beverloo/ts-sql-codegen#b4f73bf641f5049bf7d906d5b4f454984efa1e3b",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

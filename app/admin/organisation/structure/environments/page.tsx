@@ -28,6 +28,7 @@ import { createEnvironment } from '../TeamsActions';
  * Human-readable description of the purposes of different environments.
  */
 const kPurposeDescription: { [key in EnvironmentPurpose]: string } = {
+    DelARie: 'DelARie',
     LandingPage: 'Landing page',
     Placeholder: 'Placeholder',
 };

@@ -15,7 +15,7 @@ import { requireAuthentication } from '@lib/auth';
 import { summarizeRouteVitals } from './computeVitalsSummary';
 import db, { tWebVitals } from '@lib/database';
 
-import { kWebVitalDeviceType, kWebVitalNavigationType } from '@lib/database/Types';
+import { kWebVitalDeviceType } from '@lib/database/Types';
 
 /**
  * Whether measurements recorded by local `"dev"` builds should be excluded. Only non-production
@@ -57,10 +57,10 @@ async function fetchRouteVitals(input: unknown) {
 
         if (data.navigationScope === 'Soft') {
             query = query.and(
-                tWebVitals.vitalNavigationType.equals(kWebVitalNavigationType.SoftNavigation));
+                tWebVitals.vitalNavigationType.equals('soft-navigation'));
         } else if (data.navigationScope === 'Hard') {
             query = query.and(
-                tWebVitals.vitalNavigationType.notEquals(kWebVitalNavigationType.SoftNavigation));
+                tWebVitals.vitalNavigationType.notEquals('soft-navigation'));
         }
 
         const rows = await query

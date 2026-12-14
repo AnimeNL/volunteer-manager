@@ -198,124 +198,15 @@ do {
             },
 
             // -------------------------------------------------------------------------------------
-
-            // Enumerations are all defined in `app/lib/database/types.ts`, and are manually added
-            // to the field mappings to this effect. Each column needs to be specified separately.
-            ...[
-                { field: [ 'activities', 'activity_type' ], type: 'ActivityType' },
-                { field: [ 'activities_areas', 'area_type' ], type: 'ActivityType' },
-                { field: [ 'activities_locations', 'location_type' ], type: 'ActivityType' },
-                { field: [ 'activities_logs', 'mutation' ], type: 'Mutation' },
-                { field: [ 'activities_logs', 'mutation_severity' ], type: 'MutationSeverity' },
-                { field: [ 'activities_timeslots', 'timeslot_type' ], type: 'ActivityType' },
-                { field: [ 'content', 'content_type' ], type: 'ContentType' },
-                {
-                    field: [ 'displays', 'display_help_request_status' ],
-                    type: 'DisplayHelpRequestStatus',
-                },
-                {
-                    field: [ 'displays_requests', 'request_received_target' ],
-                    type: 'DisplayHelpRequestTarget',
-                },
-                { field: [ 'environments', 'environment_purpose' ], type: 'EnvironmentPurpose' },
-                {
-                    field: [ 'events', 'event_availability_status' ],
-                    type: 'EventAvailabilityStatus'
-                },
-                { field: [ 'error_logs', 'error_source' ], type: 'ErrorSource' },
-                { field: [ 'error_logs', 'error_severity' ], type: 'LogSeverity' },
-                {
-                    field: [ 'error_logs', 'error_user_id_confidence' ],
-                    type: 'LogUserIdConfidence',
-                },
-                { field: [ 'events', 'tickets_provider' ], type: 'EventTicketProvider' },
-                { field: [ 'events_dates', 'date_type' ], type: 'DateType' },
-                {
-                    field: [ 'events_sales_configuration', 'sale_category' ],
-                    type: 'EventTicketCategory',
-                },
-                {
-                    field: [ 'events_tickets_configuration', 'event_ticket_category' ],
-                    type: 'EventTicketCategory',
-                },
-                { field: [ 'exports', 'export_type' ], type: 'ExportType' },
-                { field: [ 'feedback', 'feedback_response' ], type: 'FeedbackResponse' },
-                {
-                    field: [ 'hotels_payments', 'payment_responsible' ],
-                    type: 'HotelPaymentResponsible',
-                },
-                { field: [ 'integrations_logs', 'log_integration' ], type: 'IntegrationLogTarget' },
-                { field: [ 'integrations_logs', 'log_status' ], type: 'IntegrationLogStatus' },
-                { field: [ 'logs', 'log_severity' ], type: 'LogSeverity' },
-                { field: [ 'outbox_twilio', 'outbox_type' ], type: 'TwilioOutboxType' },
-                { field: [ 'permissions', 'permission_type' ], type: 'PermissionType' },
-                { field: [ 'retention', 'retention_status' ], type: 'RetentionStatus' },
-                { field: [ 'schedule_logs', 'mutation' ], type: 'Mutation' },
-                { field: [ 'schedule_reminders', 'reminder_channel' ], type: 'ReminderChannel' },
-                { field: [ 'schedule_reminders', 'target_type' ], type: 'ReminderTargetType' },
-                { field: [ 'shifts', 'shift_demand_overlap' ], type: 'ShiftDemandOverlap' },
-                { field: [ 'storage', 'file_type' ], type: 'FileType' },
-                { field: [ 'subscriptions', 'subscription_type' ], type: 'SubscriptionType' },
-                {
-                    field: [ 'subscriptions_publications', 'publication_subscription_type' ],
-                    type: 'SubscriptionType'
-                },
-                { field: [ 'tasks', 'task_invocation_result' ], type: 'TaskResult' },
-                {
-                    field: [ 'twilio_webhook_calls', 'webhook_call_endpoint' ],
-                    type: 'TwilioWebhookEndpoint',
-                },
-                { field: [ 'users', 'language' ], type: 'CommunicationLanguage' },
-                { field: [ 'users_auth', 'auth_type' ], type: 'AuthType' },
-                { field: [ 'users_events', 'registration_status' ], type: 'RegistrationStatus' },
-                { field: [ 'users_events', 'shirt_fit' ], type: 'ShirtFit' },
-                { field: [ 'users_events', 'shirt_size' ], type: 'ShirtSize' },
-                {
-                    field: [ 'users_events_preferences_participation', 'participation_tshirt_fit' ],
-                    type: 'ShirtFit'
-                },
-                {
-                    field: [ 'users_events_preferences_participation', 'participation_tshirt_size' ],
-                    type: 'ShirtSize'
-                },
-                {
-                    field: [ 'users_events_tickets', 'ticket_provider' ],
-                    type: 'EventTicketProvider'
-                },
-                { field: [ 'vendors', 'vendor_gender' ], type: 'VendorGender' },
-                { field: [ 'vendors', 'vendor_shirt_fit' ], type: 'ShirtFit' },
-                { field: [ 'vendors', 'vendor_shirt_size' ], type: 'ShirtSize' },
-                { field: [ 'vendors', 'vendor_team' ], type: 'VendorTeam' },
-                { field: [ 'web_vitals', 'vital_device_type' ], type: 'WebVitalDeviceType' },
-                { field: [ 'web_vitals', 'vital_metric' ], type: 'WebVitalMetric' },
-                {
-                    field: [ 'web_vitals', 'vital_navigation_type' ],
-                    type: 'WebVitalNavigationType',
-                },
-                {
-                    field: [ 'weeztix_ticket_types', 'weeztix_ticket_type' ],
-                    type: 'WeeztixTicketType',
-                },
-            ].map(({ field, type }) => ({
-                tableName: field[0],
-                columnName: field[1],
-                generatedField: {
-                    type: {
-                        kind: 'enum',
-                        dbType: { name: type },
-                        tsType: {
-                            importPath: './app/lib/database/Types',
-                            name: type,
-                        },
-                    },
-                },
-            })),
-
-            // -------------------------------------------------------------------------------------
         ],
 
         export: {
+            enums: true,
             tableInstances: true,
+        },
+
+        naming: {
+            enumUseQualifiedName: false,
         },
 
         rawContent: {

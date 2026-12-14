@@ -32,7 +32,7 @@ import { deleteEnvironment, updateEnvironment } from '../../TeamsActions';
 /**
  * Options for the purpose of an environment that can be selected.
  */
-const kEnvironmentPurposeOptions: { [key in EnvironmentPurpose]: string } = {
+const kEnvironmentPurposeOptions: Partial<Record<EnvironmentPurpose, string>> = {
     LandingPage: 'Landing page',
     Placeholder: 'Placeholder',
 };

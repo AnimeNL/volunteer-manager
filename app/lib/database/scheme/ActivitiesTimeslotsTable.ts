@@ -11,14 +11,18 @@ import type { DBConnection } from "../Connection";
 import {
     TemporalTypeAdapter,
 } from "../TemporalTypeAdapter";
-import {
-    ActivityType,
-} from "../Types";
+
+export const kTimeslotType = {
+    Program: "Program",
+    Internal: "Internal",
+} as const;
+
+export type TimeslotType = keyof typeof kTimeslotType;
 
 export class ActivitiesTimeslotsTable extends Table<DBConnection, 'ActivitiesTimeslotsTable'> {
     activityId = this.column('activity_id', 'int');
     timeslotId = this.column('timeslot_id', 'int');
-    timeslotType = this.column<ActivityType>('timeslot_type', 'enum', 'ActivityType');
+    timeslotType = this.column<TimeslotType>('timeslot_type', 'enum', 'TimeslotType');
     timeslotStartTime = this.column<Temporal.ZonedDateTime>('timeslot_start_time', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     timeslotEndTime = this.column<Temporal.ZonedDateTime>('timeslot_end_time', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     timeslotLocationId = this.column('timeslot_location_id', 'int');

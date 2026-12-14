@@ -11,9 +11,15 @@ import type { DBConnection } from "../Connection";
 import {
     TemporalTypeAdapter,
 } from "../TemporalTypeAdapter";
-import {
-    RegistrationStatus,
-} from "../Types";
+
+export const kRegistrationStatus = {
+    Registered: "Registered",
+    Cancelled: "Cancelled",
+    Accepted: "Accepted",
+    Rejected: "Rejected",
+} as const;
+
+export type RegistrationStatus = keyof typeof kRegistrationStatus;
 
 export class UsersEventsTable extends Table<DBConnection, 'UsersEventsTable'> {
     userId = this.column('user_id', 'int');

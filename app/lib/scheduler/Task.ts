@@ -2,8 +2,9 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { TaskContext } from './TaskContext';
-import type { TaskResult } from '../database/Types';
-export type { TaskResult };
+import type { TaskResult as TaskInvocationResult } from '../database/Types';
+
+export type TaskResult = TaskInvocationResult | 'InvalidTaskId';
 
 /**
  * Abstract class describing a task that can be owned by the `TaskRegistry` and executed using the

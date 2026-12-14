@@ -11,15 +11,20 @@ import type { DBConnection } from "../Connection";
 import {
     TemporalTypeAdapter,
 } from "../TemporalTypeAdapter";
-import {
-    HotelPaymentResponsible,
-} from "../Types";
+
+export const kPaymentResponsible = {
+    Self: "Self",
+    "J-POP": "J-POP",
+    Other: "Other",
+} as const;
+
+export type PaymentResponsible = keyof typeof kPaymentResponsible;
 
 export class HotelsPaymentsTable extends Table<DBConnection, 'HotelsPaymentsTable'> {
     eventId = this.column('event_id', 'int');
     paymentName = this.column('payment_name', 'string');
     paymentAmount = this.column('payment_amount', 'int');
-    paymentResponsible = this.column<HotelPaymentResponsible>('payment_responsible', 'enum', 'HotelPaymentResponsible');
+    paymentResponsible = this.column<PaymentResponsible>('payment_responsible', 'enum', 'PaymentResponsible');
     paymentConfirmed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('payment_confirmed', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
 
     constructor() {

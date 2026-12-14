@@ -19,7 +19,7 @@ import db, { tEvents, tExports, tExportsLogs, tRoles, tTeams, tTrainings, tTrain
 
 import { kAvailabilityBuildUpTearDownScheme }
     from '@app/(registration)/registration/[slug]/application/AvailabilityBuildUpTearDownScheme';
-import { kExportType, kRegistrationStatus, kVendorTeam } from '@lib/database/Types';
+import { kExportType, kRegistrationStatus } from '@lib/database/Types';
 
 /**
  * Data export type definition for build-up and tear-down volunteer lists.
@@ -596,7 +596,7 @@ async function exportVolunteers(
     const vendorList = await db.selectFrom(tVendors)
         .where(tVendors.eventId.equals(metadata.eventId))
             .and(tVendors.vendorVisible.equals(/* true= */ 1))
-            .and(tVendors.vendorTeam.equals(kVendorTeam.FirstAid))
+            .and(tVendors.vendorTeam.equals('first-aid'))
         .select({
             team: tVendors.vendorTeam,
             firstName: tVendors.vendorFirstName,
@@ -610,8 +610,8 @@ async function exportVolunteers(
         .executeSelectMany();
 
     const kVendorTeamToRoleMapping: { [k in VendorTeam]: string } = {
-        [kVendorTeam.FirstAid]: 'First Aid',
-        [kVendorTeam.Security]: 'Security',
+        'first-aid': 'First Aid',
+        'security': 'Security',
     };
 
     for (const vendor of vendorList) {
@@ -619,7 +619,7 @@ async function exportVolunteers(
             continue;  // they will already be receiving another ticket
 
         const managesVendorTeam =
-            vendor.team === kVendorTeam.FirstAid ? managesFirstAid : managesSecurity;
+            vendor.team === 'first-aid' ? managesFirstAid : managesSecurity;
         if (!managesVendorTeam)
             continue;
 

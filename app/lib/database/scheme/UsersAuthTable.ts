@@ -8,9 +8,14 @@
  */
 import { Table } from "ts-sql-query/Table";
 import type { DBConnection } from "../Connection";
-import {
-    AuthType,
-} from "../Types";
+
+export const kAuthType = {
+    code: "code",
+    password: "password",
+    passkey: "passkey",
+} as const;
+
+export type AuthType = keyof typeof kAuthType;
 
 export class UsersAuthTable extends Table<DBConnection, 'UsersAuthTable'> {
     userId = this.column('user_id', 'int');

@@ -16,7 +16,6 @@ import { readSettings } from '@lib/Settings';
 
 import { kAnyTeam } from '@lib/auth/access';
 import { kSearchActivityHiddenFlag } from './searchTypes';
-import { kVendorTeam } from '@lib/database/Types';
 
 type ActivityTuple = SearchIndexPayload['activities'][number];
 type AreaTuple = SearchIndexPayload['areas'][number];
@@ -71,8 +70,8 @@ export class SearchIndexBuilder {
                 'schedule-search-candidate-minimum-score',
                 'schedule-search-result-limit',
             ]),
-            canViewVendors ? hasVendorSchedule(event, kVendorTeam.FirstAid) : false,
-            canViewVendors ? hasVendorSchedule(event, kVendorTeam.Security) : false,
+            canViewVendors ? hasVendorSchedule(event, 'first-aid') : false,
+            canViewVendors ? hasVendorSchedule(event, 'security') : false,
         ]);
 
         const config: SearchIndexConfig = {

@@ -6,6 +6,7 @@ import { ZodError } from 'zod/v4';
 import { runWithTaskContext } from '@lib/integrations/Instrumentation';
 
 import type { Scheduler, TaskIdentifier } from './Scheduler';
+import type { TaskResult as TaskInvocationResult } from '@lib/database/Types';
 import type { TaskResult, TaskWithParams } from './Task';
 import { TaskContext } from './TaskContext';
 import { kTaskRegistry } from './TaskRegistry';
@@ -51,7 +52,7 @@ export class TaskRunner {
 
         const context = await TaskContext.forStaticTask(task.taskId);
         if (!context)
-            return kTaskResult.InvalidTaskId;
+            return 'InvalidTaskId';
 
         context.markTaskExecutionStart();
         const result = await runWithTaskContext(task.taskId, () => this.executeNamedTask(context));
@@ -65,7 +66,7 @@ export class TaskRunner {
      * Executes the task described by the given `context`. Parameters, when given, will be validated
      * against their scheme.
      */
-    private async executeNamedTask(context: TaskContext): Promise<TaskResult> {
+    private async executeNamedTask(context: TaskContext): Promise<TaskInvocationResult> {
         if (!Object.hasOwn(kTaskRegistry, context.taskName))
             return kTaskResult.InvalidNamedTask;
 

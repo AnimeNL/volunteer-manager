@@ -110,7 +110,7 @@ const handleWebVital: ReportWebVitalsCallback = (metric: WebVitalMetricPayload) 
         return;
 
     const normalizedNavType = metric.navigationType === 'back_forward'
-        ? kWebVitalNavigationType.BackForward
+        ? 'back-forward'
         : metric.navigationType;
 
     if (!kValidNavigationTypes.has(normalizedNavType))

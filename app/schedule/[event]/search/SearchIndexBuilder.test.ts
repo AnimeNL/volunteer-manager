@@ -9,7 +9,7 @@ import { SearchIndexBuilder } from './SearchIndexBuilder';
 import { VolunteerAccess } from '../lib/access';
 import { buildTestEvent, buildTestEventState, ms } from '@lib/test/eventState';
 
-import { kActivityType, kVendorTeam } from '@lib/database/Types';
+import { kActivityType } from '@lib/database/Types';
 import { kInternalActivityOffset } from '@lib/event';
 
 function seedSettings(overrides: Partial<{
@@ -192,7 +192,7 @@ describe('SearchIndexBuilder', () => {
                 id: 1,
                 lastName: 'Medic',
                 start: Temporal.ZonedDateTime.from('2026-06-13T10:00:00+02:00[Europe/Amsterdam]'),
-                type: kVendorTeam.FirstAid,
+                type: 'first-aid',
                 vendorId: 1,
             },
         ]);

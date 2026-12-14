@@ -18,8 +18,8 @@ import { kShirtFit, kShirtSize, kVendorGender, kVendorTeam } from '@lib/database
  * Names of the known vendor teams, for presentation in user interfaces.
  */
 export const kVendorTeamName: { [k in VendorTeam]: string } = {
-    [kVendorTeam.FirstAid]: 'First Aid',
-    [kVendorTeam.Security]: 'Security',
+    'first-aid': 'First Aid',
+    'security': 'Security',
 };
 
 /**
@@ -84,11 +84,11 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
     async create(partialRow, props, context) {
         let roleSetting: string;
         switch (context.team) {
-            case kVendorTeam.FirstAid:
+            case 'first-aid':
                 roleSetting = await readSetting('vendor-first-aid-roles') ?? 'First Aid';
                 break;
 
-            case kVendorTeam.Security:
+            case 'security':
                 roleSetting = await readSetting('vendor-security-roles') ?? 'Security';
                 break;
 
@@ -253,7 +253,7 @@ interface VendorTableProps {
 export function VendorTable(props: VendorTableProps) {
     const teamSpecificColumns: Column<ExtractRowModel<typeof vendorDataSource>>[] = [];
     switch (props.team) {
-        case kVendorTeam.FirstAid:
+        case 'first-aid':
             teamSpecificColumns.push({
                 field: 'shirtSize',
                 headerName: 'T-shirt size',

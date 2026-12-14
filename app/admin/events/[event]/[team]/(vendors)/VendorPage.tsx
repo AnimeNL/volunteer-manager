@@ -14,8 +14,6 @@ import { readSetting } from '@lib/Settings';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tVendors, tVendorsSchedule } from '@lib/database';
 
-import { kVendorTeam } from '@lib/database/Types';
-
 import { updateVendorSchedule } from './VendorActions';
 
 /**
@@ -29,7 +27,7 @@ const kVendorTeams = {
         setting: 'vendor-first-aid-roles',
         teamFlag: 'managesFirstAid',
         title: 'First aid',
-        vendorTeam: kVendorTeam.FirstAid,
+        vendorTeam: 'first-aid',
     },
     'security': {
         defaultRole: 'Security',
@@ -38,7 +36,7 @@ const kVendorTeams = {
         setting: 'vendor-security-roles',
         teamFlag: 'managesSecurity',
         title: 'Security',
-        vendorTeam: kVendorTeam.Security,
+        vendorTeam: 'security',
     },
 } as const;
 

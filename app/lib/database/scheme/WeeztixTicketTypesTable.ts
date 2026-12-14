@@ -11,9 +11,13 @@ import type { DBConnection } from "../Connection";
 import {
     TemporalTypeAdapter,
 } from "../TemporalTypeAdapter";
-import {
-    WeeztixTicketType,
-} from "../Types";
+
+export const kWeeztixTicketType = {
+    Product: "Product",
+    Ticket: "Ticket",
+} as const;
+
+export type WeeztixTicketType = keyof typeof kWeeztixTicketType;
 
 export class WeeztixTicketTypesTable extends Table<DBConnection, 'WeeztixTicketTypesTable'> {
     weeztixGuid = this.column('weeztix_guid', 'string');

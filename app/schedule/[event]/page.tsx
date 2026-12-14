@@ -36,7 +36,6 @@ import { selectVolunteerAnnouncements } from './overview/overviewAnnouncementsDa
 
 import { kAnyTeam } from '@lib/auth/access';
 import { kDefaultUnseenShiftWarningHours, kDismissibleOverviewTileSettings } from './Constants';
-import { kVendorTeam } from '@lib/database/Types';
 
 /**
  * Renders the volunteer's actionable CTA tiles.
@@ -136,7 +135,7 @@ async function OverviewVendors(props: { context: ScheduleAccessContext }) {
     if (!fullVendorAccess)
         return null;
 
-    const requestedTeams = [ kVendorTeam.FirstAid, kVendorTeam.Security ];
+    const requestedTeams = [ 'first-aid', 'security' ] as const;
     const overview = await getVendorTeamsOverview(event, requestedTeams, currentTime);
     const entries: OverviewVendorEntry[] = requestedTeams.map(team => {
         const data = overview.get(team)!;

@@ -8,14 +8,27 @@
  */
 import { Table } from "ts-sql-query/Table";
 import type { DBConnection } from "../Connection";
-import {
-    EventTicketCategory,
-} from "../Types";
+
+export const kSaleCategory = {
+    Event: "Event",
+    Hidden: "Hidden",
+    Locker: "Locker",
+    LockerFriday: "LockerFriday",
+    LockerSaturday: "LockerSaturday",
+    LockerSunday: "LockerSunday",
+    LockerWeekend: "LockerWeekend",
+    TicketFriday: "TicketFriday",
+    TicketSaturday: "TicketSaturday",
+    TicketSunday: "TicketSunday",
+    TicketWeekend: "TicketWeekend",
+} as const;
+
+export type SaleCategory = keyof typeof kSaleCategory;
 
 export class EventsSalesConfigurationTable extends Table<DBConnection, 'EventsSalesConfigurationTable'> {
     eventId = this.column('event_id', 'int');
     saleId = this.column('sale_id', 'int');
-    saleCategory = this.optionalColumnWithDefaultValue<EventTicketCategory>('sale_category', 'enum', 'EventTicketCategory');
+    saleCategory = this.optionalColumnWithDefaultValue<SaleCategory>('sale_category', 'enum', 'SaleCategory');
     saleCategoryLimit = this.optionalColumnWithDefaultValue('sale_category_limit', 'int');
     saleDescription = this.optionalColumnWithDefaultValue('sale_description', 'string');
     salePrice = this.optionalColumnWithDefaultValue('sale_price', 'double');
