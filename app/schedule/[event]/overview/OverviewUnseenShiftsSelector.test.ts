@@ -150,21 +150,21 @@ describe('selectOverviewUnseenShifts', () => {
     it('flags only unseen volunteers with contribution shifts within 30 minutes in lead teams', () => {
         const eventState = makeFakeEventState({
             assignments: [
-                // Emma: unseen, starts in 12m -> FLAGGED
+                // Emma: unseen, starts in 25m -> FLAGGED
                 {
                     endMs: kNowMs + 2 * kHourMs,
                     id: 1,
                     shiftId: 10,
-                    startMs: kNowMs + 12 * kMinuteMs,
+                    startMs: kNowMs + 25 * kMinuteMs,
                     teamId: kTeamStewards.id,
                     userId: 2,
                 },
-                // Lucas: seen 26h ago (> 24h), starts in 25m -> FLAGGED
+                // Lucas: seen 26h ago (> 24h), starts in 12m -> FLAGGED
                 {
                     endMs: kNowMs + 2 * kHourMs,
                     id: 2,
                     shiftId: 10,
-                    startMs: kNowMs + 25 * kMinuteMs,
+                    startMs: kNowMs + 12 * kMinuteMs,
                     teamId: kTeamStewards.id,
                     userId: 3,
                 },
@@ -237,12 +237,12 @@ describe('selectOverviewUnseenShifts', () => {
         }))).toEqual([
             {
                 firstName: 'Emma',
-                minutesUntil: 12,
+                minutesUntil: 25,
                 shiftName: 'Main Stage Entrance',
             },
             {
                 firstName: 'Lucas',
-                minutesUntil: 25,
+                minutesUntil: 12,
                 shiftName: 'Main Stage Entrance',
             },
         ]);

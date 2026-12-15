@@ -47,7 +47,8 @@ function groupVolunteersByTeam(volunteers: readonly OverviewUnseenVolunteer[]): 
         }
     }
 
-    return [ ...groupsByTeam.values() ];
+    return [ ...groupsByTeam.values() ].sort(
+        (lhs, rhs) => lhs.teamName.localeCompare(rhs.teamName));
 }
 
 function UnseenVolunteerRow(props: {

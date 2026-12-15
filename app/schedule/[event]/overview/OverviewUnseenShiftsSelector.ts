@@ -128,7 +128,6 @@ export function selectOverviewUnseenShifts(
         return undefined;
 
     flagged.sort((lhs, rhs) =>
-        lhs.minutesUntil - rhs.minutesUntil ||
         lhs.firstName.localeCompare(rhs.firstName) ||
         lhs.name.localeCompare(rhs.name));
 
