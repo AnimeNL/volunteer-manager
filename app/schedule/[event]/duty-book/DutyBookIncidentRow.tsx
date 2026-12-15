@@ -112,12 +112,16 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                     {incident.summary}
                 </Typography> }
 
-            <Typography sx={{ whiteSpace: 'pre-line' }} variant="body2">
+            <Typography sx={{ pb: 0.5, whiteSpace: 'pre-line' }} variant="body2">
                 {incident.text}
             </Typography>
 
             { incident.photos.length > 0 &&
-                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', pt: 0.25 }} useFlexGap>
+                <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{ flexWrap: 'wrap', pb: 0.5, pt: 0.25 }}
+                    useFlexGap>
                     { incident.photos.map((photo, index) => (
                         <ButtonBase
                             key={photo.hash}
