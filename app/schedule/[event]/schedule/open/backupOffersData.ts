@@ -151,7 +151,7 @@ function selectTeamBackupOffers(
         const startTime = toEventTime(startMs, eventState.timeZone);
         const endTime = toEventTime(endMs, eventState.timeZone);
         const dayKey = getLogicalDate(startTime).toString();
-        const dayLabel = formatDate(startTime, 'ddd');
+        const dayLabel = formatDate(startTime, 'dddd');
 
         if (dailyLimit > 0 && (backupCountsByDay.get(dayKey) ?? 0) >= dailyLimit) {
             cappedDaysSet.add(formatDate(startTime, 'dddd'));

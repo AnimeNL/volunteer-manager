@@ -180,11 +180,15 @@ describe('backupOffersData', () => {
 
         const data = getBackupOffersData(context, { dailyLimit: 2 });
         expect(data?.teams).toHaveLength(1);
-        expect(data?.teams[0].slots.map(s => ({ time: s.timeLabel, noCover: s.noCover }))).toEqual([
-            { time: '12:00–13:00', noCover: true },
-            { time: '14:00–15:00', noCover: true },
-            { time: '10:00–11:00', noCover: false },
-            { time: '13:00–14:00', noCover: false },
+        expect(data?.teams[0].slots.map(s => ({
+            day: s.dayLabel,
+            noCover: s.noCover,
+            time: s.timeLabel,
+        }))).toEqual([
+            { day: 'Saturday', noCover: true, time: '12:00–13:00' },
+            { day: 'Saturday', noCover: true, time: '14:00–15:00' },
+            { day: 'Saturday', noCover: false, time: '10:00–11:00' },
+            { day: 'Saturday', noCover: false, time: '13:00–14:00' },
         ]);
     });
 
