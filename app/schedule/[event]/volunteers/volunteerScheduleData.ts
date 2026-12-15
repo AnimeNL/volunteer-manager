@@ -39,6 +39,7 @@ export type ShiftOfferStatus = 'pending' | 'approved';
 export interface VolunteerShiftDetails {
     after: VolunteerShiftPerson[];
     colleagues: VolunteerShiftPerson[];
+    hideNoRelief?: boolean;
     location?: {
         id?: number;
         label: string;
@@ -304,6 +305,23 @@ function resolveShiftOfferStatus(
 }
 
 /**
+ * Returns whether the same volunteer continues immediately past `assignment.endMs` on the same
+ * shift or same linked program activity.
+ */
+function hasSelfContinuation(
+    assignment: EventShiftAssignment,
+    ownAssignments: readonly EventShiftAssignment[]): boolean
+{
+    return ownAssignments.some(other =>
+        other.id !== assignment.id &&
+        other.startMs <= assignment.endMs &&
+        other.endMs > assignment.endMs &&
+        (other.shiftId === assignment.shiftId ||
+            (assignment.activityId !== undefined &&
+                other.activityId === assignment.activityId)));
+}
+
+/**
  * Collects visible shift entries for `targetUserId`, resolving program links for shifts
  * represented on `scheduleProgram`.
  */
@@ -355,6 +373,8 @@ function collectVisibleShiftEntries(
             : undefined;
         const offerStatus = resolveShiftOfferStatus(
             assignment, isFutureShift, options.isSelf);
+        const hideNoRelief =
+            shift.isBackup || hasSelfContinuation(assignment, assignments) ? true : undefined;
 
         entries.push({
             activityId: linkableActivityId,
@@ -369,6 +389,7 @@ function collectVisibleShiftEntries(
             shiftDetails: {
                 after,
                 colleagues,
+                hideNoRelief,
                 location,
             },
             startMs: assignment.startMs,

@@ -1188,4 +1188,122 @@ describe('volunteerData', () => {
         ]);
         expect(entries[1]?.fullTime).toContain('14:00');
     });
+
+    it('sets hideNoRelief for self-continuing shifts and backup shifts', async () => {
+        const event = buildMockEvent();
+        const t10 = Temporal.ZonedDateTime.from('2026-06-06T10:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t12 = Temporal.ZonedDateTime.from('2026-06-06T12:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t14 = Temporal.ZonedDateTime.from('2026-06-06T14:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t15 = Temporal.ZonedDateTime.from('2026-06-06T15:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+        const t16 = Temporal.ZonedDateTime.from('2026-06-06T16:00:00+02:00[Europe/Amsterdam]')
+            .epochMilliseconds;
+
+        const program = new ProgramIndex({
+            areas: [],
+            locations: [],
+            activities: [],
+            timeslots: [],
+        });
+
+        const shifts = new ShiftIndex(
+            {
+                shifts: [
+                    {
+                        id: 50,
+                        teamId: 1,
+                        categoryId: 1,
+                        categoryName: 'Steward',
+                        countsContribution: true,
+                        name: 'Main Stage',
+                        excitement: 0.5,
+                    },
+                    {
+                        id: 51,
+                        teamId: 1,
+                        categoryId: 2,
+                        categoryName: 'Backup',
+                        countsContribution: true,
+                        name: 'Backup',
+                        excitement: 0.5,
+                    },
+                ],
+            },
+            {
+                assignments: [
+                    { id: 600, shiftId: 50, userId: 10, startMs: t10, endMs: t12, available: false },
+                    { id: 601, shiftId: 50, userId: 10, startMs: t12, endMs: t14, available: false },
+                    { id: 602, shiftId: 51, userId: 10, startMs: t15, endMs: t16, available: false },
+                ],
+            },
+            program);
+
+        const volunteers = new VolunteerIndex(
+            {
+                teams: [
+                    {
+                        id: 1,
+                        slug: 'crew',
+                        name: 'Crew',
+                        title: 'Crew',
+                        colourLight: '#1976d2',
+                        colourDark: '#90caf9',
+                        enableDutyBook: true,
+                        enableScheduling: true,
+                    },
+                ],
+                roles: [ { id: 1, name: 'Volunteer', order: 0, isLeader: false } ],
+                teamVisibility: new Map(),
+            },
+            {
+                volunteers: [
+                    {
+                        id: 10,
+                        name: 'John Crew',
+                        firstName: 'John',
+                        participations: [ { teamId: 1, roleId: 1 } ],
+                        availability: { exceptions: [], requestedTimeslotIds: [] },
+                    },
+                ],
+            },
+            {
+                startTime: event.startTime,
+                endTime: event.endTime,
+                timeZone: event.timeZone,
+                boundaryHours: { beforeStart: 2, afterEnd: 0 },
+            },
+            program,
+            shifts);
+
+        mockGetEventState.mockResolvedValue(new EventState({
+            eventId: event.id,
+            eventSlug: event.slug,
+            timeZone: event.timeZone,
+            program,
+            shifts,
+            volunteers,
+        }));
+        mockGetFavouritedActivityIds.mockResolvedValue(new Set());
+        mockReadSetting.mockResolvedValue(true);
+
+        const schedule = await getVolunteerSchedule({
+            access: new AccessControl({}),
+            currentTime: Temporal.ZonedDateTime.from('2026-06-06T09:00:00+02:00[Europe/Amsterdam]'),
+            event,
+            user: { id: 10 },
+        }, 10);
+
+        const entries = schedule?.days[0]?.entries.filter(e => e.type === 'shift') ?? [];
+        expect(entries.map(e => ({
+            id: e.assignmentId,
+            hideNoRelief: e.shiftDetails.hideNoRelief,
+        }))).toEqual([
+            { id: 600, hideNoRelief: true },
+            { id: 601, hideNoRelief: undefined },
+            { id: 602, hideNoRelief: true },
+        ]);
+    });
 });

@@ -94,13 +94,14 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
         requiresOfferApproval,
         title,
     } = props;
-    const { after, colleagues, location } = details;
+    const { after, colleagues, hideNoRelief = false, location } = details;
 
     const hasColleagues = colleagues.length > 0;
     const hasAfter = after.length > 0;
     const showOfferButton = isSelf && (canOffer || !!offerStatus);
     const showSoloLabel = !location && !hasColleagues;
-    const showNoReliefPill = !hasColleagues && !hasAfter;
+    const showNoRelief = !hasAfter && !hideNoRelief;
+    const showNoReliefPill = !hasColleagues && showNoRelief;
     const showHeaderRow = !!location || showSoloLabel || showNoReliefPill || showOfferButton ||
         activityId !== undefined;
 
@@ -196,7 +197,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                     <Typography color="textSecondary" variant="overline">
                                         Working with · {colleagues.length}
                                     </Typography>
-                                    { !hasAfter &&
+                                    { showNoRelief &&
                                         <NoReliefIndicator variant="inline" /> }
                                 </Stack>
                                 <ShiftPersonList eventSlug={eventSlug} people={colleagues} />
