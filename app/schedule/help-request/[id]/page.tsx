@@ -47,6 +47,7 @@ export default async function EventlessHelpRequestPageWithId(
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
         .where(tEvents.eventSlug.equals(event))
         .selectOneColumn(tTeams.teamEnvironment)
+        .limit(1)
         .executeSelectNoneOrOne();
 
     const target = `/schedule/${event}/help-requests/${requestId}`;
