@@ -5,16 +5,15 @@
 
 import { useMemo, useState } from 'react';
 
-import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { EventVolunteerShift } from './eventVolunteers';
+import { ExpandChip } from '../../components/ExpandChip';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamDot } from '../../components/TeamDot';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { mixColor } from '../../lib/scheduleStyles';
 import { selectEventVolunteerWindow } from './eventVolunteers';
 
 /**
@@ -86,23 +85,13 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
                     direction="row"
                     spacing={1.5}
                     sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Chip
+                    <ExpandChip
                         clickable
                         label={expanded
                             ? 'Show fewer'
                             : `Expand schedule (+${window.totalHidden} more)`}
                         onClick={() => setExpanded(prev => !prev)}
-                        size="small"
-                        sx={theme => {
-                            const primaryMain = (theme.vars || theme).palette.primary.main;
-                            return {
-                                bgcolor: mixColor(primaryMain, 14),
-                                color: 'primary.main',
-                                height: 24,
-                                px: 0.625,
-                                '&:hover': { bgcolor: mixColor(primaryMain, 22) },
-                            };
-                        }} />
+                        size="small" />
                     { !!hiddenHint &&
                         <Typography
                             color="textSecondary"

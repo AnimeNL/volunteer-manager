@@ -10,6 +10,7 @@ import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import DirectionsRunOutlinedIcon from '@mui/icons-material/DirectionsRunOutlined';
 import Divider from '@mui/material/Divider';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
@@ -51,7 +52,12 @@ function TargetPill(props: { target: DisplayHelpRequestTarget }) {
     const [ foreground, background ] = kHelpRequestColours[props.target];
     const label = props.target === 'Nardo' ? 'Advice' : props.target;
 
-    return <Pill sx={{ backgroundColor: background, color: foreground }}>{label}</Pill>;
+    return (
+        <Chip
+            label={label}
+            size="small"
+            sx={{ backgroundColor: background, color: foreground, flexShrink: 0 }} />
+    );
 }
 
 /**
@@ -118,7 +124,7 @@ function ActiveHelpRequestCard(props: {
                         </Typography>
                     </Box>
 
-                    <StatusPill pending={isPending}>{config.statusLabel}</StatusPill>
+                    <StatusChip label={config.statusLabel} pending={isPending} size="small" />
                 </Stack>
 
                 <Divider sx={{ my: 1.25 }} />
@@ -283,19 +289,7 @@ export function HelpRequestsFeed(props: HelpRequestsFeedProps) {
     );
 }
 
-const Pill = styled('span')(({ theme }) => ({
-    alignItems: 'center',
-    borderRadius: kPillBorderRadius,
-    display: 'inline-flex',
-    flexShrink: 0,
-    fontSize: '0.6875rem',
-    fontWeight: 600,
-    lineHeight: 1.4,
-    padding: theme.spacing(0.25, 1),
-    whiteSpace: 'nowrap',
-}));
-
-const StatusPill = styled(Pill, {
+const StatusChip = styled(Chip, {
     shouldForwardProp: prop => prop !== 'pending',
 })<{ pending: boolean }>(({ pending, theme }) => {
     const palette = (theme.vars || theme).palette;
@@ -304,6 +298,7 @@ const StatusPill = styled(Pill, {
     return {
         backgroundColor: mixColor(tone, 16),
         color: tone,
+        flexShrink: 0,
     };
 });
 

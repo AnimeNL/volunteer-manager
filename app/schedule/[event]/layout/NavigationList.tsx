@@ -5,7 +5,7 @@
 
 import BookIcon from '@mui/icons-material/Book';
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
-import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import GroupIcon from '@mui/icons-material/Group';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import InfoIcon from '@mui/icons-material/Info';
@@ -16,8 +16,6 @@ import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocation
 import type { NavigationData } from '../lib/navigationTypes';
 import { NavigationLink } from './NavigationItem';
 import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
-
-import { kPillBorderRadius } from '../Constants';
 
 /**
  * Props accepted by the <SecondaryNavigationItems> component.
@@ -37,29 +35,8 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
     const { eventSlug, hasDutyBook, hasHelpRequests, hasKnowledgeBase, pendingHelpRequests } = data;
 
     let helpRequestsBadge: React.ReactNode;
-    if ((pendingHelpRequests ?? 0) > 0) {
-        helpRequestsBadge = (
-            <Box
-                component="span"
-                sx={{
-                    alignItems: 'center',
-                    backgroundColor: 'error.main',
-                    borderRadius: kPillBorderRadius,
-                    color: 'error.contrastText',
-                    display: 'inline-flex',
-                    fontSize: '0.6875rem',
-                    fontWeight: 700,
-                    fontVariantNumeric: 'tabular-nums',
-                    justifyContent: 'center',
-                    lineHeight: 1.2,
-                    minWidth: 18,
-                    px: 0.75,
-                    py: 0.25,
-                }}>
-                {pendingHelpRequests}
-            </Box>
-        );
-    }
+    if ((pendingHelpRequests ?? 0) > 0)
+        helpRequestsBadge = <Chip color="error" label={pendingHelpRequests} size="small" />;
 
     const secondaryLinks = [
         {
