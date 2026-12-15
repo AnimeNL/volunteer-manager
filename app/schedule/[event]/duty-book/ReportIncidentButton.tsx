@@ -246,7 +246,10 @@ export function ReportIncidentButton(props: ReportIncidentButtonProps) {
                             { resizing ? 'Resizing…' : `Add photos (${photos.length}/${kMaxPhotos})` }
                         </Button>
                         { photos.length > 0 &&
-                            <Typography color="textSecondary" variant="caption">
+                            <Typography
+                                color="textSecondary"
+                                sx={{ fontSize: '0.8125rem' }}
+                                variant="body2">
                                 Visible to you and team leads by default.
                             </Typography> }
                     </Stack>

@@ -360,6 +360,13 @@ function createScheduleTheme(scheme: M3ColorScheme) {
                 } : {},
             },
         },
+        MuiInputBase: {
+            styleOverrides: {
+                sizeSmall: ({ theme }) => ({
+                    ...theme.typography.body2,
+                }),
+            },
+        },
         MuiLinearProgress: {
             styleOverrides: {
                 bar: {
