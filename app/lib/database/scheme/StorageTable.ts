@@ -17,6 +17,7 @@ import {
 
 export const kFileType = {
     Avatar: "Avatar",
+    DutyBookPhoto: "DutyBookPhoto",
     EventIdentity: "EventIdentity",
     EventMap: "EventMap",
 } as const;

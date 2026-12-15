@@ -4787,7 +4787,7 @@ tables:
     type: varchar(16)
     nullable: false
   - name: file_type
-    type: enum('Avatar','EventIdentity','EventMap')
+    type: enum('Avatar','DutyBookPhoto','EventIdentity','EventMap')
     nullable: false
   - name: file_mime_type
     type: varchar(64)
@@ -4838,7 +4838,7 @@ tables:
     CREATE TABLE `storage` (
       `file_id` int(4) unsigned NOT NULL AUTO_INCREMENT,
       `file_hash` varchar(16) NOT NULL,
-      `file_type` enum('Avatar','EventIdentity','EventMap') NOT NULL,
+      `file_type` enum('Avatar','DutyBookPhoto','EventIdentity','EventMap') NOT NULL,
       `file_mime_type` varchar(64) NOT NULL,
       `file_date` datetime NOT NULL,
       `file_data` mediumblob NOT NULL,
@@ -6032,6 +6032,86 @@ tables:
       PRIMARY KEY (`duty_book_id`),
       KEY `duty_book_event_team` (`duty_book_event_id`,`duty_book_team_id`)
     ) ENGINE=InnoDB AUTO_INCREMENT=[Redacted by tbls] DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+- name: duty_book_attachments
+  type: BASE TABLE
+  columns:
+  - name: duty_book_attachment_id
+    type: int(4) unsigned
+    nullable: false
+    extraDef: auto_increment
+  - name: duty_book_id
+    type: int(4) unsigned
+    nullable: false
+  - name: file_id
+    type: int(4) unsigned
+    nullable: false
+  - name: attachment_order
+    type: tinyint(3) unsigned
+    nullable: false
+    default: "0"
+  - name: attachment_public
+    type: tinyint(1)
+    nullable: false
+    default: "0"
+  - name: attachment_deleted
+    type: datetime
+    nullable: true
+    default: "NULL"
+  indexes:
+  - name: duty_book_attachments_duty_book_id
+    def: KEY duty_book_attachments_duty_book_id (duty_book_id) USING BTREE
+    table: duty_book_attachments
+    columns:
+    - duty_book_id
+  - name: duty_book_attachments_file_id
+    def: KEY duty_book_attachments_file_id (file_id) USING BTREE
+    table: duty_book_attachments
+    columns:
+    - file_id
+  - name: PRIMARY
+    def: PRIMARY KEY (duty_book_attachment_id) USING BTREE
+    table: duty_book_attachments
+    columns:
+    - duty_book_attachment_id
+  constraints:
+  - name: duty_book_attachments_ibfk_1
+    type: FOREIGN KEY
+    def: FOREIGN KEY (duty_book_id) REFERENCES duty_book (duty_book_id)
+    table: duty_book_attachments
+    referencedTable: duty_book
+    columns:
+    - duty_book_id
+    referencedColumns:
+    - duty_book_id
+  - name: duty_book_attachments_ibfk_2
+    type: FOREIGN KEY
+    def: FOREIGN KEY (file_id) REFERENCES storage (file_id)
+    table: duty_book_attachments
+    referencedTable: storage
+    columns:
+    - file_id
+    referencedColumns:
+    - file_id
+  - name: PRIMARY
+    type: PRIMARY KEY
+    def: PRIMARY KEY (duty_book_attachment_id)
+    table: duty_book_attachments
+    columns:
+    - duty_book_attachment_id
+  def: |-
+    CREATE TABLE `duty_book_attachments` (
+      `duty_book_attachment_id` int(4) unsigned NOT NULL AUTO_INCREMENT,
+      `duty_book_id` int(4) unsigned NOT NULL,
+      `file_id` int(4) unsigned NOT NULL,
+      `attachment_order` tinyint(3) unsigned NOT NULL DEFAULT 0,
+      `attachment_public` tinyint(1) NOT NULL DEFAULT 0,
+      `attachment_deleted` datetime DEFAULT NULL,
+      PRIMARY KEY (`duty_book_attachment_id`),
+      KEY `duty_book_attachments_duty_book_id` (`duty_book_id`),
+      KEY `duty_book_attachments_file_id` (`file_id`),
+      CONSTRAINT `duty_book_attachments_ibfk_1` FOREIGN KEY (`duty_book_id`) REFERENCES `duty_book` (`duty_book_id`) ON DELETE CASCADE,
+      CONSTRAINT `duty_book_attachments_ibfk_2` FOREIGN KEY (`file_id`) REFERENCES `storage` (`file_id`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 - name: displays_requests
   type: BASE TABLE
   columns:
@@ -6937,6 +7017,26 @@ relations:
   - team_id
   parentCardinality: exactly_one
   def: FOREIGN KEY (team_id) REFERENCES teams (team_id)
+  virtual: false
+- table: duty_book_attachments
+  columns:
+  - duty_book_id
+  cardinality: zero_or_more
+  parentTable: duty_book
+  parentColumns:
+  - duty_book_id
+  parentCardinality: exactly_one
+  def: FOREIGN KEY (duty_book_id) REFERENCES duty_book (duty_book_id)
+  virtual: false
+- table: duty_book_attachments
+  columns:
+  - file_id
+  cardinality: zero_or_more
+  parentTable: storage
+  parentColumns:
+  - file_id
+  parentCardinality: exactly_one
+  def: FOREIGN KEY (file_id) REFERENCES storage (file_id)
   virtual: false
 - table: teams_visibility
   columns:

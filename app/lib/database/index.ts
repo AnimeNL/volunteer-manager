@@ -12,8 +12,9 @@ export { tContentCategory as tContentCategories } from './scheme/ContentCategory
 export { tContent } from './scheme/ContentTable';
 export { tDisplays } from './scheme/DisplaysTable';
 export { tDisplaysRequests } from './scheme/DisplaysRequestsTable';
-export { tDutyBookViewers } from './scheme/DutyBookViewersTable';
 export { tDutyBook } from './scheme/DutyBookTable';
+export { tDutyBookAttachments } from './scheme/DutyBookAttachmentsTable';
+export { tDutyBookViewers } from './scheme/DutyBookViewersTable';
 export { tEmailAccounts } from './scheme/EmailAccountsTable';
 export { tEmailAccountsPermissions } from './scheme/EmailAccountsPermissionsTable';
 export { tEnvironments } from './scheme/EnvironmentsTable';

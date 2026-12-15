@@ -7,7 +7,8 @@ import type { ScheduleAccessContext, VolunteerAccess } from '../lib/access';
 import { formatDate } from '@lib/Temporal';
 import { getLogicalDate } from '../lib/programTime';
 import { getSchedulePath } from '../lib/navigationTypes';
-import db, { tDutyBook, tDutyBookViewers, tUsers } from '@lib/database';
+import db, { kFileType, tDutyBook, tDutyBookAttachments, tDutyBookViewers, tStorage, tUsers }
+    from '@lib/database';
 
 /**
  * Team metadata for filtering and labelling entries in the unified Duty Book feed.
@@ -17,6 +18,15 @@ export interface DutyBookTeam {
     id: number;
     name: string;
     slug: string;
+}
+
+/**
+ * Photo attachment exposed on a Duty Book incident for an authorised viewer.
+ */
+export interface DutyBookPhoto {
+    hash: string;
+    isPublic: boolean;
+    url: string;
 }
 
 /**
@@ -31,6 +41,7 @@ export interface DutyBookIncident {
     hidden: boolean;
     id: number;
     isSelf: boolean;
+    photos: DutyBookPhoto[];
     read: boolean;
     redacted: boolean;
     summary?: string;
@@ -119,6 +130,30 @@ export async function getDutyBookPageData(
         .orderBy(tDutyBook.dutyBookCreated, 'desc')
         .executeSelectMany();
 
+    const attachmentRows = rows.length > 0
+        ? await db.selectFrom(tDutyBookAttachments)
+            .innerJoin(tStorage)
+                .on(tStorage.fileId.equals(tDutyBookAttachments.fileId))
+                    .and(tStorage.fileType.equals(kFileType.DutyBookPhoto))
+            .where(tDutyBookAttachments.dutyBookId.in(rows.map(row => row.id)))
+                .and(tDutyBookAttachments.attachmentDeleted.isNull())
+            .select({
+                dutyBookId: tDutyBookAttachments.dutyBookId,
+                hash: tStorage.fileHash,
+                isPublic: tDutyBookAttachments.attachmentPublic.equals(/* true= */ 1),
+            })
+            .orderBy(tDutyBookAttachments.attachmentOrder, 'asc')
+            .orderBy(tDutyBookAttachments.dutyBookAttachmentId, 'asc')
+            .executeSelectMany()
+        : [];
+
+    const attachmentsByIncident = new Map<number, typeof attachmentRows>();
+    for (const attachment of attachmentRows) {
+        const list = attachmentsByIncident.get(attachment.dutyBookId) ?? [];
+        list.push(attachment);
+        attachmentsByIncident.set(attachment.dutyBookId, list);
+    }
+
     const incidents: DutyBookIncident[] = [];
     for (const row of rows) {
         const team = teamsById.get(row.teamId);
@@ -128,15 +163,27 @@ export async function getDutyBookPageData(
         const isSelf = row.authorUserId === user.id;
         const canAccessContent =
             isSelf || !row.hidden || volunteers.canReadHiddenDutyBook(team.id);
+        const hasAdminAccess = adminReadableTeamIds.has(team.id);
 
         const localTime = row.created.withTimeZone(event.timeZone);
         const logicalDate = getLogicalDate(localTime);
 
         const canAccessAuthorProfile =
             canAccessContent && volunteers.queryVolunteer(row.authorUserId) !== undefined;
-        const adminHref = adminReadableTeamIds.has(team.id)
+        const adminHref = hasAdminAccess
             ? `/admin/events/${event.slug}/${team.slug}/duty-book/${row.id}`
             : undefined;
+
+        const photos: DutyBookPhoto[] = canAccessContent
+            ? (attachmentsByIncident.get(row.id) ?? [])
+                .filter(attachment => attachment.isPublic || isSelf || hasAdminAccess)
+                .map(attachment => ({
+                    hash: attachment.hash,
+                    isPublic: attachment.isPublic,
+                    url: getSchedulePath(
+                        event.slug, `/duty-book/photos/${row.id}/${attachment.hash}`),
+                }))
+            : [];
 
         incidents.push({
             adminHref,
@@ -149,6 +196,7 @@ export async function getDutyBookPageData(
             hidden: row.hidden,
             id: row.id,
             isSelf,
+            photos,
             read: row.read,
             redacted: !canAccessContent,
             summary: canAccessContent ? (row.summary ?? undefined) : undefined,
