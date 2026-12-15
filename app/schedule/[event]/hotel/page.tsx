@@ -1,6 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardActions from '@mui/material/CardActions';
@@ -154,6 +156,13 @@ export default async function ScheduleHotelPage(props: PageProps<'/schedule/[eve
                 <Card key={booking.id}>
                     <HotelBookingDetails booking={booking} />
                 </Card> ) }
+            { !!bookings.length &&
+                <Alert severity="info">
+                    <AlertTitle>Good to know</AlertTitle>
+                    Check your hotel's website for exact check-in and check-out times. For any
+                    questions about your room or stay, the hotel reception is your primary point of
+                    contact.
+                </Alert> }
         </Page>
     );
 }
