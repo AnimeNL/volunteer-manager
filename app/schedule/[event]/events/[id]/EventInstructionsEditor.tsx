@@ -106,7 +106,7 @@ export function EventInstructionsEditor(props: EventInstructionsEditorProps) {
                     color="primary"
                     onClick={() => setOpen(true)}
                     size="small"
-                    sx={{ flexShrink: 0, ml: -0.5, mt: -0.375 }}>
+                    sx={{ flexShrink: 0, m: -0.625 }}>
                     <EditOutlinedIcon fontSize="small" />
                 </IconButton>
             </Tooltip>

@@ -71,10 +71,12 @@ export function EventInstructionsSection(props: EventInstructionsSectionProps) {
                     direction="row"
                     spacing={1.5}
                     sx={{ alignItems: 'flex-start', px: 1.5, py: 1.125 }}>
-                    { editor ??
-                        <AssignmentOutlinedIcon
-                            fontSize="small"
-                            sx={{ color: 'text.secondary', flexShrink: 0, mt: 0.25 }} /> }
+                    <Box sx={{ display: 'inline-flex', flexShrink: 0, mt: 0.25 }}>
+                        { editor ??
+                            <AssignmentOutlinedIcon
+                                fontSize="small"
+                                sx={{ color: 'text.secondary' }} /> }
+                    </Box>
                     <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                         <Markdown content={populated[0].description!} variant="body2" />
                     </Box>
@@ -91,7 +93,12 @@ export function EventInstructionsSection(props: EventInstructionsSectionProps) {
                             direction="row"
                             spacing={1.5}
                             sx={{ alignItems: 'flex-start', px: 1.5, py: 1.125 }}>
-                            { index === 0 && !!editor && editor }
+                            { !!editor && index === 0 &&
+                                <Box sx={{ display: 'inline-flex', flexShrink: 0, mt: 0.25 }}>
+                                    {editor}
+                                </Box> }
+                            { !!editor && index > 0 &&
+                                <Box sx={{ flexShrink: 0, width: 20 }} /> }
                             <Stack spacing={0.5} sx={{ flex: '1 1 auto', minWidth: 0 }}>
                                 <TeamLabel color={entry.teamColour} name={label} />
                                 <Markdown content={entry.description!} variant="body2" />
