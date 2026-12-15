@@ -4,6 +4,7 @@
 const kCacheName = 'schedule-offline-v1';
 const kLatestKey = '/__offline-schedule-latest';
 const kMinRefreshIntervalMs = 5 * 60 * 1000;
+const kNavigationFetchTimeoutMs = 5000;
 const kSchedulePathRegex = /^\/schedule\/([^/]+)(?:\/|$)/;
 
 self.addEventListener('install', () => {
@@ -46,8 +47,10 @@ self.addEventListener('fetch', event => {
         return;
 
     event.respondWith((async () => {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), kNavigationFetchTimeoutMs);
         try {
-            const response = await fetch(event.request);
+            const response = await fetch(event.request, { signal: controller.signal });
             if (response.status >= 500)
                 return (await matchOfflineSnapshot(scheduleMatch?.[1])) ?? response;
 
@@ -55,6 +58,8 @@ self.addEventListener('fetch', event => {
         } catch {
             const snapshot = await matchOfflineSnapshot(scheduleMatch?.[1]);
             return snapshot ?? Response.error();
+        } finally {
+            clearTimeout(timeoutId);
         }
     })());
 });
