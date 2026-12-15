@@ -12,6 +12,7 @@ import Chip from '@mui/material/Chip';
 import CloseIcon from '@mui/icons-material/Close';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
+import Divider from '@mui/material/Divider';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import IconButton from '@mui/material/IconButton';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -138,20 +139,22 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                 </Stack> }
 
             { incident.isSelf &&
-                <Stack direction="row" spacing={0.75} useFlexGap sx={{
-                    alignItems: 'flex-start',
-                    color: 'text.secondary',
-                    pt: 0.25,
-                }}>
-                    <InfoOutlinedIcon
-                        sx={{ color: 'info.main', flexShrink: 0, fontSize: 15, mt: '1px' }} />
-                    <Typography
-                        color="inherit"
-                        sx={{ fontStyle: 'italic', lineHeight: 1.4 }}
-                        variant="caption">
-                        Talk to a team lead if you’d like to make changes.
-                    </Typography>
-                </Stack> }
+                <>
+                    <Divider sx={{ my: 0.5 }} />
+                    <Stack direction="row" spacing={0.75} useFlexGap sx={{
+                        alignItems: 'center',
+                        color: 'text.secondary',
+                    }}>
+                        <InfoOutlinedIcon
+                            sx={{ color: 'info.main', flexShrink: 0, fontSize: 15 }} />
+                        <Typography
+                            color="inherit"
+                            sx={{ fontStyle: 'italic', lineHeight: 1.2 }}
+                            variant="caption">
+                            Talk to a team lead if you’d like to make changes.
+                        </Typography>
+                    </Stack>
+                </> }
 
             <Dialog
                 maxWidth="md"
