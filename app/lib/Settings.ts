@@ -192,6 +192,7 @@ export type Settings = {
     'schedule-active-include-hidden': boolean;
     'schedule-active-include-synthetic': boolean;
     'schedule-activity-list-limit': number;
+    'schedule-backup-offers-daily-limit': number;
     'schedule-calendar-refresh-minutes': number;
     'schedule-check-in-rate-seconds': number;
     'schedule-del-a-rie-advies': boolean;
@@ -200,6 +201,7 @@ export type Settings = {
     'schedule-dry-run-enabled': boolean;
     'schedule-dry-run-time-offset-seconds': number;
     'schedule-emergency-phone-number': string;
+    'schedule-enable-backup-offers': boolean;
     'schedule-enable-calendar-subscription': boolean;
     'schedule-enable-open-shifts': boolean;
     'schedule-enable-scanner': boolean;

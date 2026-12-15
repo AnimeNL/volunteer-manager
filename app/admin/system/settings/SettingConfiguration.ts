@@ -508,6 +508,26 @@ export const kSettingsConfiguration = {
                     'for shift offers, regardless of team settings. Set to 0 to disable.',
             },
             {
+                setting: 'schedule-enable-backup-offers',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Shift marketplace: Backup offers',
+                description:
+                    'Whether volunteers can assign themselves to 1-hour backup windows from ' +
+                    'the open shifts page',
+            },
+            {
+                setting: 'schedule-backup-offers-daily-limit',
+                type: 'number',
+                defaultValue: 2,
+
+                label: 'Shift marketplace: Daily backup offer limit',
+                description:
+                    'Maximum number of backup shifts a volunteer can hold per day before ' +
+                    'additional backup offers for that day are hidden. Set to 0 for no limit.',
+            },
+            {
                 setting: 'schedule-unseen-shift-warning-hours',
                 type: 'number',
                 defaultValue: 24,
