@@ -30,7 +30,7 @@ export default async function ScheduleTicketPage(props: PageProps<'/schedule/[ev
         <Page
             header={
                 <Header
-                    description="Welcoming you to the festival"
+                    description="Skip the queue, flash this"
                     icon={ <ConfirmationNumberOutlinedIcon /> }
                     title="Your ticket" />
             }>

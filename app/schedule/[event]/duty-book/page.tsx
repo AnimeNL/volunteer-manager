@@ -11,6 +11,7 @@ import { Page } from '../components/Page';
 import { ReportIncidentButton } from './ReportIncidentButton';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getDutyBookPageData } from './dutyBookData';
+import { pluralize } from '../lib/format';
 import { requireScheduleAccess } from '../lib/access';
 
 /**
@@ -26,9 +27,23 @@ export default async function ScheduleDutyBookPage(
     if (!data)
         notFound();
 
-    const description = data.teams.length > 1
-        ? 'Incident logs and operational notes across teams.'
-        : `Incident logs and operational notes for ${data.teams[0].name}.`;
+    const totalCount = data.incidents.length;
+    const unreadCount = data.incidents.filter(
+        incident => !incident.read && !incident.redacted).length;
+
+    let description: string;
+    if (data.teams.length > 1) {
+        if (totalCount === 0)
+            description = 'All quiet so far';
+        else if (unreadCount > 0)
+            description = `${unreadCount} unread · ${pluralize(totalCount, 'entry', 'entries')}`;
+        else
+            description = pluralize(totalCount, 'entry', 'entries');
+    } else {
+        description = unreadCount > 0
+            ? `${data.teams[0].name} · ${unreadCount} unread`
+            : data.teams[0].name;
+    }
 
     return (
         <Page

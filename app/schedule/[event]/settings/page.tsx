@@ -33,7 +33,7 @@ export default async function ScheduleSettingsPage(
         <Page
             header={
                 <Header
-                    description="Developer-only overrides for testing the schedule portal."
+                    description="Time travel & test switches"
                     icon={ <SettingsOutlinedIcon /> }
                     title="Developer settings" />
             }>

@@ -139,7 +139,7 @@ export default async function ScheduleHotelPage(props: PageProps<'/schedule/[eve
         <Page
             header={
                 <Header
-                    description="Catching some sleep during the festival"
+                    description="Sleep well between shifts"
                     icon={ <HotelOutlinedIcon /> }
                     title="Your hotel room" />
             }>

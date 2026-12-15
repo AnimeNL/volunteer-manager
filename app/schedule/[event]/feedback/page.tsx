@@ -32,7 +32,7 @@ export default async function ScheduleFeedbackPage(
         <Page
             header={
                 <Header
-                    description="Suggestions, compliments, or ideas for the team."
+                    description="Tell us what you really think"
                     icon={ <ForumOutlinedIcon /> }
                     title="Feedback" />
             }>

@@ -74,6 +74,14 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
         );
     });
 
+    let description: string;
+    if (!program || !areas.length)
+        description = 'Nothing scheduled yet';
+    else if (activeTotal > 0)
+        description = `${pluralize(areas.length, 'area')} · ${activeTotal} active`;
+    else
+        description = `${pluralize(areas.length, 'area')} to explore`;
+
     return (
         <Page
             header={
@@ -82,7 +90,7 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
                         <MapLinkButton
                             href={getSchedulePath(event.slug, '/map')}
                             label="View festival map" />}
-                    description="Browse festival areas and scheduled program events."
+                    description={description}
                     icon={ <EventNoteOutlinedIcon /> }
                     title="Events" />
             }>

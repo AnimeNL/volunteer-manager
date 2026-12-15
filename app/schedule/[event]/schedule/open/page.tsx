@@ -4,6 +4,7 @@
 import { notFound } from 'next/navigation';
 
 import Box from '@mui/material/Box';
+import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -31,12 +32,14 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
         notFound();
 
     const days = getOpenShiftsData(scheduleContext);
+    const openCount = days.reduce((sum, day) => sum + day.entries.length, 0);
 
     return (
         <Page
             header={
                 <Header
-                    description="Pick up an extra shift — sorted by start time."
+                    description={openCount > 0 ? `${openCount} up for grabs` : 'All claimed for now'}
+                    icon={ <EventAvailableOutlinedIcon /> }
                     title="Open shifts" />
             }>
             { !days.length &&

@@ -31,7 +31,7 @@ export default async function ScheduleScannerPage(props: PageProps<'/schedule/[e
         <Page
             header={
                 <Header
-                    description="Scan QR codes using your device's camera."
+                    description="Point, scan, beep"
                     icon={ <QrCodeScannerIcon /> }
                     title="Scanner" />
             }>

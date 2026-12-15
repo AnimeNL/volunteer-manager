@@ -25,7 +25,7 @@ export default async function ScheduleKnowledgePage(
         <Page
             header={
                 <Header
-                    description="Frequently asked questions and reference guides."
+                    description="Answers before you ask"
                     icon={ <InfoOutlinedIcon /> }
                     title="Knowledge base" />
             }>

@@ -93,12 +93,18 @@ export default async function ScheduleVolunteersPage(
         : [];
 
     let content: React.ReactNode;
+    let description: string;
     if (!visibleTeams.length || (visibleTeams.length === 1 && !singleTeam)) {
+        description = 'No volunteers yet';
         content = (
             <EmptyStateCard
                 description={`No volunteers have been assigned to ${event.shortName} yet.`} />
         );
     } else if (singleTeam) {
+        const total = pluralize(singleTeam.totalCount, 'volunteer');
+        description = singleTeam.activeCount > 0
+            ? `${singleTeam.activeCount} on shift · ${total}`
+            : total;
         content = (
             <VolunteerTeamRoster
                 eventSlug={event.slug}
@@ -106,6 +112,10 @@ export default async function ScheduleVolunteersPage(
                 volunteers={singleTeam.volunteers} />
         );
     } else {
+        const activeTotal = teams.reduce((sum, team) => sum + team.activeCount, 0);
+        const teamTotal = pluralize(teams.length, 'team');
+        description = activeTotal > 0 ? `${teamTotal} · ${activeTotal} on shift` : teamTotal;
+
         const userTeams = teams.filter(team => team.isUserTeam);
         const otherTeams = teams.filter(team => !team.isUserTeam);
 
@@ -124,7 +134,7 @@ export default async function ScheduleVolunteersPage(
         <Page
             header={
                 <Header
-                    description="Directory of participating volunteers and team leads."
+                    description={description}
                     icon={ <GroupOutlinedIcon /> }
                     title="Volunteers" />
             }>

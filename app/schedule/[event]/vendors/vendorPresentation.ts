@@ -43,13 +43,13 @@ export const kVendorPresentation: Record<VendorTeam, {
     tone: IconBadgeTone;
 }> = {
     'first-aid': {
-        description: 'On-site schedule for First Aid personnel.',
+        description: 'Keeping everyone patched up',
         icon: LocalHospitalOutlinedIcon,
         title: kVendorTitles['first-aid'],
         tone: 'error',
     },
     'security': {
-        description: 'On-site schedule for Security personnel.',
+        description: 'Keeping the peace',
         icon: ShieldOutlinedIcon,
         title: kVendorTitles.security,
         tone: 'info',

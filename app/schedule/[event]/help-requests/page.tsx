@@ -21,11 +21,21 @@ export default async function ScheduleHelpRequestsPage(
     const { event } = await requireScheduleAccess(eventSlug, { permission: 'event.help-requests' });
     const { active, closed } = await getHelpRequests(event.id, event.timeZone);
 
+    let description: string;
+    if (active.length > 0 && closed.length > 0)
+        description = `${active.length} active · ${closed.length} resolved`;
+    else if (active.length > 0)
+        description = `${active.length} active`;
+    else if (closed.length > 0)
+        description = `All quiet · ${closed.length} resolved`;
+    else
+        description = 'All quiet on the floor';
+
     return (
         <Page
             header={
                 <Header
-                    description="Active requests for assistance across the venue."
+                    description={description}
                     icon={ <NotListedLocationOutlinedIcon /> }
                     title="Help requests" />
             }>
