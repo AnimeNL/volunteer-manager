@@ -10,7 +10,18 @@ import { DutyBookSummaryTask } from '@lib/scheduler/tasks/DutyBookSummaryTask';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { requireScheduleAccess } from '../lib/access';
-import db, { tDutyBook, tDutyBookViewers } from '@lib/database';
+import { storeBlobData } from '@lib/database/BlobStore';
+import db, { kFileType, tDutyBook, tDutyBookAttachments, tDutyBookViewers } from '@lib/database';
+
+/**
+ * Maximum number of photo attachments allowed on a single Duty Book incident report.
+ */
+const kMaxIncidentPhotos = 4;
+
+/**
+ * Maximum decoded byte size accepted per resized Duty Book photo (2 MB).
+ */
+const kMaxPhotoBytes = 2 * 1024 * 1024;
 
 /**
  * Minimum number of characters required for a Duty Book incident report.
@@ -76,6 +87,14 @@ export async function markIncidentAsRead(formData: unknown) {
 }
 
 /**
+ * Zod schema describing an optional resized photo attached to a Duty Book incident.
+ */
+const kIncidentPhotoData = z.object({
+    base64: z.string().min(1),
+    mimeType: z.enum([ 'image/jpeg', 'image/png', 'image/webp' ]),
+});
+
+/**
  * Zod schema describing the data required when reporting a new Duty Book incident.
  */
 const kReportIncidentData = z.object({
@@ -90,6 +109,11 @@ const kReportIncidentData = z.object({
     incident: z.string().trim().min(
         kMinimumIncidentLength,
         `Reports must have at least ${kMinimumIncidentLength} characters.`),
+
+    /**
+     * Optional resized photos attached to the incident (max 4).
+     */
+    photos: z.array(kIncidentPhotoData).max(kMaxIncidentPhotos).optional(),
 
     /**
      * Unique slug of the team to which the Duty Book entry belongs.
@@ -109,6 +133,21 @@ export async function reportIncident(formData: unknown) {
         if (!team || !volunteers.canSeeDutyBook(team.id))
             forbidden();
 
+        const decodedPhotos: { bytes: Uint8Array<ArrayBuffer>; mimeType: string }[] = [];
+        for (const photo of data.photos ?? []) {
+            const buffer = Buffer.from(photo.base64, 'base64');
+            if (!buffer.byteLength || buffer.byteLength > kMaxPhotoBytes) {
+                return {
+                    success: false,
+                    error: 'Each photo must be smaller than 2 MB after resizing.',
+                };
+            }
+            decodedPhotos.push({
+                bytes: new Uint8Array(buffer),
+                mimeType: photo.mimeType,
+            });
+        }
+
         const incidentId = await db.insertInto(tDutyBook)
             .values({
                 dutyBookUserId: user.id,
@@ -121,6 +160,27 @@ export async function reportIncident(formData: unknown) {
             })
             .returningLastInsertedId()
             .executeInsert();
+
+        for (let index = 0; index < decodedPhotos.length; index++) {
+            const photo = decodedPhotos[index];
+            const fileId = await storeBlobData({
+                bytes: photo.bytes,
+                mimeType: photo.mimeType,
+                type: kFileType.DutyBookPhoto,
+                userId: user.id,
+            });
+            if (!fileId)
+                continue;
+
+            await db.insertInto(tDutyBookAttachments)
+                .values({
+                    dutyBookId: incidentId,
+                    fileId,
+                    attachmentOrder: index,
+                    attachmentPublic: 0,
+                })
+                .executeInsert();
+        }
 
         await db.insertInto(tDutyBookViewers)
             .values({
