@@ -143,7 +143,7 @@ export async function reportIncident(formData: unknown) {
                 };
             }
             decodedPhotos.push({
-                bytes: new Uint8Array(buffer),
+                bytes: buffer,
                 mimeType: photo.mimeType,
             });
         }

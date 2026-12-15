@@ -193,7 +193,7 @@ export async function uploadIncidentPhoto(
             return { success: false, error: 'Photos must be smaller than 2 MB after resizing.' };
 
         const fileId = await storeBlobData({
-            bytes: new Uint8Array(buffer),
+            bytes: buffer,
             mimeType: data.mimeType,
             type: kFileType.DutyBookPhoto,
             userId: props.user.id,

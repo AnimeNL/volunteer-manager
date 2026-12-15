@@ -139,15 +139,16 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
 
             { incident.isSelf &&
                 <Stack direction="row" spacing={0.75} useFlexGap sx={{
-                    alignItems: 'center',
+                    alignItems: 'flex-start',
                     color: 'text.secondary',
                     pt: 0.25,
-                    typography: 'caption',
                 }}>
                     <InfoOutlinedIcon
-                        fontSize="inherit"
-                        sx={{ color: 'info.main', flexShrink: 0 }} />
-                    <Typography color="inherit" sx={{ fontStyle: 'italic' }} variant="caption">
+                        sx={{ color: 'info.main', flexShrink: 0, fontSize: 15, mt: '1px' }} />
+                    <Typography
+                        color="inherit"
+                        sx={{ fontStyle: 'italic', lineHeight: 1.4 }}
+                        variant="caption">
                         Talk to a team lead if you’d like to make changes.
                     </Typography>
                 </Stack> }
@@ -239,7 +240,7 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
                 incident.summary ?? (
                     <Skeleton
                         animation="wave"
-                        sx={{ maxWidth: 240, width: '75%' }}
+                        sx={{ maxWidth: '100%', width: { xs: 140, sm: 220 } }}
                         variant="text" />
                 )
             }

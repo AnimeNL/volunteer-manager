@@ -136,7 +136,7 @@ describe('ImportEmailTask', () => {
         });
         mockConnection.expect('insert', (query, params) => {
             expect(query).toContain('insert into inbox_email_attachments');
-            expect(params).toEqual([ 501, 'form.pdf', 'application/pdf', 4, pdfBytes ]);
+            expect(params).toEqual([ 501, 'form.pdf', 'application/pdf', 4, Buffer.from(pdfBytes) ]);
             return 1;
         });
         mockConnection.expect('update', (query, params) => {

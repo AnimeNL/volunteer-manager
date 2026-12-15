@@ -27,8 +27,11 @@ export const BlobTypeAdapter = new class implements TypeAdapter {
             if (value === null || value === undefined)
                 return value;  // pass-through nullsy values
 
-            if (value instanceof Uint8Array)
-                return value;
+            if (value instanceof Uint8Array) {
+                return Buffer.isBuffer(value)
+                    ? value
+                    : Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+            }
 
             throw new Error(`Unable to encode a Blob field to the database: ${value}`);
         }
