@@ -6,11 +6,9 @@
 import { useCallback, useState } from 'react';
 
 import Button from '@mui/material/Button';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
-import { ShiftSummaryCard } from '../../components/ShiftSummaryCard';
 
 import { kPillBorderRadius } from '../../Constants';
 
@@ -22,7 +20,6 @@ import { claimOpenShift } from './OpenShiftActions';
 interface ClaimShiftButtonProps {
     eventSlug: string;
     fullTime: string;
-    location?: string;
     scheduleId: number;
     teamName: string;
     title: string;
@@ -33,7 +30,7 @@ interface ClaimShiftButtonProps {
  * (desktop) for picking up an open shift.
  */
 export function ClaimShiftButton(props: ClaimShiftButtonProps) {
-    const { eventSlug, fullTime, location, scheduleId, teamName, title } = props;
+    const { eventSlug, fullTime, scheduleId, teamName, title } = props;
 
     const [ open, setOpen ] = useState(false);
 
@@ -68,15 +65,10 @@ export function ClaimShiftButton(props: ClaimShiftButtonProps) {
                 onClose={() => setOpen(false)}
                 open={open}
                 title="Claim this shift?">
-                <Stack spacing={1.5} useFlexGap>
-                    <Typography color="textSecondary" variant="body2">
-                        You’re about to pick up <strong>{title}</strong> for {teamName}.
-                    </Typography>
-                    <ShiftSummaryCard fullTime={fullTime} location={location} />
-                    <Typography color="textSecondary" variant="body2">
-                        This shift will be added to your schedule right away.
-                    </Typography>
-                </Stack>
+                <Typography color="textSecondary" variant="body2">
+                    You’re picking up <strong>{title}</strong> for {teamName} ({fullTime}). It’ll
+                    land on your schedule straight away. Thank you for stepping in!
+                </Typography>
             </ResponsiveConfirmationDialog>
         </>
     );

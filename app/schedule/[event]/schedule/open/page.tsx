@@ -125,7 +125,6 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
                                             <ClaimShiftButton
                                                 eventSlug={eventSlug}
                                                 fullTime={entry.fullTime}
-                                                location={entry.location}
                                                 scheduleId={entry.id}
                                                 teamName={entry.teamName}
                                                 title={entry.title} />

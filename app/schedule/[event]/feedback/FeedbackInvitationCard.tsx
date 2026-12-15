@@ -95,8 +95,8 @@ export function FeedbackInvitationCard(props: FeedbackInvitationCardProps) {
                 closeLabel="Cancel"
                 defaultValues={kDefaultFormValues}
                 description={
-                    'Whether it’s a suggestion, a compliment, or something we can improve about ' +
-                    'AnimeCon, your shifts, or this portal — we’d love to hear it.'
+                    'Compliments, ideas, or things that made you raise an eyebrow about ' +
+                    'AnimeCon, your shifts, or this portal. We read every single one.'
                 }
                 onClose={() => setOpen(false)}
                 onSubmit={handleSubmit}

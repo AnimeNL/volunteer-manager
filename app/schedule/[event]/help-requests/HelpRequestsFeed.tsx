@@ -74,10 +74,11 @@ function ActiveHelpRequestCard(props: {
             buttonIcon: <DirectionsRunOutlinedIcon fontSize="small" />,
             buttonLabel: 'On my way!',
             dialogDescription:
-                'Only acknowledge requests that you’re able to attend to in the next five ' +
-                'minutes, otherwise let someone else deal with it.',
-            dialogTitle: 'Will you handle this request?',
+                'Only claim this if you can get there within five minutes. Otherwise, let ' +
+                'someone closer step in.',
+            dialogTitle: 'Taking this one?',
             statusLabel: 'Needs response',
+            submitLabel: 'On my way!',
             summary: `Waiting for a response · ${request.receivedFull}`,
         }
         : {
@@ -85,10 +86,11 @@ function ActiveHelpRequestCard(props: {
             buttonIcon: <DoneAllIcon fontSize="small" />,
             buttonLabel: 'Resolve request',
             dialogDescription:
-                'Only close requests that you have dealt with yourself, or have discussed ' +
-                'with the person who has. The reason will be recorded.',
+                'Only close requests you’ve handled yourself (or checked with the person who ' +
+                'did). Your note gets logged for posterity.',
             dialogTitle: 'Resolve help request',
             statusLabel: 'On the way',
+            submitLabel: 'Resolve',
             summary:
                 `${request.acknowledgedBy} is on their way · ` +
                 `${request.acknowledgedTime} (+${request.acknowledgedDiff})`,
@@ -165,7 +167,7 @@ function ActiveHelpRequestCard(props: {
                             requestId: request.id,
                         })}
                 open={dialogOpen}
-                submitLabel={config.buttonLabel}
+                submitLabel={config.submitLabel}
                 title={config.dialogTitle}>
                 { !isPending &&
                     <TextFieldElement

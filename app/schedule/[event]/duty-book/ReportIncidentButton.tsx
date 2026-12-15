@@ -155,21 +155,21 @@ export function ReportIncidentButton(props: ReportIncidentButtonProps) {
                 closeLabel="Cancel"
                 defaultValues={defaultValues}
                 description={
-                    'Be clear and concise, and include enough information for the report to be ' +
-                    'informative to others without sharing sensitive information.'
+                    'Keep it clear and factual so the rest of the team knows what happened, ' +
+                    'and avoid sharing sensitive personal details.'
                 }
                 onClose={() => setOpen(false)}
                 onSubmit={handleSubmit}
                 open={open}
                 submitLabel="Report"
-                title="Please describe what happened">
+                title="Report an incident">
                 { teams.length > 1 && <TeamChipField teams={teams} /> }
                 <TextFieldElement
                     fullWidth
                     minRows={3}
                     multiline
                     name="incident"
-                    placeholder="Incident…"
+                    placeholder="What happened?"
                     required
                     size="small"
                     slotProps={{

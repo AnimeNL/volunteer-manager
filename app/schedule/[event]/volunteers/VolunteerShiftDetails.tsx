@@ -148,7 +148,6 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 assignmentId={assignmentId}
                                 eventSlug={eventSlug}
                                 fullTime={fullTime}
-                                location={location?.label}
                                 offerStatus={offerStatus}
                                 title={title} /> }
                         { activityId !== undefined &&

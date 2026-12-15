@@ -12,7 +12,6 @@ import Typography from '@mui/material/Typography';
 
 import type { ShiftOfferStatus } from './volunteerScheduleData';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
-import { ShiftSummaryCard } from '../components/ShiftSummaryCard';
 import { mixColor } from '../lib/scheduleStyles';
 
 import { kPillBorderRadius } from '../Constants';
@@ -26,7 +25,6 @@ interface VolunteerShiftOfferButtonProps {
     assignmentId: number;
     eventSlug: string;
     fullTime?: string;
-    location?: string;
     offerStatus?: ShiftOfferStatus;
     title: string;
 }
@@ -37,7 +35,7 @@ interface VolunteerShiftOfferButtonProps {
  * pending or approved.
  */
 export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps) {
-    const { assignmentId, eventSlug, fullTime, location, offerStatus, title } = props;
+    const { assignmentId, eventSlug, fullTime, offerStatus, title } = props;
 
     const [ open, setOpen ] = useState(false);
 
@@ -86,17 +84,13 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
                 title="Offer this shift?">
                 <Stack spacing={1.5} useFlexGap>
                     <Typography color="textSecondary" variant="body2">
-                        You’re requesting to offer <strong>{title}</strong> for reassignment.
-                    </Typography>
-                    <ShiftSummaryCard fullTime={fullTime} location={location} />
-                    <Typography color="textSecondary" variant="body2">
-                        Offering a shift should be rare, and we expect you to pick up another shift
-                        in return.
+                        You’re offering <strong>{title}</strong>{fullTime ? ` (${fullTime})` : ''} for
+                        reassignment. Offering a shift should be rare, and we do count on you to
+                        pick up another one in return.
                     </Typography>
                     <Typography color="textSecondary" variant="body2">
-                        A team lead will reach out to you soon. Once approved, the shift will be
-                        opened for reassignment — until someone takes it, you remain assigned and
-                        are expected to work it.
+                        A team lead will be in touch soon. Once approved, it’ll open up for someone
+                        else to claim. Until then, it’s still yours (no disappearing acts!).
                     </Typography>
                 </Stack>
             </ResponsiveConfirmationDialog>

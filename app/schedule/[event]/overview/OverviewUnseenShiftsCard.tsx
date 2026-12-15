@@ -168,9 +168,9 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
                 open={!!target}
                 title={target ? `Mute warning for ${target.firstName}?` : 'Mute warning?'}>
                 <Typography color="textSecondary" variant="body2">
-                    This will hide the unseen-schedule warning for{' '}
-                    <strong>{target?.name}</strong> for everyone. Use this if you have already
-                    confirmed with them that they know about their upcoming shift.
+                    This hides the warning for <strong>{target?.name}</strong> for everyone. Only
+                    mute it if you’ve confirmed they know about their upcoming shift (and aren’t
+                    blissfully napping).
                 </Typography>
             </ResponsiveConfirmationDialog>
         </>

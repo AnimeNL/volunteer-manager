@@ -94,7 +94,7 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
             <ResponsiveFormDialog
                 closeLabel="Cancel"
                 defaultValues={defaultValues}
-                description="Markdown is supported. Leave blank to clear."
+                description="Visible to team leads. Markdown works; leave blank to clear."
                 onClose={() => setOpen(false)}
                 onSubmit={handleSubmit}
                 open={open}

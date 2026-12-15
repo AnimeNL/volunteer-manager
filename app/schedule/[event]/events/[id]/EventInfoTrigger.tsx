@@ -130,7 +130,7 @@ export function EventInfoTrigger(props: EventInfoTriggerProps) {
                     </Stack> }
                 { !description &&
                     <Alert severity="warning">
-                        No description is available for this event.
+                        No description available for this event yet. A bit of a mystery!
                     </Alert> }
             </ResponsiveDialog>
         </>
