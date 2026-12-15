@@ -177,6 +177,7 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                                     </Typography>
                                     { !activePhoto.isPublic &&
                                         <Chip
+                                            color="warning"
                                             label="Only visible to you & leads"
                                             size="small"
                                             variant="outlined" /> }
