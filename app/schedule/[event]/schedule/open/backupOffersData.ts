@@ -23,6 +23,23 @@ const kMaxSuggestedSlots = 6;
 export const kBackupSlotDurationMs = 60 * 60 * 1000;
 
 /**
+ * Local wall-clock hour (inclusive) at which the venue closes for backup offer suggestions.
+ */
+export const kBackupOfferClosedStartHour = 2;
+
+/**
+ * Local wall-clock hour (exclusive) at which the venue reopens for backup offer suggestions.
+ */
+export const kBackupOfferClosedEndHour = 8;
+
+/**
+ * Returns whether `time` falls within the overnight closed window (`02:00`–`08:00` local time).
+ */
+export function isDuringBackupClosedHours(time: Temporal.ZonedDateTime): boolean {
+    return time.hour >= kBackupOfferClosedStartHour && time.hour < kBackupOfferClosedEndHour;
+}
+
+/**
  * Reason why a team has zero eligible backup offer slots for the signed-in volunteer.
  */
 export type BackupOfferEmptyReason = 'all-clash' | 'limit-reached' | 'well-covered';
@@ -149,6 +166,9 @@ function selectTeamBackupOffers(
     {
         const endMs = startMs + kBackupSlotDurationMs;
         const startTime = toEventTime(startMs, eventState.timeZone);
+        if (isDuringBackupClosedHours(startTime))
+            continue;
+
         const endTime = toEventTime(endMs, eventState.timeZone);
         const dayKey = getLogicalDate(startTime).toString();
         const dayLabel = formatDate(startTime, 'dddd');

@@ -240,4 +240,18 @@ describe('backupOffersData', () => {
         expect(data?.teams[0].slots).toEqual([]);
         expect(data?.teams[0].emptyReason).toBe('well-covered');
     });
+
+    it('excludes overnight closed hours (02:00–08:00) from suggested slots', () => {
+        const context = buildTestContext({
+            currentTime: '2026-06-07T00:30:00+02:00[Europe/Amsterdam]',
+            startTime: '2026-06-07T01:00:00+02:00[Europe/Amsterdam]',
+            endTime: '2026-06-07T09:00:00+02:00[Europe/Amsterdam]',
+        });
+
+        const data = getBackupOffersData(context, { dailyLimit: 2 });
+        expect(data?.teams[0].slots.map(s => s.timeLabel)).toEqual([
+            '01:00–02:00',
+            '08:00–09:00',
+        ]);
+    });
 });

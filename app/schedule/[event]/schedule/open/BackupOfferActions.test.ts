@@ -159,4 +159,48 @@ describe('BackupOfferActions', () => {
                 error: 'Enough volunteers have already signed up for that window.',
             });
     });
+
+    it('rejects backup offers during overnight closed hours (02:00–08:00)', async () => {
+        mockRequireAuth.mockResolvedValueOnce({
+            currentTime: Temporal.ZonedDateTime.from('2026-06-07T00:30:00+02:00[Europe/Amsterdam]'),
+            event: {
+                endTime: Temporal.ZonedDateTime.from('2026-06-07T09:00:00+02:00[Europe/Amsterdam]'),
+                id: 10,
+                shortName: 'AnimeCon 2026',
+                slug: '2026',
+                startTime: Temporal.ZonedDateTime.from(
+                    '2026-06-07T01:00:00+02:00[Europe/Amsterdam]'),
+                timeZone: 'Europe/Amsterdam',
+            },
+            eventState: {
+                timeZone: 'Europe/Amsterdam',
+                shifts: {
+                    getShift: (id: number) => id === 100
+                        ? { id: 100, isBackup: true, name: 'Backup' }
+                        : undefined,
+                    getShifts: () => [
+                        { id: 100, isBackup: true, name: 'Backup', teamId: 3 },
+                    ],
+                },
+                volunteers: {
+                    getTeam: (id: number) => id === 3
+                        ? { id: 3, enableScheduling: true, name: 'Stewards' }
+                        : undefined,
+                    getVolunteer: () => ({
+                        participations: [{ teamId: 3, roleId: 1 }],
+                    }),
+                },
+            },
+            user: { id: 42 },
+        });
+
+        const closedSlotStartMs = Temporal.ZonedDateTime.from(
+            '2026-06-07T03:00:00+02:00[Europe/Amsterdam]').epochMilliseconds;
+
+        expect(await offerBackupShift({ event: '2026', startMs: closedSlotStartMs, teamId: 3 }))
+            .toEqual({
+                success: false,
+                error: 'Backup shifts cannot be offered while the venue is closed.',
+            });
+    });
 });

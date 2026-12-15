@@ -10,8 +10,8 @@ import { executeServerAction } from '@lib/serverAction';
 import { getEligibleTeamIds } from './openShiftsData';
 import { getLogicalDate, toEventTime } from '../../lib/programTime';
 import { invalidateCache } from '@lib/cache';
-import { kBackupCoverageTarget, kBackupSlotDurationMs, resolveTeamBackupShiftId }
-    from './backupOffersData';
+import { isDuringBackupClosedHours, kBackupCoverageTarget, kBackupSlotDurationMs,
+    resolveTeamBackupShiftId } from './backupOffersData';
 import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 import db, { tSchedule, tScheduleLogs, tShifts } from '@lib/database';
@@ -70,11 +70,19 @@ export async function offerBackupShift(formData: unknown) {
             return { success: false, error: 'That 1-hour backup window is no longer valid.' };
         }
 
+        const startTime = toEventTime(data.startMs, eventState.timeZone);
+        if (isDuringBackupClosedHours(startTime)) {
+            return {
+                success: false,
+                error: 'Backup shifts cannot be offered while the venue is closed.',
+            };
+        }
+
         const dailyLimit = settings['schedule-backup-offers-daily-limit'] ?? 2;
         const startUtc = Temporal.Instant.fromEpochMilliseconds(data.startMs)
             .toZonedDateTimeISO('UTC');
         const endUtc = Temporal.Instant.fromEpochMilliseconds(endMs).toZonedDateTimeISO('UTC');
-        const targetLogicalDay = getLogicalDate(toEventTime(data.startMs, eventState.timeZone));
+        const targetLogicalDay = getLogicalDate(startTime);
 
         const backupShiftIds = eventState.shifts.getShifts({ teamId: data.teamId })
             .filter(candidate => candidate.isBackup)
