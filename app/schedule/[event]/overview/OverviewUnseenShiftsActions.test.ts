@@ -44,33 +44,54 @@ describe('OverviewUnseenShiftsActions', () => {
     });
 
     it('allows a team lead to mute warnings for a volunteer in their led team', async () => {
-        const simulatedFuture = Temporal.ZonedDateTime.from('2026-07-01T12:00:00Z[UTC]');
-        const instantSpy = vi.spyOn(Temporal.Now, 'instant').mockReturnValue(kNow.toInstant());
-
-        try {
-            mockRequireScheduleAccess.mockResolvedValue({
-                currentTime: simulatedFuture,
-                eventState: {
-                    shifts: {
-                        getAssignmentsForVolunteer: () => [],
-                    },
-                    volunteers: {
-                        getVolunteer: (userId: number) => userId === 99
-                            ? { participations: [ { teamId: 3 } ] }
-                            : undefined,
-                    },
+        mockRequireScheduleAccess.mockResolvedValue({
+            currentTime: kNow,
+            eventState: {
+                shifts: {
+                    getAssignmentsForVolunteer: () => [],
                 },
                 volunteers: {
-                    isTeamLead: (teamId: number) => teamId === 3,
+                    getVolunteer: (userId: number) => userId === 99
+                        ? { participations: [ { teamId: 3 } ] }
+                        : undefined,
                 },
-            });
+            },
+            hasTimeOffset: false,
+            volunteers: {
+                isTeamLead: (teamId: number) => teamId === 3,
+            },
+        });
 
-            const result = await muteUnseenShiftWarning({ event: '2026', userId: 99 });
-            expect(result).toEqual({ close: true, refresh: true, success: true });
-            expect(mockMarkScheduleSeen).toHaveBeenCalledWith(99, kNow.epochMilliseconds);
-        } finally {
-            instantSpy.mockRestore();
-        }
+        const result = await muteUnseenShiftWarning({ event: '2026', userId: 99 });
+        expect(result).toEqual({ close: true, refresh: true, success: true });
+        expect(mockMarkScheduleSeen).toHaveBeenCalledWith(
+            99, kNow.epochMilliseconds, { dryRun: false });
+    });
+
+    it('isolates muted warnings during dry runs using the simulated clock', async () => {
+        const simulatedFuture = Temporal.ZonedDateTime.from('2026-07-01T12:00:00Z[UTC]');
+        mockRequireScheduleAccess.mockResolvedValue({
+            currentTime: simulatedFuture,
+            eventState: {
+                shifts: {
+                    getAssignmentsForVolunteer: () => [],
+                },
+                volunteers: {
+                    getVolunteer: (userId: number) => userId === 99
+                        ? { participations: [ { teamId: 3 } ] }
+                        : undefined,
+                },
+            },
+            hasTimeOffset: true,
+            volunteers: {
+                isTeamLead: (teamId: number) => teamId === 3,
+            },
+        });
+
+        const result = await muteUnseenShiftWarning({ event: '2026', userId: 99 });
+        expect(result).toEqual({ close: true, refresh: true, success: true });
+        expect(mockMarkScheduleSeen).toHaveBeenCalledWith(
+            99, simulatedFuture.epochMilliseconds, { dryRun: true });
     });
 
     it('rejects muting when the caller is not a lead for the volunteer team', async () => {

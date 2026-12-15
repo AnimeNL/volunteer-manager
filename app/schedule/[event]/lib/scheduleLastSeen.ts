@@ -20,10 +20,18 @@ const kLastSeenSettingKey = 'user-schedule-last-seen-ms' as const;
 const kRecordThrottleMs = 15 * 60 * 1000;
 
 /**
+ * In-memory overrides for volunteers muted while a dry-run or time-offset session is active,
+ * kept separate from `users_settings` and the real `ScheduleLastSeen` cache.
+ */
+const kDryRunLastSeen = new Map<number, number>();
+
+/**
  * Returns the process-wide cached map of `userId -> lastSeenScheduleMs`, lazily hydrating once
  * from `users_settings` on cold start so subsequent reads perform zero database queries.
  */
-export async function getScheduleLastSeenMap(): Promise<Map<number, number>> {
+export async function getScheduleLastSeenMap(
+    options?: { dryRun?: boolean }): Promise<Map<number, number>>
+{
     const cache = Cache.getInstance('ScheduleLastSeen');
     const cached = await cache.getOrInsert(async () => {
         const rows = await db.selectFrom(tUsersSettings)
@@ -44,7 +52,15 @@ export async function getScheduleLastSeenMap(): Promise<Map<number, number>> {
         return map;
     });
 
-    return cached ?? new Map();
+    const baseMap = cached ?? new Map<number, number>();
+    if (!options?.dryRun || kDryRunLastSeen.size === 0)
+        return baseMap;
+
+    const merged = new Map(baseMap);
+    for (const [ userId, dryRunMs ] of kDryRunLastSeen)
+        merged.set(userId, Math.max(merged.get(userId) ?? 0, dryRunMs));
+
+    return merged;
 }
 
 function isStale(map: ReadonlyMap<number, number>, userId: number, nowMs: number): boolean {
@@ -65,7 +81,14 @@ async function persistScheduleSeen(userId: number, nowMs: number): Promise<void>
  * recording throttle. Updates the in-memory `ScheduleLastSeen` cache and awaits persistence to
  * `users_settings` so subsequent renders reflect the change immediately.
  */
-export async function markScheduleSeen(userId: number, nowMs: number): Promise<void> {
+export async function markScheduleSeen(
+    userId: number, nowMs: number, options?: { dryRun?: boolean }): Promise<void>
+{
+    if (options?.dryRun) {
+        kDryRunLastSeen.set(userId, nowMs);
+        return;
+    }
+
     const map = await getScheduleLastSeenMap();
     await writeUserSetting(userId, kLastSeenSettingKey, nowMs);
     map.set(userId, nowMs);

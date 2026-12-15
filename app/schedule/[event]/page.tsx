@@ -229,12 +229,12 @@ function OverviewAnnouncementsSection(props: { context: ScheduleAccessContext })
  * starting within 30 minutes and have not opened the schedule portal recently.
  */
 async function OverviewUnseenShifts(props: { context: ScheduleAccessContext }) {
-    const { currentTime, event, eventState, user, volunteers } = props.context;
+    const { currentTime, event, eventState, hasTimeOffset, user, volunteers } = props.context;
     if (!volunteers.hasLeadTeams())
         return null;
 
     const [ lastSeenByUser, configuredHours ] = await Promise.all([
-        getScheduleLastSeenMap(),
+        getScheduleLastSeenMap({ dryRun: hasTimeOffset }),
         readSetting('schedule-unseen-shift-warning-hours'),
     ]);
 
