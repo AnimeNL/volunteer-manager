@@ -222,6 +222,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                                 fullTime={entry.fullTime}
                                 isSelf={isSelf}
                                 offerStatus={entry.offerStatus}
+                                requiresOfferApproval={entry.requiresOfferApproval}
                                 title={entry.title} />
                         </ExpandableScheduleRow>
                     );

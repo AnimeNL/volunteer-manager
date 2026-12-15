@@ -19,6 +19,15 @@ const mockReadSetting = vi.fn();
 
 vi.mock('@lib/Settings', () => ({
     readSetting: (...args: unknown[]) => mockReadSetting(...args),
+    readSettings: async (settings: string[]) => {
+        const result: Record<string, unknown> = {};
+        for (const setting of settings) {
+            result[setting] = setting === 'schedule-shift-offer-approval-cutoff-minutes'
+                ? 30
+                : await mockReadSetting(setting);
+        }
+        return result;
+    },
 }));
 
 vi.mock('@lib/event', async importOriginal => {

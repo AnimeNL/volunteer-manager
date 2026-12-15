@@ -10,7 +10,7 @@ import { Publish, kSubscriptionType } from '@lib/subscriptions';
 import { executeServerAction } from '@lib/serverAction';
 import { formatTimeRange, toEventTime } from '../lib/programTime';
 import { invalidateCache } from '@lib/cache';
-import { readSetting } from '@lib/Settings';
+import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
 import db, { tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
 
@@ -28,6 +28,7 @@ type OfferTransactionResult =
     | {
         status: 'ok';
         endMs: number;
+        needsLeadApproval: boolean;
         shiftName: string;
         startMs: number;
         teamId: number;
@@ -65,6 +66,7 @@ async function selectShiftOfferRow(
             available: tSchedule.scheduleAvailable,
             end: tSchedule.scheduleTimeEnd,
             offerRequested: tSchedule.scheduleOfferRequested,
+            requireApproval: tTeams.teamFlagShiftOfferApproval.equals(/* true= */ 1),
             shiftId: tShifts.shiftId,
             shiftName: tShifts.shiftName,
             start: tSchedule.scheduleTimeStart,
@@ -109,8 +111,16 @@ export async function offerShift(formData: unknown) {
         const { currentTime, event, eventState, user } = await requireScheduleAccess(
             props.authenticationContext, data.event);
 
-        if (!eventState || !await readSetting('schedule-enable-shift-offers'))
+        const settings = await readSettings([
+            'schedule-enable-shift-offers',
+            'schedule-shift-offer-approval-cutoff-minutes',
+        ]);
+
+        if (!eventState || !settings['schedule-enable-shift-offers'])
             return { success: false, error: 'Shift offers are not enabled for this event.' };
+
+        const cutoffMinutes = settings['schedule-shift-offer-approval-cutoff-minutes'] ?? 30;
+        const cutoffMs = cutoffMinutes > 0 ? cutoffMinutes * 60 * 1000 : 0;
 
         const result: OfferTransactionResult = await db.transaction(async tx => {
             const row = await selectShiftOfferRow(tx, event.id, data.scheduleId);
@@ -123,9 +133,13 @@ export async function offerShift(formData: unknown) {
             if (row.available || row.offerRequested !== undefined)
                 return { status: 'already-offered' };
 
+            const msUntilShift = row.start.epochMilliseconds - currentTime.epochMilliseconds;
+            const needsLeadApproval = row.requireApproval || (cutoffMs > 0 && msUntilShift <= cutoffMs);
+
             const affectedRows = await tx.update(tSchedule)
                 .set({
-                    scheduleOfferRequested: tx.currentZonedDateTime(),
+                    scheduleAvailable: needsLeadApproval ? 0 : 1,
+                    scheduleOfferRequested: needsLeadApproval ? tx.currentZonedDateTime() : null,
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
                 })
@@ -152,6 +166,7 @@ export async function offerShift(formData: unknown) {
             return {
                 status: 'ok',
                 endMs: row.end.epochMilliseconds,
+                needsLeadApproval,
                 shiftName: row.shiftName,
                 startMs: row.start.epochMilliseconds,
                 teamId: row.teamId,
@@ -192,26 +207,28 @@ export async function offerShift(formData: unknown) {
                 team: result.teamName,
             });
 
-        const formattedTime = formatTimeRange(
-            toEventTime(result.startMs, event.timeZone),
-            toEventTime(result.endMs, event.timeZone),
-            { includeDay: true });
+        if (result.needsLeadApproval) {
+            const formattedTime = formatTimeRange(
+                toEventTime(result.startMs, event.timeZone),
+                toEventTime(result.endMs, event.timeZone),
+                { includeDay: true });
 
-        await Publish({
-            type: kSubscriptionType.ShiftOffer,
-            typeId: result.teamId,
-            sourceUserId: user.id,
-            message: {
-                event: event.shortName,
-                eventSlug: event.slug,
-                name: props.user.name,
-                shift: result.shiftName,
-                teamSlug: result.teamSlug,
-                teamTitle: result.teamTitle,
-                time: formattedTime,
-                userId: user.id,
-            },
-        });
+            await Publish({
+                type: kSubscriptionType.ShiftOffer,
+                typeId: result.teamId,
+                sourceUserId: user.id,
+                message: {
+                    event: event.shortName,
+                    eventSlug: event.slug,
+                    name: props.user.name,
+                    shift: result.shiftName,
+                    teamSlug: result.teamSlug,
+                    teamTitle: result.teamTitle,
+                    time: formattedTime,
+                    userId: user.id,
+                },
+            });
+        }
 
         return { close: true, refresh: true, success: true };
     });

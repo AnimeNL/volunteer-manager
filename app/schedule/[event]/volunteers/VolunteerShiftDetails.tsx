@@ -39,6 +39,7 @@ interface VolunteerShiftDetailsProps {
     fullTime?: string;
     isSelf: boolean;
     offerStatus?: ShiftOfferStatus;
+    requiresOfferApproval?: boolean;
     title: string;
 }
 
@@ -90,6 +91,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
         fullTime,
         isSelf,
         offerStatus,
+        requiresOfferApproval,
         title,
     } = props;
     const { after, colleagues, location } = details;
@@ -149,6 +151,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 eventSlug={eventSlug}
                                 fullTime={fullTime}
                                 offerStatus={offerStatus}
+                                requiresOfferApproval={requiresOfferApproval}
                                 title={title} /> }
                         { activityId !== undefined &&
                             <MuiLink

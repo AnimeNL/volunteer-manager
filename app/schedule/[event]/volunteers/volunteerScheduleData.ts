@@ -13,7 +13,7 @@ import { formatShiftLocationLabel, formatTimeRange, getTimeslotTiming, groupEntr
     toEventTime } from '../lib/programTime';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
-import { readSetting } from '@lib/Settings';
+import { readSettings } from '@lib/Settings';
 
 /**
  * Colleague working alongside or continuing after a volunteer on a shift.
@@ -58,6 +58,7 @@ export type VolunteerScheduleEntry =
         isPast: boolean;
         offerStatus?: ShiftOfferStatus;
         progress: number | undefined;
+        requiresOfferApproval?: boolean;
         shiftDetails: VolunteerShiftDetails;
         startMs: number;
         state: 'active' | 'default' | 'past';
@@ -312,7 +313,7 @@ function collectVisibleShiftEntries(
     volunteerAccess: VolunteerAccess,
     targetUserId: number,
     nowMs: number,
-    options: { isSelf: boolean; offersEnabled: boolean }): VolunteerScheduleEntry[]
+    options: { cutoffMinutes: number; isSelf: boolean; offersEnabled: boolean }): VolunteerScheduleEntry[]
 {
     const entries: VolunteerScheduleEntry[] = [];
     const assignments = eventState.shifts.getAssignmentsForVolunteer(targetUserId);
@@ -346,6 +347,12 @@ function collectVisibleShiftEntries(
 
         const isFutureShift = state === 'default' && !isPast;
         const canOffer = options.isSelf && options.offersEnabled && isFutureShift;
+        const team = eventState.volunteers.getTeam(assignment.teamId);
+        const cutoffMs = options.cutoffMinutes > 0 ? options.cutoffMinutes * 60 * 1000 : 0;
+        const requiresOfferApproval = canOffer
+            ? Boolean(team?.shiftOfferApproval) ||
+                (cutoffMs > 0 && assignment.startMs - nowMs <= cutoffMs)
+            : undefined;
         const offerStatus = resolveShiftOfferStatus(
             assignment, isFutureShift, options.isSelf);
 
@@ -358,6 +365,7 @@ function collectVisibleShiftEntries(
             isPast,
             offerStatus,
             progress,
+            requiresOfferApproval,
             shiftDetails: {
                 after,
                 colleagues,
@@ -463,10 +471,15 @@ export async function getVolunteerSchedule(
     const { access, currentTime, event, user } = context;
     const isSelf = targetUserId === user.id;
 
-    const [ eventState, favouritedActivityIds, offersEnabled ] = await Promise.all([
+    const [ eventState, favouritedActivityIds, offerSettings ] = await Promise.all([
         context.eventState ? Promise.resolve(context.eventState) : getEventState(event),
         isSelf ? getFavouritedActivityIds(event.id, targetUserId) : Promise.resolve(undefined),
-        isSelf ? readSetting('schedule-enable-shift-offers') : Promise.resolve(false),
+        isSelf
+            ? readSettings([
+                'schedule-enable-shift-offers',
+                'schedule-shift-offer-approval-cutoff-minutes',
+            ])
+            : Promise.resolve(undefined),
     ]);
 
     if (!eventState)
@@ -502,8 +515,9 @@ export async function getVolunteerSchedule(
 
     const shiftEntries = collectVisibleShiftEntries(
         eventState, scheduleProgram, volunteerAccess, targetUserId, nowMs, {
+            cutoffMinutes: offerSettings?.['schedule-shift-offer-approval-cutoff-minutes'] ?? 30,
             isSelf,
-            offersEnabled: !!offersEnabled,
+            offersEnabled: !!offerSettings?.['schedule-enable-shift-offers'],
         });
 
     const sharedTeamIds = accessResult.level === 'shared-shift'

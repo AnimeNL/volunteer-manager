@@ -24,6 +24,7 @@ interface VolunteerShiftOfferButtonProps {
     eventSlug: string;
     fullTime?: string;
     offerStatus?: ShiftOfferStatus;
+    requiresOfferApproval?: boolean;
     title: string;
 }
 
@@ -33,7 +34,9 @@ interface VolunteerShiftOfferButtonProps {
  * pending or approved.
  */
 export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps) {
-    const { assignmentId, eventSlug, fullTime, offerStatus, title } = props;
+    const {
+        assignmentId, eventSlug, fullTime, offerStatus, requiresOfferApproval = false, title,
+    } = props;
 
     const [ open, setOpen ] = useState(false);
 
@@ -84,10 +87,17 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
                         reassignment. Offering a shift should be rare, and we do count on you to
                         pick up another one in return.
                     </Typography>
-                    <Typography color="textSecondary" variant="body2">
-                        A team lead will be in touch soon. Once approved, it’ll open up for someone
-                        else to claim. Until then, it’s still yours (no disappearing acts!).
-                    </Typography>
+                    { !!requiresOfferApproval &&
+                        <Typography color="textSecondary" variant="body2">
+                            A team lead will be in touch soon. Once approved, it’ll open up for
+                            someone else to claim. Until then, it’s still yours (no disappearing
+                            acts!).
+                        </Typography> }
+                    { !requiresOfferApproval &&
+                        <Typography color="textSecondary" variant="body2">
+                            Your shift will immediately open up for a teammate to claim. Until
+                            someone takes it, it’s still yours (no disappearing acts!).
+                        </Typography> }
                 </Stack>
             </ResponsiveConfirmationDialog>
         </>

@@ -11,6 +11,7 @@ const mockInvalidateCache = vi.fn();
 const mockLogRecord = spyOnRecordedLogs();
 const mockPublish = vi.fn();
 const mockReadSetting = vi.fn();
+const mockReadSettings = vi.fn();
 const mockRequireAuth = vi.fn();
 
 vi.mock('@lib/subscriptions', async importOriginal => {
@@ -54,12 +55,14 @@ vi.mock('../lib/access', () => ({
 
 vi.mock('@lib/Settings', () => ({
     readSetting: (...args: unknown[]) => mockReadSetting(...args),
+    readSettings: (...args: unknown[]) => mockReadSettings(...args),
 }));
 
 describe('VolunteerShiftOfferActions', () => {
     const mockConnection = useMockConnection();
     const kNow = Temporal.ZonedDateTime.from('2026-06-05T12:00:00Z[UTC]');
     const kFutureStart = '2026-06-05 14:00:00';
+    const kSoonStart = '2026-06-05 12:15:00';
     const kFutureEnd = '2026-06-05 16:00:00';
     const kPastStart = '2026-06-05 11:00:00';
     const kOfferRequested = '2026-06-05 12:00:00';
@@ -67,6 +70,10 @@ describe('VolunteerShiftOfferActions', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockReadSetting.mockResolvedValue(true);
+        mockReadSettings.mockResolvedValue({
+            'schedule-enable-shift-offers': true,
+            'schedule-shift-offer-approval-cutoff-minutes': 30,
+        });
         mockRequireAuth.mockResolvedValue({
             currentTime: kNow,
             event: {
@@ -81,7 +88,10 @@ describe('VolunteerShiftOfferActions', () => {
     });
 
     it('rejects offering when the setting is disabled', async () => {
-        mockReadSetting.mockResolvedValue(false);
+        mockReadSettings.mockResolvedValue({
+            'schedule-enable-shift-offers': false,
+            'schedule-shift-offer-approval-cutoff-minutes': 30,
+        });
 
         const offerResult = await offerShift({ event: '2026', scheduleId: 101 });
         expect(offerResult).toEqual({
@@ -90,12 +100,13 @@ describe('VolunteerShiftOfferActions', () => {
         });
     });
 
-    it('records a shift offer for a future shift assigned to the caller', async () => {
+    it('records a shift offer requiring lead approval when the team flag is enabled', async () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => ({
             available: 0,
             end: kFutureEnd,
             offerRequested: null,
+            requireApproval: 1,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
@@ -126,6 +137,73 @@ describe('VolunteerShiftOfferActions', () => {
         });
     });
 
+    it('auto-publishes a shift offer when team approval is off and outside the cut-off',
+        async () =>
+    {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            available: 0,
+            end: kFutureEnd,
+            offerRequested: null,
+            requireApproval: 0,
+            shiftId: 5,
+            shiftName: 'Steward Patrol',
+            start: kFutureStart,
+            teamId: 3,
+            teamName: 'Stewards',
+            teamSlug: 'stewards',
+            teamTitle: 'Steward Team',
+            userId: 42,
+        }));
+        mockConnection.expect('update', (_query, params) => {
+            expect(params[0]).toBe(1);
+            return 1;
+        });
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('commit');
+
+        const result = await offerShift({ event: '2026', scheduleId: 101 });
+        expect(result).toEqual({ close: true, refresh: true, success: true });
+        expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
+        expect(mockPublish).not.toHaveBeenCalled();
+        expect(mockLogRecord).toHaveBeenCalledTimes(1);
+        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleOfferShift');
+    });
+
+    it('requires lead approval when team approval is off but shift is within the cut-off',
+        async () =>
+    {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            available: 0,
+            end: kFutureEnd,
+            offerRequested: null,
+            requireApproval: 0,
+            shiftId: 5,
+            shiftName: 'Steward Patrol',
+            start: kSoonStart,
+            teamId: 3,
+            teamName: 'Stewards',
+            teamSlug: 'stewards',
+            teamTitle: 'Steward Team',
+            userId: 42,
+        }));
+        mockConnection.expect('update', (_query, params) => {
+            expect(params[0]).toBe(0);
+            return 1;
+        });
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('commit');
+
+        const result = await offerShift({ event: '2026', scheduleId: 101 });
+        expect(result).toEqual({ close: true, refresh: true, success: true });
+        expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'ShiftOffer',
+            typeId: 3,
+            sourceUserId: 42,
+        }));
+    });
+
     it('rejects offering a shift owned by someone else, already started, or already offered',
         async () =>
     {
@@ -134,6 +212,7 @@ describe('VolunteerShiftOfferActions', () => {
             available: 0,
             end: kFutureEnd,
             offerRequested: null,
+            requireApproval: 0,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
@@ -154,6 +233,7 @@ describe('VolunteerShiftOfferActions', () => {
             available: 0,
             end: kFutureEnd,
             offerRequested: null,
+            requireApproval: 0,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kPastStart,
@@ -174,6 +254,7 @@ describe('VolunteerShiftOfferActions', () => {
             available: 0,
             end: kFutureEnd,
             offerRequested: kOfferRequested,
+            requireApproval: 0,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
@@ -196,6 +277,7 @@ describe('VolunteerShiftOfferActions', () => {
             available: 1,
             end: kFutureEnd,
             offerRequested: null,
+            requireApproval: 0,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
@@ -221,6 +303,7 @@ describe('VolunteerShiftOfferActions', () => {
             available: 1,
             end: kFutureEnd,
             offerRequested: null,
+            requireApproval: 0,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
@@ -247,6 +330,7 @@ describe('VolunteerShiftOfferActions', () => {
             available: 0,
             end: kFutureEnd,
             offerRequested: kOfferRequested,
+            requireApproval: 0,
             shiftId: 5,
             shiftName: 'Steward Patrol',
             start: kFutureStart,
