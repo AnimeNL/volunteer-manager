@@ -43,7 +43,7 @@ export default async function ScheduleTicketPage(props: PageProps<'/schedule/[ev
             { !!ticket &&
                 <Alert severity="info">
                     <AlertTitle>Arriving at {event.shortName}</AlertTitle>
-                    We can't wait to see you! Skip the queues and head straight to the Registration
+                    We can’t wait to see you! Skip the queues and head straight to the Registration
                     Desk with this QR code. Ask any Steward if you need help.
                 </Alert> }
             { !!ticket &&

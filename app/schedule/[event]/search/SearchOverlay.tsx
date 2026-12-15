@@ -123,7 +123,7 @@ export function SearchOverlay(props: SearchOverlayProps) {
                             <SearchIcon fontSize="small" />
                         </IconBadge>
                         <Typography sx={{ fontWeight: 500, textAlign: 'center' }} variant="body2">
-                            No matches for &ldquo;{trimmedQuery}&rdquo;
+                            No matches for “{trimmedQuery}”
                         </Typography>
                         <Typography
                             color="textSecondary"

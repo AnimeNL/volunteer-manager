@@ -64,7 +64,7 @@ function formatContributionSummary(summary: OverviewCompletedSummary) {
 export function OverviewCompletedCard(props: OverviewCompletedCardProps) {
     const { eventName, firstName, summary } = props;
     const { compactDurationLabel, durationLabel, shiftLabel } = formatContributionSummary(summary);
-    const heading = firstName ? `That's a wrap, ${firstName}!` : "That's a wrap!";
+    const heading = firstName ? `That’s a wrap, ${firstName}!` : 'That’s a wrap!';
 
     return (
         <BannerCard>
@@ -90,8 +90,8 @@ export function OverviewCompletedCard(props: OverviewCompletedCardProps) {
                     {heading}
                 </BannerHeading>
                 <BannerSubtitle surface="dark" variant="body2">
-                    {shiftLabel} and {durationLabel} later, you're officially off the clock. Go
-                    enjoy the rest of {eventName} — you've earned it!
+                    {shiftLabel} and {durationLabel} later, you’re officially off the clock. Go
+                    enjoy the rest of {eventName} — you’ve earned it!
                 </BannerSubtitle>
             </Stack>
         </BannerCard>

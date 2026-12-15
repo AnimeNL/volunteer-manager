@@ -155,7 +155,7 @@ export default async function ScheduleHotelPage(props: PageProps<'/schedule/[eve
             { !!bookings.length &&
                 <Alert severity="info">
                     <AlertTitle>Good to know</AlertTitle>
-                    Check your hotel's website for exact check-in and check-out times. For any
+                    Check your hotel’s website for exact check-in and check-out times. For any
                     questions about your room or stay, the hotel reception is your primary point of
                     contact.
                 </Alert> }

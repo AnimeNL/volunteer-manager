@@ -134,7 +134,7 @@ export function renderOfflineSchedule(input: OfflineScheduleRenderInput): string
                 '</div>' +
             '</section>'
         )).join('')
-        : '<div class="card empty">Your shifts haven&#39;t been scheduled yet.</div>';
+        : '<div class="card empty">Your shifts haven’t been scheduled yet.</div>';
 
     return fillTemplate(offlineScheduleTemplate, {
         darkThemeColor: escapeHtml(dark.sheet),

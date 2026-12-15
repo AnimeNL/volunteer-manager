@@ -118,3 +118,9 @@
   `trailingAdornment`, and `striped` slots on `<ScheduleListRow>` / `<ExpandableScheduleRow>` (with
   exported helpers such as `<HiddenStatusIcon>`, `<FavouriteStatusIcon>`, `<TicketedStatusIcon>`)
   instead of adding domain-specific boolean props.
+
+## Copy & Typography
+* Use typographic curly apostrophes and quotation marks (`’`, `‘`, `“`, `”`) in all user-facing
+  copy rather than straight ASCII quotes (`'`, `"`) or HTML entities (`&apos;`, `&#39;`, `&ldquo;`,
+  `&rdquo;`).
+* Avoid emdashes (`—`) in user-facing copy; use commas, full stops, colons, or parentheses instead.

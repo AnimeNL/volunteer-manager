@@ -75,8 +75,8 @@ function AdviceLoadingState() {
                        height={100} width={137} />
                 <Typography variant="body2" color="textSecondary"
                             sx={{ maxWidth: 400, textAlign: 'center', textWrap: 'balance' }}>
-                    We&apos;ve received your request for personal advice, and one of our advisors
-                    is already crafting a personalised plan just for you! Sit tight — we&apos;ll be
+                    We’ve received your request for personal advice, and one of our advisors
+                    is already crafting a personalised plan just for you! Sit tight — we’ll be
                     sending it your way shortly!
                 </Typography>
                 <LinearProgress color="primary" sx={{ maxWidth: 320, width: '100%' }} />
