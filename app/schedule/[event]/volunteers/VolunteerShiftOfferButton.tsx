@@ -5,7 +5,7 @@
 
 import { useCallback, useState } from 'react';
 
-import Button from '@mui/material/Button';
+import Button, { buttonClasses } from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
@@ -67,7 +67,7 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
                     '&:hover': {
                         bgcolor: mixColor('var(--mui-palette-m3-sheet)', 65),
                     },
-                    '&.Mui-disabled': {
+                    [`&.${buttonClasses.disabled}`]: {
                         bgcolor: mixColor('var(--mui-palette-m3-sheet)', 30),
                         color: 'text.disabled',
                     },

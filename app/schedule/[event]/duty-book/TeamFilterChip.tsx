@@ -3,7 +3,7 @@
 
 'use client';
 
-import Chip from '@mui/material/Chip';
+import Chip, { chipClasses } from '@mui/material/Chip';
 import { styled } from '@mui/material/styles';
 
 import { TeamDot } from '../components/TeamDot';
@@ -40,11 +40,11 @@ export function TeamFilterChip(props: TeamFilterChipProps) {
 const FilterChip = styled(Chip)(({ theme }) => ({
     flexShrink: 0,
     height: 28,
-    '& .MuiChip-label': {
+    [`& .${chipClasses.label}`]: {
         paddingLeft: theme.spacing(1.375),
         paddingRight: theme.spacing(1.375),
     },
-    '& .MuiChip-icon': {
+    [`& .${chipClasses.icon}`]: {
         marginLeft: theme.spacing(1.25),
         marginRight: theme.spacing(-0.625),
     },

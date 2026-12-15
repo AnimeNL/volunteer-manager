@@ -7,9 +7,11 @@ import { Inter } from 'next/font/google';
 import { useEffect, useMemo } from 'react';
 
 import type { Components, PaletteOptions, Theme } from '@mui/material/styles';
+import { alertClasses } from '@mui/material/Alert';
 import { alertTitleClasses } from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import { chipClasses } from '@mui/material/Chip';
 import CssBaseline from '@mui/material/CssBaseline';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -268,16 +270,16 @@ function createScheduleTheme(scheme: M3ColorScheme) {
                     ...theme.typography.subtitle2,
                     marginBottom: theme.spacing(0.25),
                     marginTop: 0,
-                    '.MuiAlert-standardError &': {
+                    [`.${alertClasses.standard}.${alertClasses.colorError} &`]: {
                         color: (theme.vars || theme).palette.error.main,
                     },
-                    '.MuiAlert-standardInfo &': {
+                    [`.${alertClasses.standard}.${alertClasses.colorInfo} &`]: {
                         color: (theme.vars || theme).palette.info.main,
                     },
-                    '.MuiAlert-standardSuccess &': {
+                    [`.${alertClasses.standard}.${alertClasses.colorSuccess} &`]: {
                         color: (theme.vars || theme).palette.success.main,
                     },
-                    '.MuiAlert-standardWarning &': {
+                    [`.${alertClasses.standard}.${alertClasses.colorWarning} &`]: {
                         color: (theme.vars || theme).palette.warning.main,
                     },
                 }),
@@ -311,11 +313,11 @@ function createScheduleTheme(scheme: M3ColorScheme) {
                 sizeSmall: ({ theme }) => ({
                     height: 19,
                     minWidth: 20,
-                    '& .MuiChip-label': {
+                    [`& .${chipClasses.label}`]: {
                         paddingLeft: theme.spacing(0.625),
                         paddingRight: theme.spacing(0.625),
                     },
-                    '& .MuiChip-icon': {
+                    [`& .${chipClasses.icon}`]: {
                         fontSize: 'inherit',
                         marginLeft: theme.spacing(0.5),
                         marginRight: theme.spacing(-0.25),
