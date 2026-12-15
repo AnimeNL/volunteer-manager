@@ -170,10 +170,11 @@ export function IncidentPhotosSection(props: IncidentPhotosSectionProps) {
                                                 size="small" />
                                         }
                                         label={
-                                            <Typography variant="caption">
+                                            <Typography variant="body2">
                                                 Visible to all volunteers
                                             </Typography>
-                                        } />
+                                        }
+                                        sx={{ ml: 0 }} />
                                     { !!canDelete &&
                                         <Tooltip title="Delete photo">
                                             <IconButton
