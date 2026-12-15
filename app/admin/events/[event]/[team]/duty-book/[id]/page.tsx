@@ -13,6 +13,7 @@ import { DataTable, createDataSource, kEventTransformer, kTeamTransformer, withC
     withRowModel, type Column, type ExtractRowModel } from '@app/admin/components/DataTable';
 import { DeleteIncidentAction } from './DeleteIncidentAction';
 import { FormGrid } from '@components/FormGrid';
+import { IncidentPhotosSection } from './IncidentPhotosSection';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { VisibilityToggle } from './VisibilityToggle';
@@ -20,7 +21,8 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { formatDate } from '@lib/Temporal';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
-import db, { tDutyBook, tDutyBookViewers, tEvents, tUsers } from '@lib/database';
+import db, { kFileType, tDutyBook, tDutyBookAttachments, tDutyBookViewers, tEvents, tStorage,
+    tUsers } from '@lib/database';
 
 import * as actions from '../DutyBookActions';
 
@@ -168,15 +170,47 @@ export default async function EventTeamDutyBookIncidentPage(
         .selectOneColumn(db.count(tDutyBookViewers.dutyBookViewerUserId))
         .executeSelectOne();
 
+    const attachmentRows = await db.selectFrom(tDutyBookAttachments)
+        .innerJoin(tStorage)
+            .on(tStorage.fileId.equals(tDutyBookAttachments.fileId))
+                .and(tStorage.fileType.equals(kFileType.DutyBookPhoto))
+        .where(tDutyBookAttachments.dutyBookId.equals(incident.id))
+            .and(tDutyBookAttachments.attachmentDeleted.isNull())
+        .select({
+            id: tDutyBookAttachments.dutyBookAttachmentId,
+            isPublic: tDutyBookAttachments.attachmentPublic.equals(/* true= */ 1),
+            hash: tStorage.fileHash,
+        })
+        .orderBy(tDutyBookAttachments.attachmentOrder, 'asc')
+        .orderBy(tDutyBookAttachments.dutyBookAttachmentId, 'asc')
+        .executeSelectMany();
+
+    const photos = attachmentRows.map(row => ({
+        id: row.id,
+        isPublic: row.isPublic,
+        url: `/schedule/${event.slug}/duty-book/photos/${incident.id}/${row.hash}`,
+    }));
+
     // ---------------------------------------------------------------------------------------------
 
     const deleteIncidentFn = actions.deleteIncident.bind(null, event.slug, team.slug, incident.id);
+    const deletePhotoFn =
+        actions.deleteIncidentPhoto.bind(null, event.slug, team.slug, incident.id);
+    const togglePhotoVisibilityFn =
+        actions.toggleIncidentPhotoVisibility.bind(null, event.slug, team.slug, incident.id);
     const updateDetailsFn = actions.updateDetails.bind(null, event.slug, team.slug, incident.id);
+    const uploadPhotoFn =
+        actions.uploadIncidentPhoto.bind(null, event.slug, team.slug, incident.id);
     const visibilityToggleFn =
         actions.updateVisibility.bind(null, event.slug, team.slug, incident.id);
 
+    const canDelete = access.can('event.duty-book', 'delete', {
+        event: event.slug,
+        team: team.slug,
+    });
+
     let sectionClearAction: React.ReactNode = undefined;
-    if (access.can('event.duty-book', 'delete', { event: event.slug, team: team.slug }))
+    if (canDelete)
         sectionClearAction = <DeleteIncidentAction action={deleteIncidentFn} />;
 
     // ---------------------------------------------------------------------------------------------
@@ -257,6 +291,13 @@ export default async function EventTeamDutyBookIncidentPage(
                     </Grid>
                 </FormGrid>
             </Section>
+            <IncidentPhotosSection
+                canDelete={canDelete}
+                canUpdate={canUpdate}
+                deleteFn={deletePhotoFn}
+                photos={photos}
+                toggleVisibilityFn={togglePhotoVisibilityFn}
+                uploadFn={uploadPhotoFn} />
             <Section title="Viewing history" subtitle={`${viewersCount}`}>
                 <DataTable
                     columns={columns}
