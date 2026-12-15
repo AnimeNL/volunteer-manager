@@ -3,6 +3,7 @@
 
 import Link from '@app/LinkProxy';
 
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import MuiLink from '@mui/material/Link';
@@ -10,6 +11,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { Page } from './Page';
+
+import { kPillBorderRadius } from '../Constants';
 
 /**
  * Props accepted by the <ScheduleErrorCard> component.
@@ -21,9 +24,14 @@ interface ScheduleErrorCardProps {
     description: string;
 
     /**
-     * HTTP status code label (e.g. `401`, `403`, `404`).
+     * Optional retry callback displayed as a primary action button on recoverable errors.
      */
-    statusCode: 401 | 403 | 404;
+    onRetry?: () => void;
+
+    /**
+     * HTTP status code label (e.g. `401`, `403`, `404`, `500`).
+     */
+    statusCode: 401 | 403 | 404 | 500;
 
     /**
      * Primary heading shown on the card.
@@ -50,6 +58,17 @@ export function ScheduleErrorCard(props: ScheduleErrorCardProps) {
                         <Typography variant="body2" color="textSecondary">
                             {props.description}
                         </Typography>
+                        { !!props.onRetry &&
+                            <Button variant="contained" disableElevation onClick={props.onRetry}
+                                sx={{
+                                    alignSelf: 'flex-start',
+                                    borderRadius: kPillBorderRadius,
+                                    fontWeight: 600,
+                                    mt: 1,
+                                    textTransform: 'none',
+                                }}>
+                                Try again
+                            </Button> }
                         <Typography variant="body2" sx={{ pt: 1 }}>
                             <MuiLink component={Link} href="/" color="inherit">
                                 Return to the Volunteer Portal
