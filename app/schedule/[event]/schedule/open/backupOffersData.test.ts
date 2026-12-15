@@ -183,12 +183,13 @@ describe('backupOffersData', () => {
         expect(data?.teams[0].slots.map(s => ({
             day: s.dayLabel,
             noCover: s.noCover,
+            period: s.periodLabel,
             time: s.timeLabel,
         }))).toEqual([
-            { day: 'Saturday', noCover: true, time: '12:00–13:00' },
-            { day: 'Saturday', noCover: true, time: '14:00–15:00' },
-            { day: 'Saturday', noCover: false, time: '10:00–11:00' },
-            { day: 'Saturday', noCover: false, time: '13:00–14:00' },
+            { day: 'Saturday', noCover: true, period: 'Afternoon', time: '12:00–13:00' },
+            { day: 'Saturday', noCover: true, period: 'Afternoon', time: '14:00–15:00' },
+            { day: 'Saturday', noCover: false, period: 'Morning', time: '10:00–11:00' },
+            { day: 'Saturday', noCover: false, period: 'Afternoon', time: '13:00–14:00' },
         ]);
     });
 
@@ -249,9 +250,13 @@ describe('backupOffersData', () => {
         });
 
         const data = getBackupOffersData(context, { dailyLimit: 2 });
-        expect(data?.teams[0].slots.map(s => s.timeLabel)).toEqual([
-            '01:00–02:00',
-            '08:00–09:00',
+        expect(data?.teams[0].slots.map(s => ({
+            day: s.dayLabel,
+            period: s.periodLabel,
+            time: s.timeLabel,
+        }))).toEqual([
+            { day: 'Saturday', period: 'Night', time: '01:00–02:00' },
+            { day: 'Sunday', period: 'Morning', time: '08:00–09:00' },
         ]);
     });
 });

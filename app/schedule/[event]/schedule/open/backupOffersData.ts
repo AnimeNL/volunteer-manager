@@ -48,8 +48,10 @@ export type BackupOfferEmptyReason = 'all-clash' | 'limit-reached' | 'well-cover
  * Single suggested 1-hour backup window for a volunteer to claim.
  */
 export interface BackupOfferSlot {
+    dayKey: string;
     dayLabel: string;
     noCover: boolean;
+    periodLabel: string;
     startMs: number;
     timeLabel: string;
 }
@@ -79,8 +81,23 @@ interface CandidateSlot {
     dayKey: string;
     dayLabel: string;
     noCover: boolean;
+    periodLabel: string;
     startMs: number;
     timeLabel: string;
+}
+
+/**
+ * Returns a human-readable time-of-day label for `hour` in local event time, matching the
+ * portal’s 04:00 logical day rollover (`00:00`–`03:59` is Night).
+ */
+function formatTimeOfDayLabel(hour: number): string {
+    if (hour < 4)
+        return 'Night';
+    if (hour < 12)
+        return 'Morning';
+    if (hour < 18)
+        return 'Afternoon';
+    return 'Evening';
 }
 
 /**
@@ -170,11 +187,13 @@ function selectTeamBackupOffers(
             continue;
 
         const endTime = toEventTime(endMs, eventState.timeZone);
-        const dayKey = getLogicalDate(startTime).toString();
-        const dayLabel = formatDate(startTime, 'dddd');
+        const logicalDate = getLogicalDate(startTime);
+        const dayKey = logicalDate.toString();
+        const dayLabel = formatDate(logicalDate, 'dddd');
+        const periodLabel = formatTimeOfDayLabel(startTime.hour);
 
         if (dailyLimit > 0 && (backupCountsByDay.get(dayKey) ?? 0) >= dailyLimit) {
-            cappedDaysSet.add(formatDate(startTime, 'dddd'));
+            cappedDaysSet.add(dayLabel);
             continue;
         }
 
@@ -196,6 +215,7 @@ function selectTeamBackupOffers(
             dayKey,
             dayLabel,
             noCover: coverageCount === 0,
+            periodLabel,
             startMs,
             timeLabel: `${formatDate(startTime, 'HH:mm')}–${formatDate(endTime, 'HH:mm')}`,
         });
@@ -207,8 +227,10 @@ function selectTeamBackupOffers(
         lhs.startMs - rhs.startMs);
 
     const slots: BackupOfferSlot[] = candidates.slice(0, kMaxSuggestedSlots).map(slot => ({
+        dayKey: slot.dayKey,
         dayLabel: slot.dayLabel,
         noCover: slot.noCover,
+        periodLabel: slot.periodLabel,
         startMs: slot.startMs,
         timeLabel: slot.timeLabel,
     }));

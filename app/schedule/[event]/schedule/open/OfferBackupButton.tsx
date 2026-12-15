@@ -20,7 +20,7 @@ import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { BackupOfferEmptyReason, BackupOffersData } from './backupOffersData';
+import type { BackupOfferEmptyReason, BackupOfferSlot, BackupOffersData } from './backupOffersData';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { TeamFilterChip } from '../../duty-book/TeamFilterChip';
 import { mixColor } from '../../lib/scheduleStyles';
@@ -88,6 +88,30 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
     const activeTeam = useMemo(
         () => data.teams.find(team => team.teamId === selectedTeamId) ?? data.teams[0],
         [ data.teams, selectedTeamId ]);
+
+    const dayGroups = useMemo(() => {
+        const groups = new Map<string, {
+            dayKey: string;
+            dayLabel: string;
+            slots: BackupOfferSlot[];
+        }>();
+
+        for (const slot of activeTeam.slots) {
+            let group = groups.get(slot.dayKey);
+            if (!group) {
+                group = { dayKey: slot.dayKey, dayLabel: slot.dayLabel, slots: [] };
+                groups.set(slot.dayKey, group);
+            }
+            group.slots.push(slot);
+        }
+
+        return [ ...groups.values() ]
+            .sort((lhs, rhs) => lhs.dayKey.localeCompare(rhs.dayKey))
+            .map(group => ({
+                ...group,
+                slots: group.slots.sort((lhs, rhs) => lhs.startMs - rhs.startMs),
+            }));
+    }, [ activeTeam.slots ]);
 
     const handleOpen = useCallback(() => {
         setError(undefined);
@@ -203,41 +227,64 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                     </Typography>
                                 </Stack> }
 
-                            <Grid container spacing={1}>
-                                { activeTeam.slots.map(slot => {
-                                    const selected = slot.startMs === selectedStartMs;
-                                    return (
-                                        <Grid key={slot.startMs} size={{ xs: 6 }}>
-                                            <SlotTile
-                                                onClick={() => setSelectedStartMs(slot.startMs)}
-                                                selected={selected}>
-                                                <Stack
-                                                    direction="row"
-                                                    spacing={0.5}
-                                                    sx={{
-                                                        alignItems: 'center',
-                                                        justifyContent: 'space-between',
-                                                        width: '100%',
-                                                    }}>
-                                                    <Typography
-                                                        color={selected ? 'inherit' : 'textSecondary'}
-                                                        sx={{ fontWeight: 600 }}
-                                                        variant="caption">
-                                                        {slot.dayLabel}
-                                                    </Typography>
-                                                    { slot.noCover &&
-                                                        <NoCoverBadge variant="caption">
-                                                            No cover
-                                                        </NoCoverBadge> }
-                                                </Stack>
-                                                <Typography sx={{ fontWeight: 600 }} variant="body2">
-                                                    {slot.timeLabel}
-                                                </Typography>
-                                            </SlotTile>
+                            <Stack spacing={1.5} useFlexGap>
+                                { dayGroups.map(group => (
+                                    <Stack key={group.dayKey} spacing={0.75} useFlexGap>
+                                        <Typography
+                                            color="textSecondary"
+                                            sx={{ fontWeight: 600 }}
+                                            variant="caption">
+                                            {group.dayLabel}
+                                        </Typography>
+                                        <Grid container spacing={1}>
+                                            { group.slots.map(slot => {
+                                                const selected = slot.startMs === selectedStartMs;
+                                                return (
+                                                    <Grid key={slot.startMs} size={{ xs: 6 }}>
+                                                        <SlotTile
+                                                            onClick={
+                                                                () => setSelectedStartMs(slot.startMs)
+                                                            }
+                                                            selected={selected}>
+                                                            <Stack
+                                                                direction="row"
+                                                                spacing={0.5}
+                                                                sx={{
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'space-between',
+                                                                    minHeight: 20,
+                                                                    width: '100%',
+                                                                }}>
+                                                                <Typography
+                                                                    color={selected
+                                                                        ? 'inherit'
+                                                                        : 'textSecondary'}
+                                                                    sx={{ fontWeight: 600 }}
+                                                                    variant="caption">
+                                                                    {slot.periodLabel}
+                                                                </Typography>
+                                                                { slot.noCover &&
+                                                                    <NoCoverBadge variant="caption">
+                                                                        No cover
+                                                                    </NoCoverBadge> }
+                                                            </Stack>
+                                                            <Typography
+                                                                sx={{
+                                                                    fontVariantNumeric:
+                                                                        'tabular-nums',
+                                                                    fontWeight: 600,
+                                                                }}
+                                                                variant="body2">
+                                                                {slot.timeLabel}
+                                                            </Typography>
+                                                        </SlotTile>
+                                                    </Grid>
+                                                );
+                                            }) }
                                         </Grid>
-                                    );
-                                }) }
-                            </Grid>
+                                    </Stack>
+                                )) }
+                            </Stack>
                         </> }
 
                     { !hasSlots &&
