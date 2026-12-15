@@ -4,8 +4,12 @@
 'use client';
 
 import Link from '@app/LinkProxy';
+import { useState } from 'react';
 
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
@@ -14,7 +18,10 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { mixColor } from '../lib/scheduleStyles';
+
+import { kPillBorderRadius } from '../Constants';
 
 /**
  * Gradient scrim overlaid on event banners to keep foreground titles readable.
@@ -113,40 +120,47 @@ export const BannerSubtitle = styled(Typography, {
 /**
  * Translucent frosted-glass icon button overlaid on the top-right corner of the event banner.
  */
-const BannerActionButton = styled(IconButton, {
-    shouldForwardProp: prop => prop !== 'tone',
-})<{
+const BannerActionButton = styled(IconButton)<{
     component?: React.ElementType;
     href?: string;
-    tone: 'default' | 'emergency';
 }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
         backdropFilter: 'blur(8px)',
+        backgroundColor: mixColor(palette.common.black, 47),
         color: palette.common.white,
         height: 36,
         width: 36,
-        variants: [
-            {
-                props: { tone: 'default' },
-                style: {
-                    backgroundColor: mixColor(palette.common.black, 47),
-                    '&:hover': {
-                        backgroundColor: mixColor(palette.common.black, 60),
-                    },
-                },
-            },
-            {
-                props: { tone: 'emergency' },
-                style: {
-                    backgroundColor: mixColor(palette.error.dark, 68),
-                    '&:hover': {
-                        backgroundColor: mixColor(palette.error.dark, 80),
-                    },
-                },
-            },
-        ],
+        '&:hover': {
+            backgroundColor: mixColor(palette.common.black, 60),
+        },
+    };
+});
+
+/**
+ * Translucent frosted-glass pill button for the "Need help?" action on the event banner.
+ */
+const HelpPillButton = styled(ButtonBase)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        alignItems: 'center',
+        backdropFilter: 'blur(8px)',
+        backgroundColor: mixColor(palette.error.dark, 76),
+        borderRadius: kPillBorderRadius,
+        color: palette.common.white,
+        display: 'inline-flex',
+        gap: theme.spacing(0.75),
+        height: 36,
+        paddingLeft: theme.spacing(1.5),
+        paddingRight: theme.spacing(1.5),
+        transition: theme.transitions.create('background-color', {
+            duration: theme.transitions.duration.shortest,
+        }),
+        '&:hover': {
+            backgroundColor: mixColor(palette.error.dark, 86),
+        },
     };
 });
 
@@ -155,7 +169,7 @@ const BannerActionButton = styled(IconButton, {
  */
 interface BannerActionsProps {
     /**
-     * Full `tel:` link opened by the emergency dialer button, when configured.
+     * Full `tel:` link opened from the "Need help?" confirmation dialog, when configured.
      */
     emergencyHref?: string;
 
@@ -166,40 +180,65 @@ interface BannerActionsProps {
 }
 
 /**
- * Renders the top-right emergency dialer and festival map action buttons on the event banner.
+ * Renders the top-right "Need help?" pill and festival map icon button on the event banner.
  */
 export function BannerActions(props: BannerActionsProps) {
     const { emergencyHref, mapHref } = props;
+    const [ helpOpen, setHelpOpen ] = useState(false);
 
     return (
-        <Stack direction="row" spacing={1} sx={{
-            position: 'absolute',
-            right: 10,
-            top: 10,
-            zIndex: 1,
-        }}>
-            { !!emergencyHref &&
-                <Tooltip title="Emergency phone">
-                    <BannerActionButton
-                        aria-label="Call emergency number"
-                        component="a"
-                        href={emergencyHref}
-                        size="small"
-                        tone="emergency">
+        <>
+            <Stack direction="row" spacing={1} sx={{
+                position: 'absolute',
+                right: 10,
+                top: 10,
+                zIndex: 1,
+            }}>
+                { !!emergencyHref &&
+                    <HelpPillButton onClick={() => setHelpOpen(true)} type="button">
                         <PhoneInTalkIcon fontSize="small" />
-                    </BannerActionButton>
-                </Tooltip> }
-            { !!mapHref &&
-                <Tooltip title="Festival map">
-                    <BannerActionButton
-                        aria-label="Open festival map"
-                        component={Link}
-                        href={mapHref}
-                        size="small"
-                        tone="default">
-                        <MapOutlinedIcon fontSize="small" />
-                    </BannerActionButton>
-                </Tooltip> }
-        </Stack>
+                        <Typography component="span" sx={{ fontWeight: 600 }} variant="caption">
+                            Need help?
+                        </Typography>
+                    </HelpPillButton> }
+                { !!mapHref &&
+                    <Tooltip title="Festival map">
+                        <BannerActionButton
+                            aria-label="Open festival map"
+                            component={Link}
+                            href={mapHref}
+                            size="small">
+                            <MapOutlinedIcon fontSize="small" />
+                        </BannerActionButton>
+                    </Tooltip> }
+            </Stack>
+
+            { !!emergencyHref &&
+                <ResponsiveDialog
+                    additionalButtons={
+                        <Button
+                            color="error"
+                            component="a"
+                            href={emergencyHref}
+                            onClick={() => setHelpOpen(false)}
+                            size="small"
+                            startIcon={ <PhoneInTalkIcon fontSize="small" /> }
+                            variant="contained">
+                            Call Operations
+                        </Button>
+                    }
+                    description={
+                        'Give us a call. Someone on the team is always around to help you out, ' +
+                        'whatever’s going on.'
+                    }
+                    maxWidth="xs"
+                    onClose={() => setHelpOpen(false)}
+                    open={helpOpen}
+                    title="Need help?">
+                    <Alert severity="warning">
+                        Is it a life-threatening emergency? Call <strong>112</strong> straight away.
+                    </Alert>
+                </ResponsiveDialog> }
+        </>
     );
 }
