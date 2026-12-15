@@ -25,12 +25,12 @@ export const kBackupSlotDurationMs = 60 * 60 * 1000;
 /**
  * Local wall-clock hour (inclusive) at which the venue closes for backup offer suggestions.
  */
-export const kBackupOfferClosedStartHour = 2;
+const kBackupOfferClosedStartHour = 2;
 
 /**
  * Local wall-clock hour (exclusive) at which the venue reopens for backup offer suggestions.
  */
-export const kBackupOfferClosedEndHour = 8;
+const kBackupOfferClosedEndHour = 8;
 
 /**
  * Returns whether `time` falls within the overnight closed window (`02:00`–`08:00` local time).
@@ -59,7 +59,7 @@ export interface BackupOfferSlot {
 /**
  * Backup offer suggestions and cap state for one eligible team.
  */
-export interface BackupOfferTeamData {
+interface BackupOfferTeamData {
     cappedDays: string[];
     emptyReason?: BackupOfferEmptyReason;
     slots: BackupOfferSlot[];

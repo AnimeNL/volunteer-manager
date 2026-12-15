@@ -23,7 +23,7 @@ export interface DutyBookTeam {
 /**
  * Photo attachment exposed on a Duty Book incident for an authorised viewer.
  */
-export interface DutyBookPhoto {
+interface DutyBookPhoto {
     hash: string;
     isPublic: boolean;
     url: string;

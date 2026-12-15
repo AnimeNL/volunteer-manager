@@ -79,7 +79,7 @@ export type MobileNavigationTab = 'overview' | 'schedule' | 'areas' | 'more';
  * Returns whether `relativePathname` belongs to the Events section (`/areas`, `/events`, or
  * `/locations` and their descendant routes).
  */
-export function isEventsNavigationPath(relativePathname: string): boolean {
+function isEventsNavigationPath(relativePathname: string): boolean {
     return isNavigationPathActive(relativePathname, '/areas') ||
         isNavigationPathActive(relativePathname, '/events') ||
         isNavigationPathActive(relativePathname, '/locations');
