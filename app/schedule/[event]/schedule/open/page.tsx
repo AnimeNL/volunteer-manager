@@ -12,13 +12,15 @@ import Typography from '@mui/material/Typography';
 import { ClaimShiftButton } from './ClaimShiftButton';
 import { EmptyStateCard } from '../../components/EmptyStateCard';
 import { Header } from '../../components/Header';
+import { OfferBackupButton } from './OfferBackupButton';
 import { Page } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamDot } from '../../components/TeamDot';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
+import { getBackupOffersData } from './backupOffersData';
 import { getOpenShiftsData } from './openShiftsData';
-import { readSetting } from '@lib/Settings';
+import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 
 /**
@@ -28,16 +30,32 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
     const { event: eventSlug } = await props.params;
     const scheduleContext = await requireScheduleAccess(eventSlug);
 
-    if (!await readSetting('schedule-enable-open-shifts'))
+    const settings = await readSettings([
+        'schedule-backup-offers-daily-limit',
+        'schedule-enable-backup-offers',
+        'schedule-enable-open-shifts',
+    ]);
+
+    if (!settings['schedule-enable-open-shifts'])
         notFound();
 
     const days = getOpenShiftsData(scheduleContext);
     const openCount = days.reduce((sum, day) => sum + day.entries.length, 0);
+    const backupOffersData = settings['schedule-enable-backup-offers']
+        ? getBackupOffersData(scheduleContext, {
+            dailyLimit: settings['schedule-backup-offers-daily-limit'] ?? 2,
+        })
+        : undefined;
 
     return (
         <Page
             header={
                 <Header
+                    actions={
+                        backupOffersData
+                            ? <OfferBackupButton data={backupOffersData} eventSlug={eventSlug} />
+                            : undefined
+                    }
                     description={openCount > 0 ? `${openCount} up for grabs` : 'All claimed for now'}
                     icon={ <EventAvailableOutlinedIcon /> }
                     title="Open shifts" />
