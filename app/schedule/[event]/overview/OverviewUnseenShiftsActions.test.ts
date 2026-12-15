@@ -66,7 +66,7 @@ describe('OverviewUnseenShiftsActions', () => {
             });
 
             const result = await muteUnseenShiftWarning({ event: '2026', userId: 99 });
-            expect(result).toEqual({ success: true, refresh: true });
+            expect(result).toEqual({ close: true, refresh: true, success: true });
             expect(mockMarkScheduleSeen).toHaveBeenCalledWith(99, kNow.epochMilliseconds);
         } finally {
             instantSpy.mockRestore();

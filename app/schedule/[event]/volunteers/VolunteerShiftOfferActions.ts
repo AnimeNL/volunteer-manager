@@ -213,7 +213,7 @@ export async function offerShift(formData: unknown) {
             },
         });
 
-        return { success: true, refresh: true };
+        return { close: true, refresh: true, success: true };
     });
 }
 

@@ -41,6 +41,6 @@ export async function muteUnseenShiftWarning(formData: unknown) {
         }
 
         await markScheduleSeen(data.userId, Temporal.Now.instant().epochMilliseconds);
-        return { success: true, refresh: true };
+        return { close: true, refresh: true, success: true };
     });
 }

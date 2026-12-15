@@ -110,7 +110,7 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('commit');
 
         const result = await offerShift({ event: '2026', scheduleId: 101 });
-        expect(result).toEqual({ success: true, refresh: true });
+        expect(result).toEqual({ close: true, refresh: true, success: true });
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
         expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({
             type: 'ShiftOffer',

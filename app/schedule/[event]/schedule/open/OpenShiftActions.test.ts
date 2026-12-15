@@ -187,8 +187,9 @@ describe('OpenShiftActions', () => {
         mockConnection.expect('commit');
 
         expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
-            success: true,
+            close: true,
             refresh: true,
+            success: true,
         });
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
         expect(mockLogRecord).toHaveBeenCalledTimes(1);

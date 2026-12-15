@@ -54,6 +54,8 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
                 router.refresh();
             else
                 setError(response.error ?? 'Unable to cancel this shift offer.');
+        } catch {
+            setError('Unable to cancel this shift offer.');
         } finally {
             setLoading(false);
         }
