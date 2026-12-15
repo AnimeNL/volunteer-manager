@@ -188,7 +188,7 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
                                 <CheckCircleIcon
                                     color="primary"
                                     sx={{
-                                        bgcolor: 'm3.sheet',
+                                        bgcolor: { xs: 'background.default', md: 'm3.sheet' },
                                         borderRadius: '50%',
                                         fontSize: '0.85rem',
                                     }} />

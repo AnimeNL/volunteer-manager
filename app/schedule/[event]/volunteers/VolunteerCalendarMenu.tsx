@@ -106,7 +106,7 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
                         badgeContent={
                             <AddCircleIcon
                                 sx={{
-                                    bgcolor: 'm3.sheet',
+                                    bgcolor: { xs: 'background.default', md: 'm3.sheet' },
                                     borderRadius: '50%',
                                     fontSize: '0.85rem',
                                 }} />
