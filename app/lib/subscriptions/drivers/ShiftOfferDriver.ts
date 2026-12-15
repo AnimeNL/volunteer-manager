@@ -73,6 +73,7 @@ export class ShiftOfferDriver extends Driver<ShiftOfferMessage> {
                 sourceUserId: message.userId,
                 targetUserId: recipient.userId,
             },
+            enforceDryRun: true,
         });
 
         return true;
@@ -92,6 +93,7 @@ export class ShiftOfferDriver extends Driver<ShiftOfferMessage> {
                 sourceUserId: message.userId,
                 targetUserId: recipient.userId,
             },
+            enforceDryRun: true,
         });
 
         return true;
@@ -116,6 +118,7 @@ export class ShiftOfferDriver extends Driver<ShiftOfferMessage> {
                 sourceUserId: message.userId,
                 targetUserId: recipient.userId,
             },
+            enforceDryRun: true,
         });
 
         return true;

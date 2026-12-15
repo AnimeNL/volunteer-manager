@@ -59,6 +59,7 @@ export class HelpDriver extends Driver<HelpMessage> {
                 sourceUserId: /* Volunteering Leads= */ 18,
                 targetUserId: recipient.userId,
             },
+            enforceDryRun: true,
         });
 
         return true;
@@ -76,6 +77,7 @@ export class HelpDriver extends Driver<HelpMessage> {
                 sourceUserId: /* Volunteering Leads= */ 18,
                 targetUserId: recipient.userId,
             },
+            enforceDryRun: true,
         });
 
         return true;
@@ -100,6 +102,7 @@ export class HelpDriver extends Driver<HelpMessage> {
                 sourceUserId: /* Volunteering Leads= */ 18,
                 targetUserId: recipient.userId,
             },
+            enforceDryRun: true,
         });
 
         return true;

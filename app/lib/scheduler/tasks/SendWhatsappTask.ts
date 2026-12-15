@@ -4,8 +4,9 @@
 import { z } from 'zod/v4';
 
 import { TaskWithParams } from '../Task';
-import { scheduleTask } from '@lib/scheduler';
 import { createTwilioClient } from '@lib/integrations/twilio';
+import { scheduleTask } from '@lib/scheduler';
+import { shouldSkipTaskForDryRun } from '@lib/DryRun';
 
 /**
  * Parameter scheme applying to the `SendWhatsappTask`. Observe that the sender is missing; this
@@ -41,6 +42,11 @@ const kSendWhatsappTaskParamScheme = z.object({
          */
         targetUserId: z.number(),
     }),
+
+    /**
+     * When set, delivery is restricted to dry-run participants while dry-run mode is active.
+     */
+    enforceDryRun: z.boolean().optional(),
 });
 
 
@@ -72,6 +78,14 @@ export class SendWhatsappTask extends TaskWithParams<TaskParams> {
     }
 
     override async execute(params: TaskParams): Promise<boolean> {
+        if (params.enforceDryRun && await shouldSkipTaskForDryRun({
+            channel: 'WhatsApp',
+            recipient: params.to,
+            targetUserId: params.attribution.targetUserId,
+        }, this.log)) {
+            return true;
+        }
+
         const client = await createTwilioClient();
         return await client.sendWhatsappMessage(params.attribution.targetUserId, {
             to: params.to,

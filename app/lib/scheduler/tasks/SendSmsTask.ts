@@ -4,8 +4,9 @@
 import { z } from 'zod/v4';
 
 import { TaskWithParams } from '../Task';
-import { scheduleTask } from '@lib/scheduler';
 import { createTwilioClient } from '@lib/integrations/twilio';
+import { scheduleTask } from '@lib/scheduler';
+import { shouldSkipTaskForDryRun } from '@lib/DryRun';
 
 /**
  * Parameter scheme applying to the `SendSmsTask`. Observe that the sender is missing; this will be
@@ -36,6 +37,11 @@ const kSendSmsTaskParamScheme = z.object({
          */
         targetUserId: z.number(),
     }),
+
+    /**
+     * When set, delivery is restricted to dry-run participants while dry-run mode is active.
+     */
+    enforceDryRun: z.boolean().optional(),
 });
 
 /**
@@ -65,6 +71,14 @@ export class SendSmsTask extends TaskWithParams<TaskParams> {
     }
 
     override async execute(params: TaskParams): Promise<boolean> {
+        if (params.enforceDryRun && await shouldSkipTaskForDryRun({
+            channel: 'SMS',
+            recipient: params.to,
+            targetUserId: params.attribution.targetUserId,
+        }, this.log)) {
+            return true;
+        }
+
         const client = await createTwilioClient();
         return await client.sendSmsMessage(params.attribution.targetUserId, {
             to: params.to,

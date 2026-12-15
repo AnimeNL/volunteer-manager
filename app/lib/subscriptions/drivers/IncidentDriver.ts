@@ -49,6 +49,7 @@ export class IncidentDriver extends Driver<IncidentMessage> {
                 sourceUserId: /* Volunteering Leads= */ 18,
                 targetUserId: recipient.userId,
             },
+            enforceDryRun: true,
         });
 
         return true;
@@ -68,6 +69,7 @@ export class IncidentDriver extends Driver<IncidentMessage> {
                 sourceUserId: /* Volunteering Leads= */ 18,
                 targetUserId: recipient.userId,
             },
+            enforceDryRun: true,
         });
 
         return true;
@@ -92,6 +94,7 @@ export class IncidentDriver extends Driver<IncidentMessage> {
                 sourceUserId: /* Volunteering Leads= */ 18,
                 targetUserId: recipient.userId,
             },
+            enforceDryRun: true,
         });
 
         return true;

@@ -7,6 +7,7 @@ import { TaskWithParams } from '../Task';
 import { createSmtpClient } from '@lib/integrations/smtp';
 import { executeTaskNow, scheduleTask } from '@lib/scheduler';
 import { readSetting } from '@lib/Settings';
+import { shouldSkipTaskForDryRun } from '@lib/DryRun';
 
 /**
  * Parameter scheme applying to the `SendEmailTask`.
@@ -62,6 +63,11 @@ const kSendEmailTaskParamScheme = z.object({
          */
         targetUserId: z.number().optional(),
     }),
+
+    /**
+     * When set, delivery is restricted to dry-run participants while dry-run mode is active.
+     */
+    enforceDryRun: z.boolean().optional(),
 });
 
 /**
@@ -101,6 +107,14 @@ export class SendEmailTask extends TaskWithParams<TaskParams> {
     }
 
     override async execute(params: TaskParams): Promise<boolean> {
+        if (params.enforceDryRun && await shouldSkipTaskForDryRun({
+            channel: 'e-mail',
+            recipient: params.message.to,
+            targetUserId: params.attribution.targetUserId,
+        }, this.log)) {
+            return true;
+        }
+
         if (!params.accountId)
             params.accountId = await readSetting('integration-email-default-account-id') ?? 1;
 
