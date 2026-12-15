@@ -32,13 +32,14 @@ const kMinRefreshDisplayMs = 450;
 const kRefreshingOffsetPx = 56;
 
 /**
- * Returns whether any scrollable ancestor between `target` and `boundary` is already scrolled down,
- * so pulling inside a nested scroll container does not hijack its scroll gesture.
+ * Returns whether any ancestor between `target` and `boundary` is already scrolled down or owns its
+ * own touch gestures (`touch-action: none`), so pulling inside a nested scroll or pan/zoom
+ * surface (such as the festival map) does not hijack its gesture.
  */
-function hasScrolledAncestor(target: EventTarget | null, boundary: HTMLElement): boolean {
-    let current = target instanceof HTMLElement ? target : null;
+function hasBlockingTouchAncestor(target: EventTarget | null, boundary: HTMLElement): boolean {
+    let current: Element | null = target instanceof Element ? target : null;
     while (current && current !== boundary) {
-        if (current.scrollTop > 0)
+        if (current.scrollTop > 0 || getComputedStyle(current).touchAction === 'none')
             return true;
 
         current = current.parentElement;
@@ -154,7 +155,7 @@ export function usePullToRefresh() {
             if (overflowY !== 'auto' && overflowY !== 'scroll')
                 return;
 
-            if (hasScrolledAncestor(event.target, container))
+            if (hasBlockingTouchAncestor(event.target, container))
                 return;
 
             const touch = event.touches[0];

@@ -337,7 +337,6 @@ export function MapViewport(props: MapViewportProps) {
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerEnd}
-            onTouchStart={event => event.stopPropagation()}
             sx={{
                 bgcolor: 'action.hover',
                 borderRadius: 1.5,

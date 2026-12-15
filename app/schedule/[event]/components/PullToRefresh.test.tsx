@@ -29,6 +29,9 @@ function renderInsideSheet(overflowY: string = 'auto') {
         if ((element as HTMLElement).dataset?.testid === 'sheet') {
             return { ...computed, overflowY } as CSSStyleDeclaration;
         }
+        if ((element as HTMLElement).dataset?.touchAction === 'none') {
+            return { ...computed, touchAction: 'none' } as CSSStyleDeclaration;
+        }
         return computed;
     });
 
@@ -164,5 +167,28 @@ describe('PullToRefresh', () => {
         });
 
         expect(mockRefresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not trigger when pulling inside a touch-action: none surface', () => {
+        const { sheet } = renderInsideSheet('auto');
+
+        const mapSurface = document.createElement('div');
+        mapSurface.dataset.touchAction = 'none';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        svg.appendChild(polygon);
+        mapSurface.appendChild(svg);
+        sheet.appendChild(mapSurface);
+
+        act(() => {
+            dispatchTouch(polygon as unknown as HTMLElement, 'touchstart',
+                [ { clientX: 100, clientY: 50 } ]);
+            dispatchTouch(polygon as unknown as HTMLElement, 'touchmove',
+                [ { clientX: 100, clientY: 300 } ]);
+            dispatchTouch(polygon as unknown as HTMLElement, 'touchend');
+            vi.runAllTimers();
+        });
+
+        expect(mockRefresh).not.toHaveBeenCalled();
     });
 });
