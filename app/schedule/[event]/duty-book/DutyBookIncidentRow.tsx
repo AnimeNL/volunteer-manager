@@ -4,13 +4,20 @@
 'use client';
 
 import Link from '@app/LinkProxy';
+import { useState } from 'react';
 
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
+import Chip from '@mui/material/Chip';
+import CloseIcon from '@mui/icons-material/Close';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import IconButton from '@mui/material/IconButton';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import MuiLink from '@mui/material/Link';
+import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
@@ -24,6 +31,8 @@ import { ScheduleListRow } from '../components/ScheduleList';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { TeamDot } from '../components/TeamDot';
 
+import { kIconBadgeSmBorderRadiusPx } from '../Constants';
+
 /**
  * Message displayed inside an expanded incident while its AI summary is still being generated.
  */
@@ -35,6 +44,8 @@ const kSummaryPendingMessage =
  */
 function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: boolean }) {
     const { incident, showTeam } = props;
+    const [ activePhotoIndex, setActivePhotoIndex ] = useState<number | null>(null);
+    const activePhoto = activePhotoIndex !== null ? incident.photos[activePhotoIndex] : undefined;
 
     const header = (
         <>
@@ -104,6 +115,28 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                 {incident.text}
             </Typography>
 
+            { incident.photos.length > 0 &&
+                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', pt: 0.25 }} useFlexGap>
+                    { incident.photos.map((photo, index) => (
+                        <ButtonBase
+                            key={photo.hash}
+                            aria-label={`View photo ${index + 1}`}
+                            onClick={() => setActivePhotoIndex(index)}
+                            sx={{
+                                borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
+                                height: 64,
+                                overflow: 'hidden',
+                                width: 84,
+                            }}>
+                            <Box
+                                alt={`Incident photo ${index + 1}`}
+                                component="img"
+                                src={photo.url}
+                                sx={{ height: '100%', objectFit: 'cover', width: '100%' }} />
+                        </ButtonBase>
+                    )) }
+                </Stack> }
+
             { incident.isSelf &&
                 <Stack direction="row" spacing={0.75} useFlexGap sx={{
                     alignItems: 'center',
@@ -118,6 +151,49 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                         Talk to a team lead if you’d like to make changes.
                     </Typography>
                 </Stack> }
+
+            <Dialog
+                maxWidth="md"
+                onClose={() => setActivePhotoIndex(null)}
+                open={!!activePhoto}>
+                { !!activePhoto && activePhotoIndex !== null &&
+                    <DialogContent sx={{ p: 1.5 }}>
+                        <Stack spacing={1}>
+                            <Stack
+                                direction="row"
+                                spacing={1}
+                                sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                                    <Typography color="textSecondary" variant="caption">
+                                        Photo {activePhotoIndex + 1} of {incident.photos.length}
+                                    </Typography>
+                                    { !activePhoto.isPublic &&
+                                        <Chip
+                                            label="Only visible to you & leads"
+                                            size="small"
+                                            variant="outlined" /> }
+                                </Stack>
+                                <IconButton
+                                    aria-label="Close photo"
+                                    onClick={() => setActivePhotoIndex(null)}
+                                    size="small">
+                                    <CloseIcon fontSize="small" />
+                                </IconButton>
+                            </Stack>
+                            <Box
+                                alt={`Incident photo ${activePhotoIndex + 1}`}
+                                component="img"
+                                src={activePhoto.url}
+                                sx={{
+                                    borderRadius: 1,
+                                    display: 'block',
+                                    maxHeight: '75dvh',
+                                    maxWidth: '100%',
+                                    objectFit: 'contain',
+                                }} />
+                        </Stack>
+                    </DialogContent> }
+            </Dialog>
         </ExpandableDetailCard>
     );
 }
@@ -169,12 +245,25 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
             }
             trailing={incident.time}
             trailingAdornment={
-                incident.hidden
+                (incident.hidden || incident.photos.length > 0)
                     ? (
-                        <StatusIcon
-                            icon={ <VisibilityOffOutlinedIcon fontSize="inherit" /> }
-                            title="Hidden incident"
-                            tone="warning" />
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                            { incident.photos.length > 0 &&
+                                <Stack
+                                    direction="row"
+                                    spacing={0.25}
+                                    sx={{ alignItems: 'center', color: 'text.secondary' }}>
+                                    <PhotoCameraOutlinedIcon sx={{ fontSize: 15 }} />
+                                    <Typography color="inherit" variant="caption">
+                                        {incident.photos.length}
+                                    </Typography>
+                                </Stack> }
+                            { incident.hidden &&
+                                <StatusIcon
+                                    icon={ <VisibilityOffOutlinedIcon fontSize="inherit" /> }
+                                    title="Hidden incident"
+                                    tone="warning" /> }
+                        </Stack>
                     )
                     : undefined
             }>
