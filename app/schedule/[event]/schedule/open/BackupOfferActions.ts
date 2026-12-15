@@ -1,0 +1,190 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+'use server';
+
+import { z } from 'zod/v4';
+
+import { LogBuilder } from '@lib/log';
+import { executeServerAction } from '@lib/serverAction';
+import { getEligibleTeamIds } from './openShiftsData';
+import { getLogicalDate, toEventTime } from '../../lib/programTime';
+import { invalidateCache } from '@lib/cache';
+import { kBackupCoverageTarget, kBackupSlotDurationMs, resolveTeamBackupShiftId }
+    from './backupOffersData';
+import { readSettings } from '@lib/Settings';
+import { requireScheduleAccess } from '../../lib/access';
+import db, { tSchedule, tScheduleLogs, tShifts } from '@lib/database';
+
+import { kScheduleMutation } from '@lib/database';
+
+/**
+ * Zod schema describing the payload accepted by `offerBackupShift`.
+ */
+const kOfferBackupShiftData = z.object({
+    event: z.string().nonempty(),
+    startMs: z.number().int().positive(),
+    teamId: z.number().int().positive(),
+});
+
+type BackupOfferResult =
+    | { status: 'clash' }
+    | { status: 'created' }
+    | { status: 'daily-limit' }
+    | { status: 'full' };
+
+/**
+ * Server Action allowing a volunteer to assign themselves to an available 1-hour backup window on
+ * one of their eligible teams. Validates eligibility, whole-hour alignment, non-overlap, daily
+ * limit, and the `< 3` coverage cap atomically inside a transaction.
+ */
+export async function offerBackupShift(formData: unknown) {
+    return executeServerAction(formData, kOfferBackupShiftData, async (data, props) => {
+        const { currentTime, event, eventState, user } = await requireScheduleAccess(
+            props.authenticationContext, data.event);
+
+        const settings = await readSettings([
+            'schedule-backup-offers-daily-limit',
+            'schedule-enable-backup-offers',
+        ]);
+
+        if (!eventState || !settings['schedule-enable-backup-offers'])
+            return { success: false, error: 'Backup offers are not enabled for this event.' };
+
+        const eligibleTeamIds = getEligibleTeamIds(eventState, user.id);
+        if (!eligibleTeamIds.has(data.teamId))
+            return { success: false, error: 'You are not eligible to offer backup for this team.' };
+
+        const shiftId = resolveTeamBackupShiftId(eventState, data.teamId);
+        const shift = shiftId !== undefined ? eventState.shifts.getShift(shiftId) : undefined;
+        const team = eventState.volunteers.getTeam(data.teamId);
+        if (!shift || !team)
+            return { success: false, error: 'No backup shift is configured for this team.' };
+
+        const endMs = data.startMs + kBackupSlotDurationMs;
+        if (data.startMs % kBackupSlotDurationMs !== 0 ||
+            data.startMs <= currentTime.epochMilliseconds ||
+            data.startMs < event.startTime.epochMilliseconds ||
+            endMs > event.endTime.epochMilliseconds)
+        {
+            return { success: false, error: 'That 1-hour backup window is no longer valid.' };
+        }
+
+        const dailyLimit = settings['schedule-backup-offers-daily-limit'] ?? 2;
+        const startUtc = Temporal.Instant.fromEpochMilliseconds(data.startMs)
+            .toZonedDateTimeISO('UTC');
+        const endUtc = Temporal.Instant.fromEpochMilliseconds(endMs).toZonedDateTimeISO('UTC');
+        const targetLogicalDay = getLogicalDate(toEventTime(data.startMs, eventState.timeZone));
+
+        const backupShiftIds = eventState.shifts.getShifts({ teamId: data.teamId })
+            .filter(candidate => candidate.isBackup)
+            .map(candidate => candidate.id);
+
+        const result: BackupOfferResult = await db.transaction(async tx => {
+            const overlappingId = await tx.selectFrom(tSchedule)
+                .where(tSchedule.eventId.equals(event.id))
+                    .and(tSchedule.userId.equals(user.id))
+                    .and(tSchedule.scheduleDeleted.isNull())
+                    .and(tSchedule.scheduleTimeStart.lessThan(endUtc))
+                    .and(tSchedule.scheduleTimeEnd.greaterThan(startUtc))
+                .selectOneColumn(tSchedule.scheduleId)
+                .limit(1)
+                .executeSelectNoneOrOne();
+
+            if (overlappingId !== null && overlappingId !== undefined)
+                return { status: 'clash' };
+
+            if (dailyLimit > 0 && backupShiftIds.length > 0) {
+                const existingBackups = await tx.selectFrom(tSchedule)
+                    .innerJoin(tShifts)
+                        .on(tShifts.shiftId.equals(tSchedule.shiftId))
+                            .and(tShifts.shiftDeleted.isNull())
+                    .where(tSchedule.eventId.equals(event.id))
+                        .and(tSchedule.userId.equals(user.id))
+                        .and(tSchedule.shiftId.in(backupShiftIds))
+                        .and(tSchedule.scheduleDeleted.isNull())
+                    .selectOneColumn(tSchedule.scheduleTimeStart)
+                    .executeSelectMany();
+
+                const dayCount = existingBackups.filter(existingStart =>
+                    getLogicalDate(toEventTime(existingStart.epochMilliseconds, eventState.timeZone))
+                        .equals(targetLogicalDay)).length;
+
+                if (dayCount >= dailyLimit)
+                    return { status: 'daily-limit' };
+            }
+
+            const existingCoverage = await tx.selectFrom(tSchedule)
+                .where(tSchedule.eventId.equals(event.id))
+                    .and(tSchedule.shiftId.in(backupShiftIds))
+                    .and(tSchedule.scheduleDeleted.isNull())
+                    .and(tSchedule.scheduleTimeStart.lessThan(endUtc))
+                    .and(tSchedule.scheduleTimeEnd.greaterThan(startUtc))
+                .selectCountAll()
+                .executeSelectOne();
+
+            if (existingCoverage >= kBackupCoverageTarget)
+                return { status: 'full' };
+
+            const scheduleId = await tx.insertInto(tSchedule)
+                .values({
+                    userId: user.id,
+                    eventId: event.id,
+                    shiftId: shift.id,
+                    scheduleAvailable: 0,
+                    scheduleTimeStart: startUtc,
+                    scheduleTimeEnd: endUtc,
+                    scheduleUpdatedBy: user.id,
+                    scheduleUpdated: tx.currentZonedDateTime(),
+                })
+                .returningLastInsertedId()
+                .executeInsert();
+
+            await tx.insertInto(tScheduleLogs)
+                .set({
+                    eventId: event.id,
+                    scheduleId,
+                    mutation: kScheduleMutation.Created,
+                    mutationAfterShiftId: shift.id,
+                    mutationAfterUserId: user.id,
+                    mutationUserId: user.id,
+                })
+                .executeInsert();
+
+            return { status: 'created' };
+        });
+
+        if (result.status === 'clash') {
+            return {
+                success: false,
+                error: 'That window overlaps with another shift on your schedule.',
+            };
+        }
+
+        if (result.status === 'daily-limit') {
+            return {
+                success: false,
+                error: 'You’ve already reached the daily limit for extra backup shifts.',
+            };
+        }
+
+        if (result.status === 'full') {
+            return {
+                success: false,
+                error: 'Enough volunteers have already signed up for that window.',
+            };
+        }
+
+        invalidateCache('event.schedule', { eventId: event.id });
+
+        LogBuilder.for('ScheduleClaimShift')
+            .withInitiatorUser(props.user)
+            .record({
+                event: event.shortName,
+                shift: shift.name,
+                team: team.name,
+            });
+
+        return { close: true, refresh: true, success: true };
+    });
+}
