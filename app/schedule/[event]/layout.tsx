@@ -17,6 +17,7 @@ import { ScheduleAutoRefresh } from './layout/ScheduleAutoRefresh';
 import { ScheduleOfflineSync } from './layout/ScheduleOfflineSync';
 import { ScheduleTheme } from './ScheduleTheme';
 import { computeM3ColorScheme, resolveThemeColor } from './lib/m3ColorScheme';
+import { formatDate } from '@lib/Temporal';
 import { getAuthenticationContext } from '@lib/auth';
 import { getScheduleAccess } from './lib/access';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
@@ -53,6 +54,12 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
     const hasDismissedTiles =
         (hasHotelRoom && !!userSettings?.[kDismissibleOverviewTileSettings.hotel]) ||
         (hasTicket && !!userSettings?.[kDismissibleOverviewTileSettings.ticket]);
+    const simulatedTime = scheduleContext && scheduleContext.timeOffsetSource !== 'none'
+        ? {
+            label: formatDate(scheduleContext.currentTime, 'ddd HH:mm'),
+            source: scheduleContext.timeOffsetSource,
+        }
+        : undefined;
 
     return (
         <>
@@ -72,7 +79,8 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
                 checkInRateSeconds={props.checkInRateSeconds}
                 eventSlug={scheduleContext?.event.slug ?? props.eventSlug}
                 hasTicket={hasTicket}
-                searchEnabled={Boolean(scheduleContext)} />
+                searchEnabled={Boolean(scheduleContext)}
+                simulatedTime={simulatedTime} />
         </>
     );
 }
