@@ -48,8 +48,7 @@ export async function GET(
         return emptyResponse(404);
 
     const scheme = computeM3ColorScheme(resolveThemeColor(configuredThemeColor));
-    const savedAtLabel = formatDate(
-        Temporal.Now.zonedDateTimeISO(scheduleContext.event.timeZone), 'ddd HH:mm');
+    const savedAtLabel = formatDate(scheduleContext.currentTime, 'ddd HH:mm');
 
     const html = renderOfflineSchedule({
         eventName: scheduleContext.event.shortName,

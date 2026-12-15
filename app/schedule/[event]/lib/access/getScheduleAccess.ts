@@ -9,12 +9,14 @@ import type { AccessControl, PermissionAccessCheck, PermissionSet } from '@lib/a
 import type { AuthenticationContext, User, UserAuthenticationContext } from '@lib/auth';
 import type { CachedEvent } from '@lib/cache';
 import type { EventState } from '@lib/event';
+import type { ScheduleTimeOffsetSource } from '@lib/DryRun';
 import { VolunteerAccess } from './VolunteerAccess';
 import { determineAvailabilityStatus } from '@lib/EnvironmentContext';
 import { executeAccessCheck } from '@lib/auth/access/PermissionCheck';
 import { getAuthenticationContext, requireVolunteerAuthenticationWithEvent } from '@lib/auth';
 import { getEvent } from '@lib/cache';
 import { getEventState } from '@lib/event';
+import { readScheduleDryRunState, resolveEffectiveScheduleTime } from '@lib/DryRun';
 import { readUserSettings } from '@lib/UserSettings';
 import { recordScheduleSeen } from '../scheduleLastSeen';
 
@@ -28,7 +30,9 @@ export interface ScheduleAccessContext extends UserAuthenticationContext {
     currentTime: Temporal.ZonedDateTime;
     event: CachedEvent;
     eventState: EventState | undefined;
+    globalDryRunTime?: Temporal.ZonedDateTime;
     hasTimeOffset: boolean;
+    timeOffsetSource: ScheduleTimeOffsetSource;
     volunteers: VolunteerAccess;
 }
 
@@ -87,7 +91,8 @@ function canAccessSchedulePortal(
 }
 
 /**
- * Computes the effective portal clock and whether a developer time offset is active.
+ * Computes the effective portal clock from any per-user developer override and global dry-run
+ * state.
  */
 async function resolveScheduleClock(
     access: AccessControl,
@@ -95,21 +100,29 @@ async function resolveScheduleClock(
     event: CachedEvent,
     wallClockNow: Temporal.ZonedDateTime): Promise<{
     currentTime: Temporal.ZonedDateTime;
+    globalDryRunTime?: Temporal.ZonedDateTime;
     hasTimeOffset: boolean;
+    timeOffsetSource: ScheduleTimeOffsetSource;
 }> {
-    const configuredOffset = access.can('event.settings', { event: event.slug })
-        ? (await readUserSettings(
-            user.id, [ 'user-schedule-time-offset-seconds' ], /* disableFallback= */ true))
-            ['user-schedule-time-offset-seconds']
-        : undefined;
-    const hasTimeOffset = typeof configuredOffset === 'number';
-    const effectiveInstant = configuredOffset
-        ? wallClockNow.toInstant().add({ seconds: configuredOffset })
-        : wallClockNow.toInstant();
+    const [ dryRun, userOffsetSeconds ] = await Promise.all([
+        readScheduleDryRunState(),
+        access.can('event.settings', { event: event.slug })
+            ? readUserSettings(
+                user.id, [ 'user-schedule-time-offset-seconds' ], /* disableFallback= */ true)
+                .then(settings => settings['user-schedule-time-offset-seconds'])
+            : Promise.resolve(undefined),
+    ]);
+
+    const resolved = resolveEffectiveScheduleTime({
+        dryRun,
+        timeZone: event.timeZone,
+        userOffsetSeconds,
+        wallClockNow,
+    });
 
     return {
-        currentTime: effectiveInstant.toZonedDateTimeISO(event.timeZone),
-        hasTimeOffset,
+        ...resolved,
+        hasTimeOffset: resolved.timeOffsetSource !== 'none',
     };
 }
 
@@ -132,7 +145,7 @@ async function buildScheduleAccessContext(
         return undefined;
     }
 
-    const { currentTime, hasTimeOffset } =
+    const { currentTime, globalDryRunTime, hasTimeOffset, timeOffsetSource } =
         await resolveScheduleClock(access, user, event, wallClockNow);
 
     if (!hasTimeOffset && eventState?.volunteers.getVolunteer(user.id))
@@ -143,7 +156,9 @@ async function buildScheduleAccessContext(
         currentTime,
         event,
         eventState,
+        globalDryRunTime,
         hasTimeOffset,
+        timeOffsetSource,
         volunteers: new VolunteerAccess(eventState, user.id, access, event.slug),
     };
 }
