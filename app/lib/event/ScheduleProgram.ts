@@ -1,8 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventActivity, EventArea, EventLocation, EventShiftAssignment, EventTimeslot,
-    TimeInterval } from './Types';
+import type { EventActivity, EventArea, EventLocation, EventShift, EventShiftAssignment,
+    EventTimeslot, TimeInterval } from './Types';
 import type { ProgramTimeslotFilter } from './ProgramIndex';
 import type { ShiftIndex } from './ShiftIndex';
 import { ProgramIndex, type ProgramSlice } from './ProgramIndex';
@@ -145,6 +145,19 @@ export class ScheduleProgram {
      */
     getActivityIdForShift(shiftId: number): number | undefined {
         return this.#shiftActivityIds.get(shiftId);
+    }
+
+    /**
+     * Returns all shift definitions associated with `activityId`, resolving synthetic
+     * shift-backed activity IDs back to their underlying shift.
+     */
+    getShiftsForActivity(activityId: number): readonly EventShift[] {
+        if (activityId >= kInternalActivityOffset) {
+            const shift = this.#shifts.getShift(activityId - kInternalActivityOffset);
+            return shift ? [ shift ] : [];
+        }
+
+        return this.#shifts.getShifts({ activityId });
     }
 
     /**
