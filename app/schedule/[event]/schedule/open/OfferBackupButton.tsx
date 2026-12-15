@@ -143,6 +143,17 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
             </HeaderOfferButton>
 
             <ResponsiveDialog
+                additionalButtons={
+                    hasSlots &&
+                    <Button
+                        disabled={submitting || selectedStartMs === undefined}
+                        onClick={handleSubmit}
+                        size="small"
+                        variant="contained">
+                        Offer backup
+                    </Button>
+                }
+                closeLabel={closeLabel}
                 onClose={() => setOpen(false)}
                 open={open}
                 title="Offer backup">
@@ -256,28 +267,6 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                             {error}
                         </Alert>
                     </Collapse>
-
-                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', pt: 0.5 }}>
-                        <Button
-                            color="inherit"
-                            onClick={() => setOpen(false)}
-                            sx={{ borderRadius: `${kPillBorderRadius}px`, textTransform: 'none' }}>
-                            {closeLabel}
-                        </Button>
-                        { hasSlots &&
-                            <Button
-                                disabled={submitting || selectedStartMs === undefined}
-                                disableElevation
-                                onClick={handleSubmit}
-                                sx={{
-                                    borderRadius: `${kPillBorderRadius}px`,
-                                    fontWeight: 600,
-                                    textTransform: 'none',
-                                }}
-                                variant="contained">
-                                Offer backup
-                            </Button> }
-                    </Stack>
                 </Stack>
             </ResponsiveDialog>
         </>
