@@ -198,7 +198,6 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                     return (
                                         <Grid key={slot.startMs} size={{ xs: 6 }}>
                                             <SlotTile
-                                                noCover={slot.noCover}
                                                 onClick={() => setSelectedStartMs(slot.startMs)}
                                                 selected={selected}>
                                                 <Stack
@@ -210,7 +209,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                                         width: '100%',
                                                     }}>
                                                     <Typography
-                                                        color={selected ? 'primary' : 'textSecondary'}
+                                                        color={selected ? 'inherit' : 'textSecondary'}
                                                         sx={{ fontWeight: 600 }}
                                                         variant="caption">
                                                         {slot.dayLabel}
@@ -292,39 +291,55 @@ const HeaderOfferButton = styled(Button)({
     whiteSpace: 'nowrap',
 });
 
-const NoCoverBadge = styled(Typography)(({ theme }) => ({
-    backgroundColor: mixColor('var(--mui-palette-warning-main)', 16),
-    borderRadius: kPillBorderRadius,
-    color: (theme.vars || theme).palette.warning.main,
-    fontWeight: 600,
-    lineHeight: 1.3,
-    padding: theme.spacing(0.125, 0.75),
-}));
-
-const SlotTile = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'noCover' && prop !== 'selected',
-})<{ noCover: boolean; selected: boolean }>(({ noCover, selected, theme }) => {
+const NoCoverBadge = styled(Typography)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
-    let backgroundColor = 'var(--mui-palette-m3-sheet)';
-    if (selected) {
-        backgroundColor = mixColor(
-            'var(--mui-palette-primary-main)', 14, 'var(--mui-palette-m3-sheet)');
-    } else if (noCover) {
-        backgroundColor = mixColor(
-            'var(--mui-palette-warning-main)', 12, 'var(--mui-palette-m3-sheet)');
-    }
+    return {
+        backgroundColor: mixColor(palette.warning.main, 16),
+        borderRadius: kPillBorderRadius,
+        color: palette.warning.main,
+        fontWeight: 600,
+        lineHeight: 1.3,
+        padding: theme.spacing(0.125, 0.75),
+        ...theme.applyStyles('dark', {
+            backgroundColor: mixColor(palette.warning.main, 22),
+        }),
+    };
+});
+
+const SlotTile = styled(ButtonBase, {
+    shouldForwardProp: prop => prop !== 'selected',
+})<{ selected: boolean }>(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
 
     return {
         alignItems: 'flex-start',
-        backgroundColor,
+        backgroundColor: palette.m3.sheet,
         borderRadius: kIconBadgeSmBorderRadiusPx,
+        color: palette.text.primary,
         display: 'flex',
         flexDirection: 'column',
         gap: theme.spacing(0.375),
-        outline: selected ? `2px solid ${palette.primary.main}` : 'none',
+        outline: 'none',
+        outlineOffset: -1,
         padding: theme.spacing(1.25),
         textAlign: 'left',
         width: '100%',
+        '&:hover': {
+            backgroundColor: mixColor(palette.text.primary, 6, palette.m3.sheet),
+        },
+        variants: [
+            {
+                props: { selected: true },
+                style: {
+                    backgroundColor: palette.secondary.main,
+                    color: palette.secondary.contrastText,
+                    outline: `2px solid ${palette.primary.main}`,
+                    '&:hover': {
+                        backgroundColor: palette.secondary.main,
+                    },
+                },
+            },
+        ],
     };
 });
