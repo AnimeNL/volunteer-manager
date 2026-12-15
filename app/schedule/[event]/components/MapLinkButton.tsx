@@ -1,7 +1,9 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Link from '@app/LinkProxy';
+'use client';
+
+import Link from 'next/link';
 
 import IconButton from '@mui/material/IconButton';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
