@@ -141,7 +141,10 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
 
             if (response.success) {
                 setOpen(false);
-                router.refresh();
+                if (response.redirect)
+                    router.push(response.redirect);
+                else
+                    router.refresh();
             } else {
                 setError(response.error ?? 'Unable to offer backup availability.');
             }

@@ -117,7 +117,12 @@ describe('BackupOfferActions', () => {
         mockConnection.expect('commit');
 
         const result = await offerBackupShift({ event: '2026', startMs: kSlotStartMs, teamId: 3 });
-        expect(result).toEqual({ close: true, refresh: true, success: true });
+        expect(result).toEqual({
+            close: true,
+            redirect: '/schedule/2026/schedule?shift=501',
+            refresh: true,
+            success: true,
+        });
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
         expect(mockLogRecord).toHaveBeenCalledTimes(1);
     });

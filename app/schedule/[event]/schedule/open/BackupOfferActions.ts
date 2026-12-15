@@ -9,6 +9,7 @@ import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { getEligibleTeamIds } from './openShiftsData';
 import { getLogicalDate, toEventTime } from '../../lib/programTime';
+import { getSchedulePath } from '../../lib/navigationTypes';
 import { invalidateCache } from '@lib/cache';
 import { isDuringBackupClosedHours, kBackupCoverageTarget, kBackupSlotDurationMs,
     resolveTeamBackupShiftId } from './backupOffersData';
@@ -29,7 +30,7 @@ const kOfferBackupShiftData = z.object({
 
 type BackupOfferResult =
     | { status: 'clash' }
-    | { status: 'created' }
+    | { status: 'created'; scheduleId: number }
     | { status: 'daily-limit' }
     | { status: 'full' };
 
@@ -159,7 +160,7 @@ export async function offerBackupShift(formData: unknown) {
                 })
                 .executeInsert();
 
-            return { status: 'created' };
+            return { status: 'created', scheduleId };
         });
 
         if (result.status === 'clash') {
@@ -193,6 +194,7 @@ export async function offerBackupShift(formData: unknown) {
                 team: team.name,
             });
 
-        return { close: true, refresh: true, success: true };
+        const redirect = `${getSchedulePath(event.slug, '/schedule')}?shift=${result.scheduleId}`;
+        return { close: true, redirect, refresh: true, success: true };
     });
 }
