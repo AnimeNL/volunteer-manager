@@ -41,6 +41,12 @@ export default async function ScheduleTicketPage(props: PageProps<'/schedule/[ev
                     }
                     title="No ticket available" /> }
             { !!ticket &&
+                <Alert severity="info">
+                    <AlertTitle>Arriving at the festival</AlertTitle>
+                    We can't wait to see you! Skip the queues and head straight to the Registration
+                    Desk with this QR code. Ask any Steward if you need help.
+                </Alert> }
+            { !!ticket &&
                 <Card>
                     <CardContent>
                         <Stack spacing={2.5} sx={{ alignItems: 'center' }}>
@@ -61,12 +67,6 @@ export default async function ScheduleTicketPage(props: PageProps<'/schedule/[ev
                         </Stack>
                     </CardContent>
                 </Card> }
-            { !!ticket &&
-                <Alert severity="info">
-                    <AlertTitle>Arriving at the festival</AlertTitle>
-                    We can't wait to see you! Skip the queues and head straight to the Registration
-                    Desk with this QR code. Ask any Steward if you need help.
-                </Alert> }
         </Page>
     );
 }

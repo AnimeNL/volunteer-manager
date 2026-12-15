@@ -152,10 +152,6 @@ export default async function ScheduleHotelPage(props: PageProps<'/schedule/[eve
                         </>
                     }
                     title="No hotel room assigned" /> }
-            { bookings.map(booking =>
-                <Card key={booking.id}>
-                    <HotelBookingDetails booking={booking} />
-                </Card> ) }
             { !!bookings.length &&
                 <Alert severity="info">
                     <AlertTitle>Good to know</AlertTitle>
@@ -163,6 +159,10 @@ export default async function ScheduleHotelPage(props: PageProps<'/schedule/[eve
                     questions about your room or stay, the hotel reception is your primary point of
                     contact.
                 </Alert> }
+            { bookings.map(booking =>
+                <Card key={booking.id}>
+                    <HotelBookingDetails booking={booking} />
+                </Card> ) }
         </Page>
     );
 }
