@@ -67,7 +67,7 @@ export function NardoAdvice(props: NardoAdviceProps) {
                         {children}
                     </BannerHeading>
                     <BannerSubtitle surface="dark" variant="caption">
-                        — Del a Rie Advies
+                        Del a Rie Advies
                     </BannerSubtitle>
                 </Stack>
                 { !!href &&

@@ -76,7 +76,7 @@ function AdviceLoadingState() {
                 <Typography variant="body2" color="textSecondary"
                             sx={{ maxWidth: 400, textAlign: 'center', textWrap: 'balance' }}>
                     We’ve received your request for personal advice, and one of our advisors
-                    is already crafting a personalised plan just for you! Sit tight — we’ll be
+                    is already crafting a personalised plan just for you! Sit tight, we’ll be
                     sending it your way shortly!
                 </Typography>
                 <LinearProgress color="primary" sx={{ maxWidth: 320, width: '100%' }} />
@@ -105,7 +105,7 @@ async function AdviceContent(props: {
         return (
             <CardContent>
                 <Typography variant="body2" color="textSecondary">
-                    Our advisors are temporarily out to lunch — please try again in a moment.
+                    Our advisors are temporarily out to lunch. Please try again in a moment.
                 </Typography>
             </CardContent>
         );
@@ -115,7 +115,7 @@ async function AdviceContent(props: {
         <CardContent>
             <Markdown content={result.advice} variant="body2" />
             <Typography variant="body2" color="textSecondary" sx={{ pt: 2, textAlign: 'end' }}>
-                — with love, Del a Rie Advies
+                With love, Del a Rie Advies
             </Typography>
         </CardContent>
     );

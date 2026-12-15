@@ -241,7 +241,7 @@ export function HelpRequestsFeed(props: HelpRequestsFeedProps) {
                         component="h2"
                         sx={{ px: 0.5 }}
                         variant="overline">
-                        Active requests ({active.length})
+                        Active requests · {active.length}
                     </Typography>
                     <Stack spacing={1.25} useFlexGap>
                         { active.map(request => (
@@ -258,7 +258,7 @@ export function HelpRequestsFeed(props: HelpRequestsFeedProps) {
                 <ExpandableScheduleGroup queryParam="request">
                     <ScheduleSection
                         muted
-                        title={`Closed requests (${closed.length})`}
+                        title={`Closed requests · ${closed.length}`}
                         variant="segmented">
                         { closed.map(request => (
                             <ExpandableScheduleRow

@@ -109,7 +109,7 @@ describe('OpenShiftActions', () => {
 
         expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
             success: false,
-            error: 'This shift is no longer available — someone else may have just claimed it.',
+            error: 'This shift is no longer available. Someone else may have just claimed it.',
         });
 
         mockConnection.expect('beginTransaction');
@@ -126,7 +126,7 @@ describe('OpenShiftActions', () => {
 
         expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
             success: false,
-            error: 'This shift is no longer available — someone else may have just claimed it.',
+            error: 'This shift is no longer available. Someone else may have just claimed it.',
         });
     });
 
@@ -167,7 +167,7 @@ describe('OpenShiftActions', () => {
 
         expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
             success: false,
-            error: 'This shift is no longer available — someone else may have just claimed it.',
+            error: 'This shift is no longer available. Someone else may have just claimed it.',
         });
         expect(mockInvalidateCache).not.toHaveBeenCalled();
 

@@ -66,7 +66,7 @@ export function EventFavouriteButton(props: EventFavouriteButtonProps) {
         }
     }
 
-    const label = favourited ? 'Unstar this event' : 'Star this event';
+    const label = favourited ? 'Remove from favourites' : 'Add to favourites';
 
     return (
         <>

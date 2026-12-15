@@ -235,7 +235,7 @@ describe('VolunteerShiftOfferActions', () => {
 
         expect(await cancelShiftOffer({ event: '2026', scheduleId: 101 })).toEqual({
             success: false,
-            error: 'This shift is no longer assigned to you — someone may have claimed it.',
+            error: 'This shift is no longer assigned to you. Someone may have claimed it.',
         });
     });
 

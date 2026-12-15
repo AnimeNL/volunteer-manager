@@ -101,7 +101,7 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
                             href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
                             name={volunteer.name}
                             showTeam={isMultiTeam}
-                            subtitle={`${volunteer.from} until ${volunteer.until}`}
+                            subtitle={`${volunteer.from}–${volunteer.until}`}
                             teamColourLight={volunteer.teamColourLight}
                             teamName={volunteer.teamName} />
                     )) }

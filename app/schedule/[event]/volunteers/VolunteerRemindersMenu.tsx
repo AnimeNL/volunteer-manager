@@ -221,7 +221,7 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
                             component="div"
                             sx={{ mt: 0.5 }}
                             variant="caption">
-                            No {missingAddressLabel} on file — reminders are paused.
+                            No {missingAddressLabel} on file; reminders are paused.
                         </Typography> }
                 </Box>
 

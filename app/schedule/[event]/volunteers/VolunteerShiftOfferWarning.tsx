@@ -64,7 +64,7 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
     const isPending = offerStatus === 'pending';
     const heading = isPending
         ? 'Waiting for lead approval'
-        : 'Approved — awaiting reassignment';
+        : 'Approved, awaiting reassignment';
     const description = isPending
         ? 'A lead will reach out soon. You’re still expected to work this shift until it’s ' +
             'reassigned.'

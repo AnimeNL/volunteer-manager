@@ -100,7 +100,7 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
             { (!program || !areas.length) &&
                 <EmptyStateCard
                     description={
-                        `No program areas have been announced for ${event.shortName} yet.`
+                        `No programme areas have been announced for ${event.shortName} yet.`
                     } /> }
             { !!program && areas.length > 0 && activeTotal > 0 &&
                 <Stack spacing={2} useFlexGap>

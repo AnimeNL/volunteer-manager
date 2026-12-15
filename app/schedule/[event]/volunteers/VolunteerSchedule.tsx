@@ -144,7 +144,7 @@ function renderOfferStatusAdornment(status?: ShiftOfferStatus): React.ReactNode 
     return (
         <StatusIcon
             icon={ <SwapHorizIcon sx={{ fontSize: 16 }} /> }
-            title="Approved — awaiting reassignment"
+            title="Approved, awaiting reassignment"
             tone="warning" />
     );
 }
@@ -258,7 +258,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
             { hasMixedEntries &&
                 <Alert severity="warning">
                     <AlertTitle>Shifts &amp; favourites mixed</AlertTitle>
-                    Your schedule contains both assigned shifts and favourited events — take care
+                    Your schedule contains both assigned shifts and favourited events, so take care
                     not to confuse them.
                 </Alert> }
             <ExpandableScheduleGroup queryParam="shift">

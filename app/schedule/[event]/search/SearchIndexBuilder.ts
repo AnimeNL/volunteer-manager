@@ -342,7 +342,7 @@ export class SearchIndexBuilder {
             for (const team of params.dutyBooks) {
                 shortcuts.push([
                     `/duty-book?team=${encodeURIComponent(team.slug)}`,
-                    `Duty book — ${team.name}`,
+                    `Duty book · ${team.name}`,
                     'Incident log',
                     'duty-book',
                 ]);

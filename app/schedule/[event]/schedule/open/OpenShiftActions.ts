@@ -133,7 +133,7 @@ export async function claimOpenShift(formData: unknown) {
         if (result.status === 'unavailable') {
             return {
                 success: false,
-                error: 'This shift is no longer available — someone else may have just claimed it.',
+                error: 'This shift is no longer available. Someone else may have just claimed it.',
             };
         }
 

@@ -80,7 +80,7 @@ export default async function ScheduleActiveEventsPage(
             { !hasAny &&
                 <EmptyStateCard
                     description={
-                        `No program events are currently active at ${event.shortName}.`
+                        `No programme events are currently active at ${event.shortName}.`
                     } /> }
             { hasAny &&
                 <Stack spacing={2} useFlexGap>

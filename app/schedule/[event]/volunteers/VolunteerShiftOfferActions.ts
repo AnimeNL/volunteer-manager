@@ -291,7 +291,7 @@ export async function cancelShiftOffer(formData: unknown) {
         if (result.status === 'unavailable') {
             return {
                 success: false,
-                error: 'This shift is no longer assigned to you — someone may have claimed it.',
+                error: 'This shift is no longer assigned to you. Someone may have claimed it.',
             };
         }
 

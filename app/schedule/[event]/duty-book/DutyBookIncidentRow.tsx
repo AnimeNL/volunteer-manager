@@ -115,7 +115,7 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                         fontSize="inherit"
                         sx={{ color: 'info.main', flexShrink: 0 }} />
                     <Typography color="inherit" sx={{ fontStyle: 'italic' }} variant="caption">
-                        Talk to a Senior Steward if you’d like to make changes.
+                        Talk to a team lead if you’d like to make changes.
                     </Typography>
                 </Stack> }
         </ExpandableDetailCard>

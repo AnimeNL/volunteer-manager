@@ -44,7 +44,7 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
             }>
             { !days.length &&
                 <EmptyStateCard
-                    description="All available shifts have been claimed — check back later."
+                    description="All available shifts have been claimed. Check back later."
                     title="No open shifts right now" /> }
             { days.length > 0 &&
                 <Stack spacing={2} useFlexGap>
