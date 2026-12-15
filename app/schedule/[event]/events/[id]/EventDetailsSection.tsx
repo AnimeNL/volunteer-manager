@@ -9,8 +9,7 @@ import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBa
 import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
-import Chip from '@mui/material/Chip';
-import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
+import EighteenUpRatingOutlinedIcon from '@mui/icons-material/EighteenUpRatingOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import LanguageOutlinedIcon from '@mui/icons-material/LanguageOutlined';
@@ -22,7 +21,6 @@ import { styled } from '@mui/material/styles';
 
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { mixColor } from '../../lib/scheduleStyles';
 
 /**
  * Props accepted by the `<EventDetailsSection>` component.
@@ -51,12 +49,16 @@ export function EventDetailsSection(props: EventDetailsSectionProps) {
                 <ScheduleListRow
                     leading={<GroupsOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />}
                     title="Capacity"
-                    trailing={`Max ${maxVisitors} visitors`} /> }
+                    trailing={maxVisitors === 1 ? '1 visitor' : `${maxVisitors} visitors`} /> }
             { !!adultsOnly &&
                 <ScheduleListRow
-                    leading={<ErrorOutlineOutlinedIcon fontSize="small" color="error" />}
+                    leading={<EighteenUpRatingOutlinedIcon fontSize="small" color="error" />}
                     title="Age restriction"
-                    trailing={<AdultsOnlyChip label="18+ Adults only" size="small" />} /> }
+                    trailing={
+                        <Box component="span" sx={{ color: 'error.main', fontWeight: 500 }}>
+                            Adults only
+                        </Box>
+                    } /> }
             { !!url &&
                 <WebsiteRowButton
                     component="a"
@@ -160,7 +162,7 @@ const DescriptionText = styled(Typography, {
 })<{ expanded: boolean }>(({ expanded }) => ({
     flex: '1 1 auto',
     minWidth: 0,
-    whiteSpace: 'pre-line',
+    whiteSpace: expanded ? 'pre-line' : 'normal',
     ...(!expanded ? {
         display: '-webkit-box',
         overflow: 'hidden',
@@ -180,14 +182,6 @@ const ExpandChevron = styled(KeyboardArrowDownIcon, {
         duration: theme.transitions.duration.shorter,
     }),
 }));
-
-const AdultsOnlyChip = styled(Chip)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        backgroundColor: mixColor(palette.error.main, 16),
-        color: palette.error.main,
-    };
-});
 
 const WebsiteRowButton = styled(ButtonBase)(({ theme }) => {
     const palette = (theme.vars || theme).palette;

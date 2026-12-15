@@ -3,6 +3,7 @@
 
 import { notFound } from 'next/navigation';
 
+import Box from '@mui/material/Box';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 
@@ -177,6 +178,14 @@ export default async function ScheduleEventPage(
     const volunteerShifts = resolveEventVolunteerShifts(
         eventState, volunteerAccess, activityId, event.timeZone, nowMs);
     const allPast = timeslots.every(timeslot => timeslot.isPast);
+    const headerDescription = activityDetails?.adultsOnly ? (
+        <>
+            { !!location && `${location} · ` }
+            <Box component="span" sx={{ color: 'error.main', fontWeight: 500 }}>
+                18+
+            </Box>
+        </>
+    ) : location;
 
     return (
         <Page
@@ -193,7 +202,7 @@ export default async function ScheduleEventPage(
                                 <MapLinkButton href={mapHref} label="Show on map" /> }
                         </>
                     }
-                    description={location}
+                    description={headerDescription}
                     icon={<EventNoteOutlinedIcon />}
                     title={activity.title} />
             }>
