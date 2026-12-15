@@ -7,11 +7,14 @@ import Box from '@mui/material/Box';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 
+import type { AccessControl } from '@lib/auth/access';
+import type { EventShiftInstruction } from './EventInstructionsEditor';
 import type { EventState } from '@lib/event';
 import type { EventVolunteerShift } from './eventVolunteers';
 import type { VolunteerAccess } from '../../lib/access';
 import { EventDetailsSection } from './EventDetailsSection';
 import { EventFavouriteButton } from './EventFavouriteButton';
+import { EventInstructionsSection } from './EventInstructionsSection';
 import { EventTicketSalesSection } from './EventTicketSalesSection';
 import { EventVolunteersSection } from './EventVolunteersSection';
 import { Header } from '../../components/Header';
@@ -73,6 +76,55 @@ function resolveEventVolunteerShifts(
     }
 
     return sortEventVolunteerShifts(shifts);
+}
+
+/**
+ * Resolves visible and editable shift instructions for `activityId`, prioritising the viewer's
+ * own team(s) first.
+ */
+function resolveEventShiftInstructions(
+    eventState: EventState,
+    access: AccessControl,
+    volunteerAccess: VolunteerAccess,
+    eventSlug: string,
+    activityId: number): EventShiftInstruction[]
+{
+    const instructions: (EventShiftInstruction & { isOwnTeam: boolean })[] = [];
+
+    for (const shift of eventState.scheduleProgram.getShiftsForActivity(activityId)) {
+        const team = eventState.volunteers.getTeam(shift.teamId);
+        if (!team)
+            continue;
+
+        const canEdit = access.can('volunteers.shifts', 'update', {
+            event: eventSlug,
+            team: team.slug,
+        });
+
+        if (!canEdit && !volunteerAccess.canSeeTeam(shift.teamId))
+            continue;
+
+        instructions.push({
+            canEdit,
+            description: shift.description?.trim() || undefined,
+            isOwnTeam: volunteerAccess.isMemberTeam(shift.teamId),
+            shiftId: shift.id,
+            shiftName: shift.name,
+            teamColour: team.colourLight,
+            teamId: team.id,
+            teamName: team.name,
+        });
+    }
+
+    instructions.sort((lhs, rhs) => {
+        if (lhs.isOwnTeam !== rhs.isOwnTeam)
+            return lhs.isOwnTeam ? -1 : 1;
+
+        return lhs.teamName.localeCompare(rhs.teamName) ||
+            lhs.shiftName.localeCompare(rhs.shiftName);
+    });
+
+    return instructions;
 }
 
 /**
@@ -175,6 +227,8 @@ export default async function ScheduleEventPage(
         : undefined;
 
     const canViewTickets = access.can('event.tickets', 'read', { event: event.slug });
+    const shiftInstructions = resolveEventShiftInstructions(
+        eventState, access, volunteerAccess, event.slug, activityId);
     const volunteerShifts = resolveEventVolunteerShifts(
         eventState, volunteerAccess, activityId, event.timeZone, nowMs);
     const allPast = timeslots.every(timeslot => timeslot.isPast);
@@ -229,6 +283,10 @@ export default async function ScheduleEventPage(
                     description={description}
                     maxVisitors={activityDetails?.maxVisitors}
                     url={websiteUrl} />
+                <EventInstructionsSection
+                    eventSlug={event.slug}
+                    eventTitle={activity.title}
+                    instructions={shiftInstructions} />
                 <EventVolunteersSection
                     key={activityId}
                     eventSlug={event.slug}
