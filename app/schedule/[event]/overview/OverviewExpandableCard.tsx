@@ -133,6 +133,26 @@ function TeamCountChip(props: { team: OverviewTeamSummary; unitLabel: string }) 
     );
 }
 
+function TotalCountChip(props: {
+    count: number;
+    teamCount: number;
+    tone: 'default' | 'error' | 'warning';
+    unitLabel: string;
+}) {
+    const { count, teamCount, tone, unitLabel } = props;
+    const label = `${pluralize(count, unitLabel)} across ${teamCount} teams`;
+
+    return (
+        <Tooltip title={label}>
+            <StyledTotalChip
+                aria-label={label}
+                cardTone={tone}
+                label={count}
+                size="small" />
+        </Tooltip>
+    );
+}
+
 /**
  * Props accepted by `<OverviewExpandableCard>`.
  */
@@ -153,7 +173,8 @@ interface OverviewExpandableCardProps {
     subtitle: React.ReactNode;
 
     /**
-     * Per-team count pills rendered on the right-hand side of the header row.
+     * Per-team count summaries rendered as a single team pill when one team is represented, or
+     * combined into a single total count pill across multiple teams.
      */
     teams: readonly OverviewTeamSummary[];
 
@@ -174,8 +195,8 @@ interface OverviewExpandableCardProps {
 }
 
 /**
- * Shared expandable M3 overview card with a tonal icon badge, concise summary subtitle, per-team
- * count pills, optional collapsed footer, and an animated collapsible drawer.
+ * Shared expandable M3 overview card with a tonal icon badge, concise summary subtitle, count
+ * pill, optional collapsed footer, and an animated collapsible drawer.
  */
 export function OverviewExpandableCard(
     props: React.PropsWithChildren<OverviewExpandableCardProps>)
@@ -197,6 +218,7 @@ export function OverviewExpandableCard(
     const singleTeamColor = tone === 'default' && teams.length === 1
         ? { dark: teams[0].colourDark, light: teams[0].colourLight }
         : undefined;
+    const totalCount = teams.reduce((sum, team) => sum + team.count, 0);
 
     const handleToggle = () => setExpanded(current => !current);
 
@@ -217,20 +239,21 @@ export function OverviewExpandableCard(
                         {icon}
                     </IconBadge>
                     <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                        <Typography color="textPrimary" variant="subtitle2">
+                        <Typography color="textPrimary" noWrap variant="subtitle2">
                             {title}
                         </Typography>
                         <Typography color="textSecondary" noWrap variant="body2">
                             {subtitle}
                         </Typography>
                     </Box>
-                    <Stack
-                        direction="row"
-                        spacing={0.5}
-                        sx={{ alignItems: 'center', flexShrink: 0 }}>
-                        { teams.map(team =>
-                            <TeamCountChip key={team.slug} team={team} unitLabel={unitLabel} />) }
-                    </Stack>
+                    { teams.length === 1 &&
+                        <TeamCountChip team={teams[0]} unitLabel={unitLabel} /> }
+                    { teams.length > 1 &&
+                        <TotalCountChip
+                            count={totalCount}
+                            teamCount={teams.length}
+                            tone={tone}
+                            unitLabel={unitLabel} /> }
                     <ExpandChevron expanded={expanded} fontSize="small" />
                 </Stack>
             </OverviewToggleRow>
@@ -301,3 +324,49 @@ const StyledTeamChip = styled(Chip, {
         color: colourDark,
     }),
 }));
+
+const StyledTotalChip = styled(Chip, {
+    shouldForwardProp: prop => prop !== 'cardTone',
+})<{ cardTone: 'default' | 'error' | 'warning' }>(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        flexShrink: 0,
+        fontVariantNumeric: 'tabular-nums',
+        variants: [
+            {
+                props: { cardTone: 'default' },
+                style: {
+                    backgroundColor: mixColor(palette.info.main, 14),
+                    color: palette.info.main,
+                    ...theme.applyStyles('dark', {
+                        backgroundColor: mixColor(palette.info.main, 18),
+                        color: palette.info.light,
+                    }),
+                },
+            },
+            {
+                props: { cardTone: 'warning' },
+                style: {
+                    backgroundColor: mixColor(palette.warning.main, 16),
+                    color: palette.warning.dark,
+                    ...theme.applyStyles('dark', {
+                        backgroundColor: mixColor(palette.warning.main, 20),
+                        color: palette.warning.light,
+                    }),
+                },
+            },
+            {
+                props: { cardTone: 'error' },
+                style: {
+                    backgroundColor: mixColor(palette.error.main, 16),
+                    color: palette.error.main,
+                    ...theme.applyStyles('dark', {
+                        backgroundColor: mixColor(palette.error.main, 20),
+                        color: palette.error.light,
+                    }),
+                },
+            },
+        ],
+    };
+});
