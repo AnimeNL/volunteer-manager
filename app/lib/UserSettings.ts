@@ -50,6 +50,7 @@ export type UserSettingsMap = {
     // Schedule settings
     // ---------------------------------------------------------------------------------------------
 
+    'user-schedule-dry-run-participant': boolean;
     'user-schedule-expand-events': boolean;
     'user-schedule-hide-hotel-tile': boolean;
     'user-schedule-hide-ticket-tile': boolean;

@@ -197,6 +197,8 @@ export type Settings = {
     'schedule-del-a-rie-advies': boolean;
     'schedule-del-a-rie-advies-genai': boolean;
     'schedule-del-a-rie-advies-time-limit': number;
+    'schedule-dry-run-enabled': boolean;
+    'schedule-dry-run-time-offset-seconds': number;
     'schedule-emergency-phone-number': string;
     'schedule-enable-calendar-subscription': boolean;
     'schedule-enable-open-shifts': boolean;
