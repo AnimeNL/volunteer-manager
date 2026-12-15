@@ -33,6 +33,7 @@ export class TeamsTable extends Table<DBConnection, 'TeamsTable'> {
     teamFlagManagesSecurity = this.columnWithDefaultValue('team_flag_manages_security', 'int');
     teamFlagProgramRequests = this.columnWithDefaultValue('team_flag_program_requests', 'int');
     teamFlagRequestConfirmation = this.columnWithDefaultValue('team_flag_request_confirmation', 'int');
+    teamFlagShiftOfferApproval = this.columnWithDefaultValue('team_flag_shift_offer_approval', 'int');
     teamColourDarkTheme = this.column('team_colour_dark_theme', 'string');
     teamColourLightTheme = this.column('team_colour_light_theme', 'string');
     teamDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('team_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);

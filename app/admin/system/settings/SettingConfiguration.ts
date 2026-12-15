@@ -498,6 +498,16 @@ export const kSettingsConfiguration = {
                     'reassignment from the schedule portal',
             },
             {
+                setting: 'schedule-shift-offer-approval-cutoff-minutes',
+                type: 'number',
+                defaultValue: 30,
+
+                label: 'Shift marketplace: Approval cut-off (minutes)',
+                description:
+                    'Minutes before a shift starts at which lead approval is always required ' +
+                    'for shift offers, regardless of team settings. Set to 0 to disable.',
+            },
+            {
                 setting: 'schedule-unseen-shift-warning-hours',
                 type: 'number',
                 defaultValue: 24,

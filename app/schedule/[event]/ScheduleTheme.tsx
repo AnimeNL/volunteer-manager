@@ -285,6 +285,18 @@ function createScheduleTheme(scheme: M3ColorScheme) {
                 }),
             },
         },
+        MuiButton: {
+            defaultProps: {
+                disableElevation: true,
+            },
+            styleOverrides: {
+                root: {
+                    borderRadius: kPillBorderRadius,
+                    fontWeight: 600,
+                    textTransform: 'none',
+                },
+            },
+        },
         MuiCard: {
             defaultProps: {
                 elevation: 0,

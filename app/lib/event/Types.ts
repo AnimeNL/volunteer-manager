@@ -82,6 +82,7 @@ export interface EventTeam {
     readonly colourDark: string;
     readonly enableDutyBook: boolean;
     readonly enableScheduling: boolean;
+    readonly shiftOfferApproval?: boolean;
     readonly announcement?: string;
     readonly announcementUpdatedMs?: number;
     readonly portalStart?: Temporal.ZonedDateTime;

@@ -76,6 +76,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
             flagManagesSecurity: tTeams.teamFlagManagesSecurity.equals(/* true= */ 1),
             flagProgramRequests: tTeams.teamFlagProgramRequests.equals(/* true= */ 1),
             flagRequestConfirmation: tTeams.teamFlagRequestConfirmation.equals(/* true= */ 1),
+            flagShiftOfferApproval: tTeams.teamFlagShiftOfferApproval.equals(/* true= */ 1),
 
             enabled: tTeams.teamDeleted.isNull(),
         })
@@ -183,7 +184,14 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
             field: 'flagRequestConfirmation',
             title: 'Request for confirmation in the application approve message?',
             description: 'Asks the volunteer to confirm receipt of the e-mail message',
-        }
+        },
+        {
+            field: 'flagShiftOfferApproval',
+            title: 'Require lead approval for shift offers',
+            description:
+                'Requires a volunteering lead to approve offered shifts before teammates can ' +
+                'claim them',
+        },
     ];
 
     // ---------------------------------------------------------------------------------------------

@@ -29,8 +29,6 @@ import { formatDate } from '@lib/Temporal';
 import { getVolunteerHotelBookings } from './hotelData';
 import { requireScheduleAccess } from '../lib/access';
 
-import { kPillBorderRadius } from '../Constants';
-
 /**
  * Type describing a single confirmed hotel room booking.
  */
@@ -104,19 +102,13 @@ function HotelBookingDetails(props: { booking: HotelBooking }) {
                     <Button
                         color="secondary"
                         component="a"
-                        disableElevation
                         endIcon={ <OpenInNewOutlinedIcon fontSize="small" /> }
                         fullWidth
                         href={booking.location}
                         rel="noopener noreferrer"
                         size="small"
                         startIcon={ <LocationOnOutlinedIcon fontSize="small" /> }
-                        sx={{
-                            borderRadius: kPillBorderRadius,
-                            fontWeight: 600,
-                            py: 0.75,
-                            textTransform: 'none',
-                        }}
+                        sx={{ py: 0.75 }}
                         target="_blank"
                         variant="contained">
                         Open in Google Maps

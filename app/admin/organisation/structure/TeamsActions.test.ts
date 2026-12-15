@@ -56,6 +56,7 @@ function buildUpdateTeamInput(visibleTeamIds: number[]) {
         flagManagesSecurity: false,
         flagProgramRequests: false,
         flagRequestConfirmation: false,
+        flagShiftOfferApproval: false,
     };
 }
 

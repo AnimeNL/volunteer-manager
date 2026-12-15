@@ -46,6 +46,7 @@ export async function getTeam(team: number | string): Promise<CachedTeam | undef
                 managesFirstAid: tTeams.teamFlagManagesFirstAid.equals(/* true= */ 1),
                 managesKnowledgeBase: tTeams.teamFlagManagesFaq.equals(/* true= */ 1),
                 managesSecurity: tTeams.teamFlagManagesSecurity.equals(/* true= */ 1),
+                shiftOfferApproval: tTeams.teamFlagShiftOfferApproval.equals(/* true= */ 1),
             },
             integrations: {
                 emailAccountId: tTeams.teamEmailAccountId,

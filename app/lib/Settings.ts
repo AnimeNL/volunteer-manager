@@ -207,6 +207,7 @@ export type Settings = {
     'schedule-search-candidate-fuzziness': number;
     'schedule-search-candidate-minimum-score': number;
     'schedule-search-result-limit': number;
+    'schedule-shift-offer-approval-cutoff-minutes': number;
     'schedule-show-sales-information': boolean;
     'schedule-unseen-shift-warning-hours': number;
 

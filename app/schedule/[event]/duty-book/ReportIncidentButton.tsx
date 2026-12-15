@@ -21,8 +21,6 @@ import type { DutyBookTeam } from './dutyBookData';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { TeamFilterChip } from './TeamFilterChip';
 
-import { kPillBorderRadius } from '../Constants';
-
 import { reportIncident } from './DutyBookActions';
 
 /**
@@ -135,7 +133,6 @@ export function ReportIncidentButton(props: ReportIncidentButtonProps) {
         <>
             <DesktopReportButton
                 color="primary"
-                disableElevation
                 onClick={() => setOpen(true)}
                 size="small"
                 startIcon={ <AddIcon fontSize="small" /> }
@@ -183,10 +180,7 @@ export function ReportIncidentButton(props: ReportIncidentButtonProps) {
 }
 
 const DesktopReportButton = styled(Button)(({ theme }) => ({
-    borderRadius: kPillBorderRadius,
     display: 'none',
-    fontWeight: 600,
-    textTransform: 'none',
     whiteSpace: 'nowrap',
 
     [theme.breakpoints.up('md')]: {

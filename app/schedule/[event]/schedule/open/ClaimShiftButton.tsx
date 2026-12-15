@@ -10,8 +10,6 @@ import Typography from '@mui/material/Typography';
 
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 
-import { kPillBorderRadius } from '../../Constants';
-
 import { claimOpenShift } from './OpenShiftActions';
 
 /**
@@ -48,12 +46,9 @@ export function ClaimShiftButton(props: ClaimShiftButtonProps) {
                 size="small"
                 variant="contained"
                 sx={{
-                    borderRadius: `${kPillBorderRadius}px`,
                     flexShrink: 0,
-                    fontWeight: 600,
                     minWidth: 0,
                     px: 1.75,
-                    textTransform: 'none',
                 }}>
                 Claim
             </Button>

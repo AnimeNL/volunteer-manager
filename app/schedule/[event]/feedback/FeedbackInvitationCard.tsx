@@ -18,8 +18,6 @@ import { styled } from '@mui/material/styles';
 
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 
-import { kPillBorderRadius } from '../Constants';
-
 import { submitFeedback } from './FeedbackActions';
 
 /**
@@ -82,7 +80,6 @@ export function FeedbackInvitationCard(props: FeedbackInvitationCardProps) {
                 </Box>
                 <ShareButton
                     color="primary"
-                    disableElevation
                     onClick={() => setOpen(true)}
                     size="small"
                     startIcon={ <ChatBubbleOutlineOutlinedIcon fontSize="small" /> }
@@ -139,11 +136,8 @@ const InvitationSurface = styled(Stack)(({ theme }) => {
 });
 
 const ShareButton = styled(Button)(({ theme }) => ({
-    borderRadius: kPillBorderRadius,
     flexShrink: 0,
-    fontWeight: 600,
     paddingLeft: theme.spacing(2),
     paddingRight: theme.spacing(2),
-    textTransform: 'none',
     whiteSpace: 'nowrap',
 }));

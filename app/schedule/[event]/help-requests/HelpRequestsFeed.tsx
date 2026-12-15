@@ -31,7 +31,7 @@ import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { mixColor } from '../lib/scheduleStyles';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
-import { kCardBorderRadiusPx, kPillBorderRadius } from '../Constants';
+import { kCardBorderRadiusPx } from '../Constants';
 import { kHelpRequestColours } from '@app/admin/organisation/displays/requests/HelpRequestColours';
 
 import { updateHelpRequest } from './HelpRequestActions';
@@ -142,16 +142,10 @@ function ActiveHelpRequestCard(props: {
 
                     <Button
                         color={config.buttonColor}
-                        disableElevation
                         onClick={() => setDialogOpen(true)}
                         size="small"
                         startIcon={config.buttonIcon}
-                        sx={{
-                            borderRadius: kPillBorderRadius,
-                            flexShrink: 0,
-                            px: 1.75,
-                            textTransform: 'none',
-                        }}
+                        sx={{ flexShrink: 0, px: 1.75 }}
                         variant="contained">
                         {config.buttonLabel}
                     </Button>

@@ -17,7 +17,7 @@ import Typography from '@mui/material/Typography';
 import type { ShiftOfferStatus } from './volunteerScheduleData';
 import { mixColor } from '../lib/scheduleStyles';
 
-import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../Constants';
+import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
 import { cancelShiftOffer } from './VolunteerShiftOfferActions';
 
@@ -109,14 +109,11 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
                     size="small"
                     sx={{
                         bgcolor: mixColor('var(--mui-palette-warning-main)', 22),
-                        borderRadius: `${kPillBorderRadius}px`,
                         color: 'warning.main',
                         flexShrink: 0,
-                        fontWeight: 600,
                         minWidth: 0,
                         px: 1.5,
                         py: 0.375,
-                        textTransform: 'none',
                         typography: 'caption',
                         '&:hover': {
                             bgcolor: mixColor('var(--mui-palette-warning-main)', 32),

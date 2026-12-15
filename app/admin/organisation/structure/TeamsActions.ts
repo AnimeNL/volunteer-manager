@@ -408,6 +408,7 @@ const kUpdateTeamData = z.object({
     flagManagesSecurity: z.boolean(),
     flagProgramRequests: z.boolean(),
     flagRequestConfirmation: z.boolean(),
+    flagShiftOfferApproval: z.boolean(),
 });
 
 /**
@@ -449,6 +450,7 @@ export async function updateTeam(teamId: number, formData: unknown) {
                     teamFlagManagesSecurity: !!data.flagManagesSecurity ? 1 : 0,
                     teamFlagProgramRequests: !!data.flagProgramRequests ? 1 : 0,
                     teamFlagRequestConfirmation: !!data.flagRequestConfirmation ? 1 : 0,
+                    teamFlagShiftOfferApproval: !!data.flagShiftOfferApproval ? 1 : 0,
                 })
                 .where(tTeams.teamId.equals(teamId))
                 .executeUpdate();

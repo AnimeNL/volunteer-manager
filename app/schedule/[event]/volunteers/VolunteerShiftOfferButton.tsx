@@ -14,8 +14,6 @@ import type { ShiftOfferStatus } from './volunteerScheduleData';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { mixColor } from '../lib/scheduleStyles';
 
-import { kPillBorderRadius } from '../Constants';
-
 import { offerShift } from './VolunteerShiftOfferActions';
 
 /**
@@ -55,14 +53,12 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
                 startIcon={ <SwapHorizIcon fontSize="small" /> }
                 sx={{
                     bgcolor: mixColor('var(--mui-palette-m3-sheet)', 45),
-                    borderRadius: `${kPillBorderRadius}px`,
                     color: 'text.primary',
                     flexShrink: 0,
                     fontWeight: 500,
                     minWidth: 0,
                     px: 1.375,
                     py: 0.375,
-                    textTransform: 'none',
                     typography: 'caption',
                     '&:hover': {
                         bgcolor: mixColor('var(--mui-palette-m3-sheet)', 65),

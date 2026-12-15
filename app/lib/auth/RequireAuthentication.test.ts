@@ -66,6 +66,7 @@ describe('requireAuthentication', () => {
             managesFirstAid: false,
             managesKnowledgeBase: false,
             managesSecurity: false,
+            shiftOfferApproval: false,
         },
     };
 

@@ -12,8 +12,6 @@ import Typography from '@mui/material/Typography';
 
 import { Page } from './Page';
 
-import { kPillBorderRadius } from '../Constants';
-
 /**
  * Props accepted by the <ScheduleErrorCard> component.
  */
@@ -59,14 +57,10 @@ export function ScheduleErrorCard(props: ScheduleErrorCardProps) {
                             {props.description}
                         </Typography>
                         { !!props.onRetry &&
-                            <Button variant="contained" disableElevation onClick={props.onRetry}
-                                sx={{
-                                    alignSelf: 'flex-start',
-                                    borderRadius: kPillBorderRadius,
-                                    fontWeight: 600,
-                                    mt: 1,
-                                    textTransform: 'none',
-                                }}>
+                            <Button variant="contained" onClick={props.onRetry} sx={{
+                                alignSelf: 'flex-start',
+                                mt: 1,
+                            }}>
                                 Try again
                             </Button> }
                         <Typography variant="body2" sx={{ pt: 1 }}>

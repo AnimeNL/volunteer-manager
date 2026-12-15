@@ -247,6 +247,12 @@ export interface CachedTeam {
          * Whether this team manages the Security team during events.
          */
         managesSecurity: boolean;
+
+        /**
+         * Whether shift offers by volunteers in this team require lead approval before being
+         * published for others to claim.
+         */
+        shiftOfferApproval: boolean;
     },
 }
 
