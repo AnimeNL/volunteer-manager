@@ -247,6 +247,7 @@ function createScheduleTheme(scheme: M3ColorScheme) {
                         borderRadius: kIconBadgeSmBorderRadiusPx,
                         color: palette[severity].main,
                         display: 'inline-flex',
+                        flexShrink: 0,
                         height: 32,
                         justifyContent: 'center',
                         marginRight: theme.spacing(1.5),
