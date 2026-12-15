@@ -74,6 +74,7 @@ describe('ReminderPublisher', () => {
                 sourceUserId: 99,
                 targetUserId: 42,
             },
+            enforceDryRun: true,
         });
 
         const smsSent = await publisher.publish('sms', {
@@ -96,6 +97,7 @@ describe('ReminderPublisher', () => {
                 sourceUserId: 99,
                 targetUserId: 42,
             },
+            enforceDryRun: true,
         });
     });
 
@@ -185,6 +187,7 @@ describe('ReminderPublisher', () => {
                 sourceUserId: 99,
                 targetUserId: 42,
             },
+            enforceDryRun: true,
         });
 
         const favouriteSent = await publisher.publish('whatsapp', {
@@ -211,6 +214,7 @@ describe('ReminderPublisher', () => {
                 sourceUserId: 99,
                 targetUserId: 42,
             },
+            enforceDryRun: true,
         });
 
         const missingPhone = await publisher.publish('whatsapp', {

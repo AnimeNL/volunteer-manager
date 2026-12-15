@@ -10,6 +10,7 @@ import { type UserSettingsMap, clearUserSettings } from '@lib/UserSettings';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { requireAuthentication } from '@lib/auth';
+import db, { tScheduleReminders, tUsersSettings } from '@lib/database';
 
 import { kSettingsConfiguration } from './SettingConfiguration';
 
@@ -20,6 +21,11 @@ const kScheduleOverviewTileSettings: (keyof UserSettingsMap)[] = [
     'user-schedule-hide-hotel-tile',
     'user-schedule-hide-ticket-tile',
 ];
+
+/**
+ * User setting controlling per-user opt-in to schedule dry-run mode.
+ */
+const kScheduleDryRunParticipantSetting = 'user-schedule-dry-run-participant' as const;
 
 /**
  * Server Action schema for updating system settings, derived from `kSettingsConfiguration`.
@@ -52,6 +58,12 @@ export async function updateSettings(formData: unknown) {
             settings['display-time-offset-seconds'] = 0;
         }
 
+        if (typeof settings['schedule-dry-run-time-offset-seconds'] === 'number' &&
+            Math.abs(settings['schedule-dry-run-time-offset-seconds']) <= 60)
+        {
+            settings['schedule-dry-run-time-offset-seconds'] = 0;
+        }
+
         await writeSettings(settings);
 
         LogBuilder.for('UpdateSystemSettings')
@@ -79,6 +91,40 @@ export async function resetScheduleOverviewTiles() {
             .withSeverity('Warning')
             .record({
                 updated: kScheduleOverviewTileSettings,
+            });
+
+        return { clearedCount, success: true };
+    });
+}
+
+/**
+ * Server Action clearing dry-run participation opt-ins across all users and removing any future
+ * reminder deduplication entries recorded for those participants during a dry run.
+ */
+export async function resetScheduleDryRunParticipants() {
+    return executeServerAction({}, kNoDataRequired, async (_data, props) => {
+        await requireAuthentication(props.authenticationContext, 'system.internals.settings');
+
+        const participantIds = await db.selectFrom(tUsersSettings)
+            .where(tUsersSettings.settingName.equals(kScheduleDryRunParticipantSetting))
+            .selectOneColumn(tUsersSettings.userId)
+            .executeSelectMany();
+
+        if (participantIds.length > 0) {
+            await db.deleteFrom(tScheduleReminders)
+                .where(tScheduleReminders.userId.in(participantIds))
+                    .and(tScheduleReminders.targetStartTime.greaterThan(
+                        Temporal.Now.zonedDateTimeISO('UTC')))
+                .executeDelete();
+        }
+
+        const clearedCount = await clearUserSettings([ kScheduleDryRunParticipantSetting ]);
+
+        LogBuilder.for('UpdateSystemSettings')
+            .withInitiatorUser(props.user)
+            .withSeverity('Warning')
+            .record({
+                updated: [ kScheduleDryRunParticipantSetting ],
             });
 
         return { clearedCount, success: true };

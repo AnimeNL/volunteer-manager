@@ -154,6 +154,7 @@ export class ReminderPublisher {
                     '2': startTimeAndLocation,
                 },
                 attribution,
+                enforceDryRun: true,
             });
 
             return true;
@@ -172,6 +173,7 @@ export class ReminderPublisher {
                     markdown: populated.body,
                 },
                 attribution,
+                enforceDryRun: true,
             });
 
             return true;
@@ -185,6 +187,7 @@ export class ReminderPublisher {
             to: recipient.phoneNumber,
             message: populated.body,
             attribution,
+            enforceDryRun: true,
         });
 
         return true;

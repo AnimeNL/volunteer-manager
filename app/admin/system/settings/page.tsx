@@ -8,6 +8,7 @@ import CelebrationOutlinedIcon from '@mui/icons-material/CelebrationOutlined';
 import DesktopWindowsOutlinedIcon from '@mui/icons-material/DesktopWindowsOutlined';
 import GraphicEqIcon from '@mui/icons-material/GraphicEq';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
+import ScienceOutlinedIcon from '@mui/icons-material/ScienceOutlined';
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import ToggleOnOutlinedIcon from '@mui/icons-material/ToggleOnOutlined';
@@ -29,6 +30,7 @@ const kSectionIcons: Record<keyof typeof kSettingsConfiguration, React.ReactNode
     'General settings': <GraphicEqIcon />,
     'Display settings': <DesktopWindowsOutlinedIcon />,
     'Event settings': <CelebrationOutlinedIcon />,
+    'Schedule: Dry run': <ScienceOutlinedIcon />,
     'Schedule: Reminders': <NotificationsActiveOutlinedIcon />,
     'Schedule: Features': <ToggleOnOutlinedIcon />,
     'Schedule: Display & behaviour': <CalendarMonthOutlinedIcon />,

@@ -49,6 +49,7 @@ function createContext(params: {
         eventState: params.eventState,
         events: new Map(),
         hasTimeOffset: false,
+        timeOffsetSource: 'none',
         user: { id: params.userId, name: 'Test Viewer' } as ScheduleAccessContext['user'],
         volunteers: new VolunteerAccess(params.eventState, params.userId, access, event.slug),
     };

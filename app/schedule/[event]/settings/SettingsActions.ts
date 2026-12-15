@@ -19,6 +19,13 @@ const kUpdateScheduleTimeOffsetData = z.object({
 });
 
 /**
+ * Zod schema describing the data accepted by `updateDryRunParticipation`.
+ */
+const kUpdateDryRunParticipationData = z.object({
+    participating: z.boolean(),
+});
+
+/**
  * Server Action persisting or clearing the signed-in developer's per-user schedule clock offset.
  */
 export async function updateScheduleTimeOffset(eventSlug: string, formData: unknown) {
@@ -35,6 +42,25 @@ export async function updateScheduleTimeOffset(eventSlug: string, formData: unkn
             : undefined;
 
         await writeUserSetting(props.user.id, 'user-schedule-time-offset-seconds', offsetSeconds);
+        return { refresh: true, success: true };
+    });
+}
+
+/**
+ * Server Action opting the signed-in account in or out of schedule dry-run participation.
+ */
+export async function updateDryRunParticipation(eventSlug: string, formData: unknown) {
+    return executeServerAction(formData, kUpdateDryRunParticipationData, async (data, props) => {
+        await requireScheduleAccess(
+            props.authenticationContext,
+            eventSlug,
+            { ignoreAvailabilityWindow: true, permission: 'event.settings' });
+
+        await writeUserSetting(
+            props.user.id,
+            'user-schedule-dry-run-participant',
+            data.participating ? true : undefined);
+
         return { refresh: true, success: true };
     });
 }

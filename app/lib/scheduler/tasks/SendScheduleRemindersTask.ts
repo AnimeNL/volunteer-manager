@@ -110,6 +110,8 @@ export class SendScheduleRemindersTask extends Task {
     override async execute(): Promise<boolean> {
         const settings = await readSettings([
             ...kReminderSettingsKeys,
+            'schedule-dry-run-enabled',
+            'schedule-dry-run-time-offset-seconds',
             'schedule-reminders-active-interval-minutes',
             'schedule-reminders-idle-interval-minutes',
             'schedule-reminders-max-sleep-interval-minutes',
@@ -139,7 +141,16 @@ export class SendScheduleRemindersTask extends Task {
             return true;
         }
 
-        const now = Temporal.Now.zonedDateTimeISO('UTC');
+        const dryRunEnabled = Boolean(settings['schedule-dry-run-enabled']);
+        const rawDryRunOffset = settings['schedule-dry-run-time-offset-seconds'];
+        const dryRunOffsetSeconds =
+            dryRunEnabled && typeof rawDryRunOffset === 'number' && Number.isFinite(rawDryRunOffset)
+                ? Math.trunc(rawDryRunOffset)
+                : 0;
+
+        const now = Temporal.Now.instant()
+            .add({ seconds: dryRunOffsetSeconds })
+            .toZonedDateTimeISO('UTC');
         const windowEnd = now.add({ minutes: leadMinutes });
 
         const { activeEvents, nextEventStartTime } =
@@ -154,7 +165,9 @@ export class SendScheduleRemindersTask extends Task {
 
         this.setIntervalForRepeatingTask(intervals.activeIntervalMs);
 
-        const optedIn = await loadOptedInVolunteers(enabledChannels);
+        const optedIn = await loadOptedInVolunteers(enabledChannels, {
+            onlyDryRunParticipants: dryRunEnabled,
+        });
         if (!optedIn.size) {
             this.log.info('No volunteers have opted in to enabled reminder channels; skipping.');
             return true;

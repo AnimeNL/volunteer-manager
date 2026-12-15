@@ -294,6 +294,32 @@ export const kSettingsConfiguration = {
             },
         ],
     },
+    'Schedule: Dry run': {
+        description:
+            'Settings controlling global dry-run mode for the Volunteer Portal and background ' +
+            'reminders.',
+        settings: [
+            {
+                setting: 'schedule-dry-run-enabled',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Dry run mode',
+                description:
+                    'Enable global dry-run mode and restrict schedule notifications to ' +
+                    'participating accounts',
+            },
+            {
+                setting: 'schedule-dry-run-time-offset-seconds',
+                type: 'number',
+                defaultValue: 0,
+
+                label: 'Time offset (seconds)',
+                description:
+                    'Number of seconds to offset the schedule clock while dry-run mode is active',
+            },
+        ],
+    },
     'Schedule: Reminders': {
         description:
             'Settings controlling the notification channels, scope, and automation of ' +
