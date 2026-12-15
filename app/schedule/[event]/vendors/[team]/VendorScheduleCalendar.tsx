@@ -3,14 +3,21 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { SchedulerEvent, SchedulerEventColor, SchedulerResource }
     from '@mui/x-scheduler-premium/models';
 import Box from '@mui/material/Box';
-import { StandaloneCompactThreeDayViewPremium }
-    from '@mui/x-scheduler-premium/compact-three-day-view-premium';
+import Card from '@mui/material/Card';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
+import { StandaloneCompactDayViewPremium }
+    from '@mui/x-scheduler-premium/compact-day-view-premium';
+import Typography from '@mui/material/Typography';
 
+import type { VendorScheduleDay } from '../vendorScheduleDays';
 import type { VendorScheduleMember, VendorScheduleShift } from '../vendorData';
 
 import { kVendorCalendarHeightPx } from '../vendorPresentation';
@@ -27,14 +34,19 @@ const kResourceColors: readonly SchedulerEventColor[] = [
  */
 interface VendorScheduleCalendarProps {
     /**
+     * Ordered calendar days available for navigation.
+     */
+    days: VendorScheduleDay[];
+
+    /**
+     * Zero-based index into `days` selected on initial render.
+     */
+    initialDayIndex: number;
+
+    /**
      * Chronologically sorted vendor shifts to display on the calendar.
      */
     shifts: VendorScheduleShift[];
-
-    /**
-     * Event start time as an ISO instant string, anchoring the fixed three-day view (Fri–Sun).
-     */
-    startDate: string;
 
     /**
      * IANA timezone of the event in which shift times should be rendered.
@@ -48,13 +60,17 @@ interface VendorScheduleCalendarProps {
 }
 
 /**
- * Full-size, read-only three-day calendar locked to the event's Friday–Sunday window, displaying
- * all scheduled shifts for a vendor team without a sidebar or freeform date navigation.
+ * Full-size, read-only single-day calendar displaying all scheduled shifts for a vendor team,
+ * defaulting to the current day with previous/next day navigation across the event window.
  */
 export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
-    const { shifts, startDate, timeZone, vendors } = props;
+    const { days, initialDayIndex, shifts, timeZone, vendors } = props;
 
-    const { events, resources, visibleDate } = useMemo(() => {
+    const [ selectedDayIndex, setSelectedDayIndex ] = useState(initialDayIndex);
+    const activeDayIndex = Math.min(Math.max(selectedDayIndex, 0), Math.max(days.length - 1, 0));
+    const activeDay = days[activeDayIndex];
+
+    const { events, resources } = useMemo(() => {
         const vendorNames = new Map<number, string>();
         const resources: SchedulerResource[] = vendors.map((vendor, index) => {
             vendorNames.set(vendor.id, vendor.name);
@@ -73,24 +89,59 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
             title: vendorNames.get(shift.vendorId) ?? '',
         }));
 
-        return {
-            events,
-            resources,
-            visibleDate: new Date(startDate),
-        };
-    }, [ shifts, startDate, vendors ]);
+        return { events, resources };
+    }, [ shifts, vendors ]);
+
+    const visibleDate = useMemo(
+        () => new Date(activeDay.date),
+        [ activeDay.date ]);
+
+    const handlePreviousDay = () => {
+        setSelectedDayIndex(index => Math.max(0, index - 1));
+    };
+
+    const handleNextDay = () => {
+        setSelectedDayIndex(index => Math.min(days.length - 1, index + 1));
+    };
 
     return (
-        <Box sx={{ height: kVendorCalendarHeightPx, width: '100%' }}>
-            <StandaloneCompactThreeDayViewPremium
-                dateLocale="en-GB"
-                displayTimezone={timeZone}
-                events={events}
-                readOnly
-                resources={resources}
-                showCurrentTimeIndicator
-                sx={{ border: 'none' }}
-                visibleDate={visibleDate} />
-        </Box>
+        <>
+            { days.length > 1 &&
+                <Card sx={{ px: 0.75, py: 0.5 }}>
+                    <Stack direction="row" sx={{
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                    }}>
+                        <IconButton aria-label="Previous day"
+                                    disabled={activeDayIndex <= 0}
+                                    onClick={handlePreviousDay}
+                                    size="small">
+                            <ChevronLeftIcon />
+                        </IconButton>
+                        <Typography component="div" variant="subtitle2" sx={{ fontWeight: 600 }}>
+                            {activeDay.label}
+                        </Typography>
+                        <IconButton aria-label="Next day"
+                                    disabled={activeDayIndex >= days.length - 1}
+                                    onClick={handleNextDay}
+                                    size="small">
+                            <ChevronRightIcon />
+                        </IconButton>
+                    </Stack>
+                </Card> }
+            <Card>
+                <Box sx={{ height: kVendorCalendarHeightPx, width: '100%' }}>
+                    <StandaloneCompactDayViewPremium
+                        dateLocale="en-GB"
+                        displayTimezone={timeZone}
+                        events={events}
+                        readOnly
+                        resources={resources}
+                        showCurrentTimeIndicator
+                        sx={{ border: 'none' }}
+                        visibleDate={visibleDate} />
+                </Box>
+            </Card>
+        </>
     );
 }

@@ -3,8 +3,6 @@
 
 import { notFound } from 'next/navigation';
 
-import Card from '@mui/material/Card';
-
 import { Header } from '../../components/Header';
 import { Page } from '../../components/Page';
 import { VendorScheduleCalendar } from './VendorScheduleCalendar';
@@ -12,6 +10,7 @@ import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getVendorSchedule } from '../vendorData';
 import { parseVendorTeam } from '../vendorPresentation';
 import { requireScheduleAccess } from '../../lib/access';
+import { resolveVendorScheduleDays } from '../vendorScheduleDays';
 
 import { kVendorPresentation } from '../vendorPresentation';
 
@@ -27,12 +26,14 @@ export default async function ScheduleVendorTeamPage(
     if (!team)
         notFound();
 
-    const { event } = await requireScheduleAccess(
+    const { currentTime, event } = await requireScheduleAccess(
         eventSlug, { permission: { operation: 'read', permission: 'volunteers.vendor-teams' } });
 
     const { shifts, vendors } = await getVendorSchedule(event, team);
     if (!shifts.length)
         notFound();
+
+    const { days, initialDayIndex } = resolveVendorScheduleDays(event, shifts, currentTime);
 
     const presentation = kVendorPresentation[team];
     const Icon = presentation.icon;
@@ -45,13 +46,12 @@ export default async function ScheduleVendorTeamPage(
                     icon={ <Icon /> }
                     title={presentation.title} />
             }>
-            <Card>
-                <VendorScheduleCalendar
-                    shifts={shifts}
-                    startDate={event.startTime.toInstant().toString()}
-                    timeZone={event.timeZone}
-                    vendors={vendors} />
-            </Card>
+            <VendorScheduleCalendar
+                days={days}
+                initialDayIndex={initialDayIndex}
+                shifts={shifts}
+                timeZone={event.timeZone}
+                vendors={vendors} />
         </Page>
     );
 }

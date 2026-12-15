@@ -10,7 +10,7 @@ import type { VendorTeam } from '@lib/database';
 
 /**
  * Full 24-hour natural height (89px day header + 24 * 46px hour rows, plus buffer) so the
- * three-day vendor schedule grid renders without an internal scrollbar.
+ * vendor schedule grid renders without an internal scrollbar.
  */
 export const kVendorCalendarHeightPx = 1225;
 
