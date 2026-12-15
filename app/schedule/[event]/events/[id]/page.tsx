@@ -3,13 +3,14 @@
 
 import { notFound } from 'next/navigation';
 
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 
 import type { EventState } from '@lib/event';
 import type { EventVolunteerShift } from './eventVolunteers';
 import type { VolunteerAccess } from '../../lib/access';
+import { EventDetailsSection } from './EventDetailsSection';
 import { EventFavouriteButton } from './EventFavouriteButton';
-import { EventInfoTrigger } from './EventInfoTrigger';
 import { EventTicketSalesSection } from './EventTicketSalesSection';
 import { EventVolunteersSection } from './EventVolunteersSection';
 import { Header } from '../../components/Header';
@@ -157,9 +158,6 @@ export default async function ScheduleEventPage(
     const location = locationLabels.size === 0
         ? ''
         : (locationLabels.size === 1 ? [ ...locationLabels ][0] : 'Multiple locations…');
-    const dialogLocation = locationLabels.size === 0
-        ? undefined
-        : (locationLabels.size === 1 ? [ ...locationLabels ][0] : 'Multiple locations');
     const description =
         activityDetails?.description?.trim() || activityDetails?.descriptionWeb?.trim() ||
         undefined;
@@ -196,15 +194,7 @@ export default async function ScheduleEventPage(
                         </>
                     }
                     description={location}
-                    leading={
-                        <EventInfoTrigger
-                            adultsOnly={activityDetails?.adultsOnly}
-                            description={description}
-                            location={dialogLocation}
-                            maxVisitors={activityDetails?.maxVisitors}
-                            title={activity.title}
-                            url={websiteUrl} />
-                    }
+                    icon={<EventNoteOutlinedIcon />}
                     title={activity.title} />
             }>
             <Stack spacing={2} useFlexGap>
@@ -220,15 +210,20 @@ export default async function ScheduleEventPage(
                             title={timeslot.locationName}
                             trailing={timeslot.time} /> ) }
                 </ScheduleSection>
-                <EventVolunteersSection
-                    key={activityId}
-                    eventSlug={event.slug}
-                    shifts={volunteerShifts} />
                 <EventTicketSalesSection
                     activityId={activityId}
                     canViewTickets={canViewTickets}
                     eventSlug={event.slug}
                     sales={sales} />
+                <EventDetailsSection
+                    adultsOnly={activityDetails?.adultsOnly}
+                    description={description}
+                    maxVisitors={activityDetails?.maxVisitors}
+                    url={websiteUrl} />
+                <EventVolunteersSection
+                    key={activityId}
+                    eventSlug={event.slug}
+                    shifts={volunteerShifts} />
             </Stack>
         </Page>
     );
