@@ -1,6 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
@@ -42,11 +44,6 @@ export default async function ScheduleTicketPage(props: PageProps<'/schedule/[ev
                 <Card>
                     <CardContent>
                         <Stack spacing={2.5} sx={{ alignItems: 'center' }}>
-                            <Typography variant="body2" sx={{ alignSelf: 'stretch' }}>
-                                We can't wait to see you! Feel free to skip the queues when you
-                                arrive and head straight to the Registration Desk. Just ask a
-                                Steward if you need any help.
-                            </Typography>
                             <QrCode
                                 content={ticket.barcode}
                                 framed
@@ -64,6 +61,12 @@ export default async function ScheduleTicketPage(props: PageProps<'/schedule/[ev
                         </Stack>
                     </CardContent>
                 </Card> }
+            { !!ticket &&
+                <Alert severity="info">
+                    <AlertTitle>Arriving at the festival</AlertTitle>
+                    We can't wait to see you! Skip the queues and head straight to the Registration
+                    Desk with this QR code. Ask any Steward if you need help.
+                </Alert> }
         </Page>
     );
 }
