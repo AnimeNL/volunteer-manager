@@ -76,6 +76,16 @@ export function isExpandableNavigationPathActive(
 export type MobileNavigationTab = 'overview' | 'schedule' | 'areas' | 'more';
 
 /**
+ * Returns whether `relativePathname` belongs to the Events section (`/areas`, `/events`, or
+ * `/locations` and their descendant routes).
+ */
+export function isEventsNavigationPath(relativePathname: string): boolean {
+    return isNavigationPathActive(relativePathname, '/areas') ||
+        isNavigationPathActive(relativePathname, '/events') ||
+        isNavigationPathActive(relativePathname, '/locations');
+}
+
+/**
  * Resolves the active mobile bottom navigation tab from a relative schedule pathname.
  */
 export function getActiveMobileTab(relativePathname: string): MobileNavigationTab {
@@ -83,7 +93,7 @@ export function getActiveMobileTab(relativePathname: string): MobileNavigationTa
         return 'overview';
     if (isNavigationPathActive(relativePathname, '/schedule'))
         return 'schedule';
-    if (isNavigationPathActive(relativePathname, '/areas'))
+    if (isEventsNavigationPath(relativePathname))
         return 'areas';
 
     return 'more';

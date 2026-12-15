@@ -64,7 +64,9 @@ function VolunteerNavigationItems(props: { data: NavigationData; relativePathnam
     });
 
     const isEventsActive = isExpandableNavigationPathActive(
-        relativePathname, '/areas', areaItems.length > 0);
+        relativePathname, '/areas', areaItems.length > 0) ||
+        isNavigationPathActive(relativePathname, '/events') ||
+        isNavigationPathActive(relativePathname, '/locations');
 
     return (
         <>
