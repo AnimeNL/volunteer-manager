@@ -107,16 +107,31 @@ export async function loadActiveAndUpcomingEvents(
 
 /**
  * Loads all volunteers who currently have `'user-schedule-reminder-channel'` set to an enabled
- * channel (`'email'`, `'sms'`, or `'whatsapp'`) in `tUsersSettings`.
+ * channel (`'email'`, `'sms'`, or `'whatsapp'`) in `tUsersSettings`. When `onlyDryRunParticipants`
+ * is set, only accounts with `'user-schedule-dry-run-participant'` enabled are returned.
  */
 export async function loadOptedInVolunteers(
-    enabledChannels?: ReadonlySet<ReminderDeliveryChannel>): Promise<Map<number, OptedInVolunteer>>
+    enabledChannels?: ReadonlySet<ReminderDeliveryChannel>,
+    options?: { onlyDryRunParticipants?: boolean }): Promise<Map<number, OptedInVolunteer>>
 {
+    let allowedUserIds: number[] | undefined;
+    if (options?.onlyDryRunParticipants) {
+        allowedUserIds = await db.selectFrom(tUsersSettings)
+            .where(tUsersSettings.settingName.equals('user-schedule-dry-run-participant'))
+                .and(tUsersSettings.settingValue.equals('true'))
+            .selectOneColumn(tUsersSettings.userId)
+            .executeSelectMany();
+
+        if (!allowedUserIds.length)
+            return new Map();
+    }
+
     const rows = await db.selectFrom(tUsersSettings)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersSettings.userId))
         .where(tUsersSettings.settingName.equals('user-schedule-reminder-channel'))
             .and(tUsersSettings.settingValue.isNotNull())
+            .and(tUsersSettings.userId.inIfValue(allowedUserIds))
         .select({
             userId: tUsers.userId,
             shortName: tUsers.displayName.valueWhenNull(tUsers.firstName),

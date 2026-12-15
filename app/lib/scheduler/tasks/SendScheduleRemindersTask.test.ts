@@ -341,7 +341,9 @@ describe('SendScheduleRemindersTask', () => {
 
         const context = createTaskContext();
         expect(await new SendScheduleRemindersTask(context).execute()).toBe(true);
-        expect(mockLoadOptedIn).toHaveBeenCalledWith(new Set([ 'email', 'whatsapp' ]));
+        expect(mockLoadOptedIn).toHaveBeenCalledWith(
+            new Set([ 'email', 'whatsapp' ]),
+            { onlyDryRunParticipants: false });
         expect(mockPublish).toHaveBeenCalledTimes(2);
         expect(mockPublish).toHaveBeenNthCalledWith(
             1,
@@ -405,5 +407,44 @@ describe('SendScheduleRemindersTask', () => {
         context = createTaskContext();
         expect(await new SendScheduleRemindersTask(context).execute()).toBe(true);
         expect(context.intervalMsForTesting).toBe(5 * 60 * 1000);
+    });
+
+    it('applies the global dry-run offset and restricts opted-in lookup to dry-run participants',
+        async () =>
+    {
+        const offsetSeconds = 48 * 60 * 60;  // +48 hours
+        mockReadSettings.mockResolvedValue({
+            'schedule-dry-run-enabled': true,
+            'schedule-dry-run-time-offset-seconds': offsetSeconds,
+            'schedule-reminders-channel-email': true,
+            'schedule-reminders-lead-minutes': 30,
+        });
+
+        const wallBefore = Temporal.Now.instant().epochMilliseconds;
+        mockLoadEvents.mockResolvedValue({
+            activeEvents: [
+                {
+                    eventId: 1,
+                    name: 'AnimeCon 2026',
+                    slug: '2026',
+                    timeZone: 'Europe/Amsterdam',
+                    startTime: Temporal.Now.zonedDateTimeISO('UTC').add({ hours: 47 }),
+                    endTime: Temporal.Now.zonedDateTimeISO('UTC').add({ hours: 60 }),
+                },
+            ],
+        });
+        mockLoadOptedIn.mockResolvedValue(new Map());
+
+        const context = createTaskContext();
+        expect(await new SendScheduleRemindersTask(context).execute()).toBe(true);
+
+        const [ effectiveNow ] = mockLoadEvents.mock.calls[0] as [ Temporal.ZonedDateTime ];
+        const deltaSeconds = (effectiveNow.epochMilliseconds - wallBefore) / 1000;
+        expect(deltaSeconds).toBeGreaterThanOrEqual(offsetSeconds - 5);
+        expect(deltaSeconds).toBeLessThanOrEqual(offsetSeconds + 5);
+
+        expect(mockLoadOptedIn).toHaveBeenCalledWith(
+            expect.any(Set),
+            { onlyDryRunParticipants: true });
     });
 });
