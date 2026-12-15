@@ -12,6 +12,7 @@ import { Header } from '../../../../components/Header';
 import { Page } from '../../../../components/Page';
 import { ScheduleListRow } from '../../../../components/ScheduleList';
 import { ScheduleSection } from '../../../../components/ScheduleSection';
+import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import { createScheduleMetadataFn } from '../../../../lib/generateScheduleMetadata';
 import { getEventTicketHolders } from '../../../eventTicketData';
 import { parsePositiveId, pluralize } from '../../../../lib/format';
@@ -65,15 +66,17 @@ export default async function ScheduleEventTicketHoldersPage(
                             badge={
                                 holder.count > 1 ? (
                                     <Tooltip title={pluralize(holder.count, 'ticket')}>
-                                        <Chip
-                                            aria-label={pluralize(holder.count, 'ticket')}
-                                            color="primary"
-                                            icon={
-                                                <ConfirmationNumberOutlinedIcon
-                                                    fontSize="inherit" />
-                                            }
-                                            label={`${holder.count}×`}
-                                            size="small" />
+                                        <TooltipIconWrapper>
+                                            <Chip
+                                                aria-label={pluralize(holder.count, 'ticket')}
+                                                color="primary"
+                                                icon={
+                                                    <ConfirmationNumberOutlinedIcon
+                                                        fontSize="inherit" />
+                                                }
+                                                label={`${holder.count}×`}
+                                                size="small" />
+                                        </TooltipIconWrapper>
                                     </Tooltip>
                                 ) : undefined
                             }

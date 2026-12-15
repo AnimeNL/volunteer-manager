@@ -13,6 +13,7 @@ import { MapLinkButton } from '../components/MapLinkButton';
 import { Page } from '../components/Page';
 import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
+import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { loadActiveProgramOverview } from './activeEvents';
@@ -65,10 +66,12 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
                 title={area.name}
                 trailing={activeCount > 0 ? (
                     <Tooltip title={activeLabel}>
-                        <Chip
-                            aria-label={activeLabel}
-                            color="secondary"
-                            label={activeCount} />
+                        <TooltipIconWrapper>
+                            <Chip
+                                aria-label={activeLabel}
+                                color="secondary"
+                                label={activeCount} />
+                        </TooltipIconWrapper>
                     </Tooltip>
                 ) : undefined} />
         );

@@ -13,6 +13,7 @@ import { Page } from '../components/Page';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { TeamDot } from '../components/TeamDot';
+import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import { VolunteerTeamRoster } from './VolunteerTeamRoster';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -61,10 +62,12 @@ function renderTeamGroup(
                         title={team.name}
                         trailing={team.activeCount > 0 ? (
                             <Tooltip title={activeLabel}>
-                                <Chip
-                                    aria-label={activeLabel}
-                                    color="secondary"
-                                    label={team.activeCount} />
+                                <TooltipIconWrapper>
+                                    <Chip
+                                        aria-label={activeLabel}
+                                        color="secondary"
+                                        label={team.activeCount} />
+                                </TooltipIconWrapper>
                             </Tooltip>
                         ) : undefined} />
                 );
