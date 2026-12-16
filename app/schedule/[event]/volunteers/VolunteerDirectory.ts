@@ -1,0 +1,749 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import 'server-only';
+
+import type { AccessControl } from '@lib/auth/access';
+import type { CachedEvent } from '@lib/cache';
+import type { EventShift, EventShiftAssignment, EventState, EventStateAtTime, EventTeam,
+    EventVolunteer, VolunteerStateAtTime } from '@lib/event';
+import type { VolunteerAccessResult } from '../lib/access';
+import { VolunteerAccess } from '../lib/access';
+import { formatDate } from '@lib/Temporal';
+import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotTiming,
+    groupEntriesByDay, resolveTimeWithLogicalDay, toEventTime } from '../lib/programTime';
+import { getEventState } from '@lib/event';
+import { getFavouritedActivityIds } from '../lib/favourites';
+import { readSettings } from '@lib/Settings';
+
+/**
+ * Colleague working alongside or continuing after a volunteer on a shift.
+ */
+export interface VolunteerShiftPerson {
+    from?: string;
+    id: number;
+    isCrossTeam: boolean;
+    name: string;
+    teamColour?: string;
+    teamName?: string;
+    until?: string;
+}
+
+/**
+ * Two-step offer state for a volunteer's future assigned shift.
+ */
+export type ShiftOfferStatus = 'pending' | 'approved';
+
+/**
+ * Expandable operational details for a scheduled shift on a volunteer's schedule.
+ */
+export interface VolunteerShiftDetails {
+    after: VolunteerShiftPerson[];
+    colleagues: VolunteerShiftPerson[];
+    hideNoRelief?: boolean;
+    location?: {
+        id?: number;
+        label: string;
+    };
+}
+
+/**
+ * Single shift or favourited program entry displayed on a volunteer's schedule.
+ */
+export type VolunteerScheduleEntry =
+    | {
+        activityId?: number;
+        assignmentId: number;
+        canOffer?: boolean;
+        endMs: number;
+        fullTime?: string;
+        isPast: boolean;
+        offerStatus?: ShiftOfferStatus;
+        progress: number | undefined;
+        requiresOfferApproval?: boolean;
+        shiftDetails: VolunteerShiftDetails;
+        startMs: number;
+        state: 'active' | 'default' | 'past';
+        time: string;
+        title: string;
+        type: 'shift';
+    }
+    | {
+        activityId: number;
+        endMs: number;
+        isPast: boolean;
+        progress: number | undefined;
+        startMs: number;
+        state: 'active' | 'default' | 'past';
+        time: string;
+        timeslotId: number;
+        title: string;
+        type: 'favourite';
+    };
+
+/**
+ * Logical festival day grouping shifts and favourited events on a volunteer's schedule.
+ */
+interface VolunteerScheduleDay {
+    dateKey: string;
+    entries: VolunteerScheduleEntry[];
+    isPast: boolean;
+    label: string;
+    showPastDivider: boolean;
+}
+
+/**
+ * Team-scoped participation notes visible or editable for a volunteer on their schedule page.
+ */
+export interface VolunteerTeamNote {
+    canEdit: boolean;
+    notes?: string;
+    teamColour: string;
+    teamId: number;
+    teamName: string;
+    teamSlug: string;
+}
+
+/**
+ * Base profile and day-grouped schedule for an individual volunteer.
+ */
+export interface VolunteerScheduleData {
+    accessLevel: 'full' | 'shared-shift';
+    avatar?: string;
+    canEditAvatar: boolean;
+    days: VolunteerScheduleDay[];
+    hasFavourites: boolean;
+    hasShifts: boolean;
+    id?: number;
+    isSelf: boolean;
+    name: string;
+    notes: VolunteerTeamNote[];
+    phoneNumber?: string;
+    subtitle: string;
+}
+
+/**
+ * Individual volunteer entry displayed in a team roster.
+ */
+export interface VolunteerSummary {
+    activeShift?: string;
+    avatar?: string;
+    id: number;
+    isBackup?: boolean;
+    name: string;
+    role: string;
+    roleLeader?: boolean;
+    unavailableUntil?: string;
+}
+
+/**
+ * Team summary displayed on the `/volunteers` hub page.
+ */
+export interface VolunteerTeamSummary {
+    activeCount: number;
+    activeFirstNames: string[];
+    colour: string;
+    isUserTeam: boolean;
+    name: string;
+    slug: string;
+    totalCount: number;
+}
+
+/**
+ * Full team detail including its roster of volunteers.
+ */
+interface VolunteerTeamDetail extends VolunteerTeamSummary {
+    volunteers: VolunteerSummary[];
+}
+
+/**
+ * Viewer and event context required to evaluate team and volunteer visibility.
+ */
+interface VolunteerViewerContext {
+    access: AccessControl;
+    currentTime: Temporal.ZonedDateTime;
+    event: CachedEvent;
+    eventState?: EventState;
+    user: { id: number };
+    volunteers?: VolunteerAccess;
+}
+
+interface ResolvedVolunteerState {
+    eventState: EventState;
+    volunteerAccess: VolunteerAccess;
+}
+
+/**
+ * Resolves individual volunteer schedules, team rosters, and visibility-filtered team summaries
+ * for the schedule portal.
+ */
+export class VolunteerDirectory {
+    readonly #context: VolunteerViewerContext;
+
+    constructor(context: VolunteerViewerContext) {
+        this.#context = context;
+    }
+
+    /**
+     * Returns a volunteer's base profile and day-grouped schedule (shifts plus favourited events
+     * when viewing oneself), enforcing `VolunteerAccess` visibility tiers.
+     */
+    async getSchedule(targetUserId: number): Promise<VolunteerScheduleData | undefined> {
+        const { currentTime, event, user } = this.#context;
+        const isSelf = targetUserId === user.id;
+
+        const [ state, favouritedActivityIds, offerSettings ] = await Promise.all([
+            this.#resolveState(),
+            isSelf ? getFavouritedActivityIds(event.id, targetUserId) : Promise.resolve(undefined),
+            isSelf
+                ? readSettings([
+                    'schedule-enable-shift-offers',
+                    'schedule-shift-offer-approval-cutoff-minutes',
+                ])
+                : Promise.resolve(undefined),
+        ]);
+
+        if (!state)
+            return undefined;
+
+        const { eventState, volunteerAccess } = state;
+        const nowMs = currentTime.epochMilliseconds;
+        const accessResult = volunteerAccess.queryVolunteer(targetUserId);
+        const volunteer = eventState.volunteers.getVolunteer(targetUserId);
+        const favouriteEntries = isSelf && favouritedActivityIds
+            ? this.#collectFavouriteEntries(eventState, favouritedActivityIds, nowMs)
+            : [];
+
+        if (!accessResult || !volunteer) {
+            if (!isSelf)
+                return undefined;
+
+            return {
+                accessLevel: 'full',
+                canEditAvatar: false,
+                days: groupEntriesByDay(favouriteEntries, eventState.timeZone),
+                hasFavourites: favouriteEntries.length > 0,
+                hasShifts: false,
+                isSelf: true,
+                name: 'Your schedule',
+                notes: [],
+                subtitle: event.shortName,
+            };
+        }
+
+        const shiftEntries = this.#collectVisibleShiftEntries(
+            state, targetUserId, nowMs, {
+                cutoffMinutes:
+                    offerSettings?.['schedule-shift-offer-approval-cutoff-minutes'] ?? 30,
+                isSelf,
+                offersEnabled: !!offerSettings?.['schedule-enable-shift-offers'],
+            });
+
+        const sharedTeamIds = accessResult.level === 'shared-shift'
+            ? accessResult.sharedTeamIds
+            : undefined;
+
+        return {
+            accessLevel: accessResult.level,
+            avatar: volunteer.avatar,
+            canEditAvatar: accessResult.canEditAvatar,
+            days: groupEntriesByDay([ ...shiftEntries, ...favouriteEntries ], eventState.timeZone),
+            hasFavourites: favouriteEntries.length > 0,
+            hasShifts: shiftEntries.length > 0,
+            id: volunteer.id,
+            isSelf,
+            name: volunteer.name,
+            notes: this.#collectVisibleVolunteerNotes(eventState, volunteer, accessResult),
+            phoneNumber: accessResult.canViewPhoneNumber ? volunteer.phoneNumber : undefined,
+            subtitle: this.#formatVolunteerSubtitle(
+                eventState, volunteer, accessResult, sharedTeamIds),
+        };
+    }
+
+    /**
+     * Returns visible volunteer team summaries for the signed-in viewer, ordered alphabetically by
+     * team name. Excludes teams with no accepted volunteers.
+     */
+    async getTeams(): Promise<VolunteerTeamSummary[]> {
+        const state = await this.#resolveState();
+        if (!state)
+            return [];
+
+        const { eventState, volunteerAccess } = state;
+        const stateAtTime = eventState.at(this.#context.currentTime);
+        const summaries: VolunteerTeamSummary[] = [];
+
+        for (const team of eventState.volunteers.getTeams()) {
+            if (!volunteerAccess.canSeeTeam(team.id))
+                continue;
+
+            const summary = this.#buildTeamSummary(stateAtTime, volunteerAccess, team);
+            if (summary.totalCount > 0)
+                summaries.push(summary);
+        }
+
+        return summaries;
+    }
+
+    /**
+     * Returns volunteer team detail and live roster for `teamSlug` if the team exists and is
+     * visible to the signed-in viewer, or `undefined` otherwise.
+     */
+    async getTeamDetail(teamSlug: string): Promise<VolunteerTeamDetail | undefined> {
+        const state = await this.#resolveState();
+        if (!state)
+            return undefined;
+
+        const { eventState, volunteerAccess } = state;
+        const team = eventState.volunteers.getTeam(teamSlug);
+        if (!team || !volunteerAccess.canSeeTeam(team.id))
+            return undefined;
+
+        return this.#buildTeamDetail(state, team);
+    }
+
+    async #resolveState(): Promise<ResolvedVolunteerState | undefined> {
+        const eventState = this.#context.eventState ?? await getEventState(this.#context.event);
+        if (!eventState)
+            return undefined;
+
+        const volunteerAccess = this.#context.volunteers ?? new VolunteerAccess(
+            eventState, this.#context.user.id, this.#context.access, this.#context.event.slug);
+
+        return { eventState, volunteerAccess };
+    }
+
+    #formatVolunteerSubtitle(
+        eventState: EventState,
+        volunteer: EventVolunteer,
+        accessResult: VolunteerAccessResult,
+        sharedTeamIds?: ReadonlySet<number>): string
+    {
+        const visibleTeamIds = accessResult.level === 'full'
+            ? accessResult.visibleTeamIds
+            : sharedTeamIds;
+        const visibleParticipations = visibleTeamIds
+            ? volunteer.participations.filter(p => visibleTeamIds.has(p.teamId))
+            : [];
+
+        const entries: { role: string; team: string }[] = [];
+        for (const participation of visibleParticipations) {
+            const team = eventState.volunteers.getTeam(participation.teamId);
+            if (!team)
+                continue;
+
+            const role = eventState.volunteers.getRole(participation.roleId)?.name ?? team.title;
+            entries.push({ role, team: team.name });
+        }
+
+        if (!entries.length) {
+            if (accessResult.level === 'shared-shift' && sharedTeamIds?.size) {
+                return [ ...sharedTeamIds ]
+                    .map(teamId => eventState.volunteers.getTeam(teamId)?.name)
+                    .filter((name): name is string => !!name)
+                    .join(', ');
+            }
+
+            return '';
+        }
+
+        if (entries.length === 1) {
+            const { role, team } = entries[0];
+            return role === team ? role : `${role} · ${team}`;
+        }
+
+        const uniqueRoles = new Set(entries.map(entry => entry.role));
+        const teamNames = entries.map(entry => entry.team).join(', ');
+        if (uniqueRoles.size === 1)
+            return `${entries[0].role} · ${teamNames}`;
+
+        return teamNames;
+    }
+
+    #resolveShiftLocation(
+        eventState: EventState,
+        shift: EventShift): VolunteerShiftDetails['location']
+    {
+        const label = formatShiftLocationLabel(eventState, shift);
+        if (!label || shift.locationId === undefined)
+            return undefined;
+
+        const hasProgramTimeslots =
+            eventState.scheduleProgram.getTimeslotsForLocation(shift.locationId).length > 0;
+
+        return {
+            id: hasProgramTimeslots ? shift.locationId : undefined,
+            label,
+        };
+    }
+
+    #resolveVolunteerTeamId(
+        volunteer: EventVolunteer,
+        volunteerAccess: VolunteerAccess,
+        shiftTeamId: number): number
+    {
+        if (volunteerAccess.canSeeTeam(shiftTeamId) &&
+            volunteer.participations.some(participation => participation.teamId === shiftTeamId))
+        {
+            return shiftTeamId;
+        }
+
+        const visibleParticipation = volunteer.participations.find(
+            participation => volunteerAccess.canSeeTeam(participation.teamId));
+        if (visibleParticipation)
+            return visibleParticipation.teamId;
+
+        if (volunteer.participations.some(participation => participation.teamId === shiftTeamId))
+            return shiftTeamId;
+
+        return volunteer.participations[0]?.teamId ?? shiftTeamId;
+    }
+
+    #buildShiftPerson(
+        { eventState, volunteerAccess }: ResolvedVolunteerState,
+        otherAssignment: EventShiftAssignment,
+        subjectAssignment: EventShiftAssignment,
+        timing: 'from' | 'until'): VolunteerShiftPerson | undefined
+    {
+        const volunteer = eventState.volunteers.getVolunteer(otherAssignment.userId);
+        if (!volunteer)
+            return undefined;
+
+        const teamId = this.#resolveVolunteerTeamId(
+            volunteer, volunteerAccess, otherAssignment.teamId);
+        const team = eventState.volunteers.getTeam(teamId);
+        return {
+            from: timing === 'from' && otherAssignment.startMs > subjectAssignment.startMs
+                ? formatDate(toEventTime(otherAssignment.startMs, eventState.timeZone), 'HH:mm')
+                : undefined,
+            id: volunteer.id,
+            isCrossTeam: teamId !== subjectAssignment.teamId,
+            name: volunteer.name,
+            teamColour: team?.colourLight,
+            teamName: team?.name,
+            until: timing === 'until'
+                ? formatDate(toEventTime(otherAssignment.endMs, eventState.timeZone), 'HH:mm')
+                : undefined,
+        };
+    }
+
+    #collectShiftColleaguesAndRelief(
+        state: ResolvedVolunteerState,
+        assignment: EventShiftAssignment): {
+        after: VolunteerShiftPerson[];
+        colleagues: VolunteerShiftPerson[];
+    } {
+        const { after, colleagues } = state.eventState.shifts.getColleaguesAndRelief(
+            assignment, other => state.volunteerAccess.canSeeShift(other.id));
+
+        const buildSortedPeople = (
+            entries: readonly EventShiftAssignment[],
+            mode: 'from' | 'until'): VolunteerShiftPerson[] =>
+        {
+            const people: VolunteerShiftPerson[] = [];
+            for (const other of entries) {
+                const person = this.#buildShiftPerson(state, other, assignment, mode);
+                if (person)
+                    people.push(person);
+            }
+            return people.sort((lhs, rhs) =>
+                Number(lhs.isCrossTeam) - Number(rhs.isCrossTeam) ||
+                lhs.name.localeCompare(rhs.name));
+        };
+
+        return {
+            after: buildSortedPeople(after, 'until'),
+            colleagues: buildSortedPeople(colleagues, 'from'),
+        };
+    }
+
+    #resolveShiftOfferStatus(
+        assignment: EventShiftAssignment,
+        isFutureShift: boolean,
+        showOfferStatus: boolean): ShiftOfferStatus | undefined
+    {
+        if (!showOfferStatus || !isFutureShift)
+            return undefined;
+
+        if (assignment.available)
+            return 'approved';
+
+        if (assignment.offerRequestedMs !== undefined)
+            return 'pending';
+
+        return undefined;
+    }
+
+    #hasSelfContinuation(
+        assignment: EventShiftAssignment,
+        ownAssignments: readonly EventShiftAssignment[]): boolean
+    {
+        return ownAssignments.some(other =>
+            other.id !== assignment.id &&
+            other.startMs <= assignment.endMs &&
+            other.endMs > assignment.endMs &&
+            (other.shiftId === assignment.shiftId ||
+                (assignment.activityId !== undefined &&
+                    other.activityId === assignment.activityId)));
+    }
+
+    #collectVisibleShiftEntries(
+        state: ResolvedVolunteerState,
+        targetUserId: number,
+        nowMs: number,
+        options: { cutoffMinutes: number; isSelf: boolean; offersEnabled: boolean },
+    ): VolunteerScheduleEntry[] {
+        const { eventState, volunteerAccess } = state;
+        const { scheduleProgram } = eventState;
+        const entries: VolunteerScheduleEntry[] = [];
+        const assignments = eventState.shifts.getAssignmentsForVolunteer(targetUserId);
+        const locationCache = new Map<number, VolunteerShiftDetails['location']>();
+
+        for (const assignment of assignments) {
+            if (!volunteerAccess.canSeeShift(assignment.id))
+                continue;
+
+            const shift = eventState.shifts.getShift(assignment.shiftId);
+            if (!shift)
+                continue;
+
+            let location: VolunteerShiftDetails['location'];
+            if (shift.locationId !== undefined) {
+                if (!locationCache.has(shift.locationId)) {
+                    locationCache.set(
+                        shift.locationId, this.#resolveShiftLocation(eventState, shift));
+                }
+                location = locationCache.get(shift.locationId);
+            }
+
+            const start = toEventTime(assignment.startMs, eventState.timeZone);
+            const end = toEventTime(assignment.endMs, eventState.timeZone);
+            const { isPast, progress, state: timingState } = getTimeslotTiming(
+                assignment.startMs, assignment.endMs, nowMs);
+            const { after, colleagues } = this.#collectShiftColleaguesAndRelief(state, assignment);
+
+            const isFutureShift = timingState === 'default' && !isPast;
+            const canOffer = options.isSelf && options.offersEnabled && isFutureShift;
+            const team = eventState.volunteers.getTeam(assignment.teamId);
+            const cutoffMs = options.cutoffMinutes > 0 ? options.cutoffMinutes * 60 * 1000 : 0;
+            const requiresOfferApproval = canOffer
+                ? Boolean(team?.shiftOfferApproval) ||
+                    (cutoffMs > 0 && assignment.startMs - nowMs <= cutoffMs)
+                : undefined;
+
+            entries.push({
+                activityId: scheduleProgram.getActivityIdForShift(shift.id),
+                assignmentId: assignment.id,
+                canOffer,
+                endMs: assignment.endMs,
+                fullTime: formatTimeRange(start, end, { includeDay: true }),
+                isPast,
+                offerStatus: this.#resolveShiftOfferStatus(
+                    assignment, isFutureShift, options.isSelf),
+                progress,
+                requiresOfferApproval,
+                shiftDetails: {
+                    after,
+                    colleagues,
+                    hideNoRelief: shift.isBackup || this.#hasSelfContinuation(assignment, assignments)
+                        ? true
+                        : undefined,
+                    location,
+                },
+                startMs: assignment.startMs,
+                state: timingState,
+                time: formatTimeRange(start, end),
+                title: shift.name,
+                type: 'shift',
+            });
+        }
+
+        return entries;
+    }
+
+    #collectFavouriteEntries(
+        eventState: EventState,
+        favouritedActivityIds: ReadonlySet<number>,
+        nowMs: number): VolunteerScheduleEntry[]
+    {
+        const { scheduleProgram } = eventState;
+        const entries: VolunteerScheduleEntry[] = [];
+
+        for (const activityId of favouritedActivityIds) {
+            const activity = scheduleProgram.getActivity(activityId);
+            if (!activity)
+                continue;
+
+            for (const slot of scheduleProgram.getTimeslotsForActivity(activityId)) {
+                const start = toEventTime(slot.startMs, eventState.timeZone);
+                const end = toEventTime(slot.endMs, eventState.timeZone);
+                const { isPast, progress, state } = getTimeslotTiming(
+                    slot.startMs, slot.endMs, nowMs);
+
+                entries.push({
+                    activityId: activity.id,
+                    endMs: slot.endMs,
+                    isPast,
+                    progress,
+                    startMs: slot.startMs,
+                    state,
+                    time: formatTimeRange(start, end),
+                    timeslotId: slot.id,
+                    title: activity.title,
+                    type: 'favourite',
+                });
+            }
+        }
+
+        return entries;
+    }
+
+    #collectVisibleVolunteerNotes(
+        eventState: EventState,
+        volunteer: EventVolunteer,
+        accessResult: VolunteerAccessResult): VolunteerTeamNote[]
+    {
+        if (accessResult.level !== 'full')
+            return [];
+
+        const notes: VolunteerTeamNote[] = [];
+        for (const participation of volunteer.participations) {
+            const canRead = accessResult.readableNoteTeamIds.has(participation.teamId);
+            const canEdit = accessResult.editableNoteTeamIds.has(participation.teamId);
+            if (!canRead && !canEdit)
+                continue;
+
+            const team = eventState.volunteers.getTeam(participation.teamId);
+            if (!team)
+                continue;
+
+            const trimmedNotes = canRead ? participation.notes?.trim() : undefined;
+            notes.push({
+                canEdit,
+                notes: trimmedNotes || undefined,
+                teamColour: team.colourLight,
+                teamId: team.id,
+                teamName: team.name,
+                teamSlug: team.slug,
+            });
+        }
+
+        notes.sort((lhs, rhs) => lhs.teamName.localeCompare(rhs.teamName));
+        return notes;
+    }
+
+    #formatUnavailableUntil(
+        availableAgainAtMs: number | undefined,
+        localCurrentDate: Temporal.PlainDate,
+        timeZone: string): string
+    {
+        if (availableAgainAtMs === undefined)
+            return 'indefinite';
+
+        const { sameLogicalDay, time: returnTime } = resolveTimeWithLogicalDay(
+            availableAgainAtMs, localCurrentDate, timeZone);
+
+        return formatDate(returnTime, sameLogicalDay ? 'HH:mm' : 'ddd HH:mm');
+    }
+
+    #buildVolunteerSummary(
+        { eventState, volunteerAccess }: ResolvedVolunteerState,
+        team: EventTeam,
+        volunteerState: VolunteerStateAtTime,
+        localCurrentDate: Temporal.PlainDate): VolunteerSummary
+    {
+        const { volunteer } = volunteerState;
+        const role = eventState.volunteers.getVolunteerRole(volunteer.id, team.id);
+        const visibleActiveAssignments = volunteerState.activeAssignments.filter(
+            assignment => volunteerAccess.canSeeShift(assignment.id));
+
+        let activeShift: string | undefined;
+        let isBackup: boolean | undefined;
+
+        if (visibleActiveAssignments.length > 0) {
+            activeShift = eventState.shifts.getShift(visibleActiveAssignments[0].shiftId)?.name;
+            if (visibleActiveAssignments.some(
+                assignment => eventState.shifts.getShift(assignment.shiftId)?.isBackup))
+            {
+                isBackup = true;
+            }
+        }
+
+        let unavailableUntil: string | undefined;
+        if (!activeShift && volunteerState.status === 'unavailable') {
+            unavailableUntil = this.#formatUnavailableUntil(
+                volunteerState.availableAgainAtMs, localCurrentDate, eventState.timeZone);
+        }
+
+        return {
+            activeShift,
+            avatar: volunteer.avatar,
+            id: volunteer.id,
+            isBackup,
+            name: volunteer.name,
+            role: role?.name ?? team.title,
+            roleLeader: role?.isLeader ? true : undefined,
+            unavailableUntil,
+        };
+    }
+
+    #finalizeTeamSummary(
+        volunteerAccess: VolunteerAccess,
+        team: EventTeam,
+        activeFirstNames: string[],
+        totalCount: number): VolunteerTeamSummary
+    {
+        activeFirstNames.sort((lhs, rhs) => lhs.localeCompare(rhs));
+
+        return {
+            activeCount: activeFirstNames.length,
+            activeFirstNames,
+            colour: team.colourLight,
+            isUserTeam: volunteerAccess.isMemberTeam(team.id),
+            name: team.name,
+            slug: team.slug,
+            totalCount,
+        };
+    }
+
+    #buildTeamSummary(
+        stateAtTime: EventStateAtTime,
+        volunteerAccess: VolunteerAccess,
+        team: EventTeam): VolunteerTeamSummary
+    {
+        const states = stateAtTime.volunteers({ teamId: team.id });
+        const activeFirstNames: string[] = [];
+
+        for (const volunteerState of states) {
+            const hasVisibleActiveShift = volunteerState.activeAssignments.some(
+                assignment => volunteerAccess.canSeeShift(assignment.id));
+            if (hasVisibleActiveShift)
+                activeFirstNames.push(volunteerState.volunteer.firstName);
+        }
+
+        return this.#finalizeTeamSummary(volunteerAccess, team, activeFirstNames, states.length);
+    }
+
+    #buildTeamDetail(state: ResolvedVolunteerState, team: EventTeam): VolunteerTeamDetail {
+        const { eventState, volunteerAccess } = state;
+        const { currentTime } = this.#context;
+        const states = eventState.at(currentTime).volunteers({ teamId: team.id });
+        const localCurrentDate =
+            getLogicalDate(toEventTime(currentTime.epochMilliseconds, eventState.timeZone));
+        const activeFirstNames: string[] = [];
+        const volunteers: VolunteerSummary[] = [];
+
+        for (const volunteerState of states) {
+            const summary = this.#buildVolunteerSummary(state, team, volunteerState, localCurrentDate);
+            volunteers.push(summary);
+
+            if (summary.activeShift !== undefined)
+                activeFirstNames.push(volunteerState.volunteer.firstName);
+        }
+
+        return {
+            ...this.#finalizeTeamSummary(volunteerAccess, team, activeFirstNames, states.length),
+            volunteers,
+        };
+    }
+}

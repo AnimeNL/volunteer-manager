@@ -10,7 +10,7 @@ import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 
-import type { ShiftOfferStatus } from './volunteerScheduleData';
+import type { ShiftOfferStatus } from './VolunteerDirectory';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { mixColor } from '../lib/scheduleStyles';
 

@@ -6,7 +6,7 @@ import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 
-import type { VolunteerTeamSummary } from './volunteerTeamData';
+import type { VolunteerTeamSummary } from './VolunteerDirectory';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
@@ -14,10 +14,10 @@ import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { TeamDot } from '../components/TeamDot';
 import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
+import { VolunteerDirectory } from './VolunteerDirectory';
 import { VolunteerTeamRoster } from './VolunteerTeamRoster';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { getVolunteerTeamDetail, getVolunteerTeams } from './volunteerTeamData';
 import { pluralize } from '../lib/format';
 import { requireScheduleAccess } from '../lib/access';
 
@@ -88,11 +88,12 @@ export default async function ScheduleVolunteersPage(
 
     const visibleTeams = (scheduleContext.eventState?.volunteers.getTeams() ?? [])
         .filter(team => scheduleContext.volunteers.canSeeTeam(team.id));
+    const directory = new VolunteerDirectory(scheduleContext);
     const singleTeam = visibleTeams.length === 1
-        ? await getVolunteerTeamDetail(scheduleContext, visibleTeams[0].slug)
+        ? await directory.getTeamDetail(visibleTeams[0].slug)
         : undefined;
     const teams = visibleTeams.length > 1
-        ? await getVolunteerTeams(scheduleContext)
+        ? await directory.getTeams()
         : [];
 
     let content: React.ReactNode;

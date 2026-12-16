@@ -7,9 +7,9 @@ import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 
 import { Header } from '../../../components/Header';
 import { Page } from '../../../components/Page';
+import { VolunteerDirectory } from '../../VolunteerDirectory';
 import { VolunteerTeamRoster } from '../../VolunteerTeamRoster';
 import { createScheduleMetadataFn } from '../../../lib/generateScheduleMetadata';
-import { getVolunteerTeamDetail } from '../../volunteerTeamData';
 import { pluralize } from '../../../lib/format';
 import { requireScheduleAccess } from '../../../lib/access';
 
@@ -21,7 +21,7 @@ export default async function ScheduleVolunteerTeamPage(
 {
     const { event: eventSlug, team: teamSlug } = await props.params;
     const scheduleContext = await requireScheduleAccess(eventSlug);
-    const team = await getVolunteerTeamDetail(scheduleContext, teamSlug);
+    const team = await new VolunteerDirectory(scheduleContext).getTeamDetail(teamSlug);
     if (!team)
         notFound();
 

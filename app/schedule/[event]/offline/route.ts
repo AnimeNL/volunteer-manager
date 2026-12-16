@@ -3,9 +3,9 @@
 
 import type { NextRequest } from 'next/server';
 
+import { VolunteerDirectory } from '../volunteers/VolunteerDirectory';
 import { computeM3ColorScheme, resolveThemeColor } from '../lib/m3ColorScheme';
 import { formatDate } from '@lib/Temporal';
-import { getVolunteerSchedule } from '../volunteers/volunteerScheduleData';
 import { readSettings } from '@lib/Settings';
 import { renderOfflineSchedule } from './renderOfflineSchedule';
 import { resolveScheduleAccess } from '../lib/access';
@@ -40,7 +40,7 @@ export async function GET(
     const scheduleContext = accessResult.context;
 
     const [ schedule, settings ] = await Promise.all([
-        getVolunteerSchedule(scheduleContext, scheduleContext.user.id),
+        new VolunteerDirectory(scheduleContext).getSchedule(scheduleContext.user.id),
         readSettings([ 'schedule-emergency-phone-number', 'theme-color' ]),
     ]);
 

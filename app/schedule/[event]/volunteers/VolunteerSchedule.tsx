@@ -16,7 +16,7 @@ import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 
 import type { ShiftOfferStatus, VolunteerScheduleData, VolunteerScheduleEntry }
-    from './volunteerScheduleData';
+    from './VolunteerDirectory';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableScheduleGroup, ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';

@@ -4,8 +4,7 @@
 import { AccessControl } from '@lib/auth/access';
 import { type BuildTestEventStateOptions, buildTestEvent, buildTestEventState, ms, zdt }
     from '@lib/test/eventState';
-import { getVolunteerSchedule } from './volunteerScheduleData';
-import { getVolunteerTeamDetail, getVolunteerTeams } from './volunteerTeamData';
+import { VolunteerDirectory } from './VolunteerDirectory';
 
 import { kActivityType } from '@lib/database';
 import { kInternalActivityOffset } from '@lib/event';
@@ -109,7 +108,7 @@ describe('volunteerData', () => {
 
         // Crew Care (own) and Crew (visible) appear; Stewards (hidden) and Empty Team (0) do not.
         // Bob's hidden Stewards shift does not count in Crew active.
-        const teams = await getVolunteerTeams(context);
+        const teams = await new VolunteerDirectory(context).getTeams();
         expect(teams).toMatchObject([
             {
                 activeCount: 2,
@@ -127,7 +126,7 @@ describe('volunteerData', () => {
             },
         ]);
 
-        const crew = await getVolunteerTeamDetail(context, 'crew');
+        const crew = await new VolunteerDirectory(context).getTeamDetail('crew');
         expect(crew?.volunteers.map(v => ({
             activeShift: v.activeShift,
             id: v.id,
@@ -139,7 +138,7 @@ describe('volunteerData', () => {
             { activeShift: 'Stewards Post', id: 22, isBackup: undefined, roleLeader: true },
         ]);
 
-        expect(await getVolunteerTeamDetail(context, 'stewards')).toBeUndefined();
+        expect(await new VolunteerDirectory(context).getTeamDetail('stewards')).toBeUndefined();
     });
 
     it('returns self schedule with shifts and favourited program events grouped by day', async () => {
@@ -173,7 +172,7 @@ describe('volunteerData', () => {
             boundaryHours: { beforeStart: 2, afterEnd: 2 },
         });
 
-        const schedule = await getVolunteerSchedule(context, 10);
+        const schedule = await new VolunteerDirectory(context).getSchedule(10);
         expect(schedule).toMatchObject({
             canEditAvatar: true,
             hasFavourites: true,
@@ -219,7 +218,7 @@ describe('volunteerData', () => {
         (context.eventState.volunteers.getVolunteer(22) as { phoneNumber?: string }).phoneNumber =
             '+31622222222';
 
-        const bobSchedule = await getVolunteerSchedule(context, 21);
+        const bobSchedule = await new VolunteerDirectory(context).getSchedule(21);
         expect(bobSchedule).toMatchObject({
             accessLevel: 'full',
             canEditAvatar: false,
@@ -230,8 +229,9 @@ describe('volunteerData', () => {
         });
 
         // Hidden volunteer is non-enumerable; visible leader phone number is shown.
-        expect(await getVolunteerSchedule(context, 30)).toBeUndefined();
-        expect((await getVolunteerSchedule(context, 22))?.phoneNumber).toBe('+31622222222');
+        expect(await new VolunteerDirectory(context).getSchedule(30)).toBeUndefined();
+        expect((await new VolunteerDirectory(context).getSchedule(22))?.phoneNumber)
+            .toBe('+31622222222');
     });
 
     it('resolves shift location, cross-team colleagues, and post-shift coverage', async () => {
@@ -269,7 +269,7 @@ describe('volunteerData', () => {
             boundaryHours: { beforeStart: 2, afterEnd: 2 },
         });
 
-        const schedule = await getVolunteerSchedule(context, 10);
+        const schedule = await new VolunteerDirectory(context).getSchedule(10);
         const entry = schedule?.days[0]?.entries[0];
         expect(entry?.type === 'shift' ? entry.shiftDetails : undefined).toMatchObject({
             after: [
@@ -313,7 +313,7 @@ describe('volunteerData', () => {
             ],
         }, { currentTime: zdt('2026-06-06T10:30:00+02:00') });
 
-        const schedule = await getVolunteerSchedule(context, 10);
+        const schedule = await new VolunteerDirectory(context).getSchedule(10);
         const entry = schedule?.days[0]?.entries[0];
         expect(entry?.type === 'shift' ? entry.shiftDetails.colleagues : undefined).toMatchObject([
             { id: 30, isCrossTeam: false, teamColour: '#c2185b', teamName: 'Hosts' },
@@ -329,9 +329,9 @@ describe('volunteerData', () => {
         (alice.participations[0] as { notes?: string }).notes = '  Has venue keys  ';
         (alice.participations[1] as { notes?: string }).notes = 'BHV certified';
 
-        expect((await getVolunteerSchedule(context, 20))?.notes).toEqual([]);
+        expect((await new VolunteerDirectory(context).getSchedule(20))?.notes).toEqual([]);
 
-        const mixedView = await getVolunteerSchedule({
+        const mixedView = await new VolunteerDirectory({
             ...context,
             access: new AccessControl({
                 grants: [
@@ -341,7 +341,7 @@ describe('volunteerData', () => {
                 ],
             }),
             user: { id: 999 },
-        }, 20);
+        }).getSchedule(20);
         expect(mixedView?.notes).toMatchObject([
             { canEdit: true, notes: 'Has venue keys', teamSlug: 'crew' },
             { canEdit: false, notes: 'BHV certified', teamSlug: 'stewards' },
@@ -371,7 +371,7 @@ describe('volunteerData', () => {
             volunteers: [ { id: 10, participations: [ { teamId: 1, roleId: 1 } ] } ],
         }, { currentTime: zdt('2026-06-06T12:30:00+02:00') });
 
-        const schedule = await getVolunteerSchedule(context, 10);
+        const schedule = await new VolunteerDirectory(context).getSchedule(10);
         const entries = schedule?.days[0]?.entries.filter(e => e.type === 'shift') ?? [];
         expect(entries.map(e => ({
             id: e.assignmentId,
@@ -406,7 +406,7 @@ describe('volunteerData', () => {
             volunteers: [ { id: 10, participations: [ { teamId: 1, roleId: 1 } ] } ],
         }, { currentTime: zdt('2026-06-06T09:00:00+02:00') });
 
-        const schedule = await getVolunteerSchedule(context, 10);
+        const schedule = await new VolunteerDirectory(context).getSchedule(10);
         const entries = schedule?.days[0]?.entries.filter(e => e.type === 'shift') ?? [];
         expect(entries.map(e => ({
             id: e.assignmentId,

@@ -12,7 +12,7 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 
-import type { VolunteerTeamNote } from './volunteerScheduleData';
+import type { VolunteerTeamNote } from './VolunteerDirectory';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { TeamLabel } from '../components/TeamDot';
 

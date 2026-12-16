@@ -13,7 +13,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { ShiftOfferStatus, VolunteerShiftDetails as VolunteerShiftDetailsData }
-    from './volunteerScheduleData';
+    from './VolunteerDirectory';
 import { ShiftPersonList } from './ShiftPersonList';
 import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
 import { VolunteerShiftOfferWarning } from './VolunteerShiftOfferWarning';

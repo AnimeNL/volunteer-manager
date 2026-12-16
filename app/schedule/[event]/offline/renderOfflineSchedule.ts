@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { M3ColorScheme } from '../lib/m3ColorScheme';
-import type { VolunteerScheduleData, VolunteerScheduleEntry } from '../volunteers/volunteerScheduleData';
+import type { VolunteerScheduleData, VolunteerScheduleEntry } from '../volunteers/VolunteerDirectory';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { pluralize } from '../lib/format';
 import offlineScheduleTemplate from './offlineSchedule.html?raw';

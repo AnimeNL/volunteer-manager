@@ -12,7 +12,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { VolunteerShiftPerson } from './volunteerScheduleData';
+import type { VolunteerShiftPerson } from './VolunteerDirectory';
 import { ExpandChip } from '../components/ExpandChip';
 import { TeamDot } from '../components/TeamDot';
 import { getSchedulePath } from '../lib/navigationTypes';

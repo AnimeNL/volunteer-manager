@@ -9,12 +9,12 @@ import { Page } from '../components/Page';
 import { VolunteerAvatar } from './VolunteerAvatar';
 import { VolunteerCalendarMenu } from './VolunteerCalendarMenu';
 import { VolunteerContactActions } from './VolunteerContactActions';
+import { VolunteerDirectory } from './VolunteerDirectory';
 import { VolunteerRemindersMenu, type VolunteerRemindersConfig } from './VolunteerRemindersMenu';
 import { VolunteerSchedule } from './VolunteerSchedule';
 import { createCalendarSubscriptionToken } from '../ics/icsToken';
 import { getOpenShiftsCount } from '../schedule/open/openShiftsData';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { getVolunteerSchedule } from './volunteerScheduleData';
 import { parsePositiveId } from '../lib/format';
 import { readReminderSettings } from '@lib/reminders/ReminderSettings';
 import { readSettings } from '@lib/Settings';
@@ -86,7 +86,7 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
     }
 
     const targetUserId = volunteerId ?? scheduleContext.user.id;
-    const schedule = await getVolunteerSchedule(scheduleContext, targetUserId);
+    const schedule = await new VolunteerDirectory(scheduleContext).getSchedule(targetUserId);
     if (!schedule)
         notFound();
 
