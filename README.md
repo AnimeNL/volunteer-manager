@@ -89,6 +89,22 @@ More detailed design notes live alongside the core subsystems:
 - **[Weeztix](https://weeztix.com/) & [YourTicketProvider](https://www.yourticketprovider.nl/)**:
   Ticketing and financial data.
 
+## Deployment
+
+Production runs as a single-container Next.js standalone image built from [Dockerfile](Dockerfile)
+(deployed on Coolify), with the task scheduler running in-process and MariaDB managed separately:
+
+- **Build-time vs. runtime configuration**: All `APP_*` secrets (database credentials, token
+  sealing keys, encryption keys) and `SOURCE_COMMIT` are strictly runtime-only and injected when
+  the container starts. Only `GH_TOKEN` (optional, for the private timeline package),
+  `NEXT_PUBLIC_MUI_LICENSE_KEY`, and `APP_ANALYTICS` are read during the image build.
+- **BuildKit secrets**: The Dockerfile supports Docker BuildKit secrets (Coolify's *Use Build
+  Secrets* option) so `GH_TOKEN` is mounted ephemerally during `npm ci` without entering image
+  layers or cache keys. Local builds work out of the box without any secrets by falling back to the
+  timeline proxy.
+- **Health checks**: `healthcheck.mjs` verifies that `/statusz` returns HTTP 200 and renders the
+  status page cleanly before traffic switches to a newly deployed container.
+
 ## Contributing
 
 Interested in running the Volunteer Manager locally, running the test suites, cutting a release, or
