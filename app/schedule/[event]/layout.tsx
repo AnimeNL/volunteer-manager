@@ -60,6 +60,9 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
             source: scheduleContext.timeOffsetSource,
         }
         : undefined;
+    const timeOffsetMs = scheduleContext?.hasTimeOffset
+        ? scheduleContext.currentTime.epochMilliseconds - Date.now()
+        : 0;
 
     return (
         <>
@@ -80,7 +83,8 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
                 eventSlug={scheduleContext?.event.slug ?? props.eventSlug}
                 hasTicket={hasTicket}
                 searchEnabled={Boolean(scheduleContext)}
-                simulatedTime={simulatedTime} />
+                simulatedTime={simulatedTime}
+                timeOffsetMs={timeOffsetMs} />
         </>
     );
 }

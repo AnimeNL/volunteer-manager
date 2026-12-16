@@ -55,6 +55,11 @@ interface ApplicationBarProps {
      * Active simulated clock metadata when global dry-run mode or a per-user override is in effect.
      */
     simulatedTime?: SimulatedTimeIndicator;
+
+    /**
+     * Offset in milliseconds between the portal's simulated clock and wall-clock time.
+     */
+    timeOffsetMs?: number;
 }
 
 const SimulatedTimePill = styled('div', {
@@ -101,6 +106,7 @@ const SimulatedTimePill = styled('div', {
 export function ApplicationBar(props: ApplicationBarProps) {
     const {
         accountMenu, checkInRateSeconds, eventSlug, hasTicket, searchEnabled, simulatedTime,
+        timeOffsetMs = 0,
     } = props;
 
     return (
@@ -115,7 +121,8 @@ export function ApplicationBar(props: ApplicationBarProps) {
                 checkInRateSeconds={checkInRateSeconds}
                 eventSlug={eventSlug}
                 hasTicket={hasTicket}
-                searchEnabled={searchEnabled} />
+                searchEnabled={searchEnabled}
+                timeOffsetMs={timeOffsetMs} />
             { !!simulatedTime &&
                 <SimulatedTimePill
                     aria-label={

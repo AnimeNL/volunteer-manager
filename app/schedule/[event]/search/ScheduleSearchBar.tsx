@@ -29,6 +29,7 @@ interface ScheduleSearchBarProps {
     eventSlug: string;
     hasTicket: boolean;
     searchEnabled: boolean;
+    timeOffsetMs?: number;
 }
 
 /**
@@ -36,7 +37,7 @@ interface ScheduleSearchBarProps {
  * `<SearchOverlay>` results popover.
  */
 export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
-    const { checkInRateSeconds, eventSlug, hasTicket, searchEnabled } = props;
+    const { checkInRateSeconds, eventSlug, hasTicket, searchEnabled, timeOffsetMs = 0 } = props;
 
     const router = useRouter();
     const pathname = usePathname();
@@ -123,8 +124,8 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
         if (!searchEnabled || !searchEngine)
             return [];
 
-        return searchEngine.search(deferredQuery);
-    }, [ deferredQuery, searchEnabled, searchEngine ]);
+        return searchEngine.search(deferredQuery, Date.now() + timeOffsetMs);
+    }, [ deferredQuery, searchEnabled, searchEngine, timeOffsetMs ]);
 
     const overlayOpen = searchEnabled && focused && deferredQuery.trim().length > 0;
     const safeActiveIndex = results.length > 0 ? Math.min(activeIndex, results.length - 1) : -1;

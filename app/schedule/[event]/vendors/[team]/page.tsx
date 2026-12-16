@@ -26,7 +26,7 @@ export default async function ScheduleVendorTeamPage(
     if (!team)
         notFound();
 
-    const { currentTime, event } = await requireScheduleAccess(
+    const { currentTime, event, hasTimeOffset } = await requireScheduleAccess(
         eventSlug, { permission: { operation: 'read', permission: 'volunteers.vendor-teams' } });
 
     const { shifts, vendors } = await getVendorSchedule(event, team);
@@ -50,6 +50,7 @@ export default async function ScheduleVendorTeamPage(
                 days={days}
                 initialDayIndex={initialDayIndex}
                 shifts={shifts}
+                showCurrentTimeIndicator={!hasTimeOffset}
                 timeZone={event.timeZone}
                 vendors={vendors} />
         </Page>

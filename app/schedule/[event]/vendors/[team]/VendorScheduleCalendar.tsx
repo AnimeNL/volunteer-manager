@@ -49,6 +49,11 @@ interface VendorScheduleCalendarProps {
     shifts: VendorScheduleShift[];
 
     /**
+     * Whether to display the wall-clock current time indicator line on the calendar.
+     */
+    showCurrentTimeIndicator?: boolean;
+
+    /**
      * IANA timezone of the event in which shift times should be rendered.
      */
     timeZone: string;
@@ -64,7 +69,9 @@ interface VendorScheduleCalendarProps {
  * defaulting to the current day with previous/next day navigation across the event window.
  */
 export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
-    const { days, initialDayIndex, shifts, timeZone, vendors } = props;
+    const {
+        days, initialDayIndex, shifts, showCurrentTimeIndicator = true, timeZone, vendors,
+    } = props;
 
     const [ selectedDayIndex, setSelectedDayIndex ] = useState(initialDayIndex);
     const activeDayIndex = Math.min(Math.max(selectedDayIndex, 0), Math.max(days.length - 1, 0));
@@ -137,7 +144,7 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
                         events={events}
                         readOnly
                         resources={resources}
-                        showCurrentTimeIndicator
+                        showCurrentTimeIndicator={showCurrentTimeIndicator}
                         sx={{ border: 'none' }}
                         visibleDate={visibleDate} />
                 </Box>
