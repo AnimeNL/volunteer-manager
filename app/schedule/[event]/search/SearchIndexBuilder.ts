@@ -8,8 +8,8 @@ import type { EventTeam, EventVolunteer, ScheduleProgram } from '@lib/event';
 import type { KnowledgeBaseCategoryDetail } from '../knowledge/knowledgeData';
 import type { ScheduleAccessContext } from '../lib/access';
 import type { SearchIndexConfig, SearchIndexPayload } from './searchTypes';
+import { DutyBook } from '../duty-book/DutyBook';
 import { formatProgramLocationLabel } from '../lib/programTime';
-import { getDutyBookSearchEntries } from '../duty-book/dutyBookData';
 import { getVendorSearchData } from '../vendors/vendorData';
 import { getVisibleKnowledgeBase } from '../knowledge/knowledgeData';
 import { getVolunteerHotelBookings } from '../hotel/hotelData';
@@ -86,7 +86,7 @@ export class SearchIndexBuilder {
                         members: [],
                     }),
                 dutyBooks.length > 0
-                    ? getDutyBookSearchEntries(this.#context)
+                    ? new DutyBook(this.#context).getSearchEntries()
                     : Promise.resolve({ cacheKey: undefined, entries: [] }),
             ]);
 

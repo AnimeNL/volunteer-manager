@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { Avatar } from '@components/Avatar';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
+import { OpenShiftSelector } from '../schedule/open/OpenShiftSelector';
 import { VolunteerAvatar } from './VolunteerAvatar';
 import { VolunteerCalendarMenu } from './VolunteerCalendarMenu';
 import { VolunteerContactActions } from './VolunteerContactActions';
@@ -13,7 +14,6 @@ import { VolunteerDirectory } from './VolunteerDirectory';
 import { VolunteerRemindersMenu, type VolunteerRemindersConfig } from './VolunteerRemindersMenu';
 import { VolunteerSchedule } from './VolunteerSchedule';
 import { createCalendarSubscriptionToken } from '../ics/icsToken';
-import { getOpenShiftsCount } from '../schedule/open/openShiftsData';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { parsePositiveId } from '../lib/format';
 import { readReminderSettings } from '@lib/reminders/ReminderSettings';
@@ -96,7 +96,7 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
                 'schedule-enable-backup-offers',
                 'schedule-enable-calendar-subscription',
             ]),
-            getOpenShiftsCount(scheduleContext),
+            new OpenShiftSelector(scheduleContext).countOpenShifts(),
             loadVolunteerRemindersConfig(
                 scheduleContext.user.id,
                 !!scheduleContext.user.username,

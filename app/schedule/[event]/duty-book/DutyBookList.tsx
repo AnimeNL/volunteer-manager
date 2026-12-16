@@ -9,7 +9,7 @@ import { parseAsString, useQueryState } from 'nuqs';
 
 import Stack from '@mui/material/Stack';
 
-import type { DutyBookIncident, DutyBookTeam } from './dutyBookData';
+import type { DutyBookIncident, DutyBookTeam } from './DutyBook';
 import { DutyBookIncidentRow } from './DutyBookIncidentRow';
 import { GroupedExpandableFeed, groupScheduleEntries } from '../components/GroupedExpandableFeed';
 import { TeamFilterChip } from './TeamFilterChip';

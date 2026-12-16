@@ -13,13 +13,12 @@ import { ClaimShiftButton } from './ClaimShiftButton';
 import { EmptyStateCard } from '../../components/EmptyStateCard';
 import { Header } from '../../components/Header';
 import { OfferBackupButton } from './OfferBackupButton';
+import { OpenShiftSelector } from './OpenShiftSelector';
 import { Page } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamDot } from '../../components/TeamDot';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
-import { getBackupOffersData } from './backupOffersData';
-import { getOpenShiftsData } from './openShiftsData';
 import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 
@@ -41,10 +40,11 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
     if (!openShiftsEnabled && !backupOffersEnabled)
         notFound();
 
-    const days = openShiftsEnabled ? getOpenShiftsData(scheduleContext) : [];
+    const selector = new OpenShiftSelector(scheduleContext);
+    const days = openShiftsEnabled ? selector.selectOpenShifts() : [];
     const openCount = days.reduce((sum, day) => sum + day.entries.length, 0);
     const backupOffersData = backupOffersEnabled
-        ? getBackupOffersData(scheduleContext, {
+        ? selector.selectBackupOffers({
             dailyLimit: settings['schedule-backup-offers-daily-limit'] ?? 2,
         })
         : undefined;

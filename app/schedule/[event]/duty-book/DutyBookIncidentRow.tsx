@@ -25,7 +25,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 
-import type { DutyBookIncident } from './dutyBookData';
+import type { DutyBookIncident } from './DutyBook';
 import { ExpandableDetailCard } from '../components/ExpandableDetailCard';
 import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';

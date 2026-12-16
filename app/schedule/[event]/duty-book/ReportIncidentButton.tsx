@@ -21,7 +21,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { DutyBookTeam } from './dutyBookData';
+import type { DutyBookTeam } from './DutyBook';
 import type { ResizedPhotoPayload } from '@lib/resizeImageToFullHd';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { TeamFilterChip } from './TeamFilterChip';

@@ -20,7 +20,7 @@ import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { BackupOfferEmptyReason, BackupOfferSlot, BackupOffersData } from './backupOffersData';
+import type { BackupOfferEmptyReason, BackupOfferSlot, BackupOffersData } from './OpenShiftSelector';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { TeamFilterChip } from '../../duty-book/TeamFilterChip';
 import { mixColor } from '../../lib/scheduleStyles';

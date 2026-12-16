@@ -6,13 +6,12 @@
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
+import { OpenShiftSelector, kBackupCoverageTarget, kBackupSlotDurationMs }
+    from './OpenShiftSelector';
 import { executeServerAction } from '@lib/serverAction';
-import { getEligibleTeamIds } from './openShiftsData';
 import { getLogicalDate, toEventTime } from '../../lib/programTime';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { invalidateCache } from '@lib/cache';
-import { isDuringBackupClosedHours, kBackupCoverageTarget, kBackupSlotDurationMs,
-    resolveTeamBackupShiftId } from './backupOffersData';
 import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 import db, { tSchedule, tScheduleLogs, tShifts } from '@lib/database';
@@ -52,11 +51,11 @@ export async function offerBackupShift(formData: unknown) {
         if (!eventState || !settings['schedule-enable-backup-offers'])
             return { success: false, error: 'Backup offers are not enabled for this event.' };
 
-        const eligibleTeamIds = getEligibleTeamIds(eventState, user.id);
+        const eligibleTeamIds = OpenShiftSelector.getEligibleTeamIds(eventState, user.id);
         if (!eligibleTeamIds.has(data.teamId))
             return { success: false, error: 'You are not eligible to offer backup for this team.' };
 
-        const shiftId = resolveTeamBackupShiftId(eventState, data.teamId);
+        const shiftId = OpenShiftSelector.resolveTeamBackupShiftId(eventState, data.teamId);
         const shift = shiftId !== undefined ? eventState.shifts.getShift(shiftId) : undefined;
         const team = eventState.volunteers.getTeam(data.teamId);
         if (!shift || !team)
@@ -72,7 +71,7 @@ export async function offerBackupShift(formData: unknown) {
         }
 
         const startTime = toEventTime(data.startMs, eventState.timeZone);
-        if (isDuringBackupClosedHours(startTime)) {
+        if (OpenShiftSelector.isDuringBackupClosedHours(startTime)) {
             return {
                 success: false,
                 error: 'Backup shifts cannot be offered while the venue is closed.',

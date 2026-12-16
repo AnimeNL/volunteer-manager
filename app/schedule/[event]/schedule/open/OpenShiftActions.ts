@@ -6,8 +6,8 @@
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
+import { OpenShiftSelector } from './OpenShiftSelector';
 import { executeServerAction } from '@lib/serverAction';
-import { getEligibleTeamIds } from './openShiftsData';
 import { invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
@@ -40,7 +40,7 @@ export async function claimOpenShift(formData: unknown) {
         if (!eventState || !await readSetting('schedule-enable-open-shifts'))
             return { success: false, error: 'Open shifts are not enabled for this event.' };
 
-        const eligibleTeamIds = getEligibleTeamIds(eventState, user.id);
+        const eligibleTeamIds = OpenShiftSelector.getEligibleTeamIds(eventState, user.id);
         if (!eligibleTeamIds.size)
             return { success: false, error: 'You are not eligible to claim shifts.' };
 

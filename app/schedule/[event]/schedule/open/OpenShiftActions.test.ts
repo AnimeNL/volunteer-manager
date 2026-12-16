@@ -7,9 +7,10 @@ import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { zdt } from '@lib/test/eventState';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
+import { OpenShiftSelector } from './OpenShiftSelector';
 import { claimOpenShift } from './OpenShiftActions';
 
-const mockGetEligibleTeamIds = vi.fn();
+const mockGetEligibleTeamIds = vi.spyOn(OpenShiftSelector, 'getEligibleTeamIds');
 const mockInvalidateCache = spyOnInvalidateCache();
 const mockLogRecord = spyOnRecordedLogs();
 const mockReadSetting = vi.fn();
@@ -23,14 +24,6 @@ vi.mock('../../lib/access', () => ({
 vi.mock('@lib/Settings', () => ({
     readSetting: (...args: unknown[]) => mockReadSetting(...args),
 }));
-
-vi.mock('./openShiftsData', async importOriginal => {
-    const actual = await importOriginal<typeof import('./openShiftsData')>();
-    return {
-        ...actual,
-        getEligibleTeamIds: (...args: unknown[]) => mockGetEligibleTeamIds(...args),
-    };
-});
 
 function buildOpenShiftRow(overrides?: Partial<{
     shiftName: string;

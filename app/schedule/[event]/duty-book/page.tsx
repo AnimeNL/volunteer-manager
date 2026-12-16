@@ -5,12 +5,12 @@ import { notFound } from 'next/navigation';
 
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
 
+import { DutyBook } from './DutyBook';
 import { DutyBookList } from './DutyBookList';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 import { ReportIncidentButton } from './ReportIncidentButton';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
-import { getDutyBookPageData } from './dutyBookData';
 import { pluralize } from '../lib/format';
 import { requireScheduleAccess } from '../lib/access';
 
@@ -23,7 +23,7 @@ export default async function ScheduleDutyBookPage(
 {
     const { event: eventSlug } = await props.params;
     const context = await requireScheduleAccess(eventSlug);
-    const data = await getDutyBookPageData(context);
+    const data = await new DutyBook(context).getPageData();
     if (!data)
         notFound();
 

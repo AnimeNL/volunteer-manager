@@ -4,6 +4,7 @@
 import type { OverviewTileId } from './overview/OverviewTiles';
 import type { OverviewVendorEntry } from './overview/OverviewVendorCard';
 import type { ScheduleAccessContext } from './lib/access';
+import { DutyBook } from './duty-book/DutyBook';
 import { MobileEventBanner } from './layout/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewAnnouncements } from './overview/OverviewAnnouncements';
@@ -19,7 +20,6 @@ import { OverviewVendorCard } from './overview/OverviewVendorCard';
 import { Page } from './components/Page';
 import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { formatShortRelativeTime } from './lib/format';
-import { getDutyBookUnreadSummary } from './duty-book/dutyBookData';
 import { getNardoAdvice } from './advice/adviceData';
 import { getOverviewShifts } from './overview/overviewShifts';
 import { getPendingHelpRequests } from './help-requests/helpRequestData';
@@ -43,17 +43,11 @@ import { kDefaultUnseenShiftWarningHours, kDismissibleOverviewTileSettings } fro
  * Renders the volunteer's actionable CTA tiles.
  */
 async function OverviewActions(props: { context: ScheduleAccessContext }) {
-    const { currentTime, event, eventState, user, volunteers } = props.context;
-
-    const dutyBooks = (eventState?.volunteers.getTeams() ?? [])
-        .filter(team => volunteers.canSeeDutyBook(team.id))
-        .map(team => ({ id: team.id, name: team.name, team: team.slug }));
+    const { currentTime, event, user } = props.context;
 
     const [ dutyBookSummary, hotelBookings, scannerEnabled, ticket, userSettings ] =
         await Promise.all([
-            dutyBooks.length > 0
-                ? getDutyBookUnreadSummary(event.id, dutyBooks, user.id, volunteers)
-                : undefined,
+            new DutyBook(props.context).getUnreadSummary(),
             getVolunteerHotelBookings(event, user.id),
             readSetting('schedule-enable-scanner'),
             getVolunteerTicket(event, user.id),
@@ -77,7 +71,7 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
         tiles.push('hotel');
     if (scannerEnabled)
         tiles.push('scanner');
-    if (dutyBooks.length > 0)
+    if (dutyBookSummary)
         tiles.push('duty-book');
 
     tiles.push('schedule');
