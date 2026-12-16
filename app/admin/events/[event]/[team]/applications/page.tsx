@@ -73,7 +73,7 @@ export default async function ApplicationsPage(
             .on(availabilityJoin.userId.equals(tUsersEvents.userId))
                 .and(availabilityJoin.eventId.equals(tUsersEvents.eventId))
                 .and(availabilityJoin.teamId.equals(tUsersEvents.teamId))
-                .and(availabilityJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(availabilityJoin.preferenceVersionIsLatest.equals(true))
         .leftJoin(claimedByUsersJoin)
             .on(claimedByUsersJoin.userId.equals(tUsersEvents.registrationOwnerId))
         .where(tUsersEvents.eventId.equals(event.id))
@@ -92,7 +92,7 @@ export default async function ApplicationsPage(
             avatar: storageJoin.fileHash,
             status: tUsersEvents.registrationStatus,
 
-            fullyAvailable: availabilityJoin.availabilityFullyAvailable.is(/* true= */ 1),
+            fullyAvailable: availabilityJoin.availabilityFullyAvailable.is(true),
             preferences: availabilityJoin.availabilityRemarks,
             preferenceHours: availabilityJoin.availabilityHours,
             preferenceTimingStart: availabilityJoin.availabilityTimingStart,

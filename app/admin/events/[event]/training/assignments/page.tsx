@@ -134,7 +134,7 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
             .leftJoin(preferencesTrainingJoin)
                 .on(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId))
                     .and(preferencesTrainingJoin.userId.equals(tUsersEvents.userId))
-                    .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                    .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true))
             .leftJoin(trainingsAssignmentsJoin)
                 .on(trainingsAssignmentsJoin.eventId.equals(tUsersEvents.eventId))
                     .and(trainingsAssignmentsJoin.assignmentUserId.equals(tUsersEvents.userId))
@@ -148,7 +148,7 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
             .where(tUsersEvents.eventId.equals(context.event.id))
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
                 .and(
-                    tUsersEvents.trainingEligible.equals(/* true= */ 1).or(
+                    tUsersEvents.trainingEligible.equals(true).or(
                         tRoles.roleTrainingEligible.equals(true)))
             .select({
                 userId: tUsersEvents.userId,

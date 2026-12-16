@@ -68,24 +68,24 @@ export default async function EventTeamVolunteerPreferencesPage(
         .innerJoin(tUsersEventsPreferencesParticipation)
             .on(tUsersEventsPreferencesParticipation.userId.equals(tUsersEvents.userId))
                 .and(tUsersEventsPreferencesParticipation.eventId.equals(tUsersEvents.eventId))
-                .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
+                .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(true))
         .leftJoin(preferencesAvailabilityJoin)
             .on(preferencesAvailabilityJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesAvailabilityJoin.eventId.equals(tUsersEvents.eventId))
                 .and(preferencesAvailabilityJoin.teamId.equals(tUsersEvents.teamId))
-                .and(preferencesAvailabilityJoin.preferenceVersionIsLatest.equals(1))
+                .and(preferencesAvailabilityJoin.preferenceVersionIsLatest.equals(true))
         .leftJoin(preferencesHotelJoin)
             .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesHotelJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(1))
+                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(true))
         .leftJoin(preferencesRefundsJoin)
             .on(preferencesRefundsJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesRefundsJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesRefundsJoin.preferenceVersionIsLatest.equals(1))
+                .and(preferencesRefundsJoin.preferenceVersionIsLatest.equals(true))
         .leftJoin(preferencesTrainingJoin)
             .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(1))
+                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true))
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .innerJoin(tRoles)
@@ -103,11 +103,9 @@ export default async function EventTeamVolunteerPreferencesPage(
                     tUsersEvents.availabilityEventLimit.valueWhenNull(
                         tRoles.roleAvailabilityEventLimit),
                 hotelEligibility:
-                    tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
-                        tRoles.roleHotelEligible),
+                    tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible),
                 trainingEligibility:
-                    tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
-                        tRoles.roleTrainingEligible),
+                    tUsersEvents.trainingEligible.valueWhenNull(tRoles.roleTrainingEligible),
             },
             availability: {
                 buildUpTearDown: preferencesAvailabilityJoin.availabilityBuildUpTearDown,

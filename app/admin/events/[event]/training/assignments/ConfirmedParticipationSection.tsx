@@ -114,7 +114,7 @@ export async function ConfirmedParticipationSection(props: ConfirmedParticipatio
         .where(tUsersEvents.eventId.equals(event.id))
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
             .and(
-                tUsersEvents.trainingEligible.equals(/* true= */ 1).or(
+                tUsersEvents.trainingEligible.equals(true).or(
                     tRoles.roleTrainingEligible.equals(true)))
         .select({
             userId: tUsersEvents.userId,

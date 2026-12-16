@@ -102,7 +102,7 @@ export default async function EventApplicationAvailabilityPage(
             .on(preferencesAvailabilityJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesAvailabilityJoin.eventId.equals(tUsersEvents.eventId))
                 .and(preferencesAvailabilityJoin.teamId.equals(tUsersEvents.teamId))
-                .and(preferencesAvailabilityJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(preferencesAvailabilityJoin.preferenceVersionIsLatest.equals(true))
         .where(tUsersEvents.userId.equals(user.id))
             .and(tUsersEvents.eventId.equals(event.id))
             .and(tUsersEvents.teamId.equals(team.id))

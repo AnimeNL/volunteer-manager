@@ -16,7 +16,7 @@ export class UsersEventsPreferencesTrainingTable extends Table<DBConnection, 'Us
     userId = this.column('user_id', 'int');
     eventId = this.column('event_id', 'int');
     preferenceVersion = this.column<Temporal.ZonedDateTime>('preference_version', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    preferenceVersionIsLatest = this.column('preference_version_is_latest', 'int');
+    preferenceVersionIsLatest = this.column('preference_version_is_latest', 'boolean');
     preferenceVersionUserId = this.column('preference_version_user_id', 'int');
     trainingId = this.column('training_id', 'int');
 

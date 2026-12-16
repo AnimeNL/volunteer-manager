@@ -166,7 +166,8 @@ test.describe('Event application & progress', () => {
                 .where(tUsersEventsPreferencesParticipation.userId.equals(
                     kBootstrapVolunteer.userId))
                     .and(tUsersEventsPreferencesParticipation.eventId.equals(1))
-                    .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(
+                        true))
                 .select({ dietary: tUsersEventsPreferencesParticipation.participationDietary })
                 .executeSelectOne();
 

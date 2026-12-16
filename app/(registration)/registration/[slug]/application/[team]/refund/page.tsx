@@ -38,7 +38,7 @@ export default async function EventApplicationRefundPage(
     const request = await db.selectFrom(tUsersEventsPreferencesRefunds)
         .where(tUsersEventsPreferencesRefunds.userId.equals(user.id))
             .and(tUsersEventsPreferencesRefunds.eventId.equals(event.id))
-            .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(/* true= */ 1))
+            .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true))
         .select({
             accountName: tUsersEventsPreferencesRefunds.refundAccountName,
             accountIban: tUsersEventsPreferencesRefunds.refundAccountIban,

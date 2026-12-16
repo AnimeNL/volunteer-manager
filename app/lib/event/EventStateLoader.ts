@@ -319,7 +319,7 @@ export class EventStateLoader implements EventStateDataSource {
             .leftJoin(availabilityJoin)
                 .on(availabilityJoin.userId.equals(tUsersEvents.userId))
                     .and(availabilityJoin.eventId.equals(tUsersEvents.eventId))
-                    .and(availabilityJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                    .and(availabilityJoin.preferenceVersionIsLatest.equals(true))
             .where(tUsersEvents.eventId.equals(eventId))
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
                 .and(tUsersEvents.userId.equalsIfValue(userId))

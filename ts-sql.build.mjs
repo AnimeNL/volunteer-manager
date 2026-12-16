@@ -161,6 +161,12 @@ do {
             'teams',
             'teams_roles',
             'users',
+            'users_events',
+            'users_events_preferences_availability',
+            'users_events_preferences_hotel',
+            'users_events_preferences_participation',
+            'users_events_preferences_refunds',
+            'users_events_preferences_training',
             'users_passkeys',
         ],
     });

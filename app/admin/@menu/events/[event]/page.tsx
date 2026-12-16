@@ -67,7 +67,7 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
                         hotelsBookingsJoin.bookingThirdUserId.equals(
                             tUsersEventsPreferencesHotel.userId)))
             .where(tUsersEventsPreferencesHotel.eventId.equals(event.id))
-                .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
                 .and(tUsersEventsPreferencesHotel.hotelRoomId.isNotNull())
                 .and(tUsersEventsPreferencesHotel.hotelCheckIn.isNotNull())
                 .and(tUsersEventsPreferencesHotel.hotelCheckOut.isNotNull())
@@ -94,14 +94,13 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
             .innerJoin(tUsersEventsPreferencesTraining)
                 .on(tUsersEventsPreferencesTraining.eventId.equals(tUsersEvents.eventId))
                     .and(tUsersEventsPreferencesTraining.userId.equals(tUsersEvents.userId))
-                    .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(
-                        /* true= */ 1))
+                    .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(true))
             .leftJoin(trainingsAssignmentsJoin)
                 .on(trainingsAssignmentsJoin.eventId.equals(tUsersEvents.eventId))
                     .and(trainingsAssignmentsJoin.assignmentUserId.equals(tUsersEvents.userId))
             .where(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-                .and(tUsersEvents.trainingEligible.equals(/* true= */ 1).or(
+                .and(tUsersEvents.trainingEligible.equals(true).or(
                     tRoles.roleTrainingEligible.equals(true)))
                 .and(trainingsAssignmentsJoin.assignmentUpdated.isNull())
             .selectOneColumn(db.countDistinct(tUsersEvents.userId))

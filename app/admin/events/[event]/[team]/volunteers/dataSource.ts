@@ -105,7 +105,7 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
 
         hotelConfirmed: z.boolean(),
         hotelEligible: z.boolean(),
-        hotelPreferences: z.number().optional(),
+        hotelPreferences: z.boolean().optional(),
 
         refundConfirmed: z.boolean(),
         refundEnabled: z.boolean(),
@@ -196,15 +196,14 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                 .on(preferencesAvailabilityJoin.userId.equals(tUsersEvents.userId))
                     .and(preferencesAvailabilityJoin.eventId.equals(tUsersEvents.eventId))
                     .and(preferencesAvailabilityJoin.teamId.equals(tUsersEvents.teamId))
-                    .and(preferencesAvailabilityJoin.preferenceVersionIsLatest.equals(
-                        /* true= */ 1))
+                    .and(preferencesAvailabilityJoin.preferenceVersionIsLatest.equals(true))
                     .and(tUsersEvents.registrationDate.isNull().or(
                         preferencesAvailabilityJoin.preferenceVersion.notEquals(
                             tUsersEvents.registrationDate as any)))
             .leftJoin(preferencesHotelJoin)
                 .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId))
                     .and(preferencesHotelJoin.eventId.equals(tUsersEvents.eventId))
-                    .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                    .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(true))
             .leftJoin(hotelsBookingsJoin)
                 .on(hotelsBookingsJoin.eventId.equals(tUsersEvents.eventId))
                     .and(hotelsBookingsJoin.bookingConfirmed.isNotNull())
@@ -215,14 +214,14 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
             .leftJoin(preferencesRefundsJoin)
                 .on(preferencesRefundsJoin.userId.equals(tUsersEvents.userId))
                     .and(preferencesRefundsJoin.eventId.equals(tUsersEvents.eventId))
-                    .and(preferencesRefundsJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                    .and(preferencesRefundsJoin.preferenceVersionIsLatest.equals(true))
             .leftJoin(refundsJoin)
                 .on(refundsJoin.userId.equals(tUsersEvents.userId))
                     .and(refundsJoin.eventId.equals(tUsersEvents.eventId))
             .leftJoin(preferencesTrainingJoin)
                 .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId))
                     .and(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId))
-                    .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                    .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true))
             .leftJoin(trainingsAssignmentsJoin)
                 .on(trainingsAssignmentsJoin.eventId.equals(tUsersEvents.eventId))
                     .and(trainingsAssignmentsJoin.assignmentUserId.equals(tUsersEvents.userId))
@@ -259,8 +258,7 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                             hotelsBookingsJoin.bookingConfirmed.isNotNull()),
                     hotelEligible:
                         tEvents.hotelEnabled.equals(true).and(
-                            tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
-                                tRoles.roleHotelEligible)),
+                            tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible)),
                     hotelPreferences: preferencesHotelJoin.hotelInterested,
 
                     refundConfirmed:
@@ -279,7 +277,7 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                                 /* true= */ 1).valueWhenNull(/* false= */ false)),
                     trainingEligible:
                         tEvents.trainingEnabled.equals(true).and(
-                            tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
+                            tUsersEvents.trainingEligible.valueWhenNull(
                                 tRoles.roleTrainingEligible)),
                     trainingPreferences: preferencesTrainingJoin.trainingId,
                 },

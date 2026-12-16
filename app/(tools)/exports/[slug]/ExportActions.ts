@@ -215,7 +215,7 @@ async function exportBuildUpOrTearDown(
             .on(availabilityJoin.userId.equals(tUsersEvents.userId))
                 .and(availabilityJoin.eventId.equals(tUsersEvents.eventId))
                 .and(availabilityJoin.teamId.equals(tUsersEvents.teamId))
-                .and(availabilityJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(availabilityJoin.preferenceVersionIsLatest.equals(true))
         .where(tUsersEvents.eventId.equals(metadata.eventId))
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
             .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId))
@@ -329,14 +329,14 @@ async function exportCredits(
         .leftJoin(preferencesJoin)
             .on(preferencesJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesJoin.preferenceVersionIsLatest.equals(1))
+                .and(preferencesJoin.preferenceVersionIsLatest.equals(true))
         .where(tUsersEvents.eventId.equals(metadata.eventId))
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
             .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId))
         .select({
             name: tUsers.name,
             role: tRoles.roleName,
-            included: preferencesJoin.participationIncludeCreditReel.valueWhenNull(1),
+            included: preferencesJoin.participationIncludeCreditReel.valueWhenNull(true),
         })
         .orderBy(tRoles.roleOrder, 'asc')
         .orderBy(tRoles.roleName, 'asc')
@@ -420,8 +420,7 @@ async function exportRefunds(
         .innerJoin(tUsersEventsPreferencesRefunds)
             .on(tUsersEventsPreferencesRefunds.eventId.equals(tUsersEvents.eventId))
                 .and(tUsersEventsPreferencesRefunds.userId.equals(tUsersEvents.userId))
-                .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(
-                    /* true= */ 1))
+                .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true))
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .where(tUsersEvents.eventId.equals(metadata.eventId))
@@ -545,7 +544,7 @@ async function exportVolunteers(
         .innerJoin(tUsersEventsPreferencesParticipation)
             .on(tUsersEventsPreferencesParticipation.userId.equals(tUsersEvents.userId))
                 .and(tUsersEventsPreferencesParticipation.eventId.equals(tUsersEvents.eventId))
-                .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
+                .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(true))
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .innerJoin(tRoles)
@@ -655,11 +654,11 @@ async function exportWhatsApp(
         .leftJoin(preferencesJoin)
             .on(preferencesJoin.userId.equals(tUsersEvents.userId))
             .and(preferencesJoin.eventId.equals(tUsersEvents.eventId))
-            .and(preferencesJoin.preferenceVersionIsLatest.equals(1))
+            .and(preferencesJoin.preferenceVersionIsLatest.equals(true))
         .where(tUsersEvents.eventId.equals(metadata.eventId))
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
             .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId))
-            .and(preferencesJoin.participationIncludeSocialMedia.equals(/* true= */ 1))
+            .and(preferencesJoin.participationIncludeSocialMedia.equals(true))
         .select({
             role: tRoles.roleName,
             name: tUsers.name,

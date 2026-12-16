@@ -60,7 +60,7 @@ export default async function EventApplicationTrainingPage(
         .leftJoin(preferencesTrainingJoin)
             .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true))
         .where(tUsersEvents.userId.equals(user.id))
             .and(tUsersEvents.eventId.equals(event.id))
             .and(tUsersEvents.teamId.equals(team.id))
@@ -83,8 +83,7 @@ export default async function EventApplicationTrainingPage(
                     end: tEvents.trainingPreferencesEnd,
                 },
                 detailsPublished: tEvents.trainingInformationPublished,
-                eligible: tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
-                    tRoles.roleTrainingEligible),
+                eligible: tUsersEvents.trainingEligible.valueWhenNull(tRoles.roleTrainingEligible),
                 enabled: tEvents.trainingEnabled,
                 timezone: tEvents.eventTimezone,
             },

@@ -110,7 +110,7 @@ const eventRefundsDataSource = createDataSource('admin/event/refunds', withConte
                 .on(refundsJoin.eventId.equals(tUsersEventsPreferencesRefunds.eventId))
                     .and(refundsJoin.userId.equals(tUsersEventsPreferencesRefunds.userId))
             .where(tUsersEventsPreferencesRefunds.eventId.equals(context.event.id))
-                .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true))
             .select({
                 id: tUsersEventsPreferencesRefunds.userId,
                 name: tUsers.name,

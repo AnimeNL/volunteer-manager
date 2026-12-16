@@ -181,7 +181,7 @@ async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tUsersEventsPreferencesParticipation.eventId))
             .where(tUsersEventsPreferencesParticipation.userId.equals(context.user.id))
-                .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
+                .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(true))
             .select({
                 tshirtFit: tUsersEventsPreferencesParticipation.participationTshirtFit,
                 tshirtSize: tUsersEventsPreferencesParticipation.participationTshirtSize,

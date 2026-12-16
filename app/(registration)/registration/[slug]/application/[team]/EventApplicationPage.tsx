@@ -261,7 +261,7 @@ async function HotelStatusButton(props: ApplicationStatusButtonProps) {
         .leftJoin(preferencesHotelJoin)
             .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesHotelJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(true))
         .leftJoin(hotelPreferenceRoomJoin)
             .on(hotelPreferenceRoomJoin.hotelId.equals(preferencesHotelJoin.hotelRoomId))
         .leftJoin(hotelBookingsJoin)
@@ -286,7 +286,7 @@ async function HotelStatusButton(props: ApplicationStatusButtonProps) {
                 checkOut: hotelBookingsJoin.bookingCheckOut,
                 hotelName: hotelBookingRoomJoin.hotelName,
             }),
-            eligible: tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
+            eligible: tUsersEvents.hotelEligible.valueWhenNull(
                 tRoles.roleHotelEligible),
             informationPublished: tEvents.hotelInformationPublished,
             preferences: {
@@ -404,7 +404,7 @@ async function RefundStatusButton(props: ApplicationStatusButtonProps) {
         .leftJoin(refundsPreferencesJoin)
             .on(refundsPreferencesJoin.eventId.equals(tEvents.eventId))
                 .and(refundsPreferencesJoin.userId.equals(user.id))
-                .and(refundsPreferencesJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(refundsPreferencesJoin.preferenceVersionIsLatest.equals(true))
         .leftJoin(refundsJoin)
             .on(refundsJoin.eventId.equals(tEvents.eventId))
                 .and(refundsJoin.userId.equals(user.id))
@@ -515,7 +515,7 @@ async function TrainingStatusButton(props: ApplicationStatusButtonProps) {
         .leftJoin(preferencesTrainingJoin)
             .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true))
         .leftJoin(trainingsPreferenceJoin)
             .on(trainingsPreferenceJoin.trainingId.equals(preferencesTrainingJoin.trainingId))
         .leftJoin(trainingsAssignmentsJoin)
@@ -532,7 +532,7 @@ async function TrainingStatusButton(props: ApplicationStatusButtonProps) {
                 start: tEvents.trainingPreferencesStart,
                 end: tEvents.trainingPreferencesEnd,
             },
-            eligible: tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
+            eligible: tUsersEvents.trainingEligible.valueWhenNull(
                 tRoles.roleTrainingEligible),
             informationPublished: tEvents.trainingInformationPublished,
             training: {

@@ -102,7 +102,7 @@ const pendingDataSource = createDataSource('admin/event/hotels/assignments/pendi
                         hotelsBookingsJoin.bookingThirdUserId.equals(
                             tUsersEventsPreferencesHotel.userId)))
             .where(tUsersEventsPreferencesHotel.eventId.equals(context.event.id))
-                .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
                 .and(tUsersEventsPreferencesHotel.hotelRoomId.isNotNull())
                 .and(tUsersEventsPreferencesHotel.hotelCheckIn.isNotNull())
                 .and(tUsersEventsPreferencesHotel.hotelCheckOut.isNotNull())
@@ -181,7 +181,7 @@ export async function PendingAssignmentsSection(props: PendingAssignmentsSection
                     hotelsBookingsJoin.bookingThirdUserId.equals(
                         tUsersEventsPreferencesHotel.userId)))
         .where(tUsersEventsPreferencesHotel.eventId.equals(event.id))
-            .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(/* true= */ 1))
+            .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
             .and(tUsersEventsPreferencesHotel.hotelRoomId.isNotNull())
             .and(tUsersEventsPreferencesHotel.hotelCheckIn.isNotNull())
             .and(tUsersEventsPreferencesHotel.hotelCheckOut.isNotNull())

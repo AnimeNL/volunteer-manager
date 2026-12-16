@@ -17,11 +17,11 @@ export class UsersEventsPreferencesAvailabilityTable extends Table<DBConnection,
     eventId = this.column('event_id', 'int');
     teamId = this.column('team_id', 'int');
     preferenceVersion = this.column<Temporal.ZonedDateTime>('preference_version', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    preferenceVersionIsLatest = this.column('preference_version_is_latest', 'int');
+    preferenceVersionIsLatest = this.column('preference_version_is_latest', 'boolean');
     preferenceVersionUserId = this.column('preference_version_user_id', 'int');
     availabilityBuildUpTearDown = this.optionalColumnWithDefaultValue('availability_build_up_tear_down', 'string');
     availabilityExceptions = this.optionalColumnWithDefaultValue('availability_exceptions', 'string');
-    availabilityFullyAvailable = this.column('availability_fully_available', 'int');
+    availabilityFullyAvailable = this.column('availability_fully_available', 'boolean');
     availabilityHours = this.column('availability_hours', 'int');
     availabilityTimeslots = this.optionalColumnWithDefaultValue('availability_timeslots', 'string');
     availabilityTimingStart = this.column('availability_timing_start', 'int');

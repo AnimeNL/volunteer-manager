@@ -239,12 +239,12 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
 
             await tx.update(tUsersEventsPreferencesAvailability)
                 .set({
-                    preferenceVersionIsLatest: 0,
+                    preferenceVersionIsLatest: false,
                 })
                 .where(tUsersEventsPreferencesAvailability.userId.equals(data.userId))
                     .and(tUsersEventsPreferencesAvailability.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesAvailability.teamId.equals(team.id))
-                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesAvailability)
@@ -253,9 +253,9 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
                     eventId: event.id,
                     teamId: team.id,
                     preferenceVersion: tx.currentZonedDateTime(),
-                    preferenceVersionIsLatest: 1,
+                    preferenceVersionIsLatest: true,
                     preferenceVersionUserId: props.user!.id,
-                    availabilityFullyAvailable: /* default= */ 1,
+                    availabilityFullyAvailable: true,
                     availabilityHours: parseInt(data.serviceHours, 10),
                     availabilityTimingStart, availabilityTimingEnd,
                     availabilityRemarks: data.preferences,
@@ -264,11 +264,12 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
 
             await tx.update(tUsersEventsPreferencesParticipation)
                 .set({
-                    preferenceVersionIsLatest: 0,
+                    preferenceVersionIsLatest: false,
                 })
                 .where(tUsersEventsPreferencesParticipation.userId.equals(data.userId))
                     .and(tUsersEventsPreferencesParticipation.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(
+                        true))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesParticipation)
@@ -276,10 +277,10 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
                     userId: data.userId,
                     eventId: event.id,
                     preferenceVersion: tx.currentZonedDateTime(),
-                    preferenceVersionIsLatest: 1,
+                    preferenceVersionIsLatest: true,
                     preferenceVersionUserId: props.user.id,
-                    participationIncludeCreditReel: data.includeCreditReel,
-                    participationIncludeSocialMedia: data.includeSocialMedia,
+                    participationIncludeCreditReel: !!data.includeCreditReel,
+                    participationIncludeSocialMedia: !!data.includeSocialMedia,
                     participationTshirtFit: data.tshirtFit,
                     participationTshirtSize: data.tshirtSize,
                 })

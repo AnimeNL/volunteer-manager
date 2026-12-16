@@ -203,7 +203,17 @@ export default async function EventTeamVolunteerPage(
                             </Suspense> }
                         <VolunteerQuickActions cancelFn={cancelFn}
                                                eventId={event.id}
-                                               manageOverrides={volunteer.overrides}
+                                               manageOverrides={volunteer.overrides && {
+                                                   timeslotLimit: volunteer.overrides.timeslotLimit,
+                                                   hotelEligible:
+                                                       volunteer.overrides.hotelEligible !== undefined
+                                                           ? Number(volunteer.overrides.hotelEligible)
+                                                           : undefined,
+                                                   trainingEligible:
+                                                       volunteer.overrides.trainingEligible !== undefined
+                                                           ? Number(volunteer.overrides.trainingEligible)
+                                                           : undefined,
+                                               }}
                                                manageOverridesFn={manageOverridesFn}
                                                reinstateFn={reinstateFn}
                                                teamId={team.id}
@@ -506,7 +516,7 @@ async function HotelStatusTile(props: HotelStatusTileProps) {
         db.selectFrom(tUsersEventsPreferencesHotel)
             .where(tUsersEventsPreferencesHotel.userId.equals(props.user))
                 .and(tUsersEventsPreferencesHotel.eventId.equals(props.event))
-                .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
             .selectOneColumn(tUsersEventsPreferencesHotel.hotelInterested)
             .executeSelectNoneOrOne(),
     ]);
@@ -517,10 +527,10 @@ async function HotelStatusTile(props: HotelStatusTileProps) {
     if (bookings.some(booking => booking.confirmed)) {
         statusChip = <Chip color="success" label="Confirmed" size="small" />;
         statusChipLink = true;
-    } else if (bookings.length > 0 || interested === 1) {
+    } else if (bookings.length > 0 || interested === true) {
         statusChip = <Chip color="warning" label="Requested" size="small" />;
         statusChipLink = true;
-    } else if (interested === 0) {
+    } else if (interested === false) {
         statusChip = <Chip color="default" label="Declined" size="small" />;
     } else if (props.eligible) {
         statusChip = <Chip color="warning" label="Pending" size="small" />;
@@ -603,7 +613,7 @@ async function TrainingStatusTile(props: TrainingStatusTileProps) {
         db.selectFrom(tUsersEventsPreferencesTraining)
             .where(tUsersEventsPreferencesTraining.userId.equals(props.user))
                 .and(tUsersEventsPreferencesTraining.eventId.equals(props.event))
-                .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(true))
             .selectOneColumn(tUsersEventsPreferencesTraining.trainingId)
             .executeSelectNoneOrOne(),
     ]);

@@ -353,8 +353,12 @@ export async function updateOverrides(
             props.authenticationContext, eventSlug, teamSlug, 'volunteers.participation-overrides');
 
         const availabilityEventLimit = data.timeslotLimit ?? null;
-        const hotelEligible = data.hotelEligible === '' ? null : data.hotelEligible;
-        const trainingEligible = data.trainingEligible === '' ? null : data.trainingEligible;
+        const hotelEligible = typeof data.hotelEligible === 'number'
+            ? !!data.hotelEligible
+            : null;
+        const trainingEligible = typeof data.trainingEligible === 'number'
+            ? !!data.trainingEligible
+            : null;
 
         const affectedRows = await db.update(tUsersEvents)
             .set({

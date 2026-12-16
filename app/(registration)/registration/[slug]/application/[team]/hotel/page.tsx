@@ -50,7 +50,7 @@ export default async function EventApplicationHotelsPage(
         .leftJoin(preferencesHotelJoin)
             .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId))
                 .and(preferencesHotelJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(true))
         .leftJoin(hotelBookingsJoin)
             .on(hotelBookingsJoin.eventId.equals(tUsersEvents.eventId))
                 .and(hotelBookingsJoin.bookingConfirmed.isNotNull())
@@ -78,8 +78,7 @@ export default async function EventApplicationHotelsPage(
                     end: tEvents.hotelPreferencesEnd,
                 },
                 detailsPublished: tEvents.hotelInformationPublished,
-                eligible: tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
-                    tRoles.roleHotelEligible),
+                eligible: tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible),
                 enabled: tEvents.hotelEnabled,
             },
         })

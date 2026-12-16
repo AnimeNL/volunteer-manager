@@ -16,9 +16,9 @@ export class UsersEventsPreferencesHotelTable extends Table<DBConnection, 'Users
     userId = this.column('user_id', 'int');
     eventId = this.column('event_id', 'int');
     preferenceVersion = this.column<Temporal.ZonedDateTime>('preference_version', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    preferenceVersionIsLatest = this.column('preference_version_is_latest', 'int');
+    preferenceVersionIsLatest = this.column('preference_version_is_latest', 'boolean');
     preferenceVersionUserId = this.column('preference_version_user_id', 'int');
-    hotelInterested = this.column('hotel_interested', 'int');
+    hotelInterested = this.column('hotel_interested', 'boolean');
     hotelRoomId = this.optionalColumnWithDefaultValue('hotel_room_id', 'int');
     hotelRoomOccupants = this.optionalColumnWithDefaultValue('hotel_room_occupants', 'int');
     hotelRoomPreferences = this.optionalColumnWithDefaultValue('hotel_room_preferences', 'string');

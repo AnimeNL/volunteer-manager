@@ -16,7 +16,7 @@ export class UsersEventsPreferencesRefundsTable extends Table<DBConnection, 'Use
     userId = this.column('user_id', 'int');
     eventId = this.column('event_id', 'int');
     preferenceVersion = this.column<Temporal.ZonedDateTime>('preference_version', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    preferenceVersionIsLatest = this.column('preference_version_is_latest', 'int');
+    preferenceVersionIsLatest = this.column('preference_version_is_latest', 'boolean');
     preferenceVersionUserId = this.column('preference_version_user_id', 'int');
     refundTicketNumber = this.optionalColumnWithDefaultValue('refund_ticket_number', 'string');
     refundAccountIban = this.column('refund_account_iban', 'string');

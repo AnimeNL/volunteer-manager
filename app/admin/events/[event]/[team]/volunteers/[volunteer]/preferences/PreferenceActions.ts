@@ -132,7 +132,7 @@ export async function updateAvailabilityPreferences(
                 .where(tUsersEventsPreferencesAvailability.userId.equals(userId))
                     .and(tUsersEventsPreferencesAvailability.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesAvailability.teamId.equals(team.id))
-                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true))
                 .select({
                     buildUpTearDown: tUsersEventsPreferencesAvailability.availabilityBuildUpTearDown,
                     exceptions: tUsersEventsPreferencesAvailability.availabilityExceptions,
@@ -164,12 +164,12 @@ export async function updateAvailabilityPreferences(
 
             await tx.update(tUsersEventsPreferencesAvailability)
                 .set({
-                    preferenceVersionIsLatest: 0,
+                    preferenceVersionIsLatest: false,
                 })
                 .where(tUsersEventsPreferencesAvailability.userId.equals(userId))
                     .and(tUsersEventsPreferencesAvailability.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesAvailability.teamId.equals(team.id))
-                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesAvailability)
@@ -178,11 +178,11 @@ export async function updateAvailabilityPreferences(
                     eventId: event.id,
                     teamId: team.id,
                     preferenceVersion: tx.currentZonedDateTime(),
-                    preferenceVersionIsLatest: /* true= */ 1,
+                    preferenceVersionIsLatest: true,
                     preferenceVersionUserId: props.user.id,
                     availabilityBuildUpTearDown: buildUpTearDown,
                     availabilityExceptions: carriedForwardExceptions,
-                    availabilityFullyAvailable: existing?.fullyAvailable ?? /* default= */ 1,
+                    availabilityFullyAvailable: existing?.fullyAvailable ?? true,
                     availabilityHours: data.hours,
                     availabilityTimeslots: timeslots,
                     availabilityTimingStart,
@@ -259,8 +259,7 @@ export async function updateHotelPreferences(
                     .and(tUsersEvents.eventId.equals(event.id))
                     .and(tUsersEvents.teamId.equals(team.id))
                 .selectOneColumn(
-                    tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
-                        tRoles.roleHotelEligible))
+                    tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible))
                 .executeSelectNoneOrOne();
 
             if (!eligibility)
@@ -271,7 +270,7 @@ export async function updateHotelPreferences(
             const existing = await tx.selectFrom(tUsersEventsPreferencesHotel)
                 .where(tUsersEventsPreferencesHotel.userId.equals(userId))
                     .and(tUsersEventsPreferencesHotel.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
                 .select({
                     interested: tUsersEventsPreferencesHotel.hotelInterested,
                     roomId: tUsersEventsPreferencesHotel.hotelRoomId,
@@ -283,10 +282,10 @@ export async function updateHotelPreferences(
                 .executeSelectNoneOrOne();
 
             if (existing) {
-                if (existing.interested === 0 && data.interested === 0)
+                if (!existing.interested && !data.interested)
                     return false;  // no updates - still uninterested
 
-                if (existing.interested === 1 && data.interested === 1 &&
+                if (existing.interested && !!data.interested &&
                     existing.roomId === data.roomId &&
                     existing.occupants === data.occupants &&
                     existing.preferences === data.preferences &&
@@ -299,11 +298,11 @@ export async function updateHotelPreferences(
 
             await tx.update(tUsersEventsPreferencesHotel)
                 .set({
-                    preferenceVersionIsLatest: 0,
+                    preferenceVersionIsLatest: false,
                 })
                 .where(tUsersEventsPreferencesHotel.userId.equals(userId))
                     .and(tUsersEventsPreferencesHotel.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesHotel)
@@ -311,9 +310,9 @@ export async function updateHotelPreferences(
                     userId,
                     eventId: event.id,
                     preferenceVersion: tx.currentZonedDateTime(),
-                    preferenceVersionIsLatest: /* true= */ 1,
+                    preferenceVersionIsLatest: true,
                     preferenceVersionUserId: props.user.id,
-                    hotelInterested: data.interested,
+                    hotelInterested: !!data.interested,
                     hotelRoomId: data.interested ? data.roomId : null,
                     hotelRoomOccupants: data.interested ? data.occupants : null,
                     hotelRoomPreferences: data.interested ? data.preferences : null,
@@ -378,7 +377,8 @@ export async function updateParticipationPreferences(
             const existing = await tx.selectFrom(tUsersEventsPreferencesParticipation)
                 .where(tUsersEventsPreferencesParticipation.userId.equals(userId))
                     .and(tUsersEventsPreferencesParticipation.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(
+                        true))
                 .select({
                     dietary: tUsersEventsPreferencesParticipation.participationDietary,
                     includeCreditReel:
@@ -395,8 +395,8 @@ export async function updateParticipationPreferences(
 
             if (existing &&
                 existingDietary === updatedDietary &&
-                existing.includeCreditReel === data.includeCreditReel &&
-                existing.includeSocialMedia === data.includeSocialMedia &&
+                existing.includeCreditReel === !!data.includeCreditReel &&
+                existing.includeSocialMedia === !!data.includeSocialMedia &&
                 existing.tshirtFit === data.tshirtFit &&
                 existing.tshirtSize === data.tshirtSize)
             {
@@ -405,11 +405,12 @@ export async function updateParticipationPreferences(
 
             await tx.update(tUsersEventsPreferencesParticipation)
                 .set({
-                    preferenceVersionIsLatest: 0,
+                    preferenceVersionIsLatest: false,
                 })
                 .where(tUsersEventsPreferencesParticipation.userId.equals(userId))
                     .and(tUsersEventsPreferencesParticipation.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(
+                        true))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesParticipation)
@@ -417,11 +418,11 @@ export async function updateParticipationPreferences(
                     userId,
                     eventId: event.id,
                     preferenceVersion: tx.currentZonedDateTime(),
-                    preferenceVersionIsLatest: /* true= */ 1,
+                    preferenceVersionIsLatest: true,
                     preferenceVersionUserId: props.user.id,
                     participationDietary: data.dietary || null,
-                    participationIncludeCreditReel: data.includeCreditReel,
-                    participationIncludeSocialMedia: data.includeSocialMedia,
+                    participationIncludeCreditReel: !!data.includeCreditReel,
+                    participationIncludeSocialMedia: !!data.includeSocialMedia,
                     participationTshirtFit: data.tshirtFit,
                     participationTshirtSize: data.tshirtSize,
                 })
@@ -483,7 +484,7 @@ export async function updateRefundPreferences(
             const existing = await tx.selectFrom(tUsersEventsPreferencesRefunds)
                 .where(tUsersEventsPreferencesRefunds.userId.equals(userId))
                     .and(tUsersEventsPreferencesRefunds.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true))
                 .select({
                     accountName: tUsersEventsPreferencesRefunds.refundAccountName,
                     accountIban: tUsersEventsPreferencesRefunds.refundAccountIban,
@@ -501,11 +502,11 @@ export async function updateRefundPreferences(
 
             await tx.update(tUsersEventsPreferencesRefunds)
                 .set({
-                    preferenceVersionIsLatest: 0,
+                    preferenceVersionIsLatest: false,
                 })
                 .where(tUsersEventsPreferencesRefunds.userId.equals(userId))
                     .and(tUsersEventsPreferencesRefunds.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesRefunds)
@@ -513,7 +514,7 @@ export async function updateRefundPreferences(
                     userId,
                     eventId: event.id,
                     preferenceVersion: tx.currentZonedDateTime(),
-                    preferenceVersionIsLatest: /* true= */ 1,
+                    preferenceVersionIsLatest: true,
                     preferenceVersionUserId: props.user.id,
                     refundAccountName: data.accountName,
                     refundAccountIban: data.accountIban,
@@ -578,8 +579,7 @@ export async function updateTrainingPreferences(
                     .and(tUsersEvents.eventId.equals(event.id))
                     .and(tUsersEvents.teamId.equals(team.id))
                 .selectOneColumn(
-                    tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
-                        tRoles.roleTrainingEligible))
+                    tUsersEvents.trainingEligible.valueWhenNull(tRoles.roleTrainingEligible))
                 .executeSelectNoneOrOne();
 
             if (!eligibility)
@@ -590,7 +590,7 @@ export async function updateTrainingPreferences(
             const existing = await tx.selectFrom(tUsersEventsPreferencesTraining)
                 .where(tUsersEventsPreferencesTraining.userId.equals(userId))
                     .and(tUsersEventsPreferencesTraining.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(true))
                 .select({
                     trainingId: tUsersEventsPreferencesTraining.trainingId,
                 })
@@ -601,11 +601,11 @@ export async function updateTrainingPreferences(
 
             await tx.update(tUsersEventsPreferencesTraining)
                 .set({
-                    preferenceVersionIsLatest: 0,
+                    preferenceVersionIsLatest: false,
                 })
                 .where(tUsersEventsPreferencesTraining.userId.equals(userId))
                     .and(tUsersEventsPreferencesTraining.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(1))
+                    .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(true))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesTraining)
@@ -613,7 +613,7 @@ export async function updateTrainingPreferences(
                     userId,
                     eventId: event.id,
                     preferenceVersion: tx.currentZonedDateTime(),
-                    preferenceVersionIsLatest: /* true= */ 1,
+                    preferenceVersionIsLatest: true,
                     preferenceVersionUserId: props.user.id,
                     trainingId: data.trainingId,
                 })

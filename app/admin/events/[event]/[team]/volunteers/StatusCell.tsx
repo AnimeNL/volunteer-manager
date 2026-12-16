@@ -67,13 +67,13 @@ export function StatusCell(props: StatusCellProps) {
             </Tooltip>
         );
     } else if (status.hotelEligible) {
-        if (status.hotelPreferences === 0) {
+        if (status.hotelPreferences === false) {
             hotelIcon = (
                 <Tooltip title="Declined a hotel room">
                     <HotelIcon color="success" fontSize="small" />
                 </Tooltip>
             );
-        } else if (status.hotelPreferences === 1) {
+        } else if (status.hotelPreferences === true) {
             hotelIcon = (
                 <Tooltip title="Requested a hotel room">
                     <HotelIcon color="warning" fontSize="small" />

@@ -36,11 +36,11 @@ export class UsersEventsPreferencesParticipationTable extends Table<DBConnection
     userId = this.column('user_id', 'int');
     eventId = this.column('event_id', 'int');
     preferenceVersion = this.column<Temporal.ZonedDateTime>('preference_version', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    preferenceVersionIsLatest = this.column('preference_version_is_latest', 'int');
+    preferenceVersionIsLatest = this.column('preference_version_is_latest', 'boolean');
     preferenceVersionUserId = this.column('preference_version_user_id', 'int');
     participationDietary = this.optionalColumnWithDefaultValue('participation_dietary', 'string');
-    participationIncludeCreditReel = this.column('participation_include_credit_reel', 'int');
-    participationIncludeSocialMedia = this.column('participation_include_social_media', 'int');
+    participationIncludeCreditReel = this.column('participation_include_credit_reel', 'boolean');
+    participationIncludeSocialMedia = this.column('participation_include_social_media', 'boolean');
     participationTshirtFit = this.column<ParticipationTshirtFit>('participation_tshirt_fit', 'enum', 'ParticipationTshirtFit');
     participationTshirtSize = this.column<ParticipationTshirtSize>('participation_tshirt_size', 'enum', 'ParticipationTshirtSize');
 

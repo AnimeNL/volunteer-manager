@@ -30,8 +30,8 @@ export class UsersEventsTable extends Table<DBConnection, 'UsersEventsTable'> {
     registrationStatus = this.columnWithDefaultValue<RegistrationStatus>('registration_status', 'enum', 'RegistrationStatus');
     registrationOwnerId = this.optionalColumnWithDefaultValue('registration_owner_id', 'int');
     registrationNotes = this.optionalColumnWithDefaultValue('registration_notes', 'string');
-    hotelEligible = this.optionalColumnWithDefaultValue('hotel_eligible', 'int');
-    trainingEligible = this.optionalColumnWithDefaultValue('training_eligible', 'int');
+    hotelEligible = this.optionalColumnWithDefaultValue('hotel_eligible', 'boolean');
+    trainingEligible = this.optionalColumnWithDefaultValue('training_eligible', 'boolean');
     availabilityEventLimit = this.optionalColumnWithDefaultValue('availability_event_limit', 'int');
 
     constructor() {

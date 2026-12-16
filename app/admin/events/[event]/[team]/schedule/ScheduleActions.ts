@@ -79,7 +79,7 @@ async function validateVolunteerShiftAssignment(
             .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId))
                 .and(availabilityPreferencesJoin.eventId.equals(tUsersEvents.eventId))
                 .and(availabilityPreferencesJoin.teamId.equals(tUsersEvents.teamId))
-                .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(/* true= */ 1))
+                .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(true))
         .where(tUsersEvents.userId.equals(userId))
             .and(tUsersEvents.eventId.equals(event.id))
             .and(tUsersEvents.teamId.equals(teamId))
@@ -910,8 +910,7 @@ export async function getSchedule(
                 .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId))
                     .and(availabilityPreferencesJoin.eventId.equals(tUsersEvents.eventId))
                     .and(availabilityPreferencesJoin.teamId.equals(tUsersEvents.teamId))
-                    .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(
-                        /* true= */ 1))
+                    .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(true))
             .where(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.teamId.equals(team.id))
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
