@@ -4,7 +4,6 @@
 import type { NextConfig } from 'next';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import NextBundleAnalyzer from '@next/bundle-analyzer';
 
 import nextPackage from 'next/package.json' with { type: 'json' };
 import muiMaterialPackage from '@mui/material/package.json' with { type: 'json' };
@@ -161,6 +160,4 @@ const nextConfig: NextConfig = {
     },
 };
 
-module.exports = process.env.ANALYZE === 'true'
-    ? NextBundleAnalyzer({ enabled: true })(nextConfig)
-    : nextConfig;
+module.exports = nextConfig;
