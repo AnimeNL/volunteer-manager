@@ -5,6 +5,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod/v4';
 
 import { RecordErrorLog, kLogSeverity } from '@lib/ErrorLog';
+import { getBuildHash } from '@lib/BuildHash';
 import { normalizeVitalRoute } from './normalizeRoute';
 import { readSetting } from '@lib/Settings';
 import db, { tWebVitals } from '@lib/database';
@@ -53,7 +54,6 @@ const kVitalEntrySchema = z.object({
  * Schema for the `POST /api/vitals` beacon payload.
  */
 const kVitalsPayloadSchema = z.object({
-    buildHash: z.string().regex(/^([0-9a-f]{7}|dev)$/),
     deviceType: z.enum(kWebVitalDeviceType),
     vitals: z.array(kVitalEntrySchema).min(1).max(kMaxBatchSize),
 });
@@ -114,12 +114,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (!parsed.success)
         return NextResponse.json({ success: false }, { status: 400 });
 
-    const { buildHash, deviceType, vitals } = parsed.data;
+    const { deviceType, vitals } = parsed.data;
 
     const acceptedCount = reserveRowBudget(vitals.length);
     if (acceptedCount === 0)
         return new NextResponse(null, { status: 204 });
 
+    const buildHash = getBuildHash();
     const origin = host.slice(0, kMaxOriginLength);
 
     try {

@@ -10,6 +10,7 @@ import { ResponsiveLayout } from './layout/ResponsiveLayout';
 import { checkPermission } from '@lib/auth/access';
 import { computePalette } from './layout/ThemeUtilities';
 import { determineEnvironment } from '@lib/Environment';
+import { getBuildHash } from '@lib/BuildHash';
 import { readSetting } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireAuthentication } from '@lib/auth';
@@ -66,6 +67,7 @@ export default async function RootAdminLayout(props: LayoutProps<'/admin'>) {
                 palette={palette}
                 context={{
                     allowSilentMutations: access.can('organisation.silent'),
+                    buildHash: getBuildHash(),
                     canAccessAccounts: access.can('organisation.accounts', 'read'),
                 }}>
 

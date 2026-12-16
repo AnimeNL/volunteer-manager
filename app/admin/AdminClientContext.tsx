@@ -15,6 +15,11 @@ export interface TAdminClientContext {
     allowSilentMutations: boolean;
 
     /**
+     * 7-character build hash sourced from `SOURCE_COMMIT` at runtime, or `'dev'`.
+     */
+    buildHash: string;
+
+    /**
      * Whether the signed in user has the ability to access account pages.
      */
     canAccessAccounts: boolean;
@@ -31,6 +36,7 @@ export interface TAdminClientContext {
  */
 export const AdminClientContext = createContext<TAdminClientContext>({
     allowSilentMutations: false,
+    buildHash: 'dev',
     canAccessAccounts: false,
     isMobile: false,
 });

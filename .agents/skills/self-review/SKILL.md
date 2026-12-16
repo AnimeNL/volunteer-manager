@@ -25,7 +25,7 @@ following analysis must be performed:
   without a `NEXT_PHASE === 'phase-production-build'` guard or lazy initialization.
 * **Coolify container contract**: When modifying `Dockerfile`, `.dockerignore`, `next.config.ts`, or
   `tsconfig.json`, verify that a clean container build succeeds without local `.env.*` files,
-  preserves `SOURCE_COMMIT` + `healthcheck.mjs`, does not cause Next.js to auto-mutate
+  preserves `healthcheck.mjs`, does not cause Next.js to auto-mutate
   `tsconfig.json`, and does not drop required packages (such as `ca-certificates` for HTTPS `git`
   clones) via `--no-install-recommends`.
 

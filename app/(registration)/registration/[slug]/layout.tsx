@@ -7,6 +7,7 @@ import { ApplicationProgressHeader } from '@app/welcome/ApplicationProgressHeade
 import { RegistrationContentContainer } from '../RegistrationContentContainer';
 import { RegistrationLayout } from '../RegistrationLayout';
 import { determineEnvironment } from '@lib/Environment';
+import { getBuildHash } from '@lib/BuildHash';
 import { getEnvironmentContext, type EnvironmentContextEventAccess } from '@lib/EnvironmentContext';
 
 /**
@@ -38,7 +39,7 @@ export default async function RegistrationEventLayout(props: LayoutProps<'/regis
         notFound();
 
     return (
-        <RegistrationLayout environment={environment}>
+        <RegistrationLayout buildHash={getBuildHash()} environment={environment}>
             <RegistrationContentContainer title={event.name}
                                           redirectUrl={`/registration/${event.slug}/application`}
                                           user={context.user}>

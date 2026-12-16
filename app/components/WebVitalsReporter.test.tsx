@@ -67,7 +67,6 @@ describe('WebVitalsReporter', () => {
 
         const payload = await readBeaconPayload(0);
         expect(payload).toEqual({
-            buildHash: process.env.NEXT_PUBLIC_PROJECT_BUILD_HASH || 'dev',
             deviceType: 'Desktop',
             vitals: [
                 {

@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 
 import { default as MuiLink } from '@mui/material/Link';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
@@ -16,6 +16,7 @@ import ListItemText from '@mui/material/ListItemText';
 import NavigateNextOutlinedIcon from '@mui/icons-material/NavigateNextOutlined';
 import Typography from '@mui/material/Typography';
 
+import { AdminClientContext } from '../AdminClientContext';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { formatDate } from '@lib/Temporal';
 
@@ -70,6 +71,8 @@ interface AboutDialogProps {
  * Manager, as well as key dependencies used in the project.
  */
 export function AboutDialog(props: AboutDialogProps) {
+    const { buildHash } = useContext(AdminClientContext);
+
     const buildDate = useMemo(() => {
         const instant = Temporal.Instant.from(process.env.NEXT_PUBLIC_PROJECT_BUILD_DATE!);
         const zonedDateTime = instant.toZonedDateTimeISO(Temporal.Now.timeZoneId());
@@ -86,7 +89,7 @@ export function AboutDialog(props: AboutDialogProps) {
             description={
                 <>
                     Version v{process.env.NEXT_PUBLIC_PROJECT_VERSION}{' '}
-                    ({process.env.NEXT_PUBLIC_PROJECT_BUILD_HASH}) built on {buildDate} —{' '}
+                    ({buildHash}) built on {buildDate} —{' '}
                     <MuiLink component={Link} href={process.env.NEXT_PUBLIC_PROJECT_HOMEPAGE!}
                              target="_blank">
                         GitHub

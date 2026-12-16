@@ -11,7 +11,7 @@ import muiDataGridPremiumPackage from '@mui/x-data-grid-premium/package.json' wi
 import reactPackage from 'react/package.json' with { type: 'json' };
 import volunteerManagerPackage from './package.json' with { type: 'json' };
 
-const isProductionBuild = Boolean(process.env.SOURCE_COMMIT || process.env.NEXT_BUILD_STANDALONE);
+const isProductionBuild = Boolean(process.env.NEXT_BUILD_STANDALONE);
 const hasTimelinePackage = existsSync(
     join(process.cwd(), 'node_modules/@AnimeNL/volunteer-manager-timeline/package.json'));
 
@@ -26,7 +26,6 @@ const nextConfig: NextConfig = {
     env: {
         // Information about the project, sourced from the package.json file:
         NEXT_PUBLIC_PROJECT_BUILD_DATE: new Date().toISOString(),
-        NEXT_PUBLIC_PROJECT_BUILD_HASH: process.env.SOURCE_COMMIT?.substring(0, 7) || 'dev',
         NEXT_PUBLIC_PROJECT_DESCRIPTION: volunteerManagerPackage.description,
         NEXT_PUBLIC_PROJECT_HOMEPAGE: volunteerManagerPackage.homepage,
         NEXT_PUBLIC_PROJECT_VERSION: volunteerManagerPackage.version,

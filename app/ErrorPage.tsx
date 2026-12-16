@@ -12,6 +12,7 @@ import { RegistrationLayout } from './(registration)/registration/RegistrationLa
 import { RegistrationTheme } from './(registration)/RegistrationTheme';
 import { determineEnvironment } from '@lib/Environment';
 import { getAuthenticationContext } from '@lib/auth';
+import { getBuildHash } from '@lib/BuildHash';
 import { getStaticContent } from '@lib/Content';
 
 /**
@@ -76,7 +77,7 @@ export async function ErrorPage(props: ErrorPageProps) {
 
     return (
         <RegistrationTheme themeColours={environment.colours}>
-            <RegistrationLayout environment={environment}>
+            <RegistrationLayout buildHash={getBuildHash()} environment={environment}>
                 <RegistrationContentContainer title={content.title} user={user}>
                     <Box sx={{ p: 2 }}>
                         {content.markdown}

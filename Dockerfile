@@ -49,14 +49,12 @@ ENV NEXT_BUILD_STANDALONE=1
 
 ARG APP_ANALYTICS
 ARG NEXT_PUBLIC_MUI_LICENSE_KEY
-ARG SOURCE_COMMIT
 
 # Build Next.js application
 RUN --mount=type=secret,id=APP_ANALYTICS \
     --mount=type=secret,id=NEXT_PUBLIC_MUI_LICENSE_KEY \
-    --mount=type=secret,id=SOURCE_COMMIT \
     --mount=type=cache,target=/app/.next/cache \
-  for var in APP_ANALYTICS NEXT_PUBLIC_MUI_LICENSE_KEY SOURCE_COMMIT; do \
+  for var in APP_ANALYTICS NEXT_PUBLIC_MUI_LICENSE_KEY; do \
     if [ -s "/run/secrets/${var}" ]; then \
       export "${var}=$(cat "/run/secrets/${var}")"; \
     fi; \

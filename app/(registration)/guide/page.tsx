@@ -9,6 +9,7 @@ import Box from '@mui/material/Box';
 import { RegistrationContentContainer } from '../registration/RegistrationContentContainer';
 import { RegistrationLayout } from '../registration/RegistrationLayout';
 import { determineEnvironment } from '@lib/Environment';
+import { getBuildHash } from '@lib/BuildHash';
 import { getStaticContent } from '@lib/Content';
 import { requireAuthenticationContext } from '@lib/auth';
 
@@ -52,7 +53,7 @@ export default async function GuidePage(props: PageProps<'/guide'>) {
         notFound();
 
     return (
-        <RegistrationLayout environment={environment}>
+        <RegistrationLayout buildHash={getBuildHash()} environment={environment}>
             <RegistrationContentContainer title="Volunteering Guide"
                                           user={authenticationContext.user}>
                 { !!envContent &&

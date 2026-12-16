@@ -12,6 +12,7 @@ import { NoEventsContent } from './landing/NoEventsContent';
 import { RegistrationContentContainer } from '@app/(registration)/registration/RegistrationContentContainer';
 import { RegistrationLayout } from '@app/(registration)/registration/RegistrationLayout';
 import { StatisticsCard } from './landing/StatisticsCard';
+import { getBuildHash } from '@lib/BuildHash';
 import { getEnvironmentContext } from '@lib/EnvironmentContext';
 
 import { kAnyEvent, kAnyTeam } from '@lib/auth/access';
@@ -59,7 +60,7 @@ export async function LandingPage(props: LandingPageProps) {
     });
 
     return (
-        <RegistrationLayout environment={props.environment}>
+        <RegistrationLayout buildHash={getBuildHash()} environment={props.environment}>
             <RegistrationContentContainer title={props.environment.title} user={context.user}>
 
                 <ApplicationProgressHeader context={context} />

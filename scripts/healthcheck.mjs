@@ -8,10 +8,8 @@ if (!response.ok) {
 
 } else {
     const responseText = await response.text();
-    const expectedText = `[${process.env.SOURCE_COMMIT?.substring(0, 7) || 'dev'}]`;
-
-    if (!responseText.includes(expectedText)) {
-        console.error('Build hash not found in the response.');
+    if (!responseText.includes('Next.js version')) {
+        console.error('Expected statusz marker not found in the response.');
         process.exitCode = 1;  // failure
 
     } else {

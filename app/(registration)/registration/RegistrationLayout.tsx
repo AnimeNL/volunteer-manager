@@ -53,6 +53,11 @@ const generateBackgroundStylesForEnvironment = (environment: EnvironmentDomain) 
  */
 interface RegistrationLayoutProps {
     /**
+     * 7-character build hash sourced from `SOURCE_COMMIT` at runtime, or `'dev'`.
+     */
+    buildHash?: string;
+
+    /**
      * The environment for which the layout will be displayed. Decides on the layout and graphics
      * that will be used, which can be customised for the different sites.
      */
@@ -100,7 +105,7 @@ export function RegistrationLayout(props: React.PropsWithChildren<RegistrationLa
                 <Typography align="center" variant="body2" sx={{ mt: 1 }}>
                     AnimeCon Volunteer Portal (
                     <MuiLink href="https://github.com/beverloo/volunteer-manager" color="inherit">
-                        { process.env.NEXT_PUBLIC_PROJECT_BUILD_HASH }
+                        { props.buildHash ?? 'dev' }
                     </MuiLink>) — © 2015–{year}
                 </Typography>
             </Container>

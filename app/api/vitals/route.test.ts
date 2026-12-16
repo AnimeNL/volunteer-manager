@@ -39,9 +39,12 @@ describe('POST /api/vitals', () => {
 
     afterEach(() => {
         vi.useRealTimers();
+        vi.unstubAllEnvs();
     });
 
     it('records a valid batch of Web Vitals and returns 204', async () => {
+        vi.stubEnv('SOURCE_COMMIT', 'a1b2c3d9999999');
+
         let capturedQuery = '';
         let capturedParams: any[] = [];
 
@@ -52,7 +55,6 @@ describe('POST /api/vitals', () => {
         });
 
         const response = await POST(createRequest(JSON.stringify({
-            buildHash: 'a1b2c3d',
             deviceType: 'Desktop',
             vitals: [
                 {
@@ -97,7 +99,6 @@ describe('POST /api/vitals', () => {
             method: 'POST',
             headers: { host: 'localhost:3000' },
             body: JSON.stringify({
-                buildHash: 'dev',
                 deviceType: 'Mobile',
                 vitals: [
                     {
@@ -117,7 +118,6 @@ describe('POST /api/vitals', () => {
     it('rejects cross-origin requests with 403', async () => {
         const response = await POST(createRequest(
             JSON.stringify({
-                buildHash: 'dev',
                 deviceType: 'Desktop',
                 vitals: [
                     { metric: 'FCP', value: 100, navigationType: 'navigate', pathname: '/' },
@@ -133,24 +133,13 @@ describe('POST /api/vitals', () => {
         const badJson = await POST(createRequest('not-json'));
         expect(badJson.status).toEqual(400);
 
-        const badHash = await POST(createRequest(JSON.stringify({
-            buildHash: 'invalid-hash',
-            deviceType: 'Desktop',
-            vitals: [
-                { metric: 'FCP', value: 100, navigationType: 'navigate', pathname: '/' },
-            ],
-        })));
-        expect(badHash.status).toEqual(400);
-
         const emptyBatch = await POST(createRequest(JSON.stringify({
-            buildHash: 'dev',
             deviceType: 'Desktop',
             vitals: [],
         })));
         expect(emptyBatch.status).toEqual(400);
 
         const negativeValue = await POST(createRequest(JSON.stringify({
-            buildHash: 'dev',
             deviceType: 'Desktop',
             vitals: [
                 { metric: 'INP', value: -5, navigationType: 'navigate', pathname: '/admin' },
@@ -163,7 +152,6 @@ describe('POST /api/vitals', () => {
         mockReadSetting.mockResolvedValueOnce(false);
 
         const response = await POST(createRequest(JSON.stringify({
-            buildHash: 'a1b2c3d',
             deviceType: 'Desktop',
             vitals: [
                 { metric: 'FCP', value: 100, navigationType: 'navigate', pathname: '/' },
@@ -176,7 +164,6 @@ describe('POST /api/vitals', () => {
 
     it('caps accepted rows at 30 per minute and resets on the next window', async () => {
         const makeBatch = (count: number) => JSON.stringify({
-            buildHash: 'a1b2c3d',
             deviceType: 'Desktop',
             vitals: Array.from({ length: count }, () => ({
                 metric: 'FCP',

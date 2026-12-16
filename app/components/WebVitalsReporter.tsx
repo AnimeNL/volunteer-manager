@@ -105,12 +105,11 @@ function flushVitals(): void {
     if (!queuedVitals.length || typeof navigator === 'undefined' || !navigator.sendBeacon)
         return;
 
-    const buildHash = process.env.NEXT_PUBLIC_PROJECT_BUILD_HASH || 'dev';
     const deviceType = detectDeviceType();
 
     while (queuedVitals.length > 0) {
         const vitals = queuedVitals.splice(0, kMaxBatchSize);
-        const body = JSON.stringify({ buildHash, deviceType, vitals });
+        const body = JSON.stringify({ deviceType, vitals });
         navigator.sendBeacon('/api/vitals', new Blob([ body ], { type: 'application/json' }));
     }
 }

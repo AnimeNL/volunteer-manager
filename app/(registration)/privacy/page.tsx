@@ -10,6 +10,7 @@ import { RegistrationContentContainer } from '../registration/RegistrationConten
 import { RegistrationLayout } from '../registration/RegistrationLayout';
 import { determineEnvironment } from '@lib/Environment';
 import { getAuthenticationContext } from '@lib/auth';
+import { getBuildHash } from '@lib/BuildHash';
 import { getStaticContent } from '@lib/Content';
 
 /**
@@ -29,7 +30,7 @@ export default async function PrivacyPage() {
         notFound();
 
     return (
-        <RegistrationLayout environment={environment}>
+        <RegistrationLayout buildHash={getBuildHash()} environment={environment}>
             <RegistrationContentContainer title="GDPR & Data Sharing Policies" user={user}>
                 <Box sx={{ p: 2 }}>
                     {content.markdown}

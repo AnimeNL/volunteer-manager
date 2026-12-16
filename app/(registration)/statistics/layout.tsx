@@ -11,6 +11,7 @@ import { RegistrationLayout } from '../registration/RegistrationLayout';
 import { createTicketService } from '@lib/tickets';
 import { determineEnvironment } from '@lib/Environment';
 import { determineFilters } from './Filters';
+import { getBuildHash } from '@lib/BuildHash';
 
 /**
  * Root layout for the statistics interface, displaying year-on-year data on the key performance
@@ -45,7 +46,7 @@ export default async function StatisticsLayout(props: LayoutProps<'/statistics'>
     }
 
     return (
-        <RegistrationLayout environment={environment} maxWidth="xl">
+        <RegistrationLayout buildHash={getBuildHash()} environment={environment} maxWidth="xl">
             <MuiLicense />
             <Paper sx={{ mb: 2, px: 2, py: 1 }}>
                 <Navigation enableSales={enableSales} />
