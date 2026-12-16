@@ -1,37 +1,34 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kErrorSource = {
-    Client: "Client",
-    Server: "Server",
+    Client: 'Client',
+    Server: 'Server',
 } as const;
 
 export type ErrorSource = keyof typeof kErrorSource;
 
 export const kErrorSeverity = {
-    Debug: "Debug",
-    Info: "Info",
-    Warning: "Warning",
-    Error: "Error",
+    Debug: 'Debug',
+    Info: 'Info',
+    Warning: 'Warning',
+    Error: 'Error',
 } as const;
 
 export type ErrorSeverity = keyof typeof kErrorSeverity;
 
 export const kErrorUserIdConfidence = {
-    Certain: "Certain",
-    Likely: "Likely",
-    Undefined: "Undefined",
+    Certain: 'Certain',
+    Likely: 'Likely',
+    Undefined: 'Undefined',
 } as const;
 
 export type ErrorUserIdConfidence = keyof typeof kErrorUserIdConfidence;
@@ -57,4 +54,3 @@ export class ErrorLogsTable extends Table<DBConnection, 'ErrorLogsTable'> {
 }
 
 export const tErrorLogs = new ErrorLogsTable();
-

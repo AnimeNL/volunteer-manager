@@ -1,16 +1,13 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export class UsersCommunicationTable extends Table<DBConnection, 'UsersCommunicationTable'> {
     userId = this.column('user_id', 'int');
@@ -27,4 +24,3 @@ export class UsersCommunicationTable extends Table<DBConnection, 'UsersCommunica
 }
 
 export const tUsersCommunication = new UsersCommunicationTable();
-

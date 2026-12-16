@@ -1,33 +1,30 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kParticipationTshirtFit = {
-    Regular: "Regular",
-    Girly: "Girly",
+    Regular: 'Regular',
+    Girly: 'Girly',
 } as const;
 
 export type ParticipationTshirtFit = keyof typeof kParticipationTshirtFit;
 
 export const kParticipationTshirtSize = {
-    XS: "XS",
-    S: "S",
-    M: "M",
-    L: "L",
-    XL: "XL",
-    XXL: "XXL",
-    "3XL": "3XL",
-    "4XL": "4XL",
+    XS: 'XS',
+    S: 'S',
+    M: 'M',
+    L: 'L',
+    XL: 'XL',
+    XXL: 'XXL',
+    '3XL': '3XL',
+    '4XL': '4XL',
 } as const;
 
 export type ParticipationTshirtSize = keyof typeof kParticipationTshirtSize;
@@ -50,4 +47,3 @@ export class UsersEventsPreferencesParticipationTable extends Table<DBConnection
 }
 
 export const tUsersEventsPreferencesParticipation = new UsersEventsPreferencesParticipationTable();
-

@@ -1,18 +1,17 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
 
 export const kAuthType = {
-    code: "code",
-    password: "password",
-    passkey: "passkey",
+    code: 'code',
+    password: 'password',
+    passkey: 'passkey',
 } as const;
 
 export type AuthType = keyof typeof kAuthType;
@@ -28,4 +27,3 @@ export class UsersAuthTable extends Table<DBConnection, 'UsersAuthTable'> {
 }
 
 export const tUsersAuth = new UsersAuthTable();
-

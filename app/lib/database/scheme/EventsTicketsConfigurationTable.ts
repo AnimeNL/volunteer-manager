@@ -1,30 +1,29 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
 
 export const kEventTicketCategory = {
-    Donation: "Donation",
-    Event: "Event",
-    Hidden: "Hidden",
-    Locker: "Locker",
-    LockerFriday: "LockerFriday",
-    LockerSaturday: "LockerSaturday",
-    LockerSunday: "LockerSunday",
-    LockerWeekend: "LockerWeekend",
-    Merchandise: "Merchandise",
-    Product: "Product",
-    TicketFriday: "TicketFriday",
-    TicketSaturday: "TicketSaturday",
-    TicketSunday: "TicketSunday",
-    TicketVolunteers: "TicketVolunteers",
-    TicketWeekend: "TicketWeekend",
+    Donation: 'Donation',
+    Event: 'Event',
+    Hidden: 'Hidden',
+    Locker: 'Locker',
+    LockerFriday: 'LockerFriday',
+    LockerSaturday: 'LockerSaturday',
+    LockerSunday: 'LockerSunday',
+    LockerWeekend: 'LockerWeekend',
+    Merchandise: 'Merchandise',
+    Product: 'Product',
+    TicketFriday: 'TicketFriday',
+    TicketSaturday: 'TicketSaturday',
+    TicketSunday: 'TicketSunday',
+    TicketVolunteers: 'TicketVolunteers',
+    TicketWeekend: 'TicketWeekend',
 } as const;
 
 export type EventTicketCategory = keyof typeof kEventTicketCategory;
@@ -43,4 +42,3 @@ export class EventsTicketsConfigurationTable extends Table<DBConnection, 'Events
 }
 
 export const tEventsTicketsConfiguration = new EventsTicketsConfigurationTable();
-

@@ -1,21 +1,20 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
 
 export const kSubscriptionType = {
-    Application: "Application",
-    Help: "Help",
-    Incident: "Incident",
-    Registration: "Registration",
-    ShiftOffer: "ShiftOffer",
-    Test: "Test",
+    Application: 'Application',
+    Help: 'Help',
+    Incident: 'Incident',
+    Registration: 'Registration',
+    ShiftOffer: 'ShiftOffer',
+    Test: 'Test',
 } as const;
 
 export type SubscriptionType = keyof typeof kSubscriptionType;
@@ -36,4 +35,3 @@ export class SubscriptionsTable extends Table<DBConnection, 'SubscriptionsTable'
 }
 
 export const tSubscriptions = new SubscriptionsTable();
-

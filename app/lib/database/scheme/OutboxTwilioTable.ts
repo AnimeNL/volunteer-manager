@@ -1,20 +1,17 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kOutboxType = {
-    SMS: "SMS",
-    WhatsApp: "WhatsApp",
+    SMS: 'SMS',
+    WhatsApp: 'WhatsApp',
 } as const;
 
 export type OutboxType = keyof typeof kOutboxType;
@@ -44,4 +41,3 @@ export class OutboxTwilioTable extends Table<DBConnection, 'OutboxTwilioTable'> 
 }
 
 export const tOutboxTwilio = new OutboxTwilioTable();
-

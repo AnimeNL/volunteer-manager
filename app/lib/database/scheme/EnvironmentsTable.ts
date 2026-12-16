@@ -1,21 +1,18 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kEnvironmentPurpose = {
-    DelARie: "DelARie",
-    LandingPage: "LandingPage",
-    Placeholder: "Placeholder",
+    DelARie: 'DelARie',
+    LandingPage: 'LandingPage',
+    Placeholder: 'Placeholder',
 } as const;
 
 export type EnvironmentPurpose = keyof typeof kEnvironmentPurpose;
@@ -36,4 +33,3 @@ export class EnvironmentsTable extends Table<DBConnection, 'EnvironmentsTable'> 
 }
 
 export const tEnvironments = new EnvironmentsTable();
-

@@ -7,6 +7,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { SchemaParser } from '../../app/lib/database/codegen/SchemaParser.ts';
+
 /**
  * Default database name used for E2E tests. Must end in `_e2e` as a safety guard against
  * accidentally targeting a development or production database.
@@ -90,35 +92,13 @@ export async function loadSchemaDefinitions(): Promise<{
     const contents = await fs.readFile(kSchemaFilePath, 'utf8');
     const hash = crypto.createHash('sha256').update(contents).digest('hex');
 
-    const lines = contents.split(/\r?\n/);
-    const tables: TableDefinition[] = [];
-
-    let currentTableName: string | undefined;
-
-    for (let index = 0; index < lines.length; index++) {
-        const line = lines[index];
-
-        const tableMatch = line.match(/^- name: ([a-zA-Z0-9_]+)$/);
-        if (tableMatch) {
-            currentTableName = tableMatch[1];
-            continue;
-        }
-
-        if (line === '  def: |-' && currentTableName) {
-            const ddlLines: string[] = [];
-            while (index + 1 < lines.length && lines[index + 1].startsWith('    ')) {
-                index++;
-                ddlLines.push(lines[index].slice(4));
-            }
-
-            const ddl = ddlLines
-                .join('\n')
-                .replaceAll(' AUTO_INCREMENT=[Redacted by tbls]', '')
-                .trim();
-            if (ddl.startsWith('CREATE TABLE'))
-                tables.push({ name: currentTableName, ddl });
-        }
-    }
+    const parser = new SchemaParser();
+    const tables: TableDefinition[] = parser.parse(contents)
+        .map(table => ({
+            name: table.name,
+            ddl: table.definition.replaceAll(' AUTO_INCREMENT=[Redacted by tbls]', '').trim(),
+        }))
+        .filter(table => table.ddl.startsWith('CREATE TABLE'));
 
     if (tables.length === 0)
         throw new Error(`Failed to extract any CREATE TABLE definitions from ${kSchemaFilePath}.`);

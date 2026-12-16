@@ -1,28 +1,25 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kTargetType = {
-    Shift: "Shift",
-    Favourite: "Favourite",
+    Shift: 'Shift',
+    Favourite: 'Favourite',
 } as const;
 
 export type TargetType = keyof typeof kTargetType;
 
 export const kReminderChannel = {
-    Email: "Email",
-    Sms: "Sms",
-    WhatsApp: "WhatsApp",
+    Email: 'Email',
+    Sms: 'Sms',
+    WhatsApp: 'WhatsApp',
 } as const;
 
 export type ReminderChannel = keyof typeof kReminderChannel;
@@ -43,4 +40,3 @@ export class ScheduleRemindersTable extends Table<DBConnection, 'ScheduleReminde
 }
 
 export const tScheduleReminders = new ScheduleRemindersTable();
-

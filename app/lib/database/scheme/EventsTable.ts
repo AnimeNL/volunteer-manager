@@ -1,28 +1,25 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kTicketsProvider = {
-    Weeztix: "Weeztix",
-    YourTicketProvider: "YourTicketProvider",
+    Weeztix: 'Weeztix',
+    YourTicketProvider: 'YourTicketProvider',
 } as const;
 
 export type TicketsProvider = keyof typeof kTicketsProvider;
 
 export const kEventAvailabilityStatus = {
-    Unavailable: "Unavailable",
-    Available: "Available",
-    Locked: "Locked",
+    Unavailable: 'Unavailable',
+    Available: 'Available',
+    Locked: 'Locked',
 } as const;
 
 export type EventAvailabilityStatus = keyof typeof kEventAvailabilityStatus;
@@ -76,4 +73,3 @@ export class EventsTable extends Table<DBConnection, 'EventsTable'> {
 }
 
 export const tEvents = new EventsTable();
-

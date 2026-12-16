@@ -1,22 +1,19 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kLogSeverity = {
-    Debug: "Debug",
-    Info: "Info",
-    Warning: "Warning",
-    Error: "Error",
+    Debug: 'Debug',
+    Info: 'Info',
+    Warning: 'Warning',
+    Error: 'Error',
 } as const;
 
 export type LogSeverity = keyof typeof kLogSeverity;
@@ -40,4 +37,3 @@ export class LogsTable extends Table<DBConnection, 'LogsTable'> {
 }
 
 export const tLogs = new LogsTable();
-

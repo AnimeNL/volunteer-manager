@@ -1,22 +1,19 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kFeedbackResponse = {
-    Acknowledged: "Acknowledged",
-    Archived: "Archived",
-    Declined: "Declined",
-    Resolved: "Resolved",
+    Acknowledged: 'Acknowledged',
+    Archived: 'Archived',
+    Declined: 'Declined',
+    Resolved: 'Resolved',
 } as const;
 
 export type FeedbackResponse = keyof typeof kFeedbackResponse;
@@ -39,4 +36,3 @@ export class FeedbackTable extends Table<DBConnection, 'FeedbackTable'> {
 }
 
 export const tFeedback = new FeedbackTable();
-

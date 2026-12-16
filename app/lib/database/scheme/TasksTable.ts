@@ -1,24 +1,21 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kTaskInvocationResult = {
-    TaskSuccess: "TaskSuccess",
-    TaskException: "TaskException",
-    TaskFailure: "TaskFailure",
-    InvalidNamedTask: "InvalidNamedTask",
-    InvalidParameters: "InvalidParameters",
-    UnknownFailure: "UnknownFailure",
+    TaskSuccess: 'TaskSuccess',
+    TaskException: 'TaskException',
+    TaskFailure: 'TaskFailure',
+    InvalidNamedTask: 'InvalidNamedTask',
+    InvalidParameters: 'InvalidParameters',
+    UnknownFailure: 'UnknownFailure',
 } as const;
 
 export type TaskInvocationResult = keyof typeof kTaskInvocationResult;
@@ -40,4 +37,3 @@ export class TasksTable extends Table<DBConnection, 'TasksTable'> {
 }
 
 export const tTasks = new TasksTable();
-

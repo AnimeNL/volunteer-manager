@@ -1,20 +1,17 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kWebhookCallEndpoint = {
-    Inbound: "Inbound",
-    Outbound: "Outbound",
+    Inbound: 'Inbound',
+    Outbound: 'Outbound',
 } as const;
 
 export type WebhookCallEndpoint = keyof typeof kWebhookCallEndpoint;
@@ -43,4 +40,3 @@ export class TwilioWebhookCallsTable extends Table<DBConnection, 'TwilioWebhookC
 }
 
 export const tTwilioWebhookCalls = new TwilioWebhookCallsTable();
-

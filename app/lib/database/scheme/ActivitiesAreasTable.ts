@@ -1,20 +1,17 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kAreaType = {
-    Program: "Program",
-    Internal: "Internal",
+    Program: 'Program',
+    Internal: 'Internal',
 } as const;
 
 export type AreaType = keyof typeof kAreaType;
@@ -36,4 +33,3 @@ export class ActivitiesAreasTable extends Table<DBConnection, 'ActivitiesAreasTa
 }
 
 export const tActivitiesAreas = new ActivitiesAreasTable();
-

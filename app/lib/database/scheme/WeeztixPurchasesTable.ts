@@ -1,19 +1,14 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    BlobTypeAdapter,
-} from "../BlobTypeAdapter";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { BlobTypeAdapter } from '../BlobTypeAdapter';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export class WeeztixPurchasesTable extends Table<DBConnection, 'WeeztixPurchasesTable'> {
     weeztixGuid = this.column('weeztix_guid', 'string');
@@ -33,4 +28,3 @@ export class WeeztixPurchasesTable extends Table<DBConnection, 'WeeztixPurchases
 }
 
 export const tWeeztixPurchases = new WeeztixPurchasesTable();
-

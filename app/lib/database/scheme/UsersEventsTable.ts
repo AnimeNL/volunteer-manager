@@ -1,22 +1,19 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kRegistrationStatus = {
-    Registered: "Registered",
-    Cancelled: "Cancelled",
-    Accepted: "Accepted",
-    Rejected: "Rejected",
+    Registered: 'Registered',
+    Cancelled: 'Cancelled',
+    Accepted: 'Accepted',
+    Rejected: 'Rejected',
 } as const;
 
 export type RegistrationStatus = keyof typeof kRegistrationStatus;
@@ -40,4 +37,3 @@ export class UsersEventsTable extends Table<DBConnection, 'UsersEventsTable'> {
 }
 
 export const tUsersEvents = new UsersEventsTable();
-

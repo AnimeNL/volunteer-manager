@@ -1,48 +1,45 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kVendorTeam = {
-    "first-aid": "first-aid",
-    security: "security",
+    'first-aid': 'first-aid',
+    security: 'security',
 } as const;
 
 export type VendorTeam = keyof typeof kVendorTeam;
 
 export const kVendorGender = {
-    Female: "Female",
-    Other: "Other",
-    Male: "Male",
+    Female: 'Female',
+    Other: 'Other',
+    Male: 'Male',
 } as const;
 
 export type VendorGender = keyof typeof kVendorGender;
 
 export const kVendorShirtSize = {
-    XS: "XS",
-    S: "S",
-    M: "M",
-    L: "L",
-    XL: "XL",
-    XXL: "XXL",
-    "3XL": "3XL",
-    "4XL": "4XL",
+    XS: 'XS',
+    S: 'S',
+    M: 'M',
+    L: 'L',
+    XL: 'XL',
+    XXL: 'XXL',
+    '3XL': '3XL',
+    '4XL': '4XL',
 } as const;
 
 export type VendorShirtSize = keyof typeof kVendorShirtSize;
 
 export const kVendorShirtFit = {
-    Regular: "Regular",
-    Girly: "Girly",
+    Regular: 'Regular',
+    Girly: 'Girly',
 } as const;
 
 export type VendorShirtFit = keyof typeof kVendorShirtFit;
@@ -66,4 +63,3 @@ export class VendorsTable extends Table<DBConnection, 'VendorsTable'> {
 }
 
 export const tVendors = new VendorsTable();
-

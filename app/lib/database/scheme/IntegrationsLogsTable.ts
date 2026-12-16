@@ -1,31 +1,28 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kLogIntegration = {
-    AnimeCon: "AnimeCon",
-    GenAI: "GenAI",
-    IMAP: "IMAP",
-    Weeztix: "Weeztix",
-    YourTicketProvider: "YourTicketProvider",
+    AnimeCon: 'AnimeCon',
+    GenAI: 'GenAI',
+    IMAP: 'IMAP',
+    Weeztix: 'Weeztix',
+    YourTicketProvider: 'YourTicketProvider',
 } as const;
 
 export type LogIntegration = keyof typeof kLogIntegration;
 
 export const kLogStatus = {
-    Success: "Success",
-    Failure: "Failure",
-    Exception: "Exception",
+    Success: 'Success',
+    Failure: 'Failure',
+    Exception: 'Exception',
 } as const;
 
 export type LogStatus = keyof typeof kLogStatus;
@@ -53,4 +50,3 @@ export class IntegrationsLogsTable extends Table<DBConnection, 'IntegrationsLogs
 }
 
 export const tIntegrationsLogs = new IntegrationsLogsTable();
-

@@ -1,30 +1,27 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
-import {
-    TemporalTypeAdapter,
-} from "../TemporalTypeAdapter";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
+import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kMutation = {
-    Created: "Created",
-    Updated: "Updated",
-    Deleted: "Deleted",
-    Contacted: "Contacted",
+    Created: 'Created',
+    Updated: 'Updated',
+    Deleted: 'Deleted',
+    Contacted: 'Contacted',
 } as const;
 
 export type Mutation = keyof typeof kMutation;
 
 export const kMutationSeverity = {
-    Low: "Low",
-    Moderate: "Moderate",
-    Important: "Important",
+    Low: 'Low',
+    Moderate: 'Moderate',
+    Important: 'Important',
 } as const;
 
 export type MutationSeverity = keyof typeof kMutationSeverity;
@@ -48,4 +45,3 @@ export class ActivitiesLogsTable extends Table<DBConnection, 'ActivitiesLogsTabl
 }
 
 export const tActivitiesLogs = new ActivitiesLogsTable();
-

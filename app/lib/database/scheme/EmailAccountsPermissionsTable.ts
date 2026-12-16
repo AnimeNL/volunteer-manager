@@ -1,13 +1,12 @@
-// @ts-nocheck
-// biome-ignore-all lint/style/useImportType: not feasible
 /**
  * DO NOT EDIT:
  *
- * This file has been auto-generated from database schema using ts-sql-codegen.
+ * This file has been auto-generated from database schema.
  * Any changes will be overwritten.
  */
-import { Table } from "ts-sql-query/Table";
-import type { DBConnection } from "../Connection";
+
+import { Table } from 'ts-sql-query/Table';
+import type { DBConnection } from '../Connection';
 
 export class EmailAccountsPermissionsTable extends Table<DBConnection, 'EmailAccountsPermissionsTable'> {
     emailAccountId = this.column('email_account_id', 'int');
@@ -23,4 +22,3 @@ export class EmailAccountsPermissionsTable extends Table<DBConnection, 'EmailAcc
 }
 
 export const tEmailAccountsPermissions = new EmailAccountsPermissionsTable();
-
