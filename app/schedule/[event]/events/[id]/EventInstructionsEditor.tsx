@@ -3,19 +3,17 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
-
-import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
+import dynamic from 'next/dynamic';
+import { useCallback, useState } from 'react';
 
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import IconButton from '@mui/material/IconButton';
-import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 
-import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
-import { TeamLabel } from '../../components/TeamDot';
-
-import { updateEventShiftInstructionsAction } from './EventInstructionsActions';
+const EventInstructionsDialog = dynamic(
+    () => import('./EventInstructionsDialog').then(m => m.EventInstructionsDialog),
+    { ssr: false },
+);
 
 /**
  * Shift-level instructions entry resolved for an event activity and team.
@@ -42,61 +40,22 @@ interface EventInstructionsEditorProps {
 }
 
 /**
- * Builds an initial `shiftId -> description` map from the editable shift instruction entries.
- */
-function buildInitialValues(
-    editableInstructions: readonly EventShiftInstruction[]): Record<string, string>
-{
-    const initial: Record<string, string> = {};
-    for (const entry of editableInstructions)
-        initial[String(entry.shiftId)] = entry.description ?? '';
-
-    return initial;
-}
-
-/**
- * Left-aligned edit icon button and responsive shift instructions editor powered by
- * `<ResponsiveFormDialog>`.
+ * Left-aligned edit icon button that lazily loads `<EventInstructionsDialog>` when first opened.
  */
 export function EventInstructionsEditor(props: EventInstructionsEditorProps) {
-    const {
-        editableInstructions,
-        eventSlug,
-        eventTitle,
-        hasExistingInstructions,
-        showShiftNames,
-    } = props;
-
+    const [ hasOpened, setHasOpened ] = useState(false);
     const [ open, setOpen ] = useState(false);
 
-    const defaultValues = useMemo(
-        () => buildInitialValues(editableInstructions),
-        [ editableInstructions ]);
+    const handleOpen = useCallback(() => {
+        setHasOpened(true);
+        setOpen(true);
+    }, []);
 
-    const minRows = editableInstructions.length === 1 ? 4 : 2;
-    const actionLabel = hasExistingInstructions ? 'Edit instructions' : 'Add instructions';
+    const handleClose = useCallback(() => {
+        setOpen(false);
+    }, []);
 
-    async function handleSubmit(data: Record<string, string>) {
-        const changedUpdates = editableInstructions
-            .map(entry => ({
-                description: (data[String(entry.shiftId)] ?? '').trim(),
-                shiftId: entry.shiftId,
-            }))
-            .filter(update => update.description !== (defaultValues[String(update.shiftId)] ?? '').trim());
-
-        if (!changedUpdates.length)
-            return { close: true, success: true };
-
-        const response = await updateEventShiftInstructionsAction({
-            event: eventSlug,
-            updates: changedUpdates,
-        });
-
-        if (response.success)
-            return { close: true, refresh: true, success: true };
-
-        return response;
-    }
+    const actionLabel = props.hasExistingInstructions ? 'Edit instructions' : 'Add instructions';
 
     return (
         <>
@@ -104,45 +63,20 @@ export function EventInstructionsEditor(props: EventInstructionsEditorProps) {
                 <IconButton
                     aria-label={actionLabel}
                     color="primary"
-                    onClick={() => setOpen(true)}
+                    onClick={handleOpen}
                     size="small"
                     sx={{ flexShrink: 0, m: -0.625 }}>
                     <EditOutlinedIcon fontSize="small" />
                 </IconButton>
             </Tooltip>
-            <ResponsiveFormDialog
-                closeLabel="Cancel"
-                defaultValues={defaultValues}
-                description="Visible to volunteers in this team. Markdown works; leave blank to clear."
-                onClose={() => setOpen(false)}
-                onSubmit={handleSubmit}
-                open={open}
-                submitLabel="Save"
-                title={`Instructions for ${eventTitle}`}>
-                { editableInstructions.map(entry => {
-                    const label = showShiftNames
-                        ? `${entry.teamName} · ${entry.shiftName}`
-                        : entry.teamName;
-
-                    return (
-                        <Stack key={entry.shiftId} spacing={0.75}>
-                            <TeamLabel color={entry.teamColour} name={label} />
-                            <TextFieldElement
-                                fullWidth
-                                minRows={minRows}
-                                multiline
-                                name={String(entry.shiftId)}
-                                placeholder={`Instructions for ${label}…`}
-                                size="small"
-                                slotProps={{
-                                    htmlInput: {
-                                        'aria-label': `Instructions for ${label}`,
-                                    },
-                                }} />
-                        </Stack>
-                    );
-                }) }
-            </ResponsiveFormDialog>
+            { hasOpened &&
+                <EventInstructionsDialog
+                    editableInstructions={props.editableInstructions}
+                    eventSlug={props.eventSlug}
+                    eventTitle={props.eventTitle}
+                    onClose={handleClose}
+                    open={open}
+                    showShiftNames={props.showShiftNames} /> }
         </>
     );
 }
