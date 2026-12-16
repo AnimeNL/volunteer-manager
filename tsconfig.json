@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "target": "esnext",
     "lib": [
       "dom",
       "esnext"
@@ -7,10 +8,12 @@
     "allowJs": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
+    "strict": true,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
     "incremental": true,
     "esModuleInterop": true,
+    "module": "esnext",
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
@@ -19,7 +22,7 @@
     "noImplicitOverride": true,
     "allowUnusedLabels": false,
     "erasableSyntaxOnly": true,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "paths": {
       "@components/*": [ "./app/components/*" ],
       "@lib/*": [ "./app/lib/*" ],
@@ -36,6 +39,7 @@
   "include": [
     "next-env.d.ts",
     ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
     "app/**/*.ts",
     "app/**/*.tsx",
     "e2e/**/*.ts",
