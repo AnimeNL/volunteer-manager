@@ -35,6 +35,18 @@ const kDutyBookSummaryTaskParamScheme = z.object({
 type TaskParams = z.infer<typeof kDutyBookSummaryTaskParamScheme>;
 
 /**
+ * Builds a fallback incident summary from the first six words of `incidentText` when AI summary
+ * generation fails, ensuring notifications can still be dispatched.
+ */
+export function buildFallbackIncidentSummary(incidentText: string): string {
+    const words = incidentText.trim().split(/\s+/).filter(Boolean);
+    if (words.length <= 6)
+        return words.join(' ');
+
+    return `${words.slice(0, 6).join(' ')}…`;
+}
+
+/**
  * A task that generates an AI summary of a Duty Book entry. Where full entries might be sensitive
  * and thus have to be hidden from volunteers, summaries can be moderated and scraped, either by AI
  * or by a human, so that a high level idea is always available.
@@ -101,20 +113,25 @@ export class DutyBookSummaryTask extends TaskWithParams<TaskParams> {
             });
         });
 
-        if (!summary.success) {
-            this.log.error('Unable to generate a summary using Gemini: ' + summary.error);
-            return false;
+        let summaryText: string;
+        if (summary.success) {
+            await db.update(tDutyBook)
+                .set({
+                    dutyBookAiSummary: summary.text,
+                })
+                .where(tDutyBook.dutyBookId.equals(params.id))
+                .executeUpdate();
+
+            summaryText = summary.text;
+
+            this.log.info('A summary has been generated. Thank you Gemini.');
+            this.log.debug('Summary: ' + summary.text);
+        } else {
+            summaryText = buildFallbackIncidentSummary(incident.text);
+            this.log.warning(
+                'Unable to generate a summary using Gemini (' + summary.error +
+                '); falling back to a 6-word excerpt.');
         }
-
-        await db.update(tDutyBook)
-            .set({
-                dutyBookAiSummary: summary.text,
-            })
-            .where(tDutyBook.dutyBookId.equals(params.id))
-            .executeUpdate();
-
-        this.log.info('A summary has been generated. Thank you Gemini.');
-        this.log.debug('Summary: ' + summary.text);
 
         if (params.publish) {
             this.log.info('Scheduling a publication to announce the Duty Book incident...');
@@ -124,7 +141,7 @@ export class DutyBookSummaryTask extends TaskWithParams<TaskParams> {
                 sourceUserId: incident.user.id,
                 message: {
                     author: incident.user.name,
-                    summary: summary.text.replace(/\.+$/, ''),  // remove trailing period(s)
+                    summary: summaryText.replace(/\.+$/, ''),  // remove trailing period(s)
                     requestId: params.id,
                 },
             });
