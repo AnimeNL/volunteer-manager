@@ -35,7 +35,7 @@ export default async function KnowledgeCategoriesPage(
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tTeamsRoles.roleId))
         .where(tEventsTeams.eventId.equals(event.id))
-            .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
+            .and(tEventsTeams.enableTeam.equals(true))
         .select({
             value: tRoles.roleId,
             label: tRoles.roleName,
@@ -48,7 +48,7 @@ export default async function KnowledgeCategoriesPage(
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tEventsTeams.teamId))
         .where(tEventsTeams.eventId.equals(event.id))
-            .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
+            .and(tEventsTeams.enableTeam.equals(true))
         .select({
             value: tTeams.teamId,
             label: tTeams.teamName,

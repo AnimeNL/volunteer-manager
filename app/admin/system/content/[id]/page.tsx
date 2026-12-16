@@ -34,7 +34,7 @@ export default async function ContentEntryPage(props: PageProps<'/admin/system/c
             .and(tContent.eventId.equals(scope.eventId))
             .and(tContent.teamId.equals(scope.teamId))
             .and(tContent.contentType.equals(scope.type))
-            .and(tContent.revisionVisible.equals(/* true= */ 1))
+            .and(tContent.revisionVisible.equals(true))
         .selectOneColumn(tContent.contentTitle)
         .executeSelectNoneOrOne();
 

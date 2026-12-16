@@ -126,7 +126,7 @@ export class YourTicketProviderImportTask extends Task {
             .leftJoin(ticketsJoin)
                 .on(ticketsJoin.ytpTicketEventId.equals(tEvents.eventYtpEventId))
                     .and(ticketsJoin.ytpTicketDeleted.isNull())
-            .where(tEvents.eventHidden.equals(/* false= */ 0))
+            .where(tEvents.eventHidden.equals(false))
                 .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime()))
                 .and(tEvents.eventYtpEventId.isNotNull())
             .select({

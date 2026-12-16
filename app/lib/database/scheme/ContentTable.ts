@@ -27,11 +27,11 @@ export class ContentTable extends Table<DBConnection, 'ContentTable'> {
     contentTitle = this.column('content_title', 'string');
     contentType = this.column<ContentType>('content_type', 'enum', 'ContentType');
     contentCategoryId = this.optionalColumnWithDefaultValue('content_category_id', 'int');
-    contentProtected = this.columnWithDefaultValue('content_protected', 'int');
+    contentProtected = this.columnWithDefaultValue('content_protected', 'boolean');
     content = this.column('content', 'string');
     revisionAuthorId = this.column('revision_author_id', 'int');
     revisionDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('revision_date', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);
-    revisionVisible = this.columnWithDefaultValue('revision_visible', 'int');
+    revisionVisible = this.columnWithDefaultValue('revision_visible', 'boolean');
 
     constructor() {
         super('content');

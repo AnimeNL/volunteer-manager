@@ -62,18 +62,18 @@ export async function queryTeamContext(db: DBConnection, eventId: number, teamId
             .on(tEnvironments.environmentId.equals(tTeams.teamEnvironmentId))
         .innerJoin(tTeamsRoles)
             .on(tTeamsRoles.teamId.equals(tTeams.teamId))
-                .and(tTeamsRoles.roleDefault.equals(/* true= */ 1))
+                .and(tTeamsRoles.roleDefault.equals(true))
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tTeamsRoles.roleId))
         .leftJoin(eventsTeamsJoin)
             .on(eventsTeamsJoin.eventId.equals(eventId))
                 .and(eventsTeamsJoin.teamId.equals(teamId))
-                .and(eventsTeamsJoin.enableTeam.equals(/* true= */ 1))
+                .and(eventsTeamsJoin.enableTeam.equals(true))
         .where(tTeams.teamId.equals(teamId))
         .select({
             description: tTeams.teamDescription,
             domain: tEnvironments.environmentDomain,
-            flagRequestConfirmation: tTeams.teamFlagRequestConfirmation.equals(/* true= */ 1),
+            flagRequestConfirmation: tTeams.teamFlagRequestConfirmation,
             roleHotelEligible: tRoles.roleHotelEligible,
             roleTrainingEligible: tRoles.roleTrainingEligible,
             slug: tTeams.teamSlug,

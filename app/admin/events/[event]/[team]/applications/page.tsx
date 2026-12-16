@@ -177,7 +177,7 @@ export default async function ApplicationsPage(
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tEventsTeams.teamId))
             .where(tEventsTeams.eventId.equals(event.id))
-                .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
+                .and(tEventsTeams.enableTeam.equals(true))
             .select({
                 id: tTeams.teamSlug,
                 label: tTeams.teamName,

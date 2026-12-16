@@ -104,7 +104,7 @@ export async function updateHotelConfiguration(eventSlug: string, formData: unkn
 
         const affectedRows = await db.update(tEvents)
             .set({
-                hotelInformationPublished: data.hotelInformationPublished,
+                hotelInformationPublished: !!data.hotelInformationPublished,
                 hotelPreferencesStart: data.hotelPreferencesStart,
                 hotelPreferencesEnd: data.hotelPreferencesEnd,
             })

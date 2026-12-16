@@ -32,7 +32,7 @@ export async function createSimpleExport(type: ExportType, formData: unknown) {
 
         const event = await db.selectFrom(tEvents)
             .where(tEvents.eventId.equals(data.event))
-                .and(tEvents.eventHidden.equals(/* false= */ 0))
+                .and(tEvents.eventHidden.equals(false))
             .select({
                 shortName: tEvents.eventShortName,
             })

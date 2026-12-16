@@ -57,7 +57,7 @@ export async function fetchTeamGrowth(
 
         const validTeamIds = await db.selectFrom(tEventsTeams)
             .where(tEventsTeams.eventId.equals(event.id))
-                .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
+                .and(tEventsTeams.enableTeam.equals(true))
                 .and(tEventsTeams.teamId.in(data.teamIds))
             .selectOneColumn(tEventsTeams.teamId)
             .executeSelectMany();

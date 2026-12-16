@@ -111,8 +111,8 @@ export default async function EventApplicationAvailabilityPage(
                 startTime: tEvents.eventStartTime,
                 endTime: tEvents.eventEndTime,
 
-                availabilityBuildUpEnabled: tEvents.availabilityBuildUp.equals(/* true= */ 1),
-                availabilityTearDownEnabled: tEvents.availabilityTearDown.equals(/* true= */ 1),
+                availabilityBuildUpEnabled: tEvents.availabilityBuildUp,
+                availabilityTearDownEnabled: tEvents.availabilityTearDown,
 
                 festivalId: tEvents.eventFestivalId,
                 timezone: tEvents.eventTimezone,

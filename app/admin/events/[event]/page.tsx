@@ -27,9 +27,8 @@ export default async function EventVolunteersDashboard(props: PageProps<'/admin/
         .select({
             availabilityPublished:
                 tEvents.eventAvailabilityStatus.notEquals(kEventAvailabilityStatus.Unavailable),
-            hotelInformationPublished: tEvents.hotelInformationPublished.equals(/* true= */ 1),
-            trainingInformationPublished:
-                tEvents.trainingInformationPublished.equals(/* true= */ 1),
+            hotelInformationPublished: tEvents.hotelInformationPublished,
+            trainingInformationPublished: tEvents.trainingInformationPublished,
         })
         .executeSelectNoneOrOne();
 

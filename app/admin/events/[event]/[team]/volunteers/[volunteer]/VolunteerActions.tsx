@@ -223,7 +223,7 @@ export async function changeTeam(
 
         const teamRole = await db.selectFrom(tTeamsRoles)
             .where(tTeamsRoles.teamId.equals(targetTeam.id))
-                .and(tTeamsRoles.roleDefault.equals(/* true= */ 1))
+                .and(tTeamsRoles.roleDefault.equals(true))
             .select({
                 roleId: tTeamsRoles.roleId,
             })

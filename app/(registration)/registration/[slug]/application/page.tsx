@@ -151,7 +151,7 @@ async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
     const applicationTeam = await db.selectFrom(tTeams)
         .where(tTeams.teamSlug.in(environment.teams))
             .and(tTeams.teamId.equalsIfValue(team?.id))
-            .and(tTeams.teamFlagManagesContent.equals(/* true= */ 1).onlyWhen(!team))
+            .and(tTeams.teamFlagManagesContent.equals(true).onlyWhen(!team))
         .select({
             id: tTeams.teamId,
             title: tTeams.teamTitle,

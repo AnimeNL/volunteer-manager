@@ -1037,7 +1037,7 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 })
                 .where(tEvents.eventFestivalId.isNotNull())
                     .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime()))
-                    .and(tEvents.eventHidden.equals(/* false= */ 0))
+                    .and(tEvents.eventHidden.equals(false))
                 .limit(/* only the first (upcoming) event= */ 1)
                 .executeSelectNoneOrOne();
         }

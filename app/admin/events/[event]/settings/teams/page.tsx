@@ -85,7 +85,7 @@ const eventTeamsDataSource = createDataSource('admin/event/settings/teams', with
                 id: tTeams.teamId,
                 name: tTeams.teamName,
                 targetSize: eventsTeamsJoin.teamTargetSize,
-                participating: eventsTeamsJoin.enableTeam.equals(/* true= */ 1),
+                participating: eventsTeamsJoin.enableTeam.equals(true),
                 whatsappLink: eventsTeamsJoin.whatsappLink,
                 hasTeamBeenDeleted: tTeams.teamDeleted.isNotNull(),
             })
@@ -122,12 +122,12 @@ const eventTeamsDataSource = createDataSource('admin/event/settings/teams', with
                     eventId: event.id,
                     teamId: updatedRow.id,
                     teamTargetSize: updatedRow.targetSize || kDefaultTargetTeamSize,
-                    enableTeam: updatedRow.participating ? 1 : 0,
+                    enableTeam: !!updatedRow.participating,
                     whatsappLink: updatedRow.whatsappLink,
                 })
                 .onConflictDoUpdateSet({
                     teamTargetSize: updatedRow.targetSize || kDefaultTargetTeamSize,
-                    enableTeam: updatedRow.participating ? 1 : 0,
+                    enableTeam: !!updatedRow.participating,
                     whatsappLink: updatedRow.whatsappLink,
                 })
                 .executeInsert();
@@ -144,9 +144,9 @@ const eventTeamsDataSource = createDataSource('admin/event/settings/teams', with
                         teamId: updatedRow.id,
                         contentType: kContentType.Page,
                         content: 'No content has been written yet…',
-                        contentProtected: 1,
+                        contentProtected: true,
                         revisionAuthorId: props.user.id,
-                        revisionVisible: 1,
+                        revisionVisible: true,
                         ...pageProps,
                     })))
                     .onConflictDoNothing()

@@ -19,7 +19,7 @@ export default async function LatestSchedulePage() {
         const participatingEvents = [ ...authenticationContext.events.keys() ];
         if (participatingEvents.length > 0) {
             const eventSlug = await db.selectFrom(tEvents)
-                .where(tEvents.eventHidden.equals(/* false= */ 0))
+                .where(tEvents.eventHidden.equals(false))
                     .and(tEvents.eventSlug.in(participatingEvents))
                 .selectOneColumn(tEvents.eventSlug)
                 .orderBy(tEvents.eventStartTime, 'desc')

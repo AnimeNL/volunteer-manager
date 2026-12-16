@@ -159,7 +159,7 @@ export class EventStateLoader implements EventStateDataSource {
                     .on(environmentsEventsJoin.environmentId.equals(tTeams.teamEnvironmentId))
                         .and(environmentsEventsJoin.eventId.equals(eventId))
                 .where(tEventsTeams.eventId.equals(eventId))
-                    .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
+                    .and(tEventsTeams.enableTeam.equals(true))
                 .select({
                     id: tTeams.teamId,
                     slug: tTeams.teamSlug,
@@ -167,9 +167,9 @@ export class EventStateLoader implements EventStateDataSource {
                     title: tTeams.teamTitle,
                     colourLight: tTeams.teamColourLightTheme,
                     colourDark: tTeams.teamColourDarkTheme,
-                    enableDutyBook: tTeams.teamFlagEnableDutyBook.equals(/* true= */ 1),
-                    enableScheduling: tTeams.teamFlagEnableScheduling.equals(/* true= */ 1),
-                    shiftOfferApproval: tTeams.teamFlagShiftOfferApproval.equals(/* true= */ 1),
+                    enableDutyBook: tTeams.teamFlagEnableDutyBook,
+                    enableScheduling: tTeams.teamFlagEnableScheduling,
+                    shiftOfferApproval: tTeams.teamFlagShiftOfferApproval,
                     announcement: tEventsTeams.teamAnnouncement,
                     announcementUpdated: tEventsTeams.teamAnnouncementUpdated,
                     portalEnd: environmentsEventsJoin.environmentPublishPortalEnd,

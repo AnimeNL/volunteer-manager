@@ -125,7 +125,7 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
         const result = await db.selectFrom(tEvents)
             .leftJoin(eventsTeamsJoin)
                 .on(eventsTeamsJoin.eventId.equals(tEvents.eventId))
-                    .and(eventsTeamsJoin.enableTeam.equals(/* true= */ 1))
+                    .and(eventsTeamsJoin.enableTeam.equals(true))
             .leftJoin(teamsJoin)
                 .on(teamsJoin.teamId.equals(eventsTeamsJoin.teamId))
                     .and(teamsJoin.teamDeleted.isNull())
@@ -147,12 +147,12 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
                     color: teamsJoin.teamColourLightTheme,
                     applications: db.count(usersEventsJoin.userId),
 
-                    flagEnableDutyBook: teamsJoin.teamFlagEnableDutyBook.equals(/* true= */ 1),
-                    flagEnableScheduling: teamsJoin.teamFlagEnableScheduling.equals(/* true= */ 1),
-                    flagManagesContent: teamsJoin.teamFlagManagesContent.equals(/* true= */ 1),
-                    flagManagesFaq: teamsJoin.teamFlagManagesFaq.equals(/* true= */ 1),
-                    flagManagesFirstAid: teamsJoin.teamFlagManagesFirstAid.equals(/* true= */ 1),
-                    flagManagesSecurity: teamsJoin.teamFlagManagesSecurity.equals(/* true= */ 1),
+                    flagEnableDutyBook: teamsJoin.teamFlagEnableDutyBook.equals(true),
+                    flagEnableScheduling: teamsJoin.teamFlagEnableScheduling.equals(true),
+                    flagManagesContent: teamsJoin.teamFlagManagesContent.equals(true),
+                    flagManagesFaq: teamsJoin.teamFlagManagesFaq.equals(true),
+                    flagManagesFirstAid: teamsJoin.teamFlagManagesFirstAid.equals(true),
+                    flagManagesSecurity: teamsJoin.teamFlagManagesSecurity.equals(true),
                 },
             })
             .groupBy(tEvents.eventId, teamsJoin.teamId)

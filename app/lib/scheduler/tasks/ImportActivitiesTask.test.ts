@@ -235,7 +235,7 @@ describe('ImportActivitiesTask', () => {
         // Confirm that, by default, no festival Id will be passed in the select query.
         mockConnection.expect('selectOneRow', (query, params) => {
             expect(params).toHaveLength(2);
-            expect(params[0]).toBe(/* false= */ 0);
+            expect(params[0]).toBe(false);
             expect(params[1]).toBe(/* limit= */ 1);
 
             return {

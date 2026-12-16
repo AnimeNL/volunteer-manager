@@ -67,7 +67,7 @@ export async function createApplication(
             .where(tEvents.eventId.equals(eventId))
             .select({
                 endTime: tEvents.eventEndTime,
-                hidden: tEvents.eventHidden.equals(/* true= */ 1),
+                hidden: tEvents.eventHidden,
                 shortName: tEvents.eventShortName,
                 slug: tEvents.eventSlug,
             })
@@ -81,11 +81,11 @@ export async function createApplication(
         const teamInfo = await db.selectFrom(tTeams)
             .innerJoin(tTeamsRoles)
                 .on(tTeamsRoles.teamId.equals(tTeams.teamId))
-                    .and(tTeamsRoles.roleDefault.equals(/* true= */ 1))
+                    .and(tTeamsRoles.roleDefault.equals(true))
             .innerJoin(tEventsTeams)
                 .on(tEventsTeams.teamId.equals(tTeams.teamId))
                     .and(tEventsTeams.eventId.equals(eventId))
-                    .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
+                    .and(tEventsTeams.enableTeam.equals(true))
             .innerJoin(tEnvironments)
                 .on(tEnvironments.environmentId.equals(tTeams.teamEnvironmentId))
             .leftJoin(environmentsEventsJoin)
@@ -97,7 +97,7 @@ export async function createApplication(
                 defaultRoleId: tTeamsRoles.roleId,
                 domain: tEnvironments.environmentDomain,
                 inviteKey: tTeams.teamInviteKey,
-                managesContent: tTeams.teamFlagManagesContent.equals(/* true= */ 1),
+                managesContent: tTeams.teamFlagManagesContent,
                 name: tTeams.teamName,
                 slug: tTeams.teamSlug,
                 title: tTeams.teamTitle,

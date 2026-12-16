@@ -40,7 +40,7 @@ export async function EventTeamsCard(props: EventTeamsCardProps) {
                 .and(usersEventsJoin.teamId.equals(tEventsTeams.teamId))
                 .and(usersEventsJoin.registrationStatus.equals('Accepted'))
         .where(tEventsTeams.eventId.equals(props.event.id))
-            .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
+            .and(tEventsTeams.enableTeam.equals(true))
         .select({
             id: tTeams.teamId,
             color: tTeams.teamColourLightTheme,

@@ -41,18 +41,18 @@ export async function getEvent(event: number | string): Promise<CachedEvent | un
             shortName: tEvents.eventShortName,
             imageUrl: storageJoin.fileHash,
             mapUrl: mapStorageJoin.fileHash,
-            published: tEvents.eventHidden.equals(/* false= */ 0),
+            published: tEvents.eventHidden.equals(false),
             location: tEvents.eventLocation,
             startTime: tEvents.eventStartTime,
             endTime: tEvents.eventEndTime,
             timeZone: tEvents.eventTimezone,
 
             flags: {
-                enableBuildUp: tEvents.availabilityBuildUp.equals(/* true= */ 1),
-                enableHotel: tEvents.hotelEnabled.equals(/* true= */ 1),
-                enableRefunds: tEvents.refundEnabled.equals(/* true= */ 1),
-                enableTearDown: tEvents.availabilityTearDown.equals(/* true= */ 1),
-                enableTraining: tEvents.trainingEnabled.equals(/* true= */ 1),
+                enableBuildUp: tEvents.availabilityBuildUp,
+                enableHotel: tEvents.hotelEnabled,
+                enableRefunds: tEvents.refundEnabled,
+                enableTearDown: tEvents.availabilityTearDown,
+                enableTraining: tEvents.trainingEnabled,
             },
 
             integrations: {
@@ -64,8 +64,8 @@ export async function getEvent(event: number | string): Promise<CachedEvent | un
 
             tickets: {
                 provider: tEvents.ticketsProvider,
-                enableAutoGrant: tEvents.ticketsAutoGrantEnabled.equals(/* true= */ 1),
-                enableAutoRevoke: tEvents.ticketsAutoRevokeEnabled.equals(/* true= */ 1),
+                enableAutoGrant: tEvents.ticketsAutoGrantEnabled,
+                enableAutoRevoke: tEvents.ticketsAutoRevokeEnabled,
                 volunteerTicketId: tEvents.ticketsAutoGrantTicketId,
                 weeztixShopGuid: tEvents.eventWeeztixShopGuid,
                 weeztixVolunteerTicketGuid: tEvents.eventWeeztixVolunteerTicketGuid,

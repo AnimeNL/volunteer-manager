@@ -202,7 +202,7 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
         const teamInfo = await db.selectFrom(tTeams)
             .innerJoin(tTeamsRoles)
                 .on(tTeamsRoles.teamId.equals(tTeams.teamId))
-                    .and(tTeamsRoles.roleDefault.equals(/* true= */ 1))
+                    .and(tTeamsRoles.roleDefault.equals(true))
             .where(tTeams.teamId.equals(team.id))
             .select({
                 roleId: tTeamsRoles.roleId,

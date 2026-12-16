@@ -14,7 +14,7 @@ import type { DBConnection } from '../Connection';
 export class TeamsRolesTable extends Table<DBConnection, 'TeamsRolesTable'> {
     teamId = this.column('team_id', 'int');
     roleId = this.column('role_id', 'int');
-    roleDefault = this.columnWithDefaultValue('role_default', 'int');
+    roleDefault = this.columnWithDefaultValue('role_default', 'boolean');
 
     constructor() {
         super('teams_roles');

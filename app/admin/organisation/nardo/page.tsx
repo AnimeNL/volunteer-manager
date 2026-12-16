@@ -74,7 +74,7 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
         const affectedRows = await db.update(tNardo)
             .set({ nardoDeleted: db.currentZonedDateTime() })
             .where(tNardo.nardoId.equals(row.id))
-                .and(tNardo.nardoVisible.equals(/* true= */ 1))
+                .and(tNardo.nardoVisible.equals(true))
             .executeUpdate();
 
         LogBuilder.for('DeleteNardoAdvice')
@@ -127,7 +127,7 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
                 nardoUpdated: db.currentZonedDateTime(),
             })
             .where(tNardo.nardoId.equals(row.id))
-                .and(tNardo.nardoVisible.equals(/* true= */ 1))
+                .and(tNardo.nardoVisible.equals(true))
             .executeUpdate();
 
         LogBuilder.for('UpdateNardoAdvice')

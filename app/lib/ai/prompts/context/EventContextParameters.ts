@@ -49,15 +49,15 @@ export async function queryEventContext(db: DBConnection, eventId: number)
         .where(tEvents.eventId.equals(eventId))
         .select({
             endDate: db.dateTimeAsDateString(tEvents.eventEndTime),
-            hotelEnabled: tEvents.hotelEnabled.equals(/* true= */ 1),
+            hotelEnabled: tEvents.hotelEnabled,
             location: tEvents.eventLocation,
             name: tEvents.eventName,
             shortName: tEvents.eventShortName,
             slug: tEvents.eventSlug,
             startDate: db.dateTimeAsDateString(tEvents.eventStartTime),
-            ticketsAutoGrantEnabled: tEvents.ticketsAutoGrantEnabled.equals(/* true= */ 1),
-            ticketsAutoRevokeEnabled: tEvents.ticketsAutoRevokeEnabled.equals(/* true= */ 1),
-            trainingEnabled: tEvents.trainingEnabled.equals(/* true= */ 1),
+            ticketsAutoGrantEnabled: tEvents.ticketsAutoGrantEnabled,
+            ticketsAutoRevokeEnabled: tEvents.ticketsAutoRevokeEnabled,
+            trainingEnabled: tEvents.trainingEnabled,
         })
         .executeSelectOne();
 }

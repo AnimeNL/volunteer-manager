@@ -269,10 +269,10 @@ export async function publishEvent(eventSlug: string) {
 
         const affectedRows = await db.update(tEvents)
             .set({
-                eventHidden: event.published ? 1 : 0,
+                eventHidden: event.published,
             })
             .where(tEvents.eventId.equals(event.id))
-                .and(tEvents.eventHidden.equals(event.published ? 0 : 1))
+                .and(tEvents.eventHidden.equals(!event.published))
             .executeUpdate();
 
         invalidateCache('event.visibility', { eventId: event.id, eventSlug: event.slug });
@@ -379,11 +379,11 @@ export async function updateEventFeatures(eventSlug: string, formData: unknown) 
         schema: kEventFeaturesData,
     }, data => ({
         eventAvailabilityStatus: data.availabilityStatus,
-        hotelEnabled: data.hotelEnabled,
-        refundEnabled: data.refundEnabled,
-        trainingEnabled: data.trainingEnabled,
-        availabilityBuildUp: data.availabilityBuildUp,
-        availabilityTearDown: data.availabilityTearDown,
+        hotelEnabled: !!data.hotelEnabled,
+        refundEnabled: !!data.refundEnabled,
+        trainingEnabled: !!data.trainingEnabled,
+        availabilityBuildUp: !!data.availabilityBuildUp,
+        availabilityTearDown: !!data.availabilityTearDown,
     }));
 }
 
@@ -415,7 +415,7 @@ export async function updateEventIdentity(eventSlug: string, formData: unknown) 
         eventShortName: data.shortName,
         eventStartTime: data.startTime,
         eventTimezone: data.timezone,
-        eventTimingPublished: data.eventTimingPublished,
+        eventTimingPublished: !!data.eventTimingPublished,
     }));
 }
 
@@ -560,6 +560,6 @@ export async function updateEventTicketingAutomationToggle(
         logType: 'ticketing',
         schema: kEventTicketingAutomationToggleData,
     }, data => type === 'autoGrant'
-        ? { ticketsAutoGrantEnabled: data.enabled }
-        : { ticketsAutoRevokeEnabled: data.enabled });
+        ? { ticketsAutoGrantEnabled: !!data.enabled }
+        : { ticketsAutoRevokeEnabled: !!data.enabled });
 }

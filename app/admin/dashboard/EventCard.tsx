@@ -57,7 +57,7 @@ export async function EventCard(props: EventCardProps) {
     const events = await db.selectFrom(tEvents)
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tEvents.eventIdentityId))
-        .where(tEvents.eventHidden.equals(/* false= */ 0))
+        .where(tEvents.eventHidden.equals(false))
             .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime())
                 .or(tEvents.eventEndTime.greaterOrEqual(previousEventCutoffDate)))
         .select({

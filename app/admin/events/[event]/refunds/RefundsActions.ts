@@ -47,7 +47,7 @@ export async function updateRefundConfiguration(eventSlug: string, formData: unk
 
         const affectedRows = await db.update(tEvents)
             .set({
-                refundInformationPublished: data.refundInformationPublished,
+                refundInformationPublished: !!data.refundInformationPublished,
                 refundRequestsStart: data.refundRequestsStart,
                 refundRequestsEnd: data.refundRequestsEnd,
             })

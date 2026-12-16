@@ -49,12 +49,12 @@ const eventDataSource = createDataSource('admin/events', withRowModel({
         const unfilteredEvents = await db.selectFrom(tEvents)
             .leftJoin(eventsTeamsJoin)
                 .on(eventsTeamsJoin.eventId.equals(tEvents.eventId))
-                    .and(eventsTeamsJoin.enableTeam.equals(/* true= */ 1))
+                    .and(eventsTeamsJoin.enableTeam.equals(true))
             .leftJoin(teamsJoin)
                 .on(teamsJoin.teamId.equals(eventsTeamsJoin.teamId))
             .select({
                 id: tEvents.eventId,
-                hidden: tEvents.eventHidden.equals(/* true= */ 1),
+                hidden: tEvents.eventHidden,
                 shortName: tEvents.eventShortName,
                 slug: tEvents.eventSlug,
                 startTime: db.dateTimeAsString(tEvents.eventStartTime),

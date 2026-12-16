@@ -17,7 +17,7 @@ export class EventsTeamsTable extends Table<DBConnection, 'EventsTeamsTable'> {
     teamId = this.column('team_id', 'int');
     teamTargetSize = this.column('team_target_size', 'int');
     teamMaximumSize = this.optionalColumnWithDefaultValue('team_maximum_size', 'int');
-    enableTeam = this.columnWithDefaultValue('enable_team', 'int');
+    enableTeam = this.columnWithDefaultValue('enable_team', 'boolean');
     whatsappLink = this.optionalColumnWithDefaultValue('whatsapp_link', 'string');
     teamAnnouncement = this.optionalColumnWithDefaultValue('team_announcement', 'string');
     teamAnnouncementUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('team_announcement_updated', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);

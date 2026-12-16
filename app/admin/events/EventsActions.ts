@@ -55,11 +55,11 @@ export async function createEvent(formData: unknown) {
                 eventName: data.name,
                 eventShortName: data.shortName,
                 eventSlug: data.slug,
-                eventHidden: /* true= */ 1,
+                eventHidden: true,
                 eventTimezone: 'Europe/Amsterdam',
                 eventStartTime: data.startTime,
                 eventEndTime: data.endTime,
-                eventTimingPublished: /* false= */ 0,
+                eventTimingPublished: false,
                 eventAvailabilityStatus: kEventAvailabilityStatus.Unavailable,
             })
             .executeInsert();

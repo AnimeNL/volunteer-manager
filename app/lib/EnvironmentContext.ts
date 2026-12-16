@@ -242,12 +242,12 @@ async function determineEventAccess(
                 .and(tEnvironmentsEvents.eventId.equals(tEvents.eventId))
         .innerJoin(tEventsTeams)
             .on(tEventsTeams.eventId.equals(tEvents.eventId))
-                .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
+                .and(tEventsTeams.enableTeam.equals(true))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tEventsTeams.teamId))
                 .and(tTeams.teamSlug.in(environment.teams))
                 .and(tTeams.teamDeleted.isNull())
-        .where(tEvents.eventHidden.equals(/* false= */ 0))
+        .where(tEvents.eventHidden.equals(false))
         .select({
             id: tEvents.eventId,
             slug: tEvents.eventSlug,

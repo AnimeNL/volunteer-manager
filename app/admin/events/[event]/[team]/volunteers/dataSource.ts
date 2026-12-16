@@ -255,30 +255,30 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                         preferencesAvailabilityJoin.preferenceVersion.isNotNull(),
 
                     hotelConfirmed:
-                        tEvents.hotelEnabled.equals(/* true= */ 1).and(
+                        tEvents.hotelEnabled.equals(true).and(
                             hotelsBookingsJoin.bookingConfirmed.isNotNull()),
                     hotelEligible:
-                        tEvents.hotelEnabled.equals(/* true= */ 1).and(
+                        tEvents.hotelEnabled.equals(true).and(
                             tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
                                 tRoles.roleHotelEligible)),
                     hotelPreferences: preferencesHotelJoin.hotelInterested,
 
                     refundConfirmed:
-                        tEvents.refundEnabled.equals(/* true= */ 1).and(
+                        tEvents.refundEnabled.equals(true).and(
                             refundsJoin.refundConfirmed.isNotNull()),
-                    refundEnabled: tEvents.refundEnabled.equals(/* true= */ 1),
+                    refundEnabled: tEvents.refundEnabled,
                     refundPreferences:
-                        tEvents.refundEnabled.equals(/* true= */ 1).and(
+                        tEvents.refundEnabled.equals(true).and(
                             preferencesRefundsJoin.preferenceVersion.isNotNull()),
 
                     ticketEligible: tEvents.ticketsAutoGrantTicketId.isNotNull(),
 
                     trainingConfirmed:
-                        tEvents.trainingEnabled.equals(/* true= */ 1).and(
+                        tEvents.trainingEnabled.equals(true).and(
                             trainingsAssignmentsJoin.assignmentConfirmed.equals(
                                 /* true= */ 1).valueWhenNull(/* false= */ false)),
                     trainingEligible:
-                        tEvents.trainingEnabled.equals(/* true= */ 1).and(
+                        tEvents.trainingEnabled.equals(true).and(
                             tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
                                 tRoles.roleTrainingEligible)),
                     trainingPreferences: preferencesTrainingJoin.trainingId,

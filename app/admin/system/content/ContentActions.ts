@@ -39,7 +39,7 @@ export async function createContent(scope: ContentScope, linkPrefix: string, row
                 .and(tContent.teamId.equals(scope.teamId))
                 .and(tContent.contentType.equals(scope.type))
                 .and(tContent.contentPath.equals(data.path))
-                .and(tContent.revisionVisible.equals(1))
+                .and(tContent.revisionVisible.equals(true))
             .selectCountAll()
             .executeSelectOne();
 
@@ -54,11 +54,11 @@ export async function createContent(scope: ContentScope, linkPrefix: string, row
                 contentCategoryId: data.categoryId ?? undefined,
                 contentTitle: data.title,
                 contentType: scope.type,
-                contentProtected: 0,
+                contentProtected: false,
                 content: '',
                 revisionAuthorId: props.user!.id,
                 revisionDate: db.currentZonedDateTime(),
-                revisionVisible: 1,
+                revisionVisible: true,
             })
             .returningLastInsertedId()
             .executeInsert();
@@ -101,7 +101,7 @@ export async function fetchContent(scope: ContentScope, id: number) {
                 updatedOn: db.dateTimeAsString(tContent.revisionDate),
                 updatedBy: tUsers.name,
                 updatedByUserId: tUsers.userId,
-                protected: tContent.contentProtected.equals(1),
+                protected: tContent.contentProtected,
             })
             .executeSelectNoneOrOne();
 
@@ -140,7 +140,7 @@ export async function updateContent(scope: ContentScope, id: number, row: unknow
                 .and(tContent.contentType.equals(scope.type))
             .select({
                 path: tContent.contentPath,
-                protected: tContent.contentProtected.equals(1)
+                protected: tContent.contentProtected
             })
             .executeSelectOne();
 
@@ -155,7 +155,7 @@ export async function updateContent(scope: ContentScope, id: number, row: unknow
                     .and(tContent.teamId.equals(scope.teamId))
                     .and(tContent.contentType.equals(scope.type))
                     .and(tContent.contentPath.equals(contentPath))
-                    .and(tContent.revisionVisible.equals(1))
+                    .and(tContent.revisionVisible.equals(true))
                 .select({ id: tContent.contentId })
                 .executeSelectNoneOrOne();
 

@@ -89,8 +89,8 @@ const teams: InsertableRow<typeof tTeams>[] = [
         teamEnvironmentId: 1,
         teamInviteKey: 'e2e-stewards-invite',
         teamEmailAccountId: 0,
-        teamFlagEnableScheduling: 1,
-        teamFlagManagesContent: 1,
+        teamFlagEnableScheduling: true,
+        teamFlagManagesContent: true,
         teamColourLightTheme: '#1b5e20',
         teamColourDarkTheme: '#4caf50',
     },
@@ -111,7 +111,7 @@ const teamsRoles: InsertableRow<typeof tTeamsRoles>[] = [
     {
         teamId: 1,
         roleId: 1,
-        roleDefault: 1,
+        roleDefault: true,
     },
 ];
 
@@ -123,16 +123,16 @@ const events: InsertableRow<typeof tEvents>[] = [
         eventSlug: '2026',
         eventStartTime: kNow.add({ days: 30 }),
         eventEndTime: kNow.add({ days: 32 }),
-        eventTimingPublished: 1,
+        eventTimingPublished: true,
         eventAvailabilityStatus: kEventAvailabilityStatus.Available,
         eventLocation: 'Broodfabriek, Rijswijk',
         eventTimezone: 'Europe/Amsterdam',
-        hotelEnabled: 1,
-        hotelInformationPublished: 1,
+        hotelEnabled: true,
+        hotelInformationPublished: true,
         hotelPreferencesStart: kNow.subtract({ days: 1 }),
         hotelPreferencesEnd: kNow.add({ days: 14 }),
-        trainingEnabled: 1,
-        trainingInformationPublished: 1,
+        trainingEnabled: true,
+        trainingInformationPublished: true,
         trainingPreferencesStart: kNow.subtract({ days: 1 }),
         trainingPreferencesEnd: kNow.add({ days: 14 }),
     },
@@ -143,7 +143,7 @@ const eventsTeams: InsertableRow<typeof tEventsTeams>[] = [
         eventId: 1,
         teamId: 1,
         teamTargetSize: 20,
-        enableTeam: 1,
+        enableTeam: true,
     },
 ];
 
@@ -170,7 +170,7 @@ const content: InsertableRow<typeof tContent>[] = [
         contentType: kContentType.Page,
         content: 'Hi {name}, activate your account here: {link}',
         revisionAuthorId: 0,
-        revisionVisible: 1,
+        revisionVisible: true,
     },
 ];
 

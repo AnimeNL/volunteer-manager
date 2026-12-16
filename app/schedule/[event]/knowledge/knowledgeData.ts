@@ -87,7 +87,7 @@ const loadKnowledgeBase = cache(
                             .on(tContent.contentType.equals(kContentType.FAQ))
                                 .and(tContent.contentCategoryId.equals(
                                     tContentCategories.categoryId))
-                                .and(tContent.revisionVisible.equals(/* true= */ 1))
+                                .and(tContent.revisionVisible.equals(true))
                         .where(tContentCategories.eventId.equals(eventId))
                             .and(tContentCategories.categoryDeleted.isNull())
                         .select({

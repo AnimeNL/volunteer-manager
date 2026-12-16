@@ -66,7 +66,7 @@ async function selectShiftOfferRow(
             available: tSchedule.scheduleAvailable,
             end: tSchedule.scheduleTimeEnd,
             offerRequested: tSchedule.scheduleOfferRequested,
-            requireApproval: tTeams.teamFlagShiftOfferApproval.equals(/* true= */ 1),
+            requireApproval: tTeams.teamFlagShiftOfferApproval,
             shiftId: tShifts.shiftId,
             shiftName: tShifts.shiftName,
             start: tSchedule.scheduleTimeStart,

@@ -70,7 +70,7 @@ async function loadUserAuthenticationContext(userId: number): Promise<Authentica
         .from(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
-                .and(tEvents.eventHidden.equals(/* false= */ 0))
+                .and(tEvents.eventHidden.equals(false))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
                 .and(tTeams.teamDeleted.isNull())

@@ -255,7 +255,7 @@ async function HotelStatusButton(props: ApplicationStatusButtonProps) {
     const data = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
-                .and(tEvents.hotelEnabled.equals(/* true= */ 1))
+                .and(tEvents.hotelEnabled.equals(true))
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .leftJoin(preferencesHotelJoin)
@@ -288,7 +288,7 @@ async function HotelStatusButton(props: ApplicationStatusButtonProps) {
             }),
             eligible: tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
                 tRoles.roleHotelEligible),
-            informationPublished: tEvents.hotelInformationPublished.equals(/* true= */ 1),
+            informationPublished: tEvents.hotelInformationPublished,
             preferences: {
                 hotelName: hotelPreferenceRoomJoin.hotelName,
                 updated: preferencesHotelJoin.preferenceVersion,
@@ -409,13 +409,13 @@ async function RefundStatusButton(props: ApplicationStatusButtonProps) {
             .on(refundsJoin.eventId.equals(tEvents.eventId))
                 .and(refundsJoin.userId.equals(user.id))
         .where(tEvents.eventId.equals(event.id))
-            .and(tEvents.refundEnabled.equals(/* true= */ 1))
+            .and(tEvents.refundEnabled.equals(true))
         .select({
             availabilityWindow: {
                 start: tEvents.refundRequestsStart,
                 end: tEvents.refundRequestsEnd,
             },
-            informationPublished: tEvents.refundInformationPublished.equals(/* true= */ 1),
+            informationPublished: tEvents.refundInformationPublished,
             refund: {
                 confirmed: refundsJoin.refundConfirmed,
                 requested: refundsPreferencesJoin.preferenceVersion,
@@ -509,7 +509,7 @@ async function TrainingStatusButton(props: ApplicationStatusButtonProps) {
     const data = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
-                .and(tEvents.trainingEnabled.equals(/* true= */ 1))
+                .and(tEvents.trainingEnabled.equals(true))
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .leftJoin(preferencesTrainingJoin)
@@ -534,7 +534,7 @@ async function TrainingStatusButton(props: ApplicationStatusButtonProps) {
             },
             eligible: tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
                 tRoles.roleTrainingEligible),
-            informationPublished: tEvents.trainingInformationPublished.equals(/* true= */ 1),
+            informationPublished: tEvents.trainingInformationPublished,
             training: {
                 assignedDate: trainingsAssignedJoin.trainingStart,
                 confirmed: trainingsAssignmentsJoin.assignmentConfirmed.equals(/* true= */ 1),

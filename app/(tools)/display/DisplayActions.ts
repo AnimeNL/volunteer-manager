@@ -361,7 +361,7 @@ export async function getDisplayContext() {
             const seed = Math.round(seedBase / timeLimitSeconds) * timeLimitSeconds;
 
             context.nardo = await db.selectFrom(tNardo)
-                .where(tNardo.nardoVisible.equals(/* true= */ 1))
+                .where(tNardo.nardoVisible.equals(true))
                 .selectOneColumn(tNardo.nardoAdvice)
                 .orderBy(db.rawFragment`rand(${db.const(seed, 'int')})`)
                 .limit(1)

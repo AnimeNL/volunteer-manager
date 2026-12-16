@@ -56,7 +56,7 @@ export default async function OrganisationExportsCreatePage() {
     await requireAuthentication('organisation.exports');
 
     const events = await db.selectFrom(tEvents)
-        .where(tEvents.eventHidden.equals(/* false= */ 0))
+        .where(tEvents.eventHidden.equals(false))
         .select({
             id: tEvents.eventId,
             label: tEvents.eventShortName,

@@ -245,9 +245,9 @@ export default async function ProgramRequestsPage(
     const teams = await db.selectFrom(tEventsTeams)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tEventsTeams.teamId))
-                .and(tTeams.teamFlagProgramRequests.equals(/* true= */ 1))
+                .and(tTeams.teamFlagProgramRequests.equals(true))
         .where(tEventsTeams.eventId.equals(event.id))
-            .and(tEventsTeams.enableTeam.equals(/* true= */ 1))
+            .and(tEventsTeams.enableTeam.equals(true))
         .select({
             id: tTeams.teamId,
             colour: tTeams.teamColourLightTheme,

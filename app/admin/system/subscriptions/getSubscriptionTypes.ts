@@ -71,7 +71,7 @@ export async function getSubscriptionTypes(): Promise<SubscriptionTypeInfo[]> {
         .select({
             id: tTeams.teamId,
             name: tTeams.teamName,
-            enableDutyBook: tTeams.teamFlagEnableDutyBook.equals(/* true= */ 1),
+            enableDutyBook: tTeams.teamFlagEnableDutyBook,
         })
         .orderBy('name', 'asc')
         .executeSelectMany();

@@ -102,7 +102,7 @@ export async function updateTrainingConfiguration(eventSlug: string, formData: u
 
         const affectedRows = await db.update(tEvents)
             .set({
-                trainingInformationPublished: data.trainingInformationPublished,
+                trainingInformationPublished: !!data.trainingInformationPublished,
                 trainingPreferencesStart: data.trainingPreferencesStart,
                 trainingPreferencesEnd: data.trainingPreferencesEnd,
             })

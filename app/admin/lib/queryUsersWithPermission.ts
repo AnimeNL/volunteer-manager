@@ -41,7 +41,7 @@ export async function queryUsersWithPermission(permission: PermissionAccessCheck
                 .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
         .leftJoin(eventsJoin)
             .on(eventsJoin.eventId.equals(usersEventsJoin.eventId))
-                .and(eventsJoin.eventHidden.equals(/* false= */ 0))
+                .and(eventsJoin.eventHidden.equals(false))
         .leftJoin(rolesJoin)
             .on(rolesJoin.roleId.equals(usersEventsJoin.roleId))
         .leftJoin(teamsJoin)

@@ -27,7 +27,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
 
     const event = await Cache.getInstance('ManifestLatestEvent').getOrInsert(async () => {
         return db.selectFrom(tEvents)
-            .where(tEvents.eventHidden.equals(/* false= */ 0))
+            .where(tEvents.eventHidden.equals(false))
             .select({
                 name: tEvents.eventShortName,
                 fullName: tEvents.eventName,

@@ -19,7 +19,7 @@ export class NardoTable extends Table<DBConnection, 'NardoTable'> {
     nardoAuthorDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('nardo_author_date', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);
     nardoUpdated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('nardo_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     nardoDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('nardo_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    nardoVisible = this.columnWithDefaultValue('nardo_visible', 'int');
+    nardoVisible = this.columnWithDefaultValue('nardo_visible', 'boolean');
 
     constructor() {
         super('nardo');

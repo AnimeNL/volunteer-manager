@@ -101,7 +101,7 @@ export async function AccountPermissionSelector(props: AccountPermissionSelector
                 .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
         .leftJoin(eventsJoin)
             .on(eventsJoin.eventId.equals(usersEventsJoin.eventId))
-                .and(eventsJoin.eventHidden.equals(/* false= */ 0))
+                .and(eventsJoin.eventHidden.equals(false))
         .leftJoin(rolesJoin)
             .on(rolesJoin.roleId.equals(usersEventsJoin.roleId))
                 .and(rolesJoin.rolePermissionGrant.isNotNull())

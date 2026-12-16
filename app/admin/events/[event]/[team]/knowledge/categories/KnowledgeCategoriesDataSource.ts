@@ -124,7 +124,7 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
             .where(tContent.eventId.equals(context.event.id))
                 .and(tContent.contentType.equals(kContentType.FAQ))
                 .and(tContent.contentCategoryId.equals(row.id))
-                .and(tContent.revisionVisible.equals(1))
+                .and(tContent.revisionVisible.equals(true))
             .selectCountAll()
             .executeSelectOne();
 

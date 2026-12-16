@@ -46,7 +46,7 @@ const loadNardoAdvice = cache(
     async (seed: number): Promise<NardoAdviceEntry | undefined> => {
         const entry = await Cache.getInstance('NardoAdvice').getOrInsert(seed, async () => {
             return await db.selectFrom(tNardo)
-                .where(tNardo.nardoVisible.equals(/* true= */ 1))
+                .where(tNardo.nardoVisible.equals(true))
                 .select({
                     advice: tNardo.nardoAdvice,
                     id: tNardo.nardoId,

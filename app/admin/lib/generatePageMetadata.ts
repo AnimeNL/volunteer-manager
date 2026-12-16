@@ -44,7 +44,7 @@ const kEntityResolvers = {
 
         return await db.selectFrom(tContent)
             .where(tContent.contentId.equals(contentId))
-                .and(tContent.revisionVisible.equals(/* true= */ 1))
+                .and(tContent.revisionVisible.equals(true))
             .selectOneColumn(tContent.contentTitle)
             .executeSelectNoneOrOne();
     },

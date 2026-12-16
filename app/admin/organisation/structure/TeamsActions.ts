@@ -150,7 +150,7 @@ export async function createTeam(formData: unknown) {
                 .set({
                     teamId,
                     roleId: /* Crew= */ 1,
-                    roleDefault: /* true= */ 1,
+                    roleDefault: true,
                 })
                 .executeInsert();
         }
@@ -441,16 +441,16 @@ export async function updateTeam(teamId: number, formData: unknown) {
                     teamTitle: data.title,
                     teamEmailAccountId: data.emailAccountId,
 
-                    teamFlagEnableDutyBook: !!data.flagEnableDutyBook ? 1 : 0,
-                    teamFlagEnableScheduling: !!data.flagEnableScheduling ? 1 : 0,
-                    teamFlagGrowthCharts: !!data.flagGrowthCharts ? 1 : 0,
-                    teamFlagManagesContent: !!data.flagManagesContent ? 1 : 0,
-                    teamFlagManagesFaq: !!data.flagManagesFaq ? 1 : 0,
-                    teamFlagManagesFirstAid: !!data.flagManagesFirstAid ? 1 : 0,
-                    teamFlagManagesSecurity: !!data.flagManagesSecurity ? 1 : 0,
-                    teamFlagProgramRequests: !!data.flagProgramRequests ? 1 : 0,
-                    teamFlagRequestConfirmation: !!data.flagRequestConfirmation ? 1 : 0,
-                    teamFlagShiftOfferApproval: !!data.flagShiftOfferApproval ? 1 : 0,
+                    teamFlagEnableDutyBook: !!data.flagEnableDutyBook,
+                    teamFlagEnableScheduling: !!data.flagEnableScheduling,
+                    teamFlagGrowthCharts: !!data.flagGrowthCharts,
+                    teamFlagManagesContent: !!data.flagManagesContent,
+                    teamFlagManagesFaq: !!data.flagManagesFaq,
+                    teamFlagManagesFirstAid: !!data.flagManagesFirstAid,
+                    teamFlagManagesSecurity: !!data.flagManagesSecurity,
+                    teamFlagProgramRequests: !!data.flagProgramRequests,
+                    teamFlagRequestConfirmation: !!data.flagRequestConfirmation,
+                    teamFlagShiftOfferApproval: !!data.flagShiftOfferApproval,
                 })
                 .where(tTeams.teamId.equals(teamId))
                 .executeUpdate();
@@ -463,7 +463,7 @@ export async function updateTeam(teamId: number, formData: unknown) {
                 .values(data.availableRoleIds.map(roleId => ({
                     teamId,
                     roleId,
-                    roleDefault: data.defaultRoleId === roleId ? 1 : 0,
+                    roleDefault: data.defaultRoleId === roleId,
                 })))
                 .executeInsert();
 

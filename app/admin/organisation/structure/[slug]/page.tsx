@@ -49,7 +49,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
             .on(teamsRolesJoin.teamId.equals(tTeams.teamId))
         .leftJoin(teamsRolesDefaultJoin)
             .on(teamsRolesDefaultJoin.teamId.equals(tTeams.teamId))
-                .and(teamsRolesDefaultJoin.roleDefault.equals(/* true= */ 1))
+                .and(teamsRolesDefaultJoin.roleDefault.equals(true))
         .where(tTeams.teamSlug.equals(params.slug))
         .select({
             id: tTeams.teamId,
@@ -67,16 +67,16 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
             defaultRoleId: teamsRolesDefaultJoin.roleId,
             availableRoleIds: db.aggregateAsArrayOfOneColumn(teamsRolesJoin.roleId),
 
-            flagEnableDutyBook: tTeams.teamFlagEnableDutyBook.equals(/* true= */ 1),
-            flagEnableScheduling: tTeams.teamFlagEnableScheduling.equals(/* true= */ 1),
-            flagGrowthCharts: tTeams.teamFlagGrowthCharts.equals(/* true= */ 1),
-            flagManagesContent: tTeams.teamFlagManagesContent.equals(/* true= */ 1),
-            flagManagesFaq: tTeams.teamFlagManagesFaq.equals(/* true= */ 1),
-            flagManagesFirstAid: tTeams.teamFlagManagesFirstAid.equals(/* true= */ 1),
-            flagManagesSecurity: tTeams.teamFlagManagesSecurity.equals(/* true= */ 1),
-            flagProgramRequests: tTeams.teamFlagProgramRequests.equals(/* true= */ 1),
-            flagRequestConfirmation: tTeams.teamFlagRequestConfirmation.equals(/* true= */ 1),
-            flagShiftOfferApproval: tTeams.teamFlagShiftOfferApproval.equals(/* true= */ 1),
+            flagEnableDutyBook: tTeams.teamFlagEnableDutyBook,
+            flagEnableScheduling: tTeams.teamFlagEnableScheduling,
+            flagGrowthCharts: tTeams.teamFlagGrowthCharts,
+            flagManagesContent: tTeams.teamFlagManagesContent,
+            flagManagesFaq: tTeams.teamFlagManagesFaq,
+            flagManagesFirstAid: tTeams.teamFlagManagesFirstAid,
+            flagManagesSecurity: tTeams.teamFlagManagesSecurity,
+            flagProgramRequests: tTeams.teamFlagProgramRequests,
+            flagRequestConfirmation: tTeams.teamFlagRequestConfirmation,
+            flagShiftOfferApproval: tTeams.teamFlagShiftOfferApproval,
 
             enabled: tTeams.teamDeleted.isNull(),
         })

@@ -192,7 +192,7 @@ export class WeeztixImportTask extends Task {
             .forUseAsInlineQueryValue();
 
         const applicableEvents = await db.selectFrom(tEvents)
-            .where(tEvents.eventHidden.equals(/* false= */ 0))
+            .where(tEvents.eventHidden.equals(false))
                 .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime()))
                 .and(tEvents.eventWeeztixGuid.isNotNull())
             .select({
