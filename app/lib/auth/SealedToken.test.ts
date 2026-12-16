@@ -9,6 +9,7 @@ describe('SealedToken', () => {
 
     afterEach(() => {
         vi.useRealTimers();
+        vi.unstubAllEnvs();
     });
 
     it('enforces secret length and positive TTL validation', () => {
@@ -24,6 +25,15 @@ describe('SealedToken', () => {
         expect(() => sealToken({}, 'session', kPrimarySecret, -5)).toThrow(/positive/);
         expect(() => sealToken({}, 'session', kPrimarySecret, Number.NaN)).toThrow(/positive/);
         expect(() => unsealToken('v1.abc.def', 'session', 'too-short')).toThrow(/at least 32/);
+    });
+
+    it('returns an empty string during production build phase while still failing closed', () => {
+        vi.stubEnv('NEXT_PHASE', 'phase-production-build');
+
+        const buildSecret = requireSealingSecret('TEST_BUILD_SECRET');
+        expect(buildSecret).toBe('');
+        expect(() => sealToken({}, 'session', buildSecret, 60)).toThrow(/at least 32/);
+        expect(() => unsealToken('v1.abc.def', 'session', buildSecret)).toThrow(/at least 32/);
     });
 
     it('roundtrips various JSON-serializable payloads with a URL-safe wire format', () => {

@@ -20,6 +20,14 @@ following analysis must be performed:
 * **Security**: Are there any potential security vulnerabilities or insecure coding practices?
 * **Edge Cases and Error Handling**: Does the code appropriately handle edge cases and potential
   errors?
+* **Build-time vs. runtime `process.env` boundary**: Flag any new top-level (module-scope)
+  `process.env.APP_*` read or validation that executes during `next build` ("Collecting page data")
+  without a `NEXT_PHASE === 'phase-production-build'` guard or lazy initialization.
+* **Coolify container contract**: When modifying `Dockerfile`, `.dockerignore`, `next.config.ts`, or
+  `tsconfig.json`, verify that a clean container build succeeds without local `.env.*` files,
+  preserves `SOURCE_COMMIT` + `healthcheck.mjs`, does not cause Next.js to auto-mutate
+  `tsconfig.json`, and does not drop required packages (such as `ca-certificates` for HTTPS `git`
+  clones) via `--no-install-recommends`.
 
 You must prioritise readability and maintainability. Simple, readable code with a low degree of
 complexity is strongly preferred. Duplication is frowned upon for this reason, but deduplication

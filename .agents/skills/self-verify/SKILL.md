@@ -34,6 +34,20 @@ case, you must run the development server (`npm run dev`) if it's not running al
 serve the application on "http://localhost:3000". Load the appropriate page, and use Chrome's MCP to
 confirm that no (client) errors are seen.
 
+## Conditional Docker Build Verification
+When the diff touches `Dockerfile`, `.dockerignore`, `next.config.ts`, `tsconfig.json`,
+`package.json`, `package-lock.json`, `healthcheck.mjs`, or top-level (module-scope) `process.env`
+reads:
+
+1. Run `wsl docker buildx build --progress=plain .` (add `--no-cache` when `Dockerfile` itself
+   changed).
+2. Confirm the build exits `0`, does **not** print `reconfigured your tsconfig.json`, and
+   completes full `next build` (compilation, TypeScript, page-data collection, and standalone
+   output).
+3. If `Dockerfile` modified `apt-get` or `git` setup, also verify HTTPS TLS in the `dependencies`
+   stage (e.g. `git ls-remote https://github.com/octocat/Hello-World.git HEAD`), and remove any
+   temporary image tags created during verification.
+
 ## Periodic Minor Release Check
 At most once per UTC day, check whether the project is due for a weekly minor release:
 

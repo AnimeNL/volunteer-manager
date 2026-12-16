@@ -21,11 +21,16 @@ const kMinimumSecretLength = 32;
 
 /**
  * Reads a sealing secret from `process.env[envName]` at module startup, throwing immediately when
- * missing or shorter than `kMinimumSecretLength` characters.
+ * missing or shorter than `kMinimumSecretLength` characters. During `phase-production-build`,
+ * returns an empty string when unset so secret-less Next.js builds succeed while `sealToken` and
+ * `unsealToken` still fail closed if invoked.
  */
 export function requireSealingSecret(envName: string): string {
     const secret = process.env[envName];
     if (!secret || secret.length < kMinimumSecretLength) {
+        if (process.env.NEXT_PHASE === 'phase-production-build')
+            return '';
+
         throw new Error(
             `Unable to start the Volunteer Manager: ${envName} must be at least ` +
             `${kMinimumSecretLength} characters long.`);
