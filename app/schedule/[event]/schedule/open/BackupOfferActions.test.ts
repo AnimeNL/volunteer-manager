@@ -208,4 +208,62 @@ describe('BackupOfferActions', () => {
                 error: 'Backup shifts cannot be offered while the venue is closed.',
             });
     });
+
+    it('counts daily backup limits across all teams for multi-team volunteers', async () => {
+        mockRequireAuth.mockResolvedValueOnce({
+            currentTime: kNow,
+            event: {
+                endTime: kEventEnd,
+                id: 10,
+                shortName: 'AnimeCon 2026',
+                slug: '2026',
+                startTime: kEventStart,
+                timeZone: 'Europe/Amsterdam',
+            },
+            eventState: {
+                timeZone: 'Europe/Amsterdam',
+                shifts: {
+                    getShift: (id: number) => id === 100
+                        ? { id: 100, isBackup: true, name: 'Backup' }
+                        : undefined,
+                    getShifts: (filter?: { teamId?: number }) => {
+                        const all = [
+                            { id: 100, isBackup: true, name: 'Stewards Backup', teamId: 3 },
+                            { id: 200, isBackup: true, name: 'Crew Backup', teamId: 4 },
+                        ];
+                        return filter?.teamId !== undefined
+                            ? all.filter(shift => shift.teamId === filter.teamId)
+                            : all;
+                    },
+                },
+                volunteers: {
+                    getTeam: (id: number) => id === 3
+                        ? { id: 3, enableScheduling: true, name: 'Stewards' }
+                        : undefined,
+                    getVolunteer: () => ({
+                        participations: [
+                            { teamId: 3, roleId: 1 },
+                            { teamId: 4, roleId: 1 },
+                        ],
+                    }),
+                },
+            },
+            user: { id: 42 },
+        });
+
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneColumnOneRow', () => undefined);
+        mockConnection.expect('selectOneColumnManyRows', (_query, params) => {
+            expect(params).toContain(100);
+            expect(params).toContain(200);
+            return [ '2026-06-06 09:00:00', '2026-06-06 11:00:00' ];
+        });
+        mockConnection.expect('commit');
+
+        expect(await offerBackupShift({ event: '2026', startMs: kSlotStartMs, teamId: 3 }))
+            .toEqual({
+                success: false,
+                error: 'You’ve already reached the daily limit for extra backup shifts.',
+            });
+    });
 });

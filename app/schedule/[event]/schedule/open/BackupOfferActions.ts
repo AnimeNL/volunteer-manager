@@ -85,7 +85,10 @@ export async function offerBackupShift(formData: unknown) {
         const endUtc = Temporal.Instant.fromEpochMilliseconds(endMs).toZonedDateTimeISO('UTC');
         const targetLogicalDay = getLogicalDate(startTime);
 
-        const backupShiftIds = eventState.shifts.getShifts({ teamId: data.teamId })
+        const teamBackupShiftIds = eventState.shifts.getShifts({ teamId: data.teamId })
+            .filter(candidate => candidate.isBackup)
+            .map(candidate => candidate.id);
+        const allBackupShiftIds = eventState.shifts.getShifts()
             .filter(candidate => candidate.isBackup)
             .map(candidate => candidate.id);
 
@@ -103,14 +106,14 @@ export async function offerBackupShift(formData: unknown) {
             if (overlappingId !== null && overlappingId !== undefined)
                 return { status: 'clash' };
 
-            if (dailyLimit > 0 && backupShiftIds.length > 0) {
+            if (dailyLimit > 0 && allBackupShiftIds.length > 0) {
                 const existingBackups = await tx.selectFrom(tSchedule)
                     .innerJoin(tShifts)
                         .on(tShifts.shiftId.equals(tSchedule.shiftId))
                             .and(tShifts.shiftDeleted.isNull())
                     .where(tSchedule.eventId.equals(event.id))
                         .and(tSchedule.userId.equals(user.id))
-                        .and(tSchedule.shiftId.in(backupShiftIds))
+                        .and(tSchedule.shiftId.in(allBackupShiftIds))
                         .and(tSchedule.scheduleDeleted.isNull())
                     .selectOneColumn(tSchedule.scheduleTimeStart)
                     .executeSelectMany();
@@ -125,7 +128,7 @@ export async function offerBackupShift(formData: unknown) {
 
             const existingCoverage = await tx.selectFrom(tSchedule)
                 .where(tSchedule.eventId.equals(event.id))
-                    .and(tSchedule.shiftId.in(backupShiftIds))
+                    .and(tSchedule.shiftId.in(teamBackupShiftIds))
                     .and(tSchedule.scheduleDeleted.isNull())
                     .and(tSchedule.scheduleTimeStart.lessThan(endUtc))
                     .and(tSchedule.scheduleTimeEnd.greaterThan(startUtc))
