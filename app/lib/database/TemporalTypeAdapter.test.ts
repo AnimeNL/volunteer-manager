@@ -18,26 +18,25 @@ describe('TemporalTypeAdapter', () => {
     };
 
     it('should reject type conversions for unrelated types', () => {
-        expect(() => adapter.transformValueFromDB('2022-01-01', 'date', kNext)).not.toThrow();
-        expect(() => adapter.transformValueFromDB('2022-01-01 00:00:00', 'dateTime', kNext))
+        expect(() => adapter.transformValueFromDB('2022-01-01', 'PlainDate', kNext)).not.toThrow();
+        expect(() => adapter.transformValueFromDB('2022-01-01 00:00:00', 'ZonedDateTime', kNext))
             .not.toThrow();
 
-        expect(() => adapter.transformValueFromDB('00:00:00', 'time', kNext)).not.toThrow();
-        expect(() => adapter.transformValueFromDB('2022-01-01 00:00:00', 'timestamp', kNext))
-            .not.toThrow();
+        expect(() => adapter.transformValueFromDB('00:00:00', 'PlainTime', kNext)).not.toThrow();
 
-        expect(() => adapter.transformValueFromDB({ /* object */ }, 'dateTime', kNext)).toThrow();
-        expect(() => adapter.transformValueFromDB(42.1234, 'dateTime', kNext)).toThrow();
-        expect(() => adapter.transformValueFromDB(true, 'dateTime', kNext)).toThrow();
-        expect(() => adapter.transformValueFromDB(false, 'dateTime', kNext)).toThrow();
+        expect(() => adapter.transformValueFromDB({ /* object */ }, 'ZonedDateTime', kNext))
+            .toThrow();
+        expect(() => adapter.transformValueFromDB(42.1234, 'ZonedDateTime', kNext)).toThrow();
+        expect(() => adapter.transformValueFromDB(true, 'ZonedDateTime', kNext)).toThrow();
+        expect(() => adapter.transformValueFromDB(false, 'ZonedDateTime', kNext)).toThrow();
     });
 
     it('should represent dates as PlainDate objects, separate from any timezone', () => {
         // Database -> TypeScript
-        expect(adapter.transformValueFromDB(null, 'date', kNext)).toBeNull();
-        expect(adapter.transformValueFromDB(undefined, 'date', kNext)).toBeUndefined();
+        expect(adapter.transformValueFromDB(null, 'PlainDate', kNext)).toBeNull();
+        expect(adapter.transformValueFromDB(undefined, 'PlainDate', kNext)).toBeUndefined();
 
-        const plainDate = adapter.transformValueFromDB('2024-01-03', 'date', kNext);
+        const plainDate = adapter.transformValueFromDB('2024-01-03', 'PlainDate', kNext);
         expect(plainDate).toBeInstanceOf(Temporal.PlainDate);
 
         const instance = plainDate as Temporal.PlainDate;
@@ -45,23 +44,23 @@ describe('TemporalTypeAdapter', () => {
         expect(formatDate(instance, 'YYYY-MM-DD[T]HH:mm:ss[Z]')).toBe('2024-01-03T00:00:00Z');
 
         // TypeScript -> Database
-        expect(adapter.transformValueToDB(null, 'date', kNext)).toBeNull();
-        expect(adapter.transformValueToDB(undefined, 'date', kNext)).toBeUndefined();
+        expect(adapter.transformValueToDB(null, 'PlainDate', kNext)).toBeNull();
+        expect(adapter.transformValueToDB(undefined, 'PlainDate', kNext)).toBeUndefined();
 
-        expect(adapter.transformValueToDB(Temporal.PlainDate.from('1564-04-26'), 'date', kNext))
+        expect(adapter.transformValueToDB(Temporal.PlainDate.from('1564-04-26'), 'PlainDate', kNext))
             .toBe('1564-04-26');
-        expect(adapter.transformValueToDB(Temporal.PlainDate.from('2024-02-04'), 'date', kNext))
+        expect(adapter.transformValueToDB(Temporal.PlainDate.from('2024-02-04'), 'PlainDate', kNext))
             .toBe('2024-02-04');
-        expect(adapter.transformValueToDB(Temporal.PlainDate.from('2381-10-09'), 'date', kNext))
+        expect(adapter.transformValueToDB(Temporal.PlainDate.from('2381-10-09'), 'PlainDate', kNext))
             .toBe('2381-10-09');
     });
 
     it('should represent times as PlainTime objects, separate from any timezone', () => {
         // Database -> TypeScript
-        expect(adapter.transformValueFromDB(null, 'time', kNext)).toBeNull();
-        expect(adapter.transformValueFromDB(undefined, 'time', kNext)).toBeUndefined();
+        expect(adapter.transformValueFromDB(null, 'PlainTime', kNext)).toBeNull();
+        expect(adapter.transformValueFromDB(undefined, 'PlainTime', kNext)).toBeUndefined();
 
-        const plainTime = adapter.transformValueFromDB('12:13:14', 'time', kNext);
+        const plainTime = adapter.transformValueFromDB('12:13:14', 'PlainTime', kNext);
         expect(plainTime).toBeInstanceOf(Temporal.PlainTime);
 
         const instance = plainTime as Temporal.PlainTime;
@@ -69,31 +68,23 @@ describe('TemporalTypeAdapter', () => {
         expect(formatDate(instance, 'YYYY-MM-DD[T]HH:mm:ss[Z]')).toBe('1970-01-01T12:13:14Z');
 
         // TypeScript -> Database
-        expect(adapter.transformValueToDB(null, 'time', kNext)).toBeNull();
-        expect(adapter.transformValueToDB(undefined, 'time', kNext)).toBeUndefined();
+        expect(adapter.transformValueToDB(null, 'PlainTime', kNext)).toBeNull();
+        expect(adapter.transformValueToDB(undefined, 'PlainTime', kNext)).toBeUndefined();
 
-        expect(adapter.transformValueToDB(Temporal.PlainTime.from('00:00:00'), 'time', kNext))
+        expect(adapter.transformValueToDB(Temporal.PlainTime.from('00:00:00'), 'PlainTime', kNext))
             .toBe('00:00:00');
-        expect(adapter.transformValueToDB(Temporal.PlainTime.from('12:13:14'), 'time', kNext))
+        expect(adapter.transformValueToDB(Temporal.PlainTime.from('12:13:14'), 'PlainTime', kNext))
             .toBe('12:13:14');
-        expect(adapter.transformValueToDB(Temporal.PlainTime.from('23:59:59'), 'time', kNext))
+        expect(adapter.transformValueToDB(Temporal.PlainTime.from('23:59:59'), 'PlainTime', kNext))
             .toBe('23:59:59');
     });
 
     it('should always represent times in UTC, regardless of input timezone', () => {
         const transformations = [
-            { type: 'dateTime', input: null, output: null },
-            { type: 'dateTime', input: undefined, output: undefined },
+            { type: 'ZonedDateTime', input: null, output: null },
+            { type: 'ZonedDateTime', input: undefined, output: undefined },
             {
-                type: 'dateTime',
-                input: '2024-01-03 23:59:59',
-                output: '2024-01-03T23:59:59Z'
-            },
-
-            { type: 'timestamp', input: null, output: null },
-            { type: 'timestamp', input: undefined, output: undefined },
-            {
-                type: 'timestamp',
+                type: 'ZonedDateTime',
                 input: '2024-01-03 23:59:59',
                 output: '2024-01-03T23:59:59Z'
             },
@@ -117,38 +108,20 @@ describe('TemporalTypeAdapter', () => {
 
     it('should always write values to the database assuming UTC times', () => {
         const transformations = [
-            { type: 'dateTime', input: null, output: null },
-            { type: 'dateTime', input: undefined, output: undefined },
+            { type: 'ZonedDateTime', input: null, output: null },
+            { type: 'ZonedDateTime', input: undefined, output: undefined },
             {
-                type: 'dateTime',
+                type: 'ZonedDateTime',
                 input: Temporal.ZonedDateTime.from('2024-01-03T23:59:59-05:00[America/New_York]'),
                 output: '2024-01-04 04:59:59'
             },
             {
-                type: 'dateTime',
+                type: 'ZonedDateTime',
                 input: Temporal.ZonedDateTime.from('2024-01-03T23:59:59Z[UTC]'),
                 output: '2024-01-03 23:59:59'
             },
             {
-                type: 'dateTime',
-                input: Temporal.ZonedDateTime.from('2024-01-03T00:59:59+09:00[Asia/Tokyo]'),
-                output: '2024-01-02 15:59:59'
-            },
-
-            { type: 'timestamp', input: null, output: null },
-            { type: 'timestamp', input: undefined, output: undefined },
-            {
-                type: 'timestamp',
-                input: Temporal.ZonedDateTime.from('2024-01-03T23:59:59-05:00[America/New_York]'),
-                output: '2024-01-04 04:59:59'
-            },
-            {
-                type: 'timestamp',
-                input: Temporal.ZonedDateTime.from('2024-01-03T23:59:59Z[UTC]'),
-                output: '2024-01-03 23:59:59'
-            },
-            {
-                type: 'timestamp',
+                type: 'ZonedDateTime',
                 input: Temporal.ZonedDateTime.from('2024-01-03T00:59:59+09:00[Asia/Tokyo]'),
                 output: '2024-01-02 15:59:59'
             },

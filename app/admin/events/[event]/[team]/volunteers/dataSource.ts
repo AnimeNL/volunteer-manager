@@ -199,7 +199,7 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                     .and(preferencesAvailabilityJoin.preferenceVersionIsLatest.equals(true))
                     .and(tUsersEvents.registrationDate.isNull().or(
                         preferencesAvailabilityJoin.preferenceVersion.notEquals(
-                            tUsersEvents.registrationDate as any)))
+                            tUsersEvents.registrationDate)))
             .leftJoin(preferencesHotelJoin)
                 .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId))
                     .and(preferencesHotelJoin.eventId.equals(tUsersEvents.eventId))

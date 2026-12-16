@@ -118,6 +118,7 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
                 .innerJoin(tTeams)
                     .on(tTeams.teamId.equals(tUsersEvents.teamId))
                 .where(table.eventId.equals(context.event.id))
+                    // `table` is a union of 5 preference tables, so `.notEquals()` needs a cast:
                     .and(table.preferenceVersion.notEquals(tUsersEvents.registrationDate as any))
                 .select({
                     date: db.dateTimeAsString(table.preferenceVersion),

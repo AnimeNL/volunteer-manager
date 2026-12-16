@@ -367,7 +367,7 @@ export async function writeSettings<T extends keyof Settings>(
         if (keysToDelete.length) {
             await tx.deleteFrom(tSettings)
                 .where(tSettings.settingName.in(keysToDelete))
-                .executeDelete(/* min= */ 0, /* max= */ keysToDelete.length);
+                .executeDelete();
         }
 
         // Insert new rows for stored settings that do have a value.

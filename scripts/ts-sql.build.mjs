@@ -106,7 +106,7 @@ do {
     // DATE columns will be represented as `Temporal.PlainDate` instances.
     generator.registerTypeAdapter(/^date$/i, {
         type: 'customLocalDate',
-        typeName: 'date',
+        typeName: 'PlainDate',
         valueType: 'Temporal.PlainDate',
         adapter: {
             importPath: '../TemporalTypeAdapter',
@@ -114,10 +114,10 @@ do {
         },
     });
 
-    // DATETIME columns will be represented as `Temporal.ZonedDateTime` instances in UTC.
-    generator.registerTypeAdapter(/^datetime$/i, {
+    // DATETIME and TIMESTAMP columns will be represented as `Temporal.ZonedDateTime` instances in UTC.
+    generator.registerTypeAdapter(/^(datetime|timestamp)$/i, {
         type: 'customLocalDateTime',
-        typeName: 'dateTime',
+        typeName: 'ZonedDateTime',
         valueType: 'Temporal.ZonedDateTime',
         adapter: {
             importPath: '../TemporalTypeAdapter',
@@ -128,19 +128,8 @@ do {
     // TIME columns will be represented as `Temporal.PlainTime` instances.
     generator.registerTypeAdapter(/^time$/i, {
         type: 'customLocalTime',
-        typeName: 'time',
+        typeName: 'PlainTime',
         valueType: 'Temporal.PlainTime',
-        adapter: {
-            importPath: '../TemporalTypeAdapter',
-            name: 'TemporalTypeAdapter',
-        },
-    });
-
-    // TIMESTAMP columns will be represented as `Temporal.ZonedDateTime` instances in UTC.
-    generator.registerTypeAdapter(/^timestamp$/i, {
-        type: 'customLocalDateTime',
-        typeName: 'timestamp',
-        valueType: 'Temporal.ZonedDateTime',
         adapter: {
             importPath: '../TemporalTypeAdapter',
             name: 'TemporalTypeAdapter',

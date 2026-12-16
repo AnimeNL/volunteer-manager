@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -20,13 +20,13 @@ export class UsersPasskeysTable extends Table<DBConnection, 'UsersPasskeysTable'
     credentialRpid = this.column('credential_rpid', 'string');
     credentialFormat = this.optionalColumnWithDefaultValue('credential_format', 'string');
     credentialName = this.optionalColumnWithDefaultValue('credential_name', 'string');
-    credentialCreated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('credential_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    credentialCreated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('credential_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     credentialOrigin = this.column('credential_origin', 'string');
     credentialPublicKey = this.column<Uint8Array<ArrayBuffer>>('credential_public_key', 'custom', 'Blob', BlobTypeAdapter);
     credentialDeviceType = this.column('credential_device_type', 'string');
     credentialBackedUp = this.column('credential_backed_up', 'boolean');
     credentialTransport = this.optionalColumnWithDefaultValue('credential_transport', 'string');
-    credentialLastUsed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('credential_last_used', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    credentialLastUsed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('credential_last_used', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     counter = this.column('counter', 'bigint');
 
     constructor() {

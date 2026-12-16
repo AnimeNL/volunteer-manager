@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -18,7 +18,7 @@ export class DutyBookAttachmentsTable extends Table<DBConnection, 'DutyBookAttac
     fileId = this.column('file_id', 'int');
     attachmentOrder = this.columnWithDefaultValue('attachment_order', 'int');
     attachmentPublic = this.columnWithDefaultValue('attachment_public', 'boolean');
-    attachmentDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('attachment_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    attachmentDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('attachment_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('duty_book_attachments');

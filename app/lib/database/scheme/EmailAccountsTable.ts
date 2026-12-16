@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -25,10 +25,10 @@ export class EmailAccountsTable extends Table<DBConnection, 'EmailAccountsTable'
     emailAccountImapPassword = this.optionalColumnWithDefaultValue('email_account_imap_password', 'string');
     emailAccountImapUidValidity = this.optionalColumnWithDefaultValue('email_account_imap_uid_validity', 'bigint');
     emailAccountImapLastUid = this.optionalColumnWithDefaultValue('email_account_imap_last_uid', 'int');
-    emailAccountImapLastSynced = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('email_account_imap_last_synced', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    emailAccountCreated = this.column<Temporal.ZonedDateTime>('email_account_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    emailAccountUpdated = this.column<Temporal.ZonedDateTime>('email_account_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    emailAccountDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('email_account_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    emailAccountImapLastSynced = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('email_account_imap_last_synced', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    emailAccountCreated = this.column<Temporal.ZonedDateTime>('email_account_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    emailAccountUpdated = this.column<Temporal.ZonedDateTime>('email_account_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    emailAccountDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('email_account_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('email_accounts');

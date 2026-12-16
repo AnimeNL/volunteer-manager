@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -30,9 +30,9 @@ export class WeeztixTicketTypesTable extends Table<DBConnection, 'WeeztixTicketT
     weeztixTicketSold = this.column('weeztix_ticket_sold', 'int');
     weeztixTicketScanned = this.column('weeztix_ticket_scanned', 'int');
     weeztixTicketStatus = this.column('weeztix_ticket_status', 'string');
-    weeztixTicketCreated = this.column<Temporal.ZonedDateTime>('weeztix_ticket_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    weeztixTicketUpdated = this.column<Temporal.ZonedDateTime>('weeztix_ticket_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    weeztixTicketDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('weeztix_ticket_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    weeztixTicketCreated = this.column<Temporal.ZonedDateTime>('weeztix_ticket_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    weeztixTicketUpdated = this.column<Temporal.ZonedDateTime>('weeztix_ticket_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    weeztixTicketDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('weeztix_ticket_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('weeztix_ticket_types');

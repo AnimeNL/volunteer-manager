@@ -181,7 +181,7 @@ export const contentDataSource = createDataSource('admin/system/content', withCo
                 .and(tContent.teamId.equals(context.teamId))
                 .and(tContent.contentType.equals(context.type))
                 .and(tContent.contentProtected.equals(false))
-            .executeUpdate(/* min= */ 0, /* max= */ 1);
+            .executeUpdate();
 
         if (affectedRows) {
             await writeContentLog(params.id, 'Deleted', props.authenticationContext.user!);

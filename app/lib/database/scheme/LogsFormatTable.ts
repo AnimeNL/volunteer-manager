@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -17,7 +17,7 @@ export class LogsFormatTable extends Table<DBConnection, 'LogsFormatTable'> {
     logTypeDeprecated = this.column('log_type_deprecated', 'boolean');
     logTypeVisible = this.column('log_type_visible', 'boolean');
     logFormat = this.optionalColumnWithDefaultValue('log_format', 'string');
-    logFormatUpdated = this.column<Temporal.ZonedDateTime>('log_format_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    logFormatUpdated = this.column<Temporal.ZonedDateTime>('log_format_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('logs_format');

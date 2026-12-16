@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -36,7 +36,7 @@ export class TeamsTable extends Table<DBConnection, 'TeamsTable'> {
     teamFlagShiftOfferApproval = this.columnWithDefaultValue('team_flag_shift_offer_approval', 'boolean');
     teamColourDarkTheme = this.column('team_colour_dark_theme', 'string');
     teamColourLightTheme = this.column('team_colour_light_theme', 'string');
-    teamDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('team_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    teamDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('team_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('teams');

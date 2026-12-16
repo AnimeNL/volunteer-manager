@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -20,7 +20,7 @@ export class EventsTeamsTable extends Table<DBConnection, 'EventsTeamsTable'> {
     enableTeam = this.columnWithDefaultValue('enable_team', 'boolean');
     whatsappLink = this.optionalColumnWithDefaultValue('whatsapp_link', 'string');
     teamAnnouncement = this.optionalColumnWithDefaultValue('team_announcement', 'string');
-    teamAnnouncementUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('team_announcement_updated', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);
+    teamAnnouncementUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('team_announcement_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('events_teams');

@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -21,8 +21,8 @@ export class InboxEmailTable extends Table<DBConnection, 'InboxEmailTable'> {
     inboxMessageId = this.optionalColumnWithDefaultValue('inbox_message_id', 'string');
     inboxInReplyTo = this.optionalColumnWithDefaultValue('inbox_in_reply_to', 'string');
     inboxReferences = this.optionalColumnWithDefaultValue('inbox_references', 'string');
-    inboxDate = this.column<Temporal.ZonedDateTime>('inbox_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    inboxReceivedDate = this.column<Temporal.ZonedDateTime>('inbox_received_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    inboxDate = this.column<Temporal.ZonedDateTime>('inbox_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    inboxReceivedDate = this.column<Temporal.ZonedDateTime>('inbox_received_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     inboxFromName = this.optionalColumnWithDefaultValue('inbox_from_name', 'string');
     inboxFromAddress = this.columnWithDefaultValue('inbox_from_address', 'string');
     inboxFromUserId = this.optionalColumnWithDefaultValue('inbox_from_user_id', 'int');
@@ -33,9 +33,9 @@ export class InboxEmailTable extends Table<DBConnection, 'InboxEmailTable'> {
     inboxBodyText = this.optionalColumnWithDefaultValue('inbox_body_text', 'string');
     inboxBodyHtml = this.optionalColumnWithDefaultValue('inbox_body_html', 'string');
     inboxFlags = this.optionalColumnWithDefaultValue('inbox_flags', 'string');
-    inboxRead = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('inbox_read', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    inboxArchived = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('inbox_archived', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    inboxDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('inbox_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    inboxRead = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('inbox_read', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    inboxArchived = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('inbox_archived', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    inboxDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('inbox_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('inbox_email');

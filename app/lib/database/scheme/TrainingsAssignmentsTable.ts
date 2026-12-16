@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -18,10 +18,10 @@ export class TrainingsAssignmentsTable extends Table<DBConnection, 'TrainingsAss
     assignmentUserId = this.optionalColumnWithDefaultValue('assignment_user_id', 'int');
     assignmentExtraId = this.optionalColumnWithDefaultValue('assignment_extra_id', 'int');
     assignmentTrainingId = this.optionalColumnWithDefaultValue('assignment_training_id', 'int');
-    assignmentUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('assignment_updated', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);
+    assignmentUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('assignment_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     assignmentConfirmed = this.columnWithDefaultValue('assignment_confirmed', 'boolean');
     preferenceTrainingId = this.optionalColumnWithDefaultValue('preference_training_id', 'int');
-    preferenceUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('preference_updated', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);
+    preferenceUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('preference_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('trainings_assignments');

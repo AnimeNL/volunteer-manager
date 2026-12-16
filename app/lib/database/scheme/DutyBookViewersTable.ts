@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -15,7 +15,7 @@ import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 export class DutyBookViewersTable extends Table<DBConnection, 'DutyBookViewersTable'> {
     dutyBookId = this.column('duty_book_id', 'int');
     dutyBookViewerUserId = this.column('duty_book_viewer_user_id', 'int');
-    dutyBookViewerDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_viewer_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    dutyBookViewerDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_viewer_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('duty_book_viewers');

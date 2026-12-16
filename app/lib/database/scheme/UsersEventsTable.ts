@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -26,7 +26,7 @@ export class UsersEventsTable extends Table<DBConnection, 'UsersEventsTable'> {
     eventId = this.column('event_id', 'int');
     teamId = this.column('team_id', 'int');
     roleId = this.column('role_id', 'int');
-    registrationDate = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('registration_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    registrationDate = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('registration_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     registrationStatus = this.columnWithDefaultValue<RegistrationStatus>('registration_status', 'enum', 'RegistrationStatus');
     registrationOwnerId = this.optionalColumnWithDefaultValue('registration_owner_id', 'int');
     registrationNotes = this.optionalColumnWithDefaultValue('registration_notes', 'string');

@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -25,7 +25,7 @@ export class HotelsPaymentsTable extends Table<DBConnection, 'HotelsPaymentsTabl
     paymentName = this.primaryKey('payment_name', 'string');
     paymentAmount = this.column('payment_amount', 'int');
     paymentResponsible = this.column<PaymentResponsible>('payment_responsible', 'enum', 'PaymentResponsible');
-    paymentConfirmed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('payment_confirmed', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    paymentConfirmed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('payment_confirmed', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('hotels_payments');

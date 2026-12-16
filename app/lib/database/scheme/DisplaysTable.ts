@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -27,10 +27,10 @@ export class DisplaysTable extends Table<DBConnection, 'DisplaysTable'> {
     displayLocationId = this.optionalColumnWithDefaultValue('display_location_id', 'int');
     displayColor = this.optionalColumnWithDefaultValue('display_color', 'string');
     displayHelpRequestStatus = this.optionalColumnWithDefaultValue<DisplayHelpRequestStatus>('display_help_request_status', 'enum', 'DisplayHelpRequestStatus');
-    displayCheckIn = this.column<Temporal.ZonedDateTime>('display_check_in', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    displayCheckIn = this.column<Temporal.ZonedDateTime>('display_check_in', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     displayCheckInIp = this.column('display_check_in_ip', 'string');
     displayLocked = this.column('display_locked', 'boolean');
-    displayDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('display_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    displayDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('display_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('displays');

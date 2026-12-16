@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -15,12 +15,12 @@ import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 export class EnvironmentsEventsTable extends Table<DBConnection, 'EnvironmentsEventsTable'> {
     environmentId = this.column('environment_id', 'int');
     eventId = this.column('event_id', 'int');
-    environmentAcceptApplicationsStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_accept_applications_start', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    environmentAcceptApplicationsEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_accept_applications_end', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    environmentPublishContentStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_content_start', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    environmentPublishContentEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_content_end', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    environmentPublishPortalStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_portal_start', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    environmentPublishPortalEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_portal_end', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    environmentAcceptApplicationsStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_accept_applications_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    environmentAcceptApplicationsEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_accept_applications_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    environmentPublishContentStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_content_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    environmentPublishContentEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_content_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    environmentPublishPortalStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_portal_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    environmentPublishPortalEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_portal_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('environments_events');

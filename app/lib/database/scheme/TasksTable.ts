@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -28,7 +28,7 @@ export class TasksTable extends Table<DBConnection, 'TasksTable'> {
     taskName = this.column('task_name', 'string');
     taskParams = this.column('task_params', 'string');
     taskParentTaskId = this.optionalColumnWithDefaultValue('task_parent_task_id', 'int');
-    taskScheduledDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('task_scheduled_date', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);
+    taskScheduledDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('task_scheduled_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     taskScheduledIntervalMs = this.optionalColumnWithDefaultValue('task_scheduled_interval_ms', 'int');
     taskInvocationResult = this.optionalColumnWithDefaultValue<TaskInvocationResult>('task_invocation_result', 'enum', 'TaskInvocationResult');
     taskInvocationLogs = this.optionalColumnWithDefaultValue('task_invocation_logs', 'string');

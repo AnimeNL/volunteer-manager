@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -21,9 +21,9 @@ export class WeeztixPurchasesTable extends Table<DBConnection, 'WeeztixPurchases
     weeztixPurchaseTypeGuid = this.column('weeztix_purchase_type_guid', 'string');
     weeztixPurchaseName = this.optionalColumnWithDefaultValue<Uint8Array<ArrayBuffer>>('weeztix_purchase_name', 'custom', 'Blob', BlobTypeAdapter);
     weeztixPurchasePrice = this.column('weeztix_purchase_price', 'int');
-    weeztixPurchaseCreated = this.column<Temporal.ZonedDateTime>('weeztix_purchase_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    weeztixPurchaseUpdated = this.column<Temporal.ZonedDateTime>('weeztix_purchase_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    weeztixPurchaseDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('weeztix_purchase_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    weeztixPurchaseCreated = this.column<Temporal.ZonedDateTime>('weeztix_purchase_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    weeztixPurchaseUpdated = this.column<Temporal.ZonedDateTime>('weeztix_purchase_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    weeztixPurchaseDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('weeztix_purchase_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('weeztix_purchases');

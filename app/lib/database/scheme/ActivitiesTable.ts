@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -44,9 +44,9 @@ export class ActivitiesTable extends Table<DBConnection, 'ActivitiesTable'> {
     activityVisibleReason = this.optionalColumnWithDefaultValue('activity_visible_reason', 'string');
     activityRequestAssignee = this.optionalColumnWithDefaultValue('activity_request_assignee', 'int');
     activityRequestNotes = this.optionalColumnWithDefaultValue('activity_request_notes', 'string');
-    activityCreated = this.column<Temporal.ZonedDateTime>('activity_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    activityUpdated = this.column<Temporal.ZonedDateTime>('activity_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    activityDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('activity_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    activityCreated = this.column<Temporal.ZonedDateTime>('activity_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    activityUpdated = this.column<Temporal.ZonedDateTime>('activity_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    activityDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('activity_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('activities');

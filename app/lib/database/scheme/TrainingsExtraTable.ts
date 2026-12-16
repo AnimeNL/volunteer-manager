@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -17,7 +17,7 @@ export class TrainingsExtraTable extends Table<DBConnection, 'TrainingsExtraTabl
     eventId = this.column('event_id', 'int');
     trainingExtraName = this.columnWithDefaultValue('training_extra_name', 'string');
     trainingExtraEmail = this.columnWithDefaultValue('training_extra_email', 'string');
-    trainingExtraBirthdate = this.optionalColumnWithDefaultValue<Temporal.PlainDate>('training_extra_birthdate', 'customLocalDate', 'date', TemporalTypeAdapter);
+    trainingExtraBirthdate = this.optionalColumnWithDefaultValue<Temporal.PlainDate>('training_extra_birthdate', 'customLocalDate', 'PlainDate', TemporalTypeAdapter);
     trainingExtraVisible = this.columnWithDefaultValue('training_extra_visible', 'boolean');
 
     constructor() {

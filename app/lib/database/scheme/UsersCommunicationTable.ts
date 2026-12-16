@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -19,7 +19,7 @@ export class UsersCommunicationTable extends Table<DBConnection, 'UsersCommunica
     communicationTeamId = this.column('communication_team_id', 'int');
     communicationPromptId = this.optionalColumnWithDefaultValue('communication_prompt_id', 'string');
     communicationSenderId = this.column('communication_sender_id', 'int');
-    communicationDate = this.column<Temporal.ZonedDateTime>('communication_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    communicationDate = this.column<Temporal.ZonedDateTime>('communication_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('users_communication');

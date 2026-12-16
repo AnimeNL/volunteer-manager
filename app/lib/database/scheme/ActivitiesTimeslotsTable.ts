@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -23,12 +23,12 @@ export class ActivitiesTimeslotsTable extends Table<DBConnection, 'ActivitiesTim
     activityId = this.column('activity_id', 'int');
     timeslotId = this.column('timeslot_id', 'int');
     timeslotType = this.column<TimeslotType>('timeslot_type', 'enum', 'TimeslotType');
-    timeslotStartTime = this.column<Temporal.ZonedDateTime>('timeslot_start_time', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    timeslotEndTime = this.column<Temporal.ZonedDateTime>('timeslot_end_time', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    timeslotStartTime = this.column<Temporal.ZonedDateTime>('timeslot_start_time', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    timeslotEndTime = this.column<Temporal.ZonedDateTime>('timeslot_end_time', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     timeslotLocationId = this.column('timeslot_location_id', 'int');
-    timeslotCreated = this.column<Temporal.ZonedDateTime>('timeslot_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    timeslotUpdated = this.column<Temporal.ZonedDateTime>('timeslot_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    timeslotDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('timeslot_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    timeslotCreated = this.column<Temporal.ZonedDateTime>('timeslot_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    timeslotUpdated = this.column<Temporal.ZonedDateTime>('timeslot_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    timeslotDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('timeslot_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('activities_timeslots');

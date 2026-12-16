@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -21,11 +21,11 @@ export class YourTicketProviderTicketsTable extends Table<DBConnection, 'YourTic
     ytpTicketSoldOut = this.column('ytp_ticket_sold_out', 'boolean');
     ytpTicketLive = this.column('ytp_ticket_live', 'boolean');
     ytpTicketIsSubproduct = this.column('ytp_ticket_is_subproduct', 'boolean');
-    ytpTicketSalesStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_sales_start', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    ytpTicketSalesEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_sales_end', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    ytpTicketCreated = this.column<Temporal.ZonedDateTime>('ytp_ticket_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    ytpTicketUpdated = this.column<Temporal.ZonedDateTime>('ytp_ticket_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    ytpTicketDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    ytpTicketSalesStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_sales_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    ytpTicketSalesEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_sales_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    ytpTicketCreated = this.column<Temporal.ZonedDateTime>('ytp_ticket_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    ytpTicketUpdated = this.column<Temporal.ZonedDateTime>('ytp_ticket_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    ytpTicketDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('your_ticket_provider_tickets');

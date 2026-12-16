@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -27,7 +27,7 @@ export class StorageTable extends Table<DBConnection, 'StorageTable'> {
     fileHash = this.column('file_hash', 'string');
     fileType = this.column<FileType>('file_type', 'enum', 'FileType');
     fileMimeType = this.column('file_mime_type', 'string');
-    fileDate = this.column<Temporal.ZonedDateTime>('file_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    fileDate = this.column<Temporal.ZonedDateTime>('file_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     fileData = this.column<Uint8Array<ArrayBuffer>>('file_data', 'custom', 'Blob', BlobTypeAdapter);
     userId = this.optionalColumnWithDefaultValue('user_id', 'int');
 

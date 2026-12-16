@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -30,7 +30,7 @@ export class ContentTable extends Table<DBConnection, 'ContentTable'> {
     contentProtected = this.columnWithDefaultValue('content_protected', 'boolean');
     content = this.column('content', 'string');
     revisionAuthorId = this.column('revision_author_id', 'int');
-    revisionDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('revision_date', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);
+    revisionDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('revision_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     revisionVisible = this.columnWithDefaultValue('revision_visible', 'boolean');
 
     constructor() {

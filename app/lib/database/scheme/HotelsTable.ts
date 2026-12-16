@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -23,8 +23,8 @@ export class HotelsTable extends Table<DBConnection, 'HotelsTable'> {
     hotelRoomPrice = this.columnWithDefaultValue('hotel_room_price', 'int');
     hotelRoomPrivate = this.column('hotel_room_private', 'boolean');
     hotelRoomVisible = this.columnWithDefaultValue('hotel_room_visible', 'boolean');
-    hotelRoomCreated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('hotel_room_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    hotelRoomDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('hotel_room_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    hotelRoomCreated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('hotel_room_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    hotelRoomDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('hotel_room_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('hotels');

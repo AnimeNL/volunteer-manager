@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -18,9 +18,9 @@ export class UsersSessionsTable extends Table<DBConnection, 'UsersSessionsTable'
     sessionTokenHash = this.column('session_token_hash', 'string');
     impersonatorUserId = this.optionalColumnWithDefaultValue('impersonator_user_id', 'int');
     impersonatorReturnUrl = this.optionalColumnWithDefaultValue('impersonator_return_url', 'string');
-    sessionCreated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('session_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    sessionExpires = this.column<Temporal.ZonedDateTime>('session_expires', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    sessionLastSeen = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('session_last_seen', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    sessionCreated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('session_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    sessionExpires = this.column<Temporal.ZonedDateTime>('session_expires', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    sessionLastSeen = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('session_last_seen', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     sessionIp = this.optionalColumnWithDefaultValue('session_ip', 'string');
     sessionUserAgent = this.optionalColumnWithDefaultValue('session_user_agent', 'string');
 

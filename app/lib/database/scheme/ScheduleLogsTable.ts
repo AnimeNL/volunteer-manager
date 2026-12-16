@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -31,15 +31,15 @@ export class ScheduleLogsTable extends Table<DBConnection, 'ScheduleLogsTable'> 
     scheduleId = this.column('schedule_id', 'int');
     mutation = this.column<Mutation>('mutation', 'enum', 'Mutation');
     mutationBeforeShiftId = this.optionalColumnWithDefaultValue('mutation_before_shift_id', 'int');
-    mutationBeforeTimeStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('mutation_before_time_start', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    mutationBeforeTimeEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('mutation_before_time_end', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    mutationBeforeTimeStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('mutation_before_time_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    mutationBeforeTimeEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('mutation_before_time_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     mutationBeforeUserId = this.optionalColumnWithDefaultValue('mutation_before_user_id', 'int');
     mutationAfterShiftId = this.optionalColumnWithDefaultValue('mutation_after_shift_id', 'int');
-    mutationAfterTimeStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('mutation_after_time_start', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    mutationAfterTimeEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('mutation_after_time_end', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    mutationAfterTimeStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('mutation_after_time_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    mutationAfterTimeEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('mutation_after_time_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     mutationAfterUserId = this.optionalColumnWithDefaultValue('mutation_after_user_id', 'int');
     mutationUserId = this.column('mutation_user_id', 'int');
-    mutationDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('mutation_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    mutationDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('mutation_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('schedule_logs');

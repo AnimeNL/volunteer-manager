@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -27,9 +27,9 @@ export class ActivitiesLocationsTable extends Table<DBConnection, 'ActivitiesLoc
     locationDisplayName = this.optionalColumnWithDefaultValue('location_display_name', 'string');
     locationPolygon = this.optionalColumnWithDefaultValue('location_polygon', 'string');
     locationAreaId = this.column('location_area_id', 'int');
-    locationCreated = this.column<Temporal.ZonedDateTime>('location_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    locationUpdated = this.column<Temporal.ZonedDateTime>('location_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    locationDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('location_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    locationCreated = this.column<Temporal.ZonedDateTime>('location_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    locationUpdated = this.column<Temporal.ZonedDateTime>('location_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    locationDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('location_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('activities_locations');

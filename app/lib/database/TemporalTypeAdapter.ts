@@ -24,7 +24,7 @@ function pad2(value: number): string {
  */
 export const TemporalTypeAdapter = new class implements TypeAdapter {
     transformValueFromDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
-        if (type !== 'date' && type !== 'dateTime' && type !== 'time' && type !== 'timestamp')
+        if (type !== 'PlainDate' && type !== 'ZonedDateTime' && type !== 'PlainTime')
             return next.transformValueFromDB(value, type);
 
         if (value === null || value === undefined)
@@ -36,7 +36,7 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
         }
 
         switch (type) {
-            case 'date': {
+            case 'PlainDate': {
                 if (!kDateRegExp.test(value)) {
                     throw new Error(
                         `Unexpected date format received by TemporalTypeAdapter: ${value}`);
@@ -45,8 +45,7 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
                 return Temporal.PlainDate.from(value);
             }
 
-            case 'dateTime':
-            case 'timestamp': {
+            case 'ZonedDateTime': {
                 if (!kDateTimeRegExp.test(value)) {
                     throw new Error(
                         `Unexpected date+time format received by TemporalTypeAdapter: ${value}`);
@@ -55,7 +54,7 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
                 return Temporal.ZonedDateTime.from(`${value}Z[UTC]`);
             }
 
-            case 'time': {
+            case 'PlainTime': {
                 if (!kTimeRegExp.test(value)) {
                     throw new Error(
                         `Unexpected date+time format received by TemporalTypeAdapter: ${value}`);
@@ -67,14 +66,14 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
     }
 
     transformValueToDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
-        if (type !== 'date' && type !== 'dateTime' && type !== 'time' && type !== 'timestamp')
+        if (type !== 'PlainDate' && type !== 'ZonedDateTime' && type !== 'PlainTime')
             return next.transformValueToDB(value, type);
 
         if (value === null || value === undefined)
             return value;  // pass-through nullsy values
 
         switch (type) {
-            case 'date': {
+            case 'PlainDate': {
                 if (!(value instanceof Temporal.PlainDate)) {
                     throw new Error(
                         `Unexpected value received by TemporalTypeAdapter::toDB: ${typeof value}`);
@@ -83,8 +82,7 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
                 return value.toString();
             }
 
-            case 'dateTime':
-            case 'timestamp': {
+            case 'ZonedDateTime': {
                 if (!(value instanceof Temporal.ZonedDateTime)) {
                     throw new Error(
                         `Unexpected value received by TemporalTypeAdapter::toDB: ${typeof value}`);
@@ -95,7 +93,7 @@ export const TemporalTypeAdapter = new class implements TypeAdapter {
                     `${pad2(utc.hour)}:${pad2(utc.minute)}:${pad2(utc.second)}`;
             }
 
-            case 'time': {
+            case 'PlainTime': {
                 if (!(value instanceof Temporal.PlainTime)) {
                     throw new Error(
                         `Unexpected value received by TemporalTypeAdapter::toDB: ${typeof value}`);

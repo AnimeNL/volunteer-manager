@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -18,12 +18,12 @@ export class ScheduleTable extends Table<DBConnection, 'ScheduleTable'> {
     eventId = this.column('event_id', 'int');
     shiftId = this.optionalColumnWithDefaultValue('shift_id', 'int');
     scheduleAvailable = this.columnWithDefaultValue('schedule_available', 'boolean');
-    scheduleOfferRequested = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('schedule_offer_requested', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    scheduleTimeStart = this.column<Temporal.ZonedDateTime>('schedule_time_start', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    scheduleTimeEnd = this.column<Temporal.ZonedDateTime>('schedule_time_end', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    scheduleOfferRequested = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('schedule_offer_requested', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    scheduleTimeStart = this.column<Temporal.ZonedDateTime>('schedule_time_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    scheduleTimeEnd = this.column<Temporal.ZonedDateTime>('schedule_time_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     scheduleUpdatedBy = this.column('schedule_updated_by', 'int');
-    scheduleUpdated = this.column<Temporal.ZonedDateTime>('schedule_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    scheduleDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('schedule_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    scheduleUpdated = this.column<Temporal.ZonedDateTime>('schedule_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    scheduleDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('schedule_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('schedule');

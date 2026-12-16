@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -40,7 +40,7 @@ export class ActivitiesLogsTable extends Table<DBConnection, 'ActivitiesLogsTabl
     mutationFields = this.optionalColumnWithDefaultValue('mutation_fields', 'string');
     mutationSeverity = this.column<MutationSeverity>('mutation_severity', 'enum', 'MutationSeverity');
     mutationUserId = this.optionalColumnWithDefaultValue('mutation_user_id', 'int');
-    mutationDate = this.column<Temporal.ZonedDateTime>('mutation_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    mutationDate = this.column<Temporal.ZonedDateTime>('mutation_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('activities_logs');

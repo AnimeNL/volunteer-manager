@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -28,7 +28,7 @@ export class SubscriptionsPublicationsTable extends Table<DBConnection, 'Subscri
     publicationUserId = this.optionalColumnWithDefaultValue('publication_user_id', 'int');
     publicationSubscriptionType = this.column<PublicationSubscriptionType>('publication_subscription_type', 'enum', 'PublicationSubscriptionType');
     publicationSubscriptionTypeId = this.optionalColumnWithDefaultValue('publication_subscription_type_id', 'int');
-    publicationCreated = this.column<Temporal.ZonedDateTime>('publication_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    publicationCreated = this.column<Temporal.ZonedDateTime>('publication_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('subscriptions_publications');

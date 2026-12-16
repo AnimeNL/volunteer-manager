@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -33,9 +33,9 @@ export class ScheduleRemindersTable extends Table<DBConnection, 'ScheduleReminde
     userId = this.column('user_id', 'int');
     targetType = this.column<TargetType>('target_type', 'enum', 'TargetType');
     targetId = this.column('target_id', 'int');
-    targetStartTime = this.column<Temporal.ZonedDateTime>('target_start_time', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    targetStartTime = this.column<Temporal.ZonedDateTime>('target_start_time', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     reminderChannel = this.column<ReminderChannel>('reminder_channel', 'enum', 'ReminderChannel');
-    reminderSent = this.column<Temporal.ZonedDateTime>('reminder_sent', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    reminderSent = this.column<Temporal.ZonedDateTime>('reminder_sent', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('schedule_reminders');

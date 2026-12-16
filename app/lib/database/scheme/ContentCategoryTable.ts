@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -22,9 +22,9 @@ export class ContentCategoryTable extends Table<DBConnection, 'ContentCategoryTa
     categoryTeams = this.columnWithDefaultValue('category_teams', 'string');
     categoryPermission = this.optionalColumnWithDefaultValue('category_permission', 'string');
     categoryOrder = this.column('category_order', 'int');
-    categoryCreated = this.column<Temporal.ZonedDateTime>('category_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    categoryUpdated = this.column<Temporal.ZonedDateTime>('category_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    categoryDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('category_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    categoryCreated = this.column<Temporal.ZonedDateTime>('category_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    categoryUpdated = this.column<Temporal.ZonedDateTime>('category_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    categoryDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('category_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('content_category');

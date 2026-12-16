@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -22,10 +22,10 @@ export class WeeztixOrdersTable extends Table<DBConnection, 'WeeztixOrdersTable'
     weeztixOrderUtmMedium = this.optionalColumnWithDefaultValue('weeztix_order_utm_medium', 'string');
     weeztixOrderUtmCampaign = this.optionalColumnWithDefaultValue('weeztix_order_utm_campaign', 'string');
     weeztixOrderUtmTerm = this.optionalColumnWithDefaultValue('weeztix_order_utm_term', 'string');
-    weeztixOrderCreated = this.column<Temporal.ZonedDateTime>('weeztix_order_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    weeztixOrderUpdated = this.column<Temporal.ZonedDateTime>('weeztix_order_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    weeztixOrderCreated = this.column<Temporal.ZonedDateTime>('weeztix_order_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    weeztixOrderUpdated = this.column<Temporal.ZonedDateTime>('weeztix_order_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     weeztixOrderUpdatedManual = this.columnWithDefaultValue('weeztix_order_updated_manual', 'boolean');
-    weeztixOrderDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('weeztix_order_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    weeztixOrderDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('weeztix_order_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     weeztixOrderManualUpdate = this.columnWithDefaultValue('weeztix_order_manual_update', 'boolean');
 
     constructor() {

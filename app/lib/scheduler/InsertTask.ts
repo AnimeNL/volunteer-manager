@@ -44,7 +44,7 @@ export async function insertTask<ParamsType = unknown>(
     const delayMsConstant = connection.const(task.delayMs * 1000, 'int');
     const taskScheduledDate =
         connection.fragmentWithType<Temporal.ZonedDateTime>(
-            'customLocalDateTime', 'timestamp', 'required', TemporalTypeAdapter).sql`
+            'customLocalDateTime', 'ZonedDateTime', 'required', TemporalTypeAdapter).sql`
                 CURRENT_TIMESTAMP() + INTERVAL ${delayMsConstant} MICROSECOND`;
 
     return await connection.insertInto(tTasks)

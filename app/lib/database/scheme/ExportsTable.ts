@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -32,9 +32,9 @@ export class ExportsTable extends Table<DBConnection, 'ExportsTable'> {
     exportTeamId = this.optionalColumnWithDefaultValue('export_team_id', 'int');
     exportType = this.column<ExportType>('export_type', 'enum', 'ExportType');
     exportJustification = this.column('export_justification', 'string');
-    exportCreatedDate = this.column<Temporal.ZonedDateTime>('export_created_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    exportCreatedDate = this.column<Temporal.ZonedDateTime>('export_created_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     exportCreatedUserId = this.column('export_created_user_id', 'int');
-    exportExpirationDate = this.column<Temporal.ZonedDateTime>('export_expiration_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    exportExpirationDate = this.column<Temporal.ZonedDateTime>('export_expiration_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     exportExpirationViews = this.column('export_expiration_views', 'int');
     exportEnabled = this.columnWithDefaultValue('export_enabled', 'boolean');
 

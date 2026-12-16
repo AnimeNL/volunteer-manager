@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -20,10 +20,10 @@ export class InboxThreadsTable extends Table<DBConnection, 'InboxThreadsTable'> 
     threadFromAddress = this.columnWithDefaultValue('thread_from_address', 'string');
     threadFromUserId = this.optionalColumnWithDefaultValue('thread_from_user_id', 'int');
     threadAssigneeUserId = this.optionalColumnWithDefaultValue('thread_assignee_user_id', 'int');
-    threadResolved = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('thread_resolved', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    threadLatestDate = this.column<Temporal.ZonedDateTime>('thread_latest_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    threadResolved = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('thread_resolved', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    threadLatestDate = this.column<Temporal.ZonedDateTime>('thread_latest_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     threadMessageCount = this.columnWithDefaultValue('thread_message_count', 'int');
-    threadDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('thread_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    threadDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('thread_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('inbox_threads');

@@ -242,7 +242,7 @@ export async function setUserPassword(
                 .set({ sessionToken: tUsers.sessionToken.add(1) })
                 .where(tUsers.userId.equals(userId))
                     .and(tUsers.sessionToken.equalsIfValue(options?.expectedSessionToken))
-                .executeUpdate(/* min= */ 0, /* max= */ 1);
+                .executeUpdate();
 
             if (!affectedRows)
                 return false;

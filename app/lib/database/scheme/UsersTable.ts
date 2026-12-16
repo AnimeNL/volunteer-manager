@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -27,10 +27,10 @@ export class UsersTable extends Table<DBConnection, 'UsersTable'> {
     displayName = this.optionalColumnWithDefaultValue('display_name', 'string');
     language = this.optionalColumnWithDefaultValue<Language>('language', 'enum', 'Language');
     gender = this.column('gender', 'string');
-    birthdate = this.optionalColumnWithDefaultValue<Temporal.PlainDate>('birthdate', 'customLocalDate', 'date', TemporalTypeAdapter);
+    birthdate = this.optionalColumnWithDefaultValue<Temporal.PlainDate>('birthdate', 'customLocalDate', 'PlainDate', TemporalTypeAdapter);
     phoneNumber = this.optionalColumnWithDefaultValue('phone_number', 'string');
     discordHandle = this.optionalColumnWithDefaultValue('discord_handle', 'string');
-    discordHandleUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('discord_handle_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    discordHandleUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('discord_handle_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     avatarId = this.optionalColumnWithDefaultValue('avatar_id', 'int');
     privileges = this.columnWithDefaultValue('privileges', 'bigint');
     participationSuspended = this.optionalColumnWithDefaultValue('participation_suspended', 'string');
@@ -40,7 +40,7 @@ export class UsersTable extends Table<DBConnection, 'UsersTable'> {
     permissionsTeams = this.optionalColumnWithDefaultValue('permissions_teams', 'string');
     challenge = this.optionalColumnWithDefaultValue('challenge', 'string');
     activated = this.columnWithDefaultValue('activated', 'boolean');
-    anonymized = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('anonymized', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    anonymized = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('anonymized', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     sessionToken = this.columnWithDefaultValue('session_token', 'int');
 
     constructor() {

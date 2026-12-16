@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -15,7 +15,7 @@ import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 export class RefundsTable extends Table<DBConnection, 'RefundsTable'> {
     userId = this.primaryKey('user_id', 'int');
     eventId = this.primaryKey('event_id', 'int');
-    refundConfirmed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('refund_confirmed', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    refundConfirmed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('refund_confirmed', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     refundConfirmedBy = this.optionalColumnWithDefaultValue('refund_confirmed_by', 'int');
 
     constructor() {

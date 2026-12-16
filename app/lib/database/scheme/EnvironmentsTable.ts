@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -28,7 +28,7 @@ export class EnvironmentsTable extends Table<DBConnection, 'EnvironmentsTable'> 
     environmentDomain = this.column('environment_domain', 'string');
     environmentPurpose = this.columnWithDefaultValue<EnvironmentPurpose>('environment_purpose', 'enum', 'EnvironmentPurpose');
     environmentTitle = this.column('environment_title', 'string');
-    environmentDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    environmentDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('environments');

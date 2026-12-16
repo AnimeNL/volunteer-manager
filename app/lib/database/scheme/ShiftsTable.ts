@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -33,7 +33,7 @@ export class ShiftsTable extends Table<DBConnection, 'ShiftsTable'> {
     shiftDemand = this.optionalColumnWithDefaultValue('shift_demand', 'string');
     shiftDemandOverlap = this.columnWithDefaultValue<ShiftDemandOverlap>('shift_demand_overlap', 'enum', 'ShiftDemandOverlap');
     shiftExcitement = this.column('shift_excitement', 'double');
-    shiftDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('shift_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    shiftDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('shift_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('shifts');

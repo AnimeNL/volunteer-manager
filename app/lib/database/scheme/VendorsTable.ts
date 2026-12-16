@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -57,7 +57,7 @@ export class VendorsTable extends Table<DBConnection, 'VendorsTable'> {
     vendorGender = this.column<VendorGender>('vendor_gender', 'enum', 'VendorGender');
     vendorShirtSize = this.optionalColumnWithDefaultValue<VendorShirtSize>('vendor_shirt_size', 'enum', 'VendorShirtSize');
     vendorShirtFit = this.optionalColumnWithDefaultValue<VendorShirtFit>('vendor_shirt_fit', 'enum', 'VendorShirtFit');
-    vendorModified = this.column<Temporal.ZonedDateTime>('vendor_modified', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    vendorModified = this.column<Temporal.ZonedDateTime>('vendor_modified', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     vendorVisible = this.columnWithDefaultValue('vendor_visible', 'boolean');
 
     constructor() {

@@ -213,7 +213,7 @@ export async function registerActivateAction(
             .and(tUsers.sessionToken.equalsIfValue(registrationRequest.token))
             .and(tUsers.activated.equals(false))
             .and(tUsers.anonymized.isNull())
-        .executeUpdate(/* min= */ 0, /* max= */ 1);
+        .executeUpdate();
 
     if (!affectedRows) {
         RecordErrorLog({

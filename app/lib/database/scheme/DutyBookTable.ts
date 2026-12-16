@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -19,10 +19,10 @@ export class DutyBookTable extends Table<DBConnection, 'DutyBookTable'> {
     dutyBookTeamId = this.column('duty_book_team_id', 'int');
     dutyBookIncident = this.column('duty_book_incident', 'string');
     dutyBookAiSummary = this.optionalColumnWithDefaultValue('duty_book_ai_summary', 'string');
-    dutyBookCreated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    dutyBookUpdated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    dutyBookHidden = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_hidden', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    dutyBookDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    dutyBookCreated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    dutyBookUpdated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    dutyBookHidden = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_hidden', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    dutyBookDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('duty_book');

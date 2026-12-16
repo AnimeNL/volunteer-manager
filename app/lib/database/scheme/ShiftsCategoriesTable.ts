@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -19,7 +19,7 @@ export class ShiftsCategoriesTable extends Table<DBConnection, 'ShiftsCategories
     shiftCategoryExcitement = this.column('shift_category_excitement', 'double');
     shiftCategoryCountContribution = this.column('shift_category_count_contribution', 'boolean');
     shiftCategoryOrder = this.column('shift_category_order', 'int');
-    shiftCategoryDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('shift_category_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    shiftCategoryDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('shift_category_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('shifts_categories');

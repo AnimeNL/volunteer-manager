@@ -4,7 +4,7 @@
 // DO NOT EDIT:
 //
 // This file has been auto-generated from a database schema. Any changes will be overwritten.
-// See ts-sql.build.mjs for more details.
+// See scripts/ts-sql.build.mjs for more details.
 //
 
 import { Table } from 'ts-sql-query/Table';
@@ -16,13 +16,13 @@ export class YourTicketProviderPurchasesTable extends Table<DBConnection, 'YourT
     ytpPurchaseId = this.column('ytp_purchase_id', 'int');
     ytpPurchaseEventId = this.column('ytp_purchase_event_id', 'int');
     ytpPurchaseComplimentary = this.column('ytp_purchase_complimentary', 'boolean');
-    ytpPurchaseDateCancelled = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_purchase_date_cancelled', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    ytpPurchaseDatePaid = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_purchase_date_paid', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    ytpPurchaseDateCancelled = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_purchase_date_cancelled', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    ytpPurchaseDatePaid = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_purchase_date_paid', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     ytpPurchaseItemId = this.column('ytp_purchase_item_id', 'int');
     ytpPurchaseItemTicketId = this.column('ytp_purchase_item_ticket_id', 'int');
     ytpPurchaseItemBarcode = this.column('ytp_purchase_item_barcode', 'string');
     ytpPurchaseItemHolder = this.optionalColumnWithDefaultValue('ytp_purchase_item_holder', 'string');
-    ytpPurchaseItemUpdated = this.column<Temporal.ZonedDateTime>('ytp_purchase_item_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
+    ytpPurchaseItemUpdated = this.column<Temporal.ZonedDateTime>('ytp_purchase_item_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
 
     constructor() {
         super('your_ticket_provider_purchases');
