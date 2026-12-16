@@ -13,6 +13,7 @@ export type SearchResultType =
     | 'shift'
     | 'shortcut'
     | 'team'
+    | 'vendor'
     | 'volunteer';
 
 /**
@@ -77,6 +78,7 @@ export interface SearchIndexPayload {
         teamColour: string,
         singleTeam: 0 | 1,
     ][];
+    vendors: [ id: number, name: string, team: 'first-aid' | 'security' ][];
     volunteers: [ id: number, name: string, subtitle: string, avatar?: string ][];
 }
 

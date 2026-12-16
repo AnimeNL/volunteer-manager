@@ -229,6 +229,9 @@ describe('SearchIndexBuilder', () => {
             '/help-requests',
             '/feedback',
         ]);
+        expect(first.payload?.vendors).toEqual([
+            [ 1, 'Sam Medic', 'first-aid' ],
+        ]);
 
         const cached = await builder.build({ ifNoneMatch: `W/${first.etag}` });
         expect(cached.etag).toBe(first.etag);

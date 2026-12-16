@@ -77,6 +77,17 @@ function SearchLeadingVisual(props: { item: SearchResultItem }) {
                 </IconBadge>
             );
 
+        case 'vendor': {
+            const vendorIcon = item.icon === 'first-aid'
+                ? <LocalHospitalOutlinedIcon fontSize="small" />
+                : <ShieldOutlinedIcon fontSize="small" />;
+            return (
+                <IconBadge size="sm">
+                    {vendorIcon}
+                </IconBadge>
+            );
+        }
+
         case 'shift':
             return (
                 <ShiftLeadingContainer>

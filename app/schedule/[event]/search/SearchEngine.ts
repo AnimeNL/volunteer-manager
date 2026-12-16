@@ -18,6 +18,7 @@ const kTypeScoreBonus: Record<SearchResultType, number> = {
     location: 0.095,
     team: 0.09,
     volunteer: 0.08,
+    vendor: 0.07,
     shift: 0.06,
     knowledge: 0.05,
     'duty-book': 0.04,
@@ -216,6 +217,17 @@ export class SearchEngine {
                 label: name,
                 subtitle,
                 type: 'volunteer',
+            }));
+        }
+
+        for (const [ id, name, team ] of payload.vendors) {
+            entries.push(this.#createEntry({
+                href: getSchedulePath(eventSlug, `/vendors/${team}`),
+                icon: team,
+                id: `vendor:${id}`,
+                label: name,
+                subtitle: team === 'first-aid' ? 'First Aid' : 'Security',
+                type: 'vendor',
             }));
         }
 

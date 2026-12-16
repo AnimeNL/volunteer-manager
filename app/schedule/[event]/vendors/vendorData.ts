@@ -111,6 +111,51 @@ export async function getVendorTeamsOverview(
 }
 
 /**
+ * Deduplicated vendor staff member projected for schedule search.
+ */
+interface VendorSearchMember {
+    id: number;
+    name: string;
+    team: VendorTeam;
+}
+
+/**
+ * Returns vendor team availability, deduplicated staff members, and the underlying cache array
+ * reference for search index construction and ETag derivation.
+ */
+export async function getVendorSearchData(event: Pick<CachedEvent, 'id'>): Promise<{
+    cacheKey: readonly CachedVendorShift[];
+    hasFirstAid: boolean;
+    hasSecurity: boolean;
+    members: VendorSearchMember[];
+}> {
+    const shifts = await loadVendorShifts(event.id);
+    const membersById = new Map<number, VendorSearchMember>();
+    let hasFirstAid = false;
+    let hasSecurity = false;
+
+    for (const shift of shifts) {
+        if (shift.type === 'first-aid')
+            hasFirstAid = true;
+        else if (shift.type === 'security')
+            hasSecurity = true;
+
+        if (!membersById.has(shift.vendorId)) {
+            membersById.set(shift.vendorId, {
+                id: shift.vendorId,
+                name: `${shift.firstName} ${shift.lastName}`.trim(),
+                team: shift.type,
+            });
+        }
+    }
+
+    const members = [ ...membersById.values() ].sort(
+        (lhs, rhs) => lhs.name.localeCompare(rhs.name));
+
+    return { cacheKey: shifts, hasFirstAid, hasSecurity, members };
+}
+
+/**
  * Returns whether `team` has at least one scheduled shift in `event`.
  */
 export async function hasVendorSchedule(

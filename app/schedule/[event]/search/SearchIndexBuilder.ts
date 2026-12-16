@@ -10,9 +10,9 @@ import type { ScheduleAccessContext } from '../lib/access';
 import type { SearchIndexConfig, SearchIndexPayload } from './searchTypes';
 import { formatProgramLocationLabel } from '../lib/programTime';
 import { getDutyBookSearchEntries } from '../duty-book/dutyBookData';
+import { getVendorSearchData } from '../vendors/vendorData';
 import { getVisibleKnowledgeBase } from '../knowledge/knowledgeData';
 import { getVolunteerHotelBookings } from '../hotel/hotelData';
-import { hasVendorSchedule } from '../vendors/vendorData';
 import { normalizeString } from '@lib/StringScore';
 import { readSettings } from '@lib/Settings';
 
@@ -67,7 +67,7 @@ export class SearchIndexBuilder {
         const visibleTeams = allTeams.filter(team => volunteers.canSeeTeam(team.id));
         const dutyBooks = allTeams.filter(team => volunteers.canSeeDutyBook(team.id));
 
-        const [ knowledge, hotelBookings, settings, hasFirstAid, hasSecurity, dutyBookData ] =
+        const [ knowledge, hotelBookings, settings, vendorData, dutyBookData ] =
             await Promise.all([
                 getVisibleKnowledgeBase(this.#context),
                 getVolunteerHotelBookings(event, user.id),
@@ -77,12 +77,20 @@ export class SearchIndexBuilder {
                     'schedule-search-candidate-minimum-score',
                     'schedule-search-result-limit',
                 ]),
-                canViewVendors ? hasVendorSchedule(event, 'first-aid') : false,
-                canViewVendors ? hasVendorSchedule(event, 'security') : false,
+                canViewVendors
+                    ? getVendorSearchData(event)
+                    : Promise.resolve({
+                        cacheKey: undefined,
+                        hasFirstAid: false,
+                        hasSecurity: false,
+                        members: [],
+                    }),
                 dutyBooks.length > 0
                     ? getDutyBookSearchEntries(this.#context)
                     : Promise.resolve({ cacheKey: undefined, entries: [] }),
             ]);
+
+        const { hasFirstAid, hasSecurity } = vendorData;
 
         const config: SearchIndexConfig = {
             fuzziness: settings['schedule-search-candidate-fuzziness'] ?? 0.04,
@@ -103,6 +111,7 @@ export class SearchIndexBuilder {
             SearchIndexBuilder.#getObjectRevision(eventState?.volunteers),
             SearchIndexBuilder.#getObjectRevision(eventState?.shifts),
             SearchIndexBuilder.#getObjectRevision(knowledge.cacheKey),
+            SearchIndexBuilder.#getObjectRevision(vendorData.cacheKey),
             SearchIndexBuilder.#getObjectRevision(dutyBookData.cacheKey),
             visibleTeams.map(team => team.id).join(','),
             dutyBooks.map(team => team.id).join(','),
@@ -157,6 +166,12 @@ export class SearchIndexBuilder {
             ]);
         }
 
+        const vendors: SearchIndexPayload['vendors'] = vendorData.members.map(member => [
+            member.id,
+            member.name,
+            member.team,
+        ]);
+
         return {
             etag,
             payload: {
@@ -177,6 +192,7 @@ export class SearchIndexBuilder {
                     hasSecurity,
                 }),
                 teams,
+                vendors,
                 volunteers: volunteerEntries,
             },
         };
