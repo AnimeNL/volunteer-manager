@@ -85,6 +85,21 @@ Production deployments run on **Coolify**. Any changes affecting Dockerfiles, co
 runtime configuration, environment variables, health checks, or deployment setup must take
 Coolify's conventions and constraints into account.
 
+## Unit Testing Standards
+
+* **Test invariants, not glue**: Write unit tests for security/authorization boundaries,
+  privacy/anti-leakage rules, XSS/URI sanitization, and non-trivial domain logic
+  (scheduling/clash/priority rules, DST/rollover boundaries, TOCTOU races, cooldowns, cache
+  invalidation, complex regexes).
+* **Skip low-value tests**: Do not unit-test trivial helpers (`groupBy`, one-line ternaries,
+  clamps, optional-chaining guards, DTO pass-throughs), re-test rules already covered by lower
+  layers (`ShiftIndex`, `VolunteerAccess`, `AccessControl`), echo mocked return values, or fake
+  browser layout/touch APIs in jsdom.
+* **Keep fixtures lean and real**: Use `app/lib/test/` (`buildTestEventState`, `buildTestEvent`,
+  `zdt`, `ms`, `spyOnRecordedLogs`) and pass real `EventState`/`AccessControl`/`VolunteerAccess`
+  instances instead of hand-rolling index constructors, `as unknown as EventState` stubs, or
+  copy-pasted `vi.mock` blocks. Extract 1-line local factories for repeated test rows/shifts.
+
 <!-- BEGIN:nextjs-agent-upgrade -->
 
 ## Next.js upgrade reminders
