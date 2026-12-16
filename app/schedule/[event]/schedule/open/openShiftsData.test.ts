@@ -3,7 +3,7 @@
 
 import type { EventShiftAssignment } from '@lib/event';
 import type { ScheduleAccessContext } from '../../lib/access';
-import { buildTestEvent, buildTestEventState, ms, zdt } from '@lib/test/eventState';
+import { buildTestEventState, ms, zdt } from '@lib/test/eventState';
 import { findClashingAssignment, getOpenShiftsData } from './openShiftsData';
 
 const kAssignments: EventShiftAssignment[] = [
@@ -28,13 +28,12 @@ describe('findClashingAssignment', () => {
 
 describe('getOpenShiftsData', () => {
     it('includes the volunteer’s own offered shifts without self-clashing', () => {
-        const event = buildTestEvent({
-            id: 15,
-            startTime: zdt('2026-04-17T12:00:00+02:00'),
-            endTime: zdt('2026-04-19T18:00:00+02:00'),
-        });
         const eventState = buildTestEventState({
-            event,
+            event: {
+                id: 15,
+                startTime: zdt('2026-04-17T12:00:00+02:00'),
+                endTime: zdt('2026-04-19T18:00:00+02:00'),
+            },
             teams: [ { id: 2, slug: 'stewards', name: 'Stewards', enableDutyBook: true } ],
             shifts: [
                 { id: 100, teamId: 2, categoryName: 'Steward', name: 'Heat Blasters' },

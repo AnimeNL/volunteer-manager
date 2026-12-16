@@ -106,7 +106,7 @@ function buildTestShift(
 }
 
 export interface BuildTestEventStateOptions {
-    event?: CachedEvent;
+    event?: Partial<CachedEvent>;
     areas?: ProgramSlice['areas'];
     locations?: ProgramSlice['locations'];
     activities?: ProgramSlice['activities'];
@@ -124,7 +124,7 @@ export interface BuildTestEventStateOptions {
  * Builds a complete `EventState` from declarative slices with sensible defaults.
  */
 export function buildTestEventState(options: BuildTestEventStateOptions = {}): EventState {
-    const event = options.event ?? buildTestEvent();
+    const event = buildTestEvent(options.event);
     const program = new ProgramIndex({
         areas: options.areas ?? [],
         locations: options.locations ?? [],

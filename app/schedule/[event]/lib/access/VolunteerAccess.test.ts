@@ -3,7 +3,7 @@
 
 import { AccessControl } from '@lib/auth/access';
 import { VolunteerAccess } from './VolunteerAccess';
-import { buildTestEvent, buildTestEventState } from '@lib/test/eventState';
+import { buildTestEventState } from '@lib/test/eventState';
 
 const kEventSlug = '2026';
 
@@ -94,7 +94,7 @@ function createPolicy(overrides: PolicyOverrides = {}): VolunteerAccess {
     }
 
     const eventState = buildTestEventState({
-        event: buildTestEvent({ id: 1, slug: kEventSlug }),
+        event: { id: 1, slug: kEventSlug },
         shifts: [ ...shiftDefs.values() ],
         assignments: shifts.map(entry => ({
             id: entry.scheduleId,
