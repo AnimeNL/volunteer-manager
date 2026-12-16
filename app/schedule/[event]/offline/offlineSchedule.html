@@ -195,6 +195,18 @@ footer {
     text-align: center;
 }
 
+.help {
+    display: block;
+    background: var(--card);
+    color: var(--primary);
+    border: 1px solid var(--outline);
+    border-radius: 999px;
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
 .retry {
     display: block;
     background: var(--sec-bg);
@@ -223,6 +235,7 @@ footer {
 </header>
 {{daysHtml}}
 <footer>
+{{helpButtonHtml}}
 <a class="retry" href="{{scheduleHref}}">Try reconnecting now</a>
 <div class="hint">Refreshes automatically when online</div>
 </footer>

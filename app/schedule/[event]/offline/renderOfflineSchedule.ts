@@ -11,11 +11,27 @@ import offlineScheduleTemplate from './offlineSchedule.html?raw';
  * Inputs required to render the self-contained offline schedule HTML page.
  */
 export interface OfflineScheduleRenderInput {
+    emergencyHref?: string;
     eventName: string;
     eventSlug: string;
     savedAtLabel: string;
     schedule: VolunteerScheduleData;
     scheme: M3ColorScheme;
+}
+
+/**
+ * Renders the "Need help?" phone button when `emergencyHref` uses a safe `tel:`, `http:`, or
+ * `https:` URI scheme, or an empty string otherwise.
+ */
+function renderHelpButton(emergencyHref?: string): string {
+    const trimmed = emergencyHref?.trim();
+    if (!trimmed)
+        return '';
+
+    if (!/^(?:tel:|https?:)/i.test(trimmed))
+        return '';
+
+    return `<a class="help" href="${escapeHtml(trimmed)}">Need help? Call Operations</a>`;
 }
 
 /**
@@ -140,6 +156,7 @@ export function renderOfflineSchedule(input: OfflineScheduleRenderInput): string
         darkThemeColor: escapeHtml(dark.sheet),
         daysHtml,
         eventName: escapeHtml(input.eventName),
+        helpButtonHtml: renderHelpButton(input.emergencyHref),
         lightThemeColor: escapeHtml(light.sheet),
         savedAt: escapeHtml(input.savedAtLabel),
         scheduleHref: getSchedulePath(encodeURIComponent(input.eventSlug), '/schedule'),

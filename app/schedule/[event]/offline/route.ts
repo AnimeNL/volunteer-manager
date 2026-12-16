@@ -6,7 +6,7 @@ import type { NextRequest } from 'next/server';
 import { computeM3ColorScheme, resolveThemeColor } from '../lib/m3ColorScheme';
 import { formatDate } from '@lib/Temporal';
 import { getVolunteerSchedule } from '../volunteers/volunteerScheduleData';
-import { readSetting } from '@lib/Settings';
+import { readSettings } from '@lib/Settings';
 import { renderOfflineSchedule } from './renderOfflineSchedule';
 import { resolveScheduleAccess } from '../lib/access';
 
@@ -39,18 +39,20 @@ export async function GET(
 
     const scheduleContext = accessResult.context;
 
-    const [ schedule, configuredThemeColor ] = await Promise.all([
+    const [ schedule, settings ] = await Promise.all([
         getVolunteerSchedule(scheduleContext, scheduleContext.user.id),
-        readSetting('theme-color'),
+        readSettings([ 'schedule-emergency-phone-number', 'theme-color' ]),
     ]);
 
     if (!schedule)
         return emptyResponse(404);
 
-    const scheme = computeM3ColorScheme(resolveThemeColor(configuredThemeColor));
+    const emergencyHref = settings['schedule-emergency-phone-number']?.trim() || undefined;
+    const scheme = computeM3ColorScheme(resolveThemeColor(settings['theme-color']));
     const savedAtLabel = formatDate(scheduleContext.currentTime, 'ddd HH:mm');
 
     const html = renderOfflineSchedule({
+        emergencyHref,
         eventName: scheduleContext.event.shortName,
         eventSlug: scheduleContext.event.slug,
         savedAtLabel,

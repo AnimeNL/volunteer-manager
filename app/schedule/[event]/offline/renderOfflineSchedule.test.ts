@@ -110,4 +110,36 @@ describe('renderOfflineSchedule', () => {
         expect(html).toContain('Hall &quot;1&quot;');
         expect(html).not.toContain('Doors <A&B>');
     });
+
+    it('renders the Need help phone button only for safe, configured URIs', () => {
+        const withPhone = renderOfflineSchedule({
+            emergencyHref: 'tel:+31612345678',
+            eventName: 'AnimeCon 2026',
+            eventSlug: '2026',
+            savedAtLabel: 'Fri 14:20',
+            schedule: createSchedule(),
+            scheme,
+        });
+        expect(withPhone).toContain('<a class="help" href="tel:+31612345678">Need help?');
+
+        const withoutPhone = renderOfflineSchedule({
+            eventName: 'AnimeCon 2026',
+            eventSlug: '2026',
+            savedAtLabel: 'Fri 14:20',
+            schedule: createSchedule(),
+            scheme,
+        });
+        expect(withoutPhone).not.toContain('class="help"');
+
+        const unsafeScheme = renderOfflineSchedule({
+            emergencyHref: 'javascript:alert(1)',
+            eventName: 'AnimeCon 2026',
+            eventSlug: '2026',
+            savedAtLabel: 'Fri 14:20',
+            schedule: createSchedule(),
+            scheme,
+        });
+        expect(unsafeScheme).not.toContain('class="help"');
+        expect(unsafeScheme).not.toContain('javascript:');
+    });
 });
