@@ -1,221 +1,81 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { describe, expect, it } from 'vitest';
-
-import type { EventShift, EventShiftAssignment, EventState, EventTeam, EventVolunteer }
-    from '@lib/event';
-import type { VolunteerAccess } from '../lib/access';
+import { AccessControl } from '@lib/auth/access';
+import { VolunteerAccess } from '../lib/access/VolunteerAccess';
+import { buildTestEventState, ms } from '@lib/test/eventState';
 import { selectOverviewUnseenShifts } from './OverviewUnseenShiftsSelector';
 
 const kMinuteMs = 60 * 1000;
-const kHourMs = 60 * 60 * 1000;
-const kNowMs = 1_780_000_000_000;
+const kHourMs = 60 * kMinuteMs;
+const kNowMs = ms('2026-06-13T12:00:00+02:00');
 
-const kTeamStewards: EventTeam = {
-    colourDark: '#81c784',
-    colourLight: '#2e7d32',
-    enableDutyBook: true,
-    enableScheduling: true,
-    id: 1,
-    name: 'Stewards',
-    slug: 'stewards',
-    title: 'Stewards',
-};
-
-const kTeamHosts: EventTeam = {
-    colourDark: '#64b5f6',
-    colourLight: '#1565c0',
-    enableDutyBook: true,
-    enableScheduling: true,
-    id: 2,
-    name: 'Hosts',
-    slug: 'hosts',
-    title: 'Hosts',
-};
-
-function makeVolunteer(id: number, firstName: string, name: string, teamId: number): EventVolunteer {
+function assignment(id: number, shiftId: number, userId: number, startM: number, endM = 120) {
     return {
-        availability: { exceptions: [], requestedTimeslotIds: [] },
-        firstName,
         id,
-        isLeader: false,
-        name,
-        participations: [ { roleId: 1, teamId } ],
-        phoneNumber: '+31612345678',
+        shiftId,
+        userId,
+        startMs: kNowMs + startM * kMinuteMs,
+        endMs: kNowMs + endM * kMinuteMs,
     };
 }
 
-function makeFakeEventState(params: {
-    assignments: EventShiftAssignment[];
-    shifts: EventShift[];
-    teams: EventTeam[];
-    volunteers: EventVolunteer[];
-}): EventState {
-    const byId = new Map(params.volunteers.map(v => [ v.id, v ]));
-
-    return {
-        shifts: {
-            getAssignmentsForShift: (shiftId: number) =>
-                params.assignments.filter(a => a.shiftId === shiftId),
-            getShifts: ({ teamId }: { teamId?: number } = {}) =>
-                teamId === undefined
-                    ? params.shifts
-                    : params.shifts.filter(s => s.teamId === teamId),
-        },
-        volunteers: {
-            getTeams: () => params.teams,
-            getVolunteer: (userId: number) => byId.get(userId),
-        },
-    } as unknown as EventState;
-}
-
-function makeFakeAccess(leadTeams: EventTeam[]): VolunteerAccess {
-    return {
-        getLeadTeams: () => leadTeams,
-        hasLeadTeams: () => leadTeams.length > 0,
-    } as unknown as VolunteerAccess;
+function buildState() {
+    return buildTestEventState({
+        teams: [
+            { id: 1, slug: 'stewards', name: 'Stewards',
+                colourLight: '#2e7d32', colourDark: '#81c784' },
+            { id: 2, slug: 'hosts', name: 'Hosts',
+                colourLight: '#1565c0', colourDark: '#64b5f6' },
+        ],
+        shifts: [
+            { id: 10, teamId: 1, name: 'Main Stage Entrance', countsContribution: true },
+            { id: 11, teamId: 1, name: 'Dinner Break', countsContribution: false },
+            { id: 12, teamId: 2, name: 'Info Desk', countsContribution: true },
+        ],
+        assignments: [
+            assignment(1, 10, 2, 25),   // Emma: unseen, in 25m -> flagged
+            assignment(2, 10, 3, 12),   // Lucas: seen 26h ago, in 12m -> flagged
+            assignment(3, 10, 4, 10),   // Sophie: seen 2h ago, in 10m -> excluded
+            assignment(4, 10, 5, 35),   // Noah: unseen, in 35m (> 30m) -> excluded
+            assignment(5, 11, 6, 10),   // Mila: non-contribution -> excluded
+            assignment(6, 12, 7, 10),   // Liam: Hosts (not lead team) -> excluded
+        ],
+        volunteers: [
+            { id: 2, name: 'Emma Jansen', participations: [ { teamId: 1, roleId: 1 } ] },
+            { id: 3, name: 'Lucas Vermeer', participations: [ { teamId: 1, roleId: 1 } ] },
+            { id: 4, name: 'Sophie de Vries', participations: [ { teamId: 1, roleId: 1 } ] },
+            { id: 5, name: 'Noah Bakker', participations: [ { teamId: 1, roleId: 1 } ] },
+            { id: 6, name: 'Mila Visser', participations: [ { teamId: 1, roleId: 1 } ] },
+            { id: 7, name: 'Liam Smit', participations: [ { teamId: 2, roleId: 1 } ] },
+        ],
+    });
 }
 
 describe('selectOverviewUnseenShifts', () => {
-    const baseShifts: EventShift[] = [
-        {
-            categoryId: 1,
-            categoryName: 'Regular',
-            countsContribution: true,
-            excitement: 0,
-            id: 10,
-            isBackup: false,
-            name: 'Main Stage Entrance',
-            teamId: kTeamStewards.id,
-        },
-        {
-            categoryId: 2,
-            categoryName: 'Break',
-            countsContribution: false,
-            excitement: 0,
-            id: 11,
-            isBackup: false,
-            name: 'Dinner Break',
-            teamId: kTeamStewards.id,
-        },
-        {
-            categoryId: 1,
-            categoryName: 'Regular',
-            countsContribution: true,
-            excitement: 0,
-            id: 12,
-            isBackup: false,
-            name: 'Info Desk',
-            teamId: kTeamHosts.id,
-        },
-    ];
-
     it('returns undefined for non-leads or when threshold is disabled (0)', () => {
-        const eventState = makeFakeEventState({
-            assignments: [
-                {
-                    endMs: kNowMs + 2 * kHourMs,
-                    id: 1,
-                    shiftId: 10,
-                    startMs: kNowMs + 15 * kMinuteMs,
-                    teamId: kTeamStewards.id,
-                    userId: 2,
-                },
-            ],
-            shifts: baseShifts,
-            teams: [ kTeamStewards ],
-            volunteers: [ makeVolunteer(2, 'Emma', 'Emma Jansen', kTeamStewards.id) ],
-        });
+        const eventState = buildState();
+        const leadAccess = new VolunteerAccess(eventState, 1, new AccessControl({
+            grants: [ { permission: 'volunteers.participation:read', event: '2026', team: 'stewards' } ],
+        }), '2026');
+        const noLeadAccess = new VolunteerAccess(eventState, 1, new AccessControl({}), '2026');
 
         expect(selectOverviewUnseenShifts({
-            eventState,
-            lastSeenByUser: new Map(),
-            nowMs: kNowMs,
-            thresholdHours: 24,
-            viewerUserId: 1,
-            volunteers: makeFakeAccess([]),
+            eventState, lastSeenByUser: new Map(), nowMs: kNowMs,
+            thresholdHours: 24, viewerUserId: 1, volunteers: noLeadAccess,
         })).toBeUndefined();
 
         expect(selectOverviewUnseenShifts({
-            eventState,
-            lastSeenByUser: new Map(),
-            nowMs: kNowMs,
-            thresholdHours: 0,
-            viewerUserId: 1,
-            volunteers: makeFakeAccess([ kTeamStewards ]),
+            eventState, lastSeenByUser: new Map(), nowMs: kNowMs,
+            thresholdHours: 0, viewerUserId: 1, volunteers: leadAccess,
         })).toBeUndefined();
     });
 
     it('flags only unseen volunteers with contribution shifts within 30 minutes in lead teams', () => {
-        const eventState = makeFakeEventState({
-            assignments: [
-                // Emma: unseen, starts in 25m -> FLAGGED
-                {
-                    endMs: kNowMs + 2 * kHourMs,
-                    id: 1,
-                    shiftId: 10,
-                    startMs: kNowMs + 25 * kMinuteMs,
-                    teamId: kTeamStewards.id,
-                    userId: 2,
-                },
-                // Lucas: seen 26h ago (> 24h), starts in 12m -> FLAGGED
-                {
-                    endMs: kNowMs + 2 * kHourMs,
-                    id: 2,
-                    shiftId: 10,
-                    startMs: kNowMs + 12 * kMinuteMs,
-                    teamId: kTeamStewards.id,
-                    userId: 3,
-                },
-                // Sophie: seen 2h ago (< 24h), starts in 10m -> NOT flagged
-                {
-                    endMs: kNowMs + 2 * kHourMs,
-                    id: 3,
-                    shiftId: 10,
-                    startMs: kNowMs + 10 * kMinuteMs,
-                    teamId: kTeamStewards.id,
-                    userId: 4,
-                },
-                // Noah: unseen, starts in 35m (> 30m) -> NOT flagged
-                {
-                    endMs: kNowMs + 2 * kHourMs,
-                    id: 4,
-                    shiftId: 10,
-                    startMs: kNowMs + 35 * kMinuteMs,
-                    teamId: kTeamStewards.id,
-                    userId: 5,
-                },
-                // Mila: unseen, non-contribution shift in 10m -> NOT flagged
-                {
-                    endMs: kNowMs + kHourMs,
-                    id: 5,
-                    shiftId: 11,
-                    startMs: kNowMs + 10 * kMinuteMs,
-                    teamId: kTeamStewards.id,
-                    userId: 6,
-                },
-                // Liam: unseen, contribution shift in Hosts (viewer is not Hosts lead) -> NOT flagged
-                {
-                    endMs: kNowMs + 2 * kHourMs,
-                    id: 6,
-                    shiftId: 12,
-                    startMs: kNowMs + 10 * kMinuteMs,
-                    teamId: kTeamHosts.id,
-                    userId: 7,
-                },
-            ],
-            shifts: baseShifts,
-            teams: [ kTeamStewards, kTeamHosts ],
-            volunteers: [
-                makeVolunteer(2, 'Emma', 'Emma Jansen', kTeamStewards.id),
-                makeVolunteer(3, 'Lucas', 'Lucas Vermeer', kTeamStewards.id),
-                makeVolunteer(4, 'Sophie', 'Sophie de Vries', kTeamStewards.id),
-                makeVolunteer(5, 'Noah', 'Noah Bakker', kTeamStewards.id),
-                makeVolunteer(6, 'Mila', 'Mila Visser', kTeamStewards.id),
-                makeVolunteer(7, 'Liam', 'Liam Smit', kTeamHosts.id),
-            ],
-        });
+        const eventState = buildState();
+        const volunteers = new VolunteerAccess(eventState, 1, new AccessControl({
+            grants: [ { permission: 'volunteers.participation:read', event: '2026', team: 'stewards' } ],
+        }), '2026');
 
         const result = selectOverviewUnseenShifts({
             eventState,
@@ -226,30 +86,21 @@ describe('selectOverviewUnseenShifts', () => {
             nowMs: kNowMs,
             thresholdHours: 24,
             viewerUserId: 1,
-            volunteers: makeFakeAccess([ kTeamStewards ]),
+            volunteers,
         });
 
-        expect(result).toBeDefined();
-        expect(result!.volunteers.map(v => ({
+        expect(result?.volunteers.map(v => ({
             firstName: v.firstName,
             minutesUntil: v.minutesUntil,
             shiftName: v.shiftName,
         }))).toEqual([
-            {
-                firstName: 'Emma',
-                minutesUntil: 25,
-                shiftName: 'Main Stage Entrance',
-            },
-            {
-                firstName: 'Lucas',
-                minutesUntil: 12,
-                shiftName: 'Main Stage Entrance',
-            },
+            { firstName: 'Emma', minutesUntil: 25, shiftName: 'Main Stage Entrance' },
+            { firstName: 'Lucas', minutesUntil: 12, shiftName: 'Main Stage Entrance' },
         ]);
-        expect(result!.teams).toEqual([
+        expect(result?.teams).toEqual([
             {
-                colourDark: kTeamStewards.colourDark,
-                colourLight: kTeamStewards.colourLight,
+                colourDark: '#81c784',
+                colourLight: '#2e7d32',
                 count: 2,
                 name: 'Stewards',
                 slug: 'stewards',

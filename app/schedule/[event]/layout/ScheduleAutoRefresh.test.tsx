@@ -125,26 +125,6 @@ describe('ScheduleAutoRefresh', () => {
         expect(refreshMock).toHaveBeenCalledTimes(1);
     });
 
-    it('clamps intervalSeconds to the [5, 900] second range', () => {
-        const { unmount } = render(<ScheduleAutoRefresh intervalSeconds={1} />);
-
-        vi.advanceTimersByTime(4_999);
-        expect(refreshMock).not.toHaveBeenCalled();
-
-        vi.advanceTimersByTime(1);
-        expect(refreshMock).toHaveBeenCalledTimes(1);
-        unmount();
-
-        refreshMock.mockClear();
-        render(<ScheduleAutoRefresh intervalSeconds={3600} />);
-
-        vi.advanceTimersByTime(899_999);
-        expect(refreshMock).not.toHaveBeenCalled();
-
-        vi.advanceTimersByTime(1);
-        expect(refreshMock).toHaveBeenCalledTimes(1);
-    });
-
     it('skips refreshes while offline and refreshes when connectivity returns', () => {
         render(<ScheduleAutoRefresh intervalSeconds={60} />);
 

@@ -1,15 +1,14 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { CachedEvent } from '@lib/cache';
 import type { ScheduleAccessContext } from '../../lib/access';
 import { AccessControl } from '@lib/auth/access';
-import { EventState } from '@lib/event/EventState';
-import { ProgramIndex } from '@lib/event/ProgramIndex';
-import { ShiftIndex } from '@lib/event/ShiftIndex';
 import { VolunteerAccess } from '../../lib/access/VolunteerAccess';
-import { VolunteerIndex } from '@lib/event/VolunteerIndex';
+import { buildTestEvent, buildTestEventState, ms, zdt } from '@lib/test/eventState';
 import { getBackupOffersData } from './backupOffersData';
+
+const kHourMs = 3_600_000;
+const kSat = (time: string) => ms(`2026-06-06T${time}:00+02:00`);
 
 function buildTestContext(params?: {
     assignments?: { endMs: number; id: number; shiftId: number; startMs: number; userId: number }[];
@@ -17,127 +16,27 @@ function buildTestContext(params?: {
     endTime?: string;
     startTime?: string;
 }): ScheduleAccessContext {
-    const startTime = Temporal.ZonedDateTime.from(
-        params?.startTime ?? '2026-06-06T09:00:00+02:00[Europe/Amsterdam]');
-    const endTime = Temporal.ZonedDateTime.from(
-        params?.endTime ?? '2026-06-06T15:00:00+02:00[Europe/Amsterdam]');
-    const currentTime = Temporal.ZonedDateTime.from(
-        params?.currentTime ?? '2026-06-06T08:30:00+02:00[Europe/Amsterdam]');
+    const startTime = zdt(params?.startTime ?? '2026-06-06T09:00:00+02:00');
+    const endTime = zdt(params?.endTime ?? '2026-06-06T15:00:00+02:00');
+    const currentTime = zdt(params?.currentTime ?? '2026-06-06T08:30:00+02:00');
+    const event = buildTestEvent({ id: 1, startTime, endTime });
 
-    const teams = [
-        {
-            id: 1,
-            slug: 'stewards',
-            name: 'Stewards',
-            title: 'Stewards',
-            colourLight: '#3b82f6',
-            colourDark: '#60a5fa',
-            enableDutyBook: true,
-            enableScheduling: true,
-        },
-    ];
-
-    const roles = [{ id: 1, name: 'Volunteer', order: 1, isLeader: false }];
-    const program = new ProgramIndex({
-        areas: [],
-        locations: [],
-        activities: [],
-        timeslots: [],
+    const eventState = buildTestEventState({
+        event,
+        shifts: [
+            { id: 100, teamId: 1, categoryName: 'Backup', name: 'Backup' },
+            { id: 101, teamId: 1, categoryName: 'Steward', name: 'Main Stage' },
+        ],
+        assignments: (params?.assignments ?? []).map(a => ({ ...a, available: false })),
+        teams: [ { id: 1, slug: 'stewards', name: 'Stewards', enableDutyBook: true } ],
+        volunteers: [
+            { id: 10, name: 'You', participations: [ { teamId: 1, roleId: 1 } ] },
+            { id: 11, name: 'A', participations: [ { teamId: 1, roleId: 1 } ] },
+            { id: 12, name: 'B', participations: [ { teamId: 1, roleId: 1 } ] },
+            { id: 13, name: 'C', participations: [ { teamId: 1, roleId: 1 } ] },
+        ],
+        boundaryHours: { beforeStart: 2, afterEnd: 2 },
     });
-
-    const shifts = new ShiftIndex(
-        {
-            shifts: [
-                {
-                    id: 100,
-                    teamId: 1,
-                    categoryId: 1,
-                    categoryName: 'Backup',
-                    countsContribution: true,
-                    name: 'Backup',
-                    excitement: 1,
-                },
-                {
-                    id: 101,
-                    teamId: 1,
-                    categoryId: 1,
-                    categoryName: 'Steward',
-                    countsContribution: true,
-                    name: 'Main Stage',
-                    excitement: 1,
-                },
-            ],
-        },
-        {
-            assignments: (params?.assignments ?? []).map(assignment => ({
-                ...assignment,
-                available: false,
-            })),
-        },
-        program);
-
-    const kAvailability = { exceptions: [], requestedTimeslotIds: [] };
-    const volunteers = new VolunteerIndex(
-        { teams, roles, teamVisibility: new Map() },
-        {
-            volunteers: [
-                {
-                    id: 10,
-                    name: 'You',
-                    firstName: 'You',
-                    availability: kAvailability,
-                    participations: [{ teamId: 1, roleId: 1 }],
-                },
-                {
-                    id: 11,
-                    name: 'A',
-                    firstName: 'A',
-                    availability: kAvailability,
-                    participations: [{ teamId: 1, roleId: 1 }],
-                },
-                {
-                    id: 12,
-                    name: 'B',
-                    firstName: 'B',
-                    availability: kAvailability,
-                    participations: [{ teamId: 1, roleId: 1 }],
-                },
-                {
-                    id: 13,
-                    name: 'C',
-                    firstName: 'C',
-                    availability: kAvailability,
-                    participations: [{ teamId: 1, roleId: 1 }],
-                },
-            ],
-        },
-        {
-            startTime,
-            endTime,
-            timeZone: 'Europe/Amsterdam',
-            boundaryHours: { beforeStart: 2, afterEnd: 2 },
-        },
-        program,
-        shifts);
-
-    const eventState = new EventState({
-        eventId: 1,
-        eventSlug: '2026',
-        timeZone: 'Europe/Amsterdam',
-        program,
-        shifts,
-        volunteers,
-    });
-
-    const event = {
-        id: 1,
-        slug: '2026',
-        name: 'AnimeCon 2026',
-        shortName: 'AnimeCon 2026',
-        startTime,
-        endTime,
-        timeZone: 'Europe/Amsterdam',
-    } as CachedEvent;
 
     const access = new AccessControl({});
     return {
@@ -155,26 +54,25 @@ function buildTestContext(params?: {
 
 describe('backupOffersData', () => {
     it('prioritises 0-backup slots, excludes >= 3 coverage, and skips clashes', () => {
-        const h10 = Temporal.ZonedDateTime.from('2026-06-06T10:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-        const h11 = h10 + 3_600_000;
-        const h12 = h11 + 3_600_000;
-        const h13 = h12 + 3_600_000;
+        const h10 = kSat('10:00');
+        const h11 = h10 + kHourMs;
+        const h12 = h11 + kHourMs;
+        const h13 = h12 + kHourMs;
 
         const context = buildTestContext({
             assignments: [
                 // 09:00-10:00 has 3 backups -> excluded (>= 3)
-                { id: 1, shiftId: 100, userId: 11, startMs: h10 - 3_600_000, endMs: h10 },
-                { id: 2, shiftId: 100, userId: 12, startMs: h10 - 3_600_000, endMs: h10 },
-                { id: 3, shiftId: 100, userId: 13, startMs: h10 - 3_600_000, endMs: h10 },
+                { id: 1, shiftId: 100, userId: 11, startMs: h10 - kHourMs, endMs: h10 },
+                { id: 2, shiftId: 100, userId: 12, startMs: h10 - kHourMs, endMs: h10 },
+                { id: 3, shiftId: 100, userId: 13, startMs: h10 - kHourMs, endMs: h10 },
                 // 10:00-11:00 has 1 backup -> normal tile
                 { id: 4, shiftId: 100, userId: 11, startMs: h10, endMs: h11 },
                 // 11:00-12:00 clashes with volunteer's Main Stage shift -> excluded
                 { id: 5, shiftId: 101, userId: 10, startMs: h11, endMs: h12 },
                 // 12:00-13:00 has 0 backups -> ranked first with noCover: true
                 // 13:00-14:00 has 2 backups -> normal tile
-                { id: 6, shiftId: 100, userId: 11, startMs: h13, endMs: h13 + 3_600_000 },
-                { id: 7, shiftId: 100, userId: 12, startMs: h13, endMs: h13 + 3_600_000 },
+                { id: 6, shiftId: 100, userId: 11, startMs: h13, endMs: h13 + kHourMs },
+                { id: 7, shiftId: 100, userId: 12, startMs: h13, endMs: h13 + kHourMs },
             ],
         });
 
@@ -194,11 +92,9 @@ describe('backupOffersData', () => {
     });
 
     it('reports limit-reached when all candidate days hit the daily cap', () => {
-        const h10 = Temporal.ZonedDateTime.from('2026-06-06T10:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
         const context = buildTestContext({
             assignments: [
-                { id: 1, shiftId: 100, userId: 10, startMs: h10, endMs: h10 + 3_600_000 },
+                { id: 1, shiftId: 100, userId: 10, startMs: kSat('10:00'), endMs: kSat('11:00') },
             ],
         });
 
@@ -209,13 +105,10 @@ describe('backupOffersData', () => {
     });
 
     it('reports all-clash when under-covered slots overlap volunteer shifts', () => {
-        const startMs = Temporal.ZonedDateTime.from('2026-06-06T09:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-        const endMs = Temporal.ZonedDateTime.from('2026-06-06T15:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-
         const context = buildTestContext({
-            assignments: [{ id: 1, shiftId: 101, userId: 10, startMs, endMs }],
+            assignments: [
+                { id: 1, shiftId: 101, userId: 10, startMs: kSat('09:00'), endMs: kSat('15:00') },
+            ],
         });
 
         const data = getBackupOffersData(context, { dailyLimit: 2 });
@@ -224,11 +117,8 @@ describe('backupOffersData', () => {
     });
 
     it('reports well-covered when every window has >= 3 backup volunteers', () => {
-        const startMs = Temporal.ZonedDateTime.from('2026-06-06T09:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-        const endMs = Temporal.ZonedDateTime.from('2026-06-06T15:00:00+02:00[Europe/Amsterdam]')
-            .epochMilliseconds;
-
+        const startMs = kSat('09:00');
+        const endMs = kSat('15:00');
         const context = buildTestContext({
             assignments: [
                 { id: 1, shiftId: 100, userId: 11, startMs, endMs },
@@ -244,9 +134,9 @@ describe('backupOffersData', () => {
 
     it('excludes overnight closed hours (02:00–08:00) from suggested slots', () => {
         const context = buildTestContext({
-            currentTime: '2026-06-07T00:30:00+02:00[Europe/Amsterdam]',
-            startTime: '2026-06-07T01:00:00+02:00[Europe/Amsterdam]',
-            endTime: '2026-06-07T09:00:00+02:00[Europe/Amsterdam]',
+            currentTime: '2026-06-07T00:30:00+02:00',
+            startTime: '2026-06-07T01:00:00+02:00',
+            endTime: '2026-06-07T09:00:00+02:00',
         });
 
         const data = getBackupOffersData(context, { dailyLimit: 2 });
