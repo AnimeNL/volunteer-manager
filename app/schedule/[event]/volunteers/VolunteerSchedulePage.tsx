@@ -109,7 +109,7 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
     const backupOffersEnabled = !!settings?.['schedule-enable-backup-offers'];
     const calendarEnabled = !!settings?.['schedule-enable-calendar-subscription'];
 
-    const calendarPath = calendarEnabled && (schedule.hasShifts || schedule.hasFavourites)
+    const calendarPath = calendarEnabled
         ? `${getSchedulePath(scheduleContext.event.slug, '/ics')}?u=${scheduleContext.user.id}` +
             `&t=${createCalendarSubscriptionToken(
                 scheduleContext.event.slug, scheduleContext.user.id)}`

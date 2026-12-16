@@ -135,43 +135,42 @@ export async function GET(
         return new Response(null, { status: 404 });
 
     const eventState = await getEventState(event);
-    if (!eventState?.volunteers.getVolunteer(userId))
-        return new Response(null, { status: 404 });
-
     const entries: CalendarEventEntry[] = [];
 
-    for (const assignment of eventState.shifts.getAssignmentsForVolunteer(userId)) {
-        const shift = eventState.shifts.getShift(assignment.shiftId);
-        if (!shift)
-            continue;
-
-        entries.push({
-            description: shift.description?.trim() || undefined,
-            endMs: assignment.endMs,
-            location: formatShiftLocationLabel(eventState, shift),
-            startMs: assignment.startMs,
-            summary: shift.name,
-            uid: `shift-${assignment.id}@animecon.nl`,
-        });
-    }
-
-    if (includeFavourites) {
-        const favouriteIds = await getFavouritedActivityIds(event.id, userId);
-        const program = eventState.scheduleProgram;
-
-        for (const activityId of favouriteIds) {
-            const activity = program.getActivity(activityId);
-            if (!activity?.visible)
+    if (eventState) {
+        for (const assignment of eventState.shifts.getAssignmentsForVolunteer(userId)) {
+            const shift = eventState.shifts.getShift(assignment.shiftId);
+            if (!shift)
                 continue;
 
-            for (const timeslot of program.getTimeslotsForActivity(activityId)) {
-                entries.push({
-                    endMs: timeslot.endMs,
-                    location: program.getLocation(timeslot.locationId)?.name,
-                    startMs: timeslot.startMs,
-                    summary: activity.title,
-                    uid: `timeslot-${timeslot.id}@animecon.nl`,
-                });
+            entries.push({
+                description: shift.description?.trim() || undefined,
+                endMs: assignment.endMs,
+                location: formatShiftLocationLabel(eventState, shift),
+                startMs: assignment.startMs,
+                summary: shift.name,
+                uid: `shift-${assignment.id}@animecon.nl`,
+            });
+        }
+
+        if (includeFavourites) {
+            const favouriteIds = await getFavouritedActivityIds(event.id, userId);
+            const program = eventState.scheduleProgram;
+
+            for (const activityId of favouriteIds) {
+                const activity = program.getActivity(activityId);
+                if (!activity?.visible)
+                    continue;
+
+                for (const timeslot of program.getTimeslotsForActivity(activityId)) {
+                    entries.push({
+                        endMs: timeslot.endMs,
+                        location: program.getLocation(timeslot.locationId)?.name,
+                        startMs: timeslot.startMs,
+                        summary: activity.title,
+                        uid: `timeslot-${timeslot.id}@animecon.nl`,
+                    });
+                }
             }
         }
     }
