@@ -290,8 +290,8 @@ export function SalesDataGrid(props: SalesDataGridProps) {
         const rows: SalesDataGridRow[] = [];
 
         for (const row of props.rows) {
-            if (row.productIds.length > 1)
-                throw new Error('Expected only a single product ID to be set for a product row.');
+            if (row.productIds.length !== 1)
+                throw new Error('Expected exactly one product ID to be set for a product row.');
 
             const aggregate = categoryAggregates.get(row.category);
             if (aggregate) {

@@ -81,16 +81,18 @@ export async function PurchaseSummary(props: PurchaseSummaryProps) {
     const purchaseLink = service.createPurchaseLink(purchase.id);
 
     const ticket = purchase.tickets[0];
-    const ticketIdStr = `${ticket.ticketId}`;
+    const ticketIdStr = ticket ? `${ticket.ticketId}` : undefined;
 
-    let ticketType = ticket.ticketName ?? 'Unknown';
-    if (ticketIdStr === eventTicketTypes?.guestTicketGuid)
-        ticketType = 'Guest';
-    else if (ticketIdStr === eventTicketTypes?.vendorTicketGuid)
-        ticketType = 'Vendor';
-    else if (ticketIdStr === eventTicketTypes?.volunteerTicketGuid ||
-             ticketIdStr === event.tickets?.volunteerTicketId)
-        ticketType = 'Volunteer';
+    let ticketType = ticket?.ticketName ?? 'Unknown';
+    if (ticketIdStr !== undefined) {
+        if (ticketIdStr === eventTicketTypes?.guestTicketGuid)
+            ticketType = 'Guest';
+        else if (ticketIdStr === eventTicketTypes?.vendorTicketGuid)
+            ticketType = 'Vendor';
+        else if (ticketIdStr === eventTicketTypes?.volunteerTicketGuid ||
+                 ticketIdStr === event.tickets?.volunteerTicketId)
+            ticketType = 'Volunteer';
+    }
 
     return (
         <Section noHeader back tabs>

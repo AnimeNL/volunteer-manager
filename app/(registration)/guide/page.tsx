@@ -28,16 +28,18 @@ export default async function GuidePage(props: PageProps<'/guide'>) {
     if (!authenticationContext.events.size)
         forbidden();
 
-    let guideTeamSlug: string;
-    if (searchParams.hasOwnProperty('environment')) {
-        // TODO: `guideTeamSlug` can end up being string[] or undefined as well
-        guideTeamSlug = searchParams['environment'] as string;
+    let guideTeamSlug: string | undefined;
+    if (typeof searchParams['environment'] === 'string') {
+        guideTeamSlug = searchParams['environment'];
     } else {
         // TODO: This is a very fragile way of determining the most recent team
-        const mostRecentEventSlug = [ ...authenticationContext.events.keys() ].sort().pop()!;
-        const [ mostRecentTeamSlug ] = authenticationContext.events.get(mostRecentEventSlug)!;
+        const mostRecentEventSlug = [ ...authenticationContext.events.keys() ].sort().pop();
+        const teams = mostRecentEventSlug
+            ? authenticationContext.events.get(mostRecentEventSlug)
+            : undefined;
 
-        guideTeamSlug = mostRecentTeamSlug;
+        if (teams)
+            [ guideTeamSlug ] = teams;
     }
 
     const contentOptions = {
@@ -47,7 +49,9 @@ export default async function GuidePage(props: PageProps<'/guide'>) {
     };
 
     const globalContent = await getStaticContent([ 'guide/common' ], contentOptions);
-    const envContent = await getStaticContent([ `guide/${guideTeamSlug}` ], contentOptions);
+    const envContent = guideTeamSlug
+        ? await getStaticContent([ `guide/${guideTeamSlug}` ], contentOptions)
+        : undefined;
 
     if (!globalContent)
         notFound();
