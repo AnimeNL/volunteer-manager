@@ -6,7 +6,7 @@
     "sync-db": "node scripts/ts-sql.build.mjs",
     "build": "cross-env NEXT_TELEMETRY_DISABLED=1 next build",
     "build-with-bundle-analyzer": "cross-env NEXT_TELEMETRY_DISABLED=1 NEXT_BUILD_STANDALONE=1 next analyze",
-    "circular": "npx madge --circular --extensions ts,tsx .",
+    "circular": "depcruise app e2e",
     "dev": "next dev --turbo",
     "dev-with-scheduler": "cross-env APP_SCHEDULER_ENABLED=1 next dev --turbo",
     "generate-icons": "node scripts/generate-icons.mjs",
@@ -80,6 +80,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@playwright/test": "^1.66.0",
+    "@swc/core": "^1.16.31",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/d3-color": "^3.1.3",
@@ -89,6 +90,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "cross-env": "^10.1.0",
+    "dependency-cruiser": "^18.9.1",
     "jsdom": "^31.3.0",
     "nodemailer-mock": "^2.3.3",
     "sharp": "^0.35.6",
@@ -107,6 +109,7 @@
     "ignoreDependencies": [
       "@mui/utils",
       "@mui/x-charts",
+      "@swc/core",
       "lexical",
       "mdast",
       "mdast-util-directive",
