@@ -44,6 +44,13 @@ interface InvalidationScopeMap {
     };
 
     /**
+     * Duty Book incidents for an event were created, updated, hidden, or deleted.
+     */
+    'event.duty-book': {
+        readonly eventId: number;
+    };
+
+    /**
      * Hotel room definitions or confirmed hotel bookings for an event changed.
      */
     'event.hotels': {

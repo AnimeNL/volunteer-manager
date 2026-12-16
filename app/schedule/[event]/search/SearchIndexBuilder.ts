@@ -9,6 +9,7 @@ import type { KnowledgeBaseCategoryDetail } from '../knowledge/knowledgeData';
 import type { ScheduleAccessContext } from '../lib/access';
 import type { SearchIndexConfig, SearchIndexPayload } from './searchTypes';
 import { formatProgramLocationLabel } from '../lib/programTime';
+import { getDutyBookSearchEntries } from '../duty-book/dutyBookData';
 import { getVisibleKnowledgeBase } from '../knowledge/knowledgeData';
 import { getVolunteerHotelBookings } from '../hotel/hotelData';
 import { hasVendorSchedule } from '../vendors/vendorData';
@@ -62,18 +63,26 @@ export class SearchIndexBuilder {
             team: kAnyTeam,
         });
 
-        const [ knowledge, hotelBookings, settings, hasFirstAid, hasSecurity ] = await Promise.all([
-            getVisibleKnowledgeBase(this.#context),
-            getVolunteerHotelBookings(event, user.id),
-            readSettings([
-                'schedule-enable-scanner',
-                'schedule-search-candidate-fuzziness',
-                'schedule-search-candidate-minimum-score',
-                'schedule-search-result-limit',
-            ]),
-            canViewVendors ? hasVendorSchedule(event, 'first-aid') : false,
-            canViewVendors ? hasVendorSchedule(event, 'security') : false,
-        ]);
+        const allTeams = eventState?.volunteers.getTeams() ?? [];
+        const visibleTeams = allTeams.filter(team => volunteers.canSeeTeam(team.id));
+        const dutyBooks = allTeams.filter(team => volunteers.canSeeDutyBook(team.id));
+
+        const [ knowledge, hotelBookings, settings, hasFirstAid, hasSecurity, dutyBookData ] =
+            await Promise.all([
+                getVisibleKnowledgeBase(this.#context),
+                getVolunteerHotelBookings(event, user.id),
+                readSettings([
+                    'schedule-enable-scanner',
+                    'schedule-search-candidate-fuzziness',
+                    'schedule-search-candidate-minimum-score',
+                    'schedule-search-result-limit',
+                ]),
+                canViewVendors ? hasVendorSchedule(event, 'first-aid') : false,
+                canViewVendors ? hasVendorSchedule(event, 'security') : false,
+                dutyBooks.length > 0
+                    ? getDutyBookSearchEntries(this.#context)
+                    : Promise.resolve({ cacheKey: undefined, entries: [] }),
+            ]);
 
         const config: SearchIndexConfig = {
             fuzziness: settings['schedule-search-candidate-fuzziness'] ?? 0.04,
@@ -81,22 +90,20 @@ export class SearchIndexBuilder {
             minimumScore: settings['schedule-search-candidate-minimum-score'] ?? 0.37,
         };
 
-        const allTeams = eventState?.volunteers.getTeams() ?? [];
-        const visibleTeams = allTeams.filter(team => volunteers.canSeeTeam(team.id));
-        const dutyBooks = allTeams.filter(team => volunteers.canSeeDutyBook(team.id));
         const hasHotelRoom = hotelBookings.length > 0;
         const hasScanner = !!settings['schedule-enable-scanner'];
         const hasHelpRequests = access.can('event.help-requests', { event: event.slug });
 
         const scheduleProgram = eventState?.scheduleProgram;
         const etag = SearchIndexBuilder.#computeETag([
-            'v1',
+            'v2',
             event.id,
             user.id,
             SearchIndexBuilder.#getObjectRevision(scheduleProgram),
             SearchIndexBuilder.#getObjectRevision(eventState?.volunteers),
             SearchIndexBuilder.#getObjectRevision(eventState?.shifts),
             SearchIndexBuilder.#getObjectRevision(knowledge.cacheKey),
+            SearchIndexBuilder.#getObjectRevision(dutyBookData.cacheKey),
             visibleTeams.map(team => team.id).join(','),
             dutyBooks.map(team => team.id).join(','),
             knowledge.categories.map(category => category.id).join(','),
@@ -127,12 +134,36 @@ export class SearchIndexBuilder {
         const { knowledgeCategories, knowledgeQuestions } = this.#collectKnowledge(
             knowledge.cacheKey, knowledge.categories);
 
+        const dutyBookEntries: SearchIndexPayload['dutyBookEntries'] = [];
+        for (const entry of dutyBookData.entries) {
+            const team = eventState?.volunteers.getTeam(entry.teamId);
+            if (!team)
+                continue;
+
+            const normalizedText = entry.text.replace(/\s+/g, ' ').trim();
+            const label = entry.summary?.trim() || (
+                normalizedText.length > 80
+                    ? `${normalizedText.slice(0, 79)}…`
+                    : normalizedText
+            );
+
+            dutyBookEntries.push([
+                entry.id,
+                label,
+                normalizedText,
+                team.name,
+                team.colourLight,
+                entry.hidden ? 1 : 0,
+            ]);
+        }
+
         return {
             etag,
             payload: {
                 config,
                 activities,
                 areas: programCorpus?.areas ?? [],
+                dutyBookEntries,
                 knowledgeCategories,
                 knowledgeQuestions,
                 locations: programCorpus?.locations ?? [],

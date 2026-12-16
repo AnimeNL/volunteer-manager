@@ -9,6 +9,7 @@ import { z } from 'zod/v4';
 import { DutyBookSummaryTask } from '@lib/scheduler/tasks/DutyBookSummaryTask';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
+import { invalidateCache } from '@lib/cache';
 import { requireScheduleAccess } from '../lib/access';
 import { storeBlobData } from '@lib/database/BlobStore';
 import db, { kFileType, tDutyBook, tDutyBookAttachments, tDutyBookViewers } from '@lib/database';
@@ -194,6 +195,8 @@ export async function reportIncident(formData: unknown) {
         await DutyBookSummaryTask.Schedule({
             id: incidentId,
         });
+
+        invalidateCache('event.duty-book', { eventId: event.id });
 
         LogBuilder.for('CreateDutyBookIncident')
             .withInitiatorUser(user)

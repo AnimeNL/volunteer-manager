@@ -7,6 +7,7 @@
 export type SearchResultType =
     | 'activity'
     | 'area'
+    | 'duty-book'
     | 'knowledge'
     | 'location'
     | 'shift'
@@ -49,6 +50,14 @@ export interface SearchIndexPayload {
     config: SearchIndexConfig;
     activities: [ id: number, title: string, location: string, flags: number, lastEndMs: number ][];
     areas: [ id: number, name: string, locationCount: number ][];
+    dutyBookEntries: [
+        id: number,
+        label: string,
+        plainText: string,
+        teamName: string,
+        teamColour: string,
+        hidden: 0 | 1,
+    ][];
     knowledgeCategories: [ id: number, title: string, icon: string, limited: 0 | 1 ][];
     knowledgeQuestions: [
         categoryId: number,

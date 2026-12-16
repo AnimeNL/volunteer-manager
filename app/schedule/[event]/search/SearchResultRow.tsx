@@ -118,6 +118,19 @@ function SearchLeadingVisual(props: { item: SearchResultItem }) {
                 </IconBadge>
             );
 
+        case 'duty-book':
+            return (
+                <ShiftLeadingContainer>
+                    <IconBadge size="sm">
+                        <BookOutlinedIcon fontSize="small" />
+                    </IconBadge>
+                    { !!item.teamColour &&
+                        <ShiftTeamBadge>
+                            <TeamDot color={item.teamColour} size={8} />
+                        </ShiftTeamBadge> }
+                </ShiftLeadingContainer>
+            );
+
         case 'shortcut': {
             const Icon = item.icon && item.icon in kShortcutIconMap
                 ? kShortcutIconMap[item.icon as SearchShortcutIcon]

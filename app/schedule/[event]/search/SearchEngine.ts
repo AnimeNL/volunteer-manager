@@ -20,6 +20,7 @@ const kTypeScoreBonus: Record<SearchResultType, number> = {
     volunteer: 0.08,
     shift: 0.06,
     knowledge: 0.05,
+    'duty-book': 0.04,
     activity: 0,
     shortcut: -0.01,
 };
@@ -243,6 +244,21 @@ export class SearchEngine {
                 plainAnswer: plainAnswer || undefined,
                 subtitle: categoryTitle,
                 type: 'knowledge',
+            }));
+        }
+
+        for (const [
+            id, label, plainText, teamName, teamColour, hidden,
+        ] of payload.dutyBookEntries) {
+            entries.push(this.#createEntry({
+                hidden: hidden === 1 || undefined,
+                href: getSchedulePath(eventSlug, `/duty-book?incident=${id}`),
+                id: `duty-book:${id}`,
+                label,
+                plainAnswer: plainText || undefined,
+                subtitle: `Duty Book · ${teamName}`,
+                teamColour,
+                type: 'duty-book',
             }));
         }
     }

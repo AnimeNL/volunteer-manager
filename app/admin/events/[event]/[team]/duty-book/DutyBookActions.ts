@@ -8,6 +8,7 @@ import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
+import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { storeBlobData } from '@lib/database/BlobStore';
 import db, { kFileType, tDutyBook, tDutyBookAttachments } from '@lib/database';
@@ -39,6 +40,9 @@ export async function deleteIncident(
                 .and(tDutyBook.dutyBookTeamId.equals(team.id))
                 .and(tDutyBook.dutyBookDeleted.isNull())
             .executeUpdate();
+
+        if (affectedRows > 0)
+            invalidateCache('event.duty-book', { eventId: event.id });
 
         LogBuilder.for('DeleteDutyBookIncident')
             .withInitiatorUser(props.user)
@@ -91,6 +95,9 @@ export async function updateDetails(
                 .and(tDutyBook.dutyBookDeleted.isNull())
             .executeUpdate();
 
+        if (affectedRows > 0)
+            invalidateCache('event.duty-book', { eventId: event.id });
+
         LogBuilder.for('UpdateDutyBookIncident')
             .withInitiatorUser(props.user)
             .withCondition(!!affectedRows)
@@ -142,6 +149,9 @@ export async function updateVisibility(
                 .and(tDutyBook.dutyBookTeamId.equals(team.id))
                 .and(tDutyBook.dutyBookDeleted.isNull())
             .executeUpdate();
+
+        if (affectedRows > 0)
+            invalidateCache('event.duty-book', { eventId: event.id });
 
         LogBuilder.for('UpdateDutyBookIncidentVisibility')
             .withInitiatorUser(props.user)

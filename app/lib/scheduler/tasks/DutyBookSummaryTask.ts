@@ -7,6 +7,7 @@ import { IncidentSummaryPrompt } from '@lib/ai/prompts';
 import { Publish } from '@lib/subscriptions';
 import { TaskWithParams } from '../Task';
 import { createAiClient } from '@lib/integrations/genai';
+import { invalidateCache } from '@lib/cache';
 import { runWithUserContext } from '@lib/integrations/Instrumentation';
 import { scheduleTask } from '@lib/scheduler';
 import db, { tDutyBook, tUsers } from '@lib/database';
@@ -78,6 +79,7 @@ export class DutyBookSummaryTask extends TaskWithParams<TaskParams> {
             .where(tDutyBook.dutyBookId.equals(params.id))
                 .and(tDutyBook.dutyBookDeleted.isNull())
             .select({
+                eventId: tDutyBook.dutyBookEventId,
                 summary: tDutyBook.dutyBookAiSummary,
                 teamId: tDutyBook.dutyBookTeamId,
                 text: tDutyBook.dutyBookIncident,
@@ -121,6 +123,8 @@ export class DutyBookSummaryTask extends TaskWithParams<TaskParams> {
                 })
                 .where(tDutyBook.dutyBookId.equals(params.id))
                 .executeUpdate();
+
+            invalidateCache('event.duty-book', { eventId: incident.eventId });
 
             summaryText = summary.text;
 

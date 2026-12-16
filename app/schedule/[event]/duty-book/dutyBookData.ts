@@ -4,6 +4,7 @@
 import 'server-only';
 
 import type { ScheduleAccessContext, VolunteerAccess } from '../lib/access';
+import { Cache } from '@lib/cache';
 import { formatDate } from '@lib/Temporal';
 import { getLogicalDate } from '../lib/programTime';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -74,6 +75,88 @@ interface DutyBookUnreadSummary {
      * Total number of unread Duty Book entries.
      */
     unreadCount: number;
+}
+
+/**
+ * Lightweight cached Duty Book incident row used to project search index entries.
+ */
+interface CachedDutyBookSearchRow {
+    authorUserId: number;
+    hidden: boolean;
+    id: number;
+    summary?: string;
+    teamId: number;
+    text: string;
+}
+
+/**
+ * Viewer-scoped Duty Book incident entry exposed to the schedule search index.
+ */
+export interface DutyBookSearchEntry {
+    hidden: boolean;
+    id: number;
+    summary?: string;
+    teamId: number;
+    text: string;
+}
+
+/**
+ * Loads non-deleted Duty Book incidents for `context`, filtered to teams and visibility levels the
+ * signed-in viewer is authorised to read. Redacted incidents are omitted so neither their summary
+ * nor their text leaks into the client search index.
+ */
+export async function getDutyBookSearchEntries(context: ScheduleAccessContext): Promise<{
+    cacheKey: readonly CachedDutyBookSearchRow[] | undefined;
+    entries: DutyBookSearchEntry[];
+}> {
+    const { event, user, volunteers } = context;
+    const cachedRows = await Cache.getInstance('VolunteerPortal')
+        .getOrInsert<CachedDutyBookSearchRow[]>({ eventId: event.id, type: 'duty-book' },
+            async () => {
+                const dbRows = await db.selectFrom(tDutyBook)
+                    .where(tDutyBook.dutyBookEventId.equals(event.id))
+                        .and(tDutyBook.dutyBookDeleted.isNull())
+                    .select({
+                        authorUserId: tDutyBook.dutyBookUserId,
+                        hidden: tDutyBook.dutyBookHidden.isNotNull(),
+                        id: tDutyBook.dutyBookId,
+                        summary: tDutyBook.dutyBookAiSummary,
+                        teamId: tDutyBook.dutyBookTeamId,
+                        text: tDutyBook.dutyBookIncident,
+                    })
+                    .orderBy(tDutyBook.dutyBookUpdated, 'desc')
+                    .executeSelectMany();
+
+                return dbRows.map(row => ({
+                    authorUserId: row.authorUserId,
+                    hidden: row.hidden,
+                    id: row.id,
+                    summary: row.summary ?? undefined,
+                    teamId: row.teamId,
+                    text: row.text,
+                }));
+            });
+
+    const rows = cachedRows ?? [];
+    const entries: DutyBookSearchEntry[] = [];
+    for (const row of rows) {
+        if (!volunteers.canSeeDutyBook(row.teamId))
+            continue;
+
+        const isSelf = row.authorUserId === user.id;
+        if (!isSelf && row.hidden && !volunteers.canReadHiddenDutyBook(row.teamId))
+            continue;
+
+        entries.push({
+            hidden: row.hidden,
+            id: row.id,
+            summary: row.summary,
+            teamId: row.teamId,
+            text: row.text,
+        });
+    }
+
+    return { cacheKey: cachedRows ?? undefined, entries };
 }
 
 /**

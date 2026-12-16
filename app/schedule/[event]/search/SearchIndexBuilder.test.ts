@@ -5,6 +5,7 @@ import type { EventState } from '@lib/event';
 import type { ScheduleAccessContext } from '../lib/access';
 import { AccessControl } from '@lib/auth/access';
 import { Cache } from '@lib/cache';
+import { SearchEngine } from './SearchEngine';
 import { SearchIndexBuilder } from './SearchIndexBuilder';
 import { VolunteerAccess } from '../lib/access';
 import { buildTestEvent, buildTestEventState, ms } from '@lib/test/eventState';
@@ -67,6 +68,7 @@ describe('SearchIndexBuilder', () => {
 
     it('enforces volunteer, shift, synthetic activity, and FAQ visibility boundaries', async () => {
         seedSettings({ scanner: true });
+        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'duty-book' }, []);
         Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, [
             {
                 id: 1,
@@ -239,5 +241,69 @@ describe('SearchIndexBuilder', () => {
         Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
         const afterKnowledgeUpdate = await builder.build();
         expect(afterKnowledgeUpdate.etag).not.toBe(first.etag);
+    });
+
+    it('indexes accessible Duty Book entries and redacts hidden ones without permission', async () => {
+        seedSettings();
+        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
+        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'duty-book' }, [
+            {
+                authorUserId: 20,
+                hidden: false,
+                id: 101,
+                summary: 'Lost badge at registration',
+                teamId: 2,
+                text: 'A visitor lost their badge near the registration desk.',
+            },
+            {
+                authorUserId: 20,
+                hidden: true,
+                id: 102,
+                summary: 'Confidential medical incident',
+                teamId: 2,
+                text: 'Private medical details for another volunteer.',
+            },
+            {
+                authorUserId: 10,
+                hidden: true,
+                id: 103,
+                summary: undefined,
+                teamId: 2,
+                text: 'Self-authored hidden report about a broken radio.',
+            },
+            {
+                authorUserId: 30,
+                hidden: false,
+                id: 104,
+                summary: 'Steward gate incident',
+                teamId: 3,
+                text: 'Only visible to stewards.',
+            },
+        ]);
+
+        const eventState = buildTestEventState({
+            teams: [
+                { id: 2, slug: 'crew-care', name: 'Crew Care', enableDutyBook: true },
+                { id: 3, slug: 'stewards', name: 'Stewards', enableDutyBook: true },
+            ],
+            volunteers: [
+                { id: 10, name: 'Viewer', participations: [ { teamId: 2, roleId: 1 } ] },
+            ],
+        });
+
+        const { payload } = await new SearchIndexBuilder(
+            createContext({ eventState, userId: 10 })).build();
+
+        expect(payload?.dutyBookEntries.map(entry => entry[0])).toEqual([ 101, 103 ]);
+
+        const engine = new SearchEngine(payload!, '2026');
+        const badgeResults = engine.search('registration');
+        expect(badgeResults.some(item => item.id === 'duty-book:101')).toBe(true);
+        expect(badgeResults.some(item => item.id === 'duty-book:102')).toBe(false);
+
+        const radioResults = engine.search('broken radio');
+        const selfHidden = radioResults.find(item => item.id === 'duty-book:103');
+        expect(selfHidden?.hidden).toBe(true);
+        expect(selfHidden?.href).toBe('/schedule/2026/duty-book?incident=103');
     });
 });
