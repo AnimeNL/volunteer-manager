@@ -2,7 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { hcl, rgb, type HCLColor } from 'd3-color';
-import { interpolateNumber } from 'd3-interpolate';
 
 /**
  * Hues that a color palette is expected to contain.
@@ -42,7 +41,7 @@ export function computePalette(themeColor: string): ColorPalette {
     const lightSteps = [ 50, 100, 200, 300, 400 ];
 
     lightSteps.forEach((step, index) => {
-        targetLightness[step] = interpolateNumber(maxLightness, base.l)(index / lightSteps.length);
+        targetLightness[step] = lerp(maxLightness, base.l, index / lightSteps.length);
     });
 
     targetLightness[500] = base.l;
@@ -50,7 +49,7 @@ export function computePalette(themeColor: string): ColorPalette {
     const darkSteps = [ 600, 700, 800, 900 ];
     darkSteps.forEach((step, index) => {
         targetLightness[step] =
-            interpolateNumber(base.l, darkLightnessFloor)(index / (darkSteps.length + 1));
+            lerp(base.l, darkLightnessFloor, index / (darkSteps.length + 1));
     });
 
     const steps = [ 50, 100, 200, 300, 400, 500, 600, 700, 800, 900 ];
@@ -65,7 +64,7 @@ export function computePalette(themeColor: string): ColorPalette {
             const darkFactor = (step - 500) / 400; // 0 to 1
             if (isYellowOrWarm) {
                 const targetHue = Math.max(35, baseHue - 35);
-                shiftedHue = interpolateNumber(baseHue, targetHue)(darkFactor);
+                shiftedHue = lerp(baseHue, targetHue, darkFactor);
 
             } else if (isHighChroma && (baseHue < 40 || baseHue > 200)) {
                 shiftedHue = (baseHue + 12 * darkFactor) % 360;
@@ -92,6 +91,13 @@ export function computePalette(themeColor: string): ColorPalette {
     return palette as ColorPalette;
 }
 
+
+/**
+ * Linearly interpolates between `a` and `b` at factor `t`.
+ */
+function lerp(a: number, b: number, t: number): number {
+    return a + (b - a) * t;
+}
 
 /**
  * Searches for maximum displayable chroma inside sRGB bounds
