@@ -1,5 +1,38 @@
 {
-  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": [
+      "dom",
+      "esnext"
+    ],
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "incremental": true,
+    "esModuleInterop": true,
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "allowUnusedLabels": false,
+    "erasableSyntaxOnly": true,
+    "jsx": "preserve",
+    "paths": {
+      "@components/*": [ "./app/components/*" ],
+      "@lib/*": [ "./app/lib/*" ],
+      "@proxy/*": [ "./app/components/proxy/*" ],
+      "@app/*": [ "./app/*" ]
+    },
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "types": [ "vitest/globals" ]
+  },
   "include": [
     "dependencies.d.ts",
     "next-env.d.ts",

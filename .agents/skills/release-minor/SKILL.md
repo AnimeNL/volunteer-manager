@@ -35,7 +35,7 @@ anything fails, and record each step's elapsed time (`M:SS` format, e.g. `0:20`)
 release commit message:
 
 1. Build (`npx next build --experimental-build-mode compile`) and type-check
-   (`npx tsc --project tsconfig.build.json`) sequentially. Record the combined build/type-check
+   (`npx tsc --noEmit`) sequentially. Record the combined build/type-check
    elapsed time and the number of routes printed in Next.js's `Route (app)` output table.
 2. Lint (`npm run lint`). Record the number of files checked and elapsed time.
 3. Unit tests (`npm run test`). Record the number of passed tests and elapsed time.

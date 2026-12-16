@@ -155,9 +155,6 @@ const nextConfig: NextConfig = {
         },
     },
     typedRoutes: false,
-    typescript: {
-        tsconfigPath: './tsconfig.build.json',
-    },
 };
 
 module.exports = nextConfig;

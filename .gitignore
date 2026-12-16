@@ -10,6 +10,5 @@ next-env.d.ts
 node_modules/
 playwright-report/
 screenshot.png
-tsconfig.build.tsbuildinfo
 tsconfig.tsbuildinfo
 vitals-dashboard.html
