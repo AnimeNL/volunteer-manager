@@ -93,5 +93,9 @@ USER node
 # Expose port 3000 to allow HTTP traffic
 EXPOSE 3000
 
+# Verify the standalone server responds cleanly on /statusz
+HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=3 \
+  CMD ["node", "healthcheck.mjs"]
+
 # Start Next.js standalone server
 CMD ["node", "server.js"]
