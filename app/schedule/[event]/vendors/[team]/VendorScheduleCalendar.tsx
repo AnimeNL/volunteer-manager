@@ -18,7 +18,7 @@ import { StandaloneCompactDayViewPremium }
 import Typography from '@mui/material/Typography';
 
 import type { VendorScheduleDay } from '../vendorScheduleDays';
-import type { VendorScheduleMember, VendorScheduleShift } from '../vendorData';
+import type { VendorScheduleMember, VendorScheduleShift } from '../VendorSchedule';
 
 import { kVendorCalendarHeightPx } from '../vendorPresentation';
 

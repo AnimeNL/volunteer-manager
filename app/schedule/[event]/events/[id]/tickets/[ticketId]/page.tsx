@@ -8,13 +8,13 @@ import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumb
 import Tooltip from '@mui/material/Tooltip';
 
 import { EmptyStateCard } from '../../../../components/EmptyStateCard';
+import { EventTickets } from '../../../EventTickets';
 import { Header } from '../../../../components/Header';
 import { Page } from '../../../../components/Page';
 import { ScheduleListRow } from '../../../../components/ScheduleList';
 import { ScheduleSection } from '../../../../components/ScheduleSection';
 import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import { createScheduleMetadataFn } from '../../../../lib/generateScheduleMetadata';
-import { getEventTicketHolders } from '../../../eventTicketData';
 import { parsePositiveId, pluralize } from '../../../../lib/format';
 import { requireScheduleAccess } from '../../../../lib/access';
 
@@ -39,7 +39,8 @@ export default async function ScheduleEventTicketHoldersPage(
     if (!activity || activity.type !== kActivityType.Program)
         notFound();
 
-    const data = await getEventTicketHolders(event, activity.id, activity.title, eventTicketId);
+    const data = await new EventTickets(event).getHolders(
+        activity.id, activity.title, eventTicketId);
     if (!data)
         notFound();
 

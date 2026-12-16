@@ -4,10 +4,10 @@
 import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocationOutlined';
 
 import { Header } from '../components/Header';
+import { HelpRequests } from './HelpRequests';
 import { HelpRequestsFeed } from './HelpRequestsFeed';
 import { Page } from '../components/Page';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
-import { getHelpRequests } from './helpRequestData';
 import { requireScheduleAccess } from '../lib/access';
 
 /**
@@ -19,7 +19,7 @@ export default async function ScheduleHelpRequestsPage(
 {
     const { event: eventSlug } = await props.params;
     const { event } = await requireScheduleAccess(eventSlug, { permission: 'event.help-requests' });
-    const { active, closed } = await getHelpRequests(event.id, event.timeZone);
+    const { active, closed } = await HelpRequests.getRequests(event.id, event.timeZone);
 
     let description: string;
     if (active.length > 0 && closed.length > 0)

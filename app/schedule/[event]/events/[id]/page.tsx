@@ -16,6 +16,7 @@ import { EventDetailsSection } from './EventDetailsSection';
 import { EventFavouriteButton } from './EventFavouriteButton';
 import { EventInstructionsSection } from './EventInstructionsSection';
 import { EventTicketSalesSection } from './EventTicketSalesSection';
+import { EventTickets } from '../EventTickets';
 import { EventVolunteersSection } from './EventVolunteersSection';
 import { Header } from '../../components/Header';
 import { MapLinkButton } from '../../components/MapLinkButton';
@@ -25,7 +26,6 @@ import { ScheduleSection } from '../../components/ScheduleSection';
 import { compareTimeslots, formatProgramLocationLabel, formatTimeRange, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
-import { getEventTicketSales } from '../eventTicketData';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { parsePositiveId } from '../../lib/format';
@@ -156,7 +156,9 @@ export default async function ScheduleEventPage(
     const isSynthetic = program.isSyntheticActivity(activityId);
     const [ favouritedActivityIds, sales, activityDetails ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
-        showSales && !isSynthetic ? getEventTicketSales(event, activityId, activity.title) : [],
+        showSales && !isSynthetic
+            ? new EventTickets(event).getSales(activityId, activity.title)
+            : [],
         !isSynthetic
             ? db.selectFrom(tActivities)
                 .where(tActivities.activityId.equals(activityId))

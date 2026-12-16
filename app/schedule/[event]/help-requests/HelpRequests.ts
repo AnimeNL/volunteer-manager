@@ -1,0 +1,179 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import 'server-only';
+import { cache } from 'react';
+
+import type { DisplayHelpRequestTarget } from '@lib/database';
+import { formatDate, formatDuration } from '@lib/Temporal';
+import db, { tDisplays, tDisplaysRequests, tUsers } from '@lib/database';
+
+import { kDisplayHelpRequestTarget } from '@lib/database';
+
+const kFullTimeFormat = 'dddd[, at ]HH:mm';
+const kShortTimeFormat = 'ddd, HH:mm';
+
+type HelpRequestStatus = 'pending' | 'acknowledged' | 'closed';
+
+/**
+ * Serializable help request entry rendered on the schedule portal's Help requests page.
+ */
+export interface HelpRequestEntry {
+    acknowledgedBy?: string;
+    acknowledgedDiff?: string;
+    acknowledgedFull?: string;
+    acknowledgedTime?: string;
+    closedBy?: string;
+    closedDiff?: string;
+    closedFull?: string;
+    closedReason?: string;
+    display: string;
+    displayTime: string;
+    id: number;
+    receivedFull: string;
+    receivedTime: string;
+    status: HelpRequestStatus;
+    target: DisplayHelpRequestTarget;
+}
+
+/**
+ * Compact pending help request summary displayed on the schedule Overview page.
+ */
+export interface PendingHelpRequestSummary {
+    display: string;
+    receivedMs: number;
+    targetLabel: string;
+}
+
+interface RawHelpRequestRow {
+    acknowledgedBy?: string;
+    acknowledgedDate?: Temporal.ZonedDateTime;
+    closedBy?: string;
+    closedDate?: Temporal.ZonedDateTime;
+    closedReason?: string;
+    date: Temporal.ZonedDateTime;
+    display: string;
+    id: number;
+    target: DisplayHelpRequestTarget;
+}
+
+/**
+ * Loads and projects help requests for the schedule portal.
+ */
+export class HelpRequests {
+    /**
+     * Request-cached loader fetching unacknowledged, open help requests for `eventId` (most
+     * recent first) for Overview and navigation indicators.
+     */
+    static readonly getPending = cache(
+        async (eventId: number): Promise<PendingHelpRequestSummary[]> => {
+            const rows = await db.selectFrom(tDisplaysRequests)
+                .innerJoin(tDisplays)
+                    .on(tDisplays.displayId.equals(tDisplaysRequests.displayId))
+                .where(tDisplaysRequests.requestEventId.equals(eventId))
+                    .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
+                    .and(tDisplaysRequests.requestClosedBy.isNull())
+                .select({
+                    date: tDisplaysRequests.requestReceivedDate,
+                    display: tDisplays.displayLabel.valueWhenNull(tDisplays.displayIdentifier),
+                    target: tDisplaysRequests.requestReceivedTarget,
+                })
+                .orderBy('date', 'desc')
+                .executeSelectMany();
+
+            return rows.map(row => ({
+                display: row.display,
+                receivedMs: row.date.epochMilliseconds,
+                targetLabel: row.target === kDisplayHelpRequestTarget.Nardo ? 'Advice' : row.target,
+            }));
+        });
+
+    /**
+     * Fetches and partitions all help requests for `eventId`, ordered with pending requests first,
+     * followed by acknowledged and closed requests in reverse chronological order.
+     */
+    static async getRequests(eventId: number, timeZone: string): Promise<{
+        active: HelpRequestEntry[];
+        closed: HelpRequestEntry[];
+    }> {
+        const acknowledgedUserJoin = tUsers.forUseInLeftJoinAs('auj');
+        const closedUserJoin = tUsers.forUseInLeftJoinAs('cuj');
+
+        const rows = await db.selectFrom(tDisplaysRequests)
+            .innerJoin(tDisplays)
+                .on(tDisplays.displayId.equals(tDisplaysRequests.displayId))
+            .leftJoin(acknowledgedUserJoin)
+                .on(acknowledgedUserJoin.userId.equals(tDisplaysRequests.requestAcknowledgedBy))
+            .leftJoin(closedUserJoin)
+                .on(closedUserJoin.userId.equals(tDisplaysRequests.requestClosedBy))
+            .where(tDisplaysRequests.requestEventId.equals(eventId))
+            .select({
+                id: tDisplaysRequests.requestId,
+                date: tDisplaysRequests.requestReceivedDate,
+                target: tDisplaysRequests.requestReceivedTarget,
+                display: tDisplays.displayLabel.valueWhenNull(tDisplays.displayIdentifier),
+
+                acknowledgedBy: acknowledgedUserJoin.name,
+                acknowledgedDate: tDisplaysRequests.requestAcknowledgedDate,
+
+                closedBy: closedUserJoin.name,
+                closedDate: tDisplaysRequests.requestClosedDate,
+                closedReason: tDisplaysRequests.requestClosedReason,
+            })
+            .orderBy('closedDate', 'desc nulls last')
+                .orderBy('acknowledgedDate', 'desc nulls first')
+                .orderBy('date', 'desc')
+            .executeSelectMany();
+
+        const active: HelpRequestEntry[] = [];
+        const closed: HelpRequestEntry[] = [];
+
+        for (const row of rows) {
+            const entry = HelpRequests.#projectRow(row, timeZone);
+            if (entry.status === 'closed')
+                closed.push(entry);
+            else
+                active.push(entry);
+        }
+
+        return { active, closed };
+    }
+
+    static #projectRow(row: RawHelpRequestRow, timeZone: string): HelpRequestEntry {
+        const receivedZdt = row.date.withTimeZone(timeZone);
+        const acknowledgedZdt = row.acknowledgedDate?.withTimeZone(timeZone);
+        const closedZdt = row.closedDate?.withTimeZone(timeZone);
+
+        let status: HelpRequestStatus = 'pending';
+        if (!!row.closedBy && !!closedZdt)
+            status = 'closed';
+        else if (!!row.acknowledgedBy && !!acknowledgedZdt)
+            status = 'acknowledged';
+
+        const latestZdt = closedZdt ?? acknowledgedZdt ?? receivedZdt;
+        const elapsedSince = (target?: Temporal.ZonedDateTime) =>
+            target ? formatDuration(row.date.until(target), /* noPrefix= */ true) : undefined;
+
+        return {
+            acknowledgedBy: row.acknowledgedBy,
+            acknowledgedDiff: elapsedSince(row.acknowledgedDate),
+            acknowledgedFull: acknowledgedZdt
+                ? formatDate(acknowledgedZdt, kFullTimeFormat)
+                : undefined,
+            acknowledgedTime: acknowledgedZdt
+                ? formatDate(acknowledgedZdt, kShortTimeFormat)
+                : undefined,
+            closedBy: row.closedBy,
+            closedDiff: elapsedSince(row.closedDate),
+            closedFull: closedZdt ? formatDate(closedZdt, kFullTimeFormat) : undefined,
+            closedReason: row.closedReason,
+            display: row.display,
+            displayTime: formatDate(latestZdt, kShortTimeFormat),
+            id: row.id,
+            receivedFull: formatDate(receivedZdt, kFullTimeFormat),
+            receivedTime: formatDate(receivedZdt, kShortTimeFormat),
+            status,
+            target: row.target,
+        };
+    }
+}

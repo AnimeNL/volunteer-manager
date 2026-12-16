@@ -6,6 +6,7 @@ import Stack from '@mui/material/Stack';
 
 import type { ActiveProgramEntry } from '../activeEvents';
 import { EmptyStateCard } from '../../components/EmptyStateCard';
+import { EventTickets } from '../../events/EventTickets';
 import { Header } from '../../components/Header';
 import { OngoingEventsDrawer } from './OngoingEventsDrawer';
 import { Page } from '../../components/Page';
@@ -14,7 +15,6 @@ import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
 import { getFavouritedActivityIds } from '../../lib/favourites';
-import { getTicketedActivityIds } from '../../events/eventTicketData';
 import { getTimeslotTiming, toEventTime } from '../../lib/programTime';
 import { loadActiveProgramOverview } from '../activeEvents';
 import { pluralize } from '../../lib/format';
@@ -61,7 +61,7 @@ export default async function ScheduleActiveEventsPage(
     const [ favouritedActivityIds, overview, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
         loadActiveProgramOverview(program, nowMs),
-        getTicketedActivityIds(event),
+        new EventTickets(event).getTicketedActivityIds(),
     ]);
 
     const { main, ongoing, upcomingSoon } = overview;

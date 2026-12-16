@@ -3,7 +3,7 @@
 
 import Box from '@mui/material/Box';
 
-import type { EventTicketSalesEntry } from '../eventTicketData';
+import type { EventTicketSalesEntry } from '../EventTickets';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { formatEuroPrice } from '../../lib/format';

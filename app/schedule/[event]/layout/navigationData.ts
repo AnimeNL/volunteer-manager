@@ -6,7 +6,7 @@ import { cache } from 'react';
 
 import type { EventShiftAssignment } from '@lib/event';
 import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTypes';
-import { getPendingHelpRequests } from '../help-requests/helpRequestData';
+import { HelpRequests } from '../help-requests/HelpRequests';
 import { getScheduleAccess } from '../lib/access';
 import { hasKnowledgeBaseAccess } from '../knowledge/knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
@@ -55,7 +55,7 @@ export const getNavigationData = cache(
 
         const [ hasKnowledgeBase, pendingRequests, userSettings ] = await Promise.all([
             hasKnowledgeBaseAccess(scheduleContext),
-            hasHelpRequests ? getPendingHelpRequests(event.id) : [],
+            hasHelpRequests ? HelpRequests.getPending(event.id) : [],
             readUserSettings(user.id, [
                 'user-schedule-expand-events',
             ], /* disableFallback= */ true),

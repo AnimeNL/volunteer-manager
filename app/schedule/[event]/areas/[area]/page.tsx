@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 
+import { EventTickets } from '../../events/EventTickets';
 import { Header } from '../../components/Header';
 import { MapLinkButton } from '../../components/MapLinkButton';
 import { Page } from '../../components/Page';
@@ -18,7 +19,6 @@ import { formatTimeRange, getLogicalDate, getTimeslotTiming,
     resolveTimeWithLogicalDay } from '../../lib/programTime';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { getTicketedActivityIds } from '../../events/eventTicketData';
 import { parsePositiveId, pluralize } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
@@ -47,7 +47,7 @@ export default async function ScheduleAreaPage(
     const [ favouritedActivityIds, listLimit, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
         readSetting('schedule-activity-list-limit'),
-        getTicketedActivityIds(event),
+        new EventTickets(event).getTicketedActivityIds(),
     ]);
 
     const maxEvents = listLimit ?? 5;

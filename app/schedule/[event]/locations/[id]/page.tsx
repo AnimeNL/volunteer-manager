@@ -6,6 +6,7 @@ import { notFound, redirect } from 'next/navigation';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Stack from '@mui/material/Stack';
 
+import { EventTickets } from '../../events/EventTickets';
 import { Header } from '../../components/Header';
 import { MapLinkButton } from '../../components/MapLinkButton';
 import { Page } from '../../components/Page';
@@ -16,7 +17,6 @@ import { formatTimeRange, getTimeslotTiming, groupEntriesByDay,
     toEventTime } from '../../lib/programTime';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { getTicketedActivityIds } from '../../events/eventTicketData';
 import { parsePositiveId } from '../../lib/format';
 import { requireScheduleAccess } from '../../lib/access';
 
@@ -49,7 +49,7 @@ export default async function ScheduleLocationPage(
 
     const [ favouritedActivityIds, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
-        getTicketedActivityIds(event),
+        new EventTickets(event).getTicketedActivityIds(),
     ]);
 
     const nowMs = currentTime.epochMilliseconds;

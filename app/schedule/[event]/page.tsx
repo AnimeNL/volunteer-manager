@@ -1,10 +1,13 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { OverviewAnnouncement } from './overview/OverviewAnnouncements';
 import type { OverviewTileId } from './overview/OverviewTiles';
 import type { OverviewVendorEntry } from './overview/OverviewVendorCard';
 import type { ScheduleAccessContext } from './lib/access';
 import { DutyBook } from './duty-book/DutyBook';
+import { EventTickets } from './events/EventTickets';
+import { HelpRequests } from './help-requests/HelpRequests';
 import { MobileEventBanner } from './layout/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewAnnouncements } from './overview/OverviewAnnouncements';
@@ -18,23 +21,20 @@ import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewUnseenShiftsCard } from './overview/OverviewUnseenShiftsCard';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
 import { Page } from './components/Page';
+import { VendorSchedule } from './vendors/VendorSchedule';
 import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { formatShortRelativeTime } from './lib/format';
 import { getNardoAdvice } from './advice/adviceData';
 import { getOverviewShifts } from './overview/overviewShifts';
-import { getPendingHelpRequests } from './help-requests/helpRequestData';
 import { getScheduleLastSeenMap } from './lib/scheduleLastSeen';
 import { getSchedulePath } from './lib/navigationTypes';
-import { getVendorTeamsOverview } from './vendors/vendorData';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
-import { getVolunteerTicket } from './ticket/volunteerTicketData';
 import { hasKnowledgeBaseAccess } from './knowledge/knowledgeData';
 import { readSetting, readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from './lib/access';
 import { selectOverviewShiftOffers } from './overview/OverviewShiftOffersSelector';
 import { selectOverviewUnseenShifts } from './overview/OverviewUnseenShiftsSelector';
-import { selectVolunteerAnnouncements } from './overview/overviewAnnouncementsData';
 
 import { kAnyTeam } from '@lib/auth/access';
 import { kDefaultUnseenShiftWarningHours, kDismissibleOverviewTileSettings } from './Constants';
@@ -50,7 +50,7 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
             new DutyBook(props.context).getUnreadSummary(),
             getVolunteerHotelBookings(event, user.id),
             readSetting('schedule-enable-scanner'),
-            getVolunteerTicket(event, user.id),
+            new EventTickets(event).getVolunteerTicket(user.id),
             readUserSettings(user.id, [
                 kDismissibleOverviewTileSettings.hotel,
                 kDismissibleOverviewTileSettings.ticket,
@@ -132,7 +132,7 @@ async function OverviewVendors(props: { context: ScheduleAccessContext }) {
         return null;
 
     const requestedTeams = [ 'first-aid', 'security' ] as const;
-    const overview = await getVendorTeamsOverview(event, requestedTeams, currentTime);
+    const overview = await new VendorSchedule(event).getTeamsOverview(requestedTeams, currentTime);
     const entries: OverviewVendorEntry[] = requestedTeams.map(team => {
         const data = overview.get(team)!;
         return {
@@ -206,16 +206,39 @@ function OverviewAnnouncementsSection(props: { context: ScheduleAccessContext })
         return null;
 
     const teamIds = new Set(volunteer.participations.map(participation => participation.teamId));
-    const data = selectVolunteerAnnouncements(eventState.volunteers.getTeams(), teamIds);
-    if (!data)
+    const announcements: OverviewAnnouncement[] = [];
+    for (const team of eventState.volunteers.getTeams()) {
+        if (!teamIds.has(team.id))
+            continue;
+
+        const message = team.announcement?.trim();
+        if (message) {
+            announcements.push({
+                message,
+                teamColour: team.colourLight,
+                teamId: team.id,
+                teamName: team.name,
+                updatedAtMs: team.announcementUpdatedMs,
+            });
+        }
+    }
+
+    if (!announcements.length)
         return null;
 
-    const updatedLabel = data.latestUpdatedAtMs !== undefined
-        ? formatShortRelativeTime(
-            data.latestUpdatedAtMs, props.context.currentTime.epochMilliseconds)
+    announcements.sort((a, b) =>
+        ((b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0)) || a.teamName.localeCompare(b.teamName));
+
+    const latestUpdatedAtMs = announcements[0].updatedAtMs;
+    const updatedLabel = latestUpdatedAtMs !== undefined
+        ? formatShortRelativeTime(latestUpdatedAtMs, props.context.currentTime.epochMilliseconds)
         : undefined;
 
-    return <OverviewAnnouncements data={data} updatedLabel={updatedLabel} />;
+    return (
+        <OverviewAnnouncements
+            data={{ announcements, showTeamHeaders: teamIds.size > 1 }}
+            updatedLabel={updatedLabel} />
+    );
 }
 
 /**
@@ -277,7 +300,7 @@ async function OverviewHelpRequests(props: { context: ScheduleAccessContext }) {
     if (!access.can('event.help-requests', { event: event.slug }))
         return null;
 
-    const requests = await getPendingHelpRequests(event.id);
+    const requests = await HelpRequests.getPending(event.id);
     if (!requests.length)
         return null;
 

@@ -9,10 +9,28 @@ import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { OverviewAnnouncementsData } from './overviewAnnouncementsData';
 import { Markdown } from '@components/Markdown';
 import { TeamLabel } from '../components/TeamDot';
 import { mixColor } from '../lib/scheduleStyles';
+
+/**
+ * Single team-scoped announcement active for an event.
+ */
+export interface OverviewAnnouncement {
+    message: string;
+    teamColour: string;
+    teamId: number;
+    teamName: string;
+    updatedAtMs?: number;
+}
+
+/**
+ * Resolved announcements payload for the signed-in volunteer on the overview page.
+ */
+export interface OverviewAnnouncementsData {
+    announcements: OverviewAnnouncement[];
+    showTeamHeaders: boolean;
+}
 
 /**
  * Props accepted by `<OverviewAnnouncements>`.

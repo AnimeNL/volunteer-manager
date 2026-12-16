@@ -5,9 +5,9 @@ import { notFound } from 'next/navigation';
 
 import { Header } from '../../components/Header';
 import { Page } from '../../components/Page';
+import { VendorSchedule } from '../VendorSchedule';
 import { VendorScheduleCalendar } from './VendorScheduleCalendar';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
-import { getVendorSchedule } from '../vendorData';
 import { parseVendorTeam } from '../vendorPresentation';
 import { requireScheduleAccess } from '../../lib/access';
 import { resolveVendorScheduleDays } from '../vendorScheduleDays';
@@ -29,7 +29,7 @@ export default async function ScheduleVendorTeamPage(
     const { currentTime, event, hasTimeOffset } = await requireScheduleAccess(
         eventSlug, { permission: { operation: 'read', permission: 'volunteers.vendor-teams' } });
 
-    const { shifts, vendors } = await getVendorSchedule(event, team);
+    const { shifts, vendors } = await new VendorSchedule(event).getTeamSchedule(team);
     if (!shifts.length)
         notFound();
 

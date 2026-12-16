@@ -7,10 +7,26 @@ import Stack from '@mui/material/Stack';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import Typography from '@mui/material/Typography';
 
-import type { FeedbackEntry } from './feedbackData';
 import { ExpandableDetailCard } from '../components/ExpandableDetailCard';
 import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
+
+/**
+ * Serializable feedback entry submitted by the signed-in volunteer, including the team's response
+ * when one has been recorded.
+ */
+export interface FeedbackEntry {
+    fullDate: string;
+    id: number;
+    response?: {
+        author?: string;
+        date?: string;
+        text: string;
+    };
+    shortDate: string;
+    text: string;
+    year: string;
+}
 
 /**
  * Props accepted by `<FeedbackRow>`.

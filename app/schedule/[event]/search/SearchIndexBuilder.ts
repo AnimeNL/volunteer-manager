@@ -9,8 +9,8 @@ import type { KnowledgeBaseCategoryDetail } from '../knowledge/knowledgeData';
 import type { ScheduleAccessContext } from '../lib/access';
 import type { SearchIndexConfig, SearchIndexPayload } from './searchTypes';
 import { DutyBook } from '../duty-book/DutyBook';
+import { VendorSchedule } from '../vendors/VendorSchedule';
 import { formatProgramLocationLabel } from '../lib/programTime';
-import { getVendorSearchData } from '../vendors/vendorData';
 import { getVisibleKnowledgeBase } from '../knowledge/knowledgeData';
 import { getVolunteerHotelBookings } from '../hotel/hotelData';
 import { normalizeString } from '@lib/StringScore';
@@ -78,7 +78,7 @@ export class SearchIndexBuilder {
                     'schedule-search-result-limit',
                 ]),
                 canViewVendors
-                    ? getVendorSearchData(event)
+                    ? new VendorSchedule(event).getSearchData()
                     : Promise.resolve({
                         cacheKey: undefined,
                         hasFirstAid: false,

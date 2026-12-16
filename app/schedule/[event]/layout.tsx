@@ -11,6 +11,7 @@ import Stack from '@mui/material/Stack';
 import { AccountMenuButton } from './layout/AccountMenuButton';
 import { ApplicationBar } from './layout/ApplicationBar';
 import { DesktopNavigation } from './layout/DesktopNavigation';
+import { EventTickets } from './events/EventTickets';
 import { MobileNavigation } from './layout/MobileNavigation';
 import { MuiLicense } from '@components/MuiLicense';
 import { ScheduleAutoRefresh } from './layout/ScheduleAutoRefresh';
@@ -21,7 +22,6 @@ import { formatDate } from '@lib/Temporal';
 import { getAuthenticationContext } from '@lib/auth';
 import { getScheduleAccess } from './lib/access';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
-import { getVolunteerTicket } from './ticket/volunteerTicketData';
 import { readCachedSetting } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 
@@ -38,7 +38,7 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
     const [ hotelBookings, ticket, userSettings ] = scheduleContext
         ? await Promise.all([
             getVolunteerHotelBookings(scheduleContext.event, scheduleContext.user.id),
-            getVolunteerTicket(scheduleContext.event, scheduleContext.user.id),
+            new EventTickets(scheduleContext.event).getVolunteerTicket(scheduleContext.user.id),
             readUserSettings(scheduleContext.user.id, [
                 kDismissibleOverviewTileSettings.hotel,
                 kDismissibleOverviewTileSettings.ticket,

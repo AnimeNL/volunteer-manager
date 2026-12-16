@@ -20,7 +20,7 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { DisplayHelpRequestTarget } from '@lib/database';
-import type { HelpRequestEntry } from './helpRequestData';
+import type { HelpRequestEntry } from './HelpRequests';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableDetailCard } from '../components/ExpandableDetailCard';
 import { ExpandableScheduleGroup, ExpandableScheduleRow }

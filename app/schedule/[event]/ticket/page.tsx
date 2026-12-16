@@ -10,11 +10,11 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { EmptyStateCard } from '../components/EmptyStateCard';
+import { EventTickets } from '../events/EventTickets';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 import { QrCode } from '@components/QrCode';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
-import { getVolunteerTicket } from './volunteerTicketData';
 import { requireScheduleAccess } from '../lib/access';
 
 /**
@@ -24,7 +24,7 @@ import { requireScheduleAccess } from '../lib/access';
 export default async function ScheduleTicketPage(props: PageProps<'/schedule/[event]/ticket'>) {
     const { event: eventSlug } = await props.params;
     const { event, user } = await requireScheduleAccess(eventSlug);
-    const ticket = await getVolunteerTicket(event, user.id);
+    const ticket = await new EventTickets(event).getVolunteerTicket(user.id);
 
     return (
         <Page

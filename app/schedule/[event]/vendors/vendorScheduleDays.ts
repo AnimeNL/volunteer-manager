@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { CachedEvent } from '@lib/cache';
-import type { VendorScheduleShift } from './vendorData';
+import type { VendorScheduleShift } from './VendorSchedule';
 import { formatDate } from '@lib/Temporal';
 
 /**

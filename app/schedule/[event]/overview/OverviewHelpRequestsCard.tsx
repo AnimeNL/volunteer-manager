@@ -11,7 +11,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { keyframes, styled } from '@mui/material/styles';
 
-import type { PendingHelpRequestSummary } from '../help-requests/helpRequestData';
+import type { PendingHelpRequestSummary } from '../help-requests/HelpRequests';
 import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { formatShortRelativeTime } from '../lib/format';
