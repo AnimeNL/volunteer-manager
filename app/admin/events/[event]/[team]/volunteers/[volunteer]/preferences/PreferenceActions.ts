@@ -16,7 +16,7 @@ import db, { tEvents, tRoles, tUsersEvents, tUsersEventsPreferencesAvailability,
     tUsersEventsPreferencesRefunds, tUsersEventsPreferencesTraining } from '@lib/database';
 
 import { kAvailabilityBuildUpTearDownScheme, kServiceHoursProperty, kServiceTimingProperty }
-    from './AvailabilitySettings';
+    from './AvailabilitySettingsSchema';
 import { kEventAvailabilityStatus, kShirtFit, kShirtSize } from '@lib/database';
 import { kTemporalPlainDate, kTemporalZonedDateTime } from '@lib/ZodHelpers';
 

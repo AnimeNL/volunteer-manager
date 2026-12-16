@@ -27,10 +27,10 @@ import { styled } from '@mui/material/styles';
 import type { TimelineEvent } from '@app/admin/components/Timeline';
 import { HiddenInput } from '@components/HiddenInput';
 import { formatDate, isAfter, isBefore } from '@lib/Temporal';
+import { parseAvailabilityBuildUpTearDown } from './AvailabilitySettings';
 
-import { kAvailabilityBuildUpTearDownScheme, kAvailabilityTimelineColours,
-    kAvailabilityTimelineTitles, kServiceHoursOptions, kServiceTimingOptions }
-        from './AvailabilitySettings';
+import { kAvailabilityTimelineColours, kAvailabilityTimelineTitles, kServiceHoursOptions,
+    kServiceTimingOptions } from './AvailabilitySettings';
 
 /**
  * Dynamically loads the timeline component to reduce bundle size.
@@ -142,24 +142,15 @@ export function AvailabilityForm(props: AvailabilityFormProps) {
     let tearDownDayAfter: string = 'No';
 
     const serialisedBuildUpTearDown = watch('buildUpTearDown');
-    const validatedBuildUpTearDown = useMemo(() => {
-        try {
-            if (!serialisedBuildUpTearDown || serialisedBuildUpTearDown === 'undefined')
-                return { success: false, data: null! };
+    const validatedBuildUpTearDown = useMemo(
+        () => parseAvailabilityBuildUpTearDown(serialisedBuildUpTearDown),
+        [ serialisedBuildUpTearDown ]);
 
-            const deserialisedBuildUpTearDown = JSON.parse(serialisedBuildUpTearDown);
-            return kAvailabilityBuildUpTearDownScheme.safeParse(deserialisedBuildUpTearDown);
-        } catch (error: any) {
-            console.warn(`Unable to parse the build-up and tear-down data: ${error}`);
-            return { success: false, data: null! };
-        }
-    }, [ serialisedBuildUpTearDown ]);
-
-    if (validatedBuildUpTearDown.success) {
-        buildUpDayBefore = validatedBuildUpTearDown.data.buildUpDayBefore;
-        buildUpOpening = validatedBuildUpTearDown.data.buildUpOpening;
-        tearDownClosing = validatedBuildUpTearDown.data.tearDownClosing;
-        tearDownDayAfter = validatedBuildUpTearDown.data.tearDownDayAfter;
+    if (validatedBuildUpTearDown) {
+        buildUpDayBefore = validatedBuildUpTearDown.buildUpDayBefore;
+        buildUpOpening = validatedBuildUpTearDown.buildUpOpening;
+        tearDownClosing = validatedBuildUpTearDown.tearDownClosing;
+        tearDownDayAfter = validatedBuildUpTearDown.tearDownDayAfter;
     }
 
     const handleBuildUpTearDownChange = useCallback((field: string, event: unknown, value: any) => {

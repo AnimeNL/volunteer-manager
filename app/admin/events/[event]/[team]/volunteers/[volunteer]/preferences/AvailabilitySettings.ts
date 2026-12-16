@@ -1,17 +1,43 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { z } from 'zod/v4';
+/**
+ * Build-up and tear-down availability data stored in the database.
+ */
+export interface AvailabilityBuildUpTearDown {
+    buildUpDayBefore: string;
+    buildUpOpening: string;
+    tearDownClosing: string;
+    tearDownDayAfter: string;
+}
 
 /**
- * Validates the build-up and tear-down availability data stored in the database.
+ * Parses a JSON-encoded build-up and tear-down availability string, returning `undefined` when
+ * unset or invalid.
  */
-export const kAvailabilityBuildUpTearDownScheme = z.object({
-    buildUpDayBefore: z.string(),
-    buildUpOpening: z.string(),
-    tearDownClosing: z.string(),
-    tearDownDayAfter: z.string(),
-});
+export function parseAvailabilityBuildUpTearDown(
+    serialised: unknown,
+): AvailabilityBuildUpTearDown | undefined {
+    if (typeof serialised !== 'string' || !serialised || serialised === 'undefined')
+        return undefined;
+
+    try {
+        const parsed = JSON.parse(serialised);
+        if (!parsed || typeof parsed !== 'object')
+            return undefined;
+
+        const { buildUpDayBefore, buildUpOpening, tearDownClosing, tearDownDayAfter } = parsed;
+        if (typeof buildUpDayBefore !== 'string' || typeof buildUpOpening !== 'string' ||
+            typeof tearDownClosing !== 'string' || typeof tearDownDayAfter !== 'string') {
+            return undefined;
+        }
+
+        return { buildUpDayBefore, buildUpOpening, tearDownClosing, tearDownDayAfter };
+    } catch (error: any) {
+        console.warn(`Unable to parse the build-up and tear-down data: ${error}`);
+        return undefined;
+    }
+}
 
 /**
  * Defines the valid states for the availability timeline.
@@ -45,23 +71,8 @@ export const kExceptionTypeOptions = [
     { id: 'unavailable', label: 'Unavailable for shifts' },
 ];
 
-/**
- * Validates the requested number of volunteer service hours.
- */
-export const kServiceHoursProperty = z.union([
-    z.literal(12),
-    z.literal(16),
-    z.literal(20),
-    z.literal(24),
-]);
-
-/**
- * Validates the requested shift timing window.
- */
-export const kServiceTimingProperty = z.enum([ '8-20', '10-0', '14-3' ]);
-
-type ServiceHourValues = z.TypeOf<typeof kServiceHoursProperty>;
-type ServiceTimingValues = z.TypeOf<typeof kServiceTimingProperty>;
+type ServiceHourValues = 12 | 16 | 20 | 24;
+type ServiceTimingValues = '8-20' | '10-0' | '14-3';
 
 /**
  * Options for the number of hours that a volunteer wants to work.
@@ -81,4 +92,3 @@ export const kServiceTimingOptions: { id: ServiceTimingValues, label: string }[]
     { id: '10-0', label: 'Regular (10:00–00:00)' },
     { id: '14-3', label: 'Late (14:00–03:00)' },
 ];
-
