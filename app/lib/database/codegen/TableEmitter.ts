@@ -20,7 +20,7 @@ export type BuiltInColumnType =
 /**
  * Custom `ts-sql-query` column types that accept a `typeName` and optional `TypeAdapter`.
  */
-export type CustomColumnType =
+type CustomColumnType =
     | 'custom'
     | 'customComparable'
     | 'customInt'
@@ -33,7 +33,7 @@ export type CustomColumnType =
 /**
  * Reference to a `TypeAdapter` instance exported from another module.
  */
-export interface TypeAdapterReference {
+interface TypeAdapterReference {
     importPath: string;
     name: string;
 }

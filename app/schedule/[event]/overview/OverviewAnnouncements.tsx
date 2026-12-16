@@ -27,7 +27,7 @@ export interface OverviewAnnouncement {
 /**
  * Resolved announcements payload for the signed-in volunteer on the overview page.
  */
-export interface OverviewAnnouncementsData {
+interface OverviewAnnouncementsData {
     announcements: OverviewAnnouncement[];
     showTeamHeaders: boolean;
 }
