@@ -57,11 +57,13 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
     const { data, eventSlug } = props;
     const { active, teams, upcoming } = data;
 
-    if (!active.length)
+    if (!active.length && !upcoming.length)
         return null;
 
     const isMultiTeam = teams.length > 1;
-    const activeNames = formatVolunteerNames(active.map(volunteer => volunteer.firstName));
+    const activeNames = active.length > 0
+        ? formatVolunteerNames(active.map(volunteer => volunteer.firstName))
+        : 'None right now';
 
     return (
         <OverviewExpandableCard
@@ -86,7 +88,7 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
 
             { upcoming.length > 0 &&
                 <>
-                    <Divider />
+                    { active.length > 0 && <Divider /> }
                     <Typography
                         color="textSecondary"
                         component="div"

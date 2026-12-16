@@ -108,15 +108,39 @@ export class OverviewBackupSelector {
                 ...this.#projectUpcomingCandidates(team, upcoming, activeByUser));
         }
 
-        if (!active.length)
+        const upcoming = this.#selectEarliestWave(upcomingCandidates);
+        if (!active.length && !upcoming.length)
             return undefined;
+
+        if (!active.length) {
+            const upcomingTeams = new Map<string, OverviewTeamSummary>();
+            for (const volunteer of upcoming) {
+                const existing = upcomingTeams.get(volunteer.teamName);
+                if (existing) {
+                    existing.count++;
+                } else {
+                    const team = this.#eventState.volunteers.getTeams().find(
+                        candidate => candidate.name === volunteer.teamName);
+                    if (team) {
+                        upcomingTeams.set(team.name, {
+                            colourDark: team.colourDark,
+                            colourLight: team.colourLight,
+                            count: 1,
+                            name: team.name,
+                            slug: team.slug,
+                        });
+                    }
+                }
+            }
+            teams.push(...upcomingTeams.values());
+        }
 
         active.sort(OverviewBackupSelector.#compareVolunteers);
 
         return {
             active,
             teams,
-            upcoming: this.#selectEarliestWave(upcomingCandidates),
+            upcoming,
         };
     }
 
