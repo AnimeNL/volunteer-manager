@@ -7,7 +7,7 @@ import type { RawVolunteerRecord, TeamsSlice, VolunteersSlice } from './Voluntee
 import type { ScheduleSlice, ShiftsSlice } from './ShiftIndex';
 import { AvailabilityTimeline } from './AvailabilityTimeline';
 import { getBlobUrl } from '@lib/database/BlobStore';
-import { parseMapPolygon } from '@lib/map/MapPolygon';
+import { parseMapPolygon } from '@lib/map/MapPolygonSchema';
 import { readSettings } from '@lib/Settings';
 import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tActivitiesTimeslots,
     tEnvironmentsEvents, tEventsTeams, tRoles, tSchedule, tShifts, tShiftsCategories, tStorage,
