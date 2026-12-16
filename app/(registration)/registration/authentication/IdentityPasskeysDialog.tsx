@@ -1,7 +1,6 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Bowser from 'bowser';
 import { useCallback, useEffect, useState } from 'react';
 import { startRegistration } from '@simplewebauthn/browser';
 
@@ -26,6 +25,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Tooltip from '@mui/material/Tooltip';
 
 import type { PasskeyListEntry } from '@lib/auth/actions';
+import { parseUserAgent } from '@lib/UserAgent';
 
 import { createPasskeyChallengeAction, deletePasskeyAction, listPasskeysAction,
     registerPasskeyAction } from '@lib/auth/actions';
@@ -33,15 +33,15 @@ import { createPasskeyChallengeAction, deletePasskeyAction, listPasskeysAction,
 type Passkeys = PasskeyListEntry[];
 
 /**
- * Creates a friendly name for the passkey that's about to be created. We use the Bowser library to
- * extract the user's browser and platform, which they will generally not have too many of.
+ * Creates a friendly name for the passkey that's about to be created from the user's browser and
+ * operating system, which they will generally not have too many of.
  */
 function createFriendlyPasskeyName(): string | undefined {
-    if (!globalThis.window?.navigator?.userActivation)
+    if (!globalThis.window?.navigator?.userAgent)
         return undefined;
 
-    const browser = Bowser.parse(globalThis.window.navigator.userAgent);
-    return `${browser.browser.name ?? 'Unknown'} on ${browser.os.name ?? 'a device'}`;
+    const { browser, os } = parseUserAgent(globalThis.window.navigator.userAgent);
+    return `${browser ?? 'Unknown'} on ${os ?? 'a device'}`;
 }
 
 /**

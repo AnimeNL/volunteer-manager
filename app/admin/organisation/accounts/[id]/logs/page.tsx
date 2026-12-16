@@ -1,7 +1,6 @@
 // Copyright 2025 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Bowser from 'bowser';
 import { forbidden, notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
@@ -17,41 +16,10 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { canManageTargetAccount } from '../canManageTargetAccount';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { formatUserAgent } from '@lib/UserAgent';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication, revokeUserSession } from '@lib/auth';
 import db, { tUsers, tUsersSessions } from '@lib/database';
-
-/**
- * Formats a raw `User-Agent` string into a human-readable browser and operating system summary
- * using Bowser, falling back to the raw string (or "Unknown") when parsing does not yield useful
- * information.
- */
-function formatUserAgent(userAgent?: string): string {
-    if (!userAgent)
-        return 'Unknown';
-
-    try {
-        const parsed = Bowser.parse(userAgent);
-        const browserName = parsed.browser.name;
-        const majorVersion = parsed.browser.version?.split('.')[0];
-        const browserLabel = browserName
-            ? (majorVersion ? `${browserName} ${majorVersion}` : browserName)
-            : undefined;
-
-        const osName = parsed.os.name;
-
-        if (browserLabel && osName)
-            return `${browserLabel} on ${osName}`;
-        if (browserLabel)
-            return browserLabel;
-        if (osName)
-            return `Unknown browser on ${osName}`;
-    } catch {
-        // Ignore parsing failures and fall back to the raw user agent string.
-    }
-
-    return userAgent;
-}
 
 /**
  * Data source through which a user's active sessions can be listed and revoked.

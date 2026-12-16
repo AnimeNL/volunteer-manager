@@ -51,7 +51,6 @@
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.1",
     "barcode-detector": "^3.2.6",
-    "bowser": "^2.15.1",
     "d3-color": "^3.1.1",
     "d3-interpolate": "^3.0.2",
     "dayjs": "^1.11.23",
