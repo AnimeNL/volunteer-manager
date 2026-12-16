@@ -18,21 +18,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 WORKDIR /app
 
 # Copy package-related files first to leverage Docker's caching mechanism
-COPY package.json package-lock.json* pnpm-lock.yaml* .npmrc* ./
+COPY package.json package-lock.json .npmrc* ./
 
 ARG GH_TOKEN
 RUN git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://git@github.com/"
 
 # Install project dependencies with frozen lockfile for reproducible builds
 RUN --mount=type=cache,target=/root/.npm \
-    --mount=type=cache,target=/root/.local/share/pnpm/store \
-  if [ -f package-lock.json ]; then \
-    npm ci --no-audit --no-fund --ignore-scripts; \
-  elif [ -f pnpm-lock.yaml ]; then \
-    corepack enable pnpm && pnpm install --frozen-lockfile; \
-  else \
-    echo "No lockfile found." && exit 1; \
-  fi
+  npm ci --no-audit --no-fund --ignore-scripts
 
 # ============================================
 # Stage 2: Build Next.js application in standalone mode
@@ -54,13 +47,7 @@ ENV NEXT_BUILD_STANDALONE=1
 
 # Build Next.js application
 RUN --mount=type=cache,target=/app/.next/cache \
-  if [ -f package-lock.json ]; then \
-    npm run build; \
-  elif [ -f pnpm-lock.yaml ]; then \
-    corepack enable pnpm && pnpm build; \
-  else \
-    echo "No lockfile found." && exit 1; \
-  fi
+  npm run build
 
 # ============================================
 # Stage 3: Run Next.js application
@@ -80,8 +67,7 @@ ENV HOSTNAME="0.0.0.0"
 COPY --from=builder --chown=node:node /app/public ./public
 
 # Set the correct permission for prerender cache
-RUN mkdir .next
-RUN chown node:node .next
+RUN mkdir -p .next && chown node:node .next
 
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
@@ -94,10 +80,6 @@ USER node
 
 # Expose port 3000 to allow HTTP traffic
 EXPOSE 3000
-
-# Expose the environment information to the runtime
-ENV PORT=$PORT
-ENV HOSTNAME="0.0.0.0"
 
 # Start Next.js standalone server
 CMD ["node", "server.js"]
