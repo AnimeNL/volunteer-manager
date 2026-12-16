@@ -3,13 +3,28 @@
 
 'use client';
 
+import type { Dayjs } from 'dayjs';
 import { createContext, useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { FormProvider as RHFFormProvider, useForm } from '@proxy/react-hook-form-mui';
 
 import type { ServerAction, ServerActionResult } from '@lib/serverAction';
-import { dayjs } from '@lib/DateTime';
+
+/**
+ * Minimal structural interface matching a `Dayjs` instance with the `utc` plugin enabled, used
+ * to serialize date-picker values on submit without eagerly importing `dayjs`.
+ */
+interface DayjsLike {
+    $isDayjsObject: boolean;
+    utc(): { toISOString(): string };
+}
+
+/**
+ * Cached `@lib/DateTime` `dayjs` instance, populated lazily only when `defaultValues` contains a
+ * `Temporal.ZonedDateTime` string.
+ */
+let loadedDayjs: typeof import('@lib/DateTime').dayjs | undefined;
 
 /**
  * Regular expression to match a given value as something that may be interpretable by the Temporal
@@ -20,6 +35,24 @@ import { dayjs } from '@lib/DateTime';
  */
 const kTemporalZonedDateTimeRegexp =
     /^(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d\.\d+)|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d)|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d)/;
+
+/**
+ * Returns whether `value` looks like a serialized `Temporal.ZonedDateTime` string.
+ */
+function isTemporalZonedDateTimeString(value: unknown): value is string {
+    return typeof value === 'string' &&
+        kTemporalZonedDateTimeRegexp.test(value) &&
+        !value.startsWith('[') &&
+        value.includes('[');
+}
+
+/**
+ * Returns whether `value` is a `Dayjs` instance with `.utc()` support.
+ */
+function isDayjsValue(value: unknown): value is DayjsLike {
+    return !!value && typeof value === 'object' && '$isDayjsObject' in value &&
+        typeof (value as DayjsLike).utc === 'function';
+}
 
 /**
  * Type of the <FormProviderContext> details.
@@ -96,6 +129,25 @@ export function FormProvider(props: React.PropsWithChildren<FormProviderProps>) 
 
     const [ isPending, startTransition ] = useTransition();
     const [ state, setState ] = useState<ServerActionResult | undefined>();
+    const [ dayjsReady, setDayjsReady ] = useState<boolean>(() => !!loadedDayjs);
+
+    const hasZonedDateTime = useMemo(
+        () => !!defaultValues && Object.values(defaultValues).some(isTemporalZonedDateTimeString),
+        [ defaultValues ]);
+
+    useEffect(() => {
+        if (!hasZonedDateTime || loadedDayjs)
+            return;
+
+        let cancelled = false;
+        void import('@lib/DateTime').then(module => {
+            loadedDayjs = module.dayjs;
+            if (!cancelled)
+                setDayjsReady(true);
+        });
+
+        return () => { cancelled = true; };
+    }, [ hasZonedDateTime ]);
 
     // Process the `defaultValues` to transform `ZonedDateTime`-compatible date and time notations
     // to DayJS instances, which we still require for the Material UI date components.
@@ -104,26 +156,25 @@ export function FormProvider(props: React.PropsWithChildren<FormProviderProps>) 
         if (!defaultValues)
             return undefined;
 
+        if (!hasZonedDateTime)
+            return defaultValues;
+
         let cachedTimezone = timezone;
 
-        const processedDefaultValues: Record<string, dayjs.Dayjs | boolean | number | string> = {};
+        const processedDefaultValues: Record<string, Dayjs | boolean | number | string> = {};
         for (const [ key, value ] of Object.entries(defaultValues)) {
-            if (typeof value === 'string' && kTemporalZonedDateTimeRegexp.test(value)) {
+            if (isTemporalZonedDateTimeString(value)) {
+                if (!dayjsReady || !loadedDayjs)
+                    continue;
+
                 try {
                     cachedTimezone ??= Temporal.Now.timeZoneId();  // default to the local timezone
-
-                    // TODO: Figure out why |kTemporalZonedDateTimeRegexp| fires on any value that
-                    // may contain a timestamp, as opposed to just on real timestamps. Ugh.
-                    if (value.startsWith('[') || !value.includes('[')) {
-                        processedDefaultValues[key] = value;
-                        continue;
-                    }
 
                     const zonedDateTime = Temporal.ZonedDateTime.from(value);
                     const localDateTime = zonedDateTime.withTimeZone(cachedTimezone);
 
-                    processedDefaultValues[key] =
-                        dayjs(localDateTime.toString({ timeZoneName: 'never' })).tz(cachedTimezone);
+                    processedDefaultValues[key] = loadedDayjs(
+                        localDateTime.toString({ timeZoneName: 'never' })).tz(cachedTimezone);
 
                     continue;
 
@@ -137,7 +188,7 @@ export function FormProvider(props: React.PropsWithChildren<FormProviderProps>) 
 
         return processedDefaultValues;
 
-    }, [ defaultValues, timezone ]);
+    }, [ dayjsReady, defaultValues, hasZonedDateTime, timezone ]);
 
     // biome-ignore lint/correctness/useHookAtTopLevel: intentional behaviour
     const form = props.form ?? useForm({ defaultValues: processedDefaultValues });
@@ -163,7 +214,7 @@ export function FormProvider(props: React.PropsWithChildren<FormProviderProps>) 
 
             if (!!data && typeof data === 'object') {
                 for (const [ key, value ] of Object.entries(data)) {
-                    if (dayjs.isDayjs(value))
+                    if (isDayjsValue(value))
                         (data as any)[key] = value.utc().toISOString();
                 }
             }
