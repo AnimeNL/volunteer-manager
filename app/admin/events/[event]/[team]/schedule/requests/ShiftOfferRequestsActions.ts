@@ -48,7 +48,7 @@ export async function decideShiftOfferRequest(
                 .where(tSchedule.scheduleId.equals(data.scheduleId))
                     .and(tSchedule.eventId.equals(event.id))
                     .and(tSchedule.scheduleDeleted.isNull())
-                    .and(tSchedule.scheduleAvailable.equals(/* false= */ 0))
+                    .and(tSchedule.scheduleAvailable.equals(false))
                     .and(tSchedule.scheduleOfferRequested.isNotNull())
                 .select({
                     shiftId: tSchedule.shiftId,
@@ -61,7 +61,7 @@ export async function decideShiftOfferRequest(
 
             const affectedRows = await tx.update(tSchedule)
                 .set({
-                    scheduleAvailable: data.approved ? 1 : 0,
+                    scheduleAvailable: !!data.approved,
                     scheduleOfferRequested: null,
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
@@ -69,7 +69,7 @@ export async function decideShiftOfferRequest(
                 .where(tSchedule.scheduleId.equals(data.scheduleId))
                     .and(tSchedule.eventId.equals(event.id))
                     .and(tSchedule.scheduleDeleted.isNull())
-                    .and(tSchedule.scheduleAvailable.equals(/* false= */ 0))
+                    .and(tSchedule.scheduleAvailable.equals(false))
                     .and(tSchedule.scheduleOfferRequested.isNotNull())
                 .executeUpdate();
 

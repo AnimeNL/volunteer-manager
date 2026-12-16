@@ -48,7 +48,7 @@ const loadVendorShifts = cache(
                     .innerJoin(tVendors)
                         .on(tVendors.vendorId.equals(tVendorsSchedule.vendorId))
                             .and(tVendors.eventId.equals(eventId))
-                            .and(tVendors.vendorVisible.equals(/* true= */ 1))
+                            .and(tVendors.vendorVisible.equals(true))
                     .where(tVendorsSchedule.vendorsScheduleDeleted.isNull())
                     .select({
                         vendorId: tVendors.vendorId,

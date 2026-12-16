@@ -55,7 +55,7 @@ export async function updateVendorSchedule(
                     .and(vendorsScheduleJoin.vendorsScheduleDeleted.isNull())
             .where(tVendors.eventId.equals(event.id))
                 .and(tVendors.vendorTeam.equals(parsedVendorTeam.data))
-                .and(tVendors.vendorVisible.equals(/* true= */ 1))
+                .and(tVendors.vendorVisible.equals(true))
             .select({
                 id: tVendors.vendorId,
                 schedule: db.aggregateAsArray({

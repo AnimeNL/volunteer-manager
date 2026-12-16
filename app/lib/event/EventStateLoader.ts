@@ -98,7 +98,7 @@ export class EventStateLoader implements EventStateDataSource {
                     id: tActivities.activityId,
                     title: tActivities.activityTitle,
                     type: tActivities.activityType,
-                    visible: tActivities.activityVisible.equals(/* true= */ 1),
+                    visible: tActivities.activityVisible,
                     locationId: tActivities.activityLocationId,
                 })
                 .executeSelectMany(),
@@ -262,7 +262,7 @@ export class EventStateLoader implements EventStateDataSource {
                 teamId: tShifts.teamId,
                 categoryId: tShifts.shiftCategoryId,
                 categoryName: tShiftsCategories.shiftCategoryName,
-                countsContribution: tShiftsCategories.shiftCategoryCountContribution.equals(1),
+                countsContribution: tShiftsCategories.shiftCategoryCountContribution,
                 name: tShifts.shiftName,
                 description: tShifts.shiftDescription,
                 colour: tShifts.shiftColour,

@@ -18,7 +18,7 @@ export class TrainingsExtraTable extends Table<DBConnection, 'TrainingsExtraTabl
     trainingExtraName = this.columnWithDefaultValue('training_extra_name', 'string');
     trainingExtraEmail = this.columnWithDefaultValue('training_extra_email', 'string');
     trainingExtraBirthdate = this.optionalColumnWithDefaultValue<Temporal.PlainDate>('training_extra_birthdate', 'customLocalDate', 'date', TemporalTypeAdapter);
-    trainingExtraVisible = this.columnWithDefaultValue('training_extra_visible', 'int');
+    trainingExtraVisible = this.columnWithDefaultValue('training_extra_visible', 'boolean');
 
     constructor() {
         super('trainings_extra');

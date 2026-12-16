@@ -43,7 +43,7 @@ export async function sendCommunicationToActivityOwner(
                 .and(tActivities.activityDeleted.isNull())
             .select({
                 id: tActivities.activityId,
-                helpRequested: tActivities.activityHelpNeeded.equals(/* true= */ 1),
+                helpRequested: tActivities.activityHelpNeeded,
                 requestAssignee: tActivities.activityRequestAssignee,
                 reportToEmail: tActivities.activityReportToEmail,
                 reportToName: tActivities.activityReportToName,

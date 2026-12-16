@@ -150,16 +150,24 @@ do {
     // TINYINT(1) columns are boolean flags in MariaDB (while wider TINYINT columns remain integers).
     generator.registerType(/^tinyint\(1\)(\s+unsigned)?$/i, 'boolean', {
         tables: [
+            'activities',
             'content',
+            'duty_book_attachments',
             'email_accounts_permissions',
             'events',
             'events_teams',
+            'hotels',
             'nardo',
             'permissions',
             'roles',
+            'schedule',
+            'shifts_categories',
             'subscriptions',
             'teams',
             'teams_roles',
+            'trainings',
+            'trainings_assignments',
+            'trainings_extra',
             'users',
             'users_events',
             'users_events_preferences_availability',
@@ -168,6 +176,7 @@ do {
             'users_events_preferences_refunds',
             'users_events_preferences_training',
             'users_passkeys',
+            'vendors',
         ],
     });
 

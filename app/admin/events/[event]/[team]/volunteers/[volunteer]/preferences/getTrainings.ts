@@ -12,7 +12,7 @@ export async function getTrainings(eventId: number) {
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tTrainings.eventId))
         .where(tTrainings.eventId.equals(eventId))
-            .and(tTrainings.trainingVisible.equals(/* true= */ 1))
+            .and(tTrainings.trainingVisible.equals(true))
         .select({
             id: tTrainings.trainingId,
 

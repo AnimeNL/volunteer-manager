@@ -138,7 +138,7 @@ export async function offerShift(formData: unknown) {
 
             const affectedRows = await tx.update(tSchedule)
                 .set({
-                    scheduleAvailable: needsLeadApproval ? 0 : 1,
+                    scheduleAvailable: !needsLeadApproval,
                     scheduleOfferRequested: needsLeadApproval ? tx.currentZonedDateTime() : null,
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
@@ -146,7 +146,7 @@ export async function offerShift(formData: unknown) {
                 .where(tSchedule.scheduleId.equals(data.scheduleId))
                     .and(tSchedule.eventId.equals(event.id))
                     .and(tSchedule.userId.equals(user.id))
-                    .and(tSchedule.scheduleAvailable.equals(/* false= */ 0))
+                    .and(tSchedule.scheduleAvailable.equals(false))
                     .and(tSchedule.scheduleOfferRequested.isNull())
                     .and(tSchedule.scheduleDeleted.isNull())
                     .and(tSchedule.scheduleTimeStart.greaterThan(currentTime))
@@ -259,7 +259,7 @@ export async function cancelShiftOffer(formData: unknown) {
 
             const affectedRows = await tx.update(tSchedule)
                 .set({
-                    scheduleAvailable: 0,
+                    scheduleAvailable: false,
                     scheduleOfferRequested: null,
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
@@ -270,7 +270,7 @@ export async function cancelShiftOffer(formData: unknown) {
                     .and(tSchedule.scheduleDeleted.isNull())
                     .and(tSchedule.scheduleTimeStart.greaterThan(currentTime))
                     .and(tSchedule.scheduleOfferRequested.isNotNull()
-                        .or(tSchedule.scheduleAvailable.equals(/* true= */ 1)))
+                        .or(tSchedule.scheduleAvailable.equals(true)))
                 .executeUpdate();
 
             if (!affectedRows)

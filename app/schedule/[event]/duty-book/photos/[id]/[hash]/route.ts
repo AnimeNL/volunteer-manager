@@ -42,7 +42,7 @@ export async function GET(
             authorUserId: tDutyBook.dutyBookUserId,
             bytes: tStorage.fileData,
             hidden: tDutyBook.dutyBookHidden.isNotNull(),
-            isPublic: tDutyBookAttachments.attachmentPublic.equals(/* true= */ 1),
+            isPublic: tDutyBookAttachments.attachmentPublic,
             mimeType: tStorage.fileMimeType,
             teamId: tDutyBook.dutyBookTeamId,
         })

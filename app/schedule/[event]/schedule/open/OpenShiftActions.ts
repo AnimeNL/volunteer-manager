@@ -53,7 +53,7 @@ export async function claimOpenShift(formData: unknown) {
                     .on(tTeams.teamId.equals(tShifts.teamId))
                 .where(tSchedule.scheduleId.equals(data.scheduleId))
                     .and(tSchedule.eventId.equals(event.id))
-                    .and(tSchedule.scheduleAvailable.equals(/* true= */ 1))
+                    .and(tSchedule.scheduleAvailable.equals(true))
                     .and(tSchedule.scheduleDeleted.isNull())
                 .select({
                     end: tSchedule.scheduleTimeEnd,
@@ -88,14 +88,14 @@ export async function claimOpenShift(formData: unknown) {
             const affectedRows = await tx.update(tSchedule)
                 .set({
                     userId: user.id,
-                    scheduleAvailable: 0,
+                    scheduleAvailable: false,
                     scheduleOfferRequested: null,
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
                 })
                 .where(tSchedule.scheduleId.equals(data.scheduleId))
                     .and(tSchedule.eventId.equals(event.id))
-                    .and(tSchedule.scheduleAvailable.equals(/* true= */ 1))
+                    .and(tSchedule.scheduleAvailable.equals(true))
                     .and(tSchedule.scheduleDeleted.isNull())
                     .and(tSchedule.scheduleTimeStart.greaterThan(currentTime))
                 .executeUpdate();

@@ -116,7 +116,7 @@ const programHistoryDataSource = createDataSource('admin/event/program/history',
                 .and(tActivitiesLogs.locationId.isNotNull().onlyWhen(
                     !context.activityId && context.scope === 'locations'))
                 .and(tActivitiesLogs.activityId.isNotNull().and(
-                    activitiesJoin.activityHelpNeeded.equals(1).or(
+                    activitiesJoin.activityHelpNeeded.equals(true).or(
                         tActivitiesLogs.mutationFields.containsInsensitive('help'))).onlyWhen(
                             !context.activityId && context.scope === 'requests'))
             .select({

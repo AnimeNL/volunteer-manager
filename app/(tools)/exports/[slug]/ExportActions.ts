@@ -470,7 +470,7 @@ async function exportTrainings(
                 .and(usersEventsJoin.eventId.equals(metadata.eventId))
                 .and(usersEventsJoin.teamId.equalsIfValue(metadata.teamId))
         .where(tTrainingsAssignments.eventId.equals(metadata.eventId))
-            .and(tTrainingsAssignments.assignmentConfirmed.equals(/* true= */ 1))
+            .and(tTrainingsAssignments.assignmentConfirmed.equals(true))
             .and(usersEventsJoin.teamId.equalsIfValue(metadata.teamId))
         .select({
             date: tTrainings.trainingStart,
@@ -594,7 +594,7 @@ async function exportVolunteers(
 
     const vendorList = await db.selectFrom(tVendors)
         .where(tVendors.eventId.equals(metadata.eventId))
-            .and(tVendors.vendorVisible.equals(/* true= */ 1))
+            .and(tVendors.vendorVisible.equals(true))
             .and(tVendors.vendorTeam.equals('first-aid'))
         .select({
             team: tVendors.vendorTeam,

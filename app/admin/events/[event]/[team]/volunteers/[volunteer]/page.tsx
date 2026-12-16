@@ -605,7 +605,7 @@ async function TrainingStatusTile(props: TrainingStatusTileProps) {
             .where(tTrainingsAssignments.eventId.equals(props.event))
                 .and(tTrainingsAssignments.assignmentUserId.equals(props.user))
             .select({
-                confirmed: tTrainingsAssignments.assignmentConfirmed.equals(/* true= */ 1),
+                confirmed: tTrainingsAssignments.assignmentConfirmed,
                 updated: tTrainingsAssignments.assignmentUpdated.isNotNull(),
             })
             .executeSelectNoneOrOne(),

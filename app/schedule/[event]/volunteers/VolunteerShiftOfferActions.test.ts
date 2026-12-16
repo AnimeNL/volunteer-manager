@@ -104,7 +104,7 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => buildOfferRow());
         mockConnection.expect('update', (_query, params) => {
-            expect(params[0]).toBe(1);
+            expect(params[0]).toBe(true);
             return 1;
         });
         mockConnection.expect('insert', () => 1);
@@ -125,7 +125,7 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('selectOneRow',
             () => buildOfferRow({ start: '2026-06-05 12:15:00' }));
         mockConnection.expect('update', (_query, params) => {
-            expect(params[0]).toBe(0);
+            expect(params[0]).toBe(false);
             return 1;
         });
         mockConnection.expect('insert', () => 1);

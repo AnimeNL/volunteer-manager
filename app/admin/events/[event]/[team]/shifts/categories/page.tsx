@@ -83,7 +83,7 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
                 shiftCategoryName: partialRow.name,
                 shiftCategoryColour: partialRow.colour,
                 shiftCategoryExcitement: partialRow.excitement,
-                shiftCategoryCountContribution: countContribution ? 1 : 0,
+                shiftCategoryCountContribution: !!countContribution,
                 shiftCategoryOrder: order,
             })
             .returningLastInsertedId()
@@ -147,8 +147,7 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
                 name: tShiftsCategories.shiftCategoryName,
                 colour: tShiftsCategories.shiftCategoryColour,
                 excitement: tShiftsCategories.shiftCategoryExcitement,
-                countContribution:
-                    tShiftsCategories.shiftCategoryCountContribution.equals(/* true= */ 1),
+                countContribution: tShiftsCategories.shiftCategoryCountContribution,
                 order: tShiftsCategories.shiftCategoryOrder,
             })
             .orderBy('order', 'asc')
@@ -184,7 +183,7 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
                 shiftCategoryName: updatedRow.name,
                 shiftCategoryColour: updatedRow.colour,
                 shiftCategoryExcitement: updatedRow.excitement,
-                shiftCategoryCountContribution: updatedRow.countContribution ? 1 : 0,
+                shiftCategoryCountContribution: !!updatedRow.countContribution,
             })
             .where(tShiftsCategories.shiftCategoryId.equals(updatedRow.id))
                 .and(tShiftsCategories.shiftCategoryDeleted.isNull())

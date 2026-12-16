@@ -537,7 +537,7 @@ async function TrainingStatusButton(props: ApplicationStatusButtonProps) {
             informationPublished: tEvents.trainingInformationPublished,
             training: {
                 assignedDate: trainingsAssignedJoin.trainingStart,
-                confirmed: trainingsAssignmentsJoin.assignmentConfirmed.equals(/* true= */ 1),
+                confirmed: trainingsAssignmentsJoin.assignmentConfirmed.equals(true),
                 preferenceDate: trainingsPreferenceJoin.trainingStart,
                 updated: preferencesTrainingJoin.preferenceVersion,
             },

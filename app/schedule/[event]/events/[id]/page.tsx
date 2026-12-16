@@ -162,7 +162,7 @@ export default async function ScheduleEventPage(
                 .where(tActivities.activityId.equals(activityId))
                     .and(tActivities.activityDeleted.isNull())
                 .select({
-                    adultsOnly: tActivities.activityTypeAdultsOnly.equals(/* true= */ 1),
+                    adultsOnly: tActivities.activityTypeAdultsOnly,
                     description: tActivities.activityDescription,
                     descriptionWeb: tActivities.activityDescriptionWeb,
                     maxVisitors: tActivities.activityMaxVisitors,

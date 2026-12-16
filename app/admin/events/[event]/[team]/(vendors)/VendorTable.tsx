@@ -117,7 +117,7 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
                 vendorShirtFit: shirtFit,
                 vendorShirtSize: shirtSize,
                 vendorModified: db.currentZonedDateTime(),
-                vendorVisible: /* true= */ 1,
+                vendorVisible: true,
             })
             .returningLastInsertedId()
             .executeInsert();
@@ -139,11 +139,11 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
 
     async delete(row, props, context) {
         const affectedRows = await db.update(tVendors)
-            .set({ vendorVisible: /* false= */ 0 })
+            .set({ vendorVisible: false })
             .where(tVendors.vendorId.equals(row.id))
                 .and(tVendors.eventId.equals(context.event.id))
                 .and(tVendors.vendorTeam.equals(context.team))
-                .and(tVendors.vendorVisible.equals(/* true= */ 1))
+                .and(tVendors.vendorVisible.equals(true))
             .executeUpdate();
 
         invalidateCache('event.vendors', { eventId: context.event.id });
@@ -165,7 +165,7 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
         const vendors = await db.selectFrom(tVendors)
             .where(tVendors.eventId.equals(context.event.id))
                 .and(tVendors.vendorTeam.equals(context.team))
-                .and(tVendors.vendorVisible.equals(/* true= */ 1))
+                .and(tVendors.vendorVisible.equals(true))
             .select({
                 id: tVendors.vendorId,
                 firstName: tVendors.vendorFirstName,
@@ -203,7 +203,7 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
             .where(tVendors.eventId.equals(context.event.id))
                 .and(tVendors.vendorId.equals(row.id))
                 .and(tVendors.vendorTeam.equals(context.team))
-                .and(tVendors.vendorVisible.equals(/* true= */ 1))
+                .and(tVendors.vendorVisible.equals(true))
             .executeUpdate();
 
         invalidateCache('event.vendors', { eventId: context.event.id });

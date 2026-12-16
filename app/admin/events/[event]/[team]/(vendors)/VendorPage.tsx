@@ -70,7 +70,7 @@ export async function VendorPage(props: {
                 .and(vendorsScheduleJoin.vendorsScheduleDeleted.isNull())
         .where(tVendors.vendorTeam.equals(config.vendorTeam))
             .and(tVendors.eventId.equals(event.id))
-            .and(tVendors.vendorVisible.equals(/* true= */ 1))
+            .and(tVendors.vendorVisible.equals(true))
         .select({
             id: tVendors.vendorId,
             name: tVendors.vendorFirstName.concat(' ').concat(tVendors.vendorLastName),

@@ -103,7 +103,7 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
                     toZonedDateTime(partialRow.date, partialRow.end, context.event.timeZone),
                 trainingAddress: partialRow.address ?? null,
                 trainingCapacity: partialRow.capacity,
-                trainingVisible: 1,
+                trainingVisible: true,
             })
             .returningLastInsertedId()
             .executeInsert();
@@ -134,11 +134,11 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
 
         const affectedRows = await db.update(tTrainings)
             .set({
-                trainingVisible: 0,
+                trainingVisible: false,
             })
             .where(tTrainings.trainingId.equals(row.id))
                 .and(tTrainings.eventId.equals(context.event.id))
-                .and(tTrainings.trainingVisible.equals(/* true= */ 1))
+                .and(tTrainings.trainingVisible.equals(true))
             .executeUpdate();
 
         LogBuilder.for('DeleteTrainingSession')
@@ -165,7 +165,7 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
                     .and(trainingsAssignmentsJoin.assignmentTrainingId.equals(
                         tTrainings.trainingId))
             .where(tTrainings.eventId.equals(context.event.id))
-                .and(tTrainings.trainingVisible.equals(/* true= */ 1))
+                .and(tTrainings.trainingVisible.equals(true))
             .select({
                 id: tTrainings.trainingId,
                 address: tTrainings.trainingAddress,
@@ -212,7 +212,7 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
             })
             .where(tTrainings.trainingId.equals(row.id))
                 .and(tTrainings.eventId.equals(context.event.id))
-                .and(tTrainings.trainingVisible.equals(/* true= */ 1))
+                .and(tTrainings.trainingVisible.equals(true))
             .executeUpdate();
 
         LogBuilder.for('UpdateTrainingSession')

@@ -51,7 +51,7 @@ export async function getAverageShiftsPerVolunteer(filters: Filters): Promise<Li
             hasPermissionGrant: rolesJoin.rolePermissionGrant.isNotNull(),
             hasContributionCounted:
                 shiftsCategoriesJoin.shiftCategoryCountContribution.isNull().or(
-                    shiftsCategoriesJoin.shiftCategoryCountContribution.equals(/* true= */ 1)),
+                    shiftsCategoriesJoin.shiftCategoryCountContribution.equals(true)),
 
             volunteers: db.countDistinct(usersEventsJoin.userId),
             shifts: db.sum(

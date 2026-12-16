@@ -52,7 +52,7 @@ describe('Connection', () => {
                 hotelRoomName: 'Fancy Room',
                 hotelRoomPeople: 2,
                 hotelRoomPrice: 18000,
-                hotelRoomPrivate: 0,
+                hotelRoomPrivate: false,
             }).returningLastInsertedId().executeInsert();
 
             expect(result).toEqual(42);
@@ -216,7 +216,7 @@ describe('ConcurrentMariaDBPoolQueryRunner & transactions', () => {
                 hotelRoomName: 'Room',
                 hotelRoomPeople: 2,
                 hotelRoomPrice: 10000,
-                hotelRoomPrivate: 0,
+                hotelRoomPrivate: false,
             }).returningLastInsertedId().executeInsert();
 
             const row = await tx.selectFrom(tHotels)

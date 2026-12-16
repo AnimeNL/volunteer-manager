@@ -9,12 +9,12 @@ import db, { tHotels } from '@lib/database';
 export async function getHotelRooms(eventId: number) {
     return await db.selectFrom(tHotels)
         .where(tHotels.eventId.equals(eventId))
-            .and(tHotels.hotelRoomVisible.equals(1))
+            .and(tHotels.hotelRoomVisible.equals(true))
             .and(tHotels.hotelRoomDeleted.isNull())
         .select({
             id: tHotels.hotelId,
             label: tHotels.hotelName.concat(' - ').concat(tHotels.hotelRoomName),
-            private: tHotels.hotelRoomPrivate.equals(/* true= */ 1),
+            private: tHotels.hotelRoomPrivate,
         })
         .orderBy('label', 'asc')
         .executeSelectMany();

@@ -19,7 +19,7 @@ export class TrainingsAssignmentsTable extends Table<DBConnection, 'TrainingsAss
     assignmentExtraId = this.optionalColumnWithDefaultValue('assignment_extra_id', 'int');
     assignmentTrainingId = this.optionalColumnWithDefaultValue('assignment_training_id', 'int');
     assignmentUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('assignment_updated', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);
-    assignmentConfirmed = this.columnWithDefaultValue('assignment_confirmed', 'int');
+    assignmentConfirmed = this.columnWithDefaultValue('assignment_confirmed', 'boolean');
     preferenceTrainingId = this.optionalColumnWithDefaultValue('preference_training_id', 'int');
     preferenceUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('preference_updated', 'customLocalDateTime', 'timestamp', TemporalTypeAdapter);
 

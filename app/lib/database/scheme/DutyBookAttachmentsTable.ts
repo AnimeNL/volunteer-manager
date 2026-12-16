@@ -17,7 +17,7 @@ export class DutyBookAttachmentsTable extends Table<DBConnection, 'DutyBookAttac
     dutyBookId = this.column('duty_book_id', 'int');
     fileId = this.column('file_id', 'int');
     attachmentOrder = this.columnWithDefaultValue('attachment_order', 'int');
-    attachmentPublic = this.columnWithDefaultValue('attachment_public', 'int');
+    attachmentPublic = this.columnWithDefaultValue('attachment_public', 'boolean');
     attachmentDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('attachment_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
 
     constructor() {

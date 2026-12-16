@@ -183,7 +183,7 @@ export async function reportIncident(formData: unknown) {
                     dutyBookId: incidentId,
                     fileId,
                     attachmentOrder: index,
-                    attachmentPublic: 0,
+                    attachmentPublic: false,
                 })
                 .executeInsert();
         }

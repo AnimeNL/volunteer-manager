@@ -223,7 +223,7 @@ export async function getDutyBookPageData(
             .select({
                 dutyBookId: tDutyBookAttachments.dutyBookId,
                 hash: tStorage.fileHash,
-                isPublic: tDutyBookAttachments.attachmentPublic.equals(/* true= */ 1),
+                isPublic: tDutyBookAttachments.attachmentPublic,
             })
             .orderBy(tDutyBookAttachments.attachmentOrder, 'asc')
             .orderBy(tDutyBookAttachments.dutyBookAttachmentId, 'asc')

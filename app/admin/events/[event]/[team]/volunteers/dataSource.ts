@@ -173,7 +173,7 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
             .where(tSchedule.userId.equals(tUsersEvents.userId))
                 .and(tSchedule.eventId.equals(tUsersEvents.eventId))
                 .and(tSchedule.scheduleDeleted.isNull())
-                .and(tShiftsCategories.shiftCategoryCountContribution.equals(/* true= */ 1))
+                .and(tShiftsCategories.shiftCategoryCountContribution.equals(true))
             .selectOneColumn(db.sum(shiftSecondsFragment).valueWhenNull(0))
             .forUseAsInlineQueryValue();
 
@@ -274,7 +274,7 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                     trainingConfirmed:
                         tEvents.trainingEnabled.equals(true).and(
                             trainingsAssignmentsJoin.assignmentConfirmed.equals(
-                                /* true= */ 1).valueWhenNull(/* false= */ false)),
+                                true).valueWhenNull(/* false= */ false)),
                     trainingEligible:
                         tEvents.trainingEnabled.equals(true).and(
                             tUsersEvents.trainingEligible.valueWhenNull(

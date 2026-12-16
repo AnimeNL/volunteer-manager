@@ -100,7 +100,7 @@ const programRequestsDataSource = createDataSource('admin/event/program/requests
                     .and(shiftsJoin.eventId.equals(context.event.id))
                     .and(shiftsJoin.shiftDeleted.isNull())
             .where(tActivities.activityFestivalId.equals(festivalId))
-                .and(tActivities.activityHelpNeeded.equals(/* true= */ 1))
+                .and(tActivities.activityHelpNeeded.equals(true))
                 .and(tActivities.activityDeleted.isNull())
                 .and(tActivities.activityTitle.containsInsensitiveIfValue(params.search).or(
                     tActivities.activityRequestNotes.containsInsensitiveIfValue(params.search).or(

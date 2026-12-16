@@ -94,7 +94,7 @@ type UpdateInfo = { fields: string[], severity: MutationSeverity; };
  */
 type UpdateField = { name: string; weight: number; } &
     (
-        { comparison: 'boolean'; stored?: number; current?: boolean } |
+        { comparison: 'boolean'; stored?: boolean; current?: boolean } |
         { comparison: 'number'; stored?: number; current?: number | null } |
         { comparison: 'string'; stored?: string; current?: string | null }
     );
@@ -640,17 +640,17 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
             activityRules: activity.rules,
             activityUrl: activity.url,
             activityPrice: activity.price,
-            activityHelpNeeded: activity.helpNeeded ? 1 : 0,
+            activityHelpNeeded: !!activity.helpNeeded,
             activityMaxVisitors: activity.maxVisitors,
             activityReportToEmail: activity.reportToEmail,
             activityReportToName: activity.reportToName,
-            activityTypeAdultsOnly: activity.activityType?.adultsOnly ? 1 : 0,
-            activityTypeCompetition: activity.activityType?.competition ? 1 : 0,
-            activityTypeCosplay: activity.activityType?.cosplay ? 1 : 0,
-            activityTypeEvent: activity.activityType?.event ? 1 : 0,
-            activityTypeGameRoom: activity.activityType?.gameRoom ? 1 : 0,
-            activityTypeVideo: activity.activityType?.video ? 1 : 0,
-            activityVisible: activity.visible ? 1 : 0,
+            activityTypeAdultsOnly: !!activity.activityType?.adultsOnly,
+            activityTypeCompetition: !!activity.activityType?.competition,
+            activityTypeCosplay: !!activity.activityType?.cosplay,
+            activityTypeEvent: !!activity.activityType?.event,
+            activityTypeGameRoom: !!activity.activityType?.gameRoom,
+            activityTypeVideo: !!activity.activityType?.video,
+            activityVisible: !!activity.visible,
             activityVisibleReason: activity.reasonInvisible,
         };
     }

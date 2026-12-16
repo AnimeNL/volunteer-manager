@@ -42,7 +42,7 @@ export async function queryActivityContext(db: DBConnection, activityId: number)
             .and(tActivities.activityDeleted.isNull())
         .select({
             description: tActivities.activityDescription,
-            helpRequested: tActivities.activityHelpNeeded.equals(/* true= */ 1),
+            helpRequested: tActivities.activityHelpNeeded,
             maxVisitors: tActivities.activityMaxVisitors,
             price: tActivities.activityPrice,
             rules: tActivities.activityRules,

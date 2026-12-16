@@ -223,7 +223,7 @@ export async function uploadIncidentPhoto(
                 dutyBookId: incidentId,
                 fileId,
                 attachmentOrder: (maxOrder ?? -1) + 1,
-                attachmentPublic: 0,
+                attachmentPublic: false,
             })
             .executeInsert();
 
@@ -265,7 +265,7 @@ export async function toggleIncidentPhotoVisibility(
 
         const affectedRows = await db.update(tDutyBookAttachments)
             .set({
-                attachmentPublic: data.public ? 1 : 0,
+                attachmentPublic: data.public,
             })
             .where(tDutyBookAttachments.dutyBookAttachmentId.equals(data.attachmentId))
                 .and(tDutyBookAttachments.dutyBookId.equals(incidentId))

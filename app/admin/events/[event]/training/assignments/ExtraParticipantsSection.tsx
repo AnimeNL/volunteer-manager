@@ -77,7 +77,7 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
                 trainingExtraBirthdate: partialRow.birthdate
                     ? Temporal.PlainDate.from(partialRow.birthdate)
                     : null,
-                trainingExtraVisible: 1,
+                trainingExtraVisible: true,
             })
             .returningLastInsertedId()
             .executeInsert();
@@ -115,11 +115,11 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
 
         const affectedRows = await db.update(tTrainingsExtra)
             .set({
-                trainingExtraVisible: 0,
+                trainingExtraVisible: false,
             })
             .where(tTrainingsExtra.trainingExtraId.equals(row.id))
                 .and(tTrainingsExtra.eventId.equals(context.event.id))
-                .and(tTrainingsExtra.trainingExtraVisible.equals(/* true= */ 1))
+                .and(tTrainingsExtra.trainingExtraVisible.equals(true))
             .executeUpdate();
 
         LogBuilder.for('DeleteTrainingExtraParticipant')
@@ -146,7 +146,7 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
                     .and(trainingsAssignmentsJoin.assignmentExtraId.equals(
                         tTrainingsExtra.trainingExtraId))
             .where(tTrainingsExtra.eventId.equals(context.event.id))
-                .and(tTrainingsExtra.trainingExtraVisible.equals(/* true= */ 1))
+                .and(tTrainingsExtra.trainingExtraVisible.equals(true))
             .select({
                 id: tTrainingsExtra.trainingExtraId,
                 name: tTrainingsExtra.trainingExtraName,
@@ -189,7 +189,7 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
                 })
                 .where(tTrainingsExtra.trainingExtraId.equals(row.id))
                     .and(tTrainingsExtra.eventId.equals(context.event.id))
-                    .and(tTrainingsExtra.trainingExtraVisible.equals(/* true= */ 1))
+                    .and(tTrainingsExtra.trainingExtraVisible.equals(true))
                 .executeUpdate();
 
             let updatedPreferenceRows = 0;
@@ -257,7 +257,7 @@ export async function ExtraParticipantsSection(props: ExtraParticipantsSectionPr
 
     const extraParticipantsCount = await db.selectFrom(tTrainingsExtra)
         .where(tTrainingsExtra.eventId.equals(event.id))
-            .and(tTrainingsExtra.trainingExtraVisible.equals(/* true= */ 1))
+            .and(tTrainingsExtra.trainingExtraVisible.equals(true))
         .selectCountAll()
         .executeSelectOne();
 

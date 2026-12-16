@@ -40,7 +40,7 @@ export default async function EventHotelAssignmentsPage(
 
     const hotels = await db.selectFrom(tHotels)
         .where(tHotels.eventId.equals(event.id))
-            .and(tHotels.hotelRoomVisible.equals(/* true= */ 1))
+            .and(tHotels.hotelRoomVisible.equals(true))
             .and(tHotels.hotelRoomDeleted.isNull())
         .select({
             id: tHotels.hotelId,

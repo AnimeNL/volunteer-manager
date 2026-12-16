@@ -47,7 +47,7 @@ export async function queryTrainingContext(db: DBConnection, trainingId: number)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tTrainings.eventId))
         .where(tTrainings.trainingId.equals(trainingId))
-            .and(tTrainings.trainingVisible.equals(/* true= */ 1))
+            .and(tTrainings.trainingVisible.equals(true))
         .select({
             address: tTrainings.trainingAddress,
             start: tTrainings.trainingStart,

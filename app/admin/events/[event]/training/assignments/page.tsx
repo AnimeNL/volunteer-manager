@@ -178,7 +178,7 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
                     .and(trainingsAssignmentsJoin.assignmentExtraId.equals(
                         tTrainingsExtra.trainingExtraId))
             .where(tTrainingsExtra.eventId.equals(context.event.id))
-                .and(tTrainingsExtra.trainingExtraVisible.equals(/* true= */ 1))
+                .and(tTrainingsExtra.trainingExtraVisible.equals(true))
             .select({
                 extraId: tTrainingsExtra.trainingExtraId,
                 name: tTrainingsExtra.trainingExtraName,
@@ -272,12 +272,12 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
                 assignmentExtraId: row.extraId ?? null,
                 assignmentTrainingId,
                 assignmentUpdated,
-                assignmentConfirmed: row.confirmed ? 1 : 0,
+                assignmentConfirmed: !!row.confirmed,
             })
             .onConflictDoUpdateSet({
                 assignmentTrainingId,
                 assignmentUpdated,
-                assignmentConfirmed: row.confirmed ? 1 : 0,
+                assignmentConfirmed: !!row.confirmed,
             })
             .executeInsert();
 
@@ -308,7 +308,7 @@ export default async function EventTrainingAssignmentsPage(
 
     const trainings = await db.selectFrom(tTrainings)
         .where(tTrainings.eventId.equals(event.id))
-            .and(tTrainings.trainingVisible.equals(/* true= */ 1))
+            .and(tTrainings.trainingVisible.equals(true))
         .select({
             id: tTrainings.trainingId,
             start: tTrainings.trainingStart,

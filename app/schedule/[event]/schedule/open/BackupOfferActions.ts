@@ -143,7 +143,7 @@ export async function offerBackupShift(formData: unknown) {
                     userId: user.id,
                     eventId: event.id,
                     shiftId: shift.id,
-                    scheduleAvailable: 0,
+                    scheduleAvailable: false,
                     scheduleTimeStart: startUtc,
                     scheduleTimeEnd: endUtc,
                     scheduleUpdatedBy: user.id,

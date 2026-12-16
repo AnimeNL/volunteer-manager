@@ -178,7 +178,7 @@ export default async function EventTeamDutyBookIncidentPage(
             .and(tDutyBookAttachments.attachmentDeleted.isNull())
         .select({
             id: tDutyBookAttachments.dutyBookAttachmentId,
-            isPublic: tDutyBookAttachments.attachmentPublic.equals(/* true= */ 1),
+            isPublic: tDutyBookAttachments.attachmentPublic,
             hash: tStorage.fileHash,
         })
         .orderBy(tDutyBookAttachments.attachmentOrder, 'asc')

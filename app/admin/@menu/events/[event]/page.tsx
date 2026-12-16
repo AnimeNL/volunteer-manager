@@ -81,7 +81,7 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
                     .and(shiftsJoin.eventId.equals(event.id))
                     .and(shiftsJoin.shiftDeleted.isNull())
             .where(tActivities.activityFestivalId.equals(event.integrations?.anPlanFestivalId ?? 0))
-                .and(tActivities.activityHelpNeeded.equals(/* true= */ 1))
+                .and(tActivities.activityHelpNeeded.equals(true))
                 .and(tActivities.activityDeleted.isNull())
                 .and(tActivities.activityRequestAssignee.isNull())
                 .and(shiftsJoin.shiftId.isNull())
@@ -112,7 +112,7 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
                     .and(tTrainingsAssignments.assignmentExtraId.equals(
                         tTrainingsExtra.trainingExtraId))
             .where(tTrainingsExtra.eventId.equals(event.id))
-                .and(tTrainingsExtra.trainingExtraVisible.equals(/* true= */ 1))
+                .and(tTrainingsExtra.trainingExtraVisible.equals(true))
                 .and(tTrainingsAssignments.preferenceUpdated.isNotNull())
                 .and(tTrainingsAssignments.assignmentUpdated.isNull())
             .selectCountAll()

@@ -133,7 +133,7 @@ export async function ConfirmedParticipationSection(props: ConfirmedParticipatio
                     tTrainingsExtra.trainingExtraId))
                 .and(tTrainingsAssignments.assignmentTrainingId.isNotNull())
         .where(tTrainingsExtra.eventId.equals(event.id))
-            .and(tTrainingsExtra.trainingExtraVisible.equals(/* true= */ 1))
+            .and(tTrainingsExtra.trainingExtraVisible.equals(true))
         .select({
             name: tTrainingsExtra.trainingExtraName,
             assignedTrainingId: tTrainingsAssignments.assignmentTrainingId,
@@ -143,7 +143,7 @@ export async function ConfirmedParticipationSection(props: ConfirmedParticipatio
 
     const trainings = await db.selectFrom(tTrainings)
         .where(tTrainings.eventId.equals(event.id))
-            .and(tTrainings.trainingVisible.equals(/* true= */ 1))
+            .and(tTrainings.trainingVisible.equals(true))
         .select({
             id: tTrainings.trainingId,
             trainingCapacity: tTrainings.trainingCapacity,

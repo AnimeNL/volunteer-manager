@@ -19,7 +19,7 @@ export class TrainingsTable extends Table<DBConnection, 'TrainingsTable'> {
     trainingEnd = this.columnWithDefaultValue<Temporal.ZonedDateTime>('training_end', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     trainingAddress = this.optionalColumnWithDefaultValue('training_address', 'string');
     trainingCapacity = this.columnWithDefaultValue('training_capacity', 'int');
-    trainingVisible = this.columnWithDefaultValue('training_visible', 'int');
+    trainingVisible = this.columnWithDefaultValue('training_visible', 'boolean');
 
     constructor() {
         super('trainings');

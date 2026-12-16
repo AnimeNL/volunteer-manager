@@ -58,7 +58,7 @@ export class VendorsTable extends Table<DBConnection, 'VendorsTable'> {
     vendorShirtSize = this.optionalColumnWithDefaultValue<VendorShirtSize>('vendor_shirt_size', 'enum', 'VendorShirtSize');
     vendorShirtFit = this.optionalColumnWithDefaultValue<VendorShirtFit>('vendor_shirt_fit', 'enum', 'VendorShirtFit');
     vendorModified = this.column<Temporal.ZonedDateTime>('vendor_modified', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
-    vendorVisible = this.columnWithDefaultValue('vendor_visible', 'int');
+    vendorVisible = this.columnWithDefaultValue('vendor_visible', 'boolean');
 
     constructor() {
         super('vendors');

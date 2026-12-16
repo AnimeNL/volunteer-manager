@@ -154,13 +154,13 @@ export async function createScheduleEntry(eventSlug: string, teamSlug: string, s
         }
 
         let volunteerId: number | undefined;
-        let scheduleAvailable = shift.available ? 1 : 0;
+        let scheduleAvailable = !!shift.available;
 
         if (shift.userId === kOpenShiftsResourceId) {
             if (!await readSetting('schedule-enable-open-shifts'))
                 return { success: false, error: 'Open shifts are not enabled' };
 
-            scheduleAvailable = 1;
+            scheduleAvailable = true;
         } else {
             const validation = await validateVolunteerShiftAssignment(
                 event, team.id, shift.userId, shift);
@@ -306,14 +306,14 @@ export async function updateScheduleEntry(
         }
 
         let targetUserId: number | undefined;
-        let scheduleAvailable: number;
+        let scheduleAvailable: boolean;
 
         if (data.shift.userId === kOpenShiftsResourceId) {
             if (!await readSetting('schedule-enable-open-shifts'))
                 return { success: false, error: 'Open shifts are not enabled' };
 
             targetUserId = undefined;
-            scheduleAvailable = 1;
+            scheduleAvailable = true;
         } else {
             const validation = await validateVolunteerShiftAssignment(
                 event, team.id, data.shift.userId, data.shift, /* ignoreShift= */ scheduleId);
@@ -322,16 +322,16 @@ export async function updateScheduleEntry(
 
             targetUserId = data.shift.userId;
             if (data.shift.available !== undefined)
-                scheduleAvailable = data.shift.available ? 1 : 0;
+                scheduleAvailable = data.shift.available;
             else if (shift.userId !== targetUserId)
-                scheduleAvailable = 0;
+                scheduleAvailable = false;
             else
                 scheduleAvailable = shift.available;
         }
 
         const clearOffer =
             targetUserId === undefined ||
-            scheduleAvailable === 1 ||
+            scheduleAvailable ||
             shift.userId !== targetUserId ||
             data.shift.offerRequested === false;
 
@@ -406,9 +406,9 @@ export async function updateScheduleEntry(
                         .executeInsert();
                 } else {
                     let secondaryMutation: ScheduleMutation | undefined;
-                    if (shift.available === 0 && scheduleAvailable === 1)
+                    if (!shift.available && scheduleAvailable)
                         secondaryMutation = kScheduleMutation.Opened;
-                    else if (shift.available === 1 && scheduleAvailable === 0)
+                    else if (shift.available && !scheduleAvailable)
                         secondaryMutation = kScheduleMutation.Closed;
                     else if (shift.offerRequested !== undefined && clearOffer)
                         secondaryMutation = kScheduleMutation.OfferDismissed;

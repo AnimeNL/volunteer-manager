@@ -74,7 +74,7 @@ export default async function EventTeamScheduleRequestsPage(
             .on(shiftsCategoriesJoin.shiftCategoryId.equals(shiftsJoin.shiftCategoryId))
         .where(tSchedule.eventId.equals(event.id))
             .and(tSchedule.scheduleDeleted.isNull())
-            .and(tSchedule.scheduleAvailable.equals(/* false= */ 0))
+            .and(tSchedule.scheduleAvailable.equals(false))
             .and(tSchedule.scheduleOfferRequested.isNotNull())
         .select({
             scheduleId: tSchedule.scheduleId,

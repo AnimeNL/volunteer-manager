@@ -59,7 +59,7 @@ export async function sendTrainingConfirmationCommunication(
             .where(tTrainingsAssignments.eventId.equals(event.id))
                 .and(tTrainingsAssignments.assignmentUserId.equals(recipientId))
                 .and(tTrainingsAssignments.assignmentUpdated.isNotNull())
-                .and(tTrainingsAssignments.assignmentConfirmed.equals(/* true= */ 1))
+                .and(tTrainingsAssignments.assignmentConfirmed.equals(true))
             .select({
                 teamId: tUsersEvents.teamId,
             })

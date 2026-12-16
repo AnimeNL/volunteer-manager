@@ -25,20 +25,20 @@ describe('ImportActivitiesTask', () => {
             description: undefined,
             url: undefined,
             price: undefined,
-            helpNeeded: 0,
+            helpNeeded: false,
             maxVisitors: undefined,
             reportToEmail: undefined,
             reportToName: undefined,
-            visible: 1,
+            visible: true,
             visibleReason: undefined,
 
             type: {
-                adultsOnly: 0,
-                competition: 0,
-                cosplay: 0,
-                event: 0,
-                gameRoom: 0,
-                video: 0,
+                adultsOnly: false,
+                competition: false,
+                cosplay: false,
+                event: false,
+                gameRoom: false,
+                video: false,
             },
 
             timeslots: timeslots.map(timeslot => ({
@@ -284,7 +284,7 @@ describe('ImportActivitiesTask', () => {
 
         const helpNeededActivity = createSimpleActivity({ id: 101, helpNeeded: true });
         const helpNeededStoredActivity = createStoredActivity(
-            { id: 101, helpNeeded: 1 }, [ /* no timeslots */ ]);
+            { id: 101, helpNeeded: true }, [ /* no timeslots */ ]);
 
         expect(task.maybeEscalateMutationSeverity(regularActivity, kMutationSeverity.Moderate))
             .toBe(kMutationSeverity.Moderate);
@@ -478,17 +478,17 @@ describe('ImportActivitiesTask', () => {
                 description: undefined,
                 url: undefined,
                 price: 100.25,
-                helpNeeded: 0,
+                helpNeeded: false,
                 maxVisitors: 20,
                 type: {
-                    adultsOnly: 1,
-                    competition: 0,
-                    cosplay: 1,
-                    event: 0,
-                    gameRoom: 0,
-                    video: 0,
+                    adultsOnly: true,
+                    competition: false,
+                    cosplay: true,
+                    event: false,
+                    gameRoom: false,
+                    video: false,
                 },
-                visible: 1,
+                visible: true,
                 visibleReason: undefined,
             }, /* timeslots= */ [ { id: 1100 } ]),
             createStoredActivity({
@@ -871,7 +871,7 @@ describe('ImportActivitiesTask', () => {
                 {
                     name: 'second',
                     weight: /* Moderate= */ 10,
-                    stored: 1,
+                    stored: true,
                     current: true,
                     comparison: 'boolean',
                 }
@@ -893,7 +893,7 @@ describe('ImportActivitiesTask', () => {
                 {
                     name: 'second',
                     weight: /* Moderate= */ 10,
-                    stored: 0,
+                    stored: false,
                     current: true,
                     comparison: 'boolean',
                 },
@@ -922,14 +922,14 @@ describe('ImportActivitiesTask', () => {
                 {
                     name: 'second',
                     weight: /* Moderate= */ 10,
-                    stored: 0,
+                    stored: false,
                     current: false,
                     comparison: 'boolean',
                 },
                 {
                     name: 'third',
                     weight: /* Important= */ 100,
-                    stored: 1,
+                    stored: true,
                     current: false,
                     comparison: 'boolean',
                 }
@@ -944,7 +944,7 @@ describe('ImportActivitiesTask', () => {
                 {
                     name: 'first',
                     weight: /* Low= */ 1,
-                    stored: 1,
+                    stored: true,
                     current: true,
                     comparison: 'boolean',
                 },

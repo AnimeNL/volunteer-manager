@@ -119,7 +119,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 hotelRoomName: partialRow.roomName,
                 hotelRoomPeople: partialRow.roomPeople,
                 hotelRoomPrice: partialRow.roomPrice,
-                hotelRoomPrivate: partialRow.private ? 1 : 0,
+                hotelRoomPrivate: !!partialRow.private,
             })
             .returningLastInsertedId()
             .executeInsert();
@@ -158,7 +158,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
             })
             .where(tHotels.hotelId.equals(row.id))
                 .and(tHotels.eventId.equals(context.event.id))
-                .and(tHotels.hotelRoomVisible.equals(/* true= */ 1))
+                .and(tHotels.hotelRoomVisible.equals(true))
                 .and(tHotels.hotelRoomDeleted.isNull())
             .executeUpdate();
 
@@ -189,7 +189,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 .on(hotelsBookingsJoin.bookingHotelId.equals(tHotels.hotelId))
                     .and(hotelsBookingsJoin.bookingDeleted.isNull())
             .where(tHotels.eventId.equals(context.event.id))
-                .and(tHotels.hotelRoomVisible.equals(/* true= */ 1))
+                .and(tHotels.hotelRoomVisible.equals(true))
                 .and(tHotels.hotelRoomDeleted.isNull())
             .select({
                 id: tHotels.hotelId,
@@ -199,7 +199,7 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 roomName: tHotels.hotelRoomName,
                 roomPeople: tHotels.hotelRoomPeople,
                 roomPrice: tHotels.hotelRoomPrice,
-                private: tHotels.hotelRoomPrivate.equals(/* true= */ 1),
+                private: tHotels.hotelRoomPrivate,
                 bookings: db.count(hotelsBookingsJoin.bookingId),
             })
             .groupBy(tHotels.hotelId)
@@ -237,11 +237,11 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 hotelRoomName: row.roomName,
                 hotelRoomPeople: row.roomPeople,
                 hotelRoomPrice: row.roomPrice,
-                hotelRoomPrivate: row.private ? 1 : 0,
+                hotelRoomPrivate: !!row.private,
             })
             .where(tHotels.hotelId.equals(row.id))
                 .and(tHotels.eventId.equals(context.event.id))
-                .and(tHotels.hotelRoomVisible.equals(/* true= */ 1))
+                .and(tHotels.hotelRoomVisible.equals(true))
                 .and(tHotels.hotelRoomDeleted.isNull())
             .executeUpdate();
 

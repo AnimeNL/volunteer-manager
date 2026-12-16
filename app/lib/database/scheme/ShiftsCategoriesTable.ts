@@ -17,7 +17,7 @@ export class ShiftsCategoriesTable extends Table<DBConnection, 'ShiftsCategories
     shiftCategoryName = this.column('shift_category_name', 'string');
     shiftCategoryColour = this.column('shift_category_colour', 'string');
     shiftCategoryExcitement = this.column('shift_category_excitement', 'double');
-    shiftCategoryCountContribution = this.column('shift_category_count_contribution', 'int');
+    shiftCategoryCountContribution = this.column('shift_category_count_contribution', 'boolean');
     shiftCategoryOrder = this.column('shift_category_order', 'int');
     shiftCategoryDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('shift_category_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
 
