@@ -14,6 +14,33 @@
             "linter": {
                 "enabled": false
             }
+        },
+        {
+            "includes": ["app/LinkProxy.ts"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["**/layout.tsx", "app/lib/Settings.test.ts"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "paths": {
+                                    "next/link": "Import Link from '@app/LinkProxy' instead of 'next/link'."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     ],
     "formatter": {
@@ -118,6 +145,18 @@
             },
             "style": {
                 "noEnum": "error",
+                "noRestrictedImports": {
+                    "level": "error",
+                    "options": {
+                        "paths": {
+                            "next/link": "Import Link from '@app/LinkProxy' instead of 'next/link'.",
+                            "@lib/Settings": {
+                                "importNames": ["readCachedSetting"],
+                                "message": "readCachedSetting() is reserved for prerendered layout.tsx routes; use readSetting() or readSettings() instead."
+                            }
+                        }
+                    }
+                },
                 "useCollapsedElseIf": "error",
                 "useCollapsedIf": "error",
                 "useConst": "warn",

@@ -3,7 +3,7 @@
 
 'use client';
 
-import Link from 'next/link';
+import Link from '@app/LinkProxy';
 
 import type { GridKeyValue, GridRenderCellParams } from '@mui/x-data-grid-premium';
 import { gridFilteredDescendantCountLookupSelector, useGridApiContext, useGridRootProps,

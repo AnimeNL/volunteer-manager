@@ -3,7 +3,7 @@
 
 'use client';
 
-import Link from 'next/link';
+import Link from '@app/LinkProxy';
 import { useContext } from 'react';
 
 import { default as MuiBreadcrumbs, breadcrumbsClasses } from '@mui/material/Breadcrumbs';
