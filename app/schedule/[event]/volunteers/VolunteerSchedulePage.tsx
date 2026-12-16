@@ -17,7 +17,7 @@ import { getSchedulePath } from '../lib/navigationTypes';
 import { getVolunteerSchedule } from './volunteerScheduleData';
 import { parsePositiveId } from '../lib/format';
 import { readReminderSettings } from '@lib/reminders/ReminderSettings';
-import { readSetting } from '@lib/Settings';
+import { readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from '../lib/access';
 
@@ -90,9 +90,12 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
     if (!schedule)
         notFound();
 
-    const [ calendarEnabled, openShiftCount, reminders ] = schedule.isSelf
+    const [ settings, openShiftCount, reminders ] = schedule.isSelf
         ? await Promise.all([
-            readSetting('schedule-enable-calendar-subscription'),
+            readSettings([
+                'schedule-enable-backup-offers',
+                'schedule-enable-calendar-subscription',
+            ]),
             getOpenShiftsCount(scheduleContext),
             loadVolunteerRemindersConfig(
                 scheduleContext.user.id,
@@ -101,7 +104,10 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
                 schedule.hasShifts,
                 schedule.hasFavourites),
         ])
-        : [ false, 0, undefined ];
+        : [ undefined, 0, undefined ];
+
+    const backupOffersEnabled = !!settings?.['schedule-enable-backup-offers'];
+    const calendarEnabled = !!settings?.['schedule-enable-calendar-subscription'];
 
     const calendarPath = calendarEnabled && (schedule.hasShifts || schedule.hasFavourites)
         ? `${getSchedulePath(scheduleContext.event.slug, '/ics')}?u=${scheduleContext.user.id}` +
@@ -139,6 +145,7 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
                     title={schedule.name} />
             }>
             <VolunteerSchedule
+                backupOffersEnabled={backupOffersEnabled}
                 eventSlug={scheduleContext.event.slug}
                 openShiftCount={openShiftCount}
                 schedule={schedule} />

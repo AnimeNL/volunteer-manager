@@ -36,12 +36,14 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
         'schedule-enable-open-shifts',
     ]);
 
-    if (!settings['schedule-enable-open-shifts'])
+    const openShiftsEnabled = !!settings['schedule-enable-open-shifts'];
+    const backupOffersEnabled = !!settings['schedule-enable-backup-offers'];
+    if (!openShiftsEnabled && !backupOffersEnabled)
         notFound();
 
-    const days = getOpenShiftsData(scheduleContext);
+    const days = openShiftsEnabled ? getOpenShiftsData(scheduleContext) : [];
     const openCount = days.reduce((sum, day) => sum + day.entries.length, 0);
-    const backupOffersData = settings['schedule-enable-backup-offers']
+    const backupOffersData = backupOffersEnabled
         ? getBackupOffersData(scheduleContext, {
             dailyLimit: settings['schedule-backup-offers-daily-limit'] ?? 2,
         })

@@ -33,16 +33,19 @@ import { kCardBorderRadiusPx, kPillBorderRadius } from '../Constants';
  * Props accepted by the `<VolunteerSchedule>` component.
  */
 interface VolunteerScheduleProps {
+    backupOffersEnabled?: boolean;
     eventSlug: string;
     openShiftCount?: number;
     schedule: VolunteerScheduleData;
 }
 
 /**
- * Renders the M3 tonal button linking to `/schedule/[event]/schedule/open` when at least one
- * open shift is available for the signed-in volunteer.
+ * Renders the M3 tonal button linking to `/schedule/[event]/schedule/open` when open shifts
+ * are available or backup offers are enabled for the signed-in volunteer.
  */
 function renderOpenShiftsButton(eventSlug: string, count: number): React.ReactNode {
+    const badgeLabel = count > 0 ? `${count} open` : 'Offer backup';
+
     return (
         <Button
             component={Link}
@@ -78,7 +81,7 @@ function renderOpenShiftsButton(eventSlug: string, count: number): React.ReactNo
                     px: 1.25,
                     py: 0.25,
                 }}>
-                {count} open
+                {badgeLabel}
             </Typography>
         </Button>
     );
@@ -154,9 +157,9 @@ function renderOfferStatusAdornment(status?: ShiftOfferStatus): React.ReactNode 
  * interleaved favourited program events.
  */
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
-    const { eventSlug, openShiftCount = 0, schedule } = props;
+    const { backupOffersEnabled = false, eventSlug, openShiftCount = 0, schedule } = props;
     const { accessLevel, days, hasFavourites, hasShifts, id, isSelf, name, notes } = schedule;
-    const showOpenShiftsButton = isSelf && openShiftCount > 0;
+    const showOpenShiftsButton = isSelf && (openShiftCount > 0 || backupOffersEnabled);
 
     const editableNotes = notes.filter(entry => entry.canEdit);
     const hasExistingNotes = notes.some(entry => !!entry.notes);
