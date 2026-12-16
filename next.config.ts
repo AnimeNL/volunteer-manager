@@ -140,8 +140,16 @@ const nextConfig: NextConfig = {
         '@simplewebauthn/server',
         'mariadb',
         'nodemailer',
+        'rehype-react',
+        'rehype-stringify',
+        'remark-directive',
+        'remark-gfm',
+        'remark-parse',
+        'remark-rehype',
         'ts-sql-query',
         'twilio',
+        'unified',
+        'unist-util-visit',
     ],
     turbopack: {
         rules: {
