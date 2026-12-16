@@ -85,4 +85,60 @@ test.describe('Schedule portal', () => {
             expect(pageErrors).toEqual([]);
             expect(consoleErrors).toEqual([]);
         });
+
+    test('blocks unauthenticated visitors from opening /schedule/2026/offline',
+        async ({ page }) => {
+            const response = await page.request.get('/schedule/2026/offline');
+            expect(response.status()).toBe(401);
+        });
+
+    test('renders the offline schedule page for an accepted volunteer',
+        async ({ page }) => {
+            const pageErrors: string[] = [];
+            const consoleErrors: string[] = [];
+
+            page.on('pageerror', error => pageErrors.push(error.message));
+            page.on('console', message => {
+                if (message.type() === 'error')
+                    consoleErrors.push(message.text());
+            });
+
+            await db.connection.insertInto(tUsersEvents)
+                .values({
+                    userId: kBootstrapVolunteer.userId,
+                    eventId: 1,
+                    teamId: 1,
+                    roleId: 1,
+                    registrationStatus: kRegistrationStatus.Accepted,
+                })
+                .executeInsert();
+
+            await page.goto('/');
+            await page.getByText('Sign in').click();
+            await expect(page.getByText('Hello there!')).toBeVisible();
+
+            await page.getByLabel('E-mail').fill(kBootstrapVolunteer.email);
+            await page.getByRole('button', { name: 'Proceed' }).click();
+
+            await expect(page.getByText('Please enter your password')).toBeVisible();
+            await page.getByLabel('Password').fill(kBootstrapVolunteer.password);
+            await page.getByRole('button', { name: 'Sign in' }).click();
+
+            await expect(page.getByText(kBootstrapVolunteer.firstName)).toBeVisible();
+
+            const response = await page.goto('/schedule/2026/offline');
+            expect(response?.status()).toBe(200);
+            expect(response?.headers()['content-type']).toContain('text/html');
+
+            await expect(
+                page.getByRole('heading', { level: 1, name: 'Your Schedule' }),
+            ).toBeVisible();
+            await expect(page.getByText('Offline', { exact: true })).toBeVisible();
+
+            const retryLink = page.getByRole('link', { name: 'Try reconnecting now' });
+            await expect(retryLink).toHaveAttribute('href', '/schedule/2026/schedule');
+
+            expect(pageErrors).toEqual([]);
+            expect(consoleErrors).toEqual([]);
+        });
 });
