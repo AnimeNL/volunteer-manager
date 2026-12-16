@@ -40,7 +40,7 @@ export default async function AccountSettingsPage(
         .select({
             id: tUsers.userId,
             name: tUsers.name,
-            activated: tUsers.activated.equals(/* true= */ 1),
+            activated: tUsers.activated,
             restricted: tUsers.participationSuspended,
         })
         .executeSelectNoneOrOne();

@@ -409,9 +409,9 @@ export async function updateInboxPermissions(userId: number, formData: unknown) 
                     .set({
                         emailAccountId: inboxId,
                         userId,
-                        permissionCreate: selected.includes('create') ? 1 : 0,
-                        permissionRead: selected.includes('read') ? 1 : 0,
-                        permissionDelete: selected.includes('delete') ? 1 : 0,
+                        permissionCreate: selected.includes('create'),
+                        permissionRead: selected.includes('read'),
+                        permissionDelete: selected.includes('delete'),
                     })
                     .executeInsert();
             }

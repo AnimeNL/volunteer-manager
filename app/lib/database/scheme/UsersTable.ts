@@ -39,7 +39,7 @@ export class UsersTable extends Table<DBConnection, 'UsersTable'> {
     permissionsEvents = this.optionalColumnWithDefaultValue('permissions_events', 'string');
     permissionsTeams = this.optionalColumnWithDefaultValue('permissions_teams', 'string');
     challenge = this.optionalColumnWithDefaultValue('challenge', 'string');
-    activated = this.columnWithDefaultValue('activated', 'int');
+    activated = this.columnWithDefaultValue('activated', 'boolean');
     anonymized = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('anonymized', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     sessionToken = this.columnWithDefaultValue('session_token', 'int');
 

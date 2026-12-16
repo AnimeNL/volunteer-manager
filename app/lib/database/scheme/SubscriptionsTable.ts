@@ -27,10 +27,10 @@ export class SubscriptionsTable extends Table<DBConnection, 'SubscriptionsTable'
     subscriptionUserId = this.column('subscription_user_id', 'int');
     subscriptionType = this.column<SubscriptionType>('subscription_type', 'enum', 'SubscriptionType');
     subscriptionTypeId = this.optionalColumnWithDefaultValue('subscription_type_id', 'int');
-    subscriptionChannelEmail = this.column('subscription_channel_email', 'int');
-    subscriptionChannelNotification = this.column('subscription_channel_notification', 'int');
-    subscriptionChannelSms = this.column('subscription_channel_sms', 'int');
-    subscriptionChannelWhatsapp = this.column('subscription_channel_whatsapp', 'int');
+    subscriptionChannelEmail = this.column('subscription_channel_email', 'boolean');
+    subscriptionChannelNotification = this.column('subscription_channel_notification', 'boolean');
+    subscriptionChannelSms = this.column('subscription_channel_sms', 'boolean');
+    subscriptionChannelWhatsapp = this.column('subscription_channel_whatsapp', 'boolean');
 
     constructor() {
         super('subscriptions');

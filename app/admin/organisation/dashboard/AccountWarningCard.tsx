@@ -36,7 +36,7 @@ export async function AccountWarningCard() {
             phoneNumber: tUsers.phoneNumber,
             discordHandle: tUsers.discordHandle,
             discordHandleUpdated: tUsers.discordHandleUpdated,
-            activated: tUsers.activated.equals(/* true= */ 1),
+            activated: tUsers.activated,
         })
         .orderBy('id', 'asc')
         .executeSelectMany();

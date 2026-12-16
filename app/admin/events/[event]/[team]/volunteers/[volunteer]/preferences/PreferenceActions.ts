@@ -259,7 +259,8 @@ export async function updateHotelPreferences(
                     .and(tUsersEvents.eventId.equals(event.id))
                     .and(tUsersEvents.teamId.equals(team.id))
                 .selectOneColumn(
-                    tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible))
+                    tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
+                        tRoles.roleHotelEligible))
                 .executeSelectNoneOrOne();
 
             if (!eligibility)
@@ -577,7 +578,8 @@ export async function updateTrainingPreferences(
                     .and(tUsersEvents.eventId.equals(event.id))
                     .and(tUsersEvents.teamId.equals(team.id))
                 .selectOneColumn(
-                    tUsersEvents.trainingEligible.valueWhenNull(tRoles.roleTrainingEligible))
+                    tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
+                        tRoles.roleTrainingEligible))
                 .executeSelectNoneOrOne();
 
             if (!eligibility)

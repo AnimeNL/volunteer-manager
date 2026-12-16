@@ -312,7 +312,8 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                     team: tTeams.teamSlug,
                     teamId: tTeams.teamId,
                     accepted: tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted),
-                    eligible: tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible),
+                    eligible: tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
+                        tRoles.roleHotelEligible),
                     communication: db.aggregateAsArray({
                         promptId: usersCommunicationJoin.communicationPromptId,
                         date: usersCommunicationJoin.communicationDate,

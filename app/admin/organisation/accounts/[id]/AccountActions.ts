@@ -85,7 +85,7 @@ export async function activateAccount(userId: number, formData: unknown) {
     return executeAccountMutation(userId, formData, kNoDataRequired, async (_data, adminUser) => {
         const affectedRows = await db.update(tUsers)
             .set({
-                activated: /* true= */ 1
+                activated: true
             })
             .where(tUsers.userId.equals(userId))
             .executeUpdate();
@@ -149,7 +149,7 @@ export async function anonymizeAccount(userId: number, formData: unknown) {
                     permissionsEvents: null,
                     permissionsTeams: null,
                     challenge: null,
-                    activated: /* false= */ 0,
+                    activated: false,
                     anonymized: tx.currentZonedDateTime(),
                     sessionToken: tUsers.sessionToken.add(1),
                 })
@@ -291,7 +291,7 @@ export async function createAccount(formData: unknown) {
                 gender: data.gender,
                 firstName: data.firstName,
                 lastName: data.lastName,
-                activated: /* true= */ 1,
+                activated: true,
             })
             .returningLastInsertedId()
             .executeInsert();
@@ -322,7 +322,7 @@ export async function deactivateAccount(userId: number, formData: unknown) {
     return executeAccountMutation(userId, formData, kNoDataRequired, async (_data, adminUser) => {
         const affectedRows = await db.update(tUsers)
             .set({
-                activated: /* false= */ 0,
+                activated: false,
                 sessionToken: tUsers.sessionToken.add(1),
             })
             .where(tUsers.userId.equals(userId))

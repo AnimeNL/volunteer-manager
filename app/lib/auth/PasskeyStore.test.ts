@@ -85,7 +85,7 @@ describe('PasskeyStore', () => {
         expect(capturedParams).toContain('YubiKey 5');
         expect(capturedParams).toContain('https://animecon.team');
         expect(capturedParams).toContain('multiDevice');
-        expect(capturedParams).toContain(1);
+        expect(capturedParams).toContain(true);
         expect(capturedParams).toContain('internal, hybrid');
         expect(capturedParams.some(p => Buffer.isBuffer(p) && p.equals(rawCredentialId)))
             .toBe(true);
@@ -111,7 +111,7 @@ describe('PasskeyStore', () => {
             },
         } as any);
 
-        expect(minimalParams).toContain(0);
+        expect(minimalParams).toContain(false);
         expect(minimalParams.filter(p => p === null).length).toBeGreaterThanOrEqual(2);
     });
 

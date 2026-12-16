@@ -110,7 +110,7 @@ export async function verifyUserCredentials(
 {
     const userId = await db.selectFrom(tUsers)
         .where(tUsers.username.equals(username))
-            .and(tUsers.activated.equals(/* true= */ 1))
+            .and(tUsers.activated.equals(true))
             .and(tUsers.anonymized.isNull())
         .selectOneColumn(tUsers.userId)
         .executeSelectNoneOrOne();
@@ -285,7 +285,7 @@ export async function setUserPassword(
 async function getUserSessionToken(userId: number): Promise<number | null> {
     return db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))
-            .and(tUsers.activated.equals(/* true= */ 1))
+            .and(tUsers.activated.equals(true))
             .and(tUsers.anonymized.isNull())
         .selectOneColumn(tUsers.sessionToken)
         .executeSelectNoneOrOne();
@@ -302,7 +302,7 @@ export async function findActiveUser(
     return await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))
             .and(tUsers.sessionToken.equalsIfValue(expectedSessionToken))
-            .and(tUsers.activated.equals(/* true= */ 1))
+            .and(tUsers.activated.equals(true))
             .and(tUsers.anonymized.isNull())
         .select({
             id: tUsers.userId,
@@ -320,7 +320,7 @@ export async function isValidActivatedUser(username: string): Promise<ValidUserD
     return await db.selectFrom(tUsers)
         .select({
             id: tUsers.userId,
-            activated: tUsers.activated.equals(/* true= */ 1)
+            activated: tUsers.activated
         })
         .where(tUsers.username.equals(username))
             .and(tUsers.anonymized.isNull())
@@ -361,7 +361,7 @@ function generateAccessCode(): string {
 export async function createUserAccessCode(userId: number): Promise<string | undefined> {
     const activeUserId = await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))
-            .and(tUsers.activated.equals(/* true= */ 1))
+            .and(tUsers.activated.equals(true))
             .and(tUsers.anonymized.isNull())
         .selectOneColumn(tUsers.userId)
         .executeSelectNoneOrOne();

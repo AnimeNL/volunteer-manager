@@ -102,8 +102,8 @@ const roles: InsertableRow<typeof tRoles>[] = [
         roleName: 'Steward',
         roleOrder: 1,
         roleAvailabilityEventLimit: 4,
-        roleHotelEligible: 1,
-        roleTrainingEligible: 1,
+        roleHotelEligible: true,
+        roleTrainingEligible: true,
     },
 ];
 
@@ -183,7 +183,7 @@ const users: InsertableRow<typeof tUsers>[] = [
         gender: 'Other',
         birthdate: Temporal.PlainDate.from('1995-06-15'),
         phoneNumber: '+31612345678',
-        activated: 1,
+        activated: true,
         sessionToken: 1,
     },
     {
@@ -194,7 +194,7 @@ const users: InsertableRow<typeof tUsers>[] = [
         gender: 'Other',
         birthdate: Temporal.PlainDate.from('1990-01-01'),
         phoneNumber: '+31612345679',
-        activated: 1,
+        activated: true,
         sessionToken: 1,
         permissionsGrants: 'root',
     },

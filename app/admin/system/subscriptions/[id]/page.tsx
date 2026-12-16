@@ -80,9 +80,9 @@ export default async function AccountSubscriptionPage(
                 type: subscriptionsJoin.subscriptionType,
                 typeId: subscriptionsJoin.subscriptionTypeId,
                 channels: {
-                    email: subscriptionsJoin.subscriptionChannelEmail.equals(/* true= */ 1),
-                    sms: subscriptionsJoin.subscriptionChannelSms.equals(/* true= */ 1),
-                    whatsapp: subscriptionsJoin.subscriptionChannelWhatsapp.equals(/* true= */ 1),
+                    email: subscriptionsJoin.subscriptionChannelEmail.equals(true),
+                    sms: subscriptionsJoin.subscriptionChannelSms.equals(true),
+                    whatsapp: subscriptionsJoin.subscriptionChannelWhatsapp.equals(true),
                 },
             }),
         })

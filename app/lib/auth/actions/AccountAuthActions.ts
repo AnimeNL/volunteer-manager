@@ -206,12 +206,12 @@ export async function registerActivateAction(
 
     const affectedRows = await db.update(tUsers)
         .set({
-            activated: /* true= */ 1,
+            activated: true,
             sessionToken: tUsers.sessionToken.add(1),
         })
         .where(tUsers.userId.equals(registrationRequest.id))
             .and(tUsers.sessionToken.equalsIfValue(registrationRequest.token))
-            .and(tUsers.activated.equals(/* false= */ 0))
+            .and(tUsers.activated.equals(false))
             .and(tUsers.anonymized.isNull())
         .executeUpdate(/* min= */ 0, /* max= */ 1);
 
@@ -275,7 +275,7 @@ export async function requestPasswordResetAction(
 
     const passwordResetData = await db.selectFrom(tUsers)
         .where(tUsers.username.equals(username))
-            .and(tUsers.activated.equals(/* true= */ 1))
+            .and(tUsers.activated.equals(true))
             .and(tUsers.anonymized.isNull())
         .select({
             userId: tUsers.userId,

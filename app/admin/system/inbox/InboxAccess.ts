@@ -84,9 +84,9 @@ export async function requireInboxAccess(
             id: tEmailAccounts.emailAccountId,
             address: tEmailAccounts.emailAccountAddress,
             lastSynced: db.dateTimeAsString(tEmailAccounts.emailAccountImapLastSynced),
-            canCreate: permissionsJoin.permissionCreate.equals(/* true= */ 1),
-            canRead: permissionsJoin.permissionRead.equals(/* true= */ 1),
-            canDelete: permissionsJoin.permissionDelete.equals(/* true= */ 1),
+            canCreate: permissionsJoin.permissionCreate.equals(true),
+            canRead: permissionsJoin.permissionRead.equals(true),
+            canDelete: permissionsJoin.permissionDelete.equals(true),
         })
         .executeSelectNoneOrOne();
 
@@ -122,10 +122,10 @@ export async function queryAccessibleInboxes(
         return [];
 
     const operationCondition = operation
-        ? kOperationColumns[operation].equals(/* true= */ 1)
-        : tEmailAccountsPermissions.permissionCreate.equals(/* true= */ 1).or(
-          tEmailAccountsPermissions.permissionRead.equals(/* true= */ 1)).or(
-          tEmailAccountsPermissions.permissionDelete.equals(/* true= */ 1));
+        ? kOperationColumns[operation].equals(true)
+        : tEmailAccountsPermissions.permissionCreate.equals(true).or(
+          tEmailAccountsPermissions.permissionRead.equals(true)).or(
+          tEmailAccountsPermissions.permissionDelete.equals(true));
 
     return db.selectFrom(tEmailAccountsPermissions)
         .innerJoin(tEmailAccounts)
@@ -138,9 +138,9 @@ export async function queryAccessibleInboxes(
             id: tEmailAccounts.emailAccountId,
             address: tEmailAccounts.emailAccountAddress,
             permissions: {
-                create: tEmailAccountsPermissions.permissionCreate.equals(/* true= */ 1),
-                read: tEmailAccountsPermissions.permissionRead.equals(/* true= */ 1),
-                delete: tEmailAccountsPermissions.permissionDelete.equals(/* true= */ 1),
+                create: tEmailAccountsPermissions.permissionCreate,
+                read: tEmailAccountsPermissions.permissionRead,
+                delete: tEmailAccountsPermissions.permissionDelete,
             },
         })
         .orderBy(tEmailAccounts.emailAccountAddress, 'asc')
@@ -166,7 +166,7 @@ export async function queryInboxAssignees(
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tEmailAccountsPermissions.userId))
         .where(tEmailAccountsPermissions.emailAccountId.equals(emailAccountId))
-            .and(tEmailAccountsPermissions.permissionRead.equals(/* true= */ 1))
+            .and(tEmailAccountsPermissions.permissionRead.equals(true))
             .and(tEmailAccountsPermissions.userId.in(eligibleUserIds))
             .and(tEmailAccounts.emailAccountDeleted.isNull())
             .and(tEmailAccounts.emailAccountImapHostname.isNotNull())

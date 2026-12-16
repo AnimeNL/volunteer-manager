@@ -17,10 +17,10 @@ export class RolesTable extends Table<DBConnection, 'RolesTable'> {
     roleOrder = this.columnWithDefaultValue('role_order', 'int');
     roleAvailabilityEventLimit = this.column('role_availability_event_limit', 'int');
     rolePermissionGrant = this.optionalColumnWithDefaultValue('role_permission_grant', 'string');
-    roleFlagDefaultRestricted = this.columnWithDefaultValue('role_flag_default_restricted', 'int');
-    roleHotelEligible = this.columnWithDefaultValue('role_hotel_eligible', 'int');
-    roleScheduleCollapse = this.columnWithDefaultValue('role_schedule_collapse', 'int');
-    roleTrainingEligible = this.columnWithDefaultValue('role_training_eligible', 'int');
+    roleFlagDefaultRestricted = this.columnWithDefaultValue('role_flag_default_restricted', 'boolean');
+    roleHotelEligible = this.columnWithDefaultValue('role_hotel_eligible', 'boolean');
+    roleScheduleCollapse = this.columnWithDefaultValue('role_schedule_collapse', 'boolean');
+    roleTrainingEligible = this.columnWithDefaultValue('role_training_eligible', 'boolean');
 
     constructor() {
         super('roles');

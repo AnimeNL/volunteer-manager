@@ -100,7 +100,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
         .select({
             id: tRoles.roleId,
             label: tRoles.roleName,
-            disabled: tRoles.roleFlagDefaultRestricted.equals(/* true= */ 1),
+            disabled: tRoles.roleFlagDefaultRestricted,
         })
         .orderBy('label', 'asc')
         .executeSelectMany();

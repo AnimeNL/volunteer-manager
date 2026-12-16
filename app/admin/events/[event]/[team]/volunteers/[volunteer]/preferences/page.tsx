@@ -103,11 +103,11 @@ export default async function EventTeamVolunteerPreferencesPage(
                     tUsersEvents.availabilityEventLimit.valueWhenNull(
                         tRoles.roleAvailabilityEventLimit),
                 hotelEligibility:
-                    tUsersEvents.hotelEligible.valueWhenNull(
-                        tRoles.roleHotelEligible).equals(1),
+                    tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
+                        tRoles.roleHotelEligible),
                 trainingEligibility:
-                    tUsersEvents.trainingEligible.valueWhenNull(
-                        tRoles.roleTrainingEligible).equals(1),
+                    tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
+                        tRoles.roleTrainingEligible),
             },
             availability: {
                 buildUpTearDown: preferencesAvailabilityJoin.availabilityBuildUpTearDown,

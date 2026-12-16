@@ -158,9 +158,9 @@ const rolesDataSource = createDataSource('organisation/structure/roles', withRow
                 roleName: kDefaultRoleName,
                 roleOrder: /* first= */ 0,
                 roleAvailabilityEventLimit: kDefaultAvailabilityEventLimit,
-                roleFlagDefaultRestricted: /* false= */ 0,
-                roleHotelEligible: /* false= */ 0,
-                roleTrainingEligible: /* false= */ 0,
+                roleFlagDefaultRestricted: false,
+                roleHotelEligible: false,
+                roleTrainingEligible: false,
             })
             .returningLastInsertedId()
             .executeInsert();
@@ -186,9 +186,9 @@ const rolesDataSource = createDataSource('organisation/structure/roles', withRow
                 roleName: tRoles.roleName,
                 rolePermissionGrant: tRoles.rolePermissionGrant,
                 availabilityEventLimit: tRoles.roleAvailabilityEventLimit,
-                flagDefaultRestricted: tRoles.roleFlagDefaultRestricted.equals(/* true= */ 1),
-                hotelEligible: tRoles.roleHotelEligible.equals(/* true= */ 1),
-                trainingEligible: tRoles.roleTrainingEligible.equals(/* true= */ 1),
+                flagDefaultRestricted: tRoles.roleFlagDefaultRestricted,
+                hotelEligible: tRoles.roleHotelEligible,
+                trainingEligible: tRoles.roleTrainingEligible,
             })
             .orderBy(tRoles.roleOrder, 'asc')
             .executeSelectMany();
@@ -244,9 +244,9 @@ const rolesDataSource = createDataSource('organisation/structure/roles', withRow
                 roleName: updatedRow.roleName,
                 rolePermissionGrant: nextGrant,
                 roleAvailabilityEventLimit: updatedRow.availabilityEventLimit,
-                roleFlagDefaultRestricted: updatedRow.flagDefaultRestricted ? 1 : 0,
-                roleHotelEligible: updatedRow.hotelEligible ? 1 : 0,
-                roleTrainingEligible: updatedRow.trainingEligible ? 1 : 0,
+                roleFlagDefaultRestricted: !!updatedRow.flagDefaultRestricted,
+                roleHotelEligible: !!updatedRow.hotelEligible,
+                roleTrainingEligible: !!updatedRow.trainingEligible,
             })
             .where(tRoles.roleId.equals(updatedRow.id))
             .executeUpdate();

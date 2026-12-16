@@ -180,7 +180,7 @@ export default async function AccountInformationPage(
                 discordHandle: tUsers.discordHandle,
                 discordHandleUpdated: tUsers.discordHandleUpdated.isNotNull(),
             },
-            activated: tUsers.activated.equals(/* true= */ 1),
+            activated: tUsers.activated,
             restricted: tUsers.participationSuspended,
         })
         .executeSelectNoneOrOne();

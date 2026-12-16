@@ -286,8 +286,8 @@ async function HotelStatusButton(props: ApplicationStatusButtonProps) {
                 checkOut: hotelBookingsJoin.bookingCheckOut,
                 hotelName: hotelBookingRoomJoin.hotelName,
             }),
-            eligible: tUsersEvents.hotelEligible.valueWhenNull(
-                tRoles.roleHotelEligible).equals(/* true= */ 1),
+            eligible: tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
+                tRoles.roleHotelEligible),
             informationPublished: tEvents.hotelInformationPublished.equals(/* true= */ 1),
             preferences: {
                 hotelName: hotelPreferenceRoomJoin.hotelName,
@@ -532,8 +532,8 @@ async function TrainingStatusButton(props: ApplicationStatusButtonProps) {
                 start: tEvents.trainingPreferencesStart,
                 end: tEvents.trainingPreferencesEnd,
             },
-            eligible: tUsersEvents.trainingEligible.valueWhenNull(
-                tRoles.roleTrainingEligible).equals(/* true= */ 1),
+            eligible: tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
+                tRoles.roleTrainingEligible),
             informationPublished: tEvents.trainingInformationPublished.equals(/* true= */ 1),
             training: {
                 assignedDate: trainingsAssignedJoin.trainingStart,

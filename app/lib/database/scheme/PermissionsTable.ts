@@ -16,7 +16,7 @@ export class PermissionsTable extends Table<DBConnection, 'PermissionsTable'> {
     permissionName = this.column('permission_name', 'string');
     permissionDescription = this.column('permission_description', 'string');
     permissionOperations = this.optionalColumnWithDefaultValue('permission_operations', 'string');
-    permissionWarning = this.column('permission_warning', 'int');
+    permissionWarning = this.column('permission_warning', 'boolean');
 
     constructor() {
         super('permissions');

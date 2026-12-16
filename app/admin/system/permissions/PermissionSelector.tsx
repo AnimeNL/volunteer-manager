@@ -123,7 +123,7 @@ export async function PermissionSelector(props: PermissionSelectorProps) {
             name: tPermissions.permissionName,
             description: tPermissions.permissionDescription,
             operations: tPermissions.permissionOperations,
-            warning: tPermissions.permissionWarning.equals(/* true= */ 1),
+            warning: tPermissions.permissionWarning,
         })
         .orderBy(tPermissions.permissionId, 'asc')
         .executeSelectMany();

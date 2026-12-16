@@ -83,9 +83,9 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
                 if (Object.hasOwn(data, subscriptionType.id))
                     channels = data[subscriptionType.id] as string[];
 
-                const email = channels.includes('email') ? 1 : 0;
-                const sms = channels.includes('sms') ? 1 : 0;
-                const whatsapp = channels.includes('whatsapp') ? 1 : 0;
+                const email = channels.includes('email');
+                const sms = channels.includes('sms');
+                const whatsapp = channels.includes('whatsapp');
 
                 const existing = activeSubscriptions.find(subscription => {
                     return subscription.type === subscriptionType.type &&
@@ -95,7 +95,7 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
                 if (existing)
                     consultedActiveSubscriptions.add(existing.id);
 
-                if (email === 0 && sms === 0 && whatsapp === 0) {
+                if (!email && !sms && !whatsapp) {
                     if (existing) {
                         await tx.deleteFrom(tSubscriptions)
                             .where(tSubscriptions.subscriptionId.equals(existing.id))
@@ -125,7 +125,7 @@ export async function updateSubscriptions(userId: number, formData: unknown) {
                             subscriptionType: subscriptionType.type,
                             subscriptionTypeId: subscriptionType.typeId,
                             subscriptionChannelEmail: email,
-                            subscriptionChannelNotification: 0,
+                            subscriptionChannelNotification: false,
                             subscriptionChannelSms: sms,
                             subscriptionChannelWhatsapp: whatsapp,
                         })
@@ -182,7 +182,7 @@ export async function searchVolunteersForReminders(query: string) {
         const trimmed = data.query.trim();
         const rows = await db.selectFrom(tUsers)
             .where(tUsers.anonymized.isNull())
-                .and(tUsers.activated.equals(/* true= */ 1))
+                .and(tUsers.activated.equals(true))
                 .and(tUsers.name.containsInsensitiveIfValue(trimmed || undefined))
             .select({
                 id: tUsers.userId,

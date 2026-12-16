@@ -230,7 +230,7 @@ interface RevokeSessionResult {
 async function isActiveUser(userId: number): Promise<boolean> {
     const existing = await db.selectFrom(tUsers)
         .where(tUsers.userId.equals(userId))
-            .and(tUsers.activated.equals(/* true= */ 1))
+            .and(tUsers.activated.equals(true))
             .and(tUsers.anonymized.isNull())
         .selectOneColumn(tUsers.userId)
         .executeSelectNoneOrOne();

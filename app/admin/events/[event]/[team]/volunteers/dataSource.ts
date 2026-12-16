@@ -259,8 +259,8 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                             hotelsBookingsJoin.bookingConfirmed.isNotNull()),
                     hotelEligible:
                         tEvents.hotelEnabled.equals(/* true= */ 1).and(
-                            tUsersEvents.hotelEligible.valueWhenNull(
-                                tRoles.roleHotelEligible).equals(/* true= */ 1)),
+                            tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
+                                tRoles.roleHotelEligible)),
                     hotelPreferences: preferencesHotelJoin.hotelInterested,
 
                     refundConfirmed:
@@ -279,8 +279,8 @@ export const volunteerDataSource = createDataSource('event/team/volunteers', wit
                                 /* true= */ 1).valueWhenNull(/* false= */ false)),
                     trainingEligible:
                         tEvents.trainingEnabled.equals(/* true= */ 1).and(
-                            tUsersEvents.trainingEligible.valueWhenNull(
-                                tRoles.roleTrainingEligible).equals(/* true= */ 1)),
+                            tUsersEvents.trainingEligible.equals(/* true= */ 1).valueWhenNull(
+                                tRoles.roleTrainingEligible)),
                     trainingPreferences: preferencesTrainingJoin.trainingId,
                 },
                 communication: db.aggregateAsArray({

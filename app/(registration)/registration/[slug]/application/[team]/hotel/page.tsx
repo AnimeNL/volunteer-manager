@@ -78,7 +78,8 @@ export default async function EventApplicationHotelsPage(
                     end: tEvents.hotelPreferencesEnd,
                 },
                 detailsPublished: tEvents.hotelInformationPublished,
-                eligible: tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible),
+                eligible: tUsersEvents.hotelEligible.equals(/* true= */ 1).valueWhenNull(
+                    tRoles.roleHotelEligible),
                 enabled: tEvents.hotelEnabled,
             },
         })

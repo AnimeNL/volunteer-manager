@@ -55,9 +55,9 @@ const dataSource = createDataSource('admin/system/inbox/permissions', withRowMod
         const allUsers = await db.selectFrom(tUsers)
             .leftJoin(permissionsJoin)
                 .on(permissionsJoin.userId.equals(tUsers.userId))
-                    .and(permissionsJoin.permissionCreate.equals(/* true= */ 1).or(
-                         permissionsJoin.permissionRead.equals(/* true= */ 1)).or(
-                         permissionsJoin.permissionDelete.equals(/* true= */ 1)))
+                    .and(permissionsJoin.permissionCreate.equals(true).or(
+                         permissionsJoin.permissionRead.equals(true)).or(
+                         permissionsJoin.permissionDelete.equals(true)))
             .leftJoin(emailAccountsJoin)
                 .on(emailAccountsJoin.emailAccountId.equals(permissionsJoin.emailAccountId))
                     .and(emailAccountsJoin.emailAccountDeleted.isNull())

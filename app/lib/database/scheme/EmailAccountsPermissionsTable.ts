@@ -14,10 +14,10 @@ import type { DBConnection } from '../Connection';
 export class EmailAccountsPermissionsTable extends Table<DBConnection, 'EmailAccountsPermissionsTable'> {
     emailAccountId = this.column('email_account_id', 'int');
     userId = this.column('user_id', 'int');
-    permissionCreate = this.columnWithDefaultValue('permission_create', 'int');
-    permissionRead = this.columnWithDefaultValue('permission_read', 'int');
-    permissionUpdate = this.columnWithDefaultValue('permission_update', 'int');
-    permissionDelete = this.columnWithDefaultValue('permission_delete', 'int');
+    permissionCreate = this.columnWithDefaultValue('permission_create', 'boolean');
+    permissionRead = this.columnWithDefaultValue('permission_read', 'boolean');
+    permissionUpdate = this.columnWithDefaultValue('permission_update', 'boolean');
+    permissionDelete = this.columnWithDefaultValue('permission_delete', 'boolean');
 
     constructor() {
         super('email_accounts_permissions');

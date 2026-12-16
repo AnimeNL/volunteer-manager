@@ -102,7 +102,7 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
             .where(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
                 .and(tUsersEvents.trainingEligible.equals(/* true= */ 1).or(
-                    tRoles.roleTrainingEligible.equals(/* true= */ 1)))
+                    tRoles.roleTrainingEligible.equals(true)))
                 .and(trainingsAssignmentsJoin.assignmentUpdated.isNull())
             .selectOneColumn(db.countDistinct(tUsersEvents.userId))
             .forUseAsInlineQueryValue();

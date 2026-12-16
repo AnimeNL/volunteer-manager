@@ -89,7 +89,7 @@ async function loadUserAuthenticationContext(userId: number): Promise<Authentica
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tUsers.avatarId))
         .where(tUsers.userId.equals(userId))
-            .and(tUsers.activated.equals(/* true= */ 1))
+            .and(tUsers.activated.equals(true))
             .and(tUsers.anonymized.isNull())
         .select({
             // AuthenticationContext.accessControl:

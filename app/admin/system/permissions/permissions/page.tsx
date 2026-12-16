@@ -74,7 +74,7 @@ const permissionsDataSource = createDataSource('admin/system/permissions', kPerm
                 name: tPermissions.permissionName,
                 description: tPermissions.permissionDescription,
                 operations: tPermissions.permissionOperations,
-                warning: tPermissions.permissionWarning.equals(/* true= */ 1),
+                warning: tPermissions.permissionWarning,
             })
             .executeSelectMany();
 
@@ -115,7 +115,7 @@ const permissionsDataSource = createDataSource('admin/system/permissions', kPerm
 
         const permissionName = updatedRow.name ?? '';
         const permissionDescription = updatedRow.description ?? '';
-        const permissionWarning = updatedRow.warning ? 1 : 0;
+        const permissionWarning = !!updatedRow.warning;
 
         const permissionOperations =
             descriptor.type === 'crud' && updatedRow.operations && updatedRow.operations.length > 0

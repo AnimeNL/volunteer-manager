@@ -78,7 +78,7 @@ export async function storeUserPasskey(
             credentialOrigin: registration.origin,
             credentialPublicKey: Buffer.from(registration.credential.publicKey),
             credentialDeviceType: registration.credentialDeviceType,
-            credentialBackedUp: registration.credentialBackedUp ? 1 : 0,
+            credentialBackedUp: registration.credentialBackedUp,
             credentialTransport: registration.credential.transports?.join(', ') ?? null,
             counter: BigInt(registration.credential.counter),
         })

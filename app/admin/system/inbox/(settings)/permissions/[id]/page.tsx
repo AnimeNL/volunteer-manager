@@ -109,9 +109,9 @@ export default async function AccountInboxPermissionsPage(
                 id: tEmailAccounts.emailAccountId,
                 address: tEmailAccounts.emailAccountAddress,
                 permissions: {
-                    create: permissionsJoin.permissionCreate.equals(/* true= */ 1),
-                    read: permissionsJoin.permissionRead.equals(/* true= */ 1),
-                    delete: permissionsJoin.permissionDelete.equals(/* true= */ 1),
+                    create: permissionsJoin.permissionCreate.equals(true),
+                    read: permissionsJoin.permissionRead.equals(true),
+                    delete: permissionsJoin.permissionDelete.equals(true),
                 },
             })
             .orderBy(tEmailAccounts.emailAccountAddress, 'asc')

@@ -147,6 +147,18 @@ do {
         },
     });
 
+    // TINYINT(1) columns are boolean flags in MariaDB (while wider TINYINT columns remain integers).
+    generator.registerType(/^tinyint\(1\)(\s+unsigned)?$/i, 'boolean', {
+        tables: [
+            'email_accounts_permissions',
+            'permissions',
+            'roles',
+            'subscriptions',
+            'users',
+            'users_passkeys',
+        ],
+    });
+
     await generator.generate();
 
 // biome-ignore lint/correctness/noConstantCondition: used for quick bail-out

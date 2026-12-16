@@ -149,7 +149,7 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
                 .and(
                     tUsersEvents.trainingEligible.equals(/* true= */ 1).or(
-                        tRoles.roleTrainingEligible.equals(/* true= */ 1)))
+                        tRoles.roleTrainingEligible.equals(true)))
             .select({
                 userId: tUsersEvents.userId,
                 name: tUsers.name,

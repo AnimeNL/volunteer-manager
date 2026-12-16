@@ -24,7 +24,7 @@ export class UsersPasskeysTable extends Table<DBConnection, 'UsersPasskeysTable'
     credentialOrigin = this.column('credential_origin', 'string');
     credentialPublicKey = this.column<Uint8Array<ArrayBuffer>>('credential_public_key', 'custom', 'Blob', BlobTypeAdapter);
     credentialDeviceType = this.column('credential_device_type', 'string');
-    credentialBackedUp = this.column('credential_backed_up', 'int');
+    credentialBackedUp = this.column('credential_backed_up', 'boolean');
     credentialTransport = this.optionalColumnWithDefaultValue('credential_transport', 'string');
     credentialLastUsed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('credential_last_used', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     counter = this.column('counter', 'bigint');
