@@ -3,7 +3,6 @@
 .env.production
 .next/
 .next-e2e/
-.npmrc
 /trace
 e2e/reports/
 e2e/results/
