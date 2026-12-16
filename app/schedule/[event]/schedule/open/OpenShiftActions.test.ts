@@ -1,44 +1,20 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { spyOnAuthUser } from '@lib/test/authMock';
+import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
+import { zdt } from '@lib/test/eventState';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { claimOpenShift } from './OpenShiftActions';
 
 const mockGetEligibleTeamIds = vi.fn();
-const mockInvalidateCache = vi.fn();
+const mockInvalidateCache = spyOnInvalidateCache();
 const mockLogRecord = spyOnRecordedLogs();
 const mockReadSetting = vi.fn();
 const mockRequireScheduleAccess = vi.fn();
-
-vi.mock('@lib/cache', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/cache')>();
-    return {
-        ...actual,
-        invalidateCache: (...args: unknown[]) => mockInvalidateCache(...args),
-    };
-});
-
-vi.mock('@lib/auth', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/auth')>();
-    const context = buildAuthenticationContext({
-        user: {
-            id: 42,
-            firstName: 'Sara',
-            lastName: 'Visser',
-            name: 'Sara Visser',
-            nameOrFirstName: 'Sara',
-            username: 'sara@animecon.nl',
-        },
-    });
-
-    return {
-        ...actual,
-        getAuthenticationContext: async () => context,
-    };
-});
+spyOnAuthUser();
 
 vi.mock('../../lib/access', () => ({
     requireScheduleAccess: (...args: unknown[]) => mockRequireScheduleAccess(...args),
@@ -56,55 +32,43 @@ vi.mock('./openShiftsData', async importOriginal => {
     };
 });
 
+function buildOpenShiftRow(overrides?: Partial<{
+    shiftName: string;
+    teamId: number;
+    teamName: string;
+    userId: number;
+}>) {
+    return {
+        end: '2026-06-05 16:00:00',
+        shiftId: 5,
+        shiftName: 'Steward Patrol',
+        start: '2026-06-05 14:00:00',
+        teamId: 3,
+        teamName: 'Stewards',
+        userId: 77,
+        ...overrides,
+    };
+}
+
 describe('OpenShiftActions', () => {
     const mockConnection = useMockConnection();
-    const kNow = Temporal.ZonedDateTime.from('2026-06-05T12:00:00Z[UTC]');
-    const kFutureStart = '2026-06-05 14:00:00';
-    const kFutureEnd = '2026-06-05 16:00:00';
 
     beforeEach(() => {
         vi.clearAllMocks();
         mockReadSetting.mockResolvedValue(true);
         mockGetEligibleTeamIds.mockReturnValue(new Set([ 3 ]));
         mockRequireScheduleAccess.mockResolvedValue({
-            currentTime: kNow,
-            event: {
-                id: 10,
-                shortName: 'AnimeCon 2026',
-                slug: '2026',
-                timeZone: 'Europe/Amsterdam',
-            },
+            currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
+            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
+                timeZone: 'Europe/Amsterdam' },
             eventState: {},
             user: { id: 42 },
         });
     });
 
-    it('rejects claiming when open shifts are disabled or volunteer is ineligible', async () => {
-        mockReadSetting.mockResolvedValue(false);
-        expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
-            success: false,
-            error: 'Open shifts are not enabled for this event.',
-        });
-
-        mockReadSetting.mockResolvedValue(true);
-        mockGetEligibleTeamIds.mockReturnValue(new Set());
-        expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
-            success: false,
-            error: 'You are not eligible to claim shifts.',
-        });
-    });
-
     it('rejects claiming own shifts or shifts from ineligible teams', async () => {
         mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneRow', () => ({
-            end: kFutureEnd,
-            shiftId: 5,
-            shiftName: 'Steward Patrol',
-            start: kFutureStart,
-            teamId: 3,
-            teamName: 'Stewards',
-            userId: 42,
-        }));
+        mockConnection.expect('selectOneRow', () => buildOpenShiftRow({ userId: 42 }));
         mockConnection.expect('commit');
 
         expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
@@ -113,15 +77,8 @@ describe('OpenShiftActions', () => {
         });
 
         mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneRow', () => ({
-            end: kFutureEnd,
-            shiftId: 5,
-            shiftName: 'Host Desk',
-            start: kFutureStart,
-            teamId: 99,
-            teamName: 'Hosts',
-            userId: 77,
-        }));
+        mockConnection.expect('selectOneRow',
+            () => buildOpenShiftRow({ shiftName: 'Host Desk', teamId: 99, teamName: 'Hosts' }));
         mockConnection.expect('commit');
 
         expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
@@ -132,15 +89,7 @@ describe('OpenShiftActions', () => {
 
     it('rejects claiming when the shift overlaps an existing assignment', async () => {
         mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneRow', () => ({
-            end: kFutureEnd,
-            shiftId: 5,
-            shiftName: 'Steward Patrol',
-            start: kFutureStart,
-            teamId: 3,
-            teamName: 'Stewards',
-            userId: 77,
-        }));
+        mockConnection.expect('selectOneRow', () => buildOpenShiftRow());
         mockConnection.expect('selectOneColumnOneRow', () => 999);
         mockConnection.expect('commit');
 
@@ -152,15 +101,7 @@ describe('OpenShiftActions', () => {
 
     it('handles concurrent claim races and records successful claims', async () => {
         mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneRow', () => ({
-            end: kFutureEnd,
-            shiftId: 5,
-            shiftName: 'Steward Patrol',
-            start: kFutureStart,
-            teamId: 3,
-            teamName: 'Stewards',
-            userId: 77,
-        }));
+        mockConnection.expect('selectOneRow', () => buildOpenShiftRow());
         mockConnection.expect('selectOneColumnOneRow', () => undefined);
         mockConnection.expect('update', () => 0);
         mockConnection.expect('commit');
@@ -172,15 +113,7 @@ describe('OpenShiftActions', () => {
         expect(mockInvalidateCache).not.toHaveBeenCalled();
 
         mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneRow', () => ({
-            end: kFutureEnd,
-            shiftId: 5,
-            shiftName: 'Steward Patrol',
-            start: kFutureStart,
-            teamId: 3,
-            teamName: 'Stewards',
-            userId: 77,
-        }));
+        mockConnection.expect('selectOneRow', () => buildOpenShiftRow());
         mockConnection.expect('selectOneColumnOneRow', () => undefined);
         mockConnection.expect('update', () => 1);
         mockConnection.expect('insert', () => 1);

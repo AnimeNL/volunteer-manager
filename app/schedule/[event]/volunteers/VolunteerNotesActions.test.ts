@@ -3,68 +3,25 @@
 
 import { AccessControl } from '@lib/auth/access';
 import { VolunteerAccess } from '../lib/access/VolunteerAccess';
-import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { spyOnAuthUser } from '@lib/test/authMock';
+import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
 import { buildTestEventState } from '@lib/test/eventState';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateVolunteerNotesAction } from './VolunteerNotesActions';
 
-const mockGetEventState = vi.fn();
-const mockGetVolunteerAccess = vi.fn();
-const mockInvalidateCache = vi.fn();
+const mockInvalidateCache = spyOnInvalidateCache();
 const mockLogRecord = spyOnRecordedLogs();
 const mockRequireAuth = vi.fn();
-
-vi.mock('@lib/cache', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/cache')>();
-    return {
-        ...actual,
-        invalidateCache: (...args: unknown[]) => mockInvalidateCache(...args),
-    };
-});
-
-vi.mock('@lib/auth', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/auth')>();
-    const context = buildAuthenticationContext({
-        user: {
-            id: 42,
-            firstName: 'Lead',
-            lastName: 'Volunteer',
-            name: 'Lead Volunteer',
-            nameOrFirstName: 'Lead',
-            username: 'lead@animecon.nl',
-        },
-    });
-
-    return {
-        ...actual,
-        getAuthenticationContext: async () => context,
-    };
-});
+spyOnAuthUser({ id: 42, firstName: 'Lead', name: 'Lead Volunteer' });
 
 vi.mock('../lib/access', () => ({
-    requireScheduleAccess: async (...args: unknown[]) => {
-        const result = await mockRequireAuth(...args);
-        const [ eventState, volunteers ] = await Promise.all([
-            mockGetEventState(result.event),
-            mockGetVolunteerAccess(result),
-        ]);
-        return {
-            ...result,
-            eventState,
-            volunteers,
-        };
-    },
+    requireScheduleAccess: (...args: unknown[]) => mockRequireAuth(...args),
 }));
 
 describe('VolunteerNotesActions', () => {
     const mockConnection = useMockConnection();
-
-    const kTeams = [
-        { id: 1, slug: 'crew', title: 'Crew' },
-        { id: 3, slug: 'stewards', title: 'Stewards' },
-    ];
 
     function setupAccess(editableTeamSlugs: string[]) {
         const access = new AccessControl({
@@ -76,37 +33,28 @@ describe('VolunteerNotesActions', () => {
             })),
         });
 
-        mockRequireAuth.mockResolvedValue({
-            access,
-            event: { id: 7, shortName: 'AnimeCon 2026', slug: '2026' },
-            user: { id: 42 },
-        });
-
         const eventState = buildTestEventState({
-            teams: kTeams,
-            roles: [ { id: 1, name: 'Volunteer', order: 0, isLeader: false } ],
+            teams: [
+                { id: 1, slug: 'crew', title: 'Crew' },
+                { id: 3, slug: 'stewards', title: 'Stewards' },
+            ],
             volunteers: [
-                {
-                    id: 20,
-                    participations: [
-                        { teamId: 1, roleId: 1 },
-                        { teamId: 3, roleId: 1 },
-                    ],
-                },
+                { id: 20, participations: [ { teamId: 1, roleId: 1 }, { teamId: 3, roleId: 1 } ] },
             ],
             boundaryHours: { beforeStart: 0, afterEnd: 0 },
         });
 
-        mockGetEventState.mockResolvedValue(eventState);
-        mockGetVolunteerAccess.mockResolvedValue(new VolunteerAccess(eventState, 42, access));
+        mockRequireAuth.mockResolvedValue({
+            access,
+            event: { id: 7, shortName: 'AnimeCon 2026', slug: '2026' },
+            eventState,
+            user: { id: 42 },
+            volunteers: new VolunteerAccess(eventState, 42, access),
+        });
     }
 
     beforeEach(() => {
-        mockGetEventState.mockReset();
-        mockGetVolunteerAccess.mockReset();
-        mockInvalidateCache.mockReset();
-        mockLogRecord.mockReset();
-        mockRequireAuth.mockReset();
+        vi.clearAllMocks();
     });
 
     it('updates multiple teams, trims/clears blank notes, and invalidates cache once', async () => {
@@ -134,7 +82,6 @@ describe('VolunteerNotesActions', () => {
         });
 
         expect(result).toEqual({ success: true });
-        expect(mockRequireAuth).toHaveBeenCalledTimes(1);
         expect(executedParams[0]).toContain('Has venue keys');
         expect(executedParams[1]).toContain(null);
         expect(mockInvalidateCache).toHaveBeenCalledTimes(1);

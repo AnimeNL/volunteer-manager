@@ -96,7 +96,7 @@ Coolify's conventions and constraints into account.
   layers (`ShiftIndex`, `VolunteerAccess`, `AccessControl`), echo mocked return values, or fake
   browser layout/touch APIs in jsdom.
 * **Keep fixtures lean and real**: Use `app/lib/test/` (`buildTestEventState`, `buildTestEvent`,
-  `zdt`, `ms`, `spyOnRecordedLogs`) and pass real `EventState`/`AccessControl`/`VolunteerAccess`
+  `zdt`, `ms`, `spyOnRecordedLogs`, `spyOnAuthUser`, `spyOnInvalidateCache`) and pass real `EventState`/`AccessControl`/`VolunteerAccess`
   instances instead of hand-rolling index constructors, `as unknown as EventState` stubs, or
   copy-pasted `vi.mock` blocks. Extract 1-line local factories for repeated test rows/shifts.
 

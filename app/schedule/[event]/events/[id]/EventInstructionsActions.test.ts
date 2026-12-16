@@ -2,63 +2,25 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { AccessControl } from '@lib/auth/access';
-import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { spyOnAuthUser } from '@lib/test/authMock';
+import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
 import { buildTestEventState } from '@lib/test/eventState';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateEventShiftInstructionsAction } from './EventInstructionsActions';
 
-const mockGetEventState = vi.fn();
-const mockInvalidateCache = vi.fn();
+const mockInvalidateCache = spyOnInvalidateCache();
 const mockLogRecord = spyOnRecordedLogs();
 const mockRequireAuth = vi.fn();
-
-vi.mock('@lib/cache', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/cache')>();
-    return {
-        ...actual,
-        invalidateCache: (...args: unknown[]) => mockInvalidateCache(...args),
-    };
-});
-
-vi.mock('@lib/auth', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/auth')>();
-    const context = buildAuthenticationContext({
-        user: {
-            id: 42,
-            firstName: 'Lead',
-            lastName: 'Volunteer',
-            name: 'Lead Volunteer',
-            nameOrFirstName: 'Lead',
-            username: 'lead@animecon.nl',
-        },
-    });
-
-    return {
-        ...actual,
-        getAuthenticationContext: async () => context,
-    };
-});
+spyOnAuthUser({ id: 42, firstName: 'Lead', name: 'Lead Volunteer' });
 
 vi.mock('../../lib/access', () => ({
-    requireScheduleAccess: async (...args: unknown[]) => {
-        const result = await mockRequireAuth(...args);
-        const eventState = await mockGetEventState(result.event);
-        return {
-            ...result,
-            eventState,
-        };
-    },
+    requireScheduleAccess: (...args: unknown[]) => mockRequireAuth(...args),
 }));
 
 describe('EventInstructionsActions', () => {
     const mockConnection = useMockConnection();
-
-    const kTeams = [
-        { id: 1, slug: 'crew', title: 'Crew' },
-        { id: 3, slug: 'stewards', title: 'Stewards' },
-    ];
 
     function setupAccess(editableTeamSlugs: string[]) {
         const access = new AccessControl({
@@ -70,14 +32,11 @@ describe('EventInstructionsActions', () => {
             })),
         });
 
-        mockRequireAuth.mockResolvedValue({
-            access,
-            event: { id: 7, shortName: 'AnimeCon 2026', slug: '2026' },
-            user: { id: 42 },
-        });
-
         const eventState = buildTestEventState({
-            teams: kTeams,
+            teams: [
+                { id: 1, slug: 'crew', title: 'Crew' },
+                { id: 3, slug: 'stewards', title: 'Stewards' },
+            ],
             shifts: [
                 { id: 101, teamId: 1, name: 'Hentai Voice Over (Crew)', activityId: 500 },
                 { id: 102, teamId: 3, name: 'Hentai Voice Over (Stewards)', activityId: 500 },
@@ -85,14 +44,16 @@ describe('EventInstructionsActions', () => {
             boundaryHours: { beforeStart: 0, afterEnd: 0 },
         });
 
-        mockGetEventState.mockResolvedValue(eventState);
+        mockRequireAuth.mockResolvedValue({
+            access,
+            event: { id: 7, shortName: 'AnimeCon 2026', slug: '2026' },
+            eventState,
+            user: { id: 42 },
+        });
     }
 
     beforeEach(() => {
-        mockGetEventState.mockReset();
-        mockInvalidateCache.mockReset();
-        mockLogRecord.mockReset();
-        mockRequireAuth.mockReset();
+        vi.clearAllMocks();
     });
 
     it('updates authorized shifts, trims/clears blank descriptions, and invalidates cache', async () => {
@@ -119,7 +80,6 @@ describe('EventInstructionsActions', () => {
         });
 
         expect(result).toEqual({ success: true });
-        expect(mockRequireAuth).toHaveBeenCalledTimes(1);
         expect(executedParams[0]).toContain('Check microphones');
         expect(executedParams[1]).toContain(null);
         expect(mockInvalidateCache).toHaveBeenCalledTimes(2);

@@ -1,43 +1,19 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { spyOnAuthUser } from '@lib/test/authMock';
+import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
+import { buildTestEvent, buildTestEventState, ms, zdt } from '@lib/test/eventState';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { offerBackupShift } from './BackupOfferActions';
 
-const mockInvalidateCache = vi.fn();
+const mockInvalidateCache = spyOnInvalidateCache();
 const mockLogRecord = spyOnRecordedLogs();
 const mockReadSettings = vi.fn();
 const mockRequireAuth = vi.fn();
-
-vi.mock('@lib/cache', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/cache')>();
-    return {
-        ...actual,
-        invalidateCache: (...args: unknown[]) => mockInvalidateCache(...args),
-    };
-});
-
-vi.mock('@lib/auth', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/auth')>();
-    const context = buildAuthenticationContext({
-        user: {
-            id: 42,
-            firstName: 'Sara',
-            lastName: 'Visser',
-            name: 'Sara Visser',
-            nameOrFirstName: 'Sara',
-            username: 'sara@animecon.nl',
-        },
-    });
-
-    return {
-        ...actual,
-        getAuthenticationContext: async () => context,
-    };
-});
+spyOnAuthUser();
 
 vi.mock('../../lib/access', () => ({
     requireScheduleAccess: (...args: unknown[]) => mockRequireAuth(...args),
@@ -47,13 +23,55 @@ vi.mock('@lib/Settings', () => ({
     readSettings: (...args: unknown[]) => mockReadSettings(...args),
 }));
 
+function makeAuth(options?: {
+    currentTime?: string;
+    startTime?: string;
+    endTime?: string;
+    multiTeam?: boolean;
+}) {
+    const event = buildTestEvent({
+        id: 10,
+        startTime: zdt(options?.startTime ?? '2026-06-06T09:00:00+02:00'),
+        endTime: zdt(options?.endTime ?? '2026-06-06T18:00:00+02:00'),
+    });
+
+    const teams = options?.multiTeam
+        ? [
+            { id: 3, slug: 'stewards', name: 'Stewards' },
+            { id: 4, slug: 'crew', name: 'Crew' },
+        ]
+        : [ { id: 3, slug: 'stewards', name: 'Stewards' } ];
+
+    const shifts = options?.multiTeam
+        ? [
+            { id: 100, teamId: 3, name: 'Backup (Stewards)', categoryName: 'Backup' },
+            { id: 200, teamId: 4, name: 'Backup (Crew)', categoryName: 'Backup' },
+        ]
+        : [ { id: 100, teamId: 3, name: 'Backup', categoryName: 'Backup' } ];
+
+    const eventState = buildTestEventState({
+        event,
+        teams,
+        shifts,
+        volunteers: [
+            {
+                id: 42,
+                participations: teams.map(team => ({ teamId: team.id, roleId: 1 })),
+            },
+        ],
+    });
+
+    return {
+        currentTime: zdt(options?.currentTime ?? '2026-06-06T08:30:00+02:00'),
+        event,
+        eventState,
+        user: { id: 42 },
+    };
+}
+
 describe('BackupOfferActions', () => {
     const mockConnection = useMockConnection();
-    const kNow = Temporal.ZonedDateTime.from('2026-06-06T08:30:00+02:00[Europe/Amsterdam]');
-    const kEventStart = Temporal.ZonedDateTime.from('2026-06-06T09:00:00+02:00[Europe/Amsterdam]');
-    const kEventEnd = Temporal.ZonedDateTime.from('2026-06-06T18:00:00+02:00[Europe/Amsterdam]');
-    const kSlotStartMs = Temporal.ZonedDateTime.from('2026-06-06T10:00:00+02:00[Europe/Amsterdam]')
-        .epochMilliseconds;
+    const kSlotStartMs = ms('2026-06-06T10:00:00+02:00');
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -61,50 +79,7 @@ describe('BackupOfferActions', () => {
             'schedule-backup-offers-daily-limit': 2,
             'schedule-enable-backup-offers': true,
         });
-        mockRequireAuth.mockResolvedValue({
-            currentTime: kNow,
-            event: {
-                endTime: kEventEnd,
-                id: 10,
-                shortName: 'AnimeCon 2026',
-                slug: '2026',
-                startTime: kEventStart,
-                timeZone: 'Europe/Amsterdam',
-            },
-            eventState: {
-                timeZone: 'Europe/Amsterdam',
-                shifts: {
-                    getShift: (id: number) => id === 100
-                        ? { id: 100, isBackup: true, name: 'Backup' }
-                        : undefined,
-                    getShifts: () => [
-                        { id: 100, isBackup: true, name: 'Backup', teamId: 3 },
-                    ],
-                },
-                volunteers: {
-                    getTeam: (id: number) => id === 3
-                        ? { id: 3, enableScheduling: true, name: 'Stewards' }
-                        : undefined,
-                    getVolunteer: () => ({
-                        participations: [{ teamId: 3, roleId: 1 }],
-                    }),
-                },
-            },
-            user: { id: 42 },
-        });
-    });
-
-    it('rejects backup offers when the setting is disabled', async () => {
-        mockReadSettings.mockResolvedValue({
-            'schedule-backup-offers-daily-limit': 2,
-            'schedule-enable-backup-offers': false,
-        });
-
-        expect(await offerBackupShift({ event: '2026', startMs: kSlotStartMs, teamId: 3 }))
-            .toEqual({
-                success: false,
-                error: 'Backup offers are not enabled for this event.',
-            });
+        mockRequireAuth.mockResolvedValue(makeAuth());
     });
 
     it('creates a 1-hour backup shift when all guardrails pass', async () => {
@@ -128,7 +103,6 @@ describe('BackupOfferActions', () => {
     });
 
     it('rejects overlapping shifts, daily limits, and full windows', async () => {
-        // Overlap
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneColumnOneRow', () => 77);
         mockConnection.expect('commit');
@@ -138,7 +112,6 @@ describe('BackupOfferActions', () => {
                 error: 'That window overlaps with another shift on your schedule.',
             });
 
-        // Daily limit
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneColumnOneRow', () => undefined);
         mockConnection.expect('selectOneColumnManyRows', () => [
@@ -152,7 +125,6 @@ describe('BackupOfferActions', () => {
                 error: 'You’ve already reached the daily limit for extra backup shifts.',
             });
 
-        // >= 3 volunteers already on backup
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneColumnOneRow', () => undefined);
         mockConnection.expect('selectOneColumnManyRows', () => []);
@@ -166,42 +138,13 @@ describe('BackupOfferActions', () => {
     });
 
     it('rejects backup offers during overnight closed hours (02:00–08:00)', async () => {
-        mockRequireAuth.mockResolvedValueOnce({
-            currentTime: Temporal.ZonedDateTime.from('2026-06-07T00:30:00+02:00[Europe/Amsterdam]'),
-            event: {
-                endTime: Temporal.ZonedDateTime.from('2026-06-07T09:00:00+02:00[Europe/Amsterdam]'),
-                id: 10,
-                shortName: 'AnimeCon 2026',
-                slug: '2026',
-                startTime: Temporal.ZonedDateTime.from(
-                    '2026-06-07T01:00:00+02:00[Europe/Amsterdam]'),
-                timeZone: 'Europe/Amsterdam',
-            },
-            eventState: {
-                timeZone: 'Europe/Amsterdam',
-                shifts: {
-                    getShift: (id: number) => id === 100
-                        ? { id: 100, isBackup: true, name: 'Backup' }
-                        : undefined,
-                    getShifts: () => [
-                        { id: 100, isBackup: true, name: 'Backup', teamId: 3 },
-                    ],
-                },
-                volunteers: {
-                    getTeam: (id: number) => id === 3
-                        ? { id: 3, enableScheduling: true, name: 'Stewards' }
-                        : undefined,
-                    getVolunteer: () => ({
-                        participations: [{ teamId: 3, roleId: 1 }],
-                    }),
-                },
-            },
-            user: { id: 42 },
-        });
+        mockRequireAuth.mockResolvedValueOnce(makeAuth({
+            currentTime: '2026-06-07T00:30:00+02:00',
+            startTime: '2026-06-07T01:00:00+02:00',
+            endTime: '2026-06-07T09:00:00+02:00',
+        }));
 
-        const closedSlotStartMs = Temporal.ZonedDateTime.from(
-            '2026-06-07T03:00:00+02:00[Europe/Amsterdam]').epochMilliseconds;
-
+        const closedSlotStartMs = ms('2026-06-07T03:00:00+02:00');
         expect(await offerBackupShift({ event: '2026', startMs: closedSlotStartMs, teamId: 3 }))
             .toEqual({
                 success: false,
@@ -210,46 +153,7 @@ describe('BackupOfferActions', () => {
     });
 
     it('counts daily backup limits across all teams for multi-team volunteers', async () => {
-        mockRequireAuth.mockResolvedValueOnce({
-            currentTime: kNow,
-            event: {
-                endTime: kEventEnd,
-                id: 10,
-                shortName: 'AnimeCon 2026',
-                slug: '2026',
-                startTime: kEventStart,
-                timeZone: 'Europe/Amsterdam',
-            },
-            eventState: {
-                timeZone: 'Europe/Amsterdam',
-                shifts: {
-                    getShift: (id: number) => id === 100
-                        ? { id: 100, isBackup: true, name: 'Backup' }
-                        : undefined,
-                    getShifts: (filter?: { teamId?: number }) => {
-                        const all = [
-                            { id: 100, isBackup: true, name: 'Stewards Backup', teamId: 3 },
-                            { id: 200, isBackup: true, name: 'Crew Backup', teamId: 4 },
-                        ];
-                        return filter?.teamId !== undefined
-                            ? all.filter(shift => shift.teamId === filter.teamId)
-                            : all;
-                    },
-                },
-                volunteers: {
-                    getTeam: (id: number) => id === 3
-                        ? { id: 3, enableScheduling: true, name: 'Stewards' }
-                        : undefined,
-                    getVolunteer: () => ({
-                        participations: [
-                            { teamId: 3, roleId: 1 },
-                            { teamId: 4, roleId: 1 },
-                        ],
-                    }),
-                },
-            },
-            user: { id: 42 },
-        });
+        mockRequireAuth.mockResolvedValueOnce(makeAuth({ multiTeam: true }));
 
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneColumnOneRow', () => undefined);

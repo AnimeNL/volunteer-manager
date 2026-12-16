@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { buildAuthenticationContext } from '@lib/auth/AuthenticationTestHelpers';
+import { spyOnAuthUser } from '@lib/test/authMock';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateReminderChannel } from './VolunteerReminderActions';
@@ -13,25 +13,7 @@ const mockReadUserSettings = vi.fn();
 const mockRequireAuth = vi.fn();
 const mockScheduleSms = vi.fn();
 const mockWriteUserSetting = vi.fn();
-
-vi.mock('@lib/auth', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/auth')>();
-    const context = buildAuthenticationContext({
-        user: {
-            id: 42,
-            firstName: 'Sara',
-            lastName: 'Visser',
-            name: 'Sara Visser',
-            nameOrFirstName: 'Sara',
-            username: 'sara@animecon.nl',
-        },
-    });
-
-    return {
-        ...actual,
-        getAuthenticationContext: async () => context,
-    };
-});
+spyOnAuthUser();
 
 vi.mock('../lib/access', () => ({
     requireScheduleAccess: (...args: unknown[]) => mockRequireAuth(...args),
