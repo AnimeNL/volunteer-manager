@@ -219,7 +219,7 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
                 weeztixOrderStatus: order.status ?? 'paid',
                 weeztixOrderCreated: parseWeeztixTimestamp(order.created_at, now),
                 weeztixOrderUpdated: parseWeeztixTimestamp(order.updated_at, now),
-                weeztixOrderUpdatedManual: 1,
+                weeztixOrderUpdatedManual: true,
             };
 
             await tx.insertInto(tWeeztixOrders)
@@ -291,7 +291,7 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
                     weeztixOrderStatus: 'paid',
                     weeztixOrderCreated: now,
                     weeztixOrderUpdated: now,
-                    weeztixOrderUpdatedManual: 1,
+                    weeztixOrderUpdatedManual: true,
                 })
                 .onConflictDoNothing()
                 .executeInsert();

@@ -14,8 +14,8 @@ import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export class LogsFormatTable extends Table<DBConnection, 'LogsFormatTable'> {
     logType = this.column('log_type', 'string');
-    logTypeDeprecated = this.column('log_type_deprecated', 'int');
-    logTypeVisible = this.column('log_type_visible', 'int');
+    logTypeDeprecated = this.column('log_type_deprecated', 'boolean');
+    logTypeVisible = this.column('log_type_visible', 'boolean');
     logFormat = this.optionalColumnWithDefaultValue('log_format', 'string');
     logFormatUpdated = this.column<Temporal.ZonedDateTime>('log_format_updated', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
 

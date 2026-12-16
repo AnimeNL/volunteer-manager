@@ -80,7 +80,7 @@ const webhookDataSource = createDataSource('admin/system/webhooks', withContext(
                 source: tTwilioWebhookCalls.webhookRequestSource,
                 destination: tTwilioWebhookCalls.webhookRequestUrl,
                 size: tTwilioWebhookCalls.webhookRequestBody.length(),
-                authenticated: tTwilioWebhookCalls.webhookRequestAuthenticated.equals(/* true= */ 1),
+                authenticated: tTwilioWebhookCalls.webhookRequestAuthenticated,
             })
             .orderBy(params.sort.field, params.sort.direction)
             .limit(params.page.limit)

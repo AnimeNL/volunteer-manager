@@ -87,7 +87,7 @@ const exportsDataSource = createDataSource('admin/organisation/exports', withRow
             )))
             .select({
                 id: tExports.exportId,
-                enabled: tExports.exportEnabled.equals(/* true= */ 1),
+                enabled: tExports.exportEnabled,
                 context: tEvents.eventShortName.concat(' ').concat(tExports.exportType as any),
                 reason: tExports.exportJustification,
                 responsible: {

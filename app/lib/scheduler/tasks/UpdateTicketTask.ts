@@ -220,7 +220,7 @@ export class UpdateTicketTask extends TaskWithParams<TaskParams> {
                 .set({
                     weeztixOrderName: encryptWeeztixName('orders', orderGuid, params.details.name),
                     weeztixOrderUpdated: tx.currentZonedDateTime(),
-                    weeztixOrderUpdatedManual: 1,
+                    weeztixOrderUpdatedManual: true,
                 })
                 .where(tWeeztixOrders.weeztixGuid.equals(orderGuid))
                 .executeUpdate();

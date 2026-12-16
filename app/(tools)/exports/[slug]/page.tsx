@@ -44,7 +44,7 @@ export default async function ExportsPage(props: PageProps<'/exports/[slug]'>) {
 
             userName: tUsers.name,
 
-            enabled: tExports.exportEnabled.equals(/* true= */ 1),
+            enabled: tExports.exportEnabled,
             accessDateValid: tExports.exportExpirationDate.greaterThan(
                 db.currentZonedDateTime()),
             accessViewsValid: tExports.exportExpirationViews.greaterThan(

@@ -152,11 +152,14 @@ do {
         tables: [
             'activities',
             'content',
+            'displays',
             'duty_book_attachments',
             'email_accounts_permissions',
             'events',
             'events_teams',
+            'exports',
             'hotels',
+            'logs_format',
             'nardo',
             'permissions',
             'roles',
@@ -168,6 +171,7 @@ do {
             'trainings',
             'trainings_assignments',
             'trainings_extra',
+            'twilio_webhook_calls',
             'users',
             'users_events',
             'users_events_preferences_availability',
@@ -177,6 +181,9 @@ do {
             'users_events_preferences_training',
             'users_passkeys',
             'vendors',
+            'weeztix_orders',
+            'your_ticket_provider_purchases',
+            'your_ticket_provider_tickets',
         ],
     });
 

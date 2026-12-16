@@ -54,7 +54,7 @@ export class YourTicketProvider implements TicketService {
             })
             .where(tYourTicketProviderPurchases.ytpPurchaseItemHolder.isNotNull())
                 .and(tYourTicketProviderPurchases.ytpPurchaseItemHolder.notEquals('(anonymized)'))
-                .and(tYourTicketProviderPurchases.ytpPurchaseComplimentary.equals(/* false= */ 0))
+                .and(tYourTicketProviderPurchases.ytpPurchaseComplimentary.equals(false))
                 .and(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId))
             .executeUpdate();
     }
@@ -215,7 +215,7 @@ export class YourTicketProvider implements TicketService {
                 id: tYourTicketProviderTickets.ytpTicketId,
                 name: tYourTicketProviderTickets.ytpTicketName.trim(),
                 price: tYourTicketProviderTickets.ytpTicketPrice,
-                active: tYourTicketProviderTickets.ytpTicketLive.equals(/* true= */ 1),
+                active: tYourTicketProviderTickets.ytpTicketLive,
                 sold: db.count(purchasesJoin.ytpPurchaseItemId),
                 amount: tYourTicketProviderTickets.ytpTicketAmount,
             })
@@ -233,7 +233,7 @@ export class YourTicketProvider implements TicketService {
                 ticketId: tYourTicketProviderPurchases.ytpPurchaseItemTicketId,
                 barcode: tYourTicketProviderPurchases.ytpPurchaseItemBarcode,
                 holder: tYourTicketProviderPurchases.ytpPurchaseItemHolder,
-                complimentary: tYourTicketProviderPurchases.ytpPurchaseComplimentary.equals(1),
+                complimentary: tYourTicketProviderPurchases.ytpPurchaseComplimentary,
                 cancelled: tYourTicketProviderPurchases.ytpPurchaseDateCancelled,
                 paid: tYourTicketProviderPurchases.ytpPurchaseDatePaid,
             })
@@ -309,7 +309,7 @@ export class YourTicketProvider implements TicketService {
                 purchased: db.dateTimeAsString(
                     tYourTicketProviderPurchases.ytpPurchaseDatePaid),
                 cancelled: tYourTicketProviderPurchases.ytpPurchaseDateCancelled.isNotNull(),
-                complimentary: tYourTicketProviderPurchases.ytpPurchaseComplimentary.equals(1),
+                complimentary: tYourTicketProviderPurchases.ytpPurchaseComplimentary,
             })
             .orderBy(sortField, sortDirection)
             .limit(request.limit)

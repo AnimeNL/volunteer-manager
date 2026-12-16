@@ -18,9 +18,9 @@ export class YourTicketProviderTicketsTable extends Table<DBConnection, 'YourTic
     ytpTicketName = this.column('ytp_ticket_name', 'string');
     ytpTicketPrice = this.column('ytp_ticket_price', 'int');
     ytpTicketAmount = this.column('ytp_ticket_amount', 'int');
-    ytpTicketSoldOut = this.column('ytp_ticket_sold_out', 'int');
-    ytpTicketLive = this.column('ytp_ticket_live', 'int');
-    ytpTicketIsSubproduct = this.column('ytp_ticket_is_subproduct', 'int');
+    ytpTicketSoldOut = this.column('ytp_ticket_sold_out', 'boolean');
+    ytpTicketLive = this.column('ytp_ticket_live', 'boolean');
+    ytpTicketIsSubproduct = this.column('ytp_ticket_is_subproduct', 'boolean');
     ytpTicketSalesStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_sales_start', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     ytpTicketSalesEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_sales_end', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     ytpTicketCreated = this.column<Temporal.ZonedDateTime>('ytp_ticket_created', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);

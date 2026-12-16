@@ -251,7 +251,7 @@ export async function getDisplayContext() {
                     displayIdentifier: generateDisplayIdentifier(/* length= */ 4),
                     displayCheckIn: db.currentZonedDateTime(),
                     displayCheckInIp: props.ip,
-                    displayLocked: /* true= */ 1,
+                    displayLocked: true,
                 })
                 .returningLastInsertedId()
                 .executeInsert();
@@ -276,7 +276,7 @@ export async function getDisplayContext() {
                 identifier: tDisplays.displayIdentifier,
                 color: tDisplays.displayColor,
                 label: tDisplays.displayLabel,
-                locked: tDisplays.displayLocked.equals(/* true= */ 1),
+                locked: tDisplays.displayLocked,
                 helpRequestStatus: tDisplays.displayHelpRequestStatus,
                 timezone: eventsJoin.eventTimezone,
 

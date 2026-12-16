@@ -52,7 +52,7 @@ export default async function DefaultMenu() {
                     .on(tLogsFormat.logType.equals(tLogs.logType))
                 .where(tLogs.logDate.greaterOrEqual(exactlyOneDayAgo))
                     .and(tLogs.logDeleted.isNull())
-                    .and(tLogsFormat.logTypeVisible.equals(/* true= */ 1))
+                    .and(tLogsFormat.logTypeVisible.equals(true))
                 .selectCountAll()
                 .forUseAsInlineQueryValue();
 

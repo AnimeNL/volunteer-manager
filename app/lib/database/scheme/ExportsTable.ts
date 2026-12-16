@@ -36,7 +36,7 @@ export class ExportsTable extends Table<DBConnection, 'ExportsTable'> {
     exportCreatedUserId = this.column('export_created_user_id', 'int');
     exportExpirationDate = this.column<Temporal.ZonedDateTime>('export_expiration_date', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     exportExpirationViews = this.column('export_expiration_views', 'int');
-    exportEnabled = this.columnWithDefaultValue('export_enabled', 'int');
+    exportEnabled = this.columnWithDefaultValue('export_enabled', 'boolean');
 
     constructor() {
         super('exports');

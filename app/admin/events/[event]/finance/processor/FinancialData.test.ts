@@ -210,7 +210,7 @@ describe('FinancialData', () => {
         // 2026 YourTicketProvider daily sales:
         mockConnection.expect('selectManyRows', (query, params) => {
             expect(query).toContain('from your_ticket_provider_purchases');
-            expect(params).toEqual([ 1, 5026, 777, 1 ]);
+            expect(params).toEqual([ 5026, 777 ]);
             return [
                 {
                     ytpTicketId: 777,

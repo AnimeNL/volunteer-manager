@@ -685,7 +685,7 @@ export async function accessExport(formData: unknown) {
             .leftJoin(exportsLogsJoin)
                 .on(exportsLogsJoin.exportId.equals(tExports.exportId))
             .where(tExports.exportSlug.equals(data.slug))
-                .and(tExports.exportEnabled.equals(/* true= */ 1))
+                .and(tExports.exportEnabled.equals(true))
                 .and(tExports.exportExpirationDate.greaterThan(db.currentZonedDateTime()))
             .select({
                 id: tExports.exportId,

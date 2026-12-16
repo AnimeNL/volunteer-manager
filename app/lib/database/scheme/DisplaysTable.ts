@@ -29,7 +29,7 @@ export class DisplaysTable extends Table<DBConnection, 'DisplaysTable'> {
     displayHelpRequestStatus = this.optionalColumnWithDefaultValue<DisplayHelpRequestStatus>('display_help_request_status', 'enum', 'DisplayHelpRequestStatus');
     displayCheckIn = this.column<Temporal.ZonedDateTime>('display_check_in', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     displayCheckInIp = this.column('display_check_in_ip', 'string');
-    displayLocked = this.column('display_locked', 'int');
+    displayLocked = this.column('display_locked', 'boolean');
     displayDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('display_deleted', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
 
     constructor() {

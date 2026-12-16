@@ -78,8 +78,7 @@ export default async function TwilioWebhooksPage(
             requestBody: tTwilioWebhookCalls.webhookRequestBody,
 
             requestSignature: tTwilioWebhookCalls.webhookRequestSignature,
-            requestAuthenticated:
-                tTwilioWebhookCalls.webhookRequestAuthenticated.equals(/* true= */ 1),
+            requestAuthenticated: tTwilioWebhookCalls.webhookRequestAuthenticated,
 
             errorName: tTwilioWebhookCalls.webhookErrorName,
             errorCause: tTwilioWebhookCalls.webhookErrorCause,

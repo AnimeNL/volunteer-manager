@@ -89,7 +89,7 @@ export async function authenticateAndRecordTwilioRequest(
             webhookRequestBody: requestBody,
 
             webhookRequestSignature: signature,
-            webhookRequestAuthenticated: !!authenticated ? 1 : 0,
+            webhookRequestAuthenticated: !!authenticated,
 
             webhookMessageSid: messageSid,
             webhookMessageOriginalSid: messageOriginalSid,

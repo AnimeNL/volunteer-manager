@@ -57,7 +57,7 @@ export async function createSimpleExport(type: ExportType, formData: unknown) {
                 exportExpirationDate:
                     Temporal.Now.zonedDateTimeISO().add({ hours: data.availability }),
                 exportExpirationViews: data.views,
-                exportEnabled: /* true= */ 1,
+                exportEnabled: true,
             })
             .returningLastInsertedId()
             .executeInsert();
@@ -104,10 +104,10 @@ export async function expireExport(exportId: number, formData: unknown) {
 
         const affectedRows = await db.update(tExports)
             .set({
-                exportEnabled: /* false= */ 0
+                exportEnabled: false
             })
             .where(tExports.exportId.equals(exportId))
-                .and(tExports.exportEnabled.equals(/* true= */ 1))
+                .and(tExports.exportEnabled.equals(true))
             .executeUpdate();
 
         LogBuilder.for('ExpireExport')

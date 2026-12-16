@@ -122,8 +122,7 @@ async function fetchYourTicketProviderSalesByTicketId(ytpEventId: number, ytpTic
             ytpTicketId: tYourTicketProviderPurchases.ytpPurchaseItemTicketId,
             date: db.dateTimeAsDateString(
                 tYourTicketProviderPurchases.ytpPurchaseDatePaid),
-            complimentary:
-                tYourTicketProviderPurchases.ytpPurchaseComplimentary.equals(/* true= */ 1),
+            complimentary: tYourTicketProviderPurchases.ytpPurchaseComplimentary,
             count: db.countAll(),
         })
         .groupBy('ytpTicketId', 'date', 'complimentary')

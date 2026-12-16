@@ -115,7 +115,7 @@ export const logsDataSource = createDataSource('system/diagnostics/logs', withCo
                 tLogs.logTargetUserId.equalsIfValue(context.userId)))
                 .and(tLogs.logSourceIpAddress.equalsIfValue(context.ipAddress))
                 .and(formatJoin.logTypeVisible.isNull().or(
-                    formatJoin.logTypeVisible.equals(/* true= */ 1)))
+                    formatJoin.logTypeVisible.equals(true)))
                 .and(tLogs.logDeleted.isNull())
                 .and(tLogs.logData.containsInsensitiveIfValue(params.search).or(
                     affectedUserJoin.name.containsInsensitiveIfValue(params.search).or(

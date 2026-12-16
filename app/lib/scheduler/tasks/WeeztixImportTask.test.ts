@@ -753,7 +753,7 @@ describe('WeeztixImportTask', () => {
                 null,
                 '2026-08-02 08:00:00',
                 '2026-08-05 12:00:00',
-                0,
+                false,
                 null,
             ]);
             expect(ordersByGuid.get('order-2')?.slice(0, 12)).toEqual([
@@ -767,7 +767,7 @@ describe('WeeztixImportTask', () => {
                 null,
                 '2026-08-01 10:00:00',
                 '2026-08-02 12:00:00',
-                0,
+                false,
                 '2026-08-06 10:00:00',
             ]);
 
@@ -1182,7 +1182,7 @@ describe('WeeztixImportTask', () => {
                 expect(query).toContain('insert into weeztix_orders');
                 expect(query).toContain('weeztix_order_updated_manual');
                 expect(params[0]).toBe('order-manual');
-                expect(params[10]).toBe(0);
+                expect(params[10]).toBe(false);
                 return 1;
             });
             mockConnection.expect('commit');

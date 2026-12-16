@@ -137,7 +137,7 @@ const displaysDataSource = createDataSource('admin/organisation/displays', withR
                 helpRequestStatus: tDisplays.displayHelpRequestStatus,
                 lastCheckIn: db.dateTimeAsString(tDisplays.displayCheckIn),
                 lastCheckInIp: tDisplays.displayCheckInIp,
-                locked: tDisplays.displayLocked.equals(/* true= */ 1),
+                locked: tDisplays.displayLocked,
             })
             .where(tDisplays.displayDeleted.isNull())
                 .and(tDisplays.displayCheckIn.greaterThan(minimumDateTime))
@@ -166,7 +166,7 @@ const displaysDataSource = createDataSource('admin/organisation/displays', withR
                 displayLocationId: !!row.locationId ? row.locationId : null,
                 displayColor: !!row.color ? row.color : null,
                 displayHelpRequestStatus,
-                displayLocked: !!row.locked ? 1 : 0,
+                displayLocked: !!row.locked,
             })
             .where(tDisplays.displayId.equals(row.id))
                 .and(tDisplays.displayDeleted.isNull())

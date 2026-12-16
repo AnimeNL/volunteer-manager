@@ -62,8 +62,8 @@ const logsFormatDataSource = createDataSource(
             .set({
                 logType: row.id,
                 logFormat: row.format,
-                logTypeDeprecated: row.active ? 0 : 1,
-                logTypeVisible: row.visible ? 1 : 0,
+                logTypeDeprecated: !row.active,
+                logTypeVisible: !!row.visible,
                 logFormatUpdated: db.currentZonedDateTime(),
             })
             .executeInsert();
@@ -86,8 +86,8 @@ const logsFormatDataSource = createDataSource(
             ))
             .select({
                 id: tLogsFormat.logType,
-                active: tLogsFormat.logTypeDeprecated.equals(/* false= */ 0),
-                visible: tLogsFormat.logTypeVisible.equals(/* true= */ 1),
+                active: tLogsFormat.logTypeDeprecated.equals(false),
+                visible: tLogsFormat.logTypeVisible,
                 format: tLogsFormat.logFormat,
                 updated: db.dateTimeAsString(tLogsFormat.logFormatUpdated),
             })
@@ -108,8 +108,8 @@ const logsFormatDataSource = createDataSource(
 
         await db.update(tLogsFormat)
             .set({
-                logTypeDeprecated: updatedRow.active ? 0 : 1,
-                logTypeVisible: updatedRow.visible ? 1 : 0,
+                logTypeDeprecated: !updatedRow.active,
+                logTypeVisible: !!updatedRow.visible,
                 logFormat: updatedRow.format,
                 logFormatUpdated: updated,
             })

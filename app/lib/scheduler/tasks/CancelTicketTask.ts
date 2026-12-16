@@ -185,7 +185,7 @@ export class CancelTicketTask extends TaskWithParams<TaskParams> {
                 .set({
                     weeztixOrderStatus: 'cancelled',
                     weeztixOrderUpdated: now,
-                    weeztixOrderUpdatedManual: 1,
+                    weeztixOrderUpdatedManual: true,
                     weeztixOrderDeleted: now,
                 })
                 .where(tWeeztixOrders.weeztixGuid.equals(orderGuid))

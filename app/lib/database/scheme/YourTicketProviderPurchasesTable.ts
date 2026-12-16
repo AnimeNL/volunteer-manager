@@ -15,7 +15,7 @@ import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 export class YourTicketProviderPurchasesTable extends Table<DBConnection, 'YourTicketProviderPurchasesTable'> {
     ytpPurchaseId = this.column('ytp_purchase_id', 'int');
     ytpPurchaseEventId = this.column('ytp_purchase_event_id', 'int');
-    ytpPurchaseComplimentary = this.column('ytp_purchase_complimentary', 'int');
+    ytpPurchaseComplimentary = this.column('ytp_purchase_complimentary', 'boolean');
     ytpPurchaseDateCancelled = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_purchase_date_cancelled', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     ytpPurchaseDatePaid = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_purchase_date_paid', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     ytpPurchaseItemId = this.column('ytp_purchase_item_id', 'int');

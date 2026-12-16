@@ -67,9 +67,9 @@ describe('YourTicketProviderImportTask', () => {
             expect(params[2]).toBe('Regular Ticket'); // ytpTicketName
             expect(params[3]).toBe(4500); // ytpTicketPrice
             expect(params[4]).toBe(500);  // ytpTicketAmount
-            expect(params[5]).toBe(0);    // ytpTicketSoldOut (false -> 0)
-            expect(params[6]).toBe(1);    // ytpTicketLive (true -> 1)
-            expect(params[7]).toBe(0);    // ytpTicketIsSubproduct (false -> 0)
+            expect(params[5]).toBe(false); // ytpTicketSoldOut
+            expect(params[6]).toBe(true);  // ytpTicketLive
+            expect(params[7]).toBe(false); // ytpTicketIsSubproduct
             expect(params[8]).toBe('2026-08-01 10:00:00'); // ytpTicketSalesStart
             expect(params[9]).toBe('2026-08-10 18:00:00'); // ytpTicketSalesEnd
             return 1;
@@ -384,7 +384,7 @@ describe('YourTicketProviderImportTask', () => {
                 expect(query).toContain('insert into your_ticket_provider_purchases');
                 expect(params[0]).toBe(12345);
                 expect(params[1]).toBe(123);
-                expect(params[2]).toBe(0);
+                expect(params[2]).toBe(false);
                 return 1;
             });
             mockConnection.expect('commit');
@@ -455,7 +455,7 @@ describe('YourTicketProviderImportTask', () => {
                 expect(query).toContain('insert into your_ticket_provider_purchases');
                 expect(params[0]).toBe(67890);
                 expect(params[1]).toBe(123);
-                expect(params[2]).toBe(1);
+                expect(params[2]).toBe(true);
                 expect(params[3]).toBeUndefined();
                 expect(params[4]).toBe('2026-08-05 12:00:00');
                 expect(params[5]).toBe(99002);

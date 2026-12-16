@@ -187,7 +187,7 @@ export class WeeztixImportTask extends Task {
         const mostRecentUpdateSubQuery = db.subSelectUsing(tEvents)
             .from(tWeeztixOrders)
                 .where(tWeeztixOrders.weeztixEventGuid.equals(tEvents.eventWeeztixGuid))
-                    .and(tWeeztixOrders.weeztixOrderUpdatedManual.equals(/* false= */ 0))
+                    .and(tWeeztixOrders.weeztixOrderUpdatedManual.equals(false))
             .selectOneColumn(db.max(tWeeztixOrders.weeztixOrderUpdated))
             .forUseAsInlineQueryValue();
 
@@ -452,7 +452,7 @@ export class WeeztixImportTask extends Task {
                     created: tWeeztixOrders.weeztixOrderCreated,
                     updated: tWeeztixOrders.weeztixOrderUpdated,
                     deleted: tWeeztixOrders.weeztixOrderDeleted,
-                    updatedManual: tWeeztixOrders.weeztixOrderUpdatedManual.equals(/* true= */ 1),
+                    updatedManual: tWeeztixOrders.weeztixOrderUpdatedManual,
                 })
                 .executeSelectMany(),
             db.selectFrom(tWeeztixTickets)
@@ -821,7 +821,7 @@ export class WeeztixImportTask extends Task {
                     weeztixOrderUtmTerm: entry.utmTerm,
                     weeztixOrderCreated: entry.created,
                     weeztixOrderUpdated: entry.updated,
-                    weeztixOrderUpdatedManual: 0,
+                    weeztixOrderUpdatedManual: false,
                     weeztixOrderDeleted: entry.deleted,
                 };
 
