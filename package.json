@@ -38,7 +38,7 @@
     }
   },
   "dependencies": {
-    "@google/genai": "^3.10.0",
+    "@google/genai": "^3.11.0",
     "@mdxeditor/editor": "^4.6.4",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
@@ -56,7 +56,7 @@
     "d3-interpolate": "^3.0.2",
     "dayjs": "^1.11.23",
     "imapflow": "^2.15.0",
-    "mariadb": "^3.5.5",
+    "mariadb": "^3.5.6",
     "mui-color-input": "^9.0.0",
     "next": "16.5.2",
     "nodemailer": "^10.6.7",
@@ -76,7 +76,7 @@
     "swr": "^2.5.1",
     "temporal-polyfill": "^1.0.9",
     "ts-sql-query": "2.0.0-beta.2",
-    "twilio": "^6.4.0",
+    "twilio": "^6.4.1",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",
     "zod": "^4.6.7"
