@@ -25,17 +25,27 @@
     "erasableSyntaxOnly": true,
     "jsx": "react-jsx",
     "paths": {
-      "@components/*": [ "./app/components/*" ],
-      "@lib/*": [ "./app/lib/*" ],
-      "@proxy/*": [ "./app/components/proxy/*" ],
-      "@app/*": [ "./app/*" ]
+      "@components/*": [
+        "./app/components/*"
+      ],
+      "@lib/*": [
+        "./app/lib/*"
+      ],
+      "@proxy/*": [
+        "./app/components/proxy/*"
+      ],
+      "@app/*": [
+        "./app/*"
+      ]
     },
     "plugins": [
       {
         "name": "next"
       }
     ],
-    "types": [ "vitest/globals" ]
+    "types": [
+      "vitest/globals"
+    ]
   },
   "include": [
     "next-env.d.ts",
@@ -44,7 +54,9 @@
     "app/**/*.ts",
     "app/**/*.tsx",
     "e2e/**/*.ts",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    ".next-e2e/types/**/*.ts",
+    ".next-e2e/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
