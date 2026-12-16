@@ -5,7 +5,7 @@
   "scripts": {
     "sync-db": "node scripts/ts-sql.build.mjs",
     "build": "cross-env NEXT_TELEMETRY_DISABLED=1 next build",
-    "build-with-bundle-analyzer": "cross-env NEXT_TELEMETRY_DISABLED=1 next analyze",
+    "build-with-bundle-analyzer": "cross-env NEXT_TELEMETRY_DISABLED=1 NEXT_BUILD_STANDALONE=1 next analyze",
     "circular": "npx madge --circular --extensions ts,tsx .",
     "dev": "next dev --turbo",
     "dev-with-scheduler": "cross-env APP_SCHEDULER_ENABLED=1 next dev --turbo",
