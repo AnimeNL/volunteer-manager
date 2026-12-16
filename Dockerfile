@@ -10,7 +10,9 @@ ARG NODE_VERSION=26.12.1-slim
 FROM node:${NODE_VERSION} AS dependencies
 
 # Install Git, to be able to authenticate when fetching the source tree
-RUN apt-get update && apt-get install -y git
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+  apt-get update && apt-get install -y --no-install-recommends git
 
 # Set working directory
 WORKDIR /app
