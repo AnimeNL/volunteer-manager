@@ -563,7 +563,7 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
                 if (shiftId !== undefined)
                     cache.delete({ type: 'shift', id: String(shiftId) });
             },
-            'inbox': (cache, { accountId }) => {
+            'emailAccount': (cache, { accountId }) => {
                 if (accountId !== undefined)
                     cache.delete({ type: 'emailAccount', id: String(accountId) });
             },
@@ -652,17 +652,6 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
             'event.teams': (cache, { eventSlug }) => {
                 if (eventSlug)
                     cache.delete(eventSlug);
-            },
-            'inbox': (cache, { userId }) => {
-                if (userId !== undefined) {
-                    cache.delete(`inbox/${userId}`);
-                    return;
-                }
-
-                for (const key of [ ...cache.params() ]) {
-                    if (key.startsWith('inbox/'))
-                        cache.delete(key);
-                }
             },
             'team': 'clear',
         },

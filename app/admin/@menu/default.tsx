@@ -5,7 +5,6 @@ import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettin
 import ApiIcon from '@mui/icons-material/Api';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
-import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import FolderCopyOutlinedIcon from '@mui/icons-material/FolderCopyOutlined';
 import LoopIcon from '@mui/icons-material/Loop';
 import OutboxOutlinedIcon from '@mui/icons-material/OutboxOutlined';
@@ -16,14 +15,12 @@ import StreamIcon from '@mui/icons-material/Stream';
 import TocIcon from '@mui/icons-material/Toc';
 import WebhookIcon from '@mui/icons-material/Webhook';
 
-import type { NavigationItem } from '../layout/NavigationItem';
 import { Cache } from '@lib/cache';
 import { NavigationMenu } from '../layout/NavigationMenu';
 import { globalScheduler } from '@lib/scheduler/SchedulerImpl';
-import { queryAccessibleInboxes } from '../system/inbox/InboxAccess';
 import { readSetting } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
-import db, { tInboxThreads, tLogs, tLogsFormat, tOutboxEmail, tOutboxTwilio, tTwilioWebhookCalls }
+import db, { tLogs, tLogsFormat, tOutboxEmail, tOutboxTwilio, tTwilioWebhookCalls }
     from '@lib/database';
 
 /**
@@ -99,36 +96,6 @@ export default async function DefaultMenu() {
         }
     }
 
-    let emailAccounts: { id: number; address: string; activeThreads: number }[] = [];
-    if (access.can('system.inbox.eligible')) {
-        const cache = Cache.getInstance('AdminNavigationMenuCache');
-        emailAccounts = await cache.getOrInsert(`inbox/${user.id}`, async () => {
-            const inboxes = await queryAccessibleInboxes(context, 'read');
-            if (!inboxes.length)
-                return [];
-
-            const threadCounts = await db.selectFrom(tInboxThreads)
-                .where(tInboxThreads.emailAccountId.in(inboxes.map(inbox => inbox.id)))
-                    .and(tInboxThreads.threadResolved.isNull())
-                    .and(tInboxThreads.threadDeleted.isNull())
-                .select({
-                    accountId: tInboxThreads.emailAccountId,
-                    count: db.count(tInboxThreads.inboxThreadId),
-                })
-                .groupBy(tInboxThreads.emailAccountId)
-                .executeSelectMany();
-
-            const activeThreadsByAccount = new Map(
-                threadCounts.map(entry => [ entry.accountId, entry.count ]));
-
-            return inboxes.map(inbox => ({
-                id: inbox.id,
-                address: inbox.address,
-                activeThreads: activeThreadsByAccount.get(inbox.id) ?? 0,
-            }));
-        }) ?? [];
-    }
-
     return (
         <NavigationMenu access={access} id="dashboard" title="AnimeCon" items={[
             {
@@ -170,28 +137,6 @@ export default async function DefaultMenu() {
                         url: '/admin/system/webhooks',
                     },
                 ],
-            },
-            {
-                defaultExpanded: true,
-                header: 'E-mail',
-                headerAction: {
-                    Icon: SettingsOutlinedIcon,
-                    label: 'E-mail settings',
-                    permission: [ 'system.inbox.management', 'system.integrations' ],
-                    url: '/admin/system/inbox/permissions',
-                },
-                id: 'email',
-                items: emailAccounts.map((account): NavigationItem => ({
-                    Icon: EmailOutlinedIcon,
-                    badge: {
-                        severity: 'warning',
-                        value: account.activeThreads,
-                    },
-                    label: account.address,
-                    permission: 'system.inbox.eligible',
-                    url: `/admin/system/inbox/${account.id}`,
-                    urlMatchMode: 'strict',
-                })),
             },
             {
                 defaultExpanded: true,

@@ -61,7 +61,7 @@ export function DeleteEmailAccountAction(props: DeleteEmailAccountActionProps) {
                     confirmLabel="Delete"
                     title="Delete this e-mail account?">
                     Are you sure you want to delete <strong>{address}</strong>? It will no longer be
-                    available for sending or receiving messages.
+                    available for sending messages.
                 </ResponsiveConfirmationDialog> }
         </>
     );

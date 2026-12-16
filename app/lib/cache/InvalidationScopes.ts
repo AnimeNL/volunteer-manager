@@ -24,6 +24,13 @@ type TeamIdentifier =
  */
 interface InvalidationScopeMap {
     /**
+     * An e-mail account was updated or deleted.
+     */
+    'emailAccount': {
+        readonly accountId: number;
+    };
+
+    /**
      * An environment was created, updated, or deleted.
      */
     'environment': undefined;
@@ -137,14 +144,6 @@ interface InvalidationScopeMap {
         readonly eventId: number;
         readonly userId: number;
     };
-
-    /**
-     * Inbox accounts, permissions, or thread state changed.
-     */
-    'inbox': {
-        readonly accountId?: number;
-        readonly userId?: number;
-    } | undefined;
 
     /**
      * A permission role was created, updated, or deleted.

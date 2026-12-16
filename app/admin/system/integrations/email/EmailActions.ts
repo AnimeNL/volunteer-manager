@@ -8,15 +8,13 @@ import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { SmtpMessage } from '@lib/integrations/smtp/SmtpMessage';
-import { createImapClient } from '@lib/integrations/imap';
 import { createSmtpClient } from '@lib/integrations/smtp';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
-import db, { tEmailAccounts, tEmailAccountsPermissions, tTeams, tUsers } from '@lib/database';
+import db, { tEmailAccounts, tTeams } from '@lib/database';
 
-import { kInboxOperations } from '../InboxAccess';
 import { kMaskedSecret } from '@app/admin/components/MaskedSecret';
 
 /**
@@ -68,7 +66,7 @@ export async function createEmailAccount(formData: unknown) {
 
         return {
             success: true,
-            redirect: `/admin/system/inbox/accounts/${insertId}`,
+            redirect: `/admin/system/integrations/email/${insertId}`,
         };
     });
 }
@@ -127,11 +125,11 @@ export async function deleteEmailAccount(accountId: number, formData: unknown) {
                 address: existingAddress,
             });
 
-        invalidateCache('inbox', { accountId });
+        invalidateCache('emailAccount', { accountId });
 
         return {
             success: true,
-            redirect: '/admin/system/inbox/accounts',
+            redirect: '/admin/system/integrations/email',
         };
     });
 }
@@ -200,121 +198,6 @@ export async function updateEmailAccountSmtp(accountId: number, formData: unknow
 }
 
 /**
- * Zod type that describes the incoming (IMAP) server configuration of an e-mail account.
- */
-const kUpdateEmailAccountImapData = z.object({
-    imapHostname: z.string().trim().optional(),
-    imapPort: z.union([
-        z.literal(''),
-        z.coerce.number().int().min(1).max(65535),
-    ]).nullish(),
-    imapUsername: z.string().trim().optional(),
-    imapPassword: z.string().optional(),
-});
-
-/**
- * Server Action that updates the incoming (IMAP) server configuration of the e-mail account
- * identified by `accountId`.
- */
-export async function updateEmailAccountImap(accountId: number, formData: unknown) {
-    return executeServerAction(formData, kUpdateEmailAccountImapData, async (data, props) => {
-        await requireAuthentication(props.authenticationContext, 'system.integrations');
-
-        if (!Number.isSafeInteger(accountId))
-            notFound();
-
-        const existingAccount = await db.selectFrom(tEmailAccounts)
-            .where(tEmailAccounts.emailAccountId.equals(accountId))
-                .and(tEmailAccounts.emailAccountDeleted.isNull())
-            .select({
-                address: tEmailAccounts.emailAccountAddress,
-                imapHostname: tEmailAccounts.emailAccountImapHostname,
-                imapUsername: tEmailAccounts.emailAccountImapUsername,
-                hasImapPassword: tEmailAccounts.emailAccountImapPassword.isNotNull(),
-            })
-            .executeSelectNoneOrOne();
-
-        if (!existingAccount)
-            notFound();
-
-        const hostname = data.imapHostname || null;
-        const port = typeof data.imapPort === 'number' ? data.imapPort : null;
-        const username = data.imapUsername || null;
-        const passwordChanged = !!data.imapPassword && data.imapPassword !== kMaskedSecret;
-
-        const disablingImap = !hostname && port === null && !username && !passwordChanged;
-        if (!disablingImap) {
-            const hasPassword =
-                passwordChanged ||
-                (data.imapPassword === kMaskedSecret && existingAccount.hasImapPassword);
-
-            if (!hostname || port === null || !username || !hasPassword) {
-                return {
-                    success: false,
-                    error:
-                        'All incoming (IMAP) server fields must be provided, or left blank to ' +
-                        'disable incoming e-mail…',
-                };
-            }
-        }
-
-        const resetSyncState =
-            disablingImap ||
-            hostname !== existingAccount.imapHostname ||
-            username !== existingAccount.imapUsername;
-
-        const affectedRows = await db.update(tEmailAccounts)
-            .set({
-                emailAccountImapHostname: disablingImap ? null : hostname,
-                emailAccountImapPort: disablingImap ? null : port,
-                emailAccountImapUsername: disablingImap ? null : username,
-                emailAccountUpdated: db.currentZonedDateTime(),
-                ...(disablingImap || passwordChanged
-                    ? { emailAccountImapPassword: disablingImap ? null : data.imapPassword }
-                    : {}),
-                ...(resetSyncState ? {
-                    emailAccountImapUidValidity: null,
-                    emailAccountImapLastUid: null,
-                    emailAccountImapLastSynced: null,
-                } : {}),
-            })
-            .where(tEmailAccounts.emailAccountId.equals(accountId))
-                .and(tEmailAccounts.emailAccountDeleted.isNull())
-            .executeUpdate();
-
-        LogBuilder.for('UpdateEmailAddress')
-            .withCondition(!!affectedRows)
-            .withInitiatorUser(props.user)
-            .withSeverity('Warning')
-            .record({
-                address: existingAccount.address,
-            });
-
-        invalidateCache('inbox');
-
-        return { success: true, refresh: true };
-    });
-}
-
-/**
- * Server Action that verifies the incoming (IMAP) server configuration of the e-mail account
- * identified by `accountId`.
- */
-export async function checkEmailAccountImap(accountId: number, formData: unknown) {
-    return executeServerAction(formData, kNoDataRequired, async (_data, props) => {
-        await requireAuthentication(props.authenticationContext, 'system.integrations');
-
-        if (!Number.isSafeInteger(accountId))
-            notFound();
-
-        const client = await createImapClient(accountId);
-        await client.verifyConfiguration();
-
-        return { success: true };
-    });
-}
-
-/**
  * Server Action that verifies the outgoing (SMTP) server configuration of the e-mail account
  * identified by `accountId`.
  */
@@ -360,71 +243,5 @@ export async function sendEmailAccountTestMessage(accountId: number, formData: u
         });
 
         return { success: true };
-    });
-}
-
-/**
- * Validation scheme for inbox permission updates, mapping `inbox-${id}` keys to selected
- * operations.
- */
-const kUpdateInboxPermissionsData = z.record(
-    z.string(), z.array(z.enum(kInboxOperations)).nullish());
-
-/**
- * Server Action that replaces the explicit inbox permissions for a given `userId`.
- */
-export async function updateInboxPermissions(userId: number, formData: unknown) {
-    return executeServerAction(formData, kUpdateInboxPermissionsData, async (data, props) => {
-        await requireAuthentication(props.authenticationContext, 'system.inbox.management');
-
-        if (!Number.isSafeInteger(userId))
-            notFound();
-
-        const targetUserId = await db.selectFrom(tUsers)
-            .where(tUsers.userId.equals(userId))
-                .and(tUsers.anonymized.isNull())
-            .selectOneColumn(tUsers.userId)
-            .executeSelectNoneOrOne();
-
-        if (!targetUserId)
-            notFound();
-
-        const inboxIds = await db.selectFrom(tEmailAccounts)
-            .where(tEmailAccounts.emailAccountDeleted.isNull())
-                .and(tEmailAccounts.emailAccountImapHostname.isNotNull())
-            .selectOneColumn(tEmailAccounts.emailAccountId)
-            .executeSelectMany();
-
-        await db.transaction(async tx => {
-            await tx.deleteFrom(tEmailAccountsPermissions)
-                .where(tEmailAccountsPermissions.userId.equals(userId))
-                .executeDelete();
-
-            for (const inboxId of inboxIds) {
-                const selected = data[`inbox-${inboxId}`];
-                if (!selected?.length)
-                    continue;
-
-                await tx.insertInto(tEmailAccountsPermissions)
-                    .set({
-                        emailAccountId: inboxId,
-                        userId,
-                        permissionCreate: selected.includes('create'),
-                        permissionRead: selected.includes('read'),
-                        permissionDelete: selected.includes('delete'),
-                    })
-                    .executeInsert();
-            }
-        });
-
-        LogBuilder.for('UpdateAccountInboxPermissions')
-            .withInitiatorUser(props.user)
-            .withAffectedUser(userId)
-            .withSeverity('Warning')
-            .record();
-
-        invalidateCache('inbox', { userId });
-
-        return { success: true, refresh: true };
     });
 }

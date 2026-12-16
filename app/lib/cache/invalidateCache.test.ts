@@ -206,7 +206,7 @@ describe('invalidateCache', () => {
         expect(metadataCache.has({ type: 'user', id: '8' })).toBe(true);
     });
 
-    it('invalidates team, environment, content, vendors, tickets, user, and inbox caches', () => {
+    it('invalidates team, environment, content, vendors, tickets, user, and emailAccount caches', () => {
         const teamCache = Cache.getInstance('TeamCache');
         const slugCache = Cache.getInstance('UrlSlugs');
         const envCache = Cache.getInstance('Environments');
@@ -221,8 +221,6 @@ describe('invalidateCache', () => {
         slugCache.set({ team: 3 }, 'crew');
         envCache.set([]);
         menuCache.set('2026', { badge: 1 });
-        menuCache.set('inbox/10', []);
-        menuCache.set('inbox/11', []);
         authCache.set(10, { context: {} as any, sessions: new Map() });
         authCache.set(11, { context: {} as any, sessions: new Map() });
         contentCache.set({ environment: 'team', eventId: 42, path: 'faq' }, {
@@ -266,18 +264,10 @@ describe('invalidateCache', () => {
         invalidateCache('event.tickets', { eventSlug: '2026', target: 'weeztix' });
         expect(ticketCache.has('2026/weeztix')).toBe(false);
 
-        // Inbox invalidation targets a single user or all inbox/* entries plus account metadata.
-        menuCache.set('inbox/10', []);
-        menuCache.set('inbox/11', []);
+        // Email account invalidation evicts only that account's page metadata.
         menuCache.set('system', { logs: 1 });
 
-        invalidateCache('inbox', { userId: 10 });
-        expect(menuCache.has('inbox/10')).toBe(false);
-        expect(menuCache.has('inbox/11')).toBe(true);
-        expect(menuCache.has('system')).toBe(true);
-
-        invalidateCache('inbox', { accountId: 5 });
-        expect(menuCache.has('inbox/11')).toBe(false);
+        invalidateCache('emailAccount', { accountId: 5 });
         expect(menuCache.has('system')).toBe(true);
         expect(metadataCache.has({ type: 'emailAccount', id: '5' })).toBe(false);
 

@@ -19,13 +19,6 @@ export class EmailAccountsTable extends Table<DBConnection, 'EmailAccountsTable'
     emailAccountSmtpPort = this.column('email_account_smtp_port', 'int');
     emailAccountSmtpUsername = this.column('email_account_smtp_username', 'string');
     emailAccountSmtpPassword = this.column('email_account_smtp_password', 'string');
-    emailAccountImapHostname = this.optionalColumnWithDefaultValue('email_account_imap_hostname', 'string');
-    emailAccountImapPort = this.optionalColumnWithDefaultValue('email_account_imap_port', 'int');
-    emailAccountImapUsername = this.optionalColumnWithDefaultValue('email_account_imap_username', 'string');
-    emailAccountImapPassword = this.optionalColumnWithDefaultValue('email_account_imap_password', 'string');
-    emailAccountImapUidValidity = this.optionalColumnWithDefaultValue('email_account_imap_uid_validity', 'bigint');
-    emailAccountImapLastUid = this.optionalColumnWithDefaultValue('email_account_imap_last_uid', 'int');
-    emailAccountImapLastSynced = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('email_account_imap_last_synced', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     emailAccountCreated = this.column<Temporal.ZonedDateTime>('email_account_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     emailAccountUpdated = this.column<Temporal.ZonedDateTime>('email_account_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     emailAccountDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('email_account_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);

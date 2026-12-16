@@ -138,7 +138,6 @@ const nextConfig: NextConfig = {
     serverExternalPackages: [
         '@google/genai',
         '@simplewebauthn/server',
-        'imapflow',
         'mariadb',
         'nodemailer',
         'ts-sql-query',

@@ -1,7 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { forbidden, redirect } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { TextFieldElement } from '@proxy/react-hook-form-mui';
@@ -13,7 +12,7 @@ import Grid from '@mui/material/Grid';
 import type { Column, ExtractRowModel } from '@app/admin/components/DataTable';
 import { DataTable, createDataSource, withRowModel } from '@app/admin/components/DataTable';
 import { FormGridSection } from '@app/admin/components/FormGridSection';
-import { OutgoingCell, OutgoingHeader } from '../../InboxCells';
+import { OutgoingCell, OutgoingHeader } from './EmailCells';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
@@ -21,12 +20,12 @@ import { readSetting } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEmailAccounts, tTeams } from '@lib/database';
 
-import { createEmailAccount } from '../EmailActions';
+import { createEmailAccount } from './EmailActions';
 
 /**
  * Data source through which the configured e-mail accounts can be retrieved.
  */
-const emailAccountsDataSource = createDataSource('admin/system/inbox/accounts', withRowModel({
+const emailAccountsDataSource = createDataSource('admin/system/integrations/email', withRowModel({
     /**
      * Unique ID of the e-mail account.
      */
@@ -52,11 +51,6 @@ const emailAccountsDataSource = createDataSource('admin/system/inbox/accounts', 
      */
     outgoingServer: z.string().nullable(),
 
-    /**
-     * Incoming (IMAP) server configured for this account, when available.
-     */
-    incomingServer: z.string().nullable(),
-
 }), {
     async authorize(_operation, props) {
         await requireAuthentication(props.authenticationContext, 'system.integrations');
@@ -77,8 +71,6 @@ const emailAccountsDataSource = createDataSource('admin/system/inbox/accounts', 
                 address: tEmailAccounts.emailAccountAddress,
                 smtpHostname: tEmailAccounts.emailAccountSmtpHostname,
                 smtpPort: tEmailAccounts.emailAccountSmtpPort,
-                imapHostname: tEmailAccounts.emailAccountImapHostname,
-                imapPort: tEmailAccounts.emailAccountImapPort,
                 teams: db.aggregateAsArrayOfOneColumn(teamsJoin.teamName),
             })
             .groupBy(tEmailAccounts.emailAccountId)
@@ -95,9 +87,6 @@ const emailAccountsDataSource = createDataSource('admin/system/inbox/accounts', 
                 teams: [ ...row.teams ].sort((lhs, rhs) => lhs.localeCompare(rhs)),
                 address: row.address,
                 outgoingServer: row.smtpHostname ? `${row.smtpHostname}:${row.smtpPort}` : null,
-                incomingServer: row.imapHostname && row.imapPort
-                    ? `${row.imapHostname}:${row.imapPort}`
-                    : null,
             })),
         };
     },
@@ -105,16 +94,10 @@ const emailAccountsDataSource = createDataSource('admin/system/inbox/accounts', 
 
 /**
  * Page that allows administrators to configure and manage the e-mail accounts available in the
- * Volunteer Manager for sending outbound and receiving inbound messages.
+ * Volunteer Manager for sending outbound messages.
  */
 export default async function EmailAccountsPage() {
-    const { access } = await requireAuthentication();
-    if (!access.can('system.integrations')) {
-        if (access.can('system.inbox.management'))
-            redirect('/admin/system/inbox/permissions');
-
-        forbidden();
-    }
+    await requireAuthentication('system.integrations');
 
     const columns: Column<ExtractRowModel<typeof emailAccountsDataSource>>[] = [
         {
@@ -139,7 +122,7 @@ export default async function EmailAccountsPage() {
 
             template: 'text',
             templateProps: {
-                href: '/admin/system/inbox/accounts/{id}',
+                href: '/admin/system/integrations/email/{id}',
             },
         },
         {
@@ -153,32 +136,21 @@ export default async function EmailAccountsPage() {
                 defaultValue: 'Not configured',
             },
         },
-        {
-            field: 'incomingServer',
-            headerName: 'Incoming server',
-            sortable: false,
-            flex: 2,
-
-            template: 'text',
-            templateProps: {
-                defaultValue: 'Not configured',
-            },
-        },
     ];
 
     return (
         <>
-            <Section icon={ <EmailIcon color="primary" /> } title="Accounts"
+            <Section icon={ <EmailIcon color="primary" /> } title="E-mail accounts"
                      breadcrumbs={[
-                         { label: 'E-mail' },
-                         { label: 'Accounts' },
+                         { label: 'System', href: '/admin/system' },
+                         { label: 'Integrations', href: '/admin/system/integrations' },
+                         { label: 'E-mail accounts' },
                      ]}>
                 <SectionIntroduction>
-                    The Volunteer Manager supports multiple e-mail accounts for outbound and inbound
-                    messaging.
+                    The Volunteer Manager supports multiple e-mail accounts for outbound messaging.
                 </SectionIntroduction>
             </Section>
-            <Section tabs noHeader>
+            <Section noHeader>
                 <DataTable
                     columns={columns} defaultSort={{ field: 'address', sort: 'asc' }}
                     source={emailAccountsDataSource}
@@ -186,7 +158,7 @@ export default async function EmailAccountsPage() {
                     listViewProps={{
                         primaryField: 'address',
                         secondaryField: 'outgoingServer',
-                        linkTemplate: '/admin/system/inbox/accounts/{id}',
+                        linkTemplate: '/admin/system/integrations/email/{id}',
                         startComponent: OutgoingCell,
                     }} />
             </Section>
@@ -202,4 +174,5 @@ export default async function EmailAccountsPage() {
     );
 }
 
-export const generateMetadata = createGenerateMetadataFn('Accounts', 'E-mail');
+export const generateMetadata =
+    createGenerateMetadataFn('E-mail accounts', 'Integrations', 'System');

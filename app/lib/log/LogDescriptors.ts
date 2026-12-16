@@ -35,8 +35,6 @@ interface LogTypeParameterMap {
         taskId: number;
     };
 
-    UpdateAccountInboxPermissions: NoParameters;
-
     UpdateAccountSubscriptions: {
         added: string[];
         updated: string[];

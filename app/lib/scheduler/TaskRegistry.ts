@@ -27,8 +27,6 @@ export const kTaskRegistry = {
         import('./tasks/DutyBookSummaryTask').then(m => m.DutyBookSummaryTask),
     ImportActivitiesTask: () =>
         import('./tasks/ImportActivitiesTask').then(m => m.ImportActivitiesTask),
-    ImportEmailTask: () =>
-        import('./tasks/ImportEmailTask').then(m => m.ImportEmailTask),
     NoopComplexTask: () =>
         import('./tasks/NoopComplexTask').then(m => m.NoopComplexTask),
     NoopTask: () =>
@@ -59,7 +57,7 @@ export type RegisteredTasks = keyof typeof kTaskRegistry;
 /**
  * Tasks that used to exist, but no longer exist, but may still be referred to in UI.
  */
-type DeprecatedTasks = 'ImportYourTicketProviderTask';
+type DeprecatedTasks = 'ImportEmailTask' | 'ImportYourTicketProviderTask';
 
 /**
  * Function defining the formatter for a particular task.
@@ -76,7 +74,6 @@ export const kTaskFormatFn: { [k in RegisteredTasks | DeprecatedTasks]: TaskForm
     CreateTicketTask: params => `Create ticket (event: ${params.event})`,
     DutyBookSummaryTask: params => `Generate AI summary for a Duty Book entry (id: ${params.id})`,
     ImportActivitiesTask: () => 'Import activities from AnPlan',
-    ImportEmailTask: () => 'Import inbound e-mail from IMAP',
     NoopComplexTask: () => 'No-op task (complex)',
     NoopTask: () => 'No-op task',
     PopulateSchedulerTask: () => 'Populate scheduler task',
@@ -89,5 +86,6 @@ export const kTaskFormatFn: { [k in RegisteredTasks | DeprecatedTasks]: TaskForm
     YourTicketProviderImportTask: () => 'Import data from YourTicketProvider',
 
     // Deprecated tasks:
+    ImportEmailTask: () => 'Import inbound e-mail from IMAP',
     ImportYourTicketProviderTask: () => 'Import data from YourTicketProvider',
 };

@@ -7,7 +7,6 @@ import { TextFieldElement } from '@proxy/react-hook-form-mui';
 
 import EmailIcon from '@mui/icons-material/Email';
 import Grid from '@mui/material/Grid';
-import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import OutboxOutlinedIcon from '@mui/icons-material/OutboxOutlined';
 
 import { AccountQuickActions } from './AccountQuickActions';
@@ -24,14 +23,14 @@ import db, { tEmailAccounts, tTeams } from '@lib/database';
 
 import { kMaskedSecret } from '@app/admin/components/MaskedSecret';
 
-import * as actions from '../../EmailActions';
+import * as actions from '../EmailActions';
 
 /**
- * Page that allows administrators to configure both the outgoing (SMTP) and incoming (IMAP) server
- * details of an individual e-mail account.
+ * Page that allows administrators to configure the outgoing (SMTP) server details of an individual
+ * e-mail account.
  */
 export default async function EmailAccountPage(
-    props: PageProps<'/admin/system/inbox/accounts/[id]'>)
+    props: PageProps<'/admin/system/integrations/email/[id]'>)
 {
     const { access } = await requireAuthentication('system.integrations');
     const canRevealSecrets = access.can('root');
@@ -50,10 +49,6 @@ export default async function EmailAccountPage(
             smtpPort: tEmailAccounts.emailAccountSmtpPort,
             smtpUsername: tEmailAccounts.emailAccountSmtpUsername,
             smtpPassword: tEmailAccounts.emailAccountSmtpPassword,
-            imapHostname: tEmailAccounts.emailAccountImapHostname,
-            imapPort: tEmailAccounts.emailAccountImapPort,
-            imapUsername: tEmailAccounts.emailAccountImapUsername,
-            imapPassword: tEmailAccounts.emailAccountImapPassword,
         })
         .executeSelectNoneOrOne();
 
@@ -61,7 +56,6 @@ export default async function EmailAccountPage(
         notFound();
 
     const hasSmtpPassword = account.smtpPassword !== '';
-    const hasImapPassword = account.imapPassword !== null;
 
     const defaultAccountId = await readSetting('integration-email-default-account-id') ?? 1;
     const linkedTeamCount = await db.selectFrom(tTeams)
@@ -79,17 +73,7 @@ export default async function EmailAccountPage(
         smtpPassword: hasSmtpPassword ? kMaskedSecret : '',
     };
 
-    const imapDefaultValues = {
-        imapHostname: account.imapHostname ?? '',
-        imapPort: account.imapPort ?? '',
-        imapUsername: account.imapUsername ?? '',
-        imapPassword: hasImapPassword ? kMaskedSecret : '',
-    };
-
     const smtpConfigured = !!account.smtpHostname && hasSmtpPassword;
-    const imapConfigured =
-        !!account.imapHostname && !!account.imapPort && !!account.imapUsername &&
-        hasImapPassword;
 
     const headerAction = (
         <DeleteEmailAccountAction action={ actions.deleteEmailAccount.bind(null, account.id) }
@@ -97,11 +81,8 @@ export default async function EmailAccountPage(
     );
 
     const updateSmtpFn = actions.updateEmailAccountSmtp.bind(null, account.id);
-    const updateImapFn = actions.updateEmailAccountImap.bind(null, account.id);
     const checkSmtpFn =
         smtpConfigured ? actions.checkEmailAccountSmtp.bind(null, account.id) : undefined;
-    const checkImapFn =
-        imapConfigured ? actions.checkEmailAccountImap.bind(null, account.id) : undefined;
     const sendTestMessageFn =
         smtpConfigured ? actions.sendEmailAccountTestMessage.bind(null, account.id) : undefined;
 
@@ -110,15 +91,16 @@ export default async function EmailAccountPage(
             <Section icon={ <EmailIcon color="primary" /> } title={account.address}
                      headerAction={headerAction}
                      breadcrumbs={[
-                         { label: 'E-mail' },
-                         { label: 'Accounts', href: '/admin/system/inbox/accounts' },
+                         { label: 'System', href: '/admin/system' },
+                         { label: 'Integrations', href: '/admin/system/integrations' },
+                         { label: 'E-mail accounts', href: '/admin/system/integrations/email' },
                          { label: account.address },
                      ]}>
                 <SectionIntroduction>
                     Server configuration for this e-mail address.
                 </SectionIntroduction>
             </Section>
-            <FormGridSection icon={ <OutboxOutlinedIcon /> } title="Outgoing server (SMTP)" tabs
+            <FormGridSection icon={ <OutboxOutlinedIcon /> } title="Outgoing server (SMTP)"
                              back="Back to accounts" action={updateSmtpFn}
                              defaultValues={smtpDefaultValues}>
                 <SectionIntroduction grid>
@@ -145,35 +127,8 @@ export default async function EmailAccountPage(
                         } />
                 </Grid>
             </FormGridSection>
-            <FormGridSection icon={ <InboxOutlinedIcon /> } title="Incoming server (IMAP)"
-                             action={updateImapFn} defaultValues={imapDefaultValues}>
-                <SectionIntroduction grid>
-                    Optional server details used for receiving inbound e-mail messages. Leave blank
-                    to disable incoming e-mail for this account.
-                </SectionIntroduction>
-                <Grid size={{ xs: 12, md: 9 }}>
-                    <TextFieldElement name="imapHostname" label="IMAP hostname" fullWidth
-                                      size="small" placeholder="imap.gmail.com" />
-                </Grid>
-                <Grid size={{ xs: 12, md: 3 }}>
-                    <TextFieldElement name="imapPort" label="Port" type="number" fullWidth
-                                      size="small" placeholder="993" />
-                </Grid>
-                <Grid size={{ xs: 12, md: 6 }}>
-                    <TextFieldElement name="imapUsername" label="Username" fullWidth size="small"
-                                      autoComplete="off" placeholder="team@animecon.nl" />
-                </Grid>
-                <Grid size={{ xs: 12, md: 6 }}>
-                    <MaskedTextFieldElement
-                        name="imapPassword" label="Password" type="password" fullWidth size="small"
-                        autoComplete="new-password" placeholder="Password / app password"
-                        secretValue={
-                            canRevealSecrets ? (account.imapPassword ?? undefined) : undefined
-                        } />
-                </Grid>
-            </FormGridSection>
             <Section noHeader>
-                <AccountQuickActions checkImapFn={checkImapFn} checkSmtpFn={checkSmtpFn}
+                <AccountQuickActions checkSmtpFn={checkSmtpFn}
                                      sendTestMessageFn={sendTestMessageFn} />
             </Section>
         </>
@@ -181,4 +136,4 @@ export default async function EmailAccountPage(
 }
 
 export const generateMetadata =
-    createGenerateMetadataFn({ emailAccount: 'id' }, 'Accounts', 'E-mail');
+    createGenerateMetadataFn({ emailAccount: 'id' }, 'E-mail accounts', 'Integrations', 'System');

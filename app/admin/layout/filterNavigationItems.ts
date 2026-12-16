@@ -8,8 +8,7 @@ import { checkPermission, or } from '@lib/auth/access';
 /**
  * Helper function to determine whether an individual navigation item should be kept.
  */
-function shouldKeepNavigationItem(
-    item: Omit<NavigationItem, 'badge'>, access: AccessControl): boolean
+function shouldKeepNavigationItem(item: NavigationItem, access: AccessControl): boolean
 {
     if (item.condition !== undefined && !item.condition)
         return false;
@@ -36,18 +35,12 @@ export function filterNavigationItems(
 
     for (const item of items) {
         if ('items' in item) {
-            const headerAction =
-                item.headerAction && shouldKeepNavigationItem(item.headerAction, access)
-                    ? item.headerAction
-                    : undefined;
-
             const sectionItems = item.items.filter(subItem =>
                 shouldKeepNavigationItem(subItem, access));
 
-            if (sectionItems.length > 0 || !!headerAction) {
+            if (sectionItems.length > 0) {
                 filteredItems.push({
                     ...item,
-                    headerAction,
                     items: sectionItems,
                 });
             }

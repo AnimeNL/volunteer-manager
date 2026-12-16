@@ -29,8 +29,8 @@ Cross-event tooling that keeps the wider organisation running smoothly:
 
 - **Structure & Access**: Multi-tenant team and environment configuration paired with dynamic,
   role-based permissions supporting scoped grants and revokes.
-- **Communications**: Multi-account threaded team e-mail inboxes (SMTP & IMAP) alongside
-  AI-assisted, personalised volunteer outreach over e-mail, SMS, and WhatsApp.
+- **Communications**: Multi-account outbound e-mail alongside AI-assisted, personalised
+  volunteer outreach over e-mail, SMS, and WhatsApp.
 - **Accountability & Privacy**: Structured audit logging, outbound message logs, API
   instrumentation, and a GDPR-compliant data export tool with strict time and request limits.
 - **Venue Displays & Feedback**: Central management for physical venue screens, volunteer feedback,
@@ -84,7 +84,7 @@ More detailed design notes live alongside the core subsystems:
 - **[Del a Rie Advies](https://delarieadvies.nl)**: On-site advice and guidance integration.
 - **[Google Gemini](https://ai.google.dev/)**: AI-assisted outreach, Duty Book summaries, and
   content generation.
-- **SMTP / IMAP**: Multi-account team e-mail delivery and threaded inboxes.
+- **SMTP**: Multi-account team e-mail delivery.
 - **[Twilio](https://www.twilio.com/)**: SMS and WhatsApp messaging.
 - **[Weeztix](https://weeztix.com/) & [YourTicketProvider](https://www.yourticketprovider.nl/)**:
   Ticketing and financial data.

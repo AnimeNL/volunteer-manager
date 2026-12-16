@@ -15,7 +15,6 @@ import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 export const kLogIntegration = {
     AnimeCon: 'AnimeCon',
     GenAI: 'GenAI',
-    IMAP: 'IMAP',
     Weeztix: 'Weeztix',
     YourTicketProvider: 'YourTicketProvider',
 } as const;

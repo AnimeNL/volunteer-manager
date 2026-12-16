@@ -23,14 +23,14 @@ import { ActionBar } from '@app/admin/components/ActionBar';
 type ActionState = 'idle' | 'loading' | 'success' | 'error';
 
 /**
- * Returns the icon, label, and colour for a protocol connection-check button.
+ * Returns the icon, label, and colour for the SMTP connection-check button.
  */
-function getConnectionAppearance(protocol: 'IMAP' | 'SMTP', state: ActionState) {
+function getConnectionAppearance(state: ActionState) {
     if (state === 'success') {
         return {
             color: 'success' as const,
             icon: <CheckCircleOutlinedIcon />,
-            label: `${protocol} connection verified`,
+            label: 'SMTP connection verified',
         };
     }
 
@@ -38,14 +38,14 @@ function getConnectionAppearance(protocol: 'IMAP' | 'SMTP', state: ActionState) 
         return {
             color: 'error' as const,
             icon: <CancelOutlinedIcon />,
-            label: `${protocol} connection failed`,
+            label: 'SMTP connection failed',
         };
     }
 
     return {
         color: 'primary' as const,
         icon: <SettingsEthernetIcon />,
-        label: `Check ${protocol} connection`,
+        label: 'Check SMTP connection',
     };
 }
 
@@ -53,11 +53,6 @@ function getConnectionAppearance(protocol: 'IMAP' | 'SMTP', state: ActionState) 
  * Props accepted by the <AccountQuickActions> component.
  */
 interface AccountQuickActionsProps {
-    /**
-     * Bound Server Action to verify the incoming (IMAP) connection, when IMAP is configured.
-     */
-    checkImapFn?: ServerAction;
-
     /**
      * Bound Server Action to verify the outgoing (SMTP) connection, when SMTP is configured.
      */
@@ -70,13 +65,12 @@ interface AccountQuickActionsProps {
 }
 
 /**
- * Diagnostic quick actions for verifying SMTP/IMAP connectivity and sending a test e-mail.
+ * Diagnostic quick actions for verifying SMTP connectivity and sending a test e-mail.
  */
 export function AccountQuickActions(props: AccountQuickActionsProps) {
-    const { checkImapFn, checkSmtpFn, sendTestMessageFn } = props;
+    const { checkSmtpFn, sendTestMessageFn } = props;
 
-    const [ states, setStates ] = useState<Record<'imap' | 'smtp' | 'test', ActionState>>({
-        imap: 'idle',
+    const [ states, setStates ] = useState<Record<'smtp' | 'test', ActionState>>({
         smtp: 'idle',
         test: 'idle',
     });
@@ -85,7 +79,7 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
     const handleCloseError = useCallback(() => setErrorMessage(undefined), [ /* no deps */ ]);
 
     const runAction = useCallback(async (
-        key: 'imap' | 'smtp' | 'test',
+        key: 'smtp' | 'test',
         action: ServerAction | undefined,
         fallbackError: string) =>
     {
@@ -109,8 +103,7 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
         }
     }, [ /* no deps */ ]);
 
-    const smtp = getConnectionAppearance('SMTP', states.smtp);
-    const imap = getConnectionAppearance('IMAP', states.imap);
+    const smtp = getConnectionAppearance(states.smtp);
 
     return (
         <>
@@ -122,13 +115,6 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
                         size="small" startIcon={smtp.icon} variant="outlined">
                     {smtp.label}
                 </Button>
-                { !!checkImapFn &&
-                    <Button color={imap.color} loading={ states.imap === 'loading' }
-                            onClick={() => runAction(
-                                'imap', checkImapFn, 'The IMAP connection check failed.')}
-                            size="small" startIcon={imap.icon} variant="outlined">
-                        {imap.label}
-                    </Button> }
                 <Button color={ states.test === 'error' ? 'error' : 'primary' }
                         disabled={ !sendTestMessageFn || states.test === 'success' }
                         loading={ states.test === 'loading' }

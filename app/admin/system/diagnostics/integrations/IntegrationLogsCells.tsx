@@ -16,7 +16,6 @@ import { Chip } from '@app/admin/components/Chip';
 const kIntegrationColours: { [k in IntegrationLogTarget]: string } = {
     AnimeCon: '#00897b',
     GenAI: '#8e24aa',
-    IMAP: '#f4511e',
     Weeztix: '#1e88e5',
     YourTicketProvider: '#d81b60',
 };
