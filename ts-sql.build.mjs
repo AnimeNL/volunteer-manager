@@ -148,44 +148,7 @@ do {
     });
 
     // TINYINT(1) columns are boolean flags in MariaDB (while wider TINYINT columns remain integers).
-    generator.registerType(/^tinyint\(1\)(\s+unsigned)?$/i, 'boolean', {
-        tables: [
-            'activities',
-            'content',
-            'displays',
-            'duty_book_attachments',
-            'email_accounts_permissions',
-            'events',
-            'events_teams',
-            'exports',
-            'hotels',
-            'logs_format',
-            'nardo',
-            'permissions',
-            'roles',
-            'schedule',
-            'shifts_categories',
-            'subscriptions',
-            'teams',
-            'teams_roles',
-            'trainings',
-            'trainings_assignments',
-            'trainings_extra',
-            'twilio_webhook_calls',
-            'users',
-            'users_events',
-            'users_events_preferences_availability',
-            'users_events_preferences_hotel',
-            'users_events_preferences_participation',
-            'users_events_preferences_refunds',
-            'users_events_preferences_training',
-            'users_passkeys',
-            'vendors',
-            'weeztix_orders',
-            'your_ticket_provider_purchases',
-            'your_ticket_provider_tickets',
-        ],
-    });
+    generator.registerType(/^tinyint\(1\)(\s+unsigned)?$/i, 'boolean');
 
     await generator.generate();
 

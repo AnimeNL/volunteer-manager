@@ -102,39 +102,6 @@ describe('TableEmitter', () => {
         expect(emitted.content).toContain("vendorShirtSize = this.column<VendorShirtSize>('vendor_shirt_size', 'enum', 'VendorShirtSize');");
     });
 
-    it('scopes type rules to specific tables when configured', () => {
-        const rules: TypeRule[] = [
-            {
-                pattern: /^tinyint\(1\)(\s+unsigned)?$/i,
-                mapping: { type: 'boolean' },
-                tables: [ 'events' ],
-            },
-        ];
-
-        const emitter = new TableEmitter('../Connection', rules);
-        const events = emitter.emit({
-            name: 'events',
-            type: 'BASE TABLE',
-            primaryKeyColumns: [],
-            definition: '',
-            columns: [
-                { name: 'event_hidden', type: 'tinyint(1)', nullable: false, hasDefault: true, autoIncrement: false },
-            ],
-        });
-        const users = emitter.emit({
-            name: 'users',
-            type: 'BASE TABLE',
-            primaryKeyColumns: [],
-            definition: '',
-            columns: [
-                { name: 'activated', type: 'tinyint(1)', nullable: false, hasDefault: true, autoIncrement: false },
-            ],
-        });
-
-        expect(events.content).toContain("eventHidden = this.columnWithDefaultValue('event_hidden', 'boolean');");
-        expect(users.content).toContain("activated = this.columnWithDefaultValue('activated', 'int');");
-    });
-
     it('throws on unsupported SQL column types', () => {
         const emitter = new TableEmitter('../Connection');
         expect(() => emitter.emit({
