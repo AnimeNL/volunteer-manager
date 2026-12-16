@@ -8,6 +8,7 @@
 //
 
 import { Table } from 'ts-sql-query/Table';
+
 import type { DBConnection } from '../Connection';
 
 export const kSaleCategory = {

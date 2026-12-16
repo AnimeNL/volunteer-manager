@@ -8,6 +8,7 @@
 //
 
 import { Table } from 'ts-sql-query/Table';
+
 import type { DBConnection } from '../Connection';
 import { BlobTypeAdapter } from '../BlobTypeAdapter';
 import { TemporalTypeAdapter } from '../TemporalTypeAdapter';

@@ -224,6 +224,7 @@ export class TableEmitter {
     #emitImports(usedAdapters: Map<string, string>): string[] {
         const lines = [
             "import { Table } from 'ts-sql-query/Table';",
+            '',
             `import type { DBConnection } from '${this.#connectionImportPath}';`,
         ];
 
