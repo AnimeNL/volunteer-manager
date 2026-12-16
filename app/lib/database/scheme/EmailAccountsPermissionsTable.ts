@@ -12,8 +12,8 @@ import { Table } from 'ts-sql-query/Table';
 import type { DBConnection } from '../Connection';
 
 export class EmailAccountsPermissionsTable extends Table<DBConnection, 'EmailAccountsPermissionsTable'> {
-    emailAccountId = this.column('email_account_id', 'int');
-    userId = this.column('user_id', 'int');
+    emailAccountId = this.primaryKey('email_account_id', 'int');
+    userId = this.primaryKey('user_id', 'int');
     permissionCreate = this.columnWithDefaultValue('permission_create', 'boolean');
     permissionRead = this.columnWithDefaultValue('permission_read', 'boolean');
     permissionUpdate = this.columnWithDefaultValue('permission_update', 'boolean');

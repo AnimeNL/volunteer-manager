@@ -13,8 +13,8 @@ import type { DBConnection } from '../Connection';
 import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export class RefundsTable extends Table<DBConnection, 'RefundsTable'> {
-    userId = this.column('user_id', 'int');
-    eventId = this.column('event_id', 'int');
+    userId = this.primaryKey('user_id', 'int');
+    eventId = this.primaryKey('event_id', 'int');
     refundConfirmed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('refund_confirmed', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);
     refundConfirmedBy = this.optionalColumnWithDefaultValue('refund_confirmed_by', 'int');
 

@@ -3,14 +3,13 @@
   "version": "6.3.0",
   "description": "AnimeCon Volunteer Manager",
   "scripts": {
-    "sync-db": "node ts-sql.build.mjs",
+    "sync-db": "node scripts/ts-sql.build.mjs",
     "build": "cross-env NEXT_TELEMETRY_DISABLED=1 next build",
     "build-with-bundle-analyzer": "cross-env NEXT_TELEMETRY_DISABLED=1 next analyze",
     "circular": "npx madge --circular --extensions ts,tsx .",
     "dev": "next dev --turbo",
     "dev-with-scheduler": "cross-env APP_SCHEDULER_ENABLED=1 next dev --turbo",
-    "generate-icons": "node generate-icons.mjs",
-    "serve": "next dev --turbo",
+    "generate-icons": "node scripts/generate-icons.mjs",
     "lint": "biome check",
     "lint:fix": "biome lint --write",
     "test": "cross-env NODE_OPTIONS=--no-webstorage vitest run",
@@ -96,5 +95,24 @@
     "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "knip": {
+    "entry": [
+      "app/components/proxy/volunteer-manager-timeline.tsx",
+      "scripts/healthcheck.mjs",
+      "public/sw.js"
+    ],
+    "ignore": [
+      "app/lib/database/scheme/**"
+    ],
+    "ignoreDependencies": [
+      "@mui/utils",
+      "@mui/x-charts",
+      "lexical",
+      "mdast",
+      "mdast-util-directive",
+      "unist",
+      "zxing-wasm"
+    ]
   }
 }

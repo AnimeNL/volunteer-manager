@@ -73,7 +73,7 @@ RUN mkdir -p .next && chown node:node .next
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
-COPY --from=builder --chown=node:node /app/healthcheck.mjs ./healthcheck.mjs
+COPY --from=builder --chown=node:node /app/scripts/healthcheck.mjs ./healthcheck.mjs
 
 # Switch to non-root user for security best practices
 USER node

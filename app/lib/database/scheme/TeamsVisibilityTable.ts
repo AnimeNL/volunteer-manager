@@ -12,8 +12,8 @@ import { Table } from 'ts-sql-query/Table';
 import type { DBConnection } from '../Connection';
 
 export class TeamsVisibilityTable extends Table<DBConnection, 'TeamsVisibilityTable'> {
-    teamId = this.column('team_id', 'int');
-    visibleTeamId = this.column('visible_team_id', 'int');
+    teamId = this.primaryKey('team_id', 'int');
+    visibleTeamId = this.primaryKey('visible_team_id', 'int');
 
     constructor() {
         super('teams_visibility');

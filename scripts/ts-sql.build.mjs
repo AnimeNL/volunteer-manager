@@ -1,7 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { CodeGenerator } from './app/lib/database/codegen/CodeGenerator.ts';
+import { CodeGenerator } from '../app/lib/database/codegen/CodeGenerator.ts';
 import { readFile } from 'node:fs/promises';
 import util from 'node:util';
 

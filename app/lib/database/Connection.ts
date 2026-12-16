@@ -132,6 +132,15 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
             .sql`date_format(${value}, "%Y-%m-%dT%TZ[UTC]")`;
     });
 
+    /**
+     * Helper function to generate a deterministic pseudo-random value using MariaDB's `RAND(seed)`.
+     */
+    seededRandom = this.buildFragmentWithArgs(
+        this.arg('int', 'required')
+    ).as(seed => {
+        return this.fragmentWithType('double', 'required').sql`rand(${seed})`;
+    });
+
     // ---------------------------------------------------------------------------------------------
 
     /**

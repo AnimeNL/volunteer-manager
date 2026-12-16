@@ -21,8 +21,8 @@ export const kPaymentResponsible = {
 export type PaymentResponsible = keyof typeof kPaymentResponsible;
 
 export class HotelsPaymentsTable extends Table<DBConnection, 'HotelsPaymentsTable'> {
-    eventId = this.column('event_id', 'int');
-    paymentName = this.column('payment_name', 'string');
+    eventId = this.primaryKey('event_id', 'int');
+    paymentName = this.primaryKey('payment_name', 'string');
     paymentAmount = this.column('payment_amount', 'int');
     paymentResponsible = this.column<PaymentResponsible>('payment_responsible', 'enum', 'PaymentResponsible');
     paymentConfirmed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('payment_confirmed', 'customLocalDateTime', 'dateTime', TemporalTypeAdapter);

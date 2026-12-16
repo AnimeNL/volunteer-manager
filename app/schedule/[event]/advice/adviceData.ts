@@ -51,7 +51,7 @@ const loadNardoAdvice = cache(
                     advice: tNardo.nardoAdvice,
                     id: tNardo.nardoId,
                 })
-                .orderBy(db.rawFragment`rand(${db.const(seed, 'int')})`)
+                .orderBy(db.seededRandom(seed))
                 .limit(1)
                 .executeSelectNoneOrOne();
         });

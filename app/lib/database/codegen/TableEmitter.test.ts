@@ -42,8 +42,21 @@ describe('TableEmitter', () => {
         };
 
         const compositeEmitted = emitter.emit(composite);
-        expect(compositeEmitted.content).toContain("eventId = this.column('event_id', 'int');");
-        expect(compositeEmitted.content).toContain("paymentName = this.column('payment_name', 'string');");
+        expect(compositeEmitted.content).toContain("eventId = this.primaryKey('event_id', 'int');");
+        expect(compositeEmitted.content).toContain("paymentName = this.primaryKey('payment_name', 'string');");
+
+        const nonAuto: TableSchema = {
+            name: 'permissions',
+            type: 'BASE TABLE',
+            primaryKeyColumns: [ 'permission_id' ],
+            definition: '',
+            columns: [
+                { name: 'permission_id', type: 'varchar(64)', nullable: false, hasDefault: false, autoIncrement: false },
+            ],
+        };
+
+        const nonAutoEmitted = emitter.emit(nonAuto);
+        expect(nonAutoEmitted.content).toContain("permissionId = this.primaryKey('permission_id', 'string');");
     });
 
     it('emits deduplicated adapter imports only when used and honours built-in overrides', () => {

@@ -19,9 +19,9 @@ export const kRetentionStatus = {
 export type RetentionStatus = keyof typeof kRetentionStatus;
 
 export class RetentionTable extends Table<DBConnection, 'RetentionTable'> {
-    userId = this.column('user_id', 'int');
-    eventId = this.column('event_id', 'int');
-    teamId = this.column('team_id', 'int');
+    userId = this.primaryKey('user_id', 'int');
+    eventId = this.primaryKey('event_id', 'int');
+    teamId = this.primaryKey('team_id', 'int');
     retentionStatus = this.optionalColumnWithDefaultValue<RetentionStatus>('retention_status', 'enum', 'RetentionStatus');
     retentionAssigneeId = this.optionalColumnWithDefaultValue('retention_assignee_id', 'int');
     retentionNotes = this.optionalColumnWithDefaultValue('retention_notes', 'string');

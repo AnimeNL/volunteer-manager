@@ -12,7 +12,6 @@
 biome.json
 Dockerfile
 e2e
-knip.json
 LICENSE
 node_modules
 npm-debug.log

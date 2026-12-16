@@ -34,7 +34,6 @@
     "types": [ "vitest/globals" ]
   },
   "include": [
-    "dependencies.d.ts",
     "next-env.d.ts",
     ".next/types/**/*.ts",
     "app/**/*.ts",

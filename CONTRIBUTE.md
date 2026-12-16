@@ -57,7 +57,7 @@ $ docker build --build-arg GH_TOKEN=<token> -t volunteer-manager .
 ```
 
 The container serves the application on port `3000`, exposes a `/statusz` health check endpoint
-(used by [`healthcheck.mjs`](healthcheck.mjs)), and requires environment variables matching
+(used by [`scripts/healthcheck.mjs`](scripts/healthcheck.mjs)), and requires environment variables matching
 [`.env.production.sample`](.env.production.sample).
 
 ## Testing

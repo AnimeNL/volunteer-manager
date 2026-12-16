@@ -19,10 +19,6 @@ declare module '@AnimeNL/volunteer-manager-timeline' {
     export const Timeline: any;
 }
 
-declare module 'set.prototype.symmetricdifference' {
-    export default function<T>(set: Set<T>, otherSet: Set<T>): Set<T>;
-}
-
 declare module '*?raw' {
     const content: string;
     export default content;

@@ -35,7 +35,7 @@ export async function NardoCard(props: NardoCardProps) {
     const advice = await db.selectFrom(tNardo)
         .where(tNardo.nardoVisible.equals(true))
         .selectOneColumn(tNardo.nardoAdvice)
-        .orderBy(db.rawFragment`rand(${db.const(seed, 'int')})`)
+        .orderBy(db.seededRandom(seed))
         .limit(1)
         .executeSelectNoneOrOne() ?? undefined;
 
