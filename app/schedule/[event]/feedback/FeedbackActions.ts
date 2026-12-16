@@ -11,9 +11,10 @@ import { requireScheduleAccess } from '../lib/access';
 import db, { tFeedback } from '@lib/database';
 
 /**
- * Minimum number of characters required for a feedback submission.
+ * Minimum and maximum number of characters allowed for a feedback submission.
  */
 const kMinimumFeedbackLength = 8;
+const kMaximumFeedbackLength = 10 * 1024;
 
 /**
  * Zod schema describing the data required when submitting volunteer feedback.
@@ -27,9 +28,13 @@ const kSubmitFeedbackData = z.object({
     /**
      * Feedback message provided by the signed-in volunteer.
      */
-    feedback: z.string().trim().min(
-        kMinimumFeedbackLength,
-        `Feedback must have at least ${kMinimumFeedbackLength} characters.`),
+    feedback: z.string().trim()
+        .min(
+            kMinimumFeedbackLength,
+            `Feedback must have at least ${kMinimumFeedbackLength} characters.`)
+        .max(
+            kMaximumFeedbackLength,
+            `Feedback cannot exceed ${kMaximumFeedbackLength} characters.`),
 });
 
 /**

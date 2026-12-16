@@ -25,9 +25,10 @@ const kMaxIncidentPhotos = 4;
 const kMaxPhotoBytes = 2 * 1024 * 1024;
 
 /**
- * Minimum number of characters required for a Duty Book incident report.
+ * Minimum and maximum number of characters allowed for a Duty Book incident report.
  */
 const kMinimumIncidentLength = 8;
+const kMaximumIncidentLength = 10 * 1024;
 
 /**
  * Zod schema describing the data required to mark a Duty Book incident as read.
@@ -107,9 +108,13 @@ const kReportIncidentData = z.object({
     /**
      * Incident description provided by the signed-in volunteer.
      */
-    incident: z.string().trim().min(
-        kMinimumIncidentLength,
-        `Reports must have at least ${kMinimumIncidentLength} characters.`),
+    incident: z.string().trim()
+        .min(
+            kMinimumIncidentLength,
+            `Reports must have at least ${kMinimumIncidentLength} characters.`)
+        .max(
+            kMaximumIncidentLength,
+            `Reports cannot exceed ${kMaximumIncidentLength} characters.`),
 
     /**
      * Optional resized photos attached to the incident (max 4).

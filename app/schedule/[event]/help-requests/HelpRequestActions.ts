@@ -14,9 +14,10 @@ import db, { tDisplays, tDisplaysRequests, tUsers } from '@lib/database';
 import { kDisplayHelpRequestStatus } from '@lib/database';
 
 /**
- * Minimum number of characters required when recording a help request closing reason.
+ * Minimum and maximum number of characters allowed when recording a help request closing reason.
  */
 const kMinimumReasonLength = 5;
+const kMaximumReasonLength = 10 * 1024;
 
 /**
  * Zod schema describing either an acknowledge or resolve mutation for a display help request.
@@ -30,9 +31,13 @@ const kUpdateHelpRequestData = z.discriminatedUnion('mutation', [
     z.object({
         event: z.string().nonempty(),
         mutation: z.literal('close'),
-        reason: z.string().trim().min(
-            kMinimumReasonLength,
-            `The reason needs to be at least ${kMinimumReasonLength} characters long.`),
+        reason: z.string().trim()
+            .min(
+                kMinimumReasonLength,
+                `The reason needs to be at least ${kMinimumReasonLength} characters long.`)
+            .max(
+                kMaximumReasonLength,
+                `The reason cannot exceed ${kMaximumReasonLength} characters.`),
         requestId: z.number().int().positive(),
     }),
 ]);
