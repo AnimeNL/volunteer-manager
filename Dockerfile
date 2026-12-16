@@ -1,5 +1,4 @@
 # syntax=docker/dockerfile:1
-# check=skip=SecretsUsedInArgOrEnv
 
 # ============================================
 # Stage 1: Dependencies Installation Stage
@@ -20,11 +19,14 @@ WORKDIR /app
 # Copy package-related files first to leverage Docker's caching mechanism
 COPY package.json package-lock.json ./
 
-ARG GH_TOKEN
-RUN git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://git@github.com/"
-
 # Install project dependencies with frozen lockfile for reproducible builds
-RUN --mount=type=cache,target=/root/.npm \
+RUN --mount=type=secret,id=GH_TOKEN \
+    --mount=type=cache,target=/root/.npm \
+  if [ -s /run/secrets/GH_TOKEN ]; then \
+    export GIT_CONFIG_COUNT=1 \
+           GIT_CONFIG_KEY_0="url.https://x-access-token:$(cat /run/secrets/GH_TOKEN)@github.com/.insteadOf" \
+           GIT_CONFIG_VALUE_0="https://git@github.com/"; \
+  fi && \
   npm ci --no-audit --no-fund --ignore-scripts
 
 # ============================================
@@ -45,8 +47,20 @@ COPY . .
 ENV NODE_ENV=production
 ENV NEXT_BUILD_STANDALONE=1
 
+ARG APP_ANALYTICS
+ARG NEXT_PUBLIC_MUI_LICENSE_KEY
+ARG SOURCE_COMMIT
+
 # Build Next.js application
-RUN --mount=type=cache,target=/app/.next/cache \
+RUN --mount=type=secret,id=APP_ANALYTICS \
+    --mount=type=secret,id=NEXT_PUBLIC_MUI_LICENSE_KEY \
+    --mount=type=secret,id=SOURCE_COMMIT \
+    --mount=type=cache,target=/app/.next/cache \
+  for var in APP_ANALYTICS NEXT_PUBLIC_MUI_LICENSE_KEY SOURCE_COMMIT; do \
+    if [ -s "/run/secrets/${var}" ]; then \
+      export "${var}=$(cat "/run/secrets/${var}")"; \
+    fi; \
+  done && \
   npm run build
 
 # ============================================
