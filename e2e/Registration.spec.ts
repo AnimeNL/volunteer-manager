@@ -105,6 +105,6 @@ test.describe('Volunteer registration', () => {
                 .select({ activated: tUsers.activated })
                 .executeSelectOne();
 
-            expect(activatedRow.activated).toBe(1);
+            expect(activatedRow.activated).toBe(true);
         });
 });
