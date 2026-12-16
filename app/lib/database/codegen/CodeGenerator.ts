@@ -35,8 +35,12 @@ export class CodeGenerator {
     /**
      * Registers a SQL column type pattern to map directly to a built-in `ts-sql-query` type.
      */
-    registerType(pattern: RegExp, type: BuiltInColumnType): void {
-        this.#typeRules.push({ pattern, mapping: { type } });
+    registerType(
+        pattern: RegExp,
+        type: BuiltInColumnType,
+        options?: { tables?: readonly string[] },
+    ): void {
+        this.#typeRules.push({ pattern, mapping: { type }, tables: options?.tables });
     }
 
     /**

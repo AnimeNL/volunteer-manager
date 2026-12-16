@@ -54,6 +54,7 @@ export interface TypeAdapterMapping {
 export interface TypeRule {
     pattern: RegExp;
     mapping: { type: BuiltInColumnType } | TypeAdapterMapping;
+    tables?: readonly string[];
 }
 
 /**
@@ -102,7 +103,13 @@ export class TableEmitter {
         const usedAdapters = new Map<string, string>();
         const enums: EnumDefinition[] = [];
         const resolvedColumns = table.columns.map(column =>
-            this.#resolveColumn(column, column.name === singlePrimaryKey, usedAdapters, enums));
+            this.#resolveColumn(
+                table.name,
+                column,
+                column.name === singlePrimaryKey,
+                usedAdapters,
+                enums,
+            ));
 
         const sections: string[] = [
             this.#emitHeader().join('\n'),
@@ -119,13 +126,14 @@ export class TableEmitter {
     }
 
     #resolveColumn(
+        tableName: string,
         column: ColumnSchema,
         isSinglePrimaryKey: boolean,
         usedAdapters: Map<string, string>,
         enums: EnumDefinition[],
     ): ResolvedColumn {
         const method = this.#selectMethod(column, isSinglePrimaryKey);
-        const resolvedType = this.#resolveColumnType(column, usedAdapters, enums);
+        const resolvedType = this.#resolveColumnType(tableName, column, usedAdapters, enums);
 
         return {
             propertyName: this.#toCamelCase(column.name),
@@ -146,11 +154,15 @@ export class TableEmitter {
     }
 
     #resolveColumnType(
+        tableName: string,
         column: ColumnSchema,
         usedAdapters: Map<string, string>,
         enums: EnumDefinition[],
     ): { genericType?: string; args: string[] } {
         for (const rule of this.#typeRules) {
+            if (rule.tables && !rule.tables.includes(tableName))
+                continue;
+
             if (!rule.pattern.test(column.type))
                 continue;
 
