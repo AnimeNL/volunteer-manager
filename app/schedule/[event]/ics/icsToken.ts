@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 
 import { requireSealingSecret } from '@lib/auth/SealedToken';
 
-const kIcsTokenSecret = requireSealingSecret('APP_COOKIE_PASSWORD');
+const kIcsTokenSecret = requireSealingSecret('APP_SEALED_TOKEN_KEYS_SESSION');
 const kTokenLength = 24;
 
 /**

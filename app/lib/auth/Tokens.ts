@@ -9,8 +9,8 @@ import { requireSealingSecret, sealToken, unsealToken } from './SealedToken';
  * Secrets used to seal password-reset and registration confirmation tokens. Both are validated at
  * module start-up.
  */
-const kPasswordResetRequestPassword = requireSealingSecret('APP_PASSRESET_PASSWORD');
-const kRegistrationRequestPassword = requireSealingSecret('APP_REGISTRATION_PASSWORD');
+const kPasswordResetRequestPassword = requireSealingSecret('APP_SEALED_TOKEN_KEYS_PASSWORD_RESET');
+const kRegistrationRequestPassword = requireSealingSecret('APP_SEALED_TOKEN_KEYS_REGISTRATION');
 
 /**
  * Token lifetimes, in seconds.

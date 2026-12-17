@@ -16,7 +16,7 @@ type CookieStoreLike = ReturnType<typeof cookies> | CookieStore;
 /**
  * The password through which the session will be sealed. Validated at module start-up.
  */
-const kSessionPassword = requireSealingSecret('APP_COOKIE_PASSWORD');
+const kSessionPassword = requireSealingSecret('APP_SEALED_TOKEN_KEYS_SESSION');
 
 /**
  * Name of the cookie in which session data will be stored.

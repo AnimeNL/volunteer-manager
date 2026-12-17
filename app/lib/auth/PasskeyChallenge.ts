@@ -21,7 +21,7 @@ const kPasskeyChallengeTtlSeconds = 5 * 60;
  * Secret used to seal passkey challenges. Cryptographically isolated from session cookies via
  * SealedToken's per-purpose HKDF key derivation and AAD.
  */
-const kPasskeyChallengePassword = requireSealingSecret('APP_COOKIE_PASSWORD');
+const kPasskeyChallengePassword = requireSealingSecret('APP_SEALED_TOKEN_KEYS_SESSION');
 
 /**
  * Payload bound to a single WebAuthn ceremony in a sealed cookie.

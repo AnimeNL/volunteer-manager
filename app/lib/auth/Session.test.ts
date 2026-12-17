@@ -22,7 +22,8 @@ describe('Session', () => {
 
         // Legacy { id, token } payloads are rejected even if sealed with the current key:
         const legacyPayload = sealToken(
-            { id: 9001, token: 1234 }, 'session', process.env.APP_COOKIE_PASSWORD!, 3600);
+            { id: 9001, token: 1234 }, 'session', process.env.APP_SEALED_TOKEN_KEYS_SESSION!,
+            3600);
         expect(() => unsealSession(legacyPayload)).toThrow(/Invalid session payload/);
     });
 

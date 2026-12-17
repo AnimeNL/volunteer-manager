@@ -11,7 +11,7 @@ import { requireSealingSecret, sealToken, unsealToken } from './SealedToken';
 /**
  * The password through which the display session will be sealed. Validated at module start-up.
  */
-const kDisplaySessionPassword = requireSealingSecret('APP_COOKIE_PASSWORD');
+const kDisplaySessionPassword = requireSealingSecret('APP_SEALED_TOKEN_KEYS_SESSION');
 
 /**
  * Name of the cookie in which display session data will be stored.
