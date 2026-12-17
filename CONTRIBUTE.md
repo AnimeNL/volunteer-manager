@@ -47,16 +47,23 @@ $ npm run dev-with-scheduler  # Local dev server with the background scheduler e
 ### Deployment
 
 Deployment of the AnimeCon Volunteer Manager happens via a multi-stage standalone Next.js Docker
-image defined in our [Dockerfile](Dockerfile). Pass a GitHub token with read access to the private
-timeline dependency as a build argument:
+image defined in our [Dockerfile](Dockerfile). The container serves the application on port
+`3000`, exposes a `/statusz` health check endpoint (used by
+[`scripts/healthcheck.mjs`](scripts/healthcheck.mjs)), and requires runtime environment variables
+matching [`.env.production.sample`](.env.production.sample).
+
+- **Build-time vs. runtime configuration**: All `APP_*` secrets (database credentials, token
+  sealing keys, encryption keys) and `SOURCE_COMMIT` are strictly runtime-only and injected when
+  the container starts. Only `GH_TOKEN` (optional, for the private timeline package),
+  `NEXT_PUBLIC_MUI_LICENSE_KEY`, and `APP_ANALYTICS` are read during the image build.
+- **BuildKit secrets**: The Dockerfile uses Docker BuildKit secrets (Coolify's *Use Build Secrets*
+  option) so `GH_TOKEN` is mounted ephemerally during `npm ci` without entering image layers or
+  cache keys. Local builds work out of the box without any secrets by falling back to the timeline
+  proxy, or you can pass `GH_TOKEN` as a BuildKit secret:
 
 ```bash
-$ docker build --build-arg GH_TOKEN=<token> -t volunteer-manager .
+$ docker build --secret id=GH_TOKEN,env=GH_TOKEN -t volunteer-manager .
 ```
-
-The container serves the application on port `3000`, exposes a `/statusz` health check endpoint
-(used by [`scripts/healthcheck.mjs`](scripts/healthcheck.mjs)), and requires environment variables matching
-[`.env.production.sample`](.env.production.sample).
 
 ## Testing
 
