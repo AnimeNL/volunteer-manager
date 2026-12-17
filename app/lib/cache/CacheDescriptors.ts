@@ -7,7 +7,17 @@ import type { CachedEvent, CachedTeam } from './Types';
 import type { EnvironmentPurpose } from '@lib/database';
 import type { EventStateCacheEntry } from '@lib/event/EventStateCacheEntry';
 import type { InvalidationScope, ResolvedInvalidationContext } from './InvalidationScopes';
-import type { UserAuthenticationContext } from '@lib/auth';
+import type { User } from '@lib/auth/User';
+
+/**
+ * Structural shape of a cached `UserAuthenticationContext`, keeping `access` opaque so
+ * `CacheDescriptors` does not depend on `AccessControl` (which reads from `Cache`).
+ */
+interface CachedAuthenticationContext {
+    access: unknown;
+    user: User;
+    events: Map<string, ReadonlySet<string>>;
+}
 
 /**
  * Contents of each of the caches known to the system.
@@ -20,8 +30,8 @@ interface CacheDescriptorMap {
     Authentication: {
         Parameters: number;  // user ID
         Contents: {
-            passkeyContext?: UserAuthenticationContext;
-            standardContext?: UserAuthenticationContext;
+            passkeyContext?: CachedAuthenticationContext;
+            standardContext?: CachedAuthenticationContext;
             sessions: Map<number, {
                 secretHash: string;
                 passkeyAuthenticated: boolean;

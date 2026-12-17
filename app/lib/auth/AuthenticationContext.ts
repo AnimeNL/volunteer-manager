@@ -230,7 +230,7 @@ async function getAuthenticationContextFromSessionData(
                 ? cached.passkeyContext
                 : cached.standardContext;
             if (cachedContext)
-                return cachedContext;
+                return cachedContext as UserAuthenticationContext;
         }
     }
 
