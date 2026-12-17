@@ -14,6 +14,7 @@ import { LogBuilder } from '@lib/log';
 import { LogsDataTable } from '@app/admin/system/diagnostics/logs/LogsDataTable';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
+import { SessionPasskeyCell, SessionPasskeyHeader } from './SessionAuthCell';
 import { canManageTargetAccount } from '../canManageTargetAccount';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { formatUserAgent } from '@lib/UserAgent';
@@ -52,6 +53,11 @@ const accountSessionsDataSource =
      * Human-readable browser and OS description parsed from the session's user agent.
      */
     device: z.string(),
+
+    /**
+     * Whether this session was authenticated using a passkey.
+     */
+    passkey: z.boolean(),
 
     /**
      * IP address from which the session was created, if recorded.
@@ -114,6 +120,7 @@ const accountSessionsDataSource =
                 created: db.dateTimeAsString(tUsersSessions.sessionCreated),
                 lastSeen: db.dateTimeAsString(tUsersSessions.sessionLastSeen),
                 userAgent: tUsersSessions.sessionUserAgent,
+                passkey: tUsersSessions.sessionPasskeyAuthenticated,
                 ipAddress: tUsersSessions.sessionIp,
                 impersonator: {
                     id: impersonatorJoin.userId,
@@ -194,6 +201,21 @@ export default async function AccountLogsPage(
             template: 'text',
             templateProps: {
                 defaultValue: 'Unknown',
+            },
+        },
+        {
+            field: 'passkey',
+            align: 'center',
+            headerName: 'Passkey',
+            headerAlign: 'center',
+            description: 'Was this session authenticated using a passkey?',
+            sortable: false,
+            width: 50,
+
+            template: 'component',
+            templateProps: {
+                headerComponent: SessionPasskeyHeader,
+                component: SessionPasskeyCell,
             },
         },
         {
