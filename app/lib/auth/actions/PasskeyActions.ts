@@ -12,14 +12,23 @@ import { isoBase64URL } from '@simplewebauthn/server/helpers';
 import { z } from 'zod/v4';
 
 import type { AuthActionResult } from './ActionHelpers';
+import type { User } from '../User';
 import { LogBuilder } from '@lib/log';
 import { RecordErrorLog, kLogSeverity } from '@lib/ErrorLog';
+import { checkRateLimit, resetRateLimit } from '../RateLimit';
 import { consumePasskeyChallengeCookie, writePasskeyChallengeCookie } from '../PasskeyChallenge';
 import { deleteUserPasskey, retrieveUserPasskeys, storeUserPasskey } from '../PasskeyStore';
 import { determineEnvironment } from '@lib/Environment';
 import { formatDate } from '@lib/Temporal';
 import { getAuthRequestMetadata } from './ActionHelpers';
 import { requireAuthenticationContext } from '../AuthenticationContext';
+import { verifyUserCredentials } from '../AccountStore';
+
+import { kAuthRateLimits } from '../RateLimit';
+
+const kCreatePasskeyChallengeInput = z.object({
+    currentPassword: z.string().min(1).max(128),
+});
 
 const kRegisterPasskeyInput = z.object({
     name: z.string().trim().max(128).optional(),
@@ -29,6 +38,7 @@ const kRegisterPasskeyInput = z.object({
 
 const kDeletePasskeyInput = z.object({
     id: z.number().int().positive(),
+    currentPassword: z.string().min(1).max(128),
 });
 
 /**
@@ -87,20 +97,64 @@ export async function listPasskeysAction(): Promise<ListPasskeysResult> {
 }
 
 /**
- * Generates WebAuthn registration options for the signed-in user and stores the single-use
- * challenge in a sealed `HttpOnly` cookie.
+ * Verifies the signed-in user's current password (disallowing one-time access codes) before
+ * permitting sensitive passkey management actions. Returns an error message on failure.
  */
-export async function createPasskeyChallengeAction(): Promise<CreatePasskeyChallengeResult> {
+async function verifyCurrentPasswordForPasskeyAction(
+    user: User,
+    currentPassword: string,
+    ip: string): Promise<string | undefined>
+{
+    if (!user.username)
+        return 'Unable to verify your current password.';
+
+    const userKey = String(user.id);
+    if (!checkRateLimit('signin-ip', ip, kAuthRateLimits.signInByIp).allowed ||
+        !checkRateLimit(
+            'password-change-user', userKey, kAuthRateLimits.passwordChangeByUser).allowed)
+    {
+        return 'Too many password verification attempts. Please wait a few minutes and try again.';
+    }
+
+    const verification = await verifyUserCredentials(
+        user.username, currentPassword, { allowAccessCode: false });
+
+    if (!verification.authenticated || verification.authType !== 'password' ||
+        verification.userId !== user.id)
+    {
+        return 'That is not your current password.';
+    }
+
+    resetRateLimit('password-change-user', userKey);
+    return undefined;
+}
+
+/**
+ * Generates WebAuthn registration options for the signed-in user after verifying their current
+ * password and stores the single-use challenge in a sealed `HttpOnly` cookie.
+ */
+export async function createPasskeyChallengeAction(
+    input: { currentPassword: string }): Promise<CreatePasskeyChallengeResult>
+{
     const { user } = await requireAuthenticationContext(undefined, { bypassCache: true });
 
     if (!user.username)
         forbidden();
 
+    const parsed = kCreatePasskeyChallengeInput.safeParse(input);
+    if (!parsed.success)
+        return { success: false, error: 'Please enter your current password.' };
+
+    const meta = await getAuthRequestMetadata();
+    const passwordError = await verifyCurrentPasswordForPasskeyAction(
+        user, parsed.data.currentPassword, meta.ip);
+    if (passwordError)
+        return { success: false, error: passwordError };
+
     const environment = await determineEnvironment();
     if (!environment)
         notFound();
 
-    const meta = await getAuthRequestMetadata();
     const existingCredentials = await retrieveUserPasskeys(user.id, meta.rpId);
 
     const options = await generateRegistrationOptions({
@@ -203,9 +257,11 @@ export async function registerPasskeyAction(
 }
 
 /**
- * Deletes one of the signed-in user's registered passkeys.
+ * Deletes one of the signed-in user's registered passkeys after verifying their current password.
  */
-export async function deletePasskeyAction(input: { id: number }): Promise<AuthActionResult> {
+export async function deletePasskeyAction(
+    input: { id: number; currentPassword: string }): Promise<AuthActionResult>
+{
     const { user } = await requireAuthenticationContext(undefined, { bypassCache: true });
 
     if (!user.username)
@@ -213,7 +269,13 @@ export async function deletePasskeyAction(input: { id: number }): Promise<AuthAc
 
     const parsed = kDeletePasskeyInput.safeParse(input);
     if (!parsed.success)
-        return { success: false, error: 'Invalid passkey identifier.' };
+        return { success: false, error: 'Please enter your current password.' };
+
+    const meta = await getAuthRequestMetadata();
+    const passwordError = await verifyCurrentPasswordForPasskeyAction(
+        user, parsed.data.currentPassword, meta.ip);
+    if (passwordError)
+        return { success: false, error: passwordError };
 
     const credentialDeleted = await deleteUserPasskey(user.id, parsed.data.id);
 

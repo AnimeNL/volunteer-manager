@@ -27,9 +27,12 @@ vi.mock('@lib/log/LogRecorder', () => ({
 
 import { createPasskeyChallengeAction, deletePasskeyAction, listPasskeysAction,
     registerPasskeyAction } from './PasskeyActions';
+import { hashPassword } from '../Password';
 import { mockCookieJar, resetAuthActionTestState, signInTestUser } from './ActionTestHelpers';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
+import { kAuthRateLimits } from '../RateLimit';
+import { kAuthType } from '@lib/database';
 import { kLogSeverity } from '@lib/ErrorLog';
 
 describe('PasskeyActions', () => {
@@ -69,10 +72,15 @@ describe('PasskeyActions', () => {
     });
 
     it('creates a passkey registration challenge stored in a sealed HttpOnly cookie', async () => {
+        const currentHash = await hashPassword('CurrentPassword1');
         await signInTestUser(mockConnection, { userId: 42 });
+        mockConnection.expect('selectOneColumnOneRow', () => 42);
+        mockConnection.expect('selectManyRows', () => [
+            { authType: kAuthType.password, authValue: currentHash },
+        ]);
         mockConnection.expect('selectManyRows', () => []);
 
-        const result = await createPasskeyChallengeAction();
+        const result = await createPasskeyChallengeAction({ currentPassword: 'CurrentPassword1' });
         expect(result.success).toBe(true);
         expect(result.options?.optionsJSON.rp.id).toBe('animecon.team');
         expect(result.options?.optionsJSON.authenticatorSelection?.userVerification)
@@ -107,14 +115,64 @@ describe('PasskeyActions', () => {
         expect(result.error).toContain('passkey registration flow');
     });
 
-    it('deletes passkeys and logs AccountPasskeyDelete', async () => {
+    it('deletes passkeys after current password verification and logs AccountPasskeyDelete',
+        async () =>
+    {
+        const currentHash = await hashPassword('CurrentPassword1');
         await signInTestUser(mockConnection, { userId: 42 });
+        mockConnection.expect('selectOneColumnOneRow', () => 42);
+        mockConnection.expect('selectManyRows', () => [
+            { authType: kAuthType.password, authValue: currentHash },
+        ]);
         mockConnection.expect('delete', () => 1);
 
-        const result = await deletePasskeyAction({ id: 9 });
+        const result = await deletePasskeyAction({ id: 9, currentPassword: 'CurrentPassword1' });
         expect(result).toEqual({ success: true });
         expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'AccountPasskeyDelete',
         }));
+    });
+
+    it('rejects passkey creation and deletion when current password is wrong or an access code',
+        async () =>
+    {
+        const currentHash = await hashPassword('CurrentPassword1');
+
+        // Wrong password for createPasskeyChallengeAction:
+        await signInTestUser(mockConnection, { userId: 42 });
+        mockConnection.expect('selectOneColumnOneRow', () => 42);
+        mockConnection.expect('selectManyRows', () => [
+            { authType: kAuthType.password, authValue: currentHash },
+        ]);
+
+        const wrongCreate = await createPasskeyChallengeAction({ currentPassword: 'WrongPassword1' });
+        expect(wrongCreate).toEqual({ success: false, error: 'That is not your current password.' });
+        expect(mockCookieJar.has('passkey_challenge')).toBe(false);
+
+        // One-time access codes are excluded from the credential lookup (`allowAccessCode: false`):
+        await signInTestUser(mockConnection, { userId: 42 });
+        mockConnection.expect('selectOneColumnOneRow', () => 42);
+        mockConnection.expect('selectManyRows', (_query: string, params: any[]) => {
+            expect(params).toContain(kAuthType.password);
+            expect(params).not.toContain(kAuthType.code);
+            return [];
+        });
+
+        const codeDelete = await deletePasskeyAction({ id: 9, currentPassword: 'ABCD-EFGH' });
+        expect(codeDelete).toEqual({ success: false, error: 'That is not your current password.' });
+        expect(mockRecordLog).not.toHaveBeenCalled();
+
+        // Repeated failed attempts trigger rate limiting before hitting the database:
+        for (let i = 2; i < kAuthRateLimits.passwordChangeByUser.limit; ++i) {
+            await signInTestUser(mockConnection, { userId: 42 });
+            mockConnection.expect('selectOneColumnOneRow', () => 42);
+            mockConnection.expect('selectManyRows', () => []);
+            await deletePasskeyAction({ id: 9, currentPassword: 'WrongPassword1' });
+        }
+
+        await signInTestUser(mockConnection, { userId: 42 });
+        const rateLimited = await deletePasskeyAction({ id: 9, currentPassword: 'CurrentPassword1' });
+        expect(rateLimited.success).toBe(false);
+        expect(rateLimited.error).toContain('Too many password verification attempts');
     });
 });

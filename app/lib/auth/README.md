@@ -49,9 +49,10 @@ and password changes/resets) for single-use enforcement without a token table.
 [WebAuthn] ceremonies enforce explicit `requireUserVerification: true` and store challenges in
 5-minute, client-cleared `HttpOnly` sealed cookies bound to ceremony type, relying party, and user
 to prevent cross-flow substitution, backed by server-side consumed-challenge tracking to block
-replay within the TTL. Signature counters are updated monotonically, and all
-verification failures (exceptions, unverified responses, or counter regressions) are logged to help
-detect cloned authenticators.
+replay within the TTL. Registering or deleting a passkey requires current password
+re-authentication (disallowing one-time access codes and existing passkeys). Signature counters
+are updated monotonically, and all verification failures (exceptions, unverified responses, or
+counter regressions) are logged to help detect cloned authenticators.
 
 ### Authentication caching & freshness
 Resolved contexts are cached per user and authentication level (separating passkey-authenticated

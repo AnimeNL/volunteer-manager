@@ -22,6 +22,8 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import ListItemSecondaryAction from '@mui/material/ListItemSecondaryAction';
 import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 
 import type { PasskeyListEntry } from '@lib/auth/actions';
@@ -62,17 +64,40 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
     const { onClose } = props;
 
     const [ counter, setCounter ] = useState<number>(0);
+    const [ currentPassword, setCurrentPassword ] = useState<string>('');
     const [ error, setError ] = useState<string | undefined>();
     const [ success, setSuccess ] = useState<string | undefined>();
 
+    const [ creationConfirmOpen, setCreationConfirmOpen ] = useState<boolean>(false);
     const [ creationLoading, setCreationLoading ] = useState<boolean>(false);
 
+    const [ deletionCandidate, setDeletionCandidate ] = useState<number | undefined>();
+    const [ deletionLoading, setDeletionLoading ] = useState<boolean>(false);
+
+    const handleStartCreatePasskey = useCallback(() => {
+        setDeletionCandidate(undefined);
+        setCreationConfirmOpen(true);
+        setCurrentPassword('');
+        setError(undefined);
+        setSuccess(undefined);
+    }, [ /* no dependencies */ ]);
+
+    const handleCancelCreatePasskey = useCallback(() => {
+        setCreationConfirmOpen(false);
+        setCurrentPassword('');
+    }, [ /* no dependencies */ ]);
+
     const handleCreatePasskey = useCallback(async () => {
+        if (!currentPassword) {
+            setError('Please enter your current password.');
+            return;
+        }
+
         setCreationLoading(true);
         setError(undefined);
         setSuccess(undefined);
         try {
-            const challenge = await createPasskeyChallengeAction();
+            const challenge = await createPasskeyChallengeAction({ currentPassword });
             if (!challenge.success || !challenge.options)
                 throw new Error(challenge.error ?? 'Unable to create a passkey challenge');
 
@@ -86,6 +111,8 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
                 throw new Error(response.error ?? 'Unable to register the passkey');
 
             setCounter(oldValue => oldValue + 1);
+            setCreationConfirmOpen(false);
+            setCurrentPassword('');
             setSuccess('The new passkey was successfully created!');
 
         } catch (error: any) {
@@ -94,27 +121,39 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
             setCreationLoading(false);
         }
 
-    }, [ /* no dependencies */ ]);
-
-    const [ deletionCandidate, setDeletionCandidate ] = useState<number | undefined>();
-    const [ deletionLoading, setDeletionLoading ] = useState<boolean>(false);
+    }, [ currentPassword ]);
 
     const handleConfirmDeletePasskey = useCallback(async (passkeyId: number) => {
+        setCreationConfirmOpen(false);
         setDeletionCandidate(passkeyId);
+        setCurrentPassword('');
+        setError(undefined);
+        setSuccess(undefined);
+    }, [ /* no dependencies */ ]);
+
+    const handleCancelDeletePasskey = useCallback(() => {
+        setDeletionCandidate(undefined);
+        setCurrentPassword('');
     }, [ /* no dependencies */ ]);
 
     const handleDeletePasskey = useCallback(async () => {
-        setDeletionLoading(true);
-        setError(undefined);
-        setSuccess(undefined);
         if (!deletionCandidate) {
             setError('We forgot which passkey you want to delete, sorry!');
             return;
         }
+        if (!currentPassword) {
+            setError('Please enter your current password.');
+            return;
+        }
+
+        setDeletionLoading(true);
+        setError(undefined);
+        setSuccess(undefined);
 
         try {
             const response = await deletePasskeyAction({
                 id: deletionCandidate,
+                currentPassword,
             });
 
             if (!response.success)
@@ -122,13 +161,14 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
 
             setCounter(oldValue => oldValue + 1);
             setDeletionCandidate(undefined);
+            setCurrentPassword('');
             setSuccess('The passkey has been deleted from your account.');
         } catch (error: any) {
             setError(error.message);
         } finally {
             setDeletionLoading(false);
         }
-    }, [ deletionCandidate ]);
+    }, [ currentPassword, deletionCandidate ]);
 
     const [ passkeysLoading, setPasskeysLoading ] = useState<boolean>(false);
     const [ passkeys, setPasskeys ] = useState<Passkeys>();
@@ -188,22 +228,60 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
                             </ListItemSecondaryAction>
                         </ListItem> )}
 
-                    <ListItemButton onClick={handleCreatePasskey} disabled={!!creationLoading}>
+                    <ListItemButton onClick={handleStartCreatePasskey} disabled={!!creationLoading}>
                         <ListItemIcon>
                             <AddCircleIcon color="success" />
                         </ListItemIcon>
                         <ListItemText primary="Create a new passkey" />
                     </ListItemButton>
                 </List>
+                <Collapse in={creationConfirmOpen}>
+                    <Alert severity="info" sx={{ mt: 2 }}>
+                        <Stack spacing={1.5}>
+                            <span>
+                                Please confirm your current password to create a new passkey:
+                            </span>
+                            <TextField size="small" type="password" label="Current password"
+                                       autoComplete="current-password" fullWidth
+                                       value={currentPassword}
+                                       onChange={event => setCurrentPassword(event.target.value)} />
+                            <Stack direction="row" spacing={1}>
+                                <Button variant="contained" size="small"
+                                        onClick={handleCreatePasskey}
+                                        loading={creationLoading}>
+                                    Continue
+                                </Button>
+                                <Button size="small" onClick={handleCancelCreatePasskey}
+                                        disabled={creationLoading}>
+                                    Cancel
+                                </Button>
+                            </Stack>
+                        </Stack>
+                    </Alert>
+                </Collapse>
                 <Collapse in={!!deletionCandidate}>
-                    <Alert severity="warning" sx={{ mt: 2 }} action={
-                        <Button color="error" size="small" onClick={handleDeletePasskey}
-                                loading={deletionLoading}>
-                            Yes
-                        </Button> }>
-
-                        Are you sure that you want to delete Passkey #{deletionCandidate}?
-
+                    <Alert severity="warning" sx={{ mt: 2 }}>
+                        <Stack spacing={1.5}>
+                            <span>
+                                Are you sure that you want to delete Passkey #{deletionCandidate}?
+                                Please confirm your current password:
+                            </span>
+                            <TextField size="small" type="password" label="Current password"
+                                       autoComplete="current-password" fullWidth
+                                       value={currentPassword}
+                                       onChange={event => setCurrentPassword(event.target.value)} />
+                            <Stack direction="row" spacing={1}>
+                                <Button color="error" variant="contained" size="small"
+                                        onClick={handleDeletePasskey}
+                                        loading={deletionLoading}>
+                                    Delete passkey
+                                </Button>
+                                <Button size="small" onClick={handleCancelDeletePasskey}
+                                        disabled={deletionLoading}>
+                                    Cancel
+                                </Button>
+                            </Stack>
+                        </Stack>
                     </Alert>
                 </Collapse>
                 <Collapse in={!!success}>
