@@ -12,6 +12,7 @@ import { executeAccessCheck } from './access/PermissionCheck';
 import { getAuthenticationContext, impersonateUser, requireAuthenticationContext }
     from './AuthenticationContext';
 import { hashSessionSecret } from './SessionStore';
+import { initialisePasskeyPermissions } from './access/PasskeyPermissions';
 import { initialisePermissionRoles } from './access/PermissionRoles';
 import { kSessionCookieName, sealSession, unsealSession } from './Session';
 import { mockCookieJar } from '@lib/test/nextMocks';
@@ -40,6 +41,7 @@ describe('AuthenticationContext', () => {
 
     beforeEach(async () => {
         await initialisePermissionRoles([]);
+        await initialisePasskeyPermissions([]);
     });
 
     it('authenticates and caches server-backed per-device sessions across multiple devices',
@@ -387,5 +389,62 @@ describe('AuthenticationContext', () => {
         });
         expect(nestedAttempt).toBeUndefined();
         expect(getSessionCookieValue()).toBe(nestedCookie);
+    });
+
+    it('isolates cached passkey and standard contexts across concurrent sessions', async () => {
+        await initialisePasskeyPermissions([ 'test.boolean' ]);
+
+        const passkeyDevice: SessionData = { sessionId: 501, userId: 77, secret: 'pk-secret' };
+        const standardDevice: SessionData = { sessionId: 502, userId: 77, secret: 'pw-secret' };
+
+        // Passkey session misses cache and loads passkey-enabled context:
+        setSessionCookieValue(sealSession(passkeyDevice));
+        mockConnection.expect('selectOneRow', () => ({
+            sessionId: 501,
+            userId: 77,
+            sessionTokenHash: hashSessionSecret('pk-secret'),
+            passkeyAuthenticated: true,
+            impersonatorUserId: null,
+            impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
+        }));
+        expectAuthenticationQuery(mockConnection, {
+            userId: 77,
+            firstName: 'Dana',
+            accessControl: { grants: 'test.boolean' },
+        });
+        mockConnection.expect('update', () => 1);
+
+        const passkeyCtx = await requireAuthenticationContext();
+        expect(passkeyCtx.access.can('test.boolean')).toBe(true);
+        expect(passkeyCtx.access.getOmittedPasskeyPermissions()).toEqual([]);
+
+        // Concurrent password session for the same user must not inherit passkey permissions:
+        setSessionCookieValue(sealSession(standardDevice));
+        mockConnection.expect('selectOneRow', () => ({
+            sessionId: 502,
+            userId: 77,
+            sessionTokenHash: hashSessionSecret('pw-secret'),
+            passkeyAuthenticated: false,
+            impersonatorUserId: null,
+            impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
+        }));
+        expectAuthenticationQuery(mockConnection, {
+            userId: 77,
+            firstName: 'Dana',
+            accessControl: { grants: 'test.boolean' },
+        });
+        mockConnection.expect('update', () => 1);
+
+        const standardCtx = await requireAuthenticationContext();
+        expect(standardCtx.access.can('test.boolean')).toBe(false);
+        expect(standardCtx.access.getOmittedPasskeyPermissions()).toEqual([ 'test.boolean' ]);
+
+        // Both devices hit cache with zero DB queries while preserving their own boundaries:
+        setSessionCookieValue(sealSession(passkeyDevice));
+        expect((await requireAuthenticationContext()).access.can('test.boolean')).toBe(true);
+        setSessionCookieValue(sealSession(standardDevice));
+        expect((await requireAuthenticationContext()).access.can('test.boolean')).toBe(false);
     });
 });

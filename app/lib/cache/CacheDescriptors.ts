@@ -20,8 +20,12 @@ interface CacheDescriptorMap {
     Authentication: {
         Parameters: number;  // user ID
         Contents: {
-            context: UserAuthenticationContext;
-            sessions: Map<number, string>;  // sessionId -> SHA-256 hash of secret
+            passkeyContext?: UserAuthenticationContext;
+            standardContext?: UserAuthenticationContext;
+            sessions: Map<number, {
+                secretHash: string;
+                passkeyAuthenticated: boolean;
+            }>;
         };
     };
 

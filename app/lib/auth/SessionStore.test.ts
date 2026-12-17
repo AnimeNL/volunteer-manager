@@ -79,8 +79,8 @@ describe('SessionStore', () => {
         async () =>
     {
         const authCache = Cache.getInstance('Authentication');
-        authCache.set(42, { context: {} as any, sessions: new Map() });
-        authCache.set(99, { context: {} as any, sessions: new Map() });
+        authCache.set(42, { sessions: new Map() });
+        authCache.set(99, { sessions: new Map() });
 
         mockConnection.expect('delete', (_query, params) => {
             expect(params).toEqual([ 77, 42 ]);
@@ -95,7 +95,7 @@ describe('SessionStore', () => {
         });
         await expect(revokeUserSession(77, 42)).resolves.toBe(false);
 
-        authCache.set(42, { context: {} as any, sessions: new Map() });
+        authCache.set(42, { sessions: new Map() });
         mockConnection.expect('selectOneColumnManyRows', () => [ 99 ]);
         mockConnection.expect('delete', (query, params) => {
             expect(query).toContain('impersonator_user_id');
@@ -243,7 +243,7 @@ describe('SessionStore', () => {
         expect(jar.get(kSessionCookieName)?.options.maxAge).toBe(0);
 
         // Expired or revoked session clears the cookie without deleting or evicting auth cache:
-        authCache.set(42, { context: {} as any, sessions: new Map() });
+        authCache.set(42, { sessions: new Map() });
         jar.set(kSessionCookieName, {
             value: sealSession({ sessionId: 96, userId: 42, secret }),
             options: {},

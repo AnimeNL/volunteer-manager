@@ -52,11 +52,12 @@ verification failures (exceptions, unverified responses, or counter regressions)
 detect cloned authenticators.
 
 ### Authentication caching & freshness
-Resolved contexts are cached per user (15-minute TTL, 1,000-user cap, with constant-time secret
-checks on hits) and deduplicated per render; hidden events and soft-deleted teams are excluded when
-loading participations. High-risk mutations (password changes, passkey management, admin avatar
-overrides, destructive admin account actions) bypass the cache — evicting stale cached entries on
-failed verification — and mutations to user or global authorization state invalidate the cache.
+Resolved contexts are cached per user and authentication level (separating passkey-authenticated
+from standard sessions, with a 15-minute TTL, 1,000-user cap, and constant-time secret checks on
+hits) and deduplicated per render; hidden events and soft-deleted teams are excluded when loading
+participations. High-risk mutations (password changes, passkey management, admin avatar overrides,
+destructive admin account actions) bypass the cache — evicting stale cached entries on failed
+verification — and mutations to user or global authorization state invalidate the cache.
 
 ### Rate limiting, enumeration & proxy trust
 In-process, per-bucket, memory-bounded sliding-window rate limits protect sign-in, registration,
@@ -73,9 +74,10 @@ accept only single-slash relative paths, rejecting backslashes and control chara
 
 ### Hierarchical, deny-by-default permissions
 Permissions are declared as boolean or CRUD (`create`, `read`, `update`, `delete`), with optional
-mandatory event/team scopes and `restrict: 'root'` assignment metadata enforced by admin actions.
-Unknown permissions, invalid CRUD operations, omitted required scopes, or empty `and()`/`or()`
-sets fail closed.
+mandatory event/team scopes, `restrict: 'root'` assignment metadata enforced by admin actions, and
+optional passkey-only enforcement (omitting the permission on non-passkey sessions). Unknown
+permissions, invalid CRUD operations, omitted required scopes, or empty `and()`/`or()` sets fail
+closed.
 
 ### Specificity, revocations & roles
 Dotted paths let administrators combine broad grants with targeted exceptions. Event participations

@@ -7,6 +7,7 @@ import { clearRateLimits } from '../RateLimit';
 import { expectAuthenticationQuery } from '../AuthenticationTestHelpers';
 import { getMockHeaders, mockCookieJar, setMockHeaders } from '@lib/test/nextMocks';
 import { hashSessionSecret } from '../SessionStore';
+import { initialisePasskeyPermissions } from '../access/PasskeyPermissions';
 import { initialisePermissionRoles } from '../access/PermissionRoles';
 import { kSessionCookieName, sealSession } from '../Session';
 
@@ -22,6 +23,7 @@ export async function resetAuthActionTestState(ip = '203.0.113.10'): Promise<voi
     Cache.getInstance('Authentication').clear();
     clearRateLimits();
     await initialisePermissionRoles([]);
+    await initialisePasskeyPermissions([]);
     setMockHeaders({
         host: 'animecon.team',
         'x-forwarded-for': ip,

@@ -69,7 +69,7 @@ describe('invalidateCache', () => {
             activeEventsCache.set([ { concluded: false, label: '2026', slug: '2026' } ]);
             menuCache.set('2026', { badge: 1 });
             manifestCache.set({ name: 'AnimeCon 2026', fullName: 'AnimeCon 2026: Test' });
-            authCache.set(7, { context: {} as any, sessions: new Map() });
+            authCache.set(7, { sessions: new Map() });
         };
 
         // Plain `event` invalidates only EventCache, EventState, and UrlSlugs (resolving slug by ID).
@@ -170,8 +170,8 @@ describe('invalidateCache', () => {
         const authCache = Cache.getInstance('Authentication');
 
         stateCache.set(1, eventA.entry);
-        authCache.set(7, { context: {} as any, sessions: new Map() });
-        authCache.set(8, { context: {} as any, sessions: new Map() });
+        authCache.set(7, { sessions: new Map() });
+        authCache.set(8, { sessions: new Map() });
 
         invalidateCache('event.volunteer.membership', { eventId: 1, userId: 7 });
 
@@ -191,8 +191,8 @@ describe('invalidateCache', () => {
 
         stateCache.set(1, eventA.entry);
         stateCache.set(2, eventB.entry);
-        authCache.set(7, { context: {} as any, sessions: new Map() });
-        authCache.set(8, { context: {} as any, sessions: new Map() });
+        authCache.set(7, { sessions: new Map() });
+        authCache.set(8, { sessions: new Map() });
         metadataCache.set({ type: 'user', id: '7' }, 'Jane Doe');
         metadataCache.set({ type: 'user', id: '8' }, 'John Smith');
 
@@ -221,8 +221,8 @@ describe('invalidateCache', () => {
         slugCache.set({ team: 3 }, 'crew');
         envCache.set([]);
         menuCache.set('2026', { badge: 1 });
-        authCache.set(10, { context: {} as any, sessions: new Map() });
-        authCache.set(11, { context: {} as any, sessions: new Map() });
+        authCache.set(10, { sessions: new Map() });
+        authCache.set(11, { sessions: new Map() });
         contentCache.set({ environment: 'team', eventId: 42, path: 'faq' }, {
             title: 'FAQ',
             content: 'Body',

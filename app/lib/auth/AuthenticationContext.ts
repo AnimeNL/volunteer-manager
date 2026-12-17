@@ -20,6 +20,7 @@ import { createAndWriteUserSessionCookie, hashSessionSecret, revokeUserSession,
 import { executeAccessCheck } from './access/PermissionCheck';
 import { getBlobUrl } from '../database/BlobStore';
 import { getSessionFromCookieStore } from './Session';
+import { initialisePasskeyPermissions } from './access/PasskeyPermissions';
 import { initialisePermissionRoles } from './access/PermissionRoles';
 import { normalizeClientIp } from './RateLimit';
 import db, { tEvents, tRoles, tStorage, tTeams, tUsers, tUsersEvents } from '../database';
@@ -60,9 +61,13 @@ export interface AuthenticationResult {
  * Loads the `AuthenticationContext` for the user identified by `userId` from the database. Returns
  * a visitor (guest) context when the user does not exist, is not activated, or is anonymized.
  */
-async function loadUserAuthenticationContext(userId: number): Promise<AuthenticationContext> {
+async function loadUserAuthenticationContext(
+    userId: number, passkeyAuthenticated = false): Promise<AuthenticationContext>
+{
     if (!Cache.getInstance('PermissionRoles').has('root'))
         await initialisePermissionRoles();
+    if (!Cache.getInstance('PasskeyPermissions').has())
+        await initialisePasskeyPermissions();
 
     const storageJoin = tStorage.forUseInLeftJoin();
 
@@ -163,6 +168,7 @@ async function loadUserAuthenticationContext(userId: number): Promise<Authentica
         revokes: authenticationResult.accessControl?.revokes,
         events: authenticationResult.accessControl?.events,
         teams: authenticationResult.accessControl?.teams,
+        passkeyAuthenticated,
     });
 
     return { access: accessControl, events, user };
@@ -210,15 +216,22 @@ async function getAuthenticationContextFromSessionData(
 {
     if (!Cache.getInstance('PermissionRoles').has('root'))
         await initialisePermissionRoles();
+    if (!Cache.getInstance('PasskeyPermissions').has())
+        await initialisePasskeyPermissions();
 
     const authCache = Cache.getInstance('Authentication');
     const secretHash = hashSessionSecret(sessionData.secret);
     const cached = authCache.get(sessionData.userId);
 
     if (!bypassCache && cached) {
-        const cachedHash = cached.sessions.get(sessionData.sessionId);
-        if (cachedHash && timingSafeEqualHex(cachedHash, secretHash))
-            return cached.context;
+        const cachedSession = cached.sessions.get(sessionData.sessionId);
+        if (cachedSession && timingSafeEqualHex(cachedSession.secretHash, secretHash)) {
+            const cachedContext = cachedSession.passkeyAuthenticated
+                ? cached.passkeyContext
+                : cached.standardContext;
+            if (cachedContext)
+                return cachedContext;
+        }
     }
 
     const verified = await verifyUserSession(sessionData.sessionId, sessionData.secret);
@@ -229,7 +242,8 @@ async function getAuthenticationContextFromSessionData(
         return { access: new AccessControl({ /* no grants */ }), user: undefined };
     }
 
-    const context = await loadUserAuthenticationContext(verified.userId);
+    const context =
+        await loadUserAuthenticationContext(verified.userId, verified.passkeyAuthenticated);
     if (!context.user) {
         authCache.delete(sessionData.userId);
         return context;
@@ -241,10 +255,21 @@ async function getAuthenticationContextFromSessionData(
 
     const sessions = !bypassCache && cached
         ? new Map(cached.sessions)
-        : new Map<number, string>();
+        : new Map<number, { secretHash: string; passkeyAuthenticated: boolean }>();
 
-    sessions.set(verified.sessionId, secretHash);
-    authCache.set(verified.userId, { context, sessions });
+    sessions.set(verified.sessionId, {
+        secretHash,
+        passkeyAuthenticated: verified.passkeyAuthenticated,
+    });
+
+    const passkeyContext = verified.passkeyAuthenticated
+        ? context
+        : (!bypassCache ? cached?.passkeyContext : undefined);
+    const standardContext = !verified.passkeyAuthenticated
+        ? context
+        : (!bypassCache ? cached?.standardContext : undefined);
+
+    authCache.set(verified.userId, { passkeyContext, standardContext, sessions });
 
     return context;
 }
