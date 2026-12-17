@@ -48,14 +48,17 @@ For full implementation details, threat-model tradeoffs, and architectural compa
 ## Data Storage
 
 * **Column-level encryption at rest:** Particularly sensitive records (including volunteer refund
-  banking details, third-party integration credentials, AI API keys, SMTP passwords, visitor ticket
-  holder names, and external activity owner contacts) are encrypted at the application layer with
+  banking details, dietary requirements, internal volunteer and suspension notes, duty book incident
+  reports, hotel booking details, external training participant details, outbound email bodies and
+  headers, third-party integration credentials, AI API keys, SMTP passwords, visitor ticket
+  holder details, and external activity owner contacts) are encrypted at the application layer with
   authenticated AES-256-GCM-SIV before being written to the database, protecting them against raw
   database read leaks and backups exposure.
-* **Domain-separated keys & rotation:** Encryption keys are isolated by functional domain (secrets,
-  refunds, ticketing, and programme data), derived via HKDF-SHA256 from runtime-only environment
-  secrets, and cryptographically bound to the target table, column, and key version to prevent
-  cross-column ciphertext substitution. Versioned key rings allow zero-downtime key rotation.
+* **Domain-separated keys & rotation:** Encryption keys are isolated across nine functional domains
+  (secrets, refunds, volunteers, duty book, hotels, trainings, outbox, ticketing, and programme
+  data), derived via HKDF-SHA256 from runtime-only environment secrets, and cryptographically
+  bound to the target table, column, and key version to prevent cross-column ciphertext
+  substitution. Versioned key rings allow zero-downtime key rotation.
 * **Uncached & masked secret storage:** Integration tokens, API keys, and service credentials are
   stored in a dedicated encrypted table and read directly from the database on demand rather than
   retained in in-memory application caches. In administration forms, stored credentials are masked
