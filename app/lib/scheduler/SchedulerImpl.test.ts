@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { invokeTask } from './SchedulerImpl';
+import { consumeInvocationToken, invokeTask } from './SchedulerImpl';
 
 describe('SchedulerImpl (invokeTask)', () => {
     afterEach(() => {
@@ -50,5 +50,38 @@ describe('SchedulerImpl (invokeTask)', () => {
             expect.objectContaining({
                 signal: expect.any(AbortSignal),
             }));
+    });
+
+    it('attaches a single-use Authorization Bearer token bound to the task', async () => {
+        let capturedToken: string | undefined;
+        vi.spyOn(globalThis, 'fetch').mockImplementationOnce(async (_url, init) => {
+            const headers = new Headers(init?.headers);
+            const auth = headers.get('authorization');
+            capturedToken = auth?.startsWith('Bearer ') ? auth.slice('Bearer '.length) : undefined;
+            expect(capturedToken).toBeTruthy();
+            expect(consumeInvocationToken(capturedToken!)).toEqual({ taskId: 42 });
+
+            return new Response(JSON.stringify({ success: true }), { status: 200 });
+        });
+
+        await invokeTask({ taskId: 42 });
+        expect(capturedToken).toBeTruthy();
+        expect(consumeInvocationToken(capturedToken!)).toBeUndefined();
+    });
+
+    it('revokes the issued token when fetch rejects', async () => {
+        let capturedToken: string | undefined;
+        vi.spyOn(globalThis, 'fetch').mockImplementationOnce(async (_url, init) => {
+            const headers = new Headers(init?.headers);
+            const auth = headers.get('authorization');
+            capturedToken = auth?.startsWith('Bearer ') ? auth.slice('Bearer '.length) : undefined;
+            throw new Error('network failure');
+        });
+
+        await expect(invokeTask({ taskName: 'PopulateSchedulerTask' }))
+            .rejects.toThrow('network failure');
+
+        expect(capturedToken).toBeTruthy();
+        expect(consumeInvocationToken(capturedToken!)).toBeUndefined();
     });
 });

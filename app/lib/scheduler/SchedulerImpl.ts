@@ -1,11 +1,19 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import crypto from 'node:crypto';
+
 import { Scheduler, type TaskIdentifier } from './Scheduler';
 import { SchedulerRunner } from './SchedulerRunner';
 
+interface PendingInvocation {
+    task: TaskIdentifier;
+    expiresAt: number;
+}
+
 declare namespace globalThis {
     let animeConScheduler: Scheduler;
+    let animeConSchedulerTokens: Map<string, PendingInvocation> | undefined;
 }
 
 /**
@@ -21,26 +29,72 @@ const kSchedulerEndpoint =
 const kSchedulerInvocationTimeoutMs = /* 5 minutes= */ 5 * 60 * 1000;
 
 /**
- * The scheduler password used for this build of the Volunteer Manager API.
+ * Maximum lifetime, in milliseconds, of a single-use scheduler invocation token.
  */
-const kSchedulerPassword = process.env.APP_SCHEDULER_PASSWORD;
+const kSchedulerTokenTtlMs = /* 30 seconds= */ 30 * 1000;
+
+/**
+ * In-memory map of pending single-use capability tokens shared via `globalThis` so that both
+ * `SchedulerImpl` and `/api/scheduler` see the same tokens across hot module reloads.
+ */
+if (!globalThis.animeConSchedulerTokens)
+    globalThis.animeConSchedulerTokens = new Map();
+
+const pendingInvocations = globalThis.animeConSchedulerTokens;
+
+/**
+ * Issues a single-use, short-lived capability token bound to the given `task`.
+ */
+export function issueInvocationToken(task: TaskIdentifier): string {
+    const now = Date.now();
+    for (const [ existingToken, entry ] of pendingInvocations) {
+        if (entry.expiresAt <= now)
+            pendingInvocations.delete(existingToken);
+    }
+
+    const token = crypto.randomBytes(32).toString('base64url');
+    pendingInvocations.set(token, {
+        task,
+        expiresAt: now + kSchedulerTokenTtlMs,
+    });
+
+    return token;
+}
+
+/**
+ * Consumes a single-use capability `token` and returns its bound `TaskIdentifier`, or `undefined`
+ * if the token is missing, already consumed, or expired.
+ */
+export function consumeInvocationToken(token: string): TaskIdentifier | undefined {
+    const entry = pendingInvocations.get(token);
+    if (!entry)
+        return undefined;
+
+    pendingInvocations.delete(token);
+    if (Date.now() > entry.expiresAt)
+        return undefined;
+
+    return entry.task;
+}
 
 /**
  * Invokes the singular task identified by the given `task`. This is done by issuing a fetch to a
  * Next.js-backed API for consistency with the rest of the Volunteer Manager.
  */
 export async function invokeTask(task: TaskIdentifier): Promise<void> {
-    const response = await fetch(kSchedulerEndpoint, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            password: kSchedulerPassword,
-            ...task,
-        }),
-        signal: AbortSignal.timeout(kSchedulerInvocationTimeoutMs),
-    });
+    const token = issueInvocationToken(task);
+    let response: Response;
+    try {
+        response = await fetch(kSchedulerEndpoint, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+            signal: AbortSignal.timeout(kSchedulerInvocationTimeoutMs),
+        });
+    } finally {
+        pendingInvocations.delete(token);
+    }
 
     if (!response.ok) {
         throw new Error(

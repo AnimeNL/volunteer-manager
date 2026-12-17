@@ -12,7 +12,7 @@ The scheduler runtime is initialised at server bootstrap using the Next.js [inst
 
 [`instrumentation.ts`](../../../instrumentation.ts), invoked by Next.js, initialises the [`SchedulerRunner`](SchedulerRunner.ts) which runs in a perpetual loop while the server is running. Attached to the runner are one or more [`Scheduler`](Scheduler.ts) instances, which is implemented as [`SchedulerImpl`](SchedulerImpl.ts) for production purposes. Whenever a task is due to fire a request will be issued to a Next.js API endpoint.
 
-The `SchedulerImpl` issues requests to the [/api/scheduler](../../api/scheduler/route.ts) endpoint, and uses a static password to confirm that requests indeed originate from within our system. Only the task name or ID are communicated, beyond those the `SchedulerImpl` is largely stateless.
+The `SchedulerImpl` issues requests to the [/api/scheduler](../../api/scheduler/route.ts) endpoint, and uses a single-use, short-lived in-memory bearer token bound to the task identifier to confirm that requests indeed originate from within our system. Beyond queuing and dispatching those invocations, the `SchedulerImpl` is largely stateless.
 
 The `SchedulerRunner` will automatically queue a [`PopulateSchedulerTask`](./tasks/PopulateSchedulerTask.ts) whenever a new `Scheduler` is attached, which synchronises the queued tasks with the state in the database.
 
