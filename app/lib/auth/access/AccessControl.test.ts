@@ -4,6 +4,7 @@
 import { AccessControl, kPermissionPattern } from './AccessControl';
 import { Cache } from '@lib/cache';
 import { and, checkPermission, or } from './PermissionCheck';
+import { initialisePasskeyPermissions } from './PasskeyPermissions';
 import { initialisePermissionRoles } from './PermissionRoles';
 
 import { kAnyEvent, kAnyTeam } from './AccessList';
@@ -278,6 +279,59 @@ describe('AccessControl', () => {
             expect(emptyArray.can('test.boolean')).toBe(false);
         } finally {
             getInstanceSpy.mockRestore();
+        }
+    });
+
+    it('restricts passkey-required permissions to passkey-authenticated sessions', async () => {
+        try {
+            await initialisePasskeyPermissions([
+                'test.boolean',
+                'test.crud',
+                'test.boolean.required.both',
+            ]);
+
+            const standard = new AccessControl({
+                grants: [ 'test', 'root' ],
+                revokes: [ 'test.boolean.required.both' ],
+                events: kAnyEvent,
+                teams: kAnyTeam,
+                passkeyAuthenticated: false,
+            });
+
+            expect(standard.can('test.boolean')).toBe(false);
+            expect(standard.query('test.boolean')).toBeUndefined();
+            expect(standard.can('test.crud', 'read')).toBe(false);
+            expect(standard.can('test.boolean.required.event', { event: '2026' })).toBe(true);
+            expect(standard.getOmittedPasskeyPermissions()).toEqual([
+                'test.boolean',
+                'test.crud',
+            ]);
+
+            const passkey = new AccessControl({
+                grants: [ 'test', 'root' ],
+                events: kAnyEvent,
+                teams: kAnyTeam,
+                passkeyAuthenticated: true,
+            });
+
+            expect(passkey.can('test.boolean')).toBe(true);
+            expect(passkey.can('test.crud', 'update')).toBe(true);
+            expect(passkey.getOmittedPasskeyPermissions()).toEqual([]);
+
+            // Static/offline inspection defaults to passkeyAuthenticated: true:
+            const offline = new AccessControl({ grants: 'test.boolean' });
+            expect(offline.can('test.boolean')).toBe(true);
+            expect(offline.getOmittedPasskeyPermissions()).toEqual([]);
+
+            // Partial CRUD grant is still reported as omitted on non-passkey sessions:
+            const partialCrud = new AccessControl({
+                grants: 'test.crud:read',
+                passkeyAuthenticated: false,
+            });
+            expect(partialCrud.can('test.crud', 'read')).toBe(false);
+            expect(partialCrud.getOmittedPasskeyPermissions()).toEqual([ 'test.crud' ]);
+        } finally {
+            Cache.getInstance('PasskeyPermissions').clear();
         }
     });
 });

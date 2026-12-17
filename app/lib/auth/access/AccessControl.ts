@@ -9,6 +9,7 @@ import type { BooleanPermission, CRUDPermission } from './Access';
 import { AccessList } from './AccessList';
 import { Cache } from '@lib/cache';
 
+import { kAnyEvent, kAnyTeam } from './AccessList';
 import { kPermissions } from './Access';
 
 /**
@@ -55,6 +56,12 @@ type AccessControlParams = {
      * permissions may be granted specific to a given team based on Senior-level access.
      */
     teams?: string;
+
+    /**
+     * Whether the session was authenticated using a passkey. Defaults to `true` for static/offline
+     * permission inspection; runtime authentication contexts pass the session's state explicitly.
+     */
+    passkeyAuthenticated?: boolean;
 };
 
 /**
@@ -139,8 +146,11 @@ function resolveRoles(rawGrants: Grant | Grant[])
 export class AccessControl {
     #grants: AccessList;
     #revokes: AccessList;
+    #passkeyAuthenticated: boolean;
 
     constructor(grants: AccessControlParams) {
+        this.#passkeyAuthenticated = grants.passkeyAuthenticated ?? true;
+
         const hasGrants = !!grants.grants &&
             (!Array.isArray(grants.grants) || grants.grants.length > 0);
 
@@ -231,8 +241,67 @@ export class AccessControl {
 
         // The qualified permission is either the full permission path for boolean permissions, or
         // the full path with an annotation for the requested operation for CRUD-based permissions.
+        if (!this.#passkeyAuthenticated &&
+            Cache.getInstance('PasskeyPermissions').get()?.has(permission))
+        {
+            return undefined;
+        }
+
+        return this.#evaluateQuery(permission, descriptor, second, accessScope);
+    }
+
+    /**
+     * Returns the sorted list of passkey-restricted permissions that are granted to this principal
+     * but omitted because the current session was not authenticated with a passkey.
+     */
+    getOmittedPasskeyPermissions(): string[] {
+        if (this.#passkeyAuthenticated)
+            return [];
+
+        const passkeyPermissions = Cache.getInstance('PasskeyPermissions').get();
+        if (!passkeyPermissions?.size)
+            return [];
+
+        const omitted: string[] = [];
+        for (const permission of passkeyPermissions) {
+            if (!Object.hasOwn(kPermissions, permission))
+                continue;
+
+            const descriptor: AccessDescriptor =
+                kPermissions[permission as keyof typeof kPermissions];
+
+            const scope: AccessScope | undefined = descriptor.requireEvent || descriptor.requireTeam
+                ? {
+                    event: descriptor.requireEvent ? kAnyEvent : undefined,
+                    team: descriptor.requireTeam ? kAnyTeam : undefined,
+                }
+                : undefined;
+
+            if (descriptor.type === 'crud') {
+                const hasOperation = Array.from(kValidOperations).some(operation =>
+                    this.#evaluateQuery(permission, descriptor, operation, scope)?.result ===
+                        'granted');
+
+                if (hasOperation)
+                    omitted.push(permission);
+            } else if (this.#evaluateQuery(permission, descriptor, undefined, scope)?.result ===
+                'granted')
+            {
+                omitted.push(permission);
+            }
+        }
+
+        return omitted.sort();
+    }
+
+    #evaluateQuery(
+        permission: string,
+        descriptor: AccessDescriptor,
+        operation: AccessOperation | undefined,
+        accessScope: AccessScope | undefined,
+    ): AccessResult | undefined {
         const qualifiedPermission =
-            descriptor.type === 'crud' ? `${permission}:${second}`
+            descriptor.type === 'crud' ? `${permission}:${operation}`
                                        : permission;
 
         let length = qualifiedPermission.length;

@@ -103,6 +103,11 @@ interface CacheDescriptorMap {
         Contents: string;
     };
 
+    PasskeyPermissions: {
+        Parameters: undefined;
+        Contents: Set<string>;
+    };
+
     PermissionRoles: {
         Parameters: string;
         Contents: {
@@ -576,6 +581,13 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
                     cache.delete({ type: 'user', id: String(userId) });
             },
         },
+    },
+
+    PasskeyPermissions: {
+        name: 'PasskeyPermissions',
+        description: 'Permissions that require a passkey-authenticated session.',
+        type: 'permanent',
+        invalidation: 'write-through',
     },
 
     PermissionRoles: {

@@ -4,4 +4,4 @@
 /**
  * Set of caches that cannot be cleared through the user interface.
  */
-export const kProtectedCaches = new Set([ 'PermissionRoles' ]);
+export const kProtectedCaches = new Set([ 'PasskeyPermissions', 'PermissionRoles' ]);
