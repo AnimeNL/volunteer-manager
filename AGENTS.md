@@ -35,7 +35,7 @@ explicit non-goal in order to avoid framework lock-in:
   could hypothetically be replaced by `'use cache'`.
 * Prefer adding new application caches to `@lib/cache` (`CacheDescriptors.ts`) rather than
   introducing new `'use cache'` scopes.
-* Reserve Next.js `'use cache'` — including `readCachedSetting()` — strictly for prerendered App
+* Reserve Next.js `'use cache'` (including `readCachedSetting()`) strictly for prerendered App
   Shell layouts (`layout.tsx` routes that must prerender cleanly during database-less builds under
   `cacheComponents: true`). Use `readSetting()` / `readSettings()` (backed by `@lib/cache`) in all
   other routes, Server Actions, and background tasks.
@@ -61,7 +61,7 @@ changes) before proceeding.
 When writing a technical plan for multi-part work:
 
 * **Keep iterations small and single-concern**: Split work into small, independently reviewable and
-  verifiable commits — typically one cohesive concern per iteration (e.g., adding settings,
+  verifiable commits, typically one cohesive concern per iteration (e.g., adding settings,
   extending a data-layer API, introducing a pure helper with tests, adding a UI primitive, wiring
   up a route) rather than bundling multiple layers into a few large commits.
 * **Estimate LOC per iteration**: Include a rough estimated LOC delta (e.g. `~45 LOC`) for each
@@ -99,6 +99,11 @@ Coolify's conventions and constraints into account.
   `zdt`, `ms`, `spyOnRecordedLogs`, `spyOnAuthUser`, `spyOnInvalidateCache`) and pass real `EventState`/`AccessControl`/`VolunteerAccess`
   instances instead of hand-rolling index constructors, `as unknown as EventState` stubs, or
   copy-pasted `vi.mock` blocks. Extract 1-line local factories for repeated test rows/shifts.
+
+## Writing Style
+
+Do not use em-dashes in documentation, code comments, UI copy, or responses. Use commas,
+parentheses, colons, or separate sentences instead.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 

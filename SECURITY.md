@@ -15,7 +15,7 @@ technical documentation.
   short-lived encrypted challenges to the specific ceremony and account to prevent cross-flow
   replay, and monitors signature counters to help detect cloned authenticators.
 * **Revocable sessions & purpose-isolated tokens:** Per-device sessions are stored server-side as
-  SHA-256 hashes of 256-bit secrets in `HttpOnly`, `Secure`, `SameSite=Lax` cookies — preventing
+  SHA-256 hashes of 256-bit secrets in `HttpOnly`, `Secure`, `SameSite=Lax` cookies, preventing
   session forgery from a database read leak and enabling immediate per-device or bulk revocation on
   sign-out, password change, deactivation, or anonymization. Stateless cookies and e-mail links
   (registration, password resets, passkey challenges) use purpose-isolated AES-256-GCM encryption
@@ -30,3 +30,27 @@ technical documentation.
 
 For full implementation details, threat-model tradeoffs, and architectural comparisons, see
 [Authentication & Authorization](app/lib/auth/README.md).
+
+## Data Storage
+
+* **Column-level encryption at rest:** Particularly sensitive records (including volunteer refund
+  banking details, third-party integration credentials, AI API keys, SMTP passwords, visitor ticket
+  holder names, and external activity owner contacts) are encrypted at the application layer with
+  authenticated AES-256-GCM-SIV before being written to the database, protecting them against raw
+  database read leaks and backups exposure.
+* **Domain-separated keys & rotation:** Encryption keys are isolated by functional domain (secrets,
+  refunds, ticketing, and programme data), derived via HKDF-SHA256 from runtime-only environment
+  secrets, and cryptographically bound to the target table, column, and key version to prevent
+  cross-column ciphertext substitution. Versioned key rings allow zero-downtime key rotation.
+* **Uncached secret storage:** Integration tokens, API keys, and service credentials are stored in
+  a dedicated encrypted table and read directly from the database on demand rather than retained in
+  in-memory application caches.
+* **Parameterized, type-safe queries:** All database queries are built against schema-generated
+  definitions using strictly parameterized bindings, preventing SQL injection while enforcing
+  explicit, scoped transactional boundaries.
+* **Anonymization without data loss:** Encrypted personal columns support compact anonymization
+  markers, allowing historical records (such as ticket sales and refund logs) to be retained for
+  financial and operational reporting once personal identifiers are removed.
+
+For more on database connectivity, transactions, and schema management, see
+[Database](app/lib/database/README.md).
