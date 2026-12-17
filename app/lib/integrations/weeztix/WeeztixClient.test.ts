@@ -3,7 +3,12 @@
 
 import { Instrumentation } from '../Instrumentation';
 import { WeeztixClient, type WeeztixClientSettings } from './WeeztixClient';
+import { writeSecrets } from '@lib/Secrets';
 import { writeSettings } from '@lib/Settings';
+
+vi.mock('@lib/Secrets', () => ({
+    writeSecrets: vi.fn(),
+}));
 
 vi.mock('@lib/Settings', () => ({
     writeSettings: vi.fn(),
@@ -103,12 +108,16 @@ describe('WeeztixClient', () => {
             refresh_token: 'initial-refresh-token',
         });
 
-        // Assert writeSettings call
+        // Assert writeSecrets and writeSettings calls
+        expect(writeSecrets).toHaveBeenCalledTimes(1);
+        expect(writeSecrets).toHaveBeenCalledWith({
+            'integration-weeztix-access-token': 'new-access-token',
+            'integration-weeztix-refresh-token': 'new-refresh-token',
+        });
+
         expect(writeSettings).toHaveBeenCalledTimes(1);
         expect(writeSettings).toHaveBeenCalledWith({
-            'integration-weeztix-access-token': 'new-access-token',
             'integration-weeztix-access-token-expiration': expect.any(Number),
-            'integration-weeztix-refresh-token': 'new-refresh-token',
             'integration-weeztix-refresh-token-expiration': expect.any(Number),
         });
 

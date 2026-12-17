@@ -15,6 +15,7 @@ type Secrets = {
     'integration-animecon-client-secret': string;
     'integration-animecon-password': string;
     'integration-google-apikey': string;
+    'integration-google-credentials': string;
     'integration-twilio-account-auth-token': string;
     'integration-weeztix-access-token': string;
     'integration-weeztix-client-secret': string;

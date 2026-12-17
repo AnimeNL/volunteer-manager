@@ -9,7 +9,8 @@ import { z } from 'zod/v4';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { requireAuthentication } from '@lib/auth';
-import { writeSetting, writeSettings } from '@lib/Settings';
+import { writeSecret } from '@lib/Secrets';
+import { writeSettings } from '@lib/Settings';
 
 import { kMaskedSecret } from '@app/admin/components/MaskedSecret';
 import { kTwilioRegion } from '@lib/integrations/twilio/TwilioTypes';
@@ -81,12 +82,12 @@ export async function updateIntegration(integration: Integration, formData: unkn
                 });
 
                 if (data.AnimeCon!.clientSecret !== kMaskedSecret) {
-                    await writeSetting(
+                    await writeSecret(
                         'integration-animecon-client-secret', data.AnimeCon!.clientSecret);
                 }
 
                 if (data.AnimeCon!.password !== kMaskedSecret)
-                    await writeSetting('integration-animecon-password', data.AnimeCon!.password);
+                    await writeSecret('integration-animecon-password', data.AnimeCon!.password);
 
                 break;
 
@@ -104,10 +105,10 @@ export async function updateIntegration(integration: Integration, formData: unkn
                 });
 
                 if (data.Google!.apiKey !== kMaskedSecret)
-                    await writeSetting('integration-google-apikey', data.Google!.apiKey);
+                    await writeSecret('integration-google-apikey', data.Google!.apiKey);
 
                 if (data.Google!.credential !== kMaskedSecret)
-                    await writeSetting('integration-google-credentials', data.Google!.credential);
+                    await writeSecret('integration-google-credentials', data.Google!.credential);
 
                 break;
 
@@ -120,7 +121,7 @@ export async function updateIntegration(integration: Integration, formData: unkn
                 });
 
                 if (data.Twilio!.accountAuthToken !== kMaskedSecret) {
-                    await writeSetting(
+                    await writeSecret(
                         'integration-twilio-account-auth-token', data.Twilio!.accountAuthToken);
                 }
 
@@ -133,7 +134,7 @@ export async function updateIntegration(integration: Integration, formData: unkn
                 });
 
                 if (data.Weeztix!.clientSecret !== kMaskedSecret) {
-                    await writeSetting(
+                    await writeSecret(
                         'integration-weeztix-client-secret', data.Weeztix!.clientSecret);
                 }
 
@@ -145,13 +146,13 @@ export async function updateIntegration(integration: Integration, formData: unkn
                 });
 
                 if (data.YourTicketProvider!.ticketingApiKey !== kMaskedSecret) {
-                    await writeSetting(
+                    await writeSecret(
                         'integration-ytp-ticketing-api-key',
                         data.YourTicketProvider!.ticketingApiKey);
                 }
 
                 if (data.YourTicketProvider!.visitorApiKey !== kMaskedSecret) {
-                    await writeSetting(
+                    await writeSecret(
                         'integration-ytp-visitor-api-key',
                         data.YourTicketProvider!.visitorApiKey);
                 }

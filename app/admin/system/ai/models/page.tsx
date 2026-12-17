@@ -18,6 +18,7 @@ import { ModelPlayground } from './ModelPlayground';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { readSecret } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
 
@@ -53,17 +54,19 @@ export default async function ModelsAiPage() {
     const { access } = await requireAuthentication('system.internals.ai');
     const canRevealSecrets = access.can('root');
 
-    const settings = await readSettings([
-        'ai-setting-decision-model',
-        'ai-setting-gemini-api-key',
-        'ai-setting-gemini-api',
-        'ai-setting-image-model',
-        'ai-setting-text-model-high',
-        'ai-setting-text-model-low',
-        'ai-setting-text-model-medium',
-        'ai-setting-temperature',
-        'ai-setting-thinking-level',
-        'ai-setting-top-p',
+    const [ settings, geminiApiKey ] = await Promise.all([
+        readSettings([
+            'ai-setting-decision-model',
+            'ai-setting-gemini-api',
+            'ai-setting-image-model',
+            'ai-setting-text-model-high',
+            'ai-setting-text-model-low',
+            'ai-setting-text-model-medium',
+            'ai-setting-temperature',
+            'ai-setting-thinking-level',
+            'ai-setting-top-p',
+        ]),
+        readSecret('ai-setting-gemini-api-key'),
     ]);
 
     const kDefaultDecisionModel = kAiSupportedModelIdentifiers['gemini-decision-1'];
@@ -76,7 +79,7 @@ export default async function ModelsAiPage() {
         textModelHigh: settings['ai-setting-text-model-high'] ?? kDefaultTextModel,
         textModelLow: settings['ai-setting-text-model-low'] ?? kDefaultTextModel,
         textModelMedium: settings['ai-setting-text-model-medium'] ?? kDefaultTextModel,
-        geminiApiKey: settings['ai-setting-gemini-api-key'] ? kMaskedSecret : '',
+        geminiApiKey: geminiApiKey ? kMaskedSecret : '',
         geminiApi: settings['ai-setting-gemini-api'],
 
         temperature: settings['ai-setting-temperature'] ?? 0,
@@ -127,9 +130,7 @@ export default async function ModelsAiPage() {
                         <MaskedTextFieldElement
                             name="geminiApiKey" label="Gemini API Key" size="small" fullWidth
                             type="password"
-                            secretValue={
-                                canRevealSecrets ? settings['ai-setting-gemini-api-key'] : undefined
-                            } />
+                            secretValue={ canRevealSecrets ? geminiApiKey : undefined } />
                     </Grid>
                     <Grid size={{ xs: 12 }}>
                         <Divider />

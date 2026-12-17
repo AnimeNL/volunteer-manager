@@ -682,7 +682,7 @@ tables:
     type: varchar(64)
     nullable: false
   - name: secret_value
-    type: varbinary(2048)
+    type: blob
     nullable: false
   - name: secret_updated
     type: datetime
@@ -703,7 +703,7 @@ tables:
   def: |-
     CREATE TABLE `secrets` (
       `secret_name` varchar(64) NOT NULL,
-      `secret_value` varbinary(2048) NOT NULL,
+      `secret_value` blob NOT NULL,
       `secret_updated` datetime NOT NULL,
       PRIMARY KEY (`secret_name`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

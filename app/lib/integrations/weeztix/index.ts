@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { WeeztixClient } from './WeeztixClient';
+import { readSecrets } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 
 export type { WeeztixClient };
@@ -13,21 +14,26 @@ export type { WeeztixClient };
 export async function createWeeztixClient(optionalMetadataFields?: boolean)
     : Promise<WeeztixClient>
 {
-    const configuration = await readSettings([
-        'integration-weeztix-access-token',
-        'integration-weeztix-access-token-expiration',
-        'integration-weeztix-client-id',
-        'integration-weeztix-client-secret',
-        'integration-weeztix-company-id',
-        'integration-weeztix-meta-first-name-id',
-        'integration-weeztix-meta-function-id',
-        'integration-weeztix-meta-last-name-id',
-        'integration-weeztix-meta-nickname-id',
-        'integration-weeztix-meta-organisation-id',
-        'integration-weeztix-refresh-token',
-        'integration-weeztix-refresh-token-expiration',
+    const [ storedSettings, secrets ] = await Promise.all([
+        readSettings([
+            'integration-weeztix-access-token-expiration',
+            'integration-weeztix-client-id',
+            'integration-weeztix-company-id',
+            'integration-weeztix-meta-first-name-id',
+            'integration-weeztix-meta-function-id',
+            'integration-weeztix-meta-last-name-id',
+            'integration-weeztix-meta-nickname-id',
+            'integration-weeztix-meta-organisation-id',
+            'integration-weeztix-refresh-token-expiration',
+        ]),
+        readSecrets([
+            'integration-weeztix-access-token',
+            'integration-weeztix-client-secret',
+            'integration-weeztix-refresh-token',
+        ]),
     ]);
 
+    const configuration = { ...storedSettings, ...secrets };
     for (const [ key, value ] of Object.entries(configuration)) {
         if (value !== undefined)
             continue;

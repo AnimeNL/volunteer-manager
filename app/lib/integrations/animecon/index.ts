@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { AnimeConClient, type AnimeConClientSettings } from './AnimeConClient';
+import { readSecrets } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 
 /**
@@ -17,16 +18,21 @@ export * from './AnimeConTypes';
 export async function createAnimeConClient(settings?: Partial<AnimeConClientSettings>)
     : Promise<AnimeConClient>
 {
-    const configuration = await readSettings([
-        'integration-animecon-api-endpoint',
-        'integration-animecon-auth-endpoint',
-        'integration-animecon-client-id',
-        'integration-animecon-client-secret',
-        'integration-animecon-username',
-        'integration-animecon-password',
-        'integration-animecon-scopes',
+    const [ storedSettings, secrets ] = await Promise.all([
+        readSettings([
+            'integration-animecon-api-endpoint',
+            'integration-animecon-auth-endpoint',
+            'integration-animecon-client-id',
+            'integration-animecon-username',
+            'integration-animecon-scopes',
+        ]),
+        readSecrets([
+            'integration-animecon-client-secret',
+            'integration-animecon-password',
+        ]),
     ]);
 
+    const configuration = { ...storedSettings, ...secrets };
     for (const [ key, value ] of Object.entries(configuration)) {
         if (value !== undefined)
             continue;

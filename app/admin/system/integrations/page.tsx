@@ -31,6 +31,7 @@ import { WeeztixAuthorizeButton } from './WeeztixAuthorizeButton';
 import { WeeztixIcon } from '@app/admin/components/icons/WeeztixIcon';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { generateWeeztixState } from './weeztix-oauth/generateWeeztixState';
+import { readSecrets } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEmailAccounts } from '@lib/database';
@@ -73,51 +74,57 @@ export default async function IntegrationsPage() {
         .orderBy('label', 'asc')
         .executeSelectMany();
 
-    const settings = await readSettings([
-        // AnimeCon:
-        'integration-animecon-api-endpoint',
-        'integration-animecon-auth-endpoint',
-        'integration-animecon-client-id',
-        'integration-animecon-client-secret',
-        'integration-animecon-username',
-        'integration-animecon-password',
-        'integration-animecon-scopes',
+    const [ storedSettings, secrets ] = await Promise.all([
+        readSettings([
+            // AnimeCon:
+            'integration-animecon-api-endpoint',
+            'integration-animecon-auth-endpoint',
+            'integration-animecon-client-id',
+            'integration-animecon-username',
+            'integration-animecon-scopes',
 
-        // E-mail:
-        'integration-email-default-account-id',
+            // E-mail:
+            'integration-email-default-account-id',
 
-        // Google:
-        'integration-google-apikey',
-        'integration-google-credentials',
-        'integration-google-location',
-        'integration-google-project-id',
+            // Google:
+            'integration-google-location',
+            'integration-google-project-id',
 
-        // Twilio:
-        'integration-twilio-account-auth-token',
-        'integration-twilio-account-sid',
-        'integration-twilio-messaging-sid-sms',
-        'integration-twilio-messaging-sid-whatsapp',
-        'integration-twilio-region',
+            // Twilio:
+            'integration-twilio-account-sid',
+            'integration-twilio-messaging-sid-sms',
+            'integration-twilio-messaging-sid-whatsapp',
+            'integration-twilio-region',
 
-        // Weeztix:
-        'integration-weeztix-access-token',
-        'integration-weeztix-client-id',
-        'integration-weeztix-client-secret',
-        'integration-weeztix-company-id',
-        'integration-weeztix-meta-first-name-id',
-        'integration-weeztix-meta-function-id',
-        'integration-weeztix-meta-last-name-id',
-        'integration-weeztix-meta-nickname-id',
-        'integration-weeztix-meta-organisation-id',
-        'integration-weeztix-redirect-url',
-        'integration-weeztix-refresh-token',
-        'integration-weeztix-refresh-token-expiration',
+            // Weeztix:
+            'integration-weeztix-client-id',
+            'integration-weeztix-company-id',
+            'integration-weeztix-meta-first-name-id',
+            'integration-weeztix-meta-function-id',
+            'integration-weeztix-meta-last-name-id',
+            'integration-weeztix-meta-nickname-id',
+            'integration-weeztix-meta-organisation-id',
+            'integration-weeztix-redirect-url',
+            'integration-weeztix-refresh-token-expiration',
 
-        // YourTicketProvider:
-        'integration-ytp-ticketing-api-key',
-        'integration-ytp-visitor-api-key',
-        'integration-ytp-endpoint',
+            // YourTicketProvider:
+            'integration-ytp-endpoint',
+        ]),
+        readSecrets([
+            'integration-animecon-client-secret',
+            'integration-animecon-password',
+            'integration-google-apikey',
+            'integration-google-credentials',
+            'integration-twilio-account-auth-token',
+            'integration-weeztix-access-token',
+            'integration-weeztix-client-secret',
+            'integration-weeztix-refresh-token',
+            'integration-ytp-ticketing-api-key',
+            'integration-ytp-visitor-api-key',
+        ]),
     ]);
+
+    const settings = { ...storedSettings, ...secrets };
 
     const defaultValues = {
         AnimeCon: {

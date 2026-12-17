@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { TwilioClient, type TwilioSettings } from './TwilioClient';
+import { readSecret } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 
 /**
@@ -10,13 +11,20 @@ import { readSettings } from '@lib/Settings';
  */
 export async function createTwilioClient(settings?: TwilioSettings): Promise<TwilioClient> {
     if (!settings) {
-        const configuration = await readSettings([
-            'integration-twilio-account-auth-token',
-            'integration-twilio-account-sid',
-            'integration-twilio-messaging-sid-sms',
-            'integration-twilio-messaging-sid-whatsapp',
-            'integration-twilio-region',
+        const [ storedSettings, accountAuthToken ] = await Promise.all([
+            readSettings([
+                'integration-twilio-account-sid',
+                'integration-twilio-messaging-sid-sms',
+                'integration-twilio-messaging-sid-whatsapp',
+                'integration-twilio-region',
+            ]),
+            readSecret('integration-twilio-account-auth-token'),
         ]);
+
+        const configuration = {
+            ...storedSettings,
+            'integration-twilio-account-auth-token': accountAuthToken,
+        };
 
         for (const [ key, value ] of Object.entries(configuration)) {
             if (key === 'integration-twilio-region')

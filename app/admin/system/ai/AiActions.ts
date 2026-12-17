@@ -14,6 +14,7 @@ import { createAiClient } from '@lib/integrations/genai';
 import { executeServerAction } from '@lib/serverAction';
 import { requireAuthentication } from '@lib/auth';
 import { writeExampleMessages } from '@lib/ai/ExampleMessages';
+import { writeSecret } from '@lib/Secrets';
 import { writeSetting, writeSettings } from '@lib/Settings';
 
 import { kAiSupportedModelIdentifiers } from '@lib/integrations/genai/Models';
@@ -245,7 +246,7 @@ export async function updateModelSettings(formData: unknown) {
         });
 
         if (data.geminiApiKey !== kMaskedSecret)
-            await writeSetting('ai-setting-gemini-api-key', data.geminiApiKey);
+            await writeSecret('ai-setting-gemini-api-key', data.geminiApiKey);
 
         LogBuilder.for('UpdateIntegrationSettings')
             .withInitiatorUser(props.user)

@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import { validateRequest as validateTwilioRequest } from 'twilio';
 
 import type { TwilioWebhookEndpoint } from '@lib/database';
-import { readSetting } from '@lib/Settings';
+import { readSecret } from '@lib/Secrets';
 import db, { tTwilioWebhookCalls } from '@lib/database';
 
 /**
@@ -33,7 +33,7 @@ function authenticateRequest(
 export async function authenticateAndRecordTwilioRequest(
     request: NextRequest, endpoint: TwilioWebhookEndpoint)
 {
-    const authToken = await readSetting('integration-twilio-account-auth-token');
+    const authToken = await readSecret('integration-twilio-account-auth-token');
     if (!authToken)
         notFound();  // Twilio is not enabled for this instance
 

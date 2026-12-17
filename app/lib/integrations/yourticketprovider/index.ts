@@ -2,7 +2,8 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { YourTicketProviderClient, type YourTicketProviderClientSettings } from './YourTicketProviderClient';
-import { readSettings } from '@lib/Settings';
+import { readSecrets } from '@lib/Secrets';
+import { readSetting } from '@lib/Settings';
 
 export type { YourTicketProviderClient };
 
@@ -14,12 +15,18 @@ export async function createYourTicketProviderClient(settings?: YourTicketProvid
     : Promise<YourTicketProviderClient>
 {
     if (!settings) {
-        const configuration = await readSettings([
-            // YourTicketProvider:
-            'integration-ytp-ticketing-api-key',
-            'integration-ytp-visitor-api-key',
-            'integration-ytp-endpoint',
+        const [ endpoint, secrets ] = await Promise.all([
+            readSetting('integration-ytp-endpoint'),
+            readSecrets([
+                'integration-ytp-ticketing-api-key',
+                'integration-ytp-visitor-api-key',
+            ]),
         ]);
+
+        const configuration = {
+            'integration-ytp-endpoint': endpoint,
+            ...secrets,
+        };
 
         for (const [ key, value ] of Object.entries(configuration)) {
             if (value !== undefined)

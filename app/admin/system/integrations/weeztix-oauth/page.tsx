@@ -19,6 +19,7 @@ import { type Setting, readSettings, writeSetting, writeSettings } from '@lib/Se
 import { WeeztixIcon } from '@app/admin/components/icons/WeeztixIcon';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { generateWeeztixState } from './generateWeeztixState';
+import { readSecret, writeSecrets } from '@lib/Secrets';
 import { requireAuthentication } from '@lib/auth';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
 
@@ -90,11 +91,18 @@ export default async function WeeztixOAuthCallback(
  * @see https://docs.weeztix.com/docs/introduction/authentication/request-token
  */
 async function Authorization(props: { code: string; userId: number }) {
-    const settings = await readSettings([
-        'integration-weeztix-client-id',
-        'integration-weeztix-client-secret',
-        'integration-weeztix-redirect-url',
+    const [ storedSettings, clientSecret ] = await Promise.all([
+        readSettings([
+            'integration-weeztix-client-id',
+            'integration-weeztix-redirect-url',
+        ]),
+        readSecret('integration-weeztix-client-secret'),
     ]);
+
+    const settings = {
+        ...storedSettings,
+        'integration-weeztix-client-secret': clientSecret,
+    };
 
     const requiredSettingMissing = Object.values(settings).some(value => !value);
     if (requiredSettingMissing) {
@@ -197,12 +205,18 @@ async function Authorization(props: { code: string; userId: number }) {
         seconds: tokenInformation.refresh_token_expires_in
     });
 
-    await writeSettings({
-        'integration-weeztix-access-token': accessToken,
-        'integration-weeztix-access-token-expiration': accessTokenExpiration.epochMilliseconds,
-        'integration-weeztix-refresh-token': refreshToken,
-        'integration-weeztix-refresh-token-expiration': refreshTokenExpiration.epochMilliseconds,
-    });
+    await Promise.all([
+        writeSecrets({
+            'integration-weeztix-access-token': accessToken,
+            'integration-weeztix-refresh-token': refreshToken,
+        }),
+        writeSettings({
+            'integration-weeztix-access-token-expiration':
+                accessTokenExpiration.epochMilliseconds,
+            'integration-weeztix-refresh-token-expiration':
+                refreshTokenExpiration.epochMilliseconds,
+        }),
+    ]);
 
     // ---------------------------------------------------------------------------------------------
     // (5) Fetch event information to auto-populate our Company ID

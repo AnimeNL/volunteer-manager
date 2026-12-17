@@ -4,6 +4,7 @@
 import type { z } from 'zod/v4';
 
 import { Instrumentation } from '../Instrumentation';
+import { writeSecrets } from '@lib/Secrets';
 import { writeSettings } from '@lib/Settings';
 
 import * as weeztix from './WeeztixTypes';
@@ -591,13 +592,18 @@ export class WeeztixClient {
             seconds: verifiedResponse.refresh_token_expires_in
         });
 
-        await writeSettings({
-            'integration-weeztix-access-token': accessToken,
-            'integration-weeztix-access-token-expiration': accessTokenExpiration.epochMilliseconds,
-            'integration-weeztix-refresh-token': refreshToken,
-            'integration-weeztix-refresh-token-expiration':
-                refreshTokenExpiration.epochMilliseconds,
-        });
+        await Promise.all([
+            writeSecrets({
+                'integration-weeztix-access-token': accessToken,
+                'integration-weeztix-refresh-token': refreshToken,
+            }),
+            writeSettings({
+                'integration-weeztix-access-token-expiration':
+                    accessTokenExpiration.epochMilliseconds,
+                'integration-weeztix-refresh-token-expiration':
+                    refreshTokenExpiration.epochMilliseconds,
+            }),
+        ]);
 
         return {
             accessToken: {

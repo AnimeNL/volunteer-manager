@@ -113,7 +113,6 @@ export type Settings = {
 
     // Settings:
     'ai-setting-decision-model': AiSupportedModel;
-    'ai-setting-gemini-api-key': string;
     'ai-setting-gemini-api': GeminiApi;
     'ai-setting-image-model': AiSupportedModel;
     'ai-setting-text-model-high': AiSupportedModel;
@@ -131,32 +130,25 @@ export type Settings = {
     'integration-animecon-api-endpoint': string;
     'integration-animecon-auth-endpoint': string;
     'integration-animecon-client-id': string;
-    'integration-animecon-client-secret': string;
     'integration-animecon-username': string;
-    'integration-animecon-password': string;
     'integration-animecon-scopes': string;
 
     // E-mail:
     'integration-email-default-account-id': number;
 
     // Google:
-    'integration-google-apikey': string;
-    'integration-google-credentials': string;
     'integration-google-location': string;
     'integration-google-project-id': string;
 
     // Twilio:
-    'integration-twilio-account-auth-token': string;
     'integration-twilio-account-sid': string;
     'integration-twilio-messaging-sid-sms': string;
     'integration-twilio-messaging-sid-whatsapp': string;
     'integration-twilio-region': TwilioRegion;
 
     // Weeztix:
-    'integration-weeztix-access-token': string;
     'integration-weeztix-access-token-expiration': number;
     'integration-weeztix-client-id': string;
-    'integration-weeztix-client-secret': string;
     'integration-weeztix-company-id': string;
     'integration-weeztix-meta-first-name-id': string;
     'integration-weeztix-meta-function-id': string;
@@ -164,12 +156,9 @@ export type Settings = {
     'integration-weeztix-meta-nickname-id': string;
     'integration-weeztix-meta-organisation-id': string;
     'integration-weeztix-redirect-url': string;
-    'integration-weeztix-refresh-token': string;
     'integration-weeztix-refresh-token-expiration': number;
 
     // YourTicketProvider:
-    'integration-ytp-ticketing-api-key': string;
-    'integration-ytp-visitor-api-key': string;
     'integration-ytp-endpoint': string;
 
     // ---------------------------------------------------------------------------------------------
