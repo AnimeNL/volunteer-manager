@@ -157,6 +157,15 @@ do {
     generator.registerEncryptedColumn(
         'users_events_preferences_refunds', 'refund_account_name',
         'APP_ENCRYPTED_COLUMN_KEYS_REFUNDS', { anonymizedLabel: '(anonymized)' });
+    generator.registerEncryptedColumn(
+        'weeztix_orders', 'weeztix_order_name',
+        'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX', { anonymizedLabel: '(anonymized)' });
+    generator.registerEncryptedColumn(
+        'weeztix_purchases', 'weeztix_purchase_name',
+        'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX', { anonymizedLabel: '(anonymized)' });
+    generator.registerEncryptedColumn(
+        'weeztix_tickets', 'weeztix_ticket_name',
+        'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX', { anonymizedLabel: '(anonymized)' });
 
     await generator.generate();
 

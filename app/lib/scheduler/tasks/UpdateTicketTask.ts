@@ -7,7 +7,6 @@ import { Cache } from '@lib/cache';
 import { TaskWithParams } from '../Task';
 import { createTicketService } from '@lib/tickets';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
-import { encryptWeeztixName } from '@lib/tickets/backends/WeeztixCrypto';
 import { executeTaskNow } from '@lib/scheduler';
 import db, { tWeeztixOrders, tWeeztixTickets } from '@lib/database';
 
@@ -218,7 +217,7 @@ export class UpdateTicketTask extends TaskWithParams<TaskParams> {
         await db.transaction(async tx => {
             await tx.update(tWeeztixOrders)
                 .set({
-                    weeztixOrderName: encryptWeeztixName('orders', orderGuid, params.details.name),
+                    weeztixOrderName: params.details.name,
                     weeztixOrderUpdated: tx.currentZonedDateTime(),
                     weeztixOrderUpdatedManual: true,
                 })
@@ -230,8 +229,7 @@ export class UpdateTicketTask extends TaskWithParams<TaskParams> {
                     weeztixTicketMetaFunction: params.details.function,
                     weeztixTicketMetaNickname: params.details.nickname || null,
                     weeztixTicketMetaOrganisation: params.details.organisation,
-                    weeztixTicketName: encryptWeeztixName(
-                        'tickets', ticketGuid, params.details.name),
+                    weeztixTicketName: params.details.name,
                     weeztixTicketUpdated: tx.currentZonedDateTime(),
                 })
                 .where(tWeeztixTickets.weeztixGuid.equals(ticketGuid))

@@ -1,12 +1,63 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { DefaultTypeAdapter } from 'ts-sql-query/TypeAdapter';
+
 import type { Order } from '@lib/integrations/weeztix/WeeztixTypes';
 import { TaskContext } from '../TaskContext';
 import { WeeztixImportTask } from './WeeztixImportTask';
-import { encryptWeeztixName } from '@lib/tickets/backends/WeeztixCrypto';
+import { createEncryptedColumnAdapter } from '@lib/database/ColumnCrypto';
 import { formatDate } from '@lib/Temporal';
 import { useMockConnection } from '@lib/database/ConnectionMock';
+
+const kNoopNext: DefaultTypeAdapter = {
+    transformValueFromDB: value => value,
+    transformValueToDB: value => value,
+    transformPlaceholder: () => '',
+};
+
+const kColumnAdapters = {
+    orders: {
+        typeName: 'EncryptedWeeztixOrdersWeeztixOrderName',
+        adapter: createEncryptedColumnAdapter({
+            table: 'weeztix_orders',
+            column: 'weeztix_order_name',
+            keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
+            typeName: 'EncryptedWeeztixOrdersWeeztixOrderName',
+            anonymizedLabel: '(anonymized)',
+        }),
+    },
+    purchases: {
+        typeName: 'EncryptedWeeztixPurchasesWeeztixPurchaseName',
+        adapter: createEncryptedColumnAdapter({
+            table: 'weeztix_purchases',
+            column: 'weeztix_purchase_name',
+            keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
+            typeName: 'EncryptedWeeztixPurchasesWeeztixPurchaseName',
+            anonymizedLabel: '(anonymized)',
+        }),
+    },
+    tickets: {
+        typeName: 'EncryptedWeeztixTicketsWeeztixTicketName',
+        adapter: createEncryptedColumnAdapter({
+            table: 'weeztix_tickets',
+            column: 'weeztix_ticket_name',
+            keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
+            typeName: 'EncryptedWeeztixTicketsWeeztixTicketName',
+            anonymizedLabel: '(anonymized)',
+        }),
+    },
+};
+
+function encryptName(table: keyof typeof kColumnAdapters, value: string) {
+    const { adapter, typeName } = kColumnAdapters[table];
+    return adapter.transformValueToDB(value, typeName, kNoopNext);
+}
+
+function decryptName(table: keyof typeof kColumnAdapters, raw: unknown) {
+    const { adapter, typeName } = kColumnAdapters[table];
+    return adapter.transformValueFromDB(raw, typeName, kNoopNext);
+}
 
 const mockListOrders = vi.fn();
 const mockListTicketTypes = vi.fn();
@@ -540,7 +591,7 @@ describe('WeeztixImportTask', () => {
                     Array.from({ length: 99 }, (_, index) => ({
                         guid: `order-${index + 1}`,
                         eventGuid: 'event-guid-1',
-                        name: encryptWeeztixName('orders', `order-${index + 1}`, 'Jane Doe'),
+                        name: encryptName('orders', 'Jane Doe'),
                         status: 'pending',
                         created: '2026-08-01 10:00:00',
                         updated: '2026-08-02 12:00:00',
@@ -587,9 +638,10 @@ describe('WeeztixImportTask', () => {
                 expect(insertedOrderParams.slice(0, 4)).toEqual([
                     'order-0',
                     'event-guid-1',
-                    encryptWeeztixName('orders', 'order-0', 'Jane Doe'),
+                    expect.any(Buffer),
                     'paid',
                 ]);
+                expect(decryptName('orders', insertedOrderParams[2])).toBe('Jane Doe');
             } finally {
                 vi.useRealTimers();
             }
@@ -745,7 +797,7 @@ describe('WeeztixImportTask', () => {
             expect(ordersByGuid.get('order-1')?.slice(0, 12)).toEqual([
                 'order-1',
                 'event-guid-1',
-                encryptWeeztixName('orders', 'order-1', 'Jane Doe'),
+                expect.any(Buffer),
                 'paid',
                 'newsletter',
                 'email',
@@ -756,6 +808,7 @@ describe('WeeztixImportTask', () => {
                 false,
                 null,
             ]);
+            expect(decryptName('orders', ordersByGuid.get('order-1')?.[2])).toBe('Jane Doe');
             expect(ordersByGuid.get('order-2')?.slice(0, 12)).toEqual([
                 'order-2',
                 'event-guid-1',
@@ -777,7 +830,7 @@ describe('WeeztixImportTask', () => {
                 'event-guid-1',
                 'type-weekend',
                 'BARCODE-777',
-                encryptWeeztixName('tickets', 'ticket-1', 'John Smith'),
+                expect.any(Buffer),
                 'Steward',
                 'Johnny S',
                 'AnimeCon',
@@ -786,6 +839,7 @@ describe('WeeztixImportTask', () => {
                 '2026-08-05 12:00:00',
                 null,
             ]);
+            expect(decryptName('tickets', ticketsByGuid.get('ticket-1')?.[5])).toBe('John Smith');
 
             expect(purchasesByGuid.get('purchase-ticket-origin')?.slice(0, 10)).toEqual([
                 'purchase-ticket-origin',
@@ -793,12 +847,14 @@ describe('WeeztixImportTask', () => {
                 'order-1',
                 'event-guid-1',
                 'type-weekend-product',
-                encryptWeeztixName('purchases', 'purchase-ticket-origin', 'Jane Doe'),
+                expect.any(Buffer),
                 4000,
                 '2026-08-01 10:00:00',
                 '2026-08-02 12:00:00',
                 null,
             ]);
+            expect(decryptName('purchases', purchasesByGuid.get('purchase-ticket-origin')?.[5]))
+                .toBe('Jane Doe');
             expect(purchasesByGuid.get('purchase-ticket-addon')?.slice(0, 7)).toEqual([
                 'purchase-ticket-addon',
                 'ticket-1',
@@ -814,12 +870,14 @@ describe('WeeztixImportTask', () => {
                 'order-1',
                 'event-guid-1',
                 'type-tshirt',
-                encryptWeeztixName('purchases', 'purchase-order-merch', 'Jane'),
+                expect.any(Buffer),
                 2500,
                 '2026-08-01 10:00:00',
                 '2026-08-02 12:00:00',
                 null,
             ]);
+            expect(decryptName('purchases', purchasesByGuid.get('purchase-order-merch')?.[5]))
+                .toBe('Jane');
         });
 
         it('skips database writes when live orders, tickets, and purchases match', async () => {
@@ -895,7 +953,7 @@ describe('WeeztixImportTask', () => {
                     orderGuid: 'order-1',
                     eventGuid: 'event-guid-1',
                     typeGuid: 'type-product-1',
-                    name: encryptWeeztixName('purchases', 'purchase-ticket', 'Jane Doe'),
+                    name: encryptName('purchases', 'Jane Doe'),
                     price: 1000,
                     created: '2026-08-01 10:00:00',
                     updated: '2026-08-02 12:00:00',
@@ -974,7 +1032,7 @@ describe('WeeztixImportTask', () => {
                 {
                     guid: 'order-1',
                     eventGuid: 'event-guid-1',
-                    name: encryptWeeztixName('orders', 'order-1', 'Jane Doe'),
+                    name: encryptName('orders', 'Jane Doe'),
                     status: 'paid',
                     created: '2026-08-01 10:00:00',
                     updated: '2026-08-02 12:00:00',
@@ -989,7 +1047,7 @@ describe('WeeztixImportTask', () => {
                     eventGuid: 'event-guid-1',
                     typeGuid: 'type-ticket-1',
                     barcode: 'BARCODE-001',
-                    name: encryptWeeztixName('tickets', 'ticket-unchanged', 'Jane'),
+                    name: encryptName('tickets', 'Jane'),
                     metaFunction: undefined,
                     metaNickname: 'Janie',
                     metaOrganisation: undefined,
@@ -1112,8 +1170,8 @@ describe('WeeztixImportTask', () => {
             mockConnection.expect('insert', (query, params) => {
                 expect(query).toContain('insert into weeztix_tickets');
                 expect(params[0]).toBe('ticket-invalidated');
-                expect(params[5]).toEqual(
-                    encryptWeeztixName('tickets', 'ticket-invalidated', 'Alex Lee'));
+                expect(params[5]).toBeInstanceOf(Buffer);
+                expect(decryptName('tickets', params[5])).toBe('Alex Lee');
                 expect(params[6]).toBeNull();
                 expect(params[7]).toBeNull();
                 expect(params[8]).toBeNull();
@@ -1162,7 +1220,7 @@ describe('WeeztixImportTask', () => {
                 {
                     guid: 'order-manual',
                     eventGuid: 'event-guid-1',
-                    name: encryptWeeztixName('orders', 'order-manual', 'Jane Doe'),
+                    name: encryptName('orders', 'Jane Doe'),
                     status: 'paid',
                     utmSource: undefined,
                     utmMedium: undefined,

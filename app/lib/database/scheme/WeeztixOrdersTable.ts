@@ -10,13 +10,21 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { BlobTypeAdapter } from '../BlobTypeAdapter';
+import { createEncryptedColumnAdapter } from '../ColumnCrypto';
 import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+
+const kWeeztixOrderNameAdapter = createEncryptedColumnAdapter({
+    table: 'weeztix_orders',
+    column: 'weeztix_order_name',
+    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
+    typeName: 'EncryptedWeeztixOrdersWeeztixOrderName',
+    anonymizedLabel: '(anonymized)',
+});
 
 export class WeeztixOrdersTable extends Table<DBConnection, 'WeeztixOrdersTable'> {
     weeztixGuid = this.column('weeztix_guid', 'string');
     weeztixEventGuid = this.column('weeztix_event_guid', 'string');
-    weeztixOrderName = this.optionalColumnWithDefaultValue<Uint8Array<ArrayBuffer>>('weeztix_order_name', 'custom', 'Blob', BlobTypeAdapter);
+    weeztixOrderName = this.optionalColumnWithDefaultValue<string>('weeztix_order_name', 'custom', 'EncryptedWeeztixOrdersWeeztixOrderName', kWeeztixOrderNameAdapter);
     weeztixOrderStatus = this.column('weeztix_order_status', 'string');
     weeztixOrderUtmSource = this.optionalColumnWithDefaultValue('weeztix_order_utm_source', 'string');
     weeztixOrderUtmMedium = this.optionalColumnWithDefaultValue('weeztix_order_utm_medium', 'string');

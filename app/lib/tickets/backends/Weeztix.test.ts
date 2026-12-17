@@ -1,11 +1,45 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { DefaultTypeAdapter } from 'ts-sql-query/TypeAdapter';
+
 import { Cache } from '@lib/cache';
 import { Weeztix } from './Weeztix';
+import { createEncryptedColumnAdapter } from '@lib/database/ColumnCrypto';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
-import { encryptWeeztixName } from './WeeztixCrypto';
 import { useMockConnection } from '@lib/database/ConnectionMock';
+
+const kNoopNext: DefaultTypeAdapter = {
+    transformValueFromDB: value => value,
+    transformValueToDB: value => value,
+    transformPlaceholder: () => '',
+};
+
+const kOrderNameAdapter = createEncryptedColumnAdapter({
+    table: 'weeztix_orders',
+    column: 'weeztix_order_name',
+    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
+    typeName: 'EncryptedWeeztixOrdersWeeztixOrderName',
+    anonymizedLabel: '(anonymized)',
+});
+
+const kTicketNameAdapter = createEncryptedColumnAdapter({
+    table: 'weeztix_tickets',
+    column: 'weeztix_ticket_name',
+    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
+    typeName: 'EncryptedWeeztixTicketsWeeztixTicketName',
+    anonymizedLabel: '(anonymized)',
+});
+
+function encryptOrderName(value: string) {
+    return kOrderNameAdapter.transformValueToDB(
+        value, 'EncryptedWeeztixOrdersWeeztixOrderName', kNoopNext);
+}
+
+function encryptTicketName(value: string) {
+    return kTicketNameAdapter.transformValueToDB(
+        value, 'EncryptedWeeztixTicketsWeeztixTicketName', kNoopNext);
+}
 
 const mockGetOrder = vi.fn();
 const mockUpdateOrderReceiver = vi.fn();
@@ -174,9 +208,9 @@ describe('Weeztix', () => {
                 id: 'ticket-2',
                 purchaseId: 'order-2',
                 ticketId: 'type-weekend',
-                name: encryptWeeztixName('tickets', 'ticket-2', 'Zoe Smith'),
+                name: encryptTicketName('Zoe Smith'),
                 nickname: undefined,
-                orderName: encryptWeeztixName('orders', 'order-2', 'Order Owner'),
+                orderName: encryptOrderName('Order Owner'),
                 ticketName: 'Weekend Pass',
                 barcode: 'BC-2',
                 purchased: '2026-08-01T10:00:00Z[UTC]',
@@ -189,7 +223,7 @@ describe('Weeztix', () => {
                 ticketId: 'type-weekend',
                 name: undefined,
                 nickname: undefined,
-                orderName: encryptWeeztixName('orders', 'order-1', 'Alice Smith'),
+                orderName: encryptOrderName('Alice Smith'),
                 ticketName: 'Weekend Pass',
                 barcode: 'BC-1',
                 purchased: '2026-08-02T10:00:00Z[UTC]',
@@ -204,9 +238,9 @@ describe('Weeztix', () => {
                 ticketId: 'type-merch',
                 name: undefined,
                 parentTicketId: 'ticket-parent',
-                parentTicketName: encryptWeeztixName('tickets', 'ticket-parent', 'Bob Smith'),
+                parentTicketName: encryptTicketName('Bob Smith'),
                 nickname: undefined,
-                orderName: encryptWeeztixName('orders', 'order-3', 'Order Three'),
+                orderName: encryptOrderName('Order Three'),
                 ticketName: 'T-Shirt',
                 barcode: 'BC-3',
                 purchased: '2026-08-03T10:00:00Z[UTC]',
@@ -267,9 +301,9 @@ describe('Weeztix', () => {
                 id: 'ticket-ws',
                 purchaseId: 'order-ws',
                 ticketId: 'type-weekend',
-                name: encryptWeeztixName('tickets', 'ticket-ws', '   '),
+                name: encryptTicketName('   '),
                 nickname: undefined,
-                orderName: encryptWeeztixName('orders', 'order-ws', 'Fallback Owner'),
+                orderName: encryptOrderName('Fallback Owner'),
                 ticketName: 'Weekend Pass',
                 barcode: 'BC-WS',
                 purchased: '2026-08-01T10:00:00Z[UTC]',

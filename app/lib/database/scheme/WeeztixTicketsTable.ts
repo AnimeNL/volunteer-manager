@@ -10,8 +10,16 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { BlobTypeAdapter } from '../BlobTypeAdapter';
+import { createEncryptedColumnAdapter } from '../ColumnCrypto';
 import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+
+const kWeeztixTicketNameAdapter = createEncryptedColumnAdapter({
+    table: 'weeztix_tickets',
+    column: 'weeztix_ticket_name',
+    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
+    typeName: 'EncryptedWeeztixTicketsWeeztixTicketName',
+    anonymizedLabel: '(anonymized)',
+});
 
 export class WeeztixTicketsTable extends Table<DBConnection, 'WeeztixTicketsTable'> {
     weeztixGuid = this.column('weeztix_guid', 'string');
@@ -22,7 +30,7 @@ export class WeeztixTicketsTable extends Table<DBConnection, 'WeeztixTicketsTabl
     weeztixTicketMetaFunction = this.optionalColumnWithDefaultValue('weeztix_ticket_meta_function', 'string');
     weeztixTicketMetaNickname = this.optionalColumnWithDefaultValue('weeztix_ticket_meta_nickname', 'string');
     weeztixTicketMetaOrganisation = this.optionalColumnWithDefaultValue('weeztix_ticket_meta_organisation', 'string');
-    weeztixTicketName = this.optionalColumnWithDefaultValue<Uint8Array<ArrayBuffer>>('weeztix_ticket_name', 'custom', 'Blob', BlobTypeAdapter);
+    weeztixTicketName = this.optionalColumnWithDefaultValue<string>('weeztix_ticket_name', 'custom', 'EncryptedWeeztixTicketsWeeztixTicketName', kWeeztixTicketNameAdapter);
     weeztixTicketNickname = this.optionalColumnWithDefaultValue('weeztix_ticket_nickname', 'string');
     weeztixTicketPrice = this.column('weeztix_ticket_price', 'int');
     weeztixTicketCreated = this.column<Temporal.ZonedDateTime>('weeztix_ticket_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
