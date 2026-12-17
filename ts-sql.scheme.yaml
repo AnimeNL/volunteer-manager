@@ -1663,6 +1663,10 @@ tables:
   - name: session_token_hash
     type: char(64)
     nullable: false
+  - name: session_passkey_authenticated
+    type: tinyint(1)
+    nullable: false
+    default: "0"
   - name: impersonator_user_id
     type: int(8) unsigned
     nullable: true
@@ -1671,6 +1675,10 @@ tables:
     type: varchar(255)
     nullable: true
     default: "NULL"
+  - name: impersonator_passkey_authenticated
+    type: tinyint(1)
+    nullable: false
+    default: "0"
   - name: session_created
     type: datetime
     nullable: false
@@ -1752,8 +1760,10 @@ tables:
       `session_id` int(8) unsigned NOT NULL AUTO_INCREMENT,
       `user_id` int(8) unsigned NOT NULL,
       `session_token_hash` char(64) NOT NULL,
+      `session_passkey_authenticated` tinyint(1) NOT NULL DEFAULT 0,
       `impersonator_user_id` int(8) unsigned DEFAULT NULL,
       `impersonator_return_url` varchar(255) DEFAULT NULL,
+      `impersonator_passkey_authenticated` tinyint(1) NOT NULL DEFAULT 0,
       `session_created` datetime NOT NULL DEFAULT current_timestamp(),
       `session_expires` datetime NOT NULL,
       `session_last_seen` datetime DEFAULT NULL,
@@ -2793,6 +2803,10 @@ tables:
   - name: permission_warning
     type: tinyint(1)
     nullable: false
+  - name: permission_require_passkey
+    type: tinyint(1)
+    nullable: false
+    default: "0"
   indexes:
   - name: PRIMARY
     def: PRIMARY KEY (permission_id) USING BTREE
@@ -2813,6 +2827,7 @@ tables:
       `permission_description` text NOT NULL,
       `permission_operations` text DEFAULT NULL,
       `permission_warning` tinyint(1) NOT NULL,
+      `permission_require_passkey` tinyint(1) NOT NULL DEFAULT 0,
       PRIMARY KEY (`permission_id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 - name: users_events_preferences_availability
