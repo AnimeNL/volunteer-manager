@@ -894,11 +894,11 @@ tables:
     default: "NULL"
     comment: Only for internal activities
   - name: activity_report_to_email
-    type: text
+    type: varbinary(512)
     nullable: true
     default: "NULL"
   - name: activity_report_to_name
-    type: text
+    type: varbinary(512)
     nullable: true
     default: "NULL"
   - name: activity_type_adults_only
@@ -969,8 +969,8 @@ tables:
       `activity_help_needed` tinyint(1) NOT NULL,
       `activity_max_visitors` int(8) DEFAULT NULL,
       `activity_location_id` int(8) unsigned DEFAULT NULL COMMENT 'Only for internal activities',
-      `activity_report_to_email` text DEFAULT NULL,
-      `activity_report_to_name` text DEFAULT NULL,
+      `activity_report_to_email` varbinary(512) DEFAULT NULL,
+      `activity_report_to_name` varbinary(512) DEFAULT NULL,
       `activity_type_adults_only` tinyint(1) NOT NULL,
       `activity_visible` tinyint(1) NOT NULL,
       `activity_visible_reason` text DEFAULT NULL,

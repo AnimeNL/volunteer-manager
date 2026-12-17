@@ -139,6 +139,12 @@ do {
     // TINYINT(1) columns are boolean flags in MariaDB (while wider TINYINT columns remain integers).
     generator.registerType(/^tinyint\(1\)(\s+unsigned)?$/i, 'boolean');
 
+    // Encrypted columns backed by `ColumnCrypto` (AES-256-GCM-SIV):
+    generator.registerEncryptedColumn(
+        'activities', 'activity_report_to_email', 'APP_ENCRYPTED_COLUMN_KEYS_ANPLAN');
+    generator.registerEncryptedColumn(
+        'activities', 'activity_report_to_name', 'APP_ENCRYPTED_COLUMN_KEYS_ANPLAN');
+
     await generator.generate();
 
 // biome-ignore lint/correctness/noConstantCondition: used for quick bail-out

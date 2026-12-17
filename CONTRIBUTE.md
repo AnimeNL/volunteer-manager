@@ -37,9 +37,9 @@ It is recommended to run `build`, `lint` and `test` prior to committing a change
 To run the local server, copy [`.env.development.sample`](.env.development.sample) to
 `.env.development` and fill in the details of a MySQL (or MariaDB) database as well as the
 encryption secrets. Each of the sealing passwords (`APP_COOKIE_PASSWORD`, `APP_PASSRESET_PASSWORD`,
-and `APP_REGISTRATION_PASSWORD`) must be at least 32 characters in length, and
-`APP_WEEZTIX_ENCRYPTION_KEYS` accepts comma-separated `version:secret` entries (each secret >= 32
-characters, e.g. `1:<secret>`).
+and `APP_REGISTRATION_PASSWORD`) must be at least 32 characters in length, and the column
+encryption key rings (`APP_ENCRYPTED_COLUMN_KEYS_ANPLAN`, `APP_WEEZTIX_ENCRYPTION_KEYS`) accept
+comma-separated `version:secret` entries (each secret >= 32 characters, e.g. `1:<secret>`).
 
 ```bash
 $ npm run dev                 # Local dev server with Turbopack and hot reload

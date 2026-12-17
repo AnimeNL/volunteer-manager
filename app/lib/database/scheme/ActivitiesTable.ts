@@ -10,6 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
+import { createEncryptedColumnAdapter } from '../ColumnCrypto';
 import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
 
 export const kActivityType = {
@@ -18,6 +19,20 @@ export const kActivityType = {
 } as const;
 
 export type ActivityType = keyof typeof kActivityType;
+
+const kActivityReportToEmailAdapter = createEncryptedColumnAdapter({
+    table: 'activities',
+    column: 'activity_report_to_email',
+    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_ANPLAN',
+    typeName: 'EncryptedActivitiesActivityReportToEmail',
+});
+
+const kActivityReportToNameAdapter = createEncryptedColumnAdapter({
+    table: 'activities',
+    column: 'activity_report_to_name',
+    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_ANPLAN',
+    typeName: 'EncryptedActivitiesActivityReportToName',
+});
 
 export class ActivitiesTable extends Table<DBConnection, 'ActivitiesTable'> {
     activityId = this.primaryKey('activity_id', 'int');
@@ -32,8 +47,8 @@ export class ActivitiesTable extends Table<DBConnection, 'ActivitiesTable'> {
     activityHelpNeeded = this.column('activity_help_needed', 'boolean');
     activityMaxVisitors = this.optionalColumnWithDefaultValue('activity_max_visitors', 'int');
     activityLocationId = this.optionalColumnWithDefaultValue('activity_location_id', 'int');
-    activityReportToEmail = this.optionalColumnWithDefaultValue('activity_report_to_email', 'string');
-    activityReportToName = this.optionalColumnWithDefaultValue('activity_report_to_name', 'string');
+    activityReportToEmail = this.optionalColumnWithDefaultValue<string>('activity_report_to_email', 'custom', 'EncryptedActivitiesActivityReportToEmail', kActivityReportToEmailAdapter);
+    activityReportToName = this.optionalColumnWithDefaultValue<string>('activity_report_to_name', 'custom', 'EncryptedActivitiesActivityReportToName', kActivityReportToNameAdapter);
     activityTypeAdultsOnly = this.column('activity_type_adults_only', 'boolean');
     activityVisible = this.column('activity_visible', 'boolean');
     activityVisibleReason = this.optionalColumnWithDefaultValue('activity_visible_reason', 'string');
