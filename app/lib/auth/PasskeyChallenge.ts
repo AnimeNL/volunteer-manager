@@ -18,6 +18,58 @@ const kPasskeyChallengeCookieName = 'passkey_challenge';
 const kPasskeyChallengeTtlSeconds = 5 * 60;
 
 /**
+ * Maximum number of consumed challenge strings retained in memory for replay protection.
+ */
+const kMaxConsumedChallenges = 5_000;
+
+declare namespace globalThis {
+    let animeConConsumedPasskeyChallenges: Map<string, number> | undefined;
+}
+
+/**
+ * Returns the shared in-process set of consumed WebAuthn challenges mapped to their expiry
+ * timestamps in milliseconds.
+ */
+function getConsumedChallenges(): Map<string, number> {
+    globalThis.animeConConsumedPasskeyChallenges ??= new Map();
+    return globalThis.animeConConsumedPasskeyChallenges;
+}
+
+/**
+ * Records `challenge` as consumed until its TTL expires. Returns `false` if the challenge has
+ * already been consumed (replay attempt) and `true` otherwise.
+ */
+function markChallengeConsumed(challenge: string, now: number): boolean {
+    const consumed = getConsumedChallenges();
+    for (const [ key, expiresAt ] of consumed) {
+        if (expiresAt <= now)
+            consumed.delete(key);
+    }
+
+    const existingExpiry = consumed.get(challenge);
+    if (existingExpiry !== undefined && existingExpiry > now)
+        return false;
+
+    consumed.set(challenge, now + kPasskeyChallengeTtlSeconds * 1000);
+    while (consumed.size > kMaxConsumedChallenges) {
+        const oldestKey = consumed.keys().next().value;
+        if (oldestKey === undefined)
+            break;
+
+        consumed.delete(oldestKey);
+    }
+
+    return true;
+}
+
+/**
+ * Clears all tracked consumed passkey challenges. Intended for use in unit tests.
+ */
+export function clearConsumedPasskeyChallenges(): void {
+    getConsumedChallenges().clear();
+}
+
+/**
  * Secret used to seal passkey challenges. Cryptographically isolated from session cookies via
  * SealedToken's per-purpose HKDF key derivation and AAD.
  */
@@ -75,6 +127,9 @@ export function consumePasskeyChallengeCookie(
         {
             return undefined;
         }
+
+        if (!markChallengeConsumed(payload.challenge, Date.now()))
+            return undefined;
 
         return payload.challenge;
     } catch {

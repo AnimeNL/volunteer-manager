@@ -3,6 +3,7 @@
 
 import type { useMockConnection } from '@lib/database/ConnectionMock';
 import { Cache } from '@lib/cache';
+import { clearConsumedPasskeyChallenges } from '../PasskeyChallenge';
 import { clearRateLimits } from '../RateLimit';
 import { expectAuthenticationQuery } from '../AuthenticationTestHelpers';
 import { getMockHeaders, mockCookieJar, setMockHeaders } from '@lib/test/nextMocks';
@@ -21,6 +22,7 @@ type MockConnection = ReturnType<typeof useMockConnection>;
 export async function resetAuthActionTestState(ip = '203.0.113.10'): Promise<void> {
     mockCookieJar.clear();
     Cache.getInstance('Authentication').clear();
+    clearConsumedPasskeyChallenges();
     clearRateLimits();
     await initialisePermissionRoles([]);
     await initialisePasskeyPermissions([]);

@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import {
+    clearConsumedPasskeyChallenges,
     consumePasskeyChallengeCookie,
     writePasskeyChallengeCookie,
 } from './PasskeyChallenge';
@@ -22,6 +23,7 @@ describe('PasskeyChallenge', () => {
     }
 
     afterEach(() => {
+        clearConsumedPasskeyChallenges();
         vi.useRealTimers();
     });
 
@@ -102,5 +104,50 @@ describe('PasskeyChallenge', () => {
             rpId: 'animecon.team',
             userId: 42,
         })).toBeUndefined();
+    });
+
+    it('rejects replayed challenge cookies server-side and prunes expired entries', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-06-01T12:00:00Z'));
+
+        const cookieStore = createMockCookieStore();
+        writePasskeyChallengeCookie(cookieStore, {
+            challenge: 'replay-test-challenge',
+            flow: 'authenticate',
+            rpId: 'animecon.team',
+            userId: 42,
+        });
+
+        const rawSealedCookie = cookieStore.store.get('passkey_challenge').value;
+
+        expect(consumePasskeyChallengeCookie(cookieStore, {
+            flow: 'authenticate',
+            rpId: 'animecon.team',
+            userId: 42,
+        })).toBe('replay-test-challenge');
+
+        // Restore the exact sealed cookie string to simulate a client/network replay:
+        cookieStore.set('passkey_challenge', rawSealedCookie, {});
+        expect(consumePasskeyChallengeCookie(cookieStore, {
+            flow: 'authenticate',
+            rpId: 'animecon.team',
+            userId: 42,
+        })).toBeUndefined();
+
+        // Advance past the 5-minute TTL and ensure a fresh cookie with a new challenge works while
+        // expired entries are pruned:
+        vi.advanceTimersByTime(5 * 60_000 + 1000);
+        writePasskeyChallengeCookie(cookieStore, {
+            challenge: 'fresh-challenge-after-ttl',
+            flow: 'authenticate',
+            rpId: 'animecon.team',
+            userId: 42,
+        });
+
+        expect(consumePasskeyChallengeCookie(cookieStore, {
+            flow: 'authenticate',
+            rpId: 'animecon.team',
+            userId: 42,
+        })).toBe('fresh-challenge-after-ttl');
     });
 });
