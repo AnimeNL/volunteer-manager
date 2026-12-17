@@ -69,6 +69,7 @@ export default defineConfig({
             APP_ENCRYPTED_COLUMN_KEYS_DUTY_BOOK: '1:dB8@kL3#mP6!vR2$wQ9^xT4&zN7*cF5%',
             APP_ENCRYPTED_COLUMN_KEYS_REFUNDS: '1:nQ7!xP2@mR9#vL5$wK3^zT8&bH4*cJ6%',
             APP_ENCRYPTED_COLUMN_KEYS_SECRETS: '1:sW4@pM8#kR2!xL6$vQ9^zT3&bH5*cJ7%',
+            APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS: '1:vL6!pQ9@mR3#kN7$wT2^xH5&bJ8*cD4%',
             APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX: '1:rV9!mQ4@xL2#pN8$wK5^zT1&bH7*cJ3%',
             APP_PASSRESET_PASSWORD: 'kf205;e8.F*=AS9ItS(aQ$s;z&PM>6u?',
             APP_REGISTRATION_PASSWORD: 'fK&K4dK6zd7<&AXz$yi>}5Z=uoqbkfFR',

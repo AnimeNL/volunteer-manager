@@ -5935,7 +5935,7 @@ tables:
     nullable: false
     default: "0"
   - name: participation_suspended
-    type: text
+    type: blob
     nullable: true
     default: "NULL"
   - name: permissions_grants
@@ -5998,7 +5998,7 @@ tables:
       `discord_handle_updated` datetime DEFAULT NULL,
       `avatar_id` int(4) unsigned DEFAULT NULL,
       `privileges` bigint(20) NOT NULL DEFAULT 0,
-      `participation_suspended` text DEFAULT NULL,
+      `participation_suspended` blob DEFAULT NULL,
       `permissions_grants` text DEFAULT NULL,
       `permissions_revokes` text DEFAULT NULL,
       `permissions_events` text DEFAULT NULL,
