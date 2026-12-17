@@ -1,4 +1,13 @@
-# Security Overview
+# Reporting a Vulnerability
+
+Please do not open public GitHub issues for security vulnerabilities. Instead, report issues
+privately using [GitHub Security Advisories](https://github.com/AnimeNL/volunteer-manager/security/advisories/new)
+or by e-mailing [peter@animecon.nl](mailto:peter@animecon.nl).
+
+Include a clear description of the issue, reproduction steps, and potential impact. Reports are
+acknowledged promptly and coordinated before any public disclosure.
+
+# Security Architecture
 
 This document provides a high-level overview of the security measures implemented in the AnimeCon
 Volunteer Manager. Each section summarises the key controls in place and links to detailed
@@ -21,14 +30,17 @@ technical documentation.
   session forgery from a database read leak and enabling immediate per-device or bulk revocation on
   sign-out, password change, deactivation, or anonymization. Stateless cookies and e-mail links
   (registration, password resets, passkey challenges) use purpose-isolated AES-256-GCM encryption
-  with key-rotation support and single-use enforcement.
-* **Rate limiting & abuse protection:** Sliding-window rate limits (keyed by IP and account)
-  protect sign-in, registration, password resets, and profile updates, alongside non-enumerable
-  password reset flows, strict relative-path redirect validation, and audited, non-nestable
-  administrator impersonation.
+  with single-use enforcement.
+* **Rate limiting & abuse protection:** In-process sliding-window rate limits (keyed by IP and
+  account) protect identity confirmation, sign-in, registration, password resets, password changes,
+  and avatar uploads, alongside non-enumerable password reset flows, strict relative-path redirect
+  validation, and audited, non-nestable administrator impersonation.
 * **Deny-by-default, scoped authorization:** Permissions follow a hierarchical, deny-by-default
   model scoped to individual events and teams, where same-level revocations override grants and
   high-risk account mutations bypass cached identity state to enforce live verification.
+* **Server Action guards:** Server Actions execute through a centralized wrapper that enforces
+  authentication by default (requiring explicit opt-in for visitor actions), validates all inputs
+  against Zod schemas, and records validation and runtime failures centrally.
 
 For full implementation details, threat-model tradeoffs, and architectural comparisons, see
 [Authentication & Authorization](app/lib/auth/README.md).
@@ -44,9 +56,13 @@ For full implementation details, threat-model tradeoffs, and architectural compa
   refunds, ticketing, and programme data), derived via HKDF-SHA256 from runtime-only environment
   secrets, and cryptographically bound to the target table, column, and key version to prevent
   cross-column ciphertext substitution. Versioned key rings allow zero-downtime key rotation.
-* **Uncached secret storage:** Integration tokens, API keys, and service credentials are stored in
-  a dedicated encrypted table and read directly from the database on demand rather than retained in
-  in-memory application caches.
+* **Uncached & masked secret storage:** Integration tokens, API keys, and service credentials are
+  stored in a dedicated encrypted table and read directly from the database on demand rather than
+  retained in in-memory application caches. In administration forms, stored credentials are masked
+  with a sentinel placeholder so plaintext secrets are not exposed back to the browser.
+* **Controlled data exports:** Shared data exports (such as volunteer rosters and refund records)
+  are gated by unguessable slugs, an explicit enable/disable toggle, expiration dates, maximum view
+  limits, and per-access IP and user logging.
 * **Parameterized, type-safe queries:** All database queries are built against schema-generated
   definitions using strictly parameterized bindings, preventing SQL injection while enforcing
   explicit, scoped transactional boundaries.
@@ -56,3 +72,23 @@ For full implementation details, threat-model tradeoffs, and architectural compa
 
 For more on database connectivity, transactions, and schema management, see
 [Database](app/lib/database/README.md).
+
+## Auditing & Observability
+
+* **Structured audit logs:** Security- and privacy-relevant mutations record the initiator, affected
+  user, source IP address, user agent, and structured before/after diffs in an audit log.
+* **Operational & error trails:** Dedicated logs capture data export accesses, third-party
+  integration and webhook calls, and runtime or authorization failures.
+
+## Deployment & Transport Security
+
+* **Runtime & container hardening:** Production runs as a non-root container user (`node`) from a
+  minimal standalone Next.js build, installs dependencies from a frozen lockfile with lifecycle
+  scripts disabled (`--ignore-scripts`), and injects build-time secrets ephemerally via Docker
+  BuildKit secrets so they are never persisted in image layers. Production relies on a trusted
+  reverse proxy to validate `Host` and overwrite `X-Forwarded-For`.
+* **HTTP security headers:** Responses include the following headers:
+  * `X-Content-Type-Options: nosniff`
+  * `X-Frame-Options: DENY`
+  * `Referrer-Policy: strict-origin-when-cross-origin`
+  * `Strict-Transport-Security: max-age=31536000; includeSubDomains` (in production)

@@ -40,6 +40,16 @@ live MariaDB schema (`npm run sync-db`), so column names, nullability, joins, an
 checked at compile time while keeping SQL explicit and parameterized. Empty strings are preserved
 as empty strings rather than coerced to `NULL`, and all timestamps are stored and read in UTC.
 
+### Column-level encryption & anonymization
+Sensitive columns (such as banking and refund details, integration secrets, SMTP passwords, visitor
+ticket names, and external activity contacts) are transparently encrypted at rest through
+schema-generated column adapters using authenticated [AES-256-GCM-SIV]. Keys are separated by
+functional domain via [HKDF-SHA256] from runtime-only environment secrets, bound via Additional
+Authenticated Data to the target table, column, and key version to prevent cross-column ciphertext
+substitution, and support versioned key rings for zero-downtime rotation. A compact 1-byte
+anonymization sentinel allows encrypted personal columns to be anonymized while retaining
+historical financial and operational rows.
+
 ### Temporal, binary & text adapters
 Date and time columns map directly to [Temporal] (`PlainDate`, `ZonedDateTime`) in UTC rather than
 JavaScript `Date`, avoiding implicit local-timezone drift. Binary columns and uploaded assets (such
@@ -61,6 +71,8 @@ query mock via `@lib/database/ConnectionMock`. Each test declares the exact quer
 and their mocked responses; unexpected queries or unconsumed expectations fail the test, keeping
 unit suites fast and self-contained while end-to-end tests exercise a real MariaDB instance.
 
+[AES-256-GCM-SIV]: https://datatracker.ietf.org/doc/html/rfc8452
+[HKDF-SHA256]: https://datatracker.ietf.org/doc/html/rfc5869
 [MariaDB]: https://mariadb.org/
 [Temporal]: https://tc39.es/proposal-temporal/docs/
 [ts-sql-query]: https://ts-sql-query.readthedocs.io/
