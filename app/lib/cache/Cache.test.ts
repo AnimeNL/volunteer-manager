@@ -280,6 +280,8 @@ describe('Cache', () => {
             vi.advanceTimersByTime(6000);
 
             entries = Array.from(cache);
+            expect(entries).toHaveLength(1);
+            expect(entries[0][1]).toBe('data2');
         });
 
         it('should enforce LRU maxSize alongside TTL when configured', () => {

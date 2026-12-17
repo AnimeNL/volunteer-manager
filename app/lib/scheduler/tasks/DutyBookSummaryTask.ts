@@ -39,7 +39,7 @@ type TaskParams = z.infer<typeof kDutyBookSummaryTaskParamScheme>;
  * Builds a fallback incident summary from the first six words of `incidentText` when AI summary
  * generation fails, ensuring notifications can still be dispatched.
  */
-export function buildFallbackIncidentSummary(incidentText: string): string {
+function buildFallbackIncidentSummary(incidentText: string): string {
     const words = incidentText.trim().split(/\s+/).filter(Boolean);
     if (words.length <= 6)
         return words.join(' ');

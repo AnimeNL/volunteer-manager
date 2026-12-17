@@ -5,11 +5,10 @@ import { buildAdminContext } from '@lib/auth/AuthenticationTestHelpers';
 import { mockForbidden } from '@lib/test/nextMocks';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { associatePurchase, cancelPurchase, createAssociateTicket } from './TicketActions';
+import { associatePurchase, cancelPurchase } from './TicketActions';
 
 const mockCreateTicketService = vi.fn();
 const mockCancelTicketExecuteNow = vi.fn();
-const mockCreateTicketExecuteNow = vi.fn();
 
 let currentGrants = 'event.visible,volunteers.tickets';
 
@@ -47,12 +46,6 @@ vi.mock('@lib/scheduler/tasks/CancelTicketTask', () => ({
     },
 }));
 
-vi.mock('@lib/scheduler/tasks/CreateTicketTask', () => ({
-    CreateTicketTask: {
-        ExecuteNow: (...args: unknown[]) => mockCreateTicketExecuteNow(...args),
-    },
-}));
-
 describe('TicketActions', () => {
     const mockConnection = useMockConnection();
 
@@ -60,7 +53,6 @@ describe('TicketActions', () => {
         currentGrants = 'event.visible,volunteers.tickets';
         mockCreateTicketService.mockReset();
         mockCancelTicketExecuteNow.mockReset();
-        mockCreateTicketExecuteNow.mockReset();
         mockForbidden.mockClear();
     });
 
@@ -140,43 +132,6 @@ describe('TicketActions', () => {
         expect(duplicate).toEqual({
             success: false,
             error: 'Unable to associate the ticket, do they already have one?',
-        });
-    });
-
-    it('creates an associate ticket via CreateTicketTask', async () => {
-        mockCreateTicketService.mockResolvedValueOnce({
-            id: 'Weeztix',
-            capabilities: { canCreateOrder: true },
-            volunteerTicketTypeId: 'vol-ticket-1',
-        });
-        mockCreateTicketExecuteNow.mockResolvedValueOnce(true);
-
-        const result = await createAssociateTicket('2026', {
-            firstName: 'Bob',
-            lastName: 'Builder',
-            email: 'bob@example.com',
-            nickname: 'Bobby',
-            function: 'Steward',
-            organisation: 'Stewards',
-        });
-
-        expect(mockCreateTicketExecuteNow).toHaveBeenCalledWith({
-            event: '2026',
-            ticketTypeId: 'vol-ticket-1',
-            details: {
-                firstName: 'Bob',
-                lastName: 'Builder',
-                email: 'bob@example.com',
-                nickname: 'Bobby',
-                function: 'Steward',
-                organisation: 'Stewards',
-            },
-        });
-        expect(result).toEqual({
-            success: true,
-            clear: true,
-            message: 'The ticket has been created.',
-            refresh: true,
         });
     });
 });

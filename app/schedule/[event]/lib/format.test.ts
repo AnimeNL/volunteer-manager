@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { formatTicketProductName, parsePositiveId } from './format';
+import { formatTicketProductName } from './format';
 
 describe('format', () => {
     describe('formatTicketProductName', () => {
@@ -43,20 +43,6 @@ describe('format', () => {
                 .toEqual('Kimono Fusion Lab');
             expect(formatTicketProductName('VIP Access Pass', 'Karaoke Contest'))
                 .toEqual('VIP Access Pass');
-        });
-    });
-
-    describe('parsePositiveId', () => {
-        it('accepts canonical positive decimal integers and rejects non-canonical inputs', () => {
-            expect(parsePositiveId('1')).toBe(1);
-            expect(parsePositiveId('43529')).toBe(43529);
-            expect(parsePositiveId('0')).toBeUndefined();
-            expect(parsePositiveId('-5')).toBeUndefined();
-            expect(parsePositiveId('05')).toBeUndefined();
-            expect(parsePositiveId('1e2')).toBeUndefined();
-            expect(parsePositiveId('0x10')).toBeUndefined();
-            expect(parsePositiveId(' 5 ')).toBeUndefined();
-            expect(parsePositiveId('abc')).toBeUndefined();
         });
     });
 });

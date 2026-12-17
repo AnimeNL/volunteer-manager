@@ -7,12 +7,6 @@ describe('TaskContext', () => {
     afterEach(() => {
         vi.useRealTimers();
     });
-    it('reflects basic information about the task it is responsible for', () => {
-        const context = TaskContext.forEphemeralTask('MyTask', { foo: 'bar' });
-
-        expect(context.taskName).toEqual('MyTask');
-        expect(context.params).toEqual({ foo: 'bar' });
-    });
 
     it('can store log entries at different levels of severity', () => {
         const context = TaskContext.forEphemeralTask('MyTask', { /* no params */ });

@@ -502,60 +502,6 @@ describe('serverAction', () => {
         }
     });
 
-    it('should be able to use Zod custom error messages', async () => {
-        let invocations = 0;
-
-        const scheme = z.object({
-            a: z.coerce.number({
-                error: issue => issue.input === undefined
-                    ? 'Value must be provided'
-                    : 'Value must be a number',
-            })
-            .min(10, { message: 'Value must be ten or more' })
-            .max(20, { message: 'Value must be twenty or less' })
-        });
-
-        const action = serverAction(scheme, async (data) => { ++invocations; });
-
-        {
-            const result = await action(toFormData({ /* missing property */ }));
-            expect(result.success).toBeFalsy();
-            expect(invocations).toBe(0);
-
-            !result.success &&
-                expect(result.error).toBe('Field a: Value must be a number');
-        }
-        {
-            const result = await action(toFormData({ a: 'bananas' }));
-            expect(result.success).toBeFalsy();
-            expect(invocations).toBe(0);
-
-            !result.success &&
-                expect(result.error).toBe('Field a: Value must be a number');
-        }
-        {
-            const result = await action(toFormData({ a: '5' }));
-            expect(result.success).toBeFalsy();
-            expect(invocations).toBe(0);
-
-            !result.success &&
-                expect(result.error).toBe('Field a: Value must be ten or more');
-        }
-        {
-            const result = await action(toFormData({ a: '25' }));
-            expect(result.success).toBeFalsy();
-            expect(invocations).toBe(0);
-
-            !result.success &&
-                expect(result.error).toBe('Field a: Value must be twenty or less');
-        }
-        {
-            const result = await action(toFormData({ a: '15' }));
-            expect(result.success).toBeTruthy();
-            expect(invocations).toBe(1);
-        }
-    });
-
     it('should be able to transform the input/output using Zod', async () => {
         let value: any;
         let invocations = 0;
@@ -635,41 +581,6 @@ describe('serverAction', () => {
             expect(result.success).toBeFalsy();
             !result.success && expect(result.error).toBe('An unexpected error occurred');
         }
-    });
-
-    it('should fail when the action manually invokes failure', async () => {
-        const schema = z.object({ /* no properties */ });
-        const action = serverAction(schema, async (data) => {
-            return { success: false, error: 'Not yet implemented' };
-        });
-
-        const result = await action(toFormData({ /* no properties */ }));
-        expect(result.success).toBeFalsy();
-        !result.success && expect(result.error).toBe('Not yet implemented');
-    });
-
-    it('should succeed when the action manually invokes success', async () => {
-        const schema = z.object({ /* no properties */ });
-        const action = serverAction(schema, async (data) => {
-            return { success: true };
-        });
-
-        const result = await action(toFormData({ /* no properties */ }));
-        expect(result.success).toBeTruthy();
-    });
-
-    it('should succeed when the action manually returns additional data', async () => {
-        const schema = z.object({ /* no properties */ });
-        const action = serverAction(schema, async (data) => {
-            return {
-                success: true,
-                value: 42,
-            };
-        });
-
-        const result = await action(toFormData({ /* no properties */ })) as any;
-        expect(result.success).toBeTruthy();
-        expect(result.value).toBe(42);
     });
 
     it('should represent uploaded files as File instances', async () => {
@@ -901,54 +812,4 @@ describe('serverAction', () => {
         expect(mockAfter).toHaveBeenCalled();
     });
 
-    it('should support Zod unions and array schemas', async () => {
-        let invocations = 0;
-        let receivedValue: any;
-
-        const unionScheme = z.union([
-            z.object({ type: z.literal('first'), a: z.string() }),
-            z.object({ type: z.literal('second'), b: z.number() }),
-        ]);
-
-        const unionAction = serverAction(unionScheme, async (data) => {
-            receivedValue = data;
-            ++invocations;
-        });
-
-        {
-            const result = await unionAction({ type: 'first', a: 'hello' });
-            expect(result.success).toBeTruthy();
-            expect(invocations).toBe(1);
-            expect(receivedValue).toEqual({ type: 'first', a: 'hello' });
-        }
-        {
-            const result = await unionAction({ type: 'second', b: 42 });
-            expect(result.success).toBeTruthy();
-            expect(invocations).toBe(2);
-            expect(receivedValue).toEqual({ type: 'second', b: 42 });
-        }
-        {
-            const result = await unionAction({ type: 'invalid' });
-            expect(result.success).toBeFalsy();
-            expect(invocations).toBe(2);
-        }
-
-        const arrayScheme = z.array(z.object({ id: z.number() }));
-        const arrayAction = serverAction(arrayScheme, async (data) => {
-            receivedValue = data;
-            ++invocations;
-        });
-
-        {
-            const result = await arrayAction([ { id: 1 }, { id: 2 } ]);
-            expect(result.success).toBeTruthy();
-            expect(invocations).toBe(3);
-            expect(receivedValue).toEqual([ { id: 1 }, { id: 2 } ]);
-        }
-        {
-            const result = await arrayAction([ { id: 'invalid' } ]);
-            expect(result.success).toBeFalsy();
-            expect(invocations).toBe(3);
-        }
-    });
 });

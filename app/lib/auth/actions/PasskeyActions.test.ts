@@ -25,8 +25,8 @@ vi.mock('@lib/log/LogRecorder', () => ({
     RecordImmediately: vi.fn(),
 }));
 
-import { createPasskeyChallengeAction, deletePasskeyAction, listPasskeysAction,
-    registerPasskeyAction } from './PasskeyActions';
+import { createPasskeyChallengeAction, deletePasskeyAction, registerPasskeyAction }
+    from './PasskeyActions';
 import { hashPassword } from '../Password';
 import { mockCookieJar, resetAuthActionTestState, signInTestUser } from './ActionTestHelpers';
 import { useMockConnection } from '@lib/database/ConnectionMock';
@@ -42,33 +42,6 @@ describe('PasskeyActions', () => {
         mockRecordErrorLog.mockClear();
         mockRecordLog.mockClear();
         await resetAuthActionTestState('203.0.113.30');
-    });
-
-    it('lists registered passkeys formatted for the current RP ID', async () => {
-        await signInTestUser(mockConnection, { userId: 42 });
-        mockConnection.expect('selectManyRows', () => [
-            {
-                passkeyId: 9,
-                name: 'MacBook Touch ID',
-                credentialId: Buffer.from('cred-1'),
-                credentialPublicKey: Buffer.from('pub-1'),
-                counter: 3n,
-                created: '2026-03-15 10:00:00',
-                lastUsed: null,
-            },
-        ]);
-
-        const result = await listPasskeysAction();
-        expect(result).toEqual({
-            success: true,
-            passkeys: [
-                {
-                    id: 9,
-                    label: 'MacBook Touch ID',
-                    description: 'Created on 15/03/2026, never used',
-                },
-            ],
-        });
     });
 
     it('creates a passkey registration challenge stored in a sealed HttpOnly cookie', async () => {

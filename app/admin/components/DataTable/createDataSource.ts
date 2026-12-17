@@ -228,7 +228,7 @@ async function updateProxy(
  * @param dataSourceId The static, code-provided ID of a given data source.
  * @return A hashed representation of that ID considering both a per-build and per-instance secret.
  */
-export function generateHashedDataSourceId(dataSourceId: string): string {
+function generateHashedDataSourceId(dataSourceId: string): string {
     const buildHash = process.env.SOURCE_COMMIT;
     const serverActionSalt = process.env.APP_SERVER_ACTION_SALT;
 

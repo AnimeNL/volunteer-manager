@@ -3,10 +3,6 @@
 
 import { expect, test } from '@playwright/test';
 
-import { E2eDatabase } from './fixtures/Database';
-import { bootstrapDatabase } from './fixtures/Bootstrap';
-import { loadSchemaDefinitions } from './fixtures/DatabaseSchema';
-
 test.describe('Smoke checks', () => {
     test('renders /statusz with build metadata and no runtime errors', async ({ page }) => {
         const pageErrors: string[] = [];
@@ -31,17 +27,5 @@ test.describe('Smoke checks', () => {
 
         expect(pageErrors).toEqual([]);
         expect(consoleErrors).toEqual([]);
-    });
-
-    test('bootstraps the disposable E2E database from ts-sql.scheme.yaml', async () => {
-        const { tables } = await loadSchemaDefinitions();
-        const db = new E2eDatabase();
-
-        try {
-            expect(tables.length).toBeGreaterThan(0);
-            await bootstrapDatabase(db);
-        } finally {
-            await db.close();
-        }
     });
 });

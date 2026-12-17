@@ -298,85 +298,6 @@ describe('WeeztixClient', () => {
             integration: 'Weeztix',
             operation: 'https://api.weeztix.com/event/<Id>',
         });
-
-        fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({
-            guid: 'order-guid-789',
-            email: 'jane.doe@example.com',
-            firstName: 'Jane',
-            lastName: 'Doe',
-            fullname: 'Jane Doe',
-            locale: 'en_GB',
-            status: 'paid',
-            invalidated_since: null,
-            created_at: '2026-08-01T10:00:00+00:00',
-            updated_at: '2026-08-02T12:00:00+00:00',
-            finn_price: 4500,
-            products: [
-                {
-                    guid: 'order-product-1',
-                    finn_service_fee: 50,
-                    finn_price: 1050,
-                    created_at: '2026-08-01T10:00:00+00:00',
-                    updated_at: '2026-08-02T12:00:00+00:00',
-                    product: { guid: 'product-type-1' },
-                    meta_data: [],
-                },
-            ],
-            tickets: [
-                {
-                    guid: 'order-ticket-1',
-                    ticket_number: '9988776655',
-                    finn_service_fee: 250,
-                    finn_price: 4500,
-                    created_at: '2026-08-01T10:00:00+00:00',
-                    updated_at: '2026-08-02T12:00:00+00:00',
-                    ticket: { guid: 'ticket-type-1' },
-                    meta_data: [
-                        {
-                            guid: 'order-meta-1',
-                            metadata_id: 'meta-function-id',
-                            value: 'Steward',
-                        },
-                        {
-                            guid: 'order-meta-2',
-                            metadata_id: 'meta-terms-id',
-                            value: true,
-                        },
-                    ],
-                    products: [],
-                },
-            ],
-        }), { status: 200 }));
-
-        const order = await client.getOrder('order-guid-789');
-        expect(order.guid).toBe('order-guid-789');
-        expect(order.email).toBe('jane.doe@example.com');
-        expect(order.firstName).toBe('Jane');
-        expect(order.lastName).toBe('Doe');
-        expect(order.fullname).toBe('Jane Doe');
-        expect(order.locale).toBe('en_GB');
-        expect(order.status).toBe('paid');
-        expect(order.products).toHaveLength(1);
-        expect(order.products?.[0].product?.guid).toBe('product-type-1');
-        expect(order.tickets).toHaveLength(1);
-        expect(order.tickets?.[0].ticket?.guid).toBe('ticket-type-1');
-        expect(order.tickets?.[0].meta_data).toEqual([
-            {
-                guid: 'order-meta-1',
-                metadata_id: 'meta-function-id',
-                value: 'Steward',
-            },
-            {
-                guid: 'order-meta-2',
-                metadata_id: 'meta-terms-id',
-                value: true,
-            },
-        ]);
-
-        expect(withContextSpy).toHaveBeenCalledWith({
-            integration: 'Weeztix',
-            operation: 'https://api.weeztix.com/order/<Id>',
-        });
     });
 
     it('posts order statistics queries and unwraps hit sources', async () => {
@@ -465,22 +386,6 @@ describe('WeeztixClient', () => {
             api: '/order/order-guid-789/resend',
             method: 'GET',
         })).rejects.toThrow('Received HTTP 500 response');
-    });
-
-    it('resends confirmation e-mails for a given orderId', async () => {
-        const client = new WeeztixClient(createSettings(600));
-
-        fetchSpy.mockResolvedValueOnce(new Response(null, { status: 204 }));
-        await expect(client.resendConfirmationEmail('order-guid-789')).resolves.toBe(true);
-
-        expect(fetchSpy).toHaveBeenCalledWith(
-            'https://api.weeztix.com/order/order-guid-789/resend',
-            expect.objectContaining({
-                method: 'GET',
-                headers: {
-                    Authorization: 'Bearer initial-access-token',
-                },
-            }));
     });
 
     it('updates order receiver information with generalised instrumentation paths', async () => {

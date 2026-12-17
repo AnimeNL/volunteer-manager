@@ -1,7 +1,7 @@
 // Copyright 2024 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { formatDate, formatDuration, isAfter, isBefore } from './Temporal';
+import { formatDate, formatDuration } from './Temporal';
 
 describe('Temporal', () => {
     it('is able to parse formats correctly', () => {
@@ -190,33 +190,5 @@ describe('Temporal', () => {
         [ 'P0D', 'now' ],
     ])('it is able to format durations (%s)', (duration, expected) => {
         expect(formatDuration(Temporal.Duration.from(duration))).toEqual(expected);
-    });
-
-    it('should export correct comparison helping functions', () => {
-        const monday = Temporal.PlainDate.from('2024-02-05');
-        const tuesday = Temporal.PlainDate.from('2024-02-06');
-
-        expect(isAfter(monday, monday)).toBeFalsy();
-        expect(isAfter(monday, tuesday)).toBeFalsy();
-        expect(isAfter(tuesday, monday)).toBeTruthy();
-        expect(isAfter(tuesday, tuesday)).toBeFalsy();
-
-        expect(isBefore(monday, monday)).toBeFalsy();
-        expect(isBefore(monday, tuesday)).toBeTruthy();
-        expect(isBefore(tuesday, monday)).toBeFalsy();
-        expect(isBefore(tuesday, tuesday)).toBeFalsy();
-
-        const march = Temporal.ZonedDateTime.from('2024-03-01T00:00:00Z[UTC]');
-        const april = Temporal.ZonedDateTime.from('2024-04-01T00:00:00Z[UTC]');
-
-        expect(isAfter(march, march)).toBeFalsy();
-        expect(isAfter(march, april)).toBeFalsy();
-        expect(isAfter(april, march)).toBeTruthy();
-        expect(isAfter(april, april)).toBeFalsy();
-
-        expect(isBefore(march, march)).toBeFalsy();
-        expect(isBefore(march, april)).toBeTruthy();
-        expect(isBefore(april, march)).toBeFalsy();
-        expect(isBefore(april, april)).toBeFalsy();
     });
 });

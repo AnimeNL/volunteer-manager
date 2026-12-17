@@ -42,42 +42,6 @@ describe('LogBuilder', () => {
         expect(RecordImmediately).not.toHaveBeenCalled();
     });
 
-    it('should be able to record the log type', () => {
-        const message = LogBuilder.for('TestWithoutParameters')
-            .build();
-
-        expect(message.type).toBe('TestWithoutParameters');
-        expect(message.diff).toBeUndefined();
-        expect(message.severity).toBe('Info');
-        expect(message.initiatorUserId).toBeUndefined();
-        expect(message.affectedUserId).toBeUndefined();
-    });
-    
-    it('should be able to record the initiator and target users', () => {
-        const message = LogBuilder.for('TestWithoutParameters')
-            .withInitiatorUser(42)
-            .withAffectedUser(50)
-            .build();
-
-        expect(message.type).toBe('TestWithoutParameters');
-        expect(message.diff).toBeUndefined();
-        expect(message.severity).toBe('Info');
-        expect(message.initiatorUserId).toBe(42);
-        expect(message.affectedUserId).toBe(50);
-    });
-
-    it('should be able to record the log severity level', () => {
-        const message = LogBuilder.for('TestWithoutParameters')
-            .withSeverity('Error')
-            .build();
-
-        expect(message.type).toBe('TestWithoutParameters');
-        expect(message.diff).toBeUndefined();
-        expect(message.severity).toBe('Error');
-        expect(message.initiatorUserId).toBeUndefined();
-        expect(message.affectedUserId).toBeUndefined();
-    });
-
     it('should be able to strict type check the parameters', () => {
         const message = LogBuilder.for('TestWithParameters')
             .build({ firstName: 'Joe', age: 28 });

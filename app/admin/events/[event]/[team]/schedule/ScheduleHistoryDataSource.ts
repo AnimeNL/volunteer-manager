@@ -33,7 +33,7 @@ interface MutationInfo {
  * Formats the given `mutation` into a human-readable string. This considers all of the important
  * permutations that can be made to the schedule, clarifying to the reader what has changed.
  */
-export function formatMutation(mutation: MutationInfo, timezone: string): string {
+function formatMutation(mutation: MutationInfo, timezone: string): string {
     const beforeShiftName = mutation.beforeShift ?? 'unassigned';
     const afterShiftName = mutation.afterShift ?? 'unassigned';
 
