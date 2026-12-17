@@ -132,6 +132,7 @@ describe('SessionStore', () => {
 
         expect(jar.get(kSessionCookieName)?.options.httpOnly).toBe(true);
         expect(jar.get(kSessionCookieName)?.options.sameSite).toBe('lax');
+        expect(jar.get(kSessionCookieName)?.options.maxAge).toBe(24 * 60 * 60);
 
         // Signing out revokes the impersonation session and restores the impersonator:
         mockConnection.expect('selectOneRow', () => ({
@@ -155,6 +156,7 @@ describe('SessionStore', () => {
 
         const restoredCookie = unsealSession(jar.get(kSessionCookieName)!.value);
         expect(restoredCookie).toMatchObject({ sessionId: 89, userId: 1 });
+        expect(jar.get(kSessionCookieName)?.options.maxAge).toBe(270 * 24 * 60 * 60);
 
         // Signing out again (non-impersonated) clears the cookie completely:
         mockConnection.expect('selectOneRow', () => ({
@@ -365,5 +367,52 @@ describe('SessionStore', () => {
             expect(result.restoredImpersonator).toBe(true);
             expect(restoredParams[2]).toBe(impersonatorPasskey);
         }
+    });
+
+    it('caps impersonation session DB expiration to 24h and skips restore once expired',
+        async () =>
+    {
+        let standardParams: any[] = [];
+        mockConnection.expect('insertReturningLastInsertedId', (_query, params) => {
+            standardParams = params;
+            return 301;
+        });
+        await createUserSession({ userId: 42 });
+
+        let impersonationParams: any[] = [];
+        mockConnection.expect('insertReturningLastInsertedId', (_query, params) => {
+            impersonationParams = params;
+            return 302;
+        });
+        await createUserSession({ userId: 42, impersonatorUserId: 1 });
+
+        const standardExpires = new Date(standardParams[6]).getTime();
+        const impersonationExpires = new Date(impersonationParams[6]).getTime();
+        const deltaHours = (standardExpires - impersonationExpires) / (60 * 60 * 1000);
+        expect(deltaHours).toBeGreaterThan(268 * 24);
+
+        const jar = new Map<string, { value: string; options: any }>();
+        const cookieStore = {
+            get: (name: string) => {
+                const entry = jar.get(name);
+                return entry ? { name, value: entry.value } : undefined;
+            },
+            set: (name: string, value: string, options: any) => {
+                jar.set(name, { value, options });
+            },
+        } as any;
+
+        const secret = 'expired-impersonation-secret';
+        jar.set(kSessionCookieName, {
+            value: sealSession({ sessionId: 302, userId: 42, secret }, 24 * 60 * 60),
+            options: {},
+        });
+
+        // Expired session in DB (`selectOneRow` returns undefined):
+        mockConnection.expect('selectOneRow', () => undefined);
+
+        const result = await revokeAndClearCurrentSessionCookie(cookieStore);
+        expect(result).toEqual({ restoredImpersonator: false });
+        expect(jar.get(kSessionCookieName)?.value).toBe('');
     });
 });

@@ -14,6 +14,12 @@ const kSecureCookie = process.env.NODE_ENV === 'production';
 export const kSessionExpirationTimeSeconds = 270 * 24 * 60 * 60;
 
 /**
+ * Number of seconds after which an administrator impersonation session expires (24 hours),
+ * limiting both the impersonation session and automatic impersonator passkey restoration.
+ */
+export const kImpersonationExpirationTimeSeconds = 24 * 60 * 60;
+
+/**
  * Builds standard `HttpOnly`, `SameSite=Lax` cookie attributes for authentication cookies.
  */
 export function buildCookieOptions(maxAge: number) {

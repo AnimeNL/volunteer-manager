@@ -11,7 +11,7 @@ import { getSessionFromCookieStore, writeEmptySessionCookieToStore,
 import { invalidateCache } from '@lib/cache';
 import db, { tUsers, tUsersSessions } from '../database';
 
-import { kSessionExpirationTimeSeconds } from './Constants';
+import { kImpersonationExpirationTimeSeconds, kSessionExpirationTimeSeconds } from './Constants';
 
 type CookieStore = Awaited<ReturnType<typeof cookies>>;
 
@@ -98,6 +98,12 @@ export function sanitizeRelativeRedirectUrl(url?: string): string | undefined {
     return url;
 }
 
+function getSessionExpirationSeconds(params: CreateSessionParams): number {
+    return params.impersonatorUserId !== undefined
+        ? kImpersonationExpirationTimeSeconds
+        : kSessionExpirationTimeSeconds;
+}
+
 /**
  * Creates a new per-device session row in `users_sessions` and returns its identifier and secret.
  */
@@ -105,7 +111,7 @@ export async function createUserSession(params: CreateSessionParams): Promise<Cr
     const secret = crypto.randomBytes(kSessionSecretBytes).toString('base64url');
     const sessionTokenHash = hashSessionSecret(secret);
     const now = Temporal.Now.zonedDateTimeISO('UTC');
-    const sessionExpires = now.add({ seconds: kSessionExpirationTimeSeconds });
+    const sessionExpires = now.add({ seconds: getSessionExpirationSeconds(params) });
 
     const sessionId = await db.insertInto(tUsersSessions)
         .set({
@@ -265,7 +271,7 @@ export async function createAndWriteUserSessionCookie(
     }
 
     const session = await createUserSession(params);
-    writeSealedSessionCookieToStore(session, cookieStore);
+    writeSealedSessionCookieToStore(session, cookieStore, getSessionExpirationSeconds(params));
     return session;
 }
 

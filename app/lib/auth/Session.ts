@@ -47,8 +47,10 @@ export interface SessionData {
  * Seals the given `session` in a format that can safely be shared with users without expecting them
  * to be able to tamper with the data.
  */
-export function sealSession(session: SessionData): string {
-    return sealToken(session, 'session', kSessionPassword, kSessionExpirationTimeSeconds);
+export function sealSession(
+    session: SessionData, maxAgeSeconds = kSessionExpirationTimeSeconds): string
+{
+    return sealToken(session, 'session', kSessionPassword, maxAgeSeconds);
 }
 
 /**
@@ -100,8 +102,9 @@ export function writeEmptySessionCookieToStore(cookieStore: CookieStore): void {
  * Writes the given `session` in sealed format to the given `cookieStore`.
  */
 export function writeSealedSessionCookieToStore(
-    session: SessionData, cookieStore: CookieStore): void
+    session: SessionData, cookieStore: CookieStore,
+    maxAgeSeconds = kSessionExpirationTimeSeconds): void
 {
     cookieStore.set(
-        kSessionCookieName, sealSession(session), buildCookieOptions(kSessionExpirationTimeSeconds));
+        kSessionCookieName, sealSession(session, maxAgeSeconds), buildCookieOptions(maxAgeSeconds));
 }

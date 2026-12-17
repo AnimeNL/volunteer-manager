@@ -30,9 +30,10 @@ allowing per-device (sign-out) or bulk (atomic password changes/resets, deactiva
 anonymization) revocation — including any impersonation sessions initiated by that user. Cookies
 are `HttpOnly`, `SameSite=Lax`, and `Secure` in production; user sessions expire after 270 days
 (covering an annual festival cycle), while stateless display cookies run for 399 days.
-Impersonation rejects self- and nested impersonation, revokes the prior session, stores the
-impersonator and sanitized return URL server-side, and atomically consumes the impersonation
-session on sign-out before restoring a fresh session only if the impersonator remains active.
+Impersonation rejects self- and nested impersonation, revokes the prior session, caps the
+impersonation session (and automatic passkey restoration) to 24 hours, stores the impersonator and
+sanitized return URL server-side, and atomically consumes the impersonation session on sign-out
+before restoring a fresh session only if the impersonator remains active.
 
 ### Purpose-isolated sealed tokens
 Cookies and e-mail links (sessions, displays, passkey challenges, registration, password resets)
