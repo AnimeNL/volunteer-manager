@@ -4,7 +4,7 @@
 # Stage 1: Dependencies Installation Stage
 # ============================================
 
-ARG NODE_VERSION=26.12.1-slim
+ARG NODE_VERSION=26.15.1-slim@sha256:4c639e467eb49f2898bf18c790355d70dbc50d4b179af2370e202e30e57d96bf
 
 FROM node:${NODE_VERSION} AS dependencies
 
