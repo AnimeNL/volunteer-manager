@@ -101,6 +101,12 @@ For more on database connectivity, transactions, and schema management, see
   BuildKit secrets so they are never persisted in image layers. Production relies on a trusted
   reverse proxy to validate `Host` and overwrite `X-Forwarded-For`.
 * **HTTP security headers:** Responses include the following headers:
+  * `Content-Security-Policy` (or `Content-Security-Policy-Report-Only`) with per-request
+    nonces, `'strict-dynamic'`, `object-src 'none'`, `frame-ancestors 'none'`, and violation
+    reporting
+  * `Cross-Origin-Opener-Policy: same-origin`
+  * `Cross-Origin-Resource-Policy: same-origin`
+  * `Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()`
   * `X-Content-Type-Options: nosniff`
   * `X-Frame-Options: DENY` (`SAMEORIGIN` for `/images/logo.svg`)
   * `Referrer-Policy: strict-origin-when-cross-origin`

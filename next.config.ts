@@ -83,6 +83,18 @@ const nextConfig: NextConfig = {
                     key: 'Referrer-Policy',
                     value: 'strict-origin-when-cross-origin',
                 },
+                {
+                    key: 'Cross-Origin-Opener-Policy',
+                    value: 'same-origin',
+                },
+                {
+                    key: 'Cross-Origin-Resource-Policy',
+                    value: 'same-origin',
+                },
+                {
+                    key: 'Permissions-Policy',
+                    value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+                },
                 ...(process.env.NODE_ENV === 'production' ? [
                     {
                         key: 'Strict-Transport-Security',
@@ -116,6 +128,7 @@ const nextConfig: NextConfig = {
     ]),
     output: isProductionBuild ? 'standalone' : undefined,
     partialPrefetching: false,
+    poweredByHeader: false,
     reactStrictMode: true,
     redirects: async() => ([
         {

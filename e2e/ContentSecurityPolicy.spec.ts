@@ -73,6 +73,11 @@ test.describe('Content Security Policy', () => {
             expect(cspHeader).toContain("frame-ancestors 'none'");
             expect(cspHeader).toContain('report-to csp-endpoint');
             expect(headers['reporting-endpoints']).toBe('csp-endpoint="/api/csp-report"');
+            expect(headers['cross-origin-opener-policy']).toBe('same-origin');
+            expect(headers['cross-origin-resource-policy']).toBe('same-origin');
+            expect(headers['permissions-policy']).toBe(
+                'camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+            expect(headers['x-powered-by']).toBeUndefined();
 
             const firstNonce = extractNonce(cspHeader ?? '');
             expect(firstNonce).toBeTruthy();
