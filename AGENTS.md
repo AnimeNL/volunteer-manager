@@ -36,6 +36,14 @@ explicit non-goal in order to avoid framework lock-in:
 * Prefer adding new application caches to `@lib/cache` (`CacheDescriptors.ts`) rather than
   introducing new `'use cache'` scopes.
 
+## Database Queries (`ts-sql-query`)
+
+This project uses `ts-sql-query` v2 with MariaDB (`app/lib/database/`), which differs significantly
+from v1. Before writing non-trivial queries, custom fragments, or database error handling, consult
+the version-matched documentation bundled in `node_modules/ts-sql-query/AGENTS.md` (and the
+MariaDB-specific reference at `node_modules/ts-sql-query/llms/llms-queries-mariadb.txt`) rather
+than relying on training data.
+
 ## Git Commit Identity (Remote Agents)
 
 Remote agents and cloud sandboxes often ship with a default `/etc/gitconfig` such as
