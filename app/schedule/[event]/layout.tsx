@@ -4,6 +4,7 @@
 import './view-transitions.css';
 import type { Viewport } from 'next';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
+import { headers } from 'next/headers';
 
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -25,6 +26,7 @@ import { getVolunteerHotelBookings } from './hotel/hotelData';
 import { readSetting } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 
+import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
 import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx, kDesktopMenuWidthPx,
     kDismissibleOverviewTileSettings, kSheetBorderRadiusPx } from './Constants';
 
@@ -118,17 +120,24 @@ export async function generateViewport(): Promise<Viewport> {
  * with floating bottom pill navigation on mobile.
  */
 export default async function ScheduleLayout(props: LayoutProps<'/schedule/[event]'>) {
-    const [ { event: eventSlug }, rawCheckInRateSeconds, themeColor ] = await Promise.all([
+    const [
+        { event: eventSlug },
+        requestHeaders,
+        rawCheckInRateSeconds,
+        themeColor,
+    ] = await Promise.all([
         props.params,
+        headers(),
         readSetting('schedule-check-in-rate-seconds'),
         readValidatedThemeColor(),
     ]);
 
+    const nonce = requestHeaders.get(kCspNonceHeader) ?? undefined;
     const configuredCheckInRateSeconds = rawCheckInRateSeconds ?? kDefaultCheckInRateSeconds;
     const scheme = computeM3ColorScheme(themeColor);
 
     return (
-        <ScheduleTheme scheme={scheme} themeColor={themeColor}>
+        <ScheduleTheme nonce={nonce} scheme={scheme} themeColor={themeColor}>
             <NuqsAdapter>
                 <MuiLicense />
                 <ScheduleAutoRefresh intervalSeconds={configuredCheckInRateSeconds} />

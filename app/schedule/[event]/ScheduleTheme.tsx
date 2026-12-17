@@ -69,6 +69,11 @@ const kInterFont = Inter({
  */
 interface ScheduleThemeProps {
     /**
+     * Per-request CSP nonce forwarded to `<InitColorSchemeScript />`.
+     */
+    nonce?: string;
+
+    /**
      * Precomputed Material Design 3 tonal palettes derived from `themeColor`.
      */
     scheme: M3ColorScheme;
@@ -96,7 +101,7 @@ export function ScheduleTheme(props: React.PropsWithChildren<ScheduleThemeProps>
     return (
         <>
             <InitColorSchemeScript attribute="class" defaultMode="dark"
-                                   modeStorageKey={kModeStorageKey} />
+                                   modeStorageKey={kModeStorageKey} nonce={props.nonce} />
             <ThemeProvider defaultMode="dark" modeStorageKey={kModeStorageKey} theme={theme}>
                 <CssBaseline />
                 <ScheduleThemeColorSync darkColor={scheme.dark.shell}
