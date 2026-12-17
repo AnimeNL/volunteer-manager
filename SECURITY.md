@@ -73,9 +73,10 @@ For full implementation details, threat-model tradeoffs, and architectural compa
   limits, and per-access IP and user logging.
 * **Safe rich-text rendering & file uploads:** Markdown content is compiled server-side directly
   into React components without raw HTML pass-through, and links are restricted to safe URI schemes
-  to prevent stored XSS. Uploaded images (such as avatars) enforce size limits and PNG file
-  signature validation, are stored under unguessable 12-character hashes rather than sequential IDs,
-  and are served with `X-Content-Type-Options: nosniff`.
+  to prevent stored XSS. Uploaded images (such as avatars and Duty Book photos) enforce size
+  limits and file signature validation, are stored under unguessable 12-character hashes rather than
+  sequential IDs, and are served with `X-Content-Type-Options: nosniff` and a static
+  `Content-Security-Policy: default-src 'none'; sandbox` header.
 * **Parameterized, type-safe queries:** All database queries are built against schema-generated
   definitions using strictly parameterized bindings, preventing SQL injection while enforcing
   explicit, scoped transactional boundaries.

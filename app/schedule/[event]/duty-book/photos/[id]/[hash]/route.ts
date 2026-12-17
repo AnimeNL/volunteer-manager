@@ -69,6 +69,7 @@ export async function GET(
     return new Response(attachment.bytes, {
         headers: {
             'Cache-Control': 'private, max-age=86400',
+            'Content-Security-Policy': "default-src 'none'; sandbox",
             'Content-Type': attachment.mimeType,
             'X-Content-Type-Options': 'nosniff',
         },

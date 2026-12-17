@@ -1,0 +1,34 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import { NextRequest } from 'next/server';
+
+import { Cache } from '@lib/cache';
+import { useMockConnection } from '@lib/database/ConnectionMock';
+
+import { GET } from './route';
+
+describe('GET /blob/[[...hash]]', () => {
+    const mockConnection = useMockConnection();
+
+    beforeEach(() => {
+        Cache.getInstance('Blob').clear();
+    });
+
+    it('serves blobs with a static sandbox Content-Security-Policy header', async () => {
+        mockConnection.expect('selectOneRow', () => ({
+            bytes: new Uint8Array([ 0x89, 0x50, 0x4e, 0x47 ]),
+            mimeType: 'image/png',
+        }));
+
+        const request = new NextRequest('https://animecon.team/blob/AbCdEf123456.png');
+        const response = await GET(request, {
+            params: Promise.resolve({ hash: [ 'AbCdEf123456.png' ] }),
+        });
+
+        expect(response.status).toBe(200);
+        expect(response.headers.get('Content-Security-Policy')).toBe("default-src 'none'; sandbox");
+        expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+        expect(response.headers.get('Content-Type')).toBe('image/png');
+    });
+});

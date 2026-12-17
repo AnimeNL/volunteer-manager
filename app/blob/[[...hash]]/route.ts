@@ -62,6 +62,7 @@ export async function GET(request: NextRequest, context: RouteContext<'/blob/[[.
     return new Response(data.bytes, {
         headers: [
             [ 'Cache-Control', cacheControl ],
+            [ 'Content-Security-Policy', "default-src 'none'; sandbox" ],
             [ 'Content-Type', data.mimeType ],
             [ 'ETag', etag ],
             [ 'X-Content-Type-Options', 'nosniff' ],
