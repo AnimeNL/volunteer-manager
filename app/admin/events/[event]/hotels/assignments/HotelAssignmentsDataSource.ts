@@ -223,8 +223,10 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
         const hotelsJoin = tHotels.forUseInLeftJoin();
 
         const sortField = params.sort.field === 'hotelId' ? 'hotelName' : params.sort.field;
+        const jsSortFields = new Set([ 'firstName', 'secondName', 'thirdName', 'reservation' ]);
+        const sortInJs = jsSortFields.has(sortField);
 
-        const bookings = await db.selectFrom(tHotelsBookings)
+        const baseQuery = db.selectFrom(tHotelsBookings)
             .leftJoin(hotelsJoin)
                 .on(hotelsJoin.hotelId.equals(tHotelsBookings.bookingHotelId))
             .leftJoin(firstUserJoin)
@@ -238,15 +240,18 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
             .select({
                 id: tHotelsBookings.bookingId,
 
-                firstName: tHotelsBookings.bookingFirstName.valueWhenNull(firstUserJoin.name),
+                firstBookingName: tHotelsBookings.bookingFirstName,
+                firstUserName: firstUserJoin.name,
                 firstUserId: tHotelsBookings.bookingFirstUserId,
                 firstLanguage: firstUserJoin.language,
 
-                secondName: tHotelsBookings.bookingSecondName.valueWhenNull(secondUserJoin.name),
+                secondBookingName: tHotelsBookings.bookingSecondName,
+                secondUserName: secondUserJoin.name,
                 secondUserId: tHotelsBookings.bookingSecondUserId,
                 secondLanguage: secondUserJoin.language,
 
-                thirdName: tHotelsBookings.bookingThirdName.valueWhenNull(thirdUserJoin.name),
+                thirdBookingName: tHotelsBookings.bookingThirdName,
+                thirdUserName: thirdUserJoin.name,
                 thirdUserId: tHotelsBookings.bookingThirdUserId,
                 thirdLanguage: thirdUserJoin.language,
 
@@ -259,15 +264,79 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                 checkIn: db.dateAsString(tHotelsBookings.bookingCheckIn),
                 checkOut: db.dateAsString(tHotelsBookings.bookingCheckOut),
                 confirmed: tHotelsBookings.bookingConfirmed.isNotNull(),
-            })
-            .orderBy('confirmed', 'desc')
-                .orderBy(sortField, params.sort.direction)
-                .orderBy('checkIn', 'asc')
-                .orderBy('checkOut', 'asc')
-                .orderBy('id', 'asc')
-            .limit(params.page.limit)
-                .offset(params.page.offset)
-            .executeSelectPage();
+            });
+
+        const mapBookingRow = (row: Awaited<ReturnType<typeof baseQuery.executeSelectMany>>[number]) => ({
+            id: row.id,
+            firstName: row.firstBookingName ?? row.firstUserName,
+            firstUserId: row.firstUserId,
+            firstLanguage: row.firstLanguage,
+            secondName: row.secondBookingName ?? row.secondUserName,
+            secondUserId: row.secondUserId,
+            secondLanguage: row.secondLanguage,
+            thirdName: row.thirdBookingName ?? row.thirdUserName,
+            thirdUserId: row.thirdUserId,
+            thirdLanguage: row.thirdLanguage,
+            reservation: row.reservation,
+            hotelId: row.hotelId,
+            hotelName: row.hotelName,
+            roomName: row.roomName,
+            checkIn: row.checkIn,
+            checkOut: row.checkOut,
+            confirmed: row.confirmed,
+        });
+
+        let bookingCount: number;
+        let bookingRows: ReturnType<typeof mapBookingRow>[];
+
+        if (sortInJs) {
+            const allRows = (await baseQuery
+                .orderBy('confirmed', 'desc')
+                    .orderBy('checkIn', 'asc')
+                    .orderBy('checkOut', 'asc')
+                    .orderBy('id', 'asc')
+                .executeSelectMany()).map(mapBookingRow);
+
+            const dir = params.sort.direction === 'desc' ? -1 : 1;
+            const key = sortField as 'firstName' | 'secondName' | 'thirdName' | 'reservation';
+
+            allRows.sort((lhs, rhs) => {
+                if (lhs.confirmed !== rhs.confirmed)
+                    return lhs.confirmed ? -1 : 1;
+
+                const lhsVal = lhs[key] ?? '';
+                const rhsVal = rhs[key] ?? '';
+                if (lhsVal !== rhsVal)
+                    return lhsVal.localeCompare(rhsVal) * dir;
+
+                if (lhs.checkIn !== rhs.checkIn)
+                    return lhs.checkIn.localeCompare(rhs.checkIn);
+                if (lhs.checkOut !== rhs.checkOut)
+                    return lhs.checkOut.localeCompare(rhs.checkOut);
+                return lhs.id - rhs.id;
+            });
+
+            bookingCount = allRows.length;
+            bookingRows = allRows.slice(params.page.offset, params.page.offset + params.page.limit);
+        } else {
+            const sqlSortField = sortField as
+                'hotelName' | 'checkIn' | 'checkOut' | 'confirmed' | 'roomName';
+
+            const page = await baseQuery
+                .orderBy('confirmed', 'desc')
+                    .orderBy(sqlSortField, params.sort.direction)
+                    .orderBy('checkIn', 'asc')
+                    .orderBy('checkOut', 'asc')
+                    .orderBy('id', 'asc')
+                .limit(params.page.limit)
+                    .offset(params.page.offset)
+                .executeSelectPage();
+
+            bookingCount = page.count;
+            bookingRows = page.data.map(mapBookingRow);
+        }
+
+        const bookings = { count: bookingCount, data: bookingRows };
 
         const userIds = new Set<number>();
         for (const booking of bookings.data) {

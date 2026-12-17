@@ -139,14 +139,16 @@ export const paymentsDataSource = createDataSource('admin/event/hotels/payments'
                 .select({
                     id: tHotelsBookings.bookingId,
 
-                    firstName: tHotelsBookings.bookingFirstName.valueWhenNull(firstUserJoin.name),
+                    firstBookingName: tHotelsBookings.bookingFirstName,
+                    firstUserName: firstUserJoin.name,
                     firstUserId: tHotelsBookings.bookingFirstUserId,
 
-                    secondName:
-                        tHotelsBookings.bookingSecondName.valueWhenNull(secondUserJoin.name),
+                    secondBookingName: tHotelsBookings.bookingSecondName,
+                    secondUserName: secondUserJoin.name,
                     secondUserId: tHotelsBookings.bookingSecondUserId,
 
-                    thirdName: tHotelsBookings.bookingThirdName.valueWhenNull(thirdUserJoin.name),
+                    thirdBookingName: tHotelsBookings.bookingThirdName,
+                    thirdUserName: thirdUserJoin.name,
                     thirdUserId: tHotelsBookings.bookingThirdUserId,
 
                     checkIn: tHotelsBookings.bookingCheckIn,
@@ -207,9 +209,18 @@ export const paymentsDataSource = createDataSource('admin/event/hotels/payments'
 
         for (const booking of bookings) {
             const rawOccupants = [
-                { name: booking.firstName, userId: booking.firstUserId },
-                { name: booking.secondName, userId: booking.secondUserId },
-                { name: booking.thirdName, userId: booking.thirdUserId },
+                {
+                    name: booking.firstBookingName ?? booking.firstUserName,
+                    userId: booking.firstUserId,
+                },
+                {
+                    name: booking.secondBookingName ?? booking.secondUserName,
+                    userId: booking.secondUserId,
+                },
+                {
+                    name: booking.thirdBookingName ?? booking.thirdUserName,
+                    userId: booking.thirdUserId,
+                },
             ];
 
             const seenNames = new Set<string>();

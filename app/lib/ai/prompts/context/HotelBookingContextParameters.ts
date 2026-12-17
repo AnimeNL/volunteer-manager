@@ -73,16 +73,16 @@ export async function queryHotelBookingContext(
             checkOutDate: db.dateAsString(tHotelsBookings.bookingCheckOut),
 
             firstUserId: tHotelsBookings.bookingFirstUserId,
-            firstName: tHotelsBookings.bookingFirstName.valueWhenNull(
-                firstUserJoin.displayName.valueWhenNull(firstUserJoin.firstName)),
+            firstBookingName: tHotelsBookings.bookingFirstName,
+            firstUserName: firstUserJoin.displayName.valueWhenNull(firstUserJoin.firstName),
 
             secondUserId: tHotelsBookings.bookingSecondUserId,
-            secondName: tHotelsBookings.bookingSecondName.valueWhenNull(
-                secondUserJoin.displayName.valueWhenNull(secondUserJoin.firstName)),
+            secondBookingName: tHotelsBookings.bookingSecondName,
+            secondUserName: secondUserJoin.displayName.valueWhenNull(secondUserJoin.firstName),
 
             thirdUserId: tHotelsBookings.bookingThirdUserId,
-            thirdName: tHotelsBookings.bookingThirdName.valueWhenNull(
-                thirdUserJoin.displayName.valueWhenNull(thirdUserJoin.firstName)),
+            thirdBookingName: tHotelsBookings.bookingThirdName,
+            thirdUserName: thirdUserJoin.displayName.valueWhenNull(thirdUserJoin.firstName),
 
             name: tHotels.hotelName,
             roomName: tHotels.hotelRoomName,
@@ -96,13 +96,17 @@ export async function queryHotelBookingContext(
         .selectOneColumn(tHotelsPayments.paymentAmount)
         .executeSelectNoneOrOne();
 
+    const firstName = booking.firstBookingName ?? booking.firstUserName;
+    const secondName = booking.secondBookingName ?? booking.secondUserName;
+    const thirdName = booking.thirdBookingName ?? booking.thirdUserName;
+
     const otherOccupants: string[] = [];
-    if (booking.firstUserId !== recipientId && !!booking.firstName)
-        otherOccupants.push(booking.firstName);
-    if (booking.secondUserId !== recipientId && !!booking.secondName)
-        otherOccupants.push(booking.secondName);
-    if (booking.thirdUserId !== recipientId && !!booking.thirdName)
-        otherOccupants.push(booking.thirdName);
+    if (booking.firstUserId !== recipientId && !!firstName)
+        otherOccupants.push(firstName);
+    if (booking.secondUserId !== recipientId && !!secondName)
+        otherOccupants.push(secondName);
+    if (booking.thirdUserId !== recipientId && !!thirdName)
+        otherOccupants.push(thirdName);
 
     return {
         checkInDate: booking.checkInDate,

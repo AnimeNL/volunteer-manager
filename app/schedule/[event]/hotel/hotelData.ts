@@ -55,7 +55,7 @@ const loadEventHotelBookings = cache(
                     const secondUserJoin = tUsers.forUseInLeftJoinAs('su');
                     const thirdUserJoin = tUsers.forUseInLeftJoinAs('tu');
 
-                    return await db.selectFrom(tHotelsBookings)
+                    const rows = await db.selectFrom(tHotelsBookings)
                         .innerJoin(tHotels)
                             .on(tHotels.hotelId.equals(tHotelsBookings.bookingHotelId))
                                 .and(tHotels.hotelRoomDeleted.isNull())
@@ -77,17 +77,33 @@ const loadEventHotelBookings = cache(
                             reservation: tHotelsBookings.bookingReservation,
                             roomName: tHotels.hotelRoomName,
                             firstUserId: tHotelsBookings.bookingFirstUserId,
-                            firstName: tHotelsBookings.bookingFirstName.valueWhenNull(
-                                firstUserJoin.name),
+                            firstBookingName: tHotelsBookings.bookingFirstName,
+                            firstUserName: firstUserJoin.name,
                             secondUserId: tHotelsBookings.bookingSecondUserId,
-                            secondName: tHotelsBookings.bookingSecondName.valueWhenNull(
-                                secondUserJoin.name),
+                            secondBookingName: tHotelsBookings.bookingSecondName,
+                            secondUserName: secondUserJoin.name,
                             thirdUserId: tHotelsBookings.bookingThirdUserId,
-                            thirdName: tHotelsBookings.bookingThirdName.valueWhenNull(
-                                thirdUserJoin.name),
+                            thirdBookingName: tHotelsBookings.bookingThirdName,
+                            thirdUserName: thirdUserJoin.name,
                         })
                         .orderBy('checkIn', 'asc')
                         .executeSelectMany();
+
+                    return rows.map(row => ({
+                        id: row.id,
+                        checkIn: row.checkIn,
+                        checkOut: row.checkOut,
+                        hotelLocation: row.hotelLocation,
+                        hotelName: row.hotelName,
+                        reservation: row.reservation,
+                        roomName: row.roomName,
+                        firstUserId: row.firstUserId,
+                        firstName: row.firstBookingName ?? row.firstUserName,
+                        secondUserId: row.secondUserId,
+                        secondName: row.secondBookingName ?? row.secondUserName,
+                        thirdUserId: row.thirdUserId,
+                        thirdName: row.thirdBookingName ?? row.thirdUserName,
+                    }));
                 });
 
         return bookings ?? [];

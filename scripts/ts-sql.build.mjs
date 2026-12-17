@@ -151,6 +151,14 @@ do {
     generator.registerEncryptedColumn(
         'email_accounts', 'email_account_smtp_password', 'APP_ENCRYPTED_COLUMN_KEYS_SECRETS');
     generator.registerEncryptedColumn(
+        'hotels_bookings', 'booking_first_name', 'APP_ENCRYPTED_COLUMN_KEYS_HOTELS');
+    generator.registerEncryptedColumn(
+        'hotels_bookings', 'booking_second_name', 'APP_ENCRYPTED_COLUMN_KEYS_HOTELS');
+    generator.registerEncryptedColumn(
+        'hotels_bookings', 'booking_third_name', 'APP_ENCRYPTED_COLUMN_KEYS_HOTELS');
+    generator.registerEncryptedColumn(
+        'hotels_bookings', 'booking_reservation', 'APP_ENCRYPTED_COLUMN_KEYS_HOTELS');
+    generator.registerEncryptedColumn(
         'secrets', 'secret_value', 'APP_ENCRYPTED_COLUMN_KEYS_SECRETS');
     generator.registerEncryptedColumn(
         'users', 'participation_suspended', 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS');

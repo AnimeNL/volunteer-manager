@@ -48,13 +48,16 @@ export async function compileDateWarnings(eventId: number) {
             checkOut: tHotelsBookings.bookingCheckOut,
 
             firstUserId: tHotelsBookings.bookingFirstUserId,
-            firstName: tHotelsBookings.bookingFirstName.valueWhenNull(firstUserJoin.name),
+            firstBookingName: tHotelsBookings.bookingFirstName,
+            firstUserName: firstUserJoin.name,
 
             secondUserId: tHotelsBookings.bookingSecondUserId,
-            secondName: tHotelsBookings.bookingSecondName.valueWhenNull(secondUserJoin.name),
+            secondBookingName: tHotelsBookings.bookingSecondName,
+            secondUserName: secondUserJoin.name,
 
             thirdUserId: tHotelsBookings.bookingThirdUserId,
-            thirdName: tHotelsBookings.bookingThirdName.valueWhenNull(thirdUserJoin.name),
+            thirdBookingName: tHotelsBookings.bookingThirdName,
+            thirdUserName: thirdUserJoin.name,
         })
         .executeSelectMany();
 
@@ -66,9 +69,18 @@ export async function compileDateWarnings(eventId: number) {
 
     for (const booking of bookings) {
         const occupants = [
-            { userId: booking.firstUserId, name: booking.firstName },
-            { userId: booking.secondUserId, name: booking.secondName },
-            { userId: booking.thirdUserId, name: booking.thirdName },
+            {
+                userId: booking.firstUserId,
+                name: booking.firstBookingName ?? booking.firstUserName,
+            },
+            {
+                userId: booking.secondUserId,
+                name: booking.secondBookingName ?? booking.secondUserName,
+            },
+            {
+                userId: booking.thirdUserId,
+                name: booking.thirdBookingName ?? booking.thirdUserName,
+            },
         ];
 
         for (const { userId, name } of occupants) {

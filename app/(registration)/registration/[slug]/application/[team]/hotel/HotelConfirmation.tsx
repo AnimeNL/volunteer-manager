@@ -56,11 +56,14 @@ export async function HotelConfirmation(props: HotelConfirmationProps) {
                 room: tHotels.hotelRoomName,
             },
             firstUserId: tHotelsBookings.bookingFirstUserId,
-            firstName: tHotelsBookings.bookingFirstName.valueWhenNull(firstUserJoin.name),
+            firstBookingName: tHotelsBookings.bookingFirstName,
+            firstUserName: firstUserJoin.name,
             secondUserId: tHotelsBookings.bookingSecondUserId,
-            secondName: tHotelsBookings.bookingSecondName.valueWhenNull(secondUserJoin.name),
+            secondBookingName: tHotelsBookings.bookingSecondName,
+            secondUserName: secondUserJoin.name,
             thirdUserId: tHotelsBookings.bookingThirdUserId,
-            thirdName: tHotelsBookings.bookingThirdName.valueWhenNull(thirdUserJoin.name),
+            thirdBookingName: tHotelsBookings.bookingThirdName,
+            thirdUserName: thirdUserJoin.name,
             reservation: tHotelsBookings.bookingReservation,
         })
         .orderBy('checkIn', 'asc')
@@ -77,13 +80,17 @@ export async function HotelConfirmation(props: HotelConfirmationProps) {
                     `Check in on ${formatDate(booking.checkIn, 'dddd, MMMM D')}, check out on ` +
                     `${formatDate(booking.checkOut, 'dddd, MMMM D')}`;
 
+                const firstName = booking.firstBookingName ?? booking.firstUserName;
+                const secondName = booking.secondBookingName ?? booking.secondUserName;
+                const thirdName = booking.thirdBookingName ?? booking.thirdUserName;
+
                 const otherNames: string[] = [];
-                if (booking.firstUserId !== props.userId && !!booking.firstName)
-                    otherNames.push(booking.firstName);
-                if (booking.secondUserId !== props.userId && !!booking.secondName)
-                    otherNames.push(booking.secondName);
-                if (booking.thirdUserId !== props.userId && !!booking.thirdName)
-                    otherNames.push(booking.thirdName);
+                if (booking.firstUserId !== props.userId && !!firstName)
+                    otherNames.push(firstName);
+                if (booking.secondUserId !== props.userId && !!secondName)
+                    otherNames.push(secondName);
+                if (booking.thirdUserId !== props.userId && !!thirdName)
+                    otherNames.push(thirdName);
 
                 const tertiary =
                     !!otherNames.length
