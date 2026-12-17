@@ -159,6 +159,12 @@ do {
     generator.registerEncryptedColumn(
         'hotels_bookings', 'booking_reservation', 'APP_ENCRYPTED_COLUMN_KEYS_HOTELS');
     generator.registerEncryptedColumn(
+        'outbox_email', 'outbox_headers', 'APP_ENCRYPTED_COLUMN_KEYS_OUTBOX');
+    generator.registerEncryptedColumn(
+        'outbox_email', 'outbox_body_html', 'APP_ENCRYPTED_COLUMN_KEYS_OUTBOX');
+    generator.registerEncryptedColumn(
+        'outbox_email', 'outbox_body_text', 'APP_ENCRYPTED_COLUMN_KEYS_OUTBOX');
+    generator.registerEncryptedColumn(
         'secrets', 'secret_value', 'APP_ENCRYPTED_COLUMN_KEYS_SECRETS');
     generator.registerEncryptedColumn(
         'trainings_extra', 'training_extra_name', 'APP_ENCRYPTED_COLUMN_KEYS_TRAININGS');

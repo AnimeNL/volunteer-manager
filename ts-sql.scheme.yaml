@@ -3270,20 +3270,18 @@ tables:
     nullable: true
     default: "NULL"
   - name: outbox_headers
-    type: text
+    type: blob
     nullable: true
     default: "NULL"
   - name: outbox_subject
     type: text
     nullable: false
   - name: outbox_body_html
-    type: text
+    type: blob
     nullable: false
-    default: "''"
   - name: outbox_body_text
-    type: text
+    type: blob
     nullable: false
-    default: "''"
   - name: outbox_logs
     type: text
     nullable: true
@@ -3364,10 +3362,10 @@ tables:
       `outbox_to_user_id` int(8) unsigned DEFAULT NULL,
       `outbox_cc` varchar(128) DEFAULT NULL,
       `outbox_bcc` varchar(128) DEFAULT NULL,
-      `outbox_headers` text DEFAULT NULL,
+      `outbox_headers` blob DEFAULT NULL,
       `outbox_subject` text NOT NULL,
-      `outbox_body_html` text NOT NULL DEFAULT '',
-      `outbox_body_text` text NOT NULL DEFAULT '',
+      `outbox_body_html` blob NOT NULL,
+      `outbox_body_text` blob NOT NULL,
       `outbox_logs` text DEFAULT NULL,
       `outbox_error_name` varchar(32) DEFAULT NULL,
       `outbox_error_cause` text DEFAULT NULL,
