@@ -904,21 +904,6 @@ tables:
   - name: activity_type_adults_only
     type: tinyint(1)
     nullable: false
-  - name: activity_type_competition
-    type: tinyint(1)
-    nullable: false
-  - name: activity_type_cosplay
-    type: tinyint(1)
-    nullable: false
-  - name: activity_type_event
-    type: tinyint(1)
-    nullable: false
-  - name: activity_type_game_room
-    type: tinyint(1)
-    nullable: false
-  - name: activity_type_video
-    type: tinyint(1)
-    nullable: false
   - name: activity_visible
     type: tinyint(1)
     nullable: false
@@ -987,11 +972,6 @@ tables:
       `activity_report_to_email` text DEFAULT NULL,
       `activity_report_to_name` text DEFAULT NULL,
       `activity_type_adults_only` tinyint(1) NOT NULL,
-      `activity_type_competition` tinyint(1) NOT NULL,
-      `activity_type_cosplay` tinyint(1) NOT NULL,
-      `activity_type_event` tinyint(1) NOT NULL,
-      `activity_type_game_room` tinyint(1) NOT NULL,
-      `activity_type_video` tinyint(1) NOT NULL,
       `activity_visible` tinyint(1) NOT NULL,
       `activity_visible_reason` text DEFAULT NULL,
       `activity_request_assignee` int(8) unsigned DEFAULT NULL,

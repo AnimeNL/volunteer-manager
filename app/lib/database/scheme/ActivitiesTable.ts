@@ -35,11 +35,6 @@ export class ActivitiesTable extends Table<DBConnection, 'ActivitiesTable'> {
     activityReportToEmail = this.optionalColumnWithDefaultValue('activity_report_to_email', 'string');
     activityReportToName = this.optionalColumnWithDefaultValue('activity_report_to_name', 'string');
     activityTypeAdultsOnly = this.column('activity_type_adults_only', 'boolean');
-    activityTypeCompetition = this.column('activity_type_competition', 'boolean');
-    activityTypeCosplay = this.column('activity_type_cosplay', 'boolean');
-    activityTypeEvent = this.column('activity_type_event', 'boolean');
-    activityTypeGameRoom = this.column('activity_type_game_room', 'boolean');
-    activityTypeVideo = this.column('activity_type_video', 'boolean');
     activityVisible = this.column('activity_visible', 'boolean');
     activityVisibleReason = this.optionalColumnWithDefaultValue('activity_visible_reason', 'string');
     activityRequestAssignee = this.optionalColumnWithDefaultValue('activity_request_assignee', 'int');

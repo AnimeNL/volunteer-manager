@@ -645,11 +645,6 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
             activityReportToEmail: activity.reportToEmail,
             activityReportToName: activity.reportToName,
             activityTypeAdultsOnly: !!activity.activityType?.adultsOnly,
-            activityTypeCompetition: !!activity.activityType?.competition,
-            activityTypeCosplay: !!activity.activityType?.cosplay,
-            activityTypeEvent: !!activity.activityType?.event,
-            activityTypeGameRoom: !!activity.activityType?.gameRoom,
-            activityTypeVideo: !!activity.activityType?.video,
             activityVisible: !!activity.visible,
             activityVisibleReason: activity.reasonInvisible,
         };
@@ -732,43 +727,8 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
             {
                 name: '18+ flag',
                 weight: kUpdateSeverityLevel.Moderate,
-                stored: storedActivity.type.adultsOnly,
+                stored: storedActivity.adultsOnly,
                 current: currentActivity.activityType?.adultsOnly,
-                comparison: 'boolean',
-            },
-            {
-                name: 'competition flag',
-                weight: kUpdateSeverityLevel.Low,
-                stored: storedActivity.type.competition,
-                current: currentActivity.activityType?.competition,
-                comparison: 'boolean',
-            },
-            {
-                name: 'cosplay flag',
-                weight: kUpdateSeverityLevel.Low,
-                stored: storedActivity.type.cosplay,
-                current: currentActivity.activityType?.cosplay,
-                comparison: 'boolean',
-            },
-            {
-                name: 'event flag',
-                weight: kUpdateSeverityLevel.Low,
-                stored: storedActivity.type.event,
-                current: currentActivity.activityType?.event,
-                comparison: 'boolean',
-            },
-            {
-                name: 'gameroom flag',
-                weight: kUpdateSeverityLevel.Low,
-                stored: storedActivity.type.gameRoom,
-                current: currentActivity.activityType?.gameRoom,
-                comparison: 'boolean',
-            },
-            {
-                name: 'video flag',
-                weight: kUpdateSeverityLevel.Low,
-                stored: storedActivity.type.video,
-                current: currentActivity.activityType?.video,
                 comparison: 'boolean',
             },
             {
@@ -946,14 +906,7 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                 visible: tActivities.activityVisible,
                 visibleReason: tActivities.activityVisibleReason,
 
-                type: {
-                    adultsOnly: tActivities.activityTypeAdultsOnly,
-                    competition: tActivities.activityTypeCompetition,
-                    cosplay: tActivities.activityTypeCosplay,
-                    event: tActivities.activityTypeEvent,
-                    gameRoom: tActivities.activityTypeGameRoom,
-                    video: tActivities.activityTypeVideo,
-                },
+                adultsOnly: tActivities.activityTypeAdultsOnly,
 
                 timeslots: db.aggregateAsArray({
                     id: activitiesTimeslotsJoin.timeslotId,

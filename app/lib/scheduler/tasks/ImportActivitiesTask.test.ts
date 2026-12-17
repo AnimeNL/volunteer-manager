@@ -32,14 +32,7 @@ describe('ImportActivitiesTask', () => {
             visible: true,
             visibleReason: undefined,
 
-            type: {
-                adultsOnly: false,
-                competition: false,
-                cosplay: false,
-                event: false,
-                gameRoom: false,
-                video: false,
-            },
+            adultsOnly: false,
 
             timeslots: timeslots.map(timeslot => ({
                 deleted: undefined,
@@ -457,11 +450,6 @@ describe('ImportActivitiesTask', () => {
                 reportToName: 'Example Owner',
                 activityType: {
                     adultsOnly: false,
-                    competition: false,
-                    cosplay: true,
-                    event: true,
-                    gameRoom: false,
-                    video: false,
                 } as any,
                 visible: false,
                 reasonInvisible: 'Cancelled',
@@ -480,14 +468,7 @@ describe('ImportActivitiesTask', () => {
                 price: 100.25,
                 helpNeeded: false,
                 maxVisitors: 20,
-                type: {
-                    adultsOnly: true,
-                    competition: false,
-                    cosplay: true,
-                    event: false,
-                    gameRoom: false,
-                    video: false,
-                },
+                adultsOnly: true,
                 visible: true,
                 visibleReason: undefined,
             }, /* timeslots= */ [ { id: 1100 } ]),
@@ -516,7 +497,6 @@ describe('ImportActivitiesTask', () => {
                 'report to (e-mail)',
                 'report to',
                 '18+ flag',
-                'event flag',
                 'visibility',
                 'visibility reason',
             ],
