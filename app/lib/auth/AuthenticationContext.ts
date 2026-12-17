@@ -324,6 +324,7 @@ export async function impersonateUser(
         userId: impersonatedUser.id,
         impersonatorUserId: options.impersonatorUserId,
         impersonatorReturnUrl: options.returnUrl,
+        impersonatorPasskeyAuthenticated: verifiedPrevious.passkeyAuthenticated,
         ip,
         userAgent: requestHeaders.get('user-agent') ?? undefined,
     }, { revokeExisting: false });

@@ -229,8 +229,10 @@ describe('AuthActions', () => {
             sessionId: 301,
             userId: 42,
             sessionTokenHash: hashSessionSecret(sealedCookie.secret ?? secret),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         mockConnection.expect('delete', () => 1);
 

@@ -344,6 +344,7 @@ export async function signInPasskeyAction(
 
     await createAndWriteUserSessionCookie(cookieStore, {
         userId: user.id,
+        passkeyAuthenticated: true,
         ip: meta.ip,
         userAgent: meta.userAgent,
     });

@@ -58,8 +58,10 @@ describe('AuthenticationContext', () => {
             sessionId: 101,
             userId: 42,
             sessionTokenHash: hashSessionSecret('secret-a'),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         expectAuthenticationQuery(mockConnection, { userId: 42, firstName: 'Alice' });
         mockConnection.expect('update', () => 1);
@@ -76,8 +78,10 @@ describe('AuthenticationContext', () => {
             sessionId: 101,
             userId: 42,
             sessionTokenHash: hashSessionSecret('secret-a'),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         expectAuthenticationQuery(mockConnection, { userId: 42, firstName: 'Alice Updated' });
         mockConnection.expect('update', () => 1);
@@ -91,8 +95,10 @@ describe('AuthenticationContext', () => {
             sessionId: 102,
             userId: 42,
             sessionTokenHash: hashSessionSecret('secret-b'),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         expectAuthenticationQuery(mockConnection, { userId: 42, firstName: 'Alice' });
         mockConnection.expect('update', () => 1);
@@ -112,8 +118,10 @@ describe('AuthenticationContext', () => {
             sessionId: 101,
             userId: 42,
             sessionTokenHash: hashSessionSecret('secret-a'),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         expect((await getAuthenticationContext()).user).toBeUndefined();
 
@@ -139,8 +147,10 @@ describe('AuthenticationContext', () => {
             sessionId: 401,
             userId: 88,
             sessionTokenHash: hashSessionSecret('multi-team-secret'),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         expectAuthenticationQuery(mockConnection, {
             userId: 88,
@@ -219,8 +229,10 @@ describe('AuthenticationContext', () => {
             sessionId: 201,
             userId: 7,
             sessionTokenHash: hashSessionSecret('req-secret'),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         expectAuthenticationQuery(mockConnection, {
             userId: 7,
@@ -260,8 +272,10 @@ describe('AuthenticationContext', () => {
             sessionId: 300,
             userId: 1,
             sessionTokenHash: hashSessionSecret('admin-secret'),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         mockConnection.expect('selectOneRow', () => undefined);
         const missing = await impersonateUser(999, {
@@ -276,8 +290,10 @@ describe('AuthenticationContext', () => {
             sessionId: 300,
             userId: 1,
             sessionTokenHash: hashSessionSecret('admin-secret'),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         const mismatched = await impersonateUser(55, {
             impersonatorUserId: 99,
@@ -290,8 +306,10 @@ describe('AuthenticationContext', () => {
             sessionId: 300,
             userId: 1,
             sessionTokenHash: hashSessionSecret('admin-secret'),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         expectAuthenticationQuery(mockConnection, { userId: 55, firstName: 'Target' });
         mockConnection.expect('delete', () => 0);
@@ -307,15 +325,22 @@ describe('AuthenticationContext', () => {
             sessionId: 300,
             userId: 1,
             sessionTokenHash: hashSessionSecret('admin-secret'),
+            passkeyAuthenticated: true,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         expectAuthenticationQuery(mockConnection, { userId: 55, firstName: 'Target' });
         mockConnection.expect('delete', (_query, params) => {
             expect(params).toEqual([ 300, 1 ]);
             return 1;
         });
-        mockConnection.expect('insertReturningLastInsertedId', () => 303);
+
+        let impersonationParams: any[] = [];
+        mockConnection.expect('insertReturningLastInsertedId', (_query, params) => {
+            impersonationParams = params;
+            return 303;
+        });
 
         const impersonated = await impersonateUser(55, {
             impersonatorUserId: 1,
@@ -324,6 +349,8 @@ describe('AuthenticationContext', () => {
         });
         expect(impersonated?.id).toBe(55);
         expect(impersonated?.firstName).toBe('Target');
+        expect(impersonationParams[2]).toBe(false);
+        expect(impersonationParams[5]).toBe(true);
 
         const sealedCookie = getSessionCookieValue();
         expect(sealedCookie).toBeDefined();
@@ -348,8 +375,10 @@ describe('AuthenticationContext', () => {
             sessionId: 301,
             userId: 2,
             sessionTokenHash: hashSessionSecret('imp-secret'),
+            passkeyAuthenticated: false,
             impersonatorUserId: 1,
             impersonatorReturnUrl: '/admin',
+            impersonatorPasskeyAuthenticated: false,
         }));
 
         const nestedAttempt = await impersonateUser(55, {

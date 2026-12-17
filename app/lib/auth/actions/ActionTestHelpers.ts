@@ -52,8 +52,10 @@ export async function signInTestUser(
         sessionId,
         userId: options.userId,
         sessionTokenHash: hashSessionSecret(secret),
+        passkeyAuthenticated: false,
         impersonatorUserId: null,
         impersonatorReturnUrl: null,
+        impersonatorPasskeyAuthenticated: false,
     }));
     expectAuthenticationQuery(mockConnection, {
         userId: options.userId,

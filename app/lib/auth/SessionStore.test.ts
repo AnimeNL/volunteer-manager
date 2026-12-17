@@ -42,15 +42,19 @@ describe('SessionStore', () => {
             sessionId: 77,
             userId: 42,
             sessionTokenHash: storedHash,
+            passkeyAuthenticated: true,
             impersonatorUserId: 1,
             impersonatorReturnUrl: '/admin/organisation/accounts/42',
+            impersonatorPasskeyAuthenticated: false,
         }));
 
         await expect(verifyUserSession(77, secret)).resolves.toEqual({
             sessionId: 77,
             userId: 42,
+            passkeyAuthenticated: true,
             impersonatorUserId: 1,
             impersonatorReturnUrl: '/admin/organisation/accounts/42',
+            impersonatorPasskeyAuthenticated: false,
         });
 
         // Wrong secret fails constant-time comparison:
@@ -58,8 +62,10 @@ describe('SessionStore', () => {
             sessionId: 77,
             userId: 42,
             sessionTokenHash: storedHash,
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
 
         await expect(verifyUserSession(77, 'wrong-secret')).resolves.toBeUndefined();
@@ -132,8 +138,10 @@ describe('SessionStore', () => {
             sessionId: 88,
             userId: 42,
             sessionTokenHash: hashSessionSecret(impersonation.secret),
+            passkeyAuthenticated: false,
             impersonatorUserId: 1,
             impersonatorReturnUrl: '/admin/organisation/accounts/42',
+            impersonatorPasskeyAuthenticated: false,
         }));
         mockConnection.expect('delete', () => 1);
         mockConnection.expect('selectOneColumnOneRow', () => 1);
@@ -153,8 +161,10 @@ describe('SessionStore', () => {
             sessionId: 89,
             userId: 1,
             sessionTokenHash: hashSessionSecret((restoredCookie as any).secret),
+            passkeyAuthenticated: false,
             impersonatorUserId: null,
             impersonatorReturnUrl: null,
+            impersonatorPasskeyAuthenticated: false,
         }));
         mockConnection.expect('delete', () => 1);
 
@@ -173,8 +183,10 @@ describe('SessionStore', () => {
             sessionId: 90,
             userId: 42,
             sessionTokenHash: hashSessionSecret(unsafeSession.secret),
+            passkeyAuthenticated: false,
             impersonatorUserId: 1,
             impersonatorReturnUrl: '//evil.example.com/phish',
+            impersonatorPasskeyAuthenticated: false,
         }));
         mockConnection.expect('delete', () => 1);
         mockConnection.expect('selectOneColumnOneRow', () => 1);
@@ -214,8 +226,10 @@ describe('SessionStore', () => {
             sessionId: 95,
             userId: 42,
             sessionTokenHash: hashSessionSecret(secret),
+            passkeyAuthenticated: false,
             impersonatorUserId: 1,
             impersonatorReturnUrl: '/admin/organisation/accounts/42',
+            impersonatorPasskeyAuthenticated: false,
         }));
         mockConnection.expect('delete', (_query, params) => {
             expect(params).toEqual([ 95, 42 ]);
@@ -284,5 +298,72 @@ describe('SessionStore', () => {
         expect(kept.sessionId).toBe(72);
         expect(unsealSession(jar.get(kSessionCookieName)!.value))
             .toMatchObject({ sessionId: 72, userId: 42 });
+    });
+
+    it('persists passkey authentication state and preserves it across impersonation restore',
+        async () =>
+    {
+        let defaultParams: any[] = [];
+        mockConnection.expect('insertReturningLastInsertedId', (_query, params) => {
+            defaultParams = params;
+            return 201;
+        });
+        await createUserSession({ userId: 42 });
+        expect(defaultParams[2]).toBe(false);
+        expect(defaultParams[5]).toBe(false);
+
+        let passkeyParams: any[] = [];
+        mockConnection.expect('insertReturningLastInsertedId', (_query, params) => {
+            passkeyParams = params;
+            return 202;
+        });
+        await createUserSession({
+            userId: 42,
+            passkeyAuthenticated: true,
+            impersonatorPasskeyAuthenticated: true,
+        });
+        expect(passkeyParams[2]).toBe(true);
+        expect(passkeyParams[5]).toBe(true);
+
+        const jar = new Map<string, { value: string; options: any }>();
+        const cookieStore = {
+            get: (name: string) => {
+                const entry = jar.get(name);
+                return entry ? { name, value: entry.value } : undefined;
+            },
+            set: (name: string, value: string, options: any) => {
+                jar.set(name, { value, options });
+            },
+        } as any;
+
+        const secret = 'restore-passkey-secret';
+        for (const impersonatorPasskey of [ true, false ]) {
+            jar.set(kSessionCookieName, {
+                value: sealSession({ sessionId: 203, userId: 42, secret }),
+                options: {},
+            });
+
+            mockConnection.expect('selectOneRow', () => ({
+                sessionId: 203,
+                userId: 42,
+                sessionTokenHash: hashSessionSecret(secret),
+                passkeyAuthenticated: false,
+                impersonatorUserId: 1,
+                impersonatorReturnUrl: '/admin',
+                impersonatorPasskeyAuthenticated: impersonatorPasskey,
+            }));
+            mockConnection.expect('delete', () => 1);
+            mockConnection.expect('selectOneColumnOneRow', () => 1);
+
+            let restoredParams: any[] = [];
+            mockConnection.expect('insertReturningLastInsertedId', (_query, params) => {
+                restoredParams = params;
+                return 204;
+            });
+
+            const result = await revokeAndClearCurrentSessionCookie(cookieStore);
+            expect(result.restoredImpersonator).toBe(true);
+            expect(restoredParams[2]).toBe(impersonatorPasskey);
+        }
     });
 });

@@ -31,8 +31,10 @@ const kMaxUserAgentLength = 255;
  */
 interface CreateSessionParams {
     userId: number;
+    passkeyAuthenticated?: boolean;
     impersonatorUserId?: number;
     impersonatorReturnUrl?: string;
+    impersonatorPasskeyAuthenticated?: boolean;
     ip?: string;
     userAgent?: string;
 }
@@ -52,8 +54,10 @@ interface CreatedSession {
 interface VerifiedSession {
     sessionId: number;
     userId: number;
+    passkeyAuthenticated: boolean;
     impersonatorUserId?: number;
     impersonatorReturnUrl?: string;
+    impersonatorPasskeyAuthenticated: boolean;
 }
 
 /**
@@ -107,9 +111,11 @@ export async function createUserSession(params: CreateSessionParams): Promise<Cr
         .set({
             userId: params.userId,
             sessionTokenHash,
+            sessionPasskeyAuthenticated: !!params.passkeyAuthenticated,
             impersonatorUserId: params.impersonatorUserId ?? null,
             impersonatorReturnUrl:
                 sanitizeRelativeRedirectUrl(params.impersonatorReturnUrl)?.slice(0, 255) ?? null,
+            impersonatorPasskeyAuthenticated: !!params.impersonatorPasskeyAuthenticated,
             sessionExpires,
             sessionLastSeen: now,
             sessionIp: params.ip?.slice(0, kMaxIpLength) ?? null,
@@ -139,8 +145,10 @@ export async function verifyUserSession(
             sessionId: tUsersSessions.sessionId,
             userId: tUsersSessions.userId,
             sessionTokenHash: tUsersSessions.sessionTokenHash,
+            passkeyAuthenticated: tUsersSessions.sessionPasskeyAuthenticated,
             impersonatorUserId: tUsersSessions.impersonatorUserId,
             impersonatorReturnUrl: tUsersSessions.impersonatorReturnUrl,
+            impersonatorPasskeyAuthenticated: tUsersSessions.impersonatorPasskeyAuthenticated,
         })
         .executeSelectNoneOrOne();
 
@@ -150,8 +158,10 @@ export async function verifyUserSession(
     return {
         sessionId: row.sessionId,
         userId: row.userId,
+        passkeyAuthenticated: !!row.passkeyAuthenticated,
         impersonatorUserId: row.impersonatorUserId ?? undefined,
         impersonatorReturnUrl: row.impersonatorReturnUrl ?? undefined,
+        impersonatorPasskeyAuthenticated: !!row.impersonatorPasskeyAuthenticated,
     };
 }
 
@@ -279,6 +289,7 @@ export async function revokeAndClearCurrentSessionCookie(
         {
             await createAndWriteUserSessionCookie(cookieStore, {
                 userId: verified.impersonatorUserId,
+                passkeyAuthenticated: verified.impersonatorPasskeyAuthenticated,
                 ip: metadata?.ip,
                 userAgent: metadata?.userAgent,
             }, { revokeExisting: false });
