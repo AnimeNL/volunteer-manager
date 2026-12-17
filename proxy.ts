@@ -4,9 +4,11 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { buildContentSecurityPolicy, generateCspNonce } from '@lib/ContentSecurityPolicy';
+import {
+    buildContentSecurityPolicy, buildReportingEndpointsHeader, generateCspNonce,
+} from '@lib/ContentSecurityPolicy';
 
-import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
+import { kCspNonceHeader, kCspReportPath } from '@lib/ContentSecurityPolicy';
 
 /**
  * Generates a per-request cryptographic CSP nonce and attaches the Content-Security-Policy header
@@ -22,7 +24,12 @@ export function proxy(request: NextRequest) {
         ? 'Content-Security-Policy-Report-Only'
         : 'Content-Security-Policy';
 
-    const policy = buildContentSecurityPolicy({ analyticsEnabled, isDevelopment, nonce });
+    const policy = buildContentSecurityPolicy({
+        analyticsEnabled,
+        isDevelopment,
+        nonce,
+        reportEndpoint: kCspReportPath,
+    });
 
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set(kCspNonceHeader, nonce);
@@ -35,6 +42,7 @@ export function proxy(request: NextRequest) {
     });
 
     response.headers.set(headerName, policy);
+    response.headers.set('Reporting-Endpoints', buildReportingEndpointsHeader(kCspReportPath));
     return response;
 }
 
