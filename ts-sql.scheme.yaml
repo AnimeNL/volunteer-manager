@@ -5020,15 +5020,13 @@ tables:
     type: int(8) unsigned
     nullable: false
   - name: training_extra_name
-    type: varchar(128)
+    type: varbinary(512)
     nullable: false
-    default: "''"
   - name: training_extra_email
-    type: varchar(128)
+    type: varbinary(512)
     nullable: false
-    default: "''"
   - name: training_extra_birthdate
-    type: date
+    type: varbinary(128)
     nullable: true
     default: "NULL"
   - name: training_extra_visible
@@ -5057,9 +5055,9 @@ tables:
     CREATE TABLE `trainings_extra` (
       `training_extra_id` int(8) unsigned NOT NULL AUTO_INCREMENT,
       `event_id` int(8) unsigned NOT NULL,
-      `training_extra_name` varchar(128) NOT NULL DEFAULT '',
-      `training_extra_email` varchar(128) NOT NULL DEFAULT '',
-      `training_extra_birthdate` date DEFAULT NULL,
+      `training_extra_name` varbinary(512) NOT NULL,
+      `training_extra_email` varbinary(512) NOT NULL,
+      `training_extra_birthdate` varbinary(128) DEFAULT NULL,
       `training_extra_visible` tinyint(1) NOT NULL DEFAULT 1,
       PRIMARY KEY (`training_extra_id`),
       KEY `event_id` (`event_id`)

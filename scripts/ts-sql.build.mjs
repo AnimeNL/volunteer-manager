@@ -161,6 +161,12 @@ do {
     generator.registerEncryptedColumn(
         'secrets', 'secret_value', 'APP_ENCRYPTED_COLUMN_KEYS_SECRETS');
     generator.registerEncryptedColumn(
+        'trainings_extra', 'training_extra_name', 'APP_ENCRYPTED_COLUMN_KEYS_TRAININGS');
+    generator.registerEncryptedColumn(
+        'trainings_extra', 'training_extra_email', 'APP_ENCRYPTED_COLUMN_KEYS_TRAININGS');
+    generator.registerEncryptedColumn(
+        'trainings_extra', 'training_extra_birthdate', 'APP_ENCRYPTED_COLUMN_KEYS_TRAININGS');
+    generator.registerEncryptedColumn(
         'users', 'participation_suspended', 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS');
     generator.registerEncryptedColumn(
         'users_events', 'registration_notes', 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS');

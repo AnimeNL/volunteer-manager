@@ -75,7 +75,7 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
                 trainingExtraName: partialRow.name,
                 trainingExtraEmail: partialRow.email,
                 trainingExtraBirthdate: partialRow.birthdate
-                    ? Temporal.PlainDate.from(partialRow.birthdate)
+                    ? Temporal.PlainDate.from(partialRow.birthdate).toString()
                     : null,
                 trainingExtraVisible: true,
             })
@@ -140,7 +140,7 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
 
         const trainingsAssignmentsJoin = tTrainingsAssignments.forUseInLeftJoin();
 
-        const participants = await db.selectFrom(tTrainingsExtra)
+        const allParticipants = await db.selectFrom(tTrainingsExtra)
             .leftJoin(trainingsAssignmentsJoin)
                 .on(trainingsAssignmentsJoin.eventId.equals(tTrainingsExtra.eventId))
                     .and(trainingsAssignmentsJoin.assignmentExtraId.equals(
@@ -151,18 +151,20 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
                 id: tTrainingsExtra.trainingExtraId,
                 name: tTrainingsExtra.trainingExtraName,
                 email: tTrainingsExtra.trainingExtraEmail,
-                birthdate: db.dateAsString(tTrainingsExtra.trainingExtraBirthdate),
+                birthdate: tTrainingsExtra.trainingExtraBirthdate,
                 preferenceTrainingId: trainingsAssignmentsJoin.preferenceTrainingId,
                 preferenceUpdated: trainingsAssignmentsJoin.preferenceUpdated.isNotNull(),
             })
-            .orderBy(tTrainingsExtra.trainingExtraName, 'asc')
-            .limit(params.page.limit)
-                .offset(params.page.offset)
-            .executeSelectPage();
+            .executeSelectMany();
+
+        allParticipants.sort((lhs, rhs) => lhs.name.localeCompare(rhs.name));
+
+        const pagedParticipants =
+            allParticipants.slice(params.page.offset, params.page.offset + params.page.limit);
 
         return {
-            rowCount: participants.count,
-            rows: participants.data.map(participant => ({
+            rowCount: allParticipants.length,
+            rows: pagedParticipants.map(participant => ({
                 id: participant.id,
                 name: participant.name,
                 email: participant.email,
@@ -184,7 +186,7 @@ const extraDataSource = createDataSource('admin/event/training/assignments/extra
                     trainingExtraName: row.name,
                     trainingExtraEmail: row.email,
                     trainingExtraBirthdate: row.birthdate
-                        ? Temporal.PlainDate.from(row.birthdate)
+                        ? Temporal.PlainDate.from(row.birthdate).toString()
                         : null,
                 })
                 .where(tTrainingsExtra.trainingExtraId.equals(row.id))

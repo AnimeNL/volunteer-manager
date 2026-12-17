@@ -474,31 +474,46 @@ async function exportTrainings(
             .and(usersEventsJoin.teamId.equalsIfValue(metadata.teamId))
         .select({
             date: tTrainings.trainingStart,
-            name: trainingsExtraJoin.trainingExtraName.valueWhenNull(usersJoin.name),
-            email: trainingsExtraJoin.trainingExtraEmail.valueWhenNull(usersJoin.username),
-            birthdate: trainingsExtraJoin.trainingExtraBirthdate.valueWhenNull(usersJoin.birthdate),
+            extraName: trainingsExtraJoin.trainingExtraName,
+            userName: usersJoin.name,
+            extraEmail: trainingsExtraJoin.trainingExtraEmail,
+            userEmail: usersJoin.username,
+            extraBirthdate: trainingsExtraJoin.trainingExtraBirthdate,
+            userBirthdate: usersJoin.birthdate,
         })
         .orderBy('date', 'asc')
-        .orderBy('name', 'asc')
         .executeSelectMany();
+
+    const resolvedParticipants = participants
+        .map(participant => ({
+            date: formatDate(participant.date, 'YYYY-MM-DD'),
+            name: participant.extraName ?? participant.userName ?? '(unknown)',
+            email: participant.extraEmail ?? participant.userEmail ?? 'crew@animecon.nl',
+            birthdate:
+                participant.extraBirthdate ?? participant.userBirthdate?.toString() ?? '2030-01-01',
+        }))
+        .sort((lhs, rhs) => {
+            if (lhs.date !== rhs.date)
+                return lhs.date.localeCompare(rhs.date);
+            return lhs.name.localeCompare(rhs.name);
+        });
 
     let currentVolunteers: TrainingsDataExport['sessions'][number]['volunteers'] = [];
     let currentDate: string | null = null;
 
-    for (const participant of participants) {
-        const participationDate = formatDate(participant.date, 'YYYY-MM-DD');
-        if (currentDate !== participationDate) {
+    for (const participant of resolvedParticipants) {
+        if (currentDate !== participant.date) {
             if (currentDate && currentVolunteers.length > 0)
                 trainings.sessions.push({ date: currentDate, volunteers: currentVolunteers });
 
-            currentDate = participationDate;
+            currentDate = participant.date;
             currentVolunteers = [];
         }
 
         currentVolunteers.push({
-            name: participant.name ?? '(unknown)',
-            email: participant.email ?? 'crew@animecon.nl',
-            birthdate: participant.birthdate ? participant.birthdate.toString() : '2030-01-01',
+            name: participant.name,
+            email: participant.email,
+            birthdate: participant.birthdate,
         });
     }
 
