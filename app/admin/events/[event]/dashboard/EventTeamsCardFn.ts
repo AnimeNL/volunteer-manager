@@ -93,6 +93,7 @@ async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumul
             min: db.min(tUsersEvents.registrationDate),
             max: tEvents.eventEndTime,
         })
+        .groupByNonAggregatedColumns()
         .executeSelectNoneOrOne();
 
     if (!dateRange)

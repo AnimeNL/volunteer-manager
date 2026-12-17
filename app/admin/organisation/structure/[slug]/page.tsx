@@ -80,6 +80,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
 
             enabled: tTeams.teamDeleted.isNull(),
         })
+        .groupByNonAggregatedColumns()
         .executeSelectNoneOrOne();
 
     if (!team)

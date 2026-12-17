@@ -72,6 +72,7 @@ async function ContactVolunteerAction(props: VolunteerContactSectionProps) {
                 date: usersCommunicationJoin.communicationDate,
             }),
         })
+        .groupByNonAggregatedColumns()
         .executeSelectNoneOrOne();
 
     if (!volunteer)

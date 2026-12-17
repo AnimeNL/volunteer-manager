@@ -151,7 +151,7 @@ describe('FinancialData', () => {
         mockConnection.expect('selectManyRows', (query, params) => {
             expect(query).toContain('from weeztix_tickets');
             expect(params).toEqual(
-                [ 0, 'weeztix-2027', 'guid-weekend-ticket', 'paid', 'swapped', 0 ]);
+                [ 0, 'weeztix-2027', 'guid-weekend-ticket', 'paid', 'swapped' ]);
             return [
                 {
                     typeGuid: 'guid-weekend-ticket',
@@ -179,7 +179,7 @@ describe('FinancialData', () => {
             expect(query).toContain('from weeztix_purchases');
             expect(query).toContain('left join weeztix_tickets');
             expect(params).toEqual(
-                [ 0, 'weeztix-2027', 'guid-locker-weekend', 'paid', 'swapped', 0 ]);
+                [ 0, 'weeztix-2027', 'guid-locker-weekend', 'paid', 'swapped' ]);
             return [
                 {
                     typeGuid: 'guid-locker-weekend',
@@ -318,7 +318,6 @@ describe('FinancialData', () => {
                 'swapped',
                 'newsletter',
                 'early_bird',
-                0,
             ]);
             return [
                 {
