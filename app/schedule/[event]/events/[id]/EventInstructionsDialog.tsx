@@ -9,11 +9,23 @@ import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
 
 import Stack from '@mui/material/Stack';
 
-import type { EventShiftInstruction } from './EventInstructionsEditor';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { TeamLabel } from '../../components/TeamDot';
 
 import { updateEventShiftInstructionsAction } from './EventInstructionsActions';
+
+/**
+ * Shift-level instructions entry resolved for an event activity and team.
+ */
+export interface EventShiftInstruction {
+    canEdit: boolean;
+    description?: string;
+    shiftId: number;
+    shiftName: string;
+    teamColour?: string;
+    teamId: number;
+    teamName: string;
+}
 
 /**
  * Props accepted by the `<EventInstructionsDialog>` component.

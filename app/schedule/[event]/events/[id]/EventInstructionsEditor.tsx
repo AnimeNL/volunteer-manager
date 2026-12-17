@@ -10,23 +10,14 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 
+import type { EventShiftInstruction } from './EventInstructionsDialog';
+
 const EventInstructionsDialog = dynamic(
     () => import('./EventInstructionsDialog').then(m => m.EventInstructionsDialog),
     { ssr: false },
 );
 
-/**
- * Shift-level instructions entry resolved for an event activity and team.
- */
-export interface EventShiftInstruction {
-    canEdit: boolean;
-    description?: string;
-    shiftId: number;
-    shiftName: string;
-    teamColour?: string;
-    teamId: number;
-    teamName: string;
-}
+export type { EventShiftInstruction };
 
 /**
  * Props accepted by the `<EventInstructionsEditor>` component.
