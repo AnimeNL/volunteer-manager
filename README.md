@@ -105,6 +105,23 @@ Production runs as a single-container Next.js standalone image built from [Docke
 - **Health checks**: `healthcheck.mjs` verifies that `/statusz` returns HTTP 200 and renders the
   status page cleanly before traffic switches to a newly deployed container.
 
+## Security
+
+The Volunteer Manager handles personal, financial, and operational data across multiple teams and
+events, and is built with defence in depth:
+
+- **Authentication & Access Control**: Passkeys (WebAuthn, required for sensitive and PII-facing
+  permissions) and Argon2id passwords, revocable per-device sessions, rate limiting, and
+  deny-by-default permissions scoped to individual events and teams.
+- **Data Protection**: Application-layer AES-256-GCM-SIV encryption at rest with domain-separated,
+  rotatable keys for sensitive records and credentials, strictly parameterised queries, controlled
+  data exports, and anonymisation for historical reporting.
+- **Auditing & Hardening**: Structured audit logs for security- and privacy-relevant actions, a
+  hardened non-root container runtime with runtime-only secrets, and strict HTTP security headers.
+
+For full details on the security architecture and how to report a vulnerability privately, see
+[SECURITY.md](SECURITY.md).
+
 ## Contributing
 
 Interested in running the Volunteer Manager locally, running the test suites, cutting a release, or
