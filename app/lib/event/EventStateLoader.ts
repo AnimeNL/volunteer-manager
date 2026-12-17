@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { EventStateDataSource } from './EventStateCacheEntry';
 import type { EventVolunteerParticipation } from './Types';
 import type { ProgramSlice } from './ProgramIndex';
 import type { RawVolunteerRecord, TeamsSlice, VolunteersSlice } from './VolunteerIndex';
@@ -18,19 +19,7 @@ import { kDefaultEventBoundaryEndHours, kDefaultEventBoundaryStartHours }
     from './AvailabilityTimeline';
 import { kRegistrationStatus } from '@lib/database';
 
-/**
- * Injectable slice-loading contract used by `EventStateStore` and overridden by fakes in unit
- * tests.
- */
-export interface EventStateDataSource {
-    loadBoundaryHours(): Promise<{ beforeStart: number; afterEnd: number }>;
-    loadProgram(festivalId: number | undefined): Promise<ProgramSlice>;
-    loadTeams(eventId: number): Promise<TeamsSlice>;
-    loadVolunteers(eventId: number): Promise<VolunteersSlice>;
-    loadSingleVolunteer(eventId: number, userId: number): Promise<RawVolunteerRecord | undefined>;
-    loadShifts(eventId: number): Promise<ShiftsSlice>;
-    loadSchedule(eventId: number): Promise<ScheduleSlice>;
-}
+export type { EventStateDataSource };
 
 /**
  * Database-backed `EventStateDataSource` that loads individual operational slices for an event.

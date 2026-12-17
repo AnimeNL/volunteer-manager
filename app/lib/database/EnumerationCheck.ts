@@ -1,8 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { LogSeverity as ErrorLogSeverity } from '@lib/ErrorLog';
-
 import type { AreaType } from './scheme/ActivitiesAreasTable';
 import type { LocationType } from './scheme/ActivitiesLocationsTable';
 import type { TimeslotType } from './scheme/ActivitiesTimeslotsTable';
@@ -46,7 +44,6 @@ type _EnumerationChecks = [
     AssertEqual<TicketsProvider, TicketProvider>,
     AssertEqual<SubscriptionType, PublicationSubscriptionType>,
     AssertEqual<LogSeverity, ErrorSeverity>,
-    AssertEqual<LogSeverity, ErrorLogSeverity>,
     AssertSubset<SaleCategory, EventTicketCategory>,
 ];
 

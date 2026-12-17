@@ -1,8 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { CachedEvent } from '@lib/cache';
-import type { EventStateDataSource } from './EventStateLoader';
+import type { CachedEvent } from '@lib/cache/Types';
 import type { EventStateSlice } from './Types';
 import type { ProgramSlice } from './ProgramIndex';
 import type { RawVolunteerRecord, TeamsSlice, VolunteersSlice } from './VolunteerIndex';
@@ -11,6 +10,20 @@ import { EventState } from './EventState';
 import { ProgramIndex } from './ProgramIndex';
 import { ShiftIndex } from './ShiftIndex';
 import { VolunteerIndex } from './VolunteerIndex';
+
+/**
+ * Injectable slice-loading contract used by `EventStateStore` and overridden by fakes in unit
+ * tests.
+ */
+export interface EventStateDataSource {
+    loadBoundaryHours(): Promise<{ beforeStart: number; afterEnd: number }>;
+    loadProgram(festivalId: number | undefined): Promise<ProgramSlice>;
+    loadTeams(eventId: number): Promise<TeamsSlice>;
+    loadVolunteers(eventId: number): Promise<VolunteersSlice>;
+    loadSingleVolunteer(eventId: number, userId: number): Promise<RawVolunteerRecord | undefined>;
+    loadShifts(eventId: number): Promise<ShiftsSlice>;
+    loadSchedule(eventId: number): Promise<ScheduleSlice>;
+}
 
 const kAllSlices: readonly EventStateSlice[] = [
     'program', 'teams', 'volunteers', 'shifts', 'schedule',

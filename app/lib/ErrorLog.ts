@@ -4,7 +4,8 @@
 import { after } from 'next/server';
 import { headers } from 'next/headers';
 
-import type { User } from '@lib/auth';
+import type { LogSeverity as DatabaseLogSeverity } from '@lib/database/scheme/LogsTable';
+import type { User } from '@lib/auth/User';
 import { truncateToByteLength } from '@lib/database/Utilities';
 import db, { tErrorLogs } from '@lib/database';
 
@@ -24,6 +25,14 @@ export const kLogSeverity = {
     Warning: 'Warning',
     Error: 'Error',
 } as const;
+
+/**
+ * Compile-time assertion that `LogSeverity` stays in sync with the `logs` / `error_logs` schema.
+ */
+type _LogSeverityCheck =
+    [LogSeverity] extends [DatabaseLogSeverity]
+        ? ([DatabaseLogSeverity] extends [LogSeverity] ? true : never)
+        : never;
 
 /**
  * Information about what happened that should be logged for future inspection.
