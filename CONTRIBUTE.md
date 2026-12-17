@@ -35,14 +35,9 @@ It is recommended to run `build`, `lint` and `test` prior to committing a change
 ### Local development environment
 
 To run the local server, copy [`.env.development.sample`](.env.development.sample) to
-`.env.development` and fill in the details of a MySQL (or MariaDB) database as well as the
-encryption secrets. Each of the sealing passwords (`APP_COOKIE_PASSWORD`, `APP_PASSRESET_PASSWORD`,
-and `APP_REGISTRATION_PASSWORD`) must be at least 32 characters in length, and the column
-encryption key rings (`APP_ENCRYPTED_COLUMN_KEYS_ANPLAN`, `APP_ENCRYPTED_COLUMN_KEYS_DUTY_BOOK`,
-`APP_ENCRYPTED_COLUMN_KEYS_HOTELS`, `APP_ENCRYPTED_COLUMN_KEYS_REFUNDS`,
-`APP_ENCRYPTED_COLUMN_KEYS_SECRETS`, `APP_ENCRYPTED_COLUMN_KEYS_TRAININGS`,
-`APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS`, `APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX`) accept comma-separated
-`version:secret` entries (each secret >= 32 characters, e.g. `1:<secret>`).
+`.env.development` and fill in your MySQL (or MariaDB) connection details and application
+secrets. Sealing passwords and `APP_ENCRYPTED_COLUMN_KEYS_*` key rings (comma-separated
+`version:secret` entries) each require secrets of at least 32 characters.
 
 ```bash
 $ npm run dev                 # Local dev server with Turbopack and hot reload
