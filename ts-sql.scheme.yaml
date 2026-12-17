@@ -120,7 +120,7 @@ tables:
     type: text
     nullable: false
   - name: email_account_smtp_password
-    type: text
+    type: varbinary(512)
     nullable: false
   - name: email_account_created
     type: datetime
@@ -152,7 +152,7 @@ tables:
       `email_account_smtp_hostname` text NOT NULL,
       `email_account_smtp_port` int(4) unsigned NOT NULL,
       `email_account_smtp_username` text NOT NULL,
-      `email_account_smtp_password` text NOT NULL,
+      `email_account_smtp_password` varbinary(512) NOT NULL,
       `email_account_created` datetime NOT NULL,
       `email_account_updated` datetime NOT NULL,
       `email_account_deleted` datetime DEFAULT NULL,
@@ -674,6 +674,38 @@ tables:
       `setting_name` varchar(64) NOT NULL,
       `setting_value` text NOT NULL,
       UNIQUE KEY `setting_name` (`setting_name`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+- name: secrets
+  type: BASE TABLE
+  columns:
+  - name: secret_name
+    type: varchar(64)
+    nullable: false
+  - name: secret_value
+    type: varbinary(2048)
+    nullable: false
+  - name: secret_updated
+    type: datetime
+    nullable: false
+  indexes:
+  - name: PRIMARY
+    def: PRIMARY KEY (secret_name) USING BTREE
+    table: secrets
+    columns:
+    - secret_name
+  constraints:
+  - name: PRIMARY
+    type: PRIMARY KEY
+    def: PRIMARY KEY (secret_name)
+    table: secrets
+    columns:
+    - secret_name
+  def: |-
+    CREATE TABLE `secrets` (
+      `secret_name` varchar(64) NOT NULL,
+      `secret_value` varbinary(2048) NOT NULL,
+      `secret_updated` datetime NOT NULL,
+      PRIMARY KEY (`secret_name`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 - name: hotels
   type: BASE TABLE

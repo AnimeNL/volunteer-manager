@@ -145,6 +145,10 @@ do {
     generator.registerEncryptedColumn(
         'activities', 'activity_report_to_name', 'APP_ENCRYPTED_COLUMN_KEYS_ANPLAN');
     generator.registerEncryptedColumn(
+        'email_accounts', 'email_account_smtp_password', 'APP_ENCRYPTED_COLUMN_KEYS_SECRETS');
+    generator.registerEncryptedColumn(
+        'secrets', 'secret_value', 'APP_ENCRYPTED_COLUMN_KEYS_SECRETS');
+    generator.registerEncryptedColumn(
         'users_events_preferences_refunds', 'refund_ticket_number',
         'APP_ENCRYPTED_COLUMN_KEYS_REFUNDS');
     generator.registerEncryptedColumn(

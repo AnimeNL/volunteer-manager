@@ -45,6 +45,7 @@ export { tRoles } from './scheme/RolesTable';
 export { tScheduleLogs } from './scheme/ScheduleLogsTable';
 export { tScheduleReminders } from './scheme/ScheduleRemindersTable';
 export { tSchedule } from './scheme/ScheduleTable';
+export { tSecrets } from './scheme/SecretsTable';
 export { tSettings } from './scheme/SettingsTable';
 export { tShiftsCategories } from './scheme/ShiftsCategoriesTable';
 export { tShifts } from './scheme/ShiftsTable';

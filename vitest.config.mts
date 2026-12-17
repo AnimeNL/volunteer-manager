@@ -67,6 +67,7 @@ export default defineConfig({
             APP_COOKIE_PASSWORD: '3P72PZv>)v42[GUS%(st[%<(o.^f58Vy',
             APP_ENCRYPTED_COLUMN_KEYS_ANPLAN: '1:kP3#mN9!vR7@xL4$wQ2^zT6&bH8*cJ5%',
             APP_ENCRYPTED_COLUMN_KEYS_REFUNDS: '1:nQ7!xP2@mR9#vL5$wK3^zT8&bH4*cJ6%',
+            APP_ENCRYPTED_COLUMN_KEYS_SECRETS: '1:sW4@pM8#kR2!xL6$vQ9^zT3&bH5*cJ7%',
             APP_PASSRESET_PASSWORD: 'kf205;e8.F*=AS9ItS(aQ$s;z&PM>6u?',
             APP_REGISTRATION_PASSWORD: 'fK&K4dK6zd7<&AXz$yi>}5Z=uoqbkfFR',
             APP_SMTP_HOST: 'mail.example.com',
