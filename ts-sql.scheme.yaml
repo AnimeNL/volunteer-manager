@@ -1545,7 +1545,7 @@ tables:
     nullable: true
     default: "NULL"
   - name: registration_notes
-    type: text
+    type: blob
     nullable: true
     default: "NULL"
   - name: hotel_eligible
@@ -1637,7 +1637,7 @@ tables:
       `registration_date` datetime DEFAULT NULL,
       `registration_status` enum('Registered','Cancelled','Accepted','Rejected') NOT NULL DEFAULT 'Registered',
       `registration_owner_id` int(4) unsigned DEFAULT NULL,
-      `registration_notes` text DEFAULT NULL,
+      `registration_notes` blob DEFAULT NULL,
       `hotel_eligible` tinyint(1) unsigned DEFAULT NULL,
       `training_eligible` tinyint(1) unsigned DEFAULT NULL,
       `availability_event_limit` int(8) unsigned DEFAULT NULL,

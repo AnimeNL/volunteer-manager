@@ -3,9 +3,10 @@
 
 import { AccessControl } from '@lib/auth/access';
 import { VolunteerAccess } from '../lib/access/VolunteerAccess';
+import { buildTestEventState } from '@lib/test/eventState';
+import { createEncryptedColumnAdapter } from '@lib/database/ColumnCrypto';
 import { spyOnAuthUser } from '@lib/test/authMock';
 import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
-import { buildTestEventState } from '@lib/test/eventState';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -82,7 +83,21 @@ describe('VolunteerNotesActions', () => {
         });
 
         expect(result).toEqual({ success: true });
-        expect(executedParams[0]).toContain('Has venue keys');
+        expect(executedParams[0][0]).toBeInstanceOf(Buffer);
+        const notesAdapter = createEncryptedColumnAdapter({
+            table: 'users_events',
+            column: 'registration_notes',
+            keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS',
+            typeName: 'EncryptedUsersEventsRegistrationNotes',
+        });
+        expect(notesAdapter.transformValueFromDB(
+            executedParams[0][0],
+            'EncryptedUsersEventsRegistrationNotes',
+            {
+                transformValueFromDB: v => v,
+                transformValueToDB: v => v,
+                transformPlaceholder: () => '',
+            })).toBe('Has venue keys');
         expect(executedParams[1]).toContain(null);
         expect(mockInvalidateCache).toHaveBeenCalledTimes(1);
         expect(mockInvalidateCache).toHaveBeenCalledWith(

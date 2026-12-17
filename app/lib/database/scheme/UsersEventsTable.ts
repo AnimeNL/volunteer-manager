@@ -10,7 +10,15 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
+import { createEncryptedColumnAdapter } from '../ColumnCrypto';
 import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+
+const kRegistrationNotesAdapter = createEncryptedColumnAdapter({
+    table: 'users_events',
+    column: 'registration_notes',
+    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS',
+    typeName: 'EncryptedUsersEventsRegistrationNotes',
+});
 
 export const kRegistrationStatus = {
     Registered: 'Registered',
@@ -29,7 +37,7 @@ export class UsersEventsTable extends Table<DBConnection, 'UsersEventsTable'> {
     registrationDate = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('registration_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     registrationStatus = this.columnWithDefaultValue<RegistrationStatus>('registration_status', 'enum', 'RegistrationStatus');
     registrationOwnerId = this.optionalColumnWithDefaultValue('registration_owner_id', 'int');
-    registrationNotes = this.optionalColumnWithDefaultValue('registration_notes', 'string');
+    registrationNotes = this.optionalColumnWithDefaultValue<string>('registration_notes', 'custom', 'EncryptedUsersEventsRegistrationNotes', kRegistrationNotesAdapter);
     hotelEligible = this.optionalColumnWithDefaultValue('hotel_eligible', 'boolean');
     trainingEligible = this.optionalColumnWithDefaultValue('training_eligible', 'boolean');
     availabilityEventLimit = this.optionalColumnWithDefaultValue('availability_event_limit', 'int');
