@@ -5,7 +5,9 @@ privately using [GitHub Security Advisories](https://github.com/AnimeNL/voluntee
 or by e-mailing [peter@animecon.nl](mailto:peter@animecon.nl).
 
 Include a clear description of the issue, reproduction steps, and potential impact. Reports are
-acknowledged promptly and coordinated before any public disclosure.
+acknowledged within a few days and coordinated before any public disclosure. Security fixes are
+applied to the `main` branch and deployed to production; older releases and third-party forks are
+not separately supported.
 
 # Security Architecture
 
@@ -41,6 +43,9 @@ technical documentation.
 * **Server Action guards:** Server Actions execute through a centralized wrapper that enforces
   authentication by default (requiring explicit opt-in for visitor actions), validates all inputs
   against Zod schemas, and records validation and runtime failures centrally.
+* **Inbound webhook verification:** Third-party webhooks (such as Twilio SMS and WhatsApp
+  callbacks) are cryptographically authenticated using provider request signatures before processing
+  and recorded in dedicated webhook audit logs.
 
 For full implementation details, threat-model tradeoffs, and architectural comparisons, see
 [Authentication & Authorization](app/lib/auth/README.md).
@@ -66,6 +71,11 @@ For full implementation details, threat-model tradeoffs, and architectural compa
 * **Controlled data exports:** Shared data exports (such as volunteer rosters and refund records)
   are gated by unguessable slugs, an explicit enable/disable toggle, expiration dates, maximum view
   limits, and per-access IP and user logging.
+* **Safe rich-text rendering & file uploads:** Markdown content is compiled server-side directly
+  into React components without raw HTML pass-through, and links are restricted to safe URI schemes
+  to prevent stored XSS. Uploaded images (such as avatars) enforce size limits and PNG file
+  signature validation, are stored under unguessable 12-character hashes rather than sequential IDs,
+  and are served with `X-Content-Type-Options: nosniff`.
 * **Parameterized, type-safe queries:** All database queries are built against schema-generated
   definitions using strictly parameterized bindings, preventing SQL injection while enforcing
   explicit, scoped transactional boundaries.
@@ -92,6 +102,6 @@ For more on database connectivity, transactions, and schema management, see
   reverse proxy to validate `Host` and overwrite `X-Forwarded-For`.
 * **HTTP security headers:** Responses include the following headers:
   * `X-Content-Type-Options: nosniff`
-  * `X-Frame-Options: DENY`
+  * `X-Frame-Options: DENY` (`SAMEORIGIN` for `/images/logo.svg`)
   * `Referrer-Policy: strict-origin-when-cross-origin`
   * `Strict-Transport-Security: max-age=31536000; includeSubDomains` (in production)
