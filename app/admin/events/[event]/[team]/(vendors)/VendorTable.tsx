@@ -275,6 +275,9 @@ export function VendorTable(props: VendorTableProps) {
             });
 
             break;
+
+        case 'security':
+            break;
     }
 
     const columns: Column<ExtractRowModel<typeof vendorDataSource>>[] = [

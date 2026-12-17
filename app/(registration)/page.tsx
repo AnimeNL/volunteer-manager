@@ -24,9 +24,9 @@ export default async function RootPage(params: PageProps<'/'>) {
             return <LandingPage environment={environment} searchParams={params.searchParams} />;
         case kEnvironmentPurpose.Placeholder:
             return <PlaceholderPage />;
+        case kEnvironmentPurpose.DelARie:
+            notFound();
     }
-
-    notFound();
 }
 
 export const generateMetadata = generatePortalMetadataFn();

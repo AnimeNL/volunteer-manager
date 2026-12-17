@@ -15,15 +15,16 @@ import { readSetting } from '@lib/Settings';
 export function isTicketServiceConfigured(
     event: Pick<CachedEvent, 'tickets' | 'integrations'>): boolean
 {
-    switch (event.tickets?.provider) {
+    if (!event.tickets?.provider)
+        return false;
+
+    switch (event.tickets.provider) {
         case 'Weeztix':
             return !!event.integrations?.weeztixEventId;
 
         case 'YourTicketProvider':
             return !!event.integrations?.yourTicketProviderEventId;
     }
-
-    return false;
 }
 
 /**
@@ -35,11 +36,11 @@ export async function createTicketService(eventIdentifier: number | string)
     : Promise<TicketService | undefined>
 {
     const event = await getEvent(eventIdentifier);
-    if (!event)
+    if (!event?.tickets?.provider)
         return undefined;
 
     let service: TicketService | undefined;
-    switch (event.tickets?.provider) {
+    switch (event.tickets.provider) {
         case 'Weeztix': {
             const weeztixCompanyId = await readSetting('integration-weeztix-company-id');
             if (!!event?.integrations?.weeztixEventId && !!weeztixCompanyId) {

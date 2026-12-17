@@ -173,15 +173,15 @@ export function ApplicationProgress(props: ApplicationProgressProps) {
         }
     }
 
-    if (application.status === 'Accepted')
-        return <ApplicationProgressAccepted {...props} />;
-
     let containerStyle: SxProps<Theme> = { /* no styles */ };
     let icon: React.ReactNode;
     let title: React.ReactNode;
     let explanation: React.ReactNode;
 
     switch (application.status) {
+        case 'Accepted':
+            return <ApplicationProgressAccepted {...props} />;
+
         case 'Registered':
             containerStyle = kStyles.containerRegistered;
             icon = <HowToVoteIcon fontSize="inherit" />;

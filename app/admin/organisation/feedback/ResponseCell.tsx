@@ -25,6 +25,14 @@ export function ResponseHeader() {
  * Renders the custom response column cells.
  */
 export function ResponseCell({ row }: { row: { response?: FeedbackResponse } }) {
+    if (!row.response) {
+        return (
+            <Tooltip title="The feedback is pending">
+                <MoreHorizIcon color="warning" fontSize="small" />
+            </Tooltip>
+        );
+    }
+
     switch (row.response) {
         case 'Acknowledged':
             return (
@@ -54,10 +62,4 @@ export function ResponseCell({ row }: { row: { response?: FeedbackResponse } }) 
                 </Tooltip>
             );
     }
-
-    return (
-        <Tooltip title="The feedback is pending">
-            <MoreHorizIcon color="warning" fontSize="small" />
-        </Tooltip>
-    );
 }
