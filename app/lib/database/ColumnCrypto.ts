@@ -43,11 +43,6 @@ const kAnonymizedSentinel = Buffer.from([ kAnonymizedMarkerByte ]);
  */
 export interface EncryptedColumnOptions {
     /**
-     * Environment variable holding comma-separated `<version>:<secret>` key entries.
-     */
-    envVar: string;
-
-    /**
      * Database table name, bound into the AAD to prevent cross-table ciphertext swapping.
      */
     table: string;
@@ -56,6 +51,11 @@ export interface EncryptedColumnOptions {
      * Database column name, bound into the AAD to prevent cross-column ciphertext swapping.
      */
     column: string;
+
+    /**
+     * Environment variable holding comma-separated `<version>:<secret>` key entries.
+     */
+    keysEnv: string;
 
     /**
      * Custom `ts-sql-query` type name handled by the adapter.
@@ -88,12 +88,12 @@ const keyRingCache = new Map<string, { raw: string; ring: KeyRing }>();
 let cipherSupported: boolean | undefined;
 
 /**
- * Parses a single `<version>:<secret>` entry from `envVar`.
+ * Parses a single `<version>:<secret>` entry from `keysEnv`.
  */
-function parseKeyEntry(envVar: string, entry: string): { version: number; secret: string } {
+function parseKeyEntry(keysEnv: string, entry: string): { version: number; secret: string } {
     const colonIndex = entry.indexOf(':');
     if (colonIndex <= 0)
-        throw new Error(`Invalid ${envVar} entry: expected "<version>:<secret>".`);
+        throw new Error(`Invalid ${keysEnv} entry: expected "<version>:<secret>".`);
 
     const versionStr = entry.slice(0, colonIndex).trim();
     const secret = entry.slice(colonIndex + 1);
@@ -102,12 +102,12 @@ function parseKeyEntry(envVar: string, entry: string): { version: number; secret
     if (!Number.isInteger(version) || version < 1 || version > 255 ||
         String(version) !== versionStr)
     {
-        throw new Error(`Invalid ${envVar} encryption key version: "${versionStr}".`);
+        throw new Error(`Invalid ${keysEnv} encryption key version: "${versionStr}".`);
     }
 
     if (secret.length < kMinimumSecretLength) {
         throw new Error(
-            `${envVar} encryption key v${version} must be at least ${kMinimumSecretLength} ` +
+            `${keysEnv} encryption key v${version} must be at least ${kMinimumSecretLength} ` +
             'characters long.');
     }
 
@@ -115,23 +115,23 @@ function parseKeyEntry(envVar: string, entry: string): { version: number; secret
 }
 
 /**
- * Derives a domain-separated AES-256 encryption key for the given `envVar`, `version`, and
+ * Derives a domain-separated AES-256 encryption key for the given `keysEnv`, `version`, and
  * `secret`.
  */
-function deriveKey(envVar: string, version: number, secret: string): DerivedKey {
+function deriveKey(keysEnv: string, version: number, secret: string): DerivedKey {
     const ikm = Buffer.from(secret, 'utf8');
     const encKey = Buffer.from(crypto.hkdfSync(
         'sha256', ikm, kHkdfSalt,
-        Buffer.from(`animecon:column-enc:${envVar}:v${version}`, 'utf8'),
+        Buffer.from(`animecon:column-enc:${keysEnv}:v${version}`, 'utf8'),
         kKeyLengthBytes));
 
     return { version, encKey };
 }
 
 /**
- * Lazily loads, validates, and caches the key ring for `envVar`.
+ * Lazily loads, validates, and caches the key ring for `keysEnv`.
  */
-function getKeyRing(envVar: string): KeyRing {
+function getKeyRing(keysEnv: string): KeyRing {
     if (cipherSupported === undefined)
         cipherSupported = crypto.getCiphers().includes(kAlgorithm);
 
@@ -141,34 +141,34 @@ function getKeyRing(envVar: string): KeyRing {
             'required.');
     }
 
-    const raw = process.env[envVar];
+    const raw = process.env[keysEnv];
     if (!raw?.trim())
-        throw new Error(`${envVar} must be configured.`);
+        throw new Error(`${keysEnv} must be configured.`);
 
-    const cached = keyRingCache.get(envVar);
+    const cached = keyRingCache.get(keysEnv);
     if (cached && cached.raw === raw)
         return cached.ring;
 
     const entries = raw.split(',').map(part => part.trim()).filter(Boolean);
     if (!entries.length)
-        throw new Error(`${envVar} must contain at least one key.`);
+        throw new Error(`${keysEnv} must contain at least one key.`);
 
     const byVersion = new Map<number, DerivedKey>();
     let primary: DerivedKey | undefined;
 
     for (const entry of entries) {
-        const { version, secret } = parseKeyEntry(envVar, entry);
+        const { version, secret } = parseKeyEntry(keysEnv, entry);
         if (byVersion.has(version))
-            throw new Error(`Duplicate ${envVar} encryption key version: ${version}.`);
+            throw new Error(`Duplicate ${keysEnv} encryption key version: ${version}.`);
 
-        const derived = deriveKey(envVar, version, secret);
+        const derived = deriveKey(keysEnv, version, secret);
         byVersion.set(version, derived);
         if (!primary)
             primary = derived;
     }
 
     const ring: KeyRing = { primary: primary!, byVersion };
-    keyRingCache.set(envVar, { raw, ring });
+    keyRingCache.set(keysEnv, { raw, ring });
     return ring;
 }
 
@@ -203,7 +203,7 @@ function buildAad(table: string, column: string, keyVersion: number): Buffer {
  * Binary envelope: `[version (1B) | nonce (12B) | ciphertext | authTag (16B)]` (29-byte overhead).
  */
 export function createEncryptedColumnAdapter(options: EncryptedColumnOptions): TypeAdapter {
-    const { anonymizedLabel, column, envVar, table, typeName } = options;
+    const { anonymizedLabel, column, keysEnv, table, typeName } = options;
 
     return {
         transformValueFromDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
@@ -229,10 +229,10 @@ export function createEncryptedColumnAdapter(options: EncryptedColumnOptions): T
                 throw new Error(`Encrypted payload for ${table}.${column} is truncated.`);
 
             const keyVersion = value[0];
-            const { byVersion } = getKeyRing(envVar);
+            const { byVersion } = getKeyRing(keysEnv);
             const key = byVersion.get(keyVersion);
             if (!key)
-                throw new Error(`Unknown ${envVar} encryption key version: ${keyVersion}.`);
+                throw new Error(`Unknown ${keysEnv} encryption key version: ${keyVersion}.`);
 
             const nonce = value.subarray(1, 1 + kNonceLengthBytes);
             const ciphertext =
@@ -266,7 +266,7 @@ export function createEncryptedColumnAdapter(options: EncryptedColumnOptions): T
             if (anonymizedLabel !== undefined && value === anonymizedLabel)
                 return kAnonymizedSentinel;
 
-            const { primary } = getKeyRing(envVar);
+            const { primary } = getKeyRing(keysEnv);
             const nonce = crypto.randomBytes(kNonceLengthBytes);
 
             const cipher = crypto.createCipheriv(

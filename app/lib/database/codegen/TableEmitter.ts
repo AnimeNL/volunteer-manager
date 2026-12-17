@@ -57,6 +57,16 @@ export interface TypeRule {
 }
 
 /**
+ * Configuration for an encrypted binary column backed by `ColumnCrypto`.
+ */
+export interface EncryptedColumnConfig {
+    table: string;
+    column: string;
+    keysEnv: string;
+    anonymizedLabel?: string;
+}
+
+/**
  * Generated TypeScript file output for a single database table.
  */
 export interface EmittedTable {
@@ -70,6 +80,15 @@ interface EnumDefinition {
     values: string[];
 }
 
+interface EncryptedAdapterDefinition {
+    constName: string;
+    table: string;
+    column: string;
+    keysEnv: string;
+    typeName: string;
+    anonymizedLabel?: string;
+}
+
 interface ResolvedColumn {
     propertyName: string;
     method: string;
@@ -78,15 +97,27 @@ interface ResolvedColumn {
 }
 
 /**
+ * Pattern matching binary SQL column types capable of storing encrypted envelopes.
+ */
+const kBinaryColumnTypePattern = /^((tiny|medium|long)?blob|varbinary\(\d+\))$/i;
+
+/**
  * Emits a TypeScript `ts-sql-query` `Table` class file from a parsed `TableSchema`.
  */
 export class TableEmitter {
     #connectionImportPath: string;
     #typeRules: readonly TypeRule[];
+    #encryptedColumns: Map<string, EncryptedColumnConfig>;
 
-    constructor(connectionImportPath: string, typeRules: readonly TypeRule[] = []) {
+    constructor(
+        connectionImportPath: string,
+        typeRules: readonly TypeRule[] = [],
+        encryptedColumns: readonly EncryptedColumnConfig[] = [],
+    ) {
         this.#connectionImportPath = connectionImportPath;
         this.#typeRules = typeRules;
+        this.#encryptedColumns = new Map(
+            encryptedColumns.map(config => [ `${config.table}.${config.column}`, config ]));
     }
 
     /**
@@ -100,18 +131,24 @@ export class TableEmitter {
 
         const usedAdapters = new Map<string, string>();
         const enums: EnumDefinition[] = [];
+        const encryptedAdapters: EncryptedAdapterDefinition[] = [];
         const resolvedColumns = table.columns.map(column =>
             this.#resolveColumn(
+                table.name,
+                baseName,
                 column,
                 primaryKeys.has(column.name),
                 usedAdapters,
                 enums,
+                encryptedAdapters,
             ));
 
         const sections: string[] = [
             this.#emitHeader().join('\n'),
             this.#emitImports(usedAdapters).join('\n'),
             ...enums.map(enumDef => this.#emitEnum(enumDef).join('\n')),
+            ...encryptedAdapters.map(
+                adapterDef => this.#emitEncryptedAdapter(adapterDef).join('\n')),
             this.#emitTableClass(className, table.name, resolvedColumns).join('\n'),
             `export const ${instanceName} = new ${className}();`,
         ];
@@ -123,13 +160,17 @@ export class TableEmitter {
     }
 
     #resolveColumn(
+        tableName: string,
+        tableBaseName: string,
         column: ColumnSchema,
         isPrimaryKey: boolean,
         usedAdapters: Map<string, string>,
         enums: EnumDefinition[],
+        encryptedAdapters: EncryptedAdapterDefinition[],
     ): ResolvedColumn {
         const method = this.#selectMethod(column, isPrimaryKey);
-        const resolvedType = this.#resolveColumnType(column, usedAdapters, enums);
+        const resolvedType = this.#resolveColumnType(
+            tableName, tableBaseName, column, usedAdapters, enums, encryptedAdapters);
 
         return {
             propertyName: this.#toCamelCase(column.name),
@@ -150,10 +191,41 @@ export class TableEmitter {
     }
 
     #resolveColumnType(
+        tableName: string,
+        tableBaseName: string,
         column: ColumnSchema,
         usedAdapters: Map<string, string>,
         enums: EnumDefinition[],
+        encryptedAdapters: EncryptedAdapterDefinition[],
     ): { genericType?: string; args: string[] } {
+        const encrypted = this.#encryptedColumns.get(`${tableName}.${column.name}`);
+        if (encrypted) {
+            if (!kBinaryColumnTypePattern.test(column.type)) {
+                throw new Error(
+                    `Encrypted column "${tableName}.${column.name}" must use a binary SQL type ` +
+                    `(got "${column.type}").`);
+            }
+
+            const columnPascal = this.#toPascalCase(column.name);
+            const constName = `k${columnPascal}Adapter`;
+            const typeName = `Encrypted${tableBaseName}${columnPascal}`;
+
+            usedAdapters.set('createEncryptedColumnAdapter', '../ColumnCrypto');
+            encryptedAdapters.push({
+                constName,
+                table: encrypted.table,
+                column: encrypted.column,
+                keysEnv: encrypted.keysEnv,
+                typeName,
+                anonymizedLabel: encrypted.anonymizedLabel,
+            });
+
+            return {
+                genericType: 'string',
+                args: [ "'custom'", `'${typeName}'`, constName ],
+            };
+        }
+
         for (const rule of this.#typeRules) {
             if (!rule.pattern.test(column.type))
                 continue;
@@ -251,6 +323,23 @@ export class TableEmitter {
         lines.push('} as const;');
         lines.push('');
         lines.push(`export type ${enumDef.typeName} = keyof typeof ${enumDef.constName};`);
+        return lines;
+    }
+
+    #emitEncryptedAdapter(adapterDef: EncryptedAdapterDefinition): string[] {
+        const escape = (value: string) => value.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
+        const lines = [
+            `const ${adapterDef.constName} = createEncryptedColumnAdapter({`,
+            `    table: '${escape(adapterDef.table)}',`,
+            `    column: '${escape(adapterDef.column)}',`,
+            `    keysEnv: '${escape(adapterDef.keysEnv)}',`,
+            `    typeName: '${escape(adapterDef.typeName)}',`,
+        ];
+
+        if (adapterDef.anonymizedLabel !== undefined)
+            lines.push(`    anonymizedLabel: '${escape(adapterDef.anonymizedLabel)}',`);
+
+        lines.push('});');
         return lines;
     }
 

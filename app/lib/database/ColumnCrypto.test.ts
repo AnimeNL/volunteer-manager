@@ -29,7 +29,7 @@ describe('ColumnCrypto', () => {
 
     it('roundtrips empty, ASCII, and multi-byte UTF-8 strings with 29-byte overhead', () => {
         const adapter = createEncryptedColumnAdapter({
-            envVar: kEnvVar,
+            keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
             typeName: kTypeName,
@@ -70,7 +70,7 @@ describe('ColumnCrypto', () => {
 
     it('produces distinct ciphertexts for identical plaintexts using random nonces', () => {
         const adapter = createEncryptedColumnAdapter({
-            envVar: kEnvVar,
+            keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_email',
             typeName: kTypeName,
@@ -86,7 +86,7 @@ describe('ColumnCrypto', () => {
 
     it('supports the 1-byte 0x00 sentinel only when anonymizedLabel is configured', () => {
         const withSentinel = createEncryptedColumnAdapter({
-            envVar: kEnvVar,
+            keysEnv: kEnvVar,
             table: 'users_events_preferences_refunds',
             column: 'refund_account_iban',
             typeName: kTypeName,
@@ -99,7 +99,7 @@ describe('ColumnCrypto', () => {
         expect(withSentinel.transformValueFromDB(encoded, kTypeName, kNext)).toBe('(anonymized)');
 
         const withoutSentinel = createEncryptedColumnAdapter({
-            envVar: kEnvVar,
+            keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
             typeName: kTypeName,
@@ -114,21 +114,21 @@ describe('ColumnCrypto', () => {
 
     it('rejects tampered ciphertexts, tags, truncated payloads, and swaps', () => {
         const nameAdapter = createEncryptedColumnAdapter({
-            envVar: kEnvVar,
+            keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
             typeName: kTypeName,
         });
 
         const emailAdapter = createEncryptedColumnAdapter({
-            envVar: kEnvVar,
+            keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_email',
             typeName: kTypeName,
         });
 
         const otherTableAdapter = createEncryptedColumnAdapter({
-            envVar: kEnvVar,
+            keysEnv: kEnvVar,
             table: 'other_table',
             column: 'activity_report_to_name',
             typeName: kTypeName,
@@ -164,7 +164,7 @@ describe('ColumnCrypto', () => {
         // Even with the same raw secret, a different envVar derives a distinct key:
         vi.stubEnv(kOtherEnvVar, `1:${kKeyA}`);
         const otherSourceAdapter = createEncryptedColumnAdapter({
-            envVar: kOtherEnvVar,
+            keysEnv: kOtherEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
             typeName: kTypeName,
@@ -181,7 +181,7 @@ describe('ColumnCrypto', () => {
 
     it('supports zero-downtime key rotation via versioned key lists', () => {
         const adapter = createEncryptedColumnAdapter({
-            envVar: kEnvVar,
+            keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
             typeName: kTypeName,
@@ -208,7 +208,7 @@ describe('ColumnCrypto', () => {
 
     it('validates key ring formatting, versions, and secret length', () => {
         const adapter = createEncryptedColumnAdapter({
-            envVar: kEnvVar,
+            keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
             typeName: kTypeName,

@@ -115,6 +115,68 @@ describe('TableEmitter', () => {
         expect(emitted.content).toContain("vendorShirtSize = this.column<VendorShirtSize>('vendor_shirt_size', 'enum', 'VendorShirtSize');");
     });
 
+    it('emits encrypted column adapters with keysEnv and rejects non-binary columns', () => {
+        const emitter = new TableEmitter('../Connection', [], [
+            {
+                table: 'activities',
+                column: 'activity_report_to_email',
+                keysEnv: 'APP_ANPLAN_ENCRYPTION_KEYS',
+            },
+            {
+                table: 'activities',
+                column: 'activity_report_to_name',
+                keysEnv: 'APP_ANPLAN_ENCRYPTION_KEYS',
+                anonymizedLabel: '(anonymized)',
+            },
+        ]);
+
+        const emitted = emitter.emit({
+            name: 'activities',
+            type: 'BASE TABLE',
+            primaryKeyColumns: [ 'activity_id' ],
+            definition: '',
+            columns: [
+                { name: 'activity_id', type: 'int(8)', nullable: false, hasDefault: false, autoIncrement: false },
+                { name: 'activity_report_to_email', type: 'varbinary(512)', nullable: true, hasDefault: true, autoIncrement: false },
+                { name: 'activity_report_to_name', type: 'blob', nullable: true, hasDefault: true, autoIncrement: false },
+            ],
+        });
+
+        expect(emitted.content.match(/^import .*createEncryptedColumnAdapter/gm)?.length).toBe(1);
+        expect(emitted.content).toContain("import { createEncryptedColumnAdapter } from '../ColumnCrypto';");
+        expect(emitted.content).toContain([
+            'const kActivityReportToEmailAdapter = createEncryptedColumnAdapter({',
+            "    table: 'activities',",
+            "    column: 'activity_report_to_email',",
+            "    keysEnv: 'APP_ANPLAN_ENCRYPTION_KEYS',",
+            "    typeName: 'EncryptedActivitiesActivityReportToEmail',",
+            '});',
+        ].join('\n'));
+        expect(emitted.content).toContain([
+            'const kActivityReportToNameAdapter = createEncryptedColumnAdapter({',
+            "    table: 'activities',",
+            "    column: 'activity_report_to_name',",
+            "    keysEnv: 'APP_ANPLAN_ENCRYPTION_KEYS',",
+            "    typeName: 'EncryptedActivitiesActivityReportToName',",
+            "    anonymizedLabel: '(anonymized)',",
+            '});',
+        ].join('\n'));
+        expect(emitted.content).toContain(
+            "activityReportToEmail = this.optionalColumnWithDefaultValue<string>('activity_report_to_email', 'custom', 'EncryptedActivitiesActivityReportToEmail', kActivityReportToEmailAdapter);");
+        expect(emitted.content).toContain(
+            "activityReportToName = this.optionalColumnWithDefaultValue<string>('activity_report_to_name', 'custom', 'EncryptedActivitiesActivityReportToName', kActivityReportToNameAdapter);");
+
+        expect(() => emitter.emit({
+            name: 'activities',
+            type: 'BASE TABLE',
+            primaryKeyColumns: [],
+            definition: '',
+            columns: [
+                { name: 'activity_report_to_email', type: 'text', nullable: true, hasDefault: true, autoIncrement: false },
+            ],
+        })).toThrow(/must use a binary SQL type/);
+    });
+
     it('throws on unsupported SQL column types', () => {
         const emitter = new TableEmitter('../Connection');
         expect(() => emitter.emit({

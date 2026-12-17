@@ -7,6 +7,7 @@ import path from 'node:path';
 import { SchemaParser } from './SchemaParser.ts';
 import {
     type BuiltInColumnType,
+    type EncryptedColumnConfig,
     TableEmitter,
     type TypeAdapterMapping,
     type TypeRule,
@@ -21,6 +22,7 @@ export class CodeGenerator {
     #outputDirPath: string;
     #connectionImportPath: string;
     #typeRules: TypeRule[] = [];
+    #encryptedColumns: EncryptedColumnConfig[] = [];
 
     constructor(
         schemaPath: string,
@@ -47,13 +49,32 @@ export class CodeGenerator {
     }
 
     /**
+     * Registers a binary database column to be transparently encrypted and decrypted at rest via
+     * `ColumnCrypto`, using versioned keys from `keysEnv`.
+     */
+    registerEncryptedColumn(
+        table: string,
+        column: string,
+        keysEnv: string,
+        options?: { anonymizedLabel?: string },
+    ): void {
+        this.#encryptedColumns.push({
+            table,
+            column,
+            keysEnv,
+            anonymizedLabel: options?.anonymizedLabel,
+        });
+    }
+
+    /**
      * Generates all table files from `#schemaPath` into `#outputDirPath` and removes stale
      * `*Table.ts` files for tables that no longer exist.
      */
     async generate(): Promise<{ written: string[]; removed: string[] }> {
         const schemaYaml = await fs.readFile(this.#schemaPath, 'utf8');
         const tables = new SchemaParser().parse(schemaYaml);
-        const emitter = new TableEmitter(this.#connectionImportPath, this.#typeRules);
+        const emitter = new TableEmitter(
+            this.#connectionImportPath, this.#typeRules, this.#encryptedColumns);
 
         await fs.mkdir(this.#outputDirPath, { recursive: true });
 
