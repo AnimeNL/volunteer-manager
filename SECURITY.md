@@ -13,7 +13,9 @@ technical documentation.
   a session directly.
 * **Passkeys (WebAuthn):** Passkey authentication enforces explicit user verification, binds
   short-lived encrypted challenges to the specific ceremony and account to prevent cross-flow
-  replay, and monitors signature counters to help detect cloned authenticators.
+  replay, and monitors signature counters to help detect cloned authenticators. Sensitive
+  permissions, especially those that may grant access to PII, require a passkey-authenticated
+  session and are omitted otherwise.
 * **Revocable sessions & purpose-isolated tokens:** Per-device sessions are stored server-side as
   SHA-256 hashes of 256-bit secrets in `HttpOnly`, `Secure`, `SameSite=Lax` cookies, preventing
   session forgery from a database read leak and enabling immediate per-device or bulk revocation on
