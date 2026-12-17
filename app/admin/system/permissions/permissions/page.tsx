@@ -7,13 +7,14 @@ import { z } from 'zod/v4';
 import KeyIcon from '@mui/icons-material/Key';
 
 import type { Column } from '@app/admin/components/DataTable';
-import { DangerousCell, DangerousHeader } from '../PermissionCells';
+import { Cache } from '@lib/cache';
+import { DangerousCell, DangerousHeader, PasskeyCell, PasskeyHeader } from '../PermissionCells';
 import { DataTable, createDataSource, withRowModel } from '@app/admin/components/DataTable';
 import { LogBuilder } from '@lib/log';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { requireAuthentication } from '@lib/auth';
+import { requireAuthentication, requireAuthenticationContext } from '@lib/auth';
 import db, { tPermissions } from '@lib/database';
 
 import { kCrudOperations } from '../toPermissionList';
@@ -52,6 +53,11 @@ const kPermissionRowModel = withRowModel({
      * Whether this is a dangerous permission that warrants caution.
      */
     warning: z.boolean().optional(),
+
+    /**
+     * Whether this permission requires a passkey-authenticated session.
+     */
+    requirePasskey: z.boolean().optional(),
 });
 
 /**
@@ -64,7 +70,12 @@ type PermissionRow = z.infer<typeof kPermissionRowModel>;
  */
 const permissionsDataSource = createDataSource('admin/system/permissions', kPermissionRowModel, {
     async authorize(operation, props) {
-        await requireAuthentication(props.authenticationContext, 'system.permissions');
+        if (operation === 'read') {
+            await requireAuthentication(props.authenticationContext, 'system.permissions');
+        } else {
+            await requireAuthenticationContext(
+                'system.permissions', { bypassCache: true });
+        }
     },
 
     async list() {
@@ -75,6 +86,7 @@ const permissionsDataSource = createDataSource('admin/system/permissions', kPerm
                 description: tPermissions.permissionDescription,
                 operations: tPermissions.permissionOperations,
                 warning: tPermissions.permissionWarning,
+                requirePasskey: tPermissions.permissionRequirePasskey,
             })
             .executeSelectMany();
 
@@ -94,6 +106,7 @@ const permissionsDataSource = createDataSource('admin/system/permissions', kPerm
                 type: descriptor.type === 'crud' ? 'CRUD' : 'Boolean',
                 operations: permission?.operations?.split(',').filter(Boolean).sort(),
                 warning: permission?.warning,
+                requirePasskey: permission?.requirePasskey,
             });
         }
 
@@ -116,6 +129,7 @@ const permissionsDataSource = createDataSource('admin/system/permissions', kPerm
         const permissionName = updatedRow.name ?? '';
         const permissionDescription = updatedRow.description ?? '';
         const permissionWarning = !!updatedRow.warning;
+        const permissionRequirePasskey = !!updatedRow.requirePasskey;
 
         const permissionOperations =
             descriptor.type === 'crud' && updatedRow.operations && updatedRow.operations.length > 0
@@ -129,18 +143,38 @@ const permissionsDataSource = createDataSource('admin/system/permissions', kPerm
                 permissionDescription,
                 permissionOperations,
                 permissionWarning,
+                permissionRequirePasskey,
             })
             .onConflictDoUpdateSet({
                 permissionName,
                 permissionDescription,
                 permissionOperations,
                 permissionWarning,
+                permissionRequirePasskey,
             })
             .executeInsert();
+
+        const passkeyCache = Cache.getInstance('PasskeyPermissions');
+        const cachedPasskeyPermissions = passkeyCache.get();
+        if (cachedPasskeyPermissions) {
+            const updatedPasskeyPermissions = new Set(cachedPasskeyPermissions);
+            if (permissionRequirePasskey)
+                updatedPasskeyPermissions.add(updatedRow.id);
+            else
+                updatedPasskeyPermissions.delete(updatedRow.id);
+
+            passkeyCache.set(updatedPasskeyPermissions);
+        }
 
         LogBuilder.for('UpdatePermission')
             .withInitiatorUser(props.user)
             .withSeverity('Warning')
+            .withDiff({
+                requirePasskey: {
+                    before: !!previousRow.requirePasskey,
+                    after: permissionRequirePasskey,
+                },
+            })
             .record({
                 permission: updatedRow.id,
             });
@@ -218,6 +252,23 @@ export default async function PermissionsPage() {
             templateProps: {
                 headerComponent: DangerousHeader,
                 component: DangerousCell,
+            },
+        },
+        {
+            field: 'requirePasskey',
+            align: 'center',
+            headerName: 'Passkey',
+            headerAlign: 'center',
+            description: 'Does this permission require a passkey?',
+            editable: true,
+            sortable: false,
+            type: 'boolean',
+            width: 50,
+
+            template: 'component',
+            templateProps: {
+                headerComponent: PasskeyHeader,
+                component: PasskeyCell,
             },
         },
     ];

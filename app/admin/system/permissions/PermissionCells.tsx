@@ -4,6 +4,7 @@
 'use client';
 
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import FingerprintIcon from '@mui/icons-material/Fingerprint';
 import Tooltip from '@mui/material/Tooltip';
 import WarningOutlinedIcon from '@mui/icons-material/WarningOutlined';
 
@@ -32,6 +33,38 @@ export function DangerousCell(props: { row: { warning?: boolean } }) {
         return (
             <Tooltip title="Standard permission">
                 <CheckCircleOutlinedIcon color="success" fontSize="small" />
+            </Tooltip>
+        );
+    }
+
+    return null;
+}
+
+/**
+ * Header for the column that indicates whether a permission requires a passkey.
+ */
+export function PasskeyHeader() {
+    return (
+        <Tooltip title="Does this permission require a passkey?">
+            <FingerprintIcon color="primary" fontSize="small" />
+        </Tooltip>
+    );
+}
+
+/**
+ * Cell to visualise whether a permission requires a passkey-authenticated session.
+ */
+export function PasskeyCell(props: { row: { requirePasskey?: boolean } }) {
+    if (props.row.requirePasskey === true) {
+        return (
+            <Tooltip title="Passkey required">
+                <FingerprintIcon color="warning" fontSize="small" />
+            </Tooltip>
+        );
+    } else if (props.row.requirePasskey === false) {
+        return (
+            <Tooltip title="Any session">
+                <FingerprintIcon color="disabled" fontSize="small" />
             </Tooltip>
         );
     }
