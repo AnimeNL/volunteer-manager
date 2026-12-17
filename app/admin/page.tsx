@@ -8,6 +8,7 @@ import { BirthdayCard } from './dashboard/BirthdayCard';
 import { DashboardGrid } from './dashboard/DashboardGrid';
 import { DatabaseCard } from './dashboard/DatabaseCard';
 import { EventCard } from './dashboard/EventCard';
+import { PasskeyWarningCard } from './dashboard/PasskeyWarningCard';
 import { ProfilePromotionCard } from './dashboard/ProfilePromotionCard';
 import { SchedulerCard } from './dashboard/SchedulerCard';
 import { TodoCard, queryTodoItems } from './dashboard/TodoCard';
@@ -27,9 +28,17 @@ export default async function AdminPage() {
         queryTodoItems(user.id, access),
     ]);
 
+    const omittedPasskeyPermissions = access.getOmittedPasskeyPermissions();
+
     const cards: React.ReactNode[] = [
         <EventCard key="event-card" access={access} />,
     ];
+
+    if (omittedPasskeyPermissions.length > 0) {
+        cards.push(
+            <PasskeyWarningCard key="passkey-warning"
+                                omittedPermissions={omittedPasskeyPermissions} />);
+    }
 
     if (todoItems.length > 0)
         cards.push(<TodoCard key="todo-card" items={todoItems} />);
