@@ -715,8 +715,7 @@ export async function accessExport(formData: unknown) {
                 views: db.count(exportsLogsJoin.exportLogId),
             })
             .groupBy(tExports.exportId)
-            .having(tExports.exportExpirationViews.greaterThan(
-                db.count(exportsLogsJoin.exportLogId)))
+            .having(columns => columns.maximumViews.greaterThan(columns.views))
             .executeSelectNoneOrOne();
 
         if (!metadata)
