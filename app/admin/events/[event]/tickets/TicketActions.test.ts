@@ -8,7 +8,7 @@ import { useMockConnection } from '@lib/database/ConnectionMock';
 import { associatePurchase, cancelPurchase } from './TicketActions';
 
 const mockCreateTicketService = vi.fn();
-const mockCancelTicketExecuteNow = vi.fn();
+const mockExecuteTaskNow = vi.fn();
 
 let currentGrants = 'event.visible,volunteers.tickets';
 
@@ -40,10 +40,8 @@ vi.mock('@lib/tickets', () => ({
     createTicketService: (...args: unknown[]) => mockCreateTicketService(...args),
 }));
 
-vi.mock('@lib/scheduler/tasks/CancelTicketTask', () => ({
-    CancelTicketTask: {
-        ExecuteNow: (...args: unknown[]) => mockCancelTicketExecuteNow(...args),
-    },
+vi.mock('@lib/scheduler', () => ({
+    executeTaskNow: (...args: unknown[]) => mockExecuteTaskNow(...args),
 }));
 
 describe('TicketActions', () => {
@@ -52,7 +50,7 @@ describe('TicketActions', () => {
     beforeEach(() => {
         currentGrants = 'event.visible,volunteers.tickets';
         mockCreateTicketService.mockReset();
-        mockCancelTicketExecuteNow.mockReset();
+        mockExecuteTaskNow.mockReset();
         mockForbidden.mockClear();
     });
 
@@ -69,7 +67,7 @@ describe('TicketActions', () => {
         await expect(cancelPurchase('2026', 'order-1')).rejects.toThrow(
             'NEXT_HTTP_ERROR_FALLBACK;403');
         expect(mockForbidden).toHaveBeenCalledTimes(1);
-        expect(mockCancelTicketExecuteNow).not.toHaveBeenCalled();
+        expect(mockExecuteTaskNow).not.toHaveBeenCalled();
     });
 
     it('rejects cancelling a purchase that is already cancelled', async () => {
@@ -87,7 +85,7 @@ describe('TicketActions', () => {
             success: false,
             error: 'This purchase has already been cancelled.',
         });
-        expect(mockCancelTicketExecuteNow).not.toHaveBeenCalled();
+        expect(mockExecuteTaskNow).not.toHaveBeenCalled();
     });
 
     it('disassociates linked volunteers and cancels the order via CancelTicketTask', async () => {
@@ -101,7 +99,7 @@ describe('TicketActions', () => {
         });
 
         mockConnection.expect('selectOneColumnManyRows', () => [ 101 ]);
-        mockCancelTicketExecuteNow.mockResolvedValueOnce(true);
+        mockExecuteTaskNow.mockResolvedValueOnce(true);
 
         const result = await cancelPurchase('2026', 'order-1');
         expect(result).toEqual({
@@ -110,10 +108,13 @@ describe('TicketActions', () => {
             redirect: '/admin/events/2026/tickets/associates/order-1',
             refresh: true,
         });
-        expect(mockCancelTicketExecuteNow).toHaveBeenCalledWith({
-            event: '2026',
-            orderId: 'order-1',
-            reason: 'Manual',
+        expect(mockExecuteTaskNow).toHaveBeenCalledWith({
+            taskName: 'CancelTicketTask',
+            params: {
+                event: '2026',
+                orderId: 'order-1',
+                reason: 'Manual',
+            },
         });
     });
 

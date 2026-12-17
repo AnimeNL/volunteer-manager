@@ -7,13 +7,14 @@ import { forbidden, notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import type { AuthenticationContext } from '@lib/auth';
-import { CancelTicketTask } from '@lib/scheduler/tasks/CancelTicketTask';
-import { CreateTicketTask } from '@lib/scheduler/tasks/CreateTicketTask';
+import type { CancelTicketTaskParams } from '@lib/scheduler/tasks/CancelTicketTask';
+import type { CreateTicketTaskParams } from '@lib/scheduler/tasks/CreateTicketTask';
+import type { UpdateTicketTaskParams } from '@lib/scheduler/tasks/UpdateTicketTask';
 import { LogBuilder } from '@lib/log';
-import { UpdateTicketTask } from '@lib/scheduler/tasks/UpdateTicketTask';
 import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createTicketService } from '@lib/tickets';
 import { executeServerAction } from '@lib/serverAction';
+import { executeTaskNow } from '@lib/scheduler';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 
 /**
@@ -110,10 +111,13 @@ export async function cancelPurchase(eventSlug: string, purchaseId: number | str
         const ticketManager = new VolunteerTicketManager(event, service);
         const affectedUsers = await ticketManager.listUsersByPurchase(purchaseId);
 
-        const result = await CancelTicketTask.ExecuteNow({
-            event: event.slug,
-            orderId: purchaseId,
-            reason: 'Manual',
+        const result = await executeTaskNow<CancelTicketTaskParams>({
+            taskName: 'CancelTicketTask',
+            params: {
+                event: event.slug,
+                orderId: purchaseId,
+                reason: 'Manual',
+            },
         });
 
         if (!result) {
@@ -186,16 +190,19 @@ export async function createAssociateTicket(eventSlug: string, formData: unknown
         if (!service?.capabilities.canCreateOrder || !ticketTypeId)
             notFound();
 
-        const result = await CreateTicketTask.ExecuteNow({
-            event: event.slug,
-            ticketTypeId,
-            details: {
-                firstName: data.firstName,
-                lastName: data.lastName,
-                email: data.email,
-                function: data.function,
-                organisation: data.organisation,
-                nickname: data.nickname || undefined,
+        const result = await executeTaskNow<CreateTicketTaskParams>({
+            taskName: 'CreateTicketTask',
+            params: {
+                event: event.slug,
+                ticketTypeId,
+                details: {
+                    firstName: data.firstName,
+                    lastName: data.lastName,
+                    email: data.email,
+                    function: data.function,
+                    organisation: data.organisation,
+                    nickname: data.nickname || undefined,
+                },
             },
         });
 
@@ -344,16 +351,19 @@ export async function updateAssociateTicket(
             };
         }
 
-        const result = await UpdateTicketTask.ExecuteNow({
-            event: event.slug,
-            orderId: purchaseId,
-            ticketId,
-            details: {
-                name: data.holder,
-                email: details.email,
-                function: data.function,
-                organisation: data.organisation,
-                nickname: data.nickname || undefined,
+        const result = await executeTaskNow<UpdateTicketTaskParams>({
+            taskName: 'UpdateTicketTask',
+            params: {
+                event: event.slug,
+                orderId: purchaseId,
+                ticketId,
+                details: {
+                    name: data.holder,
+                    email: details.email,
+                    function: data.function,
+                    organisation: data.organisation,
+                    nickname: data.nickname || undefined,
+                },
             },
         });
 

@@ -3,7 +3,7 @@
 
 import type { DBConnection } from '@lib/database';
 import type { InsertTaskRequest } from './InsertTask';
-import type { RegisteredTasks } from './TaskRegistry';
+import type { RegisteredTasks } from './RegisteredTasks';
 import type { Scheduler } from './Scheduler';
 import { globalScheduler } from './SchedulerImpl';
 import { insertTask } from './InsertTask';

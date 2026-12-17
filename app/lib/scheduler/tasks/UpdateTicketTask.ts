@@ -7,7 +7,6 @@ import { Cache } from '@lib/cache';
 import { TaskWithParams } from '../Task';
 import { createTicketService } from '@lib/tickets';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
-import { executeTaskNow } from '@lib/scheduler';
 import db, { tWeeztixOrders, tWeeztixTickets } from '@lib/database';
 
 /**
@@ -74,7 +73,7 @@ const kUpdateTicketTaskParamScheme = z.object({
 /**
  * Type definition of the parameter scheme, to be used by TypeScript.
  */
-type TaskParams = z.infer<typeof kUpdateTicketTaskParamScheme>;
+export type UpdateTicketTaskParams = z.infer<typeof kUpdateTicketTaskParamScheme>;
 
 /**
  * Splits a full `name` on the first whitespace separator into `firstName` and `lastName`,
@@ -96,23 +95,12 @@ function splitFullName(name: string): { firstName: string; lastName: string } {
  * Task that updates an individual ticket's holder details and owning order receiver information
  * with the event's configured ticketing provider.
  */
-export class UpdateTicketTask extends TaskWithParams<TaskParams> {
-    /**
-     * Immediately updates the ticket and awaits completion, while recording full scheduler logging
-     * and instrumentation. Returns whether the update succeeded.
-     */
-    static async ExecuteNow(request: TaskParams): Promise<boolean> {
-        return executeTaskNow<TaskParams>({
-            taskName: 'UpdateTicketTask',
-            params: request,
-        });
-    }
-
-    override validate(params: unknown): TaskParams | never {
+export class UpdateTicketTask extends TaskWithParams<UpdateTicketTaskParams> {
+    override validate(params: unknown): UpdateTicketTaskParams | never {
         return kUpdateTicketTaskParamScheme.parse(params);
     }
 
-    override async execute(params: TaskParams): Promise<boolean> {
+    override async execute(params: UpdateTicketTaskParams): Promise<boolean> {
         const service = await createTicketService(params.event);
         if (!service) {
             this.log.error(`No ticket service configured for event "${params.event}".`);
@@ -140,7 +128,8 @@ export class UpdateTicketTask extends TaskWithParams<TaskParams> {
      * transactional local synchronisation are owned by scheduler tasks rather than the
      * read-oriented service layer.
      */
-    private async updateWeeztixTicket(orderGuid: string, ticketGuid: string, params: TaskParams)
+    private async updateWeeztixTicket(
+        orderGuid: string, ticketGuid: string, params: UpdateTicketTaskParams)
         : Promise<boolean>
     {
         const client = await createWeeztixClient();

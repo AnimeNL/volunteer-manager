@@ -4,13 +4,15 @@
 import { z } from 'zod/v4';
 
 import type { CachedEvent } from '@lib/cache/Types';
+import type { CreateTicketTaskParams } from '@lib/scheduler/tasks/CreateTicketTask';
 import type { TicketService } from '@lib/tickets/TicketService';
+import type { UpdateTicketTaskParams } from '@lib/scheduler/tasks/UpdateTicketTask';
 import type { VolunteerTicket } from '@lib/tickets/Types';
 import { CancelTicketTask } from '@lib/scheduler/tasks/CancelTicketTask';
 import { CreateTicketTask } from '@lib/scheduler/tasks/CreateTicketTask';
 import { LogBuilder } from '@lib/log';
-import { UpdateTicketTask } from '@lib/scheduler/tasks/UpdateTicketTask';
 import { createTicketService } from '@lib/tickets';
+import { executeTaskNow } from '@lib/scheduler';
 import db, { tRoles, tTeams, tUsers, tUsersEvents, tUsersEventsTickets } from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database';
@@ -445,7 +447,10 @@ export class VolunteerTicketManager {
         };
 
         if (mode === 'immediate') {
-            const created = await CreateTicketTask.ExecuteNow(taskParams);
+            const created = await executeTaskNow<CreateTicketTaskParams>({
+                taskName: 'CreateTicketTask',
+                params: taskParams,
+            });
             if (!created)
                 return false;
         } else {
@@ -485,18 +490,21 @@ export class VolunteerTicketManager {
         if (!purchase || purchase.cancelled || !ticket || !resolved)
             return false;
 
-        return UpdateTicketTask.ExecuteNow({
-            event: this.#event.slug,
-            orderId: purchase.id,
-            ticketId: ticket.id,
-            details: {
-                name: `${resolved.details.firstName} ${resolved.details.lastName}`,
-                firstName: resolved.details.firstName,
-                lastName: resolved.details.lastName,
-                email: resolved.details.email,
-                function: resolved.details.function,
-                organisation: resolved.details.organisation,
-                nickname: resolved.details.nickname,
+        return executeTaskNow<UpdateTicketTaskParams>({
+            taskName: 'UpdateTicketTask',
+            params: {
+                event: this.#event.slug,
+                orderId: purchase.id,
+                ticketId: ticket.id,
+                details: {
+                    name: `${resolved.details.firstName} ${resolved.details.lastName}`,
+                    firstName: resolved.details.firstName,
+                    lastName: resolved.details.lastName,
+                    email: resolved.details.email,
+                    function: resolved.details.function,
+                    organisation: resolved.details.organisation,
+                    nickname: resolved.details.nickname,
+                },
             },
         });
     }

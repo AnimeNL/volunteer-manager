@@ -5,7 +5,7 @@ import { z } from 'zod/v4';
 
 import { TaskWithParams } from '../Task';
 import { createTwilioClient } from '@lib/integrations/twilio';
-import { scheduleTask } from '@lib/scheduler';
+import { scheduleTask } from '../ScheduleTask';
 import { shouldSkipTaskForDryRun } from '@lib/DryRun';
 
 /**

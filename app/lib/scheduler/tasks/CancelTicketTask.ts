@@ -6,7 +6,7 @@ import { z } from 'zod/v4';
 import { TaskWithParams } from '../Task';
 import { createTicketService } from '@lib/tickets';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
-import { executeTaskNow, scheduleTask } from '@lib/scheduler';
+import { scheduleTask } from '../ScheduleTask';
 import db, { tEvents, tUsersEventsTickets, tWeeztixOrders, tWeeztixPurchases, tWeeztixTickets }
     from '@lib/database';
 
@@ -33,7 +33,7 @@ const kCancelTicketTaskParamScheme = z.object({
 /**
  * Type definition of the parameter scheme, to be used by TypeScript.
  */
-type TaskParams = z.infer<typeof kCancelTicketTaskParamScheme>;
+export type CancelTicketTaskParams = z.infer<typeof kCancelTicketTaskParamScheme>;
 
 /**
  * Returns whether a Weeztix `fatals` or `errors` field contains any reported issues.
@@ -52,35 +52,24 @@ function hasRefundMessages(value: unknown): boolean {
  * Task that cancels the tickets associated with an order with the event's configured ticketing
  * provider.
  */
-export class CancelTicketTask extends TaskWithParams<TaskParams> {
-    /**
-     * Immediately cancels the ticket(s) and awaits completion, while recording full scheduler logging
-     * and instrumentation. Returns whether the cancellation succeeded.
-     */
-    static async ExecuteNow(request: TaskParams): Promise<boolean> {
-        return executeTaskNow<TaskParams>({
-            taskName: 'CancelTicketTask',
-            params: request,
-        });
-    }
-
+export class CancelTicketTask extends TaskWithParams<CancelTicketTaskParams> {
     /**
      * Schedules cancellation of the ticket(s) using the task scheduler. Returns the scheduled task
      * ID.
      */
-    static async Schedule(request: TaskParams, delayMs?: number): Promise<number> {
-        return scheduleTask<TaskParams>({
+    static async Schedule(request: CancelTicketTaskParams, delayMs?: number): Promise<number> {
+        return scheduleTask<CancelTicketTaskParams>({
             taskName: 'CancelTicketTask',
             params: request,
             delayMs: delayMs ?? 0,
         });
     }
 
-    override validate(params: unknown): TaskParams | never {
+    override validate(params: unknown): CancelTicketTaskParams | never {
         return kCancelTicketTaskParamScheme.parse(params);
     }
 
-    override async execute(params: TaskParams): Promise<boolean> {
+    override async execute(params: CancelTicketTaskParams): Promise<boolean> {
         const service = await createTicketService(params.event);
         if (!service) {
             this.log.error(`No ticket service configured for event "${params.event}".`);
@@ -104,7 +93,8 @@ export class CancelTicketTask extends TaskWithParams<TaskParams> {
      * `tWeeztix*` tables directly: provider-specific mutations and transactional local
      * synchronisation are owned by scheduler tasks rather than the read-oriented service layer.
      */
-    private async cancelWeeztixOrder(orderGuid: string, params: TaskParams): Promise<boolean> {
+    private async cancelWeeztixOrder(
+        orderGuid: string, params: CancelTicketTaskParams): Promise<boolean> {
         const eventTickets = await db.selectFrom(tEvents)
             .where(tEvents.eventSlug.equals(params.event))
             .select({

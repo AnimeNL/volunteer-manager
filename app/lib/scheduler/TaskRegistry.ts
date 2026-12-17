@@ -1,6 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { RegisteredTasks } from './RegisteredTasks';
 import type { Task, TaskWithParams } from './Task';
 import type { TaskContext } from './TaskContext';
 
@@ -47,12 +48,9 @@ export const kTaskRegistry = {
         import('./tasks/WeeztixImportTask').then(m => m.WeeztixImportTask),
     YourTicketProviderImportTask: () =>
         import('./tasks/YourTicketProviderImportTask').then(m => m.YourTicketProviderImportTask),
-} satisfies Record<string, () => Promise<TaskConstructor>>;
+} satisfies Record<RegisteredTasks, () => Promise<TaskConstructor>>;
 
-/**
- * Type containing the task names that are known to the scheduler.
- */
-export type RegisteredTasks = keyof typeof kTaskRegistry;
+export type { RegisteredTasks };
 
 /**
  * Tasks that used to exist, but no longer exist, but may still be referred to in UI.

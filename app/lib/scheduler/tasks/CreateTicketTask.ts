@@ -7,7 +7,7 @@ import { Cache } from '@lib/cache';
 import { TaskWithParams } from '../Task';
 import { createTicketService } from '@lib/tickets';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
-import { executeTaskNow, scheduleTask } from '@lib/scheduler';
+import { scheduleTask } from '../ScheduleTask';
 import db, { tEvents, tUsersEvents, tUsersEventsTickets, tWeeztixOrders, tWeeztixTickets }
     from '@lib/database';
 
@@ -50,7 +50,7 @@ const kCreateTicketTaskParamScheme = z.object({
 /**
  * Type definition of the parameter scheme, to be used by TypeScript.
  */
-type TaskParams = z.infer<typeof kCreateTicketTaskParamScheme>;
+export type CreateTicketTaskParams = z.infer<typeof kCreateTicketTaskParamScheme>;
 
 /**
  * Parses an optional ISO-8601 timestamp returned by Weeztix into a UTC `Temporal.ZonedDateTime`,
@@ -66,34 +66,23 @@ function parseWeeztixTimestamp(
  * Task that issues a complimentary ticket with the event's configured ticketing provider and
  * immediately persists it in the local database without advancing the import task watermark.
  */
-export class CreateTicketTask extends TaskWithParams<TaskParams> {
-    /**
-     * Immediately creates the ticket and awaits completion, while recording full scheduler logging
-     * and instrumentation. Returns whether creation succeeded.
-     */
-    static async ExecuteNow(request: TaskParams): Promise<boolean> {
-        return executeTaskNow<TaskParams>({
-            taskName: 'CreateTicketTask',
-            params: request,
-        });
-    }
-
+export class CreateTicketTask extends TaskWithParams<CreateTicketTaskParams> {
     /**
      * Schedules creation of the ticket using the task scheduler. Returns the scheduled task ID.
      */
-    static async Schedule(request: TaskParams, delayMs?: number): Promise<number> {
-        return scheduleTask<TaskParams>({
+    static async Schedule(request: CreateTicketTaskParams, delayMs?: number): Promise<number> {
+        return scheduleTask<CreateTicketTaskParams>({
             taskName: 'CreateTicketTask',
             params: request,
             delayMs: delayMs ?? 0,
         });
     }
 
-    override validate(params: unknown): TaskParams | never {
+    override validate(params: unknown): CreateTicketTaskParams | never {
         return kCreateTicketTaskParamScheme.parse(params);
     }
 
-    override async execute(params: TaskParams): Promise<boolean> {
+    override async execute(params: CreateTicketTaskParams): Promise<boolean> {
         const service = await createTicketService(params.event);
         if (!service) {
             this.log.error(`No ticket service configured for event "${params.event}".`);
@@ -115,7 +104,8 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
      * locally with `weeztixOrderUpdatedManual = 1` so `WeeztixImportTask` does not advance its
      * synchronisation watermark.
      */
-    private async createWeeztixTicket(eventGuid: string, params: TaskParams): Promise<boolean> {
+    private async createWeeztixTicket(
+        eventGuid: string, params: CreateTicketTaskParams): Promise<boolean> {
         const eventInfo = await db.selectFrom(tEvents)
             .where(tEvents.eventSlug.equals(params.event))
             .select({
@@ -316,7 +306,8 @@ export class CreateTicketTask extends TaskWithParams<TaskParams> {
      * Verifies right before calling Weeztix that `params.userId` is still an accepted volunteer
      * without an active ticket, preventing duplicate issuance from races or stale retries.
      */
-    private async shouldSkipVolunteerCreation(eventId: number, params: TaskParams): Promise<boolean> {
+    private async shouldSkipVolunteerCreation(
+        eventId: number, params: CreateTicketTaskParams): Promise<boolean> {
         const userId = params.userId!;
 
         const isAccepted = await db.selectFrom(tUsersEvents)

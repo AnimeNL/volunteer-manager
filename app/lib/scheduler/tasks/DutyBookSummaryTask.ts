@@ -9,7 +9,7 @@ import { TaskWithParams } from '../Task';
 import { createAiClient } from '@lib/integrations/genai';
 import { invalidateCache } from '@lib/cache';
 import { runWithUserContext } from '@lib/integrations/Instrumentation';
-import { scheduleTask } from '@lib/scheduler';
+import { scheduleTask } from '../ScheduleTask';
 import db, { tDutyBook, tUsers } from '@lib/database';
 
 import { kSubscriptionType } from '@lib/subscriptions';
