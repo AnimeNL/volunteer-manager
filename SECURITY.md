@@ -105,3 +105,7 @@ For more on database connectivity, transactions, and schema management, see
   * `X-Frame-Options: DENY` (`SAMEORIGIN` for `/images/logo.svg`)
   * `Referrer-Policy: strict-origin-when-cross-origin`
   * `Strict-Transport-Security: max-age=31536000; includeSubDomains` (in production)
+  * `Content-Security-Policy-Report-Only`: Strict per-request nonce-based policy (`'strict-dynamic'`,
+    `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`) with
+    violation reporting to `/api/csp-report`, currently running in report-only mode prior to
+    enforcement (enforceable via `APP_CSP_REPORT_ONLY=0`).
