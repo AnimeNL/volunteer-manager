@@ -60,7 +60,7 @@ const nextConfig: NextConfig = {
         turbopackRemoveUnusedImports: isProductionBuild ? undefined : false,
 
         serverActions: {
-            bodySizeLimit: '50mb',
+            bodySizeLimit: '15mb',
         },
 
         staleTimes: {
