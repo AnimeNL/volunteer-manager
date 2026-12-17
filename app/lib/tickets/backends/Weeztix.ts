@@ -392,7 +392,7 @@ export class Weeztix implements TicketService {
                 inLastWeek: tWeeztixTickets.weeztixTicketCreated.greaterOrEqual(cutoffDate),
                 count: db.countAll(),
             })
-            .groupBy('complimentary', 'inLastWeek')
+            .groupByNonAggregatedColumns()
             .executeSelectMany();
 
         const parentTicketsJoin = tWeeztixTickets.forUseInLeftJoin();
@@ -417,7 +417,7 @@ export class Weeztix implements TicketService {
                 inLastWeek: tWeeztixPurchases.weeztixPurchaseCreated.greaterOrEqual(cutoffDate),
                 count: db.countAll(),
             })
-            .groupBy('complimentary', 'inLastWeek')
+            .groupByNonAggregatedColumns()
             .executeSelectMany();
 
         const statistics: TicketStatistics = {

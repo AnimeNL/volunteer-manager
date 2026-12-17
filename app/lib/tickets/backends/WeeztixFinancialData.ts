@@ -81,7 +81,7 @@ export async function fetchWeeztixFinancialFilterOptions(weeztixGuid: string)
             utmSource: tWeeztixOrders.weeztixOrderUtmSource,
             utmCampaign: tWeeztixOrders.weeztixOrderUtmCampaign,
         })
-        .groupBy('utmSource', 'utmCampaign')
+        .groupByNonAggregatedColumns()
         .executeSelectMany();
 
     const utmSources = new Set<string>();
@@ -239,7 +239,7 @@ async function fetchWeeztixTicketSales(
             complimentary: tWeeztixTickets.weeztixTicketPrice.equals(0),
             count: db.countAll(),
         })
-        .groupBy('typeGuid', 'date', 'complimentary')
+        .groupByNonAggregatedColumns()
         .executeSelectMany();
 }
 
@@ -276,6 +276,6 @@ async function fetchWeeztixPurchaseSales(
             complimentary: tWeeztixPurchases.weeztixPurchasePrice.equals(0),
             count: db.countAll(),
         })
-        .groupBy('typeGuid', 'date', 'complimentary')
+        .groupByNonAggregatedColumns()
         .executeSelectMany();
 }

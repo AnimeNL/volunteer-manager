@@ -174,12 +174,7 @@ const remindersDataSource = createDataSource('admin/system/subscriptions/reminde
                 rawChannel: tUsersSettings.settingValue,
                 sentCount: db.count(remindersJoin.reminderId),
             })
-            .groupBy(
-                tUsers.userId,
-                tUsers.name,
-                tUsers.username,
-                tUsers.phoneNumber,
-                tUsersSettings.settingValue)
+            .groupByNonAggregatedColumns()
             .executeSelectMany();
 
         const rows: {

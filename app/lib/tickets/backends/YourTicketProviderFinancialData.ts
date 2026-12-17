@@ -125,7 +125,7 @@ async function fetchYourTicketProviderSalesByTicketId(ytpEventId: number, ytpTic
             complimentary: tYourTicketProviderPurchases.ytpPurchaseComplimentary,
             count: db.countAll(),
         })
-        .groupBy('ytpTicketId', 'date', 'complimentary')
+        .groupByNonAggregatedColumns()
         .executeSelectMany();
 
     return groupSalesByKey(salesRows, row => row.ytpTicketId);
