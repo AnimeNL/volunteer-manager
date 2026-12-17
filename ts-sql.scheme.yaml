@@ -4132,11 +4132,11 @@ tables:
     nullable: true
     default: "NULL"
   - name: weeztix_ticket_meta_nickname
-    type: text
+    type: varbinary(512)
     nullable: true
     default: "NULL"
   - name: weeztix_ticket_meta_organisation
-    type: text
+    type: varbinary(512)
     nullable: true
     default: "NULL"
   - name: weeztix_ticket_name
@@ -4144,7 +4144,7 @@ tables:
     nullable: true
     default: "NULL"
   - name: weeztix_ticket_nickname
-    type: text
+    type: varbinary(512)
     nullable: true
     default: "NULL"
   - name: weeztix_ticket_price
@@ -4192,10 +4192,10 @@ tables:
       `weeztix_ticket_type_guid` char(36) NOT NULL,
       `weeztix_ticket_barcode` varchar(64) NOT NULL,
       `weeztix_ticket_meta_function` text DEFAULT NULL,
-      `weeztix_ticket_meta_nickname` text DEFAULT NULL,
-      `weeztix_ticket_meta_organisation` text DEFAULT NULL,
+      `weeztix_ticket_meta_nickname` varbinary(512) DEFAULT NULL,
+      `weeztix_ticket_meta_organisation` varbinary(512) DEFAULT NULL,
       `weeztix_ticket_name` varbinary(512) DEFAULT NULL,
-      `weeztix_ticket_nickname` text DEFAULT NULL,
+      `weeztix_ticket_nickname` varbinary(512) DEFAULT NULL,
       `weeztix_ticket_price` int(4) unsigned NOT NULL,
       `weeztix_ticket_created` datetime NOT NULL,
       `weeztix_ticket_updated` datetime NOT NULL,

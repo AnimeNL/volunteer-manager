@@ -168,8 +168,14 @@ do {
         'weeztix_purchases', 'weeztix_purchase_name',
         'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX', { anonymizedLabel: '(anonymized)' });
     generator.registerEncryptedColumn(
+        'weeztix_tickets', 'weeztix_ticket_meta_nickname', 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX');
+    generator.registerEncryptedColumn(
+        'weeztix_tickets', 'weeztix_ticket_meta_organisation', 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX');
+    generator.registerEncryptedColumn(
         'weeztix_tickets', 'weeztix_ticket_name',
         'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX', { anonymizedLabel: '(anonymized)' });
+    generator.registerEncryptedColumn(
+        'weeztix_tickets', 'weeztix_ticket_nickname', 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX');
 
     await generator.generate();
 

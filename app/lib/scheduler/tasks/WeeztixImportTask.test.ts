@@ -47,6 +47,24 @@ const kColumnAdapters = {
             anonymizedLabel: '(anonymized)',
         }),
     },
+    ticketMetaNickname: {
+        typeName: 'EncryptedWeeztixTicketsWeeztixTicketMetaNickname',
+        adapter: createEncryptedColumnAdapter({
+            table: 'weeztix_tickets',
+            column: 'weeztix_ticket_meta_nickname',
+            keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
+            typeName: 'EncryptedWeeztixTicketsWeeztixTicketMetaNickname',
+        }),
+    },
+    ticketMetaOrganisation: {
+        typeName: 'EncryptedWeeztixTicketsWeeztixTicketMetaOrganisation',
+        adapter: createEncryptedColumnAdapter({
+            table: 'weeztix_tickets',
+            column: 'weeztix_ticket_meta_organisation',
+            keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
+            typeName: 'EncryptedWeeztixTicketsWeeztixTicketMetaOrganisation',
+        }),
+    },
 };
 
 function encryptName(table: keyof typeof kColumnAdapters, value: string) {
@@ -832,14 +850,18 @@ describe('WeeztixImportTask', () => {
                 'BARCODE-777',
                 expect.any(Buffer),
                 'Steward',
-                'Johnny S',
-                'AnimeCon',
+                expect.any(Buffer),
+                expect.any(Buffer),
                 5000,
                 '2026-08-02 08:00:00',
                 '2026-08-05 12:00:00',
                 null,
             ]);
             expect(decryptName('tickets', ticketsByGuid.get('ticket-1')?.[5])).toBe('John Smith');
+            expect(decryptName('ticketMetaNickname', ticketsByGuid.get('ticket-1')?.[7])).toBe(
+                'Johnny S');
+            expect(decryptName('ticketMetaOrganisation', ticketsByGuid.get('ticket-1')?.[8])).toBe(
+                'AnimeCon');
 
             expect(purchasesByGuid.get('purchase-ticket-origin')?.slice(0, 10)).toEqual([
                 'purchase-ticket-origin',
@@ -1049,7 +1071,7 @@ describe('WeeztixImportTask', () => {
                     barcode: 'BARCODE-001',
                     name: encryptName('tickets', 'Jane'),
                     metaFunction: undefined,
-                    metaNickname: 'Janie',
+                    metaNickname: encryptName('ticketMetaNickname', 'Janie'),
                     metaOrganisation: undefined,
                     price: 4500,
                     created: '2026-08-01 10:00:00',
