@@ -22,7 +22,7 @@ import { formatDate } from '@lib/Temporal';
 import { getAuthenticationContext } from '@lib/auth';
 import { getScheduleAccess } from './lib/access';
 import { getVolunteerHotelBookings } from './hotel/hotelData';
-import { readCachedSetting } from '@lib/Settings';
+import { readSetting } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 
 import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx, kDesktopMenuWidthPx,
@@ -93,7 +93,7 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
  * Reads and validates the cached `theme-color` setting, falling back to `kDefaultThemeColor`.
  */
 async function readValidatedThemeColor(): Promise<string> {
-    return resolveThemeColor(await readCachedSetting('theme-color', kDefaultThemeColor));
+    return resolveThemeColor((await readSetting('theme-color')) ?? kDefaultThemeColor);
 }
 
 /**
@@ -118,12 +118,13 @@ export async function generateViewport(): Promise<Viewport> {
  * with floating bottom pill navigation on mobile.
  */
 export default async function ScheduleLayout(props: LayoutProps<'/schedule/[event]'>) {
-    const [ { event: eventSlug }, configuredCheckInRateSeconds, themeColor ] = await Promise.all([
+    const [ { event: eventSlug }, rawCheckInRateSeconds, themeColor ] = await Promise.all([
         props.params,
-        readCachedSetting('schedule-check-in-rate-seconds', kDefaultCheckInRateSeconds),
+        readSetting('schedule-check-in-rate-seconds'),
         readValidatedThemeColor(),
     ]);
 
+    const configuredCheckInRateSeconds = rawCheckInRateSeconds ?? kDefaultCheckInRateSeconds;
     const scheme = computeM3ColorScheme(themeColor);
 
     return (

@@ -7,7 +7,13 @@ import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
 
 import { WebVitalsReporter } from './components/WebVitalsReporter';
-import { readCachedSetting } from '@lib/Settings';
+import { readSetting } from '@lib/Settings';
+
+/**
+ * The root layout depends on the request's Host header to resolve the active environment, so all
+ * routes inheriting from it must be rendered dynamically on demand.
+ */
+export const dynamic = 'force-dynamic';
 
 /**
  * Default metadata for the application. Any server-side page can override these values, and they
@@ -47,7 +53,7 @@ export const viewport: Viewport = {
  * the path that has been requested by the client, allowing for middleware routing.
  */
 export default async function RootLayout(props: LayoutProps<'/'>) {
-    const webVitalsReporting = await readCachedSetting('web-vitals-reporting', false);
+    const webVitalsReporting = await readSetting('web-vitals-reporting');
 
     return (
         <html lang="en" suppressHydrationWarning>
@@ -57,7 +63,7 @@ export default async function RootLayout(props: LayoutProps<'/'>) {
                 <AppRouterCacheProvider>
                     {props.children}
                 </AppRouterCacheProvider>
-                { webVitalsReporting && <WebVitalsReporter /> }
+                { !!webVitalsReporting && <WebVitalsReporter /> }
                 { process.env.APP_ANALYTICS === '1' &&
                     <script src="https://analytics.beverloo.com/api/script.js"
                             data-site-id="47ebe80cb1b2" defer /> }

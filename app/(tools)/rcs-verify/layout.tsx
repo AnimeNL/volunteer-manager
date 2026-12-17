@@ -5,11 +5,6 @@ import { RegistrationTheme } from '@app/(registration)/RegistrationTheme';
 import { determineEnvironment } from '@lib/Environment';
 
 /**
- * Opt the RCS verification subtree out of Cache Components instant-navigation validation.
- */
-export const instant = false;
-
-/**
  * Layout for the RCS verification demo tool, providing the standard MUI theme and CSS baseline.
  */
 export default async function RcsVerifyLayout(props: React.PropsWithChildren) {
