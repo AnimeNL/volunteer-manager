@@ -10,7 +10,15 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
+import { createEncryptedColumnAdapter } from '../ColumnCrypto';
 import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+
+const kParticipationDietaryAdapter = createEncryptedColumnAdapter({
+    table: 'users_events_preferences_participation',
+    column: 'participation_dietary',
+    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS',
+    typeName: 'EncryptedUsersEventsPreferencesParticipationParticipationDietary',
+});
 
 export const kParticipationTshirtFit = {
     Regular: 'Regular',
@@ -38,7 +46,7 @@ export class UsersEventsPreferencesParticipationTable extends Table<DBConnection
     preferenceVersion = this.column<Temporal.ZonedDateTime>('preference_version', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
     preferenceVersionIsLatest = this.column('preference_version_is_latest', 'boolean');
     preferenceVersionUserId = this.column('preference_version_user_id', 'int');
-    participationDietary = this.optionalColumnWithDefaultValue('participation_dietary', 'string');
+    participationDietary = this.optionalColumnWithDefaultValue<string>('participation_dietary', 'custom', 'EncryptedUsersEventsPreferencesParticipationParticipationDietary', kParticipationDietaryAdapter);
     participationIncludeCreditReel = this.column('participation_include_credit_reel', 'boolean');
     participationIncludeSocialMedia = this.column('participation_include_social_media', 'boolean');
     participationTshirtFit = this.column<ParticipationTshirtFit>('participation_tshirt_fit', 'enum', 'ParticipationTshirtFit');

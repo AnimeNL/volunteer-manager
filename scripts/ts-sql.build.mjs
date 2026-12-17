@@ -157,6 +157,9 @@ do {
     generator.registerEncryptedColumn(
         'users_events', 'registration_notes', 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS');
     generator.registerEncryptedColumn(
+        'users_events_preferences_participation', 'participation_dietary',
+        'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS');
+    generator.registerEncryptedColumn(
         'users_events_preferences_refunds', 'refund_ticket_number',
         'APP_ENCRYPTED_COLUMN_KEYS_REFUNDS');
     generator.registerEncryptedColumn(
