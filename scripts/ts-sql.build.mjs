@@ -145,6 +145,10 @@ do {
     generator.registerEncryptedColumn(
         'activities', 'activity_report_to_name', 'APP_ENCRYPTED_COLUMN_KEYS_ANPLAN');
     generator.registerEncryptedColumn(
+        'duty_book', 'duty_book_incident', 'APP_ENCRYPTED_COLUMN_KEYS_DUTY_BOOK');
+    generator.registerEncryptedColumn(
+        'duty_book', 'duty_book_ai_summary', 'APP_ENCRYPTED_COLUMN_KEYS_DUTY_BOOK');
+    generator.registerEncryptedColumn(
         'email_accounts', 'email_account_smtp_password', 'APP_ENCRYPTED_COLUMN_KEYS_SECRETS');
     generator.registerEncryptedColumn(
         'secrets', 'secret_value', 'APP_ENCRYPTED_COLUMN_KEYS_SECRETS');

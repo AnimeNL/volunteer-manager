@@ -66,6 +66,7 @@ export default defineConfig({
         env: {
             APP_COOKIE_PASSWORD: '3P72PZv>)v42[GUS%(st[%<(o.^f58Vy',
             APP_ENCRYPTED_COLUMN_KEYS_ANPLAN: '1:kP3#mN9!vR7@xL4$wQ2^zT6&bH8*cJ5%',
+            APP_ENCRYPTED_COLUMN_KEYS_DUTY_BOOK: '1:dB8@kL3#mP6!vR2$wQ9^xT4&zN7*cF5%',
             APP_ENCRYPTED_COLUMN_KEYS_REFUNDS: '1:nQ7!xP2@mR9#vL5$wK3^zT8&bH4*cJ6%',
             APP_ENCRYPTED_COLUMN_KEYS_SECRETS: '1:sW4@pM8#kR2!xL6$vQ9^zT3&bH5*cJ7%',
             APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX: '1:rV9!mQ4@xL2#pN8$wK5^zT1&bH7*cJ3%',

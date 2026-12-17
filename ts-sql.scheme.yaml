@@ -5510,10 +5510,10 @@ tables:
     type: int(4) unsigned
     nullable: false
   - name: duty_book_incident
-    type: text
+    type: blob
     nullable: false
   - name: duty_book_ai_summary
-    type: text
+    type: blob
     nullable: true
     default: "NULL"
   - name: duty_book_created
@@ -5557,8 +5557,8 @@ tables:
       `duty_book_user_id` int(4) unsigned NOT NULL,
       `duty_book_event_id` int(4) unsigned NOT NULL,
       `duty_book_team_id` int(4) unsigned NOT NULL,
-      `duty_book_incident` text NOT NULL,
-      `duty_book_ai_summary` text DEFAULT NULL,
+      `duty_book_incident` blob NOT NULL,
+      `duty_book_ai_summary` blob DEFAULT NULL,
       `duty_book_created` datetime NOT NULL DEFAULT current_timestamp(),
       `duty_book_updated` datetime NOT NULL DEFAULT current_timestamp(),
       `duty_book_hidden` datetime DEFAULT NULL,

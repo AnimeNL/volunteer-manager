@@ -132,16 +132,47 @@ const dutyBookDataSource = createDataSource('event/team/duty-book', withContext(
     },
 
     async list(params, props, context) {
+        const searchNeedle = params.search?.trim().toLowerCase();
+        if (searchNeedle) {
+            const rows = await db.selectFrom(tDutyBook)
+                .innerJoin(tUsers)
+                    .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
+                .where(tDutyBook.dutyBookEventId.equals(context.event.id))
+                    .and(tDutyBook.dutyBookTeamId.equals(context.team.id))
+                    .and(tDutyBook.dutyBookDeleted.isNull())
+                .select({
+                    id: tDutyBook.dutyBookId,
+                    date: db.dateTimeAsString(tDutyBook.dutyBookCreated),
+                    incident: tDutyBook.dutyBookIncident,
+                    summary: tDutyBook.dutyBookAiSummary,
+                    user: {
+                        id: tUsers.userId,
+                        name: tUsers.name,
+                    },
+                    hidden: tDutyBook.dutyBookHidden.isNotNull(),
+                })
+                .orderBy(params.sort.field === 'user' ? 'user.name' : 'date', params.sort.direction)
+                .executeSelectMany();
+
+            const filtered = rows
+                .filter(row =>
+                    row.user.name.toLowerCase().includes(searchNeedle) ||
+                    row.incident.toLowerCase().includes(searchNeedle) ||
+                    (row.summary ?? '').toLowerCase().includes(searchNeedle))
+                .map(({ incident: _incident, ...row }) => row);
+
+            return {
+                rowCount: filtered.length,
+                rows: filtered.slice(params.page.offset, params.page.offset + params.page.limit),
+            };
+        }
+
         const results = await db.selectFrom(tDutyBook)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
             .where(tDutyBook.dutyBookEventId.equals(context.event.id))
                 .and(tDutyBook.dutyBookTeamId.equals(context.team.id))
                 .and(tDutyBook.dutyBookDeleted.isNull())
-                .and(tUsers.name.containsInsensitiveIfValue(params.search).or(
-                    tDutyBook.dutyBookIncident.containsInsensitiveIfValue(params.search).or(
-                    tDutyBook.dutyBookAiSummary.containsInsensitiveIfValue(params.search)
-                )))
             .select({
                 id: tDutyBook.dutyBookId,
                 date: db.dateTimeAsString(tDutyBook.dutyBookCreated),
