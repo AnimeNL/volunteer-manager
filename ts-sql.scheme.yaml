@@ -1255,14 +1255,14 @@ tables:
     type: int(4) unsigned
     nullable: false
   - name: refund_ticket_number
-    type: text
+    type: varbinary(256)
     nullable: true
     default: "NULL"
   - name: refund_account_iban
-    type: text
+    type: varbinary(256)
     nullable: false
   - name: refund_account_name
-    type: text
+    type: varbinary(512)
     nullable: false
   indexes:
   - name: event_id
@@ -1290,9 +1290,9 @@ tables:
       `preference_version` datetime NOT NULL,
       `preference_version_is_latest` tinyint(1) NOT NULL,
       `preference_version_user_id` int(4) unsigned NOT NULL,
-      `refund_ticket_number` text DEFAULT NULL,
-      `refund_account_iban` text NOT NULL,
-      `refund_account_name` text NOT NULL,
+      `refund_ticket_number` varbinary(256) DEFAULT NULL,
+      `refund_account_iban` varbinary(256) NOT NULL,
+      `refund_account_name` varbinary(512) NOT NULL,
       KEY `user_id` (`user_id`,`event_id`),
       KEY `user_id_2` (`user_id`,`event_id`,`preference_version_is_latest`),
       KEY `event_id` (`event_id`)

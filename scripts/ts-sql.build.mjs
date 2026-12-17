@@ -144,6 +144,15 @@ do {
         'activities', 'activity_report_to_email', 'APP_ENCRYPTED_COLUMN_KEYS_ANPLAN');
     generator.registerEncryptedColumn(
         'activities', 'activity_report_to_name', 'APP_ENCRYPTED_COLUMN_KEYS_ANPLAN');
+    generator.registerEncryptedColumn(
+        'users_events_preferences_refunds', 'refund_ticket_number',
+        'APP_ENCRYPTED_COLUMN_KEYS_REFUNDS');
+    generator.registerEncryptedColumn(
+        'users_events_preferences_refunds', 'refund_account_iban',
+        'APP_ENCRYPTED_COLUMN_KEYS_REFUNDS', { anonymizedLabel: '(anonymized)' });
+    generator.registerEncryptedColumn(
+        'users_events_preferences_refunds', 'refund_account_name',
+        'APP_ENCRYPTED_COLUMN_KEYS_REFUNDS', { anonymizedLabel: '(anonymized)' });
 
     await generator.generate();
 
