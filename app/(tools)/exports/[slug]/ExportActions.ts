@@ -161,9 +161,10 @@ interface ExportMetadata {
  * threshold. Returns whether a new log entry was written.
  */
 async function recordExportAccess(
-    exportId: number, ip: string, userId?: number): Promise<boolean>
+    tx: typeof db, exportId: number, ip: string, userAgent: string, userId?: number)
+    : Promise<boolean>
 {
-    const lastLogEntryDateTime = await db.selectFrom(tExportsLogs)
+    const lastLogEntryDateTime = await tx.selectFrom(tExportsLogs)
         .where(tExportsLogs.exportId.equals(exportId)
             .and(tExportsLogs.accessIpAddress.equals(ip)))
         .selectOneColumn(tExportsLogs.accessDate)
@@ -179,14 +180,12 @@ async function recordExportAccess(
     if (millisecondsSinceLastLogEntry && millisecondsSinceLastLogEntry <= kReloadIgnoreThreshold)
         return false;
 
-    const requestHeaders = await headers();
-
-    await db.insertInto(tExportsLogs)
+    await tx.insertInto(tExportsLogs)
         .set({
             exportId,
-            accessDate: db.currentZonedDateTime(),
+            accessDate: tx.currentZonedDateTime(),
             accessIpAddress: ip,
-            accessUserAgent: requestHeaders.get('user-agent') ?? '(unknown)',
+            accessUserAgent: userAgent,
             accessUserId: userId,
         })
         .executeInsert();
@@ -388,7 +387,8 @@ async function exportDiscord(
                 .and(usersEventsJoin.teamId.equalsIfValue(metadata.teamId)))
         .leftJoin(rolesJoin)
             .on(rolesJoin.roleId.equals(usersEventsJoin.roleId))
-        .where(tUsers.discordHandle.isNotNull())
+        .where(tUsers.discordHandle.isNotNull()
+            .and(tUsers.anonymized.isNull()))
         .select({
             name: tUsers.name,
             role: rolesJoin.roleName,
@@ -692,36 +692,58 @@ export async function accessExport(formData: unknown) {
         if (!props.ip)
             forbidden();
 
-        const exportsLogsJoin = tExportsLogs.forUseInLeftJoin();
+        const requestHeaders = await headers();
+        const userAgent = requestHeaders.get('user-agent') ?? '(unknown)';
+        const accessIp = props.ip;
 
-        const metadata = await db.selectFrom(tExports)
-            .innerJoin(tEvents)
-                .on(tEvents.eventId.equals(tExports.exportEventId))
-            .leftJoin(exportsLogsJoin)
-                .on(exportsLogsJoin.exportId.equals(tExports.exportId))
-            .where(tExports.exportSlug.equals(data.slug)
-                .and(tExports.exportEnabled.equals(true))
-                .and(tExports.exportExpirationDate.greaterThan(db.currentZonedDateTime())))
-            .select({
-                id: tExports.exportId,
-                eventId: tExports.exportEventId,
-                eventName: tEvents.eventShortName,
-                eventStartTime: tEvents.eventStartTime,
-                eventEndTime: tEvents.eventEndTime,
-                teamId: tExports.exportTeamId,
-                type: tExports.exportType,
+        const accessResult = await db.transaction(async tx => {
+            const exportRow = await tx.selectFrom(tExports)
+                .innerJoin(tEvents)
+                    .on(tEvents.eventId.equals(tExports.exportEventId))
+                .where(tExports.exportSlug.equals(data.slug)
+                    .and(tExports.exportEnabled.equals(true))
+                    .and(tExports.exportExpirationDate.greaterThan(tx.currentZonedDateTime())))
+                .select({
+                    id: tExports.exportId,
+                    eventId: tExports.exportEventId,
+                    eventName: tEvents.eventShortName,
+                    eventStartTime: tEvents.eventStartTime,
+                    eventEndTime: tEvents.eventEndTime,
+                    teamId: tExports.exportTeamId,
+                    type: tExports.exportType,
+                    maximumViews: tExports.exportExpirationViews,
+                })
+                .customizeQuery({
+                    afterQuery: tx.rawFragment`FOR UPDATE`,
+                })
+                .executeSelectNoneOrOne();
 
-                maximumViews: tExports.exportExpirationViews,
-                views: db.count(exportsLogsJoin.exportLogId),
-            })
-            .groupBy(tExports.exportId)
-            .having(columns => columns.maximumViews.greaterThan(columns.views))
-            .executeSelectNoneOrOne();
+            if (!exportRow)
+                return undefined;
 
-        if (!metadata)
+            const views = await tx.selectFrom(tExportsLogs)
+                .where(tExportsLogs.exportId.equals(exportRow.id))
+                .selectCountAll()
+                .executeSelectOne();
+
+            if (views >= exportRow.maximumViews)
+                return undefined;
+
+            const recorded = await recordExportAccess(
+                tx, exportRow.id, accessIp, userAgent, props.user?.id);
+
+            return {
+                metadata: { ...exportRow, views },
+                recorded,
+            };
+        });
+
+        if (!accessResult)
             return { success: false, error: 'The data is no longer available, please refresh' };
 
-        if (await recordExportAccess(metadata.id, props.ip, props.user?.id)) {
+        const { metadata, recorded } = accessResult;
+
+        if (recorded) {
             LogBuilder.for('AccessExport')
                 .withInitiatorUser(props.user)
                 .record({
