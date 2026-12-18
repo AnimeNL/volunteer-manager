@@ -609,31 +609,41 @@ export async function updateAccountSettings(userId: number, formData: unknown) {
             await requireAuthentication(props.authenticationContext);
         }
 
-        // Write the example messages to the database.
-        const storedExampleMessages =
-            await writeExampleMessagesForUser(userId, data.exampleMessages as string[]);
+        const previousMessages = await readExampleMessages(userId);
+        const nextMessages = data.exampleMessages.filter(
+            (message): message is string => typeof message === 'string' && message.length > 0);
 
-        // Re-generate the personality prompt for this particular user:
-        let personalityPrompt: string | undefined;
-        if (!!storedExampleMessages) {
-            const prompt = PromptFactory.createById('personality-description-prompt');
-            if (!prompt)
-                notFound();
+        const unchanged =
+            previousMessages.length === nextMessages.length &&
+            previousMessages.every((message, index) => message === nextMessages[index]);
 
-            const executor = PromptExecutor.forPrompt(prompt);
-            const personality = await executor.execute({
-                input: JSON.stringify(await readExampleMessages(userId)),
+        if (!unchanged) {
+            // Write the example messages to the database.
+            const storedExampleMessages =
+                await writeExampleMessagesForUser(userId, nextMessages);
+
+            // Re-generate the personality prompt for this particular user:
+            let personalityPrompt: string | undefined;
+            if (!!storedExampleMessages) {
+                const prompt = PromptFactory.createById('personality-description-prompt');
+                if (!prompt)
+                    notFound();
+
+                const executor = PromptExecutor.forPrompt(prompt);
+                const personality = await executor.execute({
+                    input: JSON.stringify(nextMessages),
+                });
+
+                if (!personality.success)
+                    return { success: false, error: 'Unable to generate your style description' };
+
+                personalityPrompt = personality.text;
+            }
+
+            await writeUserSettings(userId, {
+                'ai-communication-personality-prompt': personalityPrompt
             });
-
-            if (!personality.success)
-                return { success: false, error: 'Unable to generate your style description' };
-
-            personalityPrompt = personality.text;
         }
-
-        await writeUserSettings(userId, {
-            'ai-communication-personality-prompt': personalityPrompt
-        });
 
         return {
             success: true,
