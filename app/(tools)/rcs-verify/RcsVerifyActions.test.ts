@@ -2,18 +2,23 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { AccessControl } from '@lib/auth/access';
+import { clearRateLimits } from '@lib/auth/RateLimit';
 import { sendRcsVerificationMessage, verifyAccessCode } from './RcsVerifyActions';
 
 const mockGetStaticContent = vi.fn();
 const mockReadSetting = vi.fn();
 const mockSendSmsMessage = vi.fn();
 
-vi.mock('@lib/auth', () => ({
-    getAuthenticationContext: () => Promise.resolve({
-        access: new AccessControl({ /* visitor */ }),
-        user: undefined,
-    }),
-}));
+vi.mock('@lib/auth', async importOriginal => {
+    const actual = await importOriginal<typeof import('@lib/auth')>();
+    return {
+        ...actual,
+        getAuthenticationContext: () => Promise.resolve({
+            access: new AccessControl({ /* visitor */ }),
+            user: undefined,
+        }),
+    };
+});
 
 vi.mock('@lib/ErrorLog', () => ({
     RecordErrorLog: vi.fn(),
@@ -36,6 +41,7 @@ vi.mock('@lib/integrations/twilio', () => ({
 
 describe('RcsVerifyActions', () => {
     beforeEach(() => {
+        clearRateLimits();
         vi.clearAllMocks();
         vi.stubEnv('APP_RCS_VERIFICATION_CODE', '7R4Zmb43');
         mockReadSetting.mockResolvedValue(42);

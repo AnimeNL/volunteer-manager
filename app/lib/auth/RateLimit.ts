@@ -33,6 +33,9 @@ type RateLimitBucket =
     'password-change-user' |
     'password-reset-account' |
     'password-reset-ip' |
+    'rcs-send-ip' |
+    'rcs-send-phone' |
+    'rcs-verify-ip' |
     'register-ip' |
     'signin-account' |
     'signin-ip';

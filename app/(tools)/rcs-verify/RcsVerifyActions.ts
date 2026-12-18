@@ -6,6 +6,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod/v4';
 
+import { checkRateLimit } from '@lib/auth';
 import { createTwilioClient } from '@lib/integrations/twilio';
 import { executeServerAction } from '@lib/serverAction';
 import { readRcsStaticMessage } from '@lib/reminders/readRcsStaticMessage';
@@ -14,28 +15,10 @@ import { readSetting } from '@lib/Settings';
 import { kE164PhoneNumberRegex } from '@lib/PhoneNumber';
 import { kRcsContentPaths } from '@lib/reminders/readRcsStaticMessage';
 
-const kRateLimitWindowMs = 15 * 60 * 1000;
-const kRateLimits = new Map<string, number[]>();
-
-/**
- * Sliding-window rate limiter for RCS verification actions.
- */
-function isRateLimited(key: string, limit: number): boolean {
-    const now = Date.now();
-    const cutoff = now - kRateLimitWindowMs;
-    const recent = (kRateLimits.get(key) ?? []).filter(ts => ts > cutoff);
-    if (recent.length >= limit) {
-        kRateLimits.set(key, recent);
-        return true;
-    }
-
-    if (kRateLimits.size > 1_000)
-        kRateLimits.clear();
-
-    recent.push(now);
-    kRateLimits.set(key, recent);
-    return false;
-}
+const kRcsRateLimit = {
+    limit: 10,
+    windowSeconds: 15 * 60,
+};
 
 /**
  * Verifies the provided `code` against the configured `APP_RCS_VERIFICATION_CODE` environment
@@ -68,7 +51,7 @@ const kVerifyAccessCodeData = z.object({
  */
 export async function verifyAccessCode(formData: unknown) {
     return executeServerAction(formData, kVerifyAccessCodeData, async (data, props) => {
-        if (isRateLimited(`verify:${props.ip ?? 'unknown'}`, 10))
+        if (!checkRateLimit('rcs-verify-ip', props.ip ?? 'unknown', kRcsRateLimit).allowed)
             return { success: false, error: 'Too many attempts. Please try again later.' };
 
         if (!isValidVerificationCode(data.code))
@@ -97,14 +80,14 @@ const kSendRcsMessageData = z.object({
  */
 export async function sendRcsVerificationMessage(formData: unknown) {
     return executeServerAction(formData, kSendRcsMessageData, async (data, props) => {
-        if (isRateLimited(`send:${props.ip ?? 'unknown'}`, 10) ||
-                isRateLimited(`phone:${data.phoneNumber}`, 10))
-        {
+        if (!checkRateLimit('rcs-send-ip', props.ip ?? 'unknown', kRcsRateLimit).allowed)
             return { success: false, error: 'Too many requests. Please try again later.' };
-        }
 
         if (!isValidVerificationCode(data.code))
             return { success: false, error: 'The verification code is invalid.' };
+
+        if (!checkRateLimit('rcs-send-phone', data.phoneNumber, kRcsRateLimit).allowed)
+            return { success: false, error: 'Too many requests. Please try again later.' };
 
         const body = await readRcsStaticMessage(data.action);
         if (!body) {
