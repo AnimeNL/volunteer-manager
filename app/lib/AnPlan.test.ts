@@ -1,9 +1,23 @@
 // Copyright 2024 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { decryptParameters, encryptParameters } from './AnPlan';
-import { getAnPlanActivityUrl, getAnPlanAreaUrl, getAnPlanLocationUrl, getAnPlanTimeslotUrl }
-    from './AnPlan';
+import crypto from 'node:crypto';
+
+import { encryptParameters, getAnPlanActivityUrl, getAnPlanAreaUrl, getAnPlanLocationUrl,
+    getAnPlanTimeslotUrl } from './AnPlan';
+
+function decryptParametersForTest(encryptedParameters: string): Record<string, string> {
+    const encodedCiphertext = atob(encryptedParameters);
+    const key = Buffer.from(process.env.APP_ANPLAN_URL_KEY!, 'utf8');
+    const iv = Buffer.from(process.env.APP_ANPLAN_URL_IV!, 'utf8');
+    const decipher = crypto.createDecipheriv('aes-128-cbc', key, iv);
+    const plaintext = Buffer.concat([
+        decipher.update(Buffer.from(encodedCiphertext, 'base64')),
+        decipher.final(),
+    ]).toString('utf8');
+
+    return Object.fromEntries(new URLSearchParams(plaintext).entries());
+}
 
 describe('AnPlan', () => {
     beforeEach(() => {
@@ -23,7 +37,8 @@ describe('AnPlan', () => {
     });
 
     it('is able to encrypt, decrypt and roundtrip parameters', () => {
-        expect(decryptParameters('bkY4U1RPNklnV0kraUpiWnZqS2NtY2hnNmFjNGd5cURKcFE3R3hNTUZYYz0='))
+        expect(decryptParametersForTest(
+            'bkY4U1RPNklnV0kraUpiWnZqS2NtY2hnNmFjNGd5cURKcFE3R3hNTUZYYz0='))
             .toEqual({ action: 'show', id: '42640' });
 
         expect(encryptParameters({ action: 'show', id: 5360 })).toEqual(
@@ -35,7 +50,7 @@ describe('AnPlan', () => {
             name: 'example',
         };
 
-        const roundtripObject = decryptParameters(encryptParameters(inputObject));
+        const roundtripObject = decryptParametersForTest(encryptParameters(inputObject));
         expect(roundtripObject).toEqual({
             value: '12345',
             filter: 'true',

@@ -1,6 +1,7 @@
 // Copyright 2024 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import 'server-only';
 import crypto from 'node:crypto';
 
 /**
@@ -9,12 +10,10 @@ import crypto from 'node:crypto';
 type AnPlanParameters = Record<string, boolean | number | string>;
 
 /**
- * Creates the cipher used to decrypt or encrypt the parameters, based on the set environment
- * variables. If the appropriate key and IV are not available then an exception will be thrown.
+ * Creates the cipher used to encrypt the parameters, based on the set environment variables. If
+ * the appropriate key and IV are not available then an exception will be thrown.
  */
-function createCipher(mode: 'decrypt'): crypto.Decipheriv;
-function createCipher(mode: 'encrypt'): crypto.Cipheriv;
-function createCipher(mode: 'decrypt' | 'encrypt') {
+function createCipher(): crypto.Cipheriv {
     if (!Object.hasOwn(process.env, 'APP_ANPLAN_URL_KEY'))
         throw new Error('The AnPlan URL key must be defined in order to encrypt URLs.');
     if (!Object.hasOwn(process.env, 'APP_ANPLAN_URL_IV'))
@@ -23,24 +22,7 @@ function createCipher(mode: 'decrypt' | 'encrypt') {
     const key = Buffer.from(process.env.APP_ANPLAN_URL_KEY!, 'utf8');
     const iv = Buffer.from(process.env.APP_ANPLAN_URL_IV!, 'utf8');
 
-    return mode === 'encrypt' ? crypto.createCipheriv('aes-128-cbc', key, iv)
-                              : crypto.createDecipheriv('aes-128-cbc', key, iv);
-}
-
-/**
- * Decrypts the given `encryptedParameters` back to a plaintext representation.
- */
-export function decryptParameters(encryptedParameters: string): AnPlanParameters {
-    const encodedCiphertext = atob(encryptedParameters);
-
-    const cipher = createCipher('decrypt');
-    const plaintext = Buffer.concat([
-        cipher.update(Buffer.from(encodedCiphertext, 'base64')), // note the double decoding
-        cipher.final(),
-    ]).toString('utf8');
-
-    const searchParams = new URLSearchParams(plaintext);
-    return Object.fromEntries(searchParams.entries());
+    return crypto.createCipheriv('aes-128-cbc', key, iv);
 }
 
 /**
@@ -51,7 +33,7 @@ export function encryptParameters(parameters: AnPlanParameters): string {
     for (const [ key, value ] of Object.entries(parameters))
         searchParams.set(key, value.toString());
 
-    const cipher = createCipher('encrypt');
+    const cipher = createCipher();
     const plaintext = searchParams.toString();
 
     const encodedCiphertext = Buffer.concat([

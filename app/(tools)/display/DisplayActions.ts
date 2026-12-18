@@ -3,6 +3,7 @@
 
 'use server';
 
+import crypto from 'node:crypto';
 import { forbidden } from 'next/navigation';
 import { z } from 'zod/v4';
 
@@ -188,7 +189,7 @@ function generateDisplayIdentifier(length: number): string {
     let identifier = '';
     for (let character = 0; character < length; ++character) {
         identifier += kIdentifierAlphabet.charAt(
-            Math.floor(Math.random() * kIdentifierAlphabet.length));
+            crypto.randomInt(kIdentifierAlphabet.length));
     }
 
     return identifier;
