@@ -34,20 +34,20 @@ export async function HotelConfirmation(props: HotelConfirmationProps) {
 
     const bookings = await db.selectFrom(tHotelsBookings)
         .innerJoin(tHotels)
-            .on(tHotels.hotelId.equals(tHotelsBookings.bookingHotelId))
-                .and(tHotels.hotelRoomDeleted.isNull())
+            .on(tHotels.hotelId.equals(tHotelsBookings.bookingHotelId)
+                .and(tHotels.hotelRoomDeleted.isNull()))
         .leftJoin(firstUserJoin)
             .on(firstUserJoin.userId.equals(tHotelsBookings.bookingFirstUserId))
         .leftJoin(secondUserJoin)
             .on(secondUserJoin.userId.equals(tHotelsBookings.bookingSecondUserId))
         .leftJoin(thirdUserJoin)
             .on(thirdUserJoin.userId.equals(tHotelsBookings.bookingThirdUserId))
-        .where(tHotelsBookings.eventId.equals(props.eventId))
+        .where(tHotelsBookings.eventId.equals(props.eventId)
             .and(tHotelsBookings.bookingConfirmed.isNotNull())
             .and(tHotelsBookings.bookingDeleted.isNull())
             .and(tHotelsBookings.bookingFirstUserId.equals(props.userId).or(
                 tHotelsBookings.bookingSecondUserId.equals(props.userId)).or(
-                tHotelsBookings.bookingThirdUserId.equals(props.userId)))
+                tHotelsBookings.bookingThirdUserId.equals(props.userId))))
         .select({
             checkIn: tHotelsBookings.bookingCheckIn,
             checkOut: tHotelsBookings.bookingCheckOut,

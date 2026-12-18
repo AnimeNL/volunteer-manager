@@ -99,13 +99,13 @@ export default async function EventApplicationAvailabilityPage(
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .leftJoin(preferencesAvailabilityJoin)
-            .on(preferencesAvailabilityJoin.userId.equals(tUsersEvents.userId))
+            .on(preferencesAvailabilityJoin.userId.equals(tUsersEvents.userId)
                 .and(preferencesAvailabilityJoin.eventId.equals(tUsersEvents.eventId))
                 .and(preferencesAvailabilityJoin.teamId.equals(tUsersEvents.teamId))
-                .and(preferencesAvailabilityJoin.preferenceVersionIsLatest.equals(true))
-        .where(tUsersEvents.userId.equals(user.id))
+                .and(preferencesAvailabilityJoin.preferenceVersionIsLatest.equals(true)))
+        .where(tUsersEvents.userId.equals(user.id)
             .and(tUsersEvents.eventId.equals(event.id))
-            .and(tUsersEvents.teamId.equals(team.id))
+            .and(tUsersEvents.teamId.equals(team.id)))
         .select({
             event: {
                 startTime: tEvents.eventStartTime,

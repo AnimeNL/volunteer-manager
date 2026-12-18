@@ -37,12 +37,12 @@ async function determineAssignmentsFromRow(
 
     const users = await db.selectFrom(tUsers)
         .innerJoin(tUsersEvents)
-            .on(tUsersEvents.userId.equals(tUsers.userId))
+            .on(tUsersEvents.userId.equals(tUsers.userId)
                 .and(tUsersEvents.eventId.equals(eventId))
                 .and(tUsersEvents.registrationStatus.in([
                     kRegistrationStatus.Accepted,
                     kRegistrationStatus.Cancelled,
-                ]))
+                ])))
         .where(tUsers.name.in(names))
         .select({
             userId: tUsers.userId,
@@ -191,9 +191,9 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
             .set({
                 bookingDeleted: db.currentZonedDateTime(),
             })
-            .where(tHotelsBookings.bookingId.equals(row.id))
+            .where(tHotelsBookings.bookingId.equals(row.id)
                 .and(tHotelsBookings.eventId.equals(context.event.id))
-                .and(tHotelsBookings.bookingDeleted.isNull())
+                .and(tHotelsBookings.bookingDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('DeleteHotelBooking')
@@ -235,8 +235,8 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                 .on(secondUserJoin.userId.equals(tHotelsBookings.bookingSecondUserId))
             .leftJoin(thirdUserJoin)
                 .on(thirdUserJoin.userId.equals(tHotelsBookings.bookingThirdUserId))
-            .where(tHotelsBookings.eventId.equals(context.event.id))
-                .and(tHotelsBookings.bookingDeleted.isNull())
+            .where(tHotelsBookings.eventId.equals(context.event.id)
+                .and(tHotelsBookings.bookingDeleted.isNull()))
             .select({
                 id: tHotelsBookings.bookingId,
 
@@ -363,19 +363,19 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                 .innerJoin(tTeams)
                     .on(tTeams.teamId.equals(tUsersEvents.teamId))
                 .leftJoin(usersCommunicationJoin)
-                    .on(usersCommunicationJoin.userId.equals(tUsersEvents.userId))
+                    .on(usersCommunicationJoin.userId.equals(tUsersEvents.userId)
                         .and(usersCommunicationJoin.communicationEventId.equals(
                             tUsersEvents.eventId))
                         .and(usersCommunicationJoin.communicationPromptId.in([
                             'hotel-confirmation',
                             'hotel-payment-reminder',
-                        ]))
-                .where(tUsersEvents.eventId.equals(context.event.id))
+                        ])))
+                .where(tUsersEvents.eventId.equals(context.event.id)
                     .and(tUsersEvents.userId.in([ ...userIds ]))
                     .and(tUsersEvents.registrationStatus.in([
                         kRegistrationStatus.Accepted,
                         kRegistrationStatus.Cancelled,
-                    ]))
+                    ])))
                 .select({
                     userId: tUsersEvents.userId,
                     team: tTeams.teamSlug,
@@ -468,9 +468,9 @@ export const assignmentsDataSource = createDataSource('admin/event/hotels/assign
                         ? (row.confirmed ? db.currentZonedDateTime() : null)
                         : undefined,
             })
-            .where(tHotelsBookings.bookingId.equals(row.id))
+            .where(tHotelsBookings.bookingId.equals(row.id)
                 .and(tHotelsBookings.eventId.equals(context.event.id))
-                .and(tHotelsBookings.bookingDeleted.isNull())
+                .and(tHotelsBookings.bookingDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('UpdateHotelBooking')

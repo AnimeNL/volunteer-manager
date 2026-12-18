@@ -146,20 +146,20 @@ export const retentionDataSource = createDataSource('admin/event/retention', wit
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEvents.userId))
             .leftJoin(usersEventsJoin)
-                .on(usersEventsJoin.eventId.equals(context.event.id))
-                .and(usersEventsJoin.userId.equals(tUsersEvents.userId))
+                .on(usersEventsJoin.eventId.equals(context.event.id)
+                .and(usersEventsJoin.userId.equals(tUsersEvents.userId)))
             .leftJoin(teamsJoin)
                 .on(teamsJoin.teamId.equals(usersEventsJoin.teamId))
             .leftJoin(retentionJoin)
-                .on(retentionJoin.userId.equals(tUsersEvents.userId))
+                .on(retentionJoin.userId.equals(tUsersEvents.userId)
                 .and(retentionJoin.eventId.equals(context.event.id))
-                .and(retentionJoin.teamId.equals(tUsersEvents.teamId))
+                .and(retentionJoin.teamId.equals(tUsersEvents.teamId)))
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(retentionJoin.retentionAssigneeId))
-            .where(tUsersEvents.eventId.in(events))
+            .where(tUsersEvents.eventId.in(events)
                 .and(tUsersEvents.teamId.equals(context.team.id))
                 .and(tUsersEvents.registrationStatus.in(
-                    [ kRegistrationStatus.Accepted, kRegistrationStatus.Cancelled ]))
+                    [ kRegistrationStatus.Accepted, kRegistrationStatus.Cancelled ])))
             .select({
                 id: tUsers.userId,
                 name: tUsers.name,

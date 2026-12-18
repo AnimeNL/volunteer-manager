@@ -53,9 +53,9 @@ export default async function ProgramActivityPage(
         notFound();
 
     const activity = await db.selectFrom(tActivities)
-        .where(tActivities.activityId.equals(activityId))
+        .where(tActivities.activityId.equals(activityId)
             .and(tActivities.activityFestivalId.equals(event.integrations.anPlanFestivalId))
-            .and(tActivities.activityDeleted.isNull())
+            .and(tActivities.activityDeleted.isNull()))
         .select({
             title: tActivities.activityTitle,
             description: tActivities.activityDescription,
@@ -87,8 +87,8 @@ export default async function ProgramActivityPage(
     const timeslots = await db.selectFrom(tActivitiesTimeslots)
         .innerJoin(tActivitiesLocations)
             .on(tActivitiesLocations.locationId.equals(tActivitiesTimeslots.timeslotLocationId))
-        .where(tActivitiesTimeslots.activityId.equals(activityId))
-            .and(tActivitiesTimeslots.timeslotDeleted.isNull())
+        .where(tActivitiesTimeslots.activityId.equals(activityId)
+            .and(tActivitiesTimeslots.timeslotDeleted.isNull()))
         .select({
             id: tActivitiesTimeslots.timeslotId,
             start: tActivitiesTimeslots.timeslotStartTime,
@@ -102,9 +102,9 @@ export default async function ProgramActivityPage(
     const shifts = await db.selectFrom(tShifts)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tShifts.teamId))
-        .where(tShifts.eventId.equals(event.id))
+        .where(tShifts.eventId.equals(event.id)
             .and(tShifts.shiftActivityId.equals(activityId))
-            .and(tShifts.shiftDeleted.isNull())
+            .and(tShifts.shiftDeleted.isNull()))
         .select({
             shift: {
                 id: tShifts.shiftId,

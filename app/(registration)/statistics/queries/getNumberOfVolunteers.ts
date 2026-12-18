@@ -19,9 +19,9 @@ export async function getNumberOfVolunteers(filters: Filters): Promise<LineGraph
         .innerJoin(tTeams)
             .on(tTeams.teamId.inIfValue(filters.teams.map(team => team.id)))
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.eventId.equals(tEvents.eventId))
+            .on(usersEventsJoin.eventId.equals(tEvents.eventId)
                 .and(usersEventsJoin.teamId.equals(tTeams.teamId))
-                .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .where(tEvents.eventId.inIfValue(filters.events.map(event => event.id)))
         .select({
             event: {

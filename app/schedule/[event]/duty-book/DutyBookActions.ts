@@ -54,9 +54,9 @@ export async function markIncidentAsRead(formData: unknown) {
             await requireScheduleAccess(props.authenticationContext, data.event);
 
         const incident = await db.selectFrom(tDutyBook)
-            .where(tDutyBook.dutyBookId.equals(data.id))
+            .where(tDutyBook.dutyBookId.equals(data.id)
                 .and(tDutyBook.dutyBookEventId.equals(event.id))
-                .and(tDutyBook.dutyBookDeleted.isNull())
+                .and(tDutyBook.dutyBookDeleted.isNull()))
             .select({
                 authorUserId: tDutyBook.dutyBookUserId,
                 hidden: tDutyBook.dutyBookHidden.isNotNull(),

@@ -35,11 +35,11 @@ export async function EventDeadlinesCard(props: EventDeadlinesCardProps) {
     const deadlines = await db.selectFrom(tEventsDates)
         .leftJoin(usersJoin)
             .on(usersJoin.userId.equals(tEventsDates.dateOwnerId))
-        .where(tEventsDates.eventId.equals(props.event.id))
+        .where(tEventsDates.eventId.equals(props.event.id)
             .and(tEventsDates.dateDate.greaterOrEqual(currentTime).or(
                 tEventsDates.dateCompleted.isNull()))
             .and(tEventsDates.dateType.equals('Deadline'))
-            .and(tEventsDates.dateDeleted.isNull())
+            .and(tEventsDates.dateDeleted.isNull()))
         .select({
             id: tEventsDates.dateId,
             due: tEventsDates.dateDate,

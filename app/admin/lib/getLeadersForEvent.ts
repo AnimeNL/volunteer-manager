@@ -15,9 +15,9 @@ export async function getLeadersForEvent(eventId: number) {
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
-        .where(tUsersEvents.eventId.equals(eventId))
+        .where(tUsersEvents.eventId.equals(eventId)
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .and(tRoles.rolePermissionGrant.isNotNull())
+            .and(tRoles.rolePermissionGrant.isNotNull()))
         .select({
             value: tUsers.userId,
             label: tUsers.name,

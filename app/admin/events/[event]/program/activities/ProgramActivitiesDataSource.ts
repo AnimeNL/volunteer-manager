@@ -163,10 +163,10 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
             .set({
                 activityDeleted: db.currentZonedDateTime(),
             })
-            .where(tActivities.activityFestivalId.equals(festivalId))
+            .where(tActivities.activityFestivalId.equals(festivalId)
                 .and(tActivities.activityId.equals(row.id))
                 .and(tActivities.activityType.equals(kActivityType.Internal))
-                .and(tActivities.activityDeleted.isNull())
+                .and(tActivities.activityDeleted.isNull()))
             .executeUpdate();
 
         if (!affectedRows)
@@ -218,13 +218,13 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
                         tActivities.activityLocationId))
             .leftJoin(shiftsJoin)
                 .on(shiftsJoin.shiftActivityId.equals(tActivities.activityId))
-            .where(tActivities.activityFestivalId.equals(festivalId))
+            .where(tActivities.activityFestivalId.equals(festivalId)
                 .and(tActivities.activityDeleted.isNull())
                 .and(tActivities.activityTitle.containsInsensitiveIfValue(params.search)
                     .or(activitiesLocationsJoin.locationName.containsInsensitiveIfValue(
                         params.search)
                     .or(activitiesLocationsInternalJoin.locationName.containsInsensitiveIfValue(
-                        params.search))))
+                        params.search)))))
             .select({
                 id: tActivities.activityId,
                 title: tActivities.activityTitle,
@@ -307,10 +307,10 @@ export const programActivitiesDataSource = createDataSource('admin/event/program
                 activityHelpNeeded: !!row.helpRequested,
                 activityUpdated: db.currentZonedDateTime(),
             })
-            .where(tActivities.activityId.equals(row.id))
+            .where(tActivities.activityId.equals(row.id)
                 .and(tActivities.activityFestivalId.equals(festivalId))
                 .and(tActivities.activityType.equals(kActivityType.Internal))
-                .and(tActivities.activityDeleted.isNull())
+                .and(tActivities.activityDeleted.isNull()))
             .executeUpdate();
 
         if (!affectedRows)

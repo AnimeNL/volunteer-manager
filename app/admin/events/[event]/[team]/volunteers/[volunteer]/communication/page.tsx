@@ -81,12 +81,12 @@ const volunteerCommunicationDataSource = createDataSource('event/team/volunteer/
                         tUsersCommunication.userCommunicationId))
                 .innerJoin(tUsers)
                     .on(tUsers.userId.equals(tUsersCommunication.communicationSenderId))
-                .where(tUsersCommunication.userId.equals(context.volunteer))
+                .where(tUsersCommunication.userId.equals(context.volunteer)
                     .and(tUsersCommunication.communicationEventId.equals(context.event.id))
                     .and(tUsersCommunication.communicationTeamId.equals(context.team.id))
                     .and(
                         tOutboxEmail.outboxSubject.containsInsensitiveIfValue(params.search).or(
-                        tUsers.name.containsInsensitiveIfValue(params.search)))
+                        tUsers.name.containsInsensitiveIfValue(params.search))))
                 .select({
                     id: tOutboxEmail.outboxEmailId,
                     date: db.dateTimeAsString(tOutboxEmail.outboxTimestamp),
@@ -125,10 +125,10 @@ export default async function EventTeamVolunteerCommunicationPage(
     const volunteer = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
-        .where(tUsersEvents.eventId.equals(event.id))
+        .where(tUsersEvents.eventId.equals(event.id)
             .and(tUsersEvents.teamId.equals(team.id))
             .and(tUsersEvents.userId.equals(id))
-            .and(tUsersEvents.registrationStatus.in([ 'Accepted', 'Cancelled' ]))
+            .and(tUsersEvents.registrationStatus.in([ 'Accepted', 'Cancelled' ])))
         .select({
             id: tUsers.userId,
             name: tUsers.name,

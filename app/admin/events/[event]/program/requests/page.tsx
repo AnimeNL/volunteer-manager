@@ -96,15 +96,15 @@ const programRequestsDataSource = createDataSource('admin/event/program/requests
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(tActivities.activityRequestAssignee))
             .leftJoin(shiftsJoin)
-                .on(shiftsJoin.shiftActivityId.equals(tActivities.activityId))
+                .on(shiftsJoin.shiftActivityId.equals(tActivities.activityId)
                     .and(shiftsJoin.eventId.equals(context.event.id))
-                    .and(shiftsJoin.shiftDeleted.isNull())
-            .where(tActivities.activityFestivalId.equals(festivalId))
+                    .and(shiftsJoin.shiftDeleted.isNull()))
+            .where(tActivities.activityFestivalId.equals(festivalId)
                 .and(tActivities.activityHelpNeeded.equals(true))
                 .and(tActivities.activityDeleted.isNull())
                 .and(tActivities.activityTitle.containsInsensitiveIfValue(params.search).or(
                     tActivities.activityRequestNotes.containsInsensitiveIfValue(params.search).or(
-                    usersJoin.name.containsInsensitiveIfValue(params.search))))
+                    usersJoin.name.containsInsensitiveIfValue(params.search)))))
             .select({
                 id: tActivities.activityId,
                 activity: tActivities.activityTitle,
@@ -180,8 +180,8 @@ const programRequestsDataSource = createDataSource('admin/event/program/requests
                 activityRequestAssignee,
                 activityRequestNotes: row.notes || null,
             })
-            .where(tActivities.activityId.equals(row.id))
-                .and(tActivities.activityFestivalId.equals(festivalId))
+            .where(tActivities.activityId.equals(row.id)
+                .and(tActivities.activityFestivalId.equals(festivalId)))
             .executeUpdate();
 
         if (!affectedRows)
@@ -244,10 +244,10 @@ export default async function ProgramRequestsPage(
 
     const teams = await db.selectFrom(tEventsTeams)
         .innerJoin(tTeams)
-            .on(tTeams.teamId.equals(tEventsTeams.teamId))
-                .and(tTeams.teamFlagProgramRequests.equals(true))
-        .where(tEventsTeams.eventId.equals(event.id))
-            .and(tEventsTeams.enableTeam.equals(true))
+            .on(tTeams.teamId.equals(tEventsTeams.teamId)
+                .and(tTeams.teamFlagProgramRequests.equals(true)))
+        .where(tEventsTeams.eventId.equals(event.id)
+            .and(tEventsTeams.enableTeam.equals(true)))
         .select({
             id: tTeams.teamId,
             colour: tTeams.teamColourLightTheme,

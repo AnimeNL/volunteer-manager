@@ -237,8 +237,8 @@ export async function getDisplayContext() {
                     displayCheckIn: db.currentZonedDateTime(),
                     displayCheckInIp: props.ip,
                 })
-                .where(tDisplays.displayId.equals(displayId))
-                    .and(tDisplays.displayDeleted.isNull())
+                .where(tDisplays.displayId.equals(displayId)
+                    .and(tDisplays.displayDeleted.isNull()))
                 .executeUpdate();
 
             if (!affectedRows)
@@ -381,12 +381,12 @@ export async function getDisplayContext() {
                     .on(activitiesJoin.activityId.equals(tShifts.shiftActivityId))
                 .leftJoin(activitiesTimeslotsJoin)
                     .on(activitiesTimeslotsJoin.activityId.equals(tShifts.shiftActivityId))
-                .where(tShifts.eventId.equals(configuration.eventId))
+                .where(tShifts.eventId.equals(configuration.eventId)
                     .and(tShifts.shiftDeleted.isNull())
                     .and(tShifts.shiftLocationId.equals(configuration.locationId)
                         .or(activitiesJoin.activityLocationId.equals(configuration.locationId)
                         .or(activitiesTimeslotsJoin.timeslotLocationId.equals(
-                            configuration.locationId))))
+                            configuration.locationId)))))
                 .selectOneColumn(tShifts.shiftId)
                 .executeSelectMany();
 
@@ -395,10 +395,10 @@ export async function getDisplayContext() {
 
                 const schedule = await db.selectFrom(tSchedule)
                     .innerJoin(tUsersEvents)
-                        .on(tUsersEvents.userId.equals(tSchedule.userId))
+                        .on(tUsersEvents.userId.equals(tSchedule.userId)
                             .and(tUsersEvents.eventId.equals(tSchedule.eventId))
                             .and(tUsersEvents.registrationStatus.equals(
-                                kRegistrationStatus.Accepted))
+                                kRegistrationStatus.Accepted)))
                     .innerJoin(tTeams)
                         .on(tTeams.teamId.equals(tUsersEvents.teamId))
                     .innerJoin(tRoles)
@@ -407,9 +407,9 @@ export async function getDisplayContext() {
                         .on(tUsers.userId.equals(tSchedule.userId))
                     .leftJoin(storageJoin)
                         .on(storageJoin.fileId.equals(tUsers.avatarId))
-                    .where(tSchedule.shiftId.in(shifts))
+                    .where(tSchedule.shiftId.in(shifts)
                         .and(tSchedule.eventId.equals(configuration.eventId))
-                        .and(tSchedule.scheduleDeleted.isNull())
+                        .and(tSchedule.scheduleDeleted.isNull()))
                     .select({
                         id: tSchedule.scheduleId,
 
@@ -509,8 +509,8 @@ export async function requestHelp(formData: unknown) {
                 .on(tActivitiesLocations.locationId.equals(tDisplays.displayLocationId))
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tDisplays.displayEventId))
-            .where(tDisplays.displayId.equals(displayId))
-                .and(tDisplays.displayDeleted.isNull())
+            .where(tDisplays.displayId.equals(displayId)
+                .and(tDisplays.displayDeleted.isNull()))
             .select({
                 eventId: tEvents.eventId,
                 label: tDisplays.displayLabel,

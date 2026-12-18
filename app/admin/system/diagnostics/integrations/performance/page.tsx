@@ -43,11 +43,11 @@ async function fetchIntegrationPerformance(input: unknown) {
         const cutoffDate = Temporal.Now.zonedDateTimeISO('UTC').subtract({ months: 3 });
 
         const logs = await db.selectFrom(tIntegrationsLogs)
-            .where(tIntegrationsLogs.logIntegration.equals(data.integration))
+            .where(tIntegrationsLogs.logIntegration.equals(data.integration)
                 .and(tIntegrationsLogs.logOperation.equals(data.operation))
                 .and(tIntegrationsLogs.logDate.greaterOrEqual(cutoffDate))
                 .and(tIntegrationsLogs.logDurationMs.isNotNull().or(
-                     tIntegrationsLogs.logDurationTtfbMs.isNotNull()))
+                     tIntegrationsLogs.logDurationTtfbMs.isNotNull())))
             .select({
                 date: tIntegrationsLogs.logDate,
                 durationMs: tIntegrationsLogs.logDurationMs,

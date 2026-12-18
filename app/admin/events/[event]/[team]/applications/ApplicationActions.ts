@@ -34,9 +34,9 @@ export async function claimApplication(
             });
 
         const existingClaim = await db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
+                .and(tUsersEvents.teamId.equals(team.id)))
             .select({
                 registrationOwnerId: tUsersEvents.registrationOwnerId,
             })
@@ -51,9 +51,9 @@ export async function claimApplication(
             .set({
                 registrationOwnerId: isClaimed ? null : props.user.id,
             })
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
+                .and(tUsersEvents.teamId.equals(team.id)))
             .executeUpdate();
 
         LogBuilder.for(isClaimed ? 'ReleaseApplication' : 'ClaimApplication')
@@ -103,10 +103,10 @@ export async function decideApplication(
             });
 
         const existingApplication = await db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(data.userId))
+            .where(tUsersEvents.userId.equals(data.userId)
                 .and(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.teamId.equals(team.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Registered))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Registered)))
             .selectCountAll()
             .executeSelectOne();
 
@@ -131,10 +131,10 @@ export async function decideApplication(
                     data.approved ? kRegistrationStatus.Accepted
                                   : kRegistrationStatus.Rejected
             })
-            .where(tUsersEvents.userId.equals(data.userId))
+            .where(tUsersEvents.userId.equals(data.userId)
                 .and(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.teamId.equals(team.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Registered))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Registered)))
             .executeUpdate();
 
         if (affectedRows) {
@@ -201,8 +201,8 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
 
         const teamInfo = await db.selectFrom(tTeams)
             .innerJoin(tTeamsRoles)
-                .on(tTeamsRoles.teamId.equals(tTeams.teamId))
-                    .and(tTeamsRoles.roleDefault.equals(true))
+                .on(tTeamsRoles.teamId.equals(tTeams.teamId)
+                    .and(tTeamsRoles.roleDefault.equals(true)))
             .where(tTeams.teamId.equals(team.id))
             .select({
                 roleId: tTeamsRoles.roleId,
@@ -213,9 +213,9 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
             return { success: false, error: 'Unable to identify the appropriate team role…' };
 
         const existingApplication = await db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(data.userId))
+            .where(tUsersEvents.userId.equals(data.userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
+                .and(tUsersEvents.teamId.equals(team.id)))
             .selectCountAll()
             .executeSelectNoneOrOne() ?? 0;
 
@@ -241,10 +241,10 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
                 .set({
                     preferenceVersionIsLatest: false,
                 })
-                .where(tUsersEventsPreferencesAvailability.userId.equals(data.userId))
+                .where(tUsersEventsPreferencesAvailability.userId.equals(data.userId)
                     .and(tUsersEventsPreferencesAvailability.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesAvailability.teamId.equals(team.id))
-                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true))
+                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true)))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesAvailability)
@@ -266,10 +266,10 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
                 .set({
                     preferenceVersionIsLatest: false,
                 })
-                .where(tUsersEventsPreferencesParticipation.userId.equals(data.userId))
+                .where(tUsersEventsPreferencesParticipation.userId.equals(data.userId)
                     .and(tUsersEventsPreferencesParticipation.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(
-                        true))
+                        true)))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesParticipation)
@@ -328,9 +328,9 @@ export async function moveApplication(
             notFound();
 
         const existingApplication = await db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(targetTeam.id))
+                .and(tUsersEvents.teamId.equals(targetTeam.id)))
             .selectCountAll()
             .executeSelectOne();
 
@@ -341,10 +341,10 @@ export async function moveApplication(
             .set({
                 teamId: targetTeam.id
             })
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.teamId.equals(currentTeam.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Registered))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Registered)))
             .executeUpdate();
 
         if (!affectedRows)
@@ -405,10 +405,10 @@ export async function reconsiderApplication(
             .set({
                 registrationStatus: kRegistrationStatus.Registered
             })
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.teamId.equals(team.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Rejected))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Rejected)))
             .executeUpdate();
 
         if (affectedRows)

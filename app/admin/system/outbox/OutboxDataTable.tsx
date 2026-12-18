@@ -92,13 +92,13 @@ const twilioDataSource = createDataSource('admin/system/outbox/twilio', withCont
                 .on(tUsers.userId.equals(tOutboxTwilio.outboxRecipientUserId))
             .leftJoin(usersJoinForSender)
                 .on(usersJoinForSender.userId.equals(tOutboxTwilio.outboxSenderUserId))
-            .where(tOutboxTwilio.outboxType.equals(context.type))
+            .where(tOutboxTwilio.outboxType.equals(context.type)
                 .and(
                     tOutboxTwilio.outboxMessage.containsInsensitiveIfValue(params.search).or(
                     tOutboxTwilio.outboxSender.containsInsensitiveIfValue(params.search).or(
                     tUsers.name.containsInsensitiveIfValue(params.search).or(
                     usersJoinForSender.name.containsInsensitiveIfValue(params.search)
-                ))))
+                )))))
             .select({
                 id: tOutboxTwilio.outboxTwilioId,
                 date: db.dateTimeAsString(tOutboxTwilio.outboxTimestamp),

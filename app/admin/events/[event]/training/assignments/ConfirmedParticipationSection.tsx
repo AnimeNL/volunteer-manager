@@ -108,14 +108,14 @@ export async function ConfirmedParticipationSection(props: ConfirmedParticipatio
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .innerJoin(tTrainingsAssignments)
-            .on(tTrainingsAssignments.eventId.equals(tUsersEvents.eventId))
+            .on(tTrainingsAssignments.eventId.equals(tUsersEvents.eventId)
                 .and(tTrainingsAssignments.assignmentUserId.equals(tUsersEvents.userId))
-                .and(tTrainingsAssignments.assignmentTrainingId.isNotNull())
-        .where(tUsersEvents.eventId.equals(event.id))
+                .and(tTrainingsAssignments.assignmentTrainingId.isNotNull()))
+        .where(tUsersEvents.eventId.equals(event.id)
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
             .and(
                 tUsersEvents.trainingEligible.equals(true).or(
-                    tRoles.roleTrainingEligible.equals(true)))
+                    tRoles.roleTrainingEligible.equals(true))))
         .select({
             userId: tUsersEvents.userId,
             name: tUsers.name,
@@ -128,12 +128,12 @@ export async function ConfirmedParticipationSection(props: ConfirmedParticipatio
 
     const extraParticipants = await db.selectFrom(tTrainingsExtra)
         .innerJoin(tTrainingsAssignments)
-            .on(tTrainingsAssignments.eventId.equals(tTrainingsExtra.eventId))
+            .on(tTrainingsAssignments.eventId.equals(tTrainingsExtra.eventId)
                 .and(tTrainingsAssignments.assignmentExtraId.equals(
                     tTrainingsExtra.trainingExtraId))
-                .and(tTrainingsAssignments.assignmentTrainingId.isNotNull())
-        .where(tTrainingsExtra.eventId.equals(event.id))
-            .and(tTrainingsExtra.trainingExtraVisible.equals(true))
+                .and(tTrainingsAssignments.assignmentTrainingId.isNotNull()))
+        .where(tTrainingsExtra.eventId.equals(event.id)
+            .and(tTrainingsExtra.trainingExtraVisible.equals(true)))
         .select({
             name: tTrainingsExtra.trainingExtraName,
             assignedTrainingId: tTrainingsAssignments.assignmentTrainingId,
@@ -142,8 +142,8 @@ export async function ConfirmedParticipationSection(props: ConfirmedParticipatio
         .executeSelectMany();
 
     const trainings = await db.selectFrom(tTrainings)
-        .where(tTrainings.eventId.equals(event.id))
-            .and(tTrainings.trainingVisible.equals(true))
+        .where(tTrainings.eventId.equals(event.id)
+            .and(tTrainings.trainingVisible.equals(true)))
         .select({
             id: tTrainings.trainingId,
             trainingCapacity: tTrainings.trainingCapacity,

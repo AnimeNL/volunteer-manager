@@ -58,8 +58,8 @@ export async function queryTodoItems(userId: number, access: AccessControl): Pro
         const feedback = await db.selectFrom(tFeedback)
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(tFeedback.userId))
-            .where(tFeedback.feedbackAssignedUserId.equals(userId))
-                .and(tFeedback.feedbackResponse.isNull())
+            .where(tFeedback.feedbackAssignedUserId.equals(userId)
+                .and(tFeedback.feedbackResponse.isNull()))
             .select({
                 id: tFeedback.feedbackId,
                 author: usersJoin.name.valueWhenNull(tFeedback.feedbackName),

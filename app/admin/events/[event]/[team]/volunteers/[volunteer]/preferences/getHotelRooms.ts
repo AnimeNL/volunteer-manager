@@ -8,9 +8,9 @@ import db, { tHotels } from '@lib/database';
  */
 export async function getHotelRooms(eventId: number) {
     return await db.selectFrom(tHotels)
-        .where(tHotels.eventId.equals(eventId))
+        .where(tHotels.eventId.equals(eventId)
             .and(tHotels.hotelRoomVisible.equals(true))
-            .and(tHotels.hotelRoomDeleted.isNull())
+            .and(tHotels.hotelRoomDeleted.isNull()))
         .select({
             id: tHotels.hotelId,
             label: tHotels.hotelName.concat(' - ').concat(tHotels.hotelRoomName),

@@ -34,9 +34,9 @@ export default async function DatabaseErrorLogPage(
     const logId = parseIdParam(id);
 
     const entry = await db.selectFrom(tLogs)
-        .where(tLogs.logId.equals(logId))
+        .where(tLogs.logId.equals(logId)
             .and(tLogs.logType.in([ 'DatabaseError', /* legacy= */ 'database-error' ]))
-            .and(tLogs.logDeleted.isNull())
+            .and(tLogs.logDeleted.isNull()))
         .select({
             id: tLogs.logId,
             date: db.dateTimeAsString(tLogs.logDate),

@@ -48,8 +48,8 @@ const eventDataSource = createDataSource('admin/events', withRowModel({
 
         const unfilteredEvents = await db.selectFrom(tEvents)
             .leftJoin(eventsTeamsJoin)
-                .on(eventsTeamsJoin.eventId.equals(tEvents.eventId))
-                    .and(eventsTeamsJoin.enableTeam.equals(true))
+                .on(eventsTeamsJoin.eventId.equals(tEvents.eventId)
+                    .and(eventsTeamsJoin.enableTeam.equals(true)))
             .leftJoin(teamsJoin)
                 .on(teamsJoin.teamId.equals(eventsTeamsJoin.teamId))
             .select({

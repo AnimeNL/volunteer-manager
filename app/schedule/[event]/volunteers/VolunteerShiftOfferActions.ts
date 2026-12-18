@@ -55,13 +55,13 @@ async function selectShiftOfferRow(
 ) {
     return tx.selectFrom(tSchedule)
         .innerJoin(tShifts)
-            .on(tShifts.shiftId.equals(tSchedule.shiftId))
-                .and(tShifts.shiftDeleted.isNull())
+            .on(tShifts.shiftId.equals(tSchedule.shiftId)
+                .and(tShifts.shiftDeleted.isNull()))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tShifts.teamId))
-        .where(tSchedule.scheduleId.equals(scheduleId))
+        .where(tSchedule.scheduleId.equals(scheduleId)
             .and(tSchedule.eventId.equals(eventId))
-            .and(tSchedule.scheduleDeleted.isNull())
+            .and(tSchedule.scheduleDeleted.isNull()))
         .select({
             available: tSchedule.scheduleAvailable,
             end: tSchedule.scheduleTimeEnd,
@@ -143,13 +143,13 @@ export async function offerShift(formData: unknown) {
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
                 })
-                .where(tSchedule.scheduleId.equals(data.scheduleId))
+                .where(tSchedule.scheduleId.equals(data.scheduleId)
                     .and(tSchedule.eventId.equals(event.id))
                     .and(tSchedule.userId.equals(user.id))
                     .and(tSchedule.scheduleAvailable.equals(false))
                     .and(tSchedule.scheduleOfferRequested.isNull())
                     .and(tSchedule.scheduleDeleted.isNull())
-                    .and(tSchedule.scheduleTimeStart.greaterThan(currentTime))
+                    .and(tSchedule.scheduleTimeStart.greaterThan(currentTime)))
                 .executeUpdate();
 
             if (!affectedRows)
@@ -264,13 +264,13 @@ export async function cancelShiftOffer(formData: unknown) {
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
                 })
-                .where(tSchedule.scheduleId.equals(data.scheduleId))
+                .where(tSchedule.scheduleId.equals(data.scheduleId)
                     .and(tSchedule.eventId.equals(event.id))
                     .and(tSchedule.userId.equals(user.id))
                     .and(tSchedule.scheduleDeleted.isNull())
                     .and(tSchedule.scheduleTimeStart.greaterThan(currentTime))
                     .and(tSchedule.scheduleOfferRequested.isNotNull()
-                        .or(tSchedule.scheduleAvailable.equals(true)))
+                        .or(tSchedule.scheduleAvailable.equals(true))))
                 .executeUpdate();
 
             if (!affectedRows)

@@ -83,9 +83,9 @@ const errorLogsDataSource = createDataSource('admin/system/diagnostics/errors', 
                 .on(usersJoin.userId.equals(tErrorLogs.errorUserId))
             .where(
                 tErrorLogs.errorMessage.containsInsensitiveIfValue(params.search)
-                    .or(usersJoin.name.containsInsensitiveIfValue(params.search)))
+                    .or(usersJoin.name.containsInsensitiveIfValue(params.search))
             .and(tErrorLogs.errorIpAddress.notEquals('::1').onlyWhen(
-                !process.env.APP_ENVIRONMENT_OVERRIDE))
+                !process.env.APP_ENVIRONMENT_OVERRIDE)))
             .select({
                 id: tErrorLogs.errorId,
                 date: db.dateTimeAsString(tErrorLogs.errorDate),

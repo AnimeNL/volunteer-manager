@@ -84,12 +84,12 @@ const loadKnowledgeBase = cache(
                 async () => {
                     const rows = await db.selectFrom(tContentCategories)
                         .innerJoin(tContent)
-                            .on(tContent.contentType.equals(kContentType.FAQ))
+                            .on(tContent.contentType.equals(kContentType.FAQ)
                                 .and(tContent.contentCategoryId.equals(
                                     tContentCategories.categoryId))
-                                .and(tContent.revisionVisible.equals(true))
-                        .where(tContentCategories.eventId.equals(eventId))
-                            .and(tContentCategories.categoryDeleted.isNull())
+                                .and(tContent.revisionVisible.equals(true)))
+                        .where(tContentCategories.eventId.equals(eventId)
+                            .and(tContentCategories.categoryDeleted.isNull()))
                         .select({
                             description: tContentCategories.categoryDescription,
                             icon: tContentCategories.categoryIcon,

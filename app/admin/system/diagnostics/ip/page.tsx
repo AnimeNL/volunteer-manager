@@ -29,10 +29,10 @@ export default async function IpOverviewPage() {
     const oneMonthAgo = Temporal.Now.zonedDateTimeISO().subtract({ months: 1 });
 
     const activeIps = await db.selectFrom(tLogs)
-        .where(tLogs.logDate.greaterOrEqual(oneMonthAgo))
+        .where(tLogs.logDate.greaterOrEqual(oneMonthAgo)
             .and(tLogs.logDeleted.isNull())
             .and(tLogs.logSourceIpAddress.isNotNull())
-            .and(tLogs.logSourceIpAddress.notEquals('::1'))
+            .and(tLogs.logSourceIpAddress.notEquals('::1')))
         .select({
             ipAddress: tLogs.logSourceIpAddress,
             count: db.count(tLogs.logId),

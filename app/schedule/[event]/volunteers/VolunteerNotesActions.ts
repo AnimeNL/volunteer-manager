@@ -60,10 +60,10 @@ export async function updateVolunteerNotesAction(formData: unknown) {
                     .set({
                         registrationNotes: notes.length ? notes : null,
                     })
-                    .where(tUsersEvents.eventId.equals(event.id))
+                    .where(tUsersEvents.eventId.equals(event.id)
                         .and(tUsersEvents.userId.equals(data.userId))
                         .and(tUsersEvents.teamId.equals(team.id))
-                        .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                        .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
                     .executeUpdate();
 
                 if (affectedRows > 0)

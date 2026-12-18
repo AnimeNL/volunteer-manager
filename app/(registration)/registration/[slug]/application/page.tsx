@@ -149,9 +149,9 @@ async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
     // ---------------------------------------------------------------------------------------------
 
     const applicationTeam = await db.selectFrom(tTeams)
-        .where(tTeams.teamSlug.in(environment.teams))
+        .where(tTeams.teamSlug.in(environment.teams)
             .and(tTeams.teamId.equalsIfValue(team?.id))
-            .and(tTeams.teamFlagManagesContent.equals(true).onlyWhen(!team))
+            .and(tTeams.teamFlagManagesContent.equals(true).onlyWhen(!team)))
         .select({
             id: tTeams.teamId,
             title: tTeams.teamTitle,
@@ -180,8 +180,8 @@ async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
         historicPreferences = await db.selectFrom(tUsersEventsPreferencesParticipation)
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tUsersEventsPreferencesParticipation.eventId))
-            .where(tUsersEventsPreferencesParticipation.userId.equals(context.user.id))
-                .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(true))
+            .where(tUsersEventsPreferencesParticipation.userId.equals(context.user.id)
+                .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(true)))
             .select({
                 tshirtFit: tUsersEventsPreferencesParticipation.participationTshirtFit,
                 tshirtSize: tUsersEventsPreferencesParticipation.participationTshirtSize,
@@ -195,10 +195,10 @@ async function EventApplicationFormPage(props: EventApplicationFormPageProps) {
                 .on(tTeams.teamId.equals(tUsersEvents.teamId))
             .innerJoin(tEnvironments)
                 .on(tEnvironments.environmentId.equals(tTeams.teamEnvironmentId))
-            .where(tUsersEvents.userId.equals(context.user.id))
+            .where(tUsersEvents.userId.equals(context.user.id)
                 .and(tUsersEvents.eventId.equals(event.id))
                 .and(tUsersEvents.registrationStatus.in(
-                    [ kRegistrationStatus.Registered, kRegistrationStatus.Accepted ]))
+                    [ kRegistrationStatus.Registered, kRegistrationStatus.Accepted ])))
             .select({
                 href:
                     db.const('https://', 'string')
@@ -276,9 +276,9 @@ async function EventApplicationStatusPage(props: EventApplicationSpecialisedProp
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
-        .where(tUsersEvents.userId.equals(context.user.id))
+        .where(tUsersEvents.userId.equals(context.user.id)
             .and(tUsersEvents.eventId.equals(event.id))
-            .and(tTeams.teamSlug.in(environment.teams))
+            .and(tTeams.teamSlug.in(environment.teams)))
         .select({
             color: tTeams.teamColourLightTheme,
             date: tUsersEvents.registrationDate,

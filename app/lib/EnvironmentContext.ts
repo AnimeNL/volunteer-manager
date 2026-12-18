@@ -225,10 +225,10 @@ async function determineEventAccess(
     const applicationsJoin = db.subSelectUsing(tEvents)
         .from(tUsersEvents)
         .innerJoin(tTeams)
-            .on(tTeams.teamId.equals(tUsersEvents.teamId))
-                .and(tTeams.teamSlug.in(environment.teams))
-        .where(tUsersEvents.eventId.equals(tEvents.eventId))
-            .and(tUsersEvents.userId.equals(authenticationContext.user?.id || -1))
+            .on(tTeams.teamId.equals(tUsersEvents.teamId)
+                .and(tTeams.teamSlug.in(environment.teams)))
+        .where(tUsersEvents.eventId.equals(tEvents.eventId)
+            .and(tUsersEvents.userId.equals(authenticationContext.user?.id || -1)))
         .select({
             teamName: tTeams.teamName,
             team: tTeams.teamSlug,
@@ -238,15 +238,15 @@ async function determineEventAccess(
 
     const unfilteredEvents = await db.selectFrom(tEvents)
         .innerJoin(tEnvironmentsEvents)
-            .on(tEnvironmentsEvents.environmentId.equals(environment.id))
-                .and(tEnvironmentsEvents.eventId.equals(tEvents.eventId))
+            .on(tEnvironmentsEvents.environmentId.equals(environment.id)
+                .and(tEnvironmentsEvents.eventId.equals(tEvents.eventId)))
         .innerJoin(tEventsTeams)
-            .on(tEventsTeams.eventId.equals(tEvents.eventId))
-                .and(tEventsTeams.enableTeam.equals(true))
+            .on(tEventsTeams.eventId.equals(tEvents.eventId)
+                .and(tEventsTeams.enableTeam.equals(true)))
         .innerJoin(tTeams)
-            .on(tTeams.teamId.equals(tEventsTeams.teamId))
+            .on(tTeams.teamId.equals(tEventsTeams.teamId)
                 .and(tTeams.teamSlug.in(environment.teams))
-                .and(tTeams.teamDeleted.isNull())
+                .and(tTeams.teamDeleted.isNull()))
         .where(tEvents.eventHidden.equals(false))
         .select({
             id: tEvents.eventId,

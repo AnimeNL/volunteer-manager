@@ -322,11 +322,11 @@ async function fetchHistoricEvents(targetEvent: ConfiguredEvent): Promise<Config
 
     const rows = await db.selectFrom(tEvents)
         .innerJoin(tEventsTicketsConfiguration)
-            .on(tEventsTicketsConfiguration.eventId.equals(tEvents.eventId))
-                .and(tEventsTicketsConfiguration.eventTicketCategory.isNotNull())
-        .where(tEvents.eventEndTime.lessOrEqual(targetEvent.endTime))
+            .on(tEventsTicketsConfiguration.eventId.equals(tEvents.eventId)
+                .and(tEventsTicketsConfiguration.eventTicketCategory.isNotNull()))
+        .where(tEvents.eventEndTime.lessOrEqual(targetEvent.endTime)
             .and(tEvents.eventId.notEquals(targetEvent.id))
-            .and(hasConfiguredWeeztixTickets.or(hasConfiguredYourTicketProviderTickets))
+            .and(hasConfiguredWeeztixTickets.or(hasConfiguredYourTicketProviderTickets)))
         .select({
             id: tEvents.eventId,
             slug: tEvents.eventSlug,

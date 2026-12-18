@@ -76,8 +76,8 @@ const teamsDataSource = createDataSource('organisation/structure/teams', withRow
 
         const teams = await db.selectFrom(tTeams)
             .leftJoin(environmentsJoin)
-                .on(environmentsJoin.environmentId.equals(tTeams.teamEnvironmentId))
-                    .and(environmentsJoin.environmentDeleted.isNull())
+                .on(environmentsJoin.environmentId.equals(tTeams.teamEnvironmentId)
+                    .and(environmentsJoin.environmentDeleted.isNull()))
             .where(
                 tTeams.teamTitle.containsInsensitiveIfValue(params.search).or(
                 tTeams.teamName.containsInsensitiveIfValue(params.search).or(

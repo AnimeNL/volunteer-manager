@@ -31,8 +31,8 @@ export async function createSimpleExport(type: ExportType, formData: unknown) {
         await requireAuthentication('organisation.exports');
 
         const event = await db.selectFrom(tEvents)
-            .where(tEvents.eventId.equals(data.event))
-                .and(tEvents.eventHidden.equals(false))
+            .where(tEvents.eventId.equals(data.event)
+                .and(tEvents.eventHidden.equals(false)))
             .select({
                 shortName: tEvents.eventShortName,
             })
@@ -106,8 +106,8 @@ export async function expireExport(exportId: number, formData: unknown) {
             .set({
                 exportEnabled: false
             })
-            .where(tExports.exportId.equals(exportId))
-                .and(tExports.exportEnabled.equals(true))
+            .where(tExports.exportId.equals(exportId)
+                .and(tExports.exportEnabled.equals(true)))
             .executeUpdate();
 
         LogBuilder.for('ExpireExport')

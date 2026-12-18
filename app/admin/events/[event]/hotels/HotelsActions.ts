@@ -53,15 +53,15 @@ export async function sendHotelConfirmationCommunication(
 
         const booking = await db.selectFrom(tHotelsBookings)
             .innerJoin(tUsersEvents)
-                .on(tUsersEvents.eventId.equals(tHotelsBookings.eventId))
+                .on(tUsersEvents.eventId.equals(tHotelsBookings.eventId)
                     .and(tUsersEvents.userId.equals(recipientId))
-                    .and(tUsersEvents.teamId.equals(teamId))
-            .where(tHotelsBookings.bookingId.equals(bookingId))
+                    .and(tUsersEvents.teamId.equals(teamId)))
+            .where(tHotelsBookings.bookingId.equals(bookingId)
                 .and(tHotelsBookings.eventId.equals(event.id))
                 .and(tHotelsBookings.bookingDeleted.isNull())
                 .and(tHotelsBookings.bookingFirstUserId.equals(recipientId).or(
                     tHotelsBookings.bookingSecondUserId.equals(recipientId)).or(
-                    tHotelsBookings.bookingThirdUserId.equals(recipientId)))
+                    tHotelsBookings.bookingThirdUserId.equals(recipientId))))
             .select({
                 teamId: tUsersEvents.teamId,
             })

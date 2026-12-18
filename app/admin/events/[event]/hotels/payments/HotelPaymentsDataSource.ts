@@ -125,17 +125,17 @@ export const paymentsDataSource = createDataSource('admin/event/hotels/payments'
         const [ bookings, paymentData ] = await Promise.all([
             db.selectFrom(tHotelsBookings)
                 .leftJoin(hotelsJoin)
-                    .on(hotelsJoin.hotelId.equals(tHotelsBookings.bookingHotelId))
-                        .and(hotelsJoin.hotelRoomDeleted.isNull())
+                    .on(hotelsJoin.hotelId.equals(tHotelsBookings.bookingHotelId)
+                        .and(hotelsJoin.hotelRoomDeleted.isNull()))
                 .leftJoin(firstUserJoin)
                     .on(firstUserJoin.userId.equals(tHotelsBookings.bookingFirstUserId))
                 .leftJoin(secondUserJoin)
                     .on(secondUserJoin.userId.equals(tHotelsBookings.bookingSecondUserId))
                 .leftJoin(thirdUserJoin)
                     .on(thirdUserJoin.userId.equals(tHotelsBookings.bookingThirdUserId))
-                .where(tHotelsBookings.eventId.equals(context.event.id))
+                .where(tHotelsBookings.eventId.equals(context.event.id)
                     .and(tHotelsBookings.bookingConfirmed.isNotNull())
-                    .and(tHotelsBookings.bookingDeleted.isNull())
+                    .and(tHotelsBookings.bookingDeleted.isNull()))
                 .select({
                     id: tHotelsBookings.bookingId,
 
@@ -188,8 +188,8 @@ export const paymentsDataSource = createDataSource('admin/event/hotels/payments'
                       .on(tRoles.roleId.equals(tUsersEvents.roleId))
                   .innerJoin(tTeams)
                       .on(tTeams.teamId.equals(tUsersEvents.teamId))
-                  .where(tUsersEvents.eventId.equals(context.event.id))
-                      .and(tUsersEvents.userId.in([ ...userIds ]))
+                  .where(tUsersEvents.eventId.equals(context.event.id)
+                      .and(tUsersEvents.userId.in([ ...userIds ])))
                   .select({
                       userId: tUsersEvents.userId,
                       team: tTeams.teamSlug,

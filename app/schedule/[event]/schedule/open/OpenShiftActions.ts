@@ -47,14 +47,14 @@ export async function claimOpenShift(formData: unknown) {
         const result: ClaimTransactionResult = await db.transaction(async tx => {
             const row = await tx.selectFrom(tSchedule)
                 .innerJoin(tShifts)
-                    .on(tShifts.shiftId.equals(tSchedule.shiftId))
-                        .and(tShifts.shiftDeleted.isNull())
+                    .on(tShifts.shiftId.equals(tSchedule.shiftId)
+                        .and(tShifts.shiftDeleted.isNull()))
                 .innerJoin(tTeams)
                     .on(tTeams.teamId.equals(tShifts.teamId))
-                .where(tSchedule.scheduleId.equals(data.scheduleId))
+                .where(tSchedule.scheduleId.equals(data.scheduleId)
                     .and(tSchedule.eventId.equals(event.id))
                     .and(tSchedule.scheduleAvailable.equals(true))
-                    .and(tSchedule.scheduleDeleted.isNull())
+                    .and(tSchedule.scheduleDeleted.isNull()))
                 .select({
                     end: tSchedule.scheduleTimeEnd,
                     shiftId: tShifts.shiftId,
@@ -73,11 +73,11 @@ export async function claimOpenShift(formData: unknown) {
                 return { status: 'unavailable' };
 
             const overlappingId = await tx.selectFrom(tSchedule)
-                .where(tSchedule.eventId.equals(event.id))
+                .where(tSchedule.eventId.equals(event.id)
                     .and(tSchedule.userId.equals(user.id))
                     .and(tSchedule.scheduleDeleted.isNull())
                     .and(tSchedule.scheduleTimeStart.lessThan(row.end))
-                    .and(tSchedule.scheduleTimeEnd.greaterThan(row.start))
+                    .and(tSchedule.scheduleTimeEnd.greaterThan(row.start)))
                 .selectOneColumn(tSchedule.scheduleId)
                 .limit(1)
                 .executeSelectNoneOrOne();
@@ -93,11 +93,11 @@ export async function claimOpenShift(formData: unknown) {
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
                 })
-                .where(tSchedule.scheduleId.equals(data.scheduleId))
+                .where(tSchedule.scheduleId.equals(data.scheduleId)
                     .and(tSchedule.eventId.equals(event.id))
                     .and(tSchedule.scheduleAvailable.equals(true))
                     .and(tSchedule.scheduleDeleted.isNull())
-                    .and(tSchedule.scheduleTimeStart.greaterThan(currentTime))
+                    .and(tSchedule.scheduleTimeStart.greaterThan(currentTime)))
                 .executeUpdate();
 
             if (!affectedRows)

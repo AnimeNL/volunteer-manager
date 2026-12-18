@@ -66,10 +66,10 @@ export default async function EventTeamVolunteerPage(
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tUsers.avatarId))
-        .where(tUsersEvents.eventId.equals(event.id))
+        .where(tUsersEvents.eventId.equals(event.id)
             .and(tUsersEvents.teamId.equals(team.id))
             .and(tUsersEvents.userId.equals(id))
-            .and(tUsersEvents.registrationStatus.in([ 'Accepted', 'Cancelled' ]))
+            .and(tUsersEvents.registrationStatus.in([ 'Accepted', 'Cancelled' ])))
         .select({
             id: tUsers.userId,
             name: tUsers.name,
@@ -362,17 +362,17 @@ async function VolunteerChangeTeamAction(props: VolunteerChangeTeamActionProps) 
 
     const teams = await db.selectFrom(tEvents)
         .innerJoin(tEventsTeams)
-            .on(tEventsTeams.eventId.equals(tEvents.eventId))
-                .and(tEventsTeams.enableTeam.equals(true))
+            .on(tEventsTeams.eventId.equals(tEvents.eventId)
+                .and(tEventsTeams.enableTeam.equals(true)))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tEventsTeams.teamId))
         .innerJoin(tTeamsRoles)
-            .on(tTeamsRoles.teamId.equals(tTeams.teamId))
-                .and(tTeamsRoles.roleDefault.equals(true))
+            .on(tTeamsRoles.teamId.equals(tTeams.teamId)
+                .and(tTeamsRoles.roleDefault.equals(true)))
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.eventId.equals(tEvents.eventId))
+            .on(usersEventsJoin.eventId.equals(tEvents.eventId)
                 .and(usersEventsJoin.teamId.equals(tEventsTeams.teamId))
-                .and(usersEventsJoin.userId.equals(props.volunteer.id))
+                .and(usersEventsJoin.userId.equals(props.volunteer.id)))
         .where(tEvents.eventId.equals(props.eventId))
         .select({
             id: tTeams.teamId,
@@ -419,10 +419,10 @@ async function VolunteerScheduleSection(props: VolunteerScheduleSectionProps) {
             .on(tShifts.shiftId.equals(tSchedule.shiftId))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tShifts.teamId))
-        .where(tSchedule.eventId.equals(event.id))
+        .where(tSchedule.eventId.equals(event.id)
             .and(tSchedule.userId.equals(volunteerId))
             .and(tSchedule.shiftId.isNotNull())
-            .and(tSchedule.scheduleDeleted.isNull())
+            .and(tSchedule.scheduleDeleted.isNull()))
         .select({
             id: tSchedule.scheduleId,
             start: tSchedule.scheduleTimeStart,
@@ -503,20 +503,20 @@ interface HotelStatusTileProps {
 async function HotelStatusTile(props: HotelStatusTileProps) {
     const [ bookings, interested ] = await Promise.all([
         db.selectFrom(tHotelsBookings)
-            .where(tHotelsBookings.eventId.equals(props.event))
+            .where(tHotelsBookings.eventId.equals(props.event)
                 .and(tHotelsBookings.bookingDeleted.isNull())
                 .and(tHotelsBookings.bookingFirstUserId.equals(props.user).or(
                     tHotelsBookings.bookingSecondUserId.equals(props.user)).or(
-                    tHotelsBookings.bookingThirdUserId.equals(props.user)))
+                    tHotelsBookings.bookingThirdUserId.equals(props.user))))
             .select({
                 confirmed: tHotelsBookings.bookingConfirmed.isNotNull(),
             })
             .executeSelectMany(),
 
         db.selectFrom(tUsersEventsPreferencesHotel)
-            .where(tUsersEventsPreferencesHotel.userId.equals(props.user))
+            .where(tUsersEventsPreferencesHotel.userId.equals(props.user)
                 .and(tUsersEventsPreferencesHotel.eventId.equals(props.event))
-                .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
+                .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true)))
             .selectOneColumn(tUsersEventsPreferencesHotel.hotelInterested)
             .executeSelectNoneOrOne(),
     ]);
@@ -602,8 +602,8 @@ interface TrainingStatusTileProps {
 async function TrainingStatusTile(props: TrainingStatusTileProps) {
     const [ assignment, preference ] = await Promise.all([
         db.selectFrom(tTrainingsAssignments)
-            .where(tTrainingsAssignments.eventId.equals(props.event))
-                .and(tTrainingsAssignments.assignmentUserId.equals(props.user))
+            .where(tTrainingsAssignments.eventId.equals(props.event)
+                .and(tTrainingsAssignments.assignmentUserId.equals(props.user)))
             .select({
                 confirmed: tTrainingsAssignments.assignmentConfirmed,
                 updated: tTrainingsAssignments.assignmentUpdated.isNotNull(),
@@ -611,9 +611,9 @@ async function TrainingStatusTile(props: TrainingStatusTileProps) {
             .executeSelectNoneOrOne(),
 
         db.selectFrom(tUsersEventsPreferencesTraining)
-            .where(tUsersEventsPreferencesTraining.userId.equals(props.user))
+            .where(tUsersEventsPreferencesTraining.userId.equals(props.user)
                 .and(tUsersEventsPreferencesTraining.eventId.equals(props.event))
-                .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(true))
+                .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(true)))
             .selectOneColumn(tUsersEventsPreferencesTraining.trainingId)
             .executeSelectNoneOrOne(),
     ]);

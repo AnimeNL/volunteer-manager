@@ -58,11 +58,11 @@ export async function getAvailabilityTimeslots(
 
     const activityTimeslots = await db.selectFrom(tActivities)
         .innerJoin(tActivitiesTimeslots)
-            .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId))
-            .and(tActivitiesTimeslots.timeslotDeleted.isNull())
-        .where(tActivities.activityFestivalId.equals(event.integrations.anPlanFestivalId))
+            .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId)
+            .and(tActivitiesTimeslots.timeslotDeleted.isNull()))
+        .where(tActivities.activityFestivalId.equals(event.integrations.anPlanFestivalId)
             .and(tActivities.activityType.equals('Program'))
-            .and(tActivities.activityDeleted.isNull())
+            .and(tActivities.activityDeleted.isNull()))
         .select({
             id: tActivitiesTimeslots.timeslotId,
             title: tActivities.activityTitle,

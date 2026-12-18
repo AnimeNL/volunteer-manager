@@ -112,9 +112,9 @@ export async function resetScheduleDryRunParticipants() {
 
         if (participantIds.length > 0) {
             await db.deleteFrom(tScheduleReminders)
-                .where(tScheduleReminders.userId.in(participantIds))
+                .where(tScheduleReminders.userId.in(participantIds)
                     .and(tScheduleReminders.targetStartTime.greaterThan(
-                        Temporal.Now.zonedDateTimeISO('UTC')))
+                        Temporal.Now.zonedDateTimeISO('UTC'))))
                 .executeDelete();
         }
 

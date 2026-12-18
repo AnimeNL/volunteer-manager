@@ -118,8 +118,8 @@ export class DutyBook {
             .getOrInsert<CachedDutyBookSearchRow[]>({ eventId: event.id, type: 'duty-book' },
                 async () => {
                     const dbRows = await db.selectFrom(tDutyBook)
-                        .where(tDutyBook.dutyBookEventId.equals(event.id))
-                            .and(tDutyBook.dutyBookDeleted.isNull())
+                        .where(tDutyBook.dutyBookEventId.equals(event.id)
+                            .and(tDutyBook.dutyBookDeleted.isNull()))
                         .select({
                             authorUserId: tDutyBook.dutyBookUserId,
                             hidden: tDutyBook.dutyBookHidden.isNotNull(),
@@ -186,11 +186,11 @@ export class DutyBook {
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
             .leftJoin(dutyBookViewersJoin)
-                .on(dutyBookViewersJoin.dutyBookId.equals(tDutyBook.dutyBookId))
-                    .and(dutyBookViewersJoin.dutyBookViewerUserId.equals(user.id))
-            .where(tDutyBook.dutyBookEventId.equals(event.id))
+                .on(dutyBookViewersJoin.dutyBookId.equals(tDutyBook.dutyBookId)
+                    .and(dutyBookViewersJoin.dutyBookViewerUserId.equals(user.id)))
+            .where(tDutyBook.dutyBookEventId.equals(event.id)
                 .and(tDutyBook.dutyBookTeamId.in(teams.map(team => team.id)))
-                .and(tDutyBook.dutyBookDeleted.isNull())
+                .and(tDutyBook.dutyBookDeleted.isNull()))
             .select({
                 authorName: tUsers.name,
                 authorUserId: tUsers.userId,
@@ -208,10 +208,10 @@ export class DutyBook {
         const attachmentRows = rows.length > 0
             ? await db.selectFrom(tDutyBookAttachments)
                 .innerJoin(tStorage)
-                    .on(tStorage.fileId.equals(tDutyBookAttachments.fileId))
-                        .and(tStorage.fileType.equals(kFileType.DutyBookPhoto))
-                .where(tDutyBookAttachments.dutyBookId.in(rows.map(row => row.id)))
-                    .and(tDutyBookAttachments.attachmentDeleted.isNull())
+                    .on(tStorage.fileId.equals(tDutyBookAttachments.fileId)
+                        .and(tStorage.fileType.equals(kFileType.DutyBookPhoto)))
+                .where(tDutyBookAttachments.dutyBookId.in(rows.map(row => row.id))
+                    .and(tDutyBookAttachments.attachmentDeleted.isNull()))
                 .select({
                     dutyBookId: tDutyBookAttachments.dutyBookId,
                     hash: tStorage.fileHash,
@@ -325,12 +325,12 @@ export class DutyBook {
 
         const row = await db.selectFrom(tDutyBook)
             .leftJoin(dutyBookViewersJoin)
-                .on(dutyBookViewersJoin.dutyBookId.equals(tDutyBook.dutyBookId))
-                    .and(dutyBookViewersJoin.dutyBookViewerUserId.equals(user.id))
-            .where(tDutyBook.dutyBookEventId.equals(event.id))
+                .on(dutyBookViewersJoin.dutyBookId.equals(tDutyBook.dutyBookId)
+                    .and(dutyBookViewersJoin.dutyBookViewerUserId.equals(user.id)))
+            .where(tDutyBook.dutyBookEventId.equals(event.id)
                 .and(visibilityFilter)
                 .and(tDutyBook.dutyBookDeleted.isNull())
-                .and(dutyBookViewersJoin.dutyBookId.isNull())
+                .and(dutyBookViewersJoin.dutyBookId.isNull()))
             .select({
                 latestUpdated: db.max(tDutyBook.dutyBookUpdated),
                 unreadCount: db.countAll(),

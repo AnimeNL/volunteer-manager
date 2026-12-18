@@ -12,9 +12,9 @@ import db, { tActivities, tEventsTicketsConfiguration, tYourTicketProviderPurcha
  */
 export async function hasYourTicketProviderSales(ytpEventId: number): Promise<boolean> {
     const sales = await db.selectFrom(tYourTicketProviderPurchases)
-        .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(ytpEventId))
+        .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(ytpEventId)
             .and(tYourTicketProviderPurchases.ytpPurchaseDateCancelled.isNull())
-            .and(tYourTicketProviderPurchases.ytpPurchaseDatePaid.isNotNull())
+            .and(tYourTicketProviderPurchases.ytpPurchaseDatePaid.isNotNull()))
         .selectCountAll()
         .executeSelectOne();
 
@@ -65,17 +65,17 @@ async function queryYourTicketProviderProducts(
 
     const products = await db.selectFrom(tEventsTicketsConfiguration)
         .innerJoin(tYourTicketProviderTickets)
-            .on(tYourTicketProviderTickets.ytpTicketEventId.equals(ytpEventId))
+            .on(tYourTicketProviderTickets.ytpTicketEventId.equals(ytpEventId)
                 .and(tYourTicketProviderTickets.ytpTicketId.equals(
-                    tEventsTicketsConfiguration.eventTicketYtpId))
+                    tEventsTicketsConfiguration.eventTicketYtpId)))
         .leftJoin(activitiesJoin)
             .on(activitiesJoin.activityId.equals(
                 tEventsTicketsConfiguration.eventTicketActivityId))
-        .where(tEventsTicketsConfiguration.eventId.equals(eventId))
+        .where(tEventsTicketsConfiguration.eventId.equals(eventId)
             .and(tEventsTicketsConfiguration.eventTicketYtpId.isNotNull())
             .and(productIds !== undefined
                 ? tEventsTicketsConfiguration.eventTicketId.in(productIds)
-                : tEventsTicketsConfiguration.eventTicketCategory.isNotNull())
+                : tEventsTicketsConfiguration.eventTicketCategory.isNotNull()))
         .select({
             id: tEventsTicketsConfiguration.eventTicketId,
             ytpTicketId: tYourTicketProviderTickets.ytpTicketId,
@@ -114,10 +114,10 @@ async function fetchYourTicketProviderSalesByTicketId(ytpEventId: number, ytpTic
     : Promise<Map<number, ProviderSale[]>>
 {
     const salesRows = await db.selectFrom(tYourTicketProviderPurchases)
-        .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(ytpEventId))
+        .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(ytpEventId)
             .and(tYourTicketProviderPurchases.ytpPurchaseItemTicketId.in(ytpTicketIds))
             .and(tYourTicketProviderPurchases.ytpPurchaseDateCancelled.isNull())
-            .and(tYourTicketProviderPurchases.ytpPurchaseDatePaid.isNotNull())
+            .and(tYourTicketProviderPurchases.ytpPurchaseDatePaid.isNotNull()))
         .select({
             ytpTicketId: tYourTicketProviderPurchases.ytpPurchaseItemTicketId,
             date: db.dateTimeAsDateString(

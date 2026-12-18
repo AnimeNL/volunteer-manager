@@ -93,8 +93,8 @@ const displaysDataSource = createDataSource('admin/organisation/displays', withR
             .set({
                 displayDeleted: db.currentZonedDateTime(),
             })
-            .where(tDisplays.displayId.equals(row.id))
-                .and(tDisplays.displayDeleted.isNull())
+            .where(tDisplays.displayId.equals(row.id)
+                .and(tDisplays.displayDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('DeleteDisplay')
@@ -139,13 +139,13 @@ const displaysDataSource = createDataSource('admin/organisation/displays', withR
                 lastCheckInIp: tDisplays.displayCheckInIp,
                 locked: tDisplays.displayLocked,
             })
-            .where(tDisplays.displayDeleted.isNull())
+            .where(tDisplays.displayDeleted.isNull()
                 .and(tDisplays.displayCheckIn.greaterThan(minimumDateTime))
                 .and(
                     tDisplays.displayLabel.containsInsensitiveIfValue(params.search).or(
                     tDisplays.displayIdentifier.containsInsensitiveIfValue(params.search).or(
                     eventsJoin.eventShortName.containsInsensitiveIfValue(params.search)
-                )))
+                ))))
             .executeSelectPage();
 
         return {
@@ -168,8 +168,8 @@ const displaysDataSource = createDataSource('admin/organisation/displays', withR
                 displayHelpRequestStatus,
                 displayLocked: !!row.locked,
             })
-            .where(tDisplays.displayId.equals(row.id))
-                .and(tDisplays.displayDeleted.isNull())
+            .where(tDisplays.displayId.equals(row.id)
+                .and(tDisplays.displayDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('UpdateDisplay')

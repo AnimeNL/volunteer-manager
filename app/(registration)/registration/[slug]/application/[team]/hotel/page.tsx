@@ -48,19 +48,19 @@ export default async function EventApplicationHotelsPage(
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .leftJoin(preferencesHotelJoin)
-            .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId))
+            .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId)
                 .and(preferencesHotelJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(true))
+                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(true)))
         .leftJoin(hotelBookingsJoin)
-            .on(hotelBookingsJoin.eventId.equals(tUsersEvents.eventId))
+            .on(hotelBookingsJoin.eventId.equals(tUsersEvents.eventId)
                 .and(hotelBookingsJoin.bookingConfirmed.isNotNull())
                 .and(hotelBookingsJoin.bookingDeleted.isNull())
                 .and(hotelBookingsJoin.bookingFirstUserId.equals(tUsersEvents.userId).or(
                     hotelBookingsJoin.bookingSecondUserId.equals(tUsersEvents.userId)).or(
-                    hotelBookingsJoin.bookingThirdUserId.equals(tUsersEvents.userId)))
-        .where(tUsersEvents.userId.equals(user.id))
+                    hotelBookingsJoin.bookingThirdUserId.equals(tUsersEvents.userId))))
+        .where(tUsersEvents.userId.equals(user.id)
             .and(tUsersEvents.eventId.equals(event.id))
-            .and(tUsersEvents.teamId.equals(team.id))
+            .and(tUsersEvents.teamId.equals(team.id)))
         .select({
             bookings: db.countDistinct(hotelBookingsJoin.bookingId),
             bookedRoomIds: db.aggregateAsArrayOfOneColumn(hotelBookingsJoin.bookingHotelId),

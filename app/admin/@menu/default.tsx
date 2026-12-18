@@ -47,9 +47,9 @@ export default async function DefaultMenu() {
             const logsValue = db.selectFrom(tLogs)
                 .innerJoin(tLogsFormat)
                     .on(tLogsFormat.logType.equals(tLogs.logType))
-                .where(tLogs.logDate.greaterOrEqual(exactlyOneDayAgo))
+                .where(tLogs.logDate.greaterOrEqual(exactlyOneDayAgo)
                     .and(tLogs.logDeleted.isNull())
-                    .and(tLogsFormat.logTypeVisible.equals(true))
+                    .and(tLogsFormat.logTypeVisible.equals(true)))
                 .selectCountAll()
                 .forUseAsInlineQueryValue();
 

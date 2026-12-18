@@ -70,9 +70,9 @@ export class HelpRequests {
             const rows = await db.selectFrom(tDisplaysRequests)
                 .innerJoin(tDisplays)
                     .on(tDisplays.displayId.equals(tDisplaysRequests.displayId))
-                .where(tDisplaysRequests.requestEventId.equals(eventId))
+                .where(tDisplaysRequests.requestEventId.equals(eventId)
                     .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
-                    .and(tDisplaysRequests.requestClosedBy.isNull())
+                    .and(tDisplaysRequests.requestClosedBy.isNull()))
                 .select({
                     date: tDisplaysRequests.requestReceivedDate,
                     display: tDisplays.displayLabel.valueWhenNull(tDisplays.displayIdentifier),

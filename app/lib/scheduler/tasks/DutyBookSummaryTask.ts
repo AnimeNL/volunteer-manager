@@ -76,8 +76,8 @@ export class DutyBookSummaryTask extends TaskWithParams<TaskParams> {
         const incident = await db.selectFrom(tDutyBook)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
-            .where(tDutyBook.dutyBookId.equals(params.id))
-                .and(tDutyBook.dutyBookDeleted.isNull())
+            .where(tDutyBook.dutyBookId.equals(params.id)
+                .and(tDutyBook.dutyBookDeleted.isNull()))
             .select({
                 eventId: tDutyBook.dutyBookEventId,
                 summary: tDutyBook.dutyBookAiSummary,

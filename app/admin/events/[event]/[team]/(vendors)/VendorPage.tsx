@@ -66,11 +66,11 @@ export async function VendorPage(props: {
 
     const schedule = await db.selectFrom(tVendors)
         .leftJoin(vendorsScheduleJoin)
-            .on(vendorsScheduleJoin.vendorId.equals(tVendors.vendorId))
-                .and(vendorsScheduleJoin.vendorsScheduleDeleted.isNull())
-        .where(tVendors.vendorTeam.equals(config.vendorTeam))
+            .on(vendorsScheduleJoin.vendorId.equals(tVendors.vendorId)
+                .and(vendorsScheduleJoin.vendorsScheduleDeleted.isNull()))
+        .where(tVendors.vendorTeam.equals(config.vendorTeam)
             .and(tVendors.eventId.equals(event.id))
-            .and(tVendors.vendorVisible.equals(true))
+            .and(tVendors.vendorVisible.equals(true)))
         .select({
             id: tVendors.vendorId,
             name: tVendors.vendorFirstName.concat(' ').concat(tVendors.vendorLastName),

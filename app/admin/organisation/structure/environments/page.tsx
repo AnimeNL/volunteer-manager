@@ -77,8 +77,8 @@ const environmentsDataSource = createDataSource('organisation/structure/environm
 
         const environments = await db.selectFrom(tEnvironments)
             .leftJoin(teamsJoin)
-                .on(teamsJoin.teamEnvironmentId.equals(tEnvironments.environmentId))
-                    .and(teamsJoin.teamDeleted.isNull())
+                .on(teamsJoin.teamEnvironmentId.equals(tEnvironments.environmentId)
+                    .and(teamsJoin.teamDeleted.isNull()))
             .where(tEnvironments.environmentDeleted.isNull())
             .select({
                 id: tEnvironments.environmentId,
@@ -116,8 +116,8 @@ export default async function EnvironmentsPage() {
 
     const environments = await db.selectFrom(tEnvironments)
         .leftJoin(teamsJoin)
-            .on(teamsJoin.teamEnvironmentId.equals(tEnvironments.environmentId))
-                .and(teamsJoin.teamDeleted.isNull())
+            .on(teamsJoin.teamEnvironmentId.equals(tEnvironments.environmentId)
+                .and(teamsJoin.teamDeleted.isNull()))
         .where(tEnvironments.environmentDeleted.isNull())
         .select({
             domain: tEnvironments.environmentDomain,

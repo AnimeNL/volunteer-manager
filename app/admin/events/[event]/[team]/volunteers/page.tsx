@@ -136,9 +136,9 @@ export default async function EventVolunteersPage(
     const cancelledVolunteers = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
-        .where(tUsersEvents.eventId.equals(event.id))
+        .where(tUsersEvents.eventId.equals(event.id)
             .and(tUsersEvents.teamId.equals(team.id))
-            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Cancelled))
+            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Cancelled)))
         .select({
             id: tUsers.userId,
             name: tUsers.name,
@@ -151,9 +151,9 @@ export default async function EventVolunteersPage(
     // ---------------------------------------------------------------------------------------------
 
     const totalVolunteerCount = await db.selectFrom(tUsersEvents)
-        .where(tUsersEvents.eventId.equals(event.id))
+        .where(tUsersEvents.eventId.equals(event.id)
             .and(tUsersEvents.teamId.equals(team.id))
-            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .selectCountAll()
         .executeSelectOne();
 
@@ -164,8 +164,8 @@ export default async function EventVolunteersPage(
 
     const teamAnnouncement = canUpdateAnnouncement
         ? await db.selectFrom(tEventsTeams)
-            .where(tEventsTeams.eventId.equals(event.id))
-                .and(tEventsTeams.teamId.equals(team.id))
+            .where(tEventsTeams.eventId.equals(event.id)
+                .and(tEventsTeams.teamId.equals(team.id)))
             .selectOneColumn(tEventsTeams.teamAnnouncement)
             .executeSelectNoneOrOne()
         : undefined;

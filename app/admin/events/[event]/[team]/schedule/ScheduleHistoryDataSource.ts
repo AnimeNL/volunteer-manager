@@ -194,10 +194,10 @@ export const scheduleHistoryDataSource =
                     .on(afterUserJoin.userId.equals(tScheduleLogs.mutationAfterUserId))
                 .leftJoin(shiftsJoin)
                     .on(shiftsJoin.shiftId.equals(tSchedule.shiftId))
-                .where(tScheduleLogs.eventId.equals(context.event.id))
+                .where(tScheduleLogs.eventId.equals(context.event.id)
                     .and(tScheduleLogs.scheduleId.equalsIfValue(context.scheduleId))
                     .and(shiftsJoin.teamId.equals(context.team.id)
-                        .or(tSchedule.shiftId.isNull()))
+                        .or(tSchedule.shiftId.isNull())))
                 .select({
                     id: tScheduleLogs.mutationId,
                     date: db.dateTimeAsString(tScheduleLogs.mutationDate),

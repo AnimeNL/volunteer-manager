@@ -110,16 +110,16 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
         const preferenceQueries = kPreferenceTables.map(({ table, type, description }) => {
             return db.selectFrom(table)
                 .innerJoin(tUsersEvents)
-                    .on(tUsersEvents.eventId.equals(table.eventId))
+                    .on(tUsersEvents.eventId.equals(table.eventId)
                     .and(tUsersEvents.userId.equals(table.userId))
-                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
                 .innerJoin(tUsers)
                     .on(tUsers.userId.equals(table.userId))
                 .innerJoin(tTeams)
                     .on(tTeams.teamId.equals(tUsersEvents.teamId))
-                .where(table.eventId.equals(context.event.id))
+                .where(table.eventId.equals(context.event.id)
                     // `table` is a union of 5 preference tables, so `.notEquals()` needs a cast:
-                    .and(table.preferenceVersion.notEquals(tUsersEvents.registrationDate as any))
+                    .and(table.preferenceVersion.notEquals(tUsersEvents.registrationDate as any)))
                 .select({
                     date: db.dateTimeAsString(table.preferenceVersion),
                     status: tUsersEvents.registrationStatus,
@@ -139,8 +139,8 @@ export const eventActivityDataSource = createDataSource('admin/event/activity', 
                 .on(tUsers.userId.equals(tUsersEvents.userId))
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tUsersEvents.teamId))
-            .where(tUsersEvents.eventId.equals(context.event.id))
-                .and(tUsersEvents.registrationDate.isNotNull())
+            .where(tUsersEvents.eventId.equals(context.event.id)
+                .and(tUsersEvents.registrationDate.isNotNull()))
             .select({
                 date: db.dateTimeAsString(tUsersEvents.registrationDate),
                 status: tUsersEvents.registrationStatus,

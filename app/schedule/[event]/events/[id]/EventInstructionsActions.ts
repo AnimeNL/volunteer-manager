@@ -66,10 +66,10 @@ export async function updateEventShiftInstructionsAction(formData: unknown) {
                     .set({
                         shiftDescription: description.length ? description : null,
                     })
-                    .where(tShifts.shiftId.equals(shift.id))
+                    .where(tShifts.shiftId.equals(shift.id)
                         .and(tShifts.eventId.equals(event.id))
                         .and(tShifts.teamId.equals(team.id))
-                        .and(tShifts.shiftDeleted.isNull())
+                        .and(tShifts.shiftDeleted.isNull()))
                     .executeUpdate();
 
                 if (affectedRows > 0) {

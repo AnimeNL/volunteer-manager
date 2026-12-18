@@ -46,20 +46,20 @@ async function fetchRouteVitals(input: unknown) {
         const cutoffDate = Temporal.Now.zonedDateTimeISO('UTC').subtract({ months: 3 });
 
         let query = db.selectFrom(tWebVitals)
-            .where(tWebVitals.vitalRoute.equals(data.route))
+            .where(tWebVitals.vitalRoute.equals(data.route)
                 .and(tWebVitals.vitalDate.greaterOrEqual(cutoffDate))
-                .and(tWebVitals.vitalBuildHash.notEquals('dev').onlyWhen(kExcludeDevBuilds));
+                .and(tWebVitals.vitalBuildHash.notEquals('dev').onlyWhen(kExcludeDevBuilds)));
 
         if (data.deviceType === 'Desktop')
-            query = query.and(tWebVitals.vitalDeviceType.equals(kWebVitalDeviceType.Desktop));
+            query = query.where(tWebVitals.vitalDeviceType.equals(kWebVitalDeviceType.Desktop));
         else if (data.deviceType === 'Mobile')
-            query = query.and(tWebVitals.vitalDeviceType.equals(kWebVitalDeviceType.Mobile));
+            query = query.where(tWebVitals.vitalDeviceType.equals(kWebVitalDeviceType.Mobile));
 
         if (data.navigationScope === 'Soft') {
-            query = query.and(
+            query = query.where(
                 tWebVitals.vitalNavigationType.equals('soft-navigation'));
         } else if (data.navigationScope === 'Hard') {
-            query = query.and(
+            query = query.where(
                 tWebVitals.vitalNavigationType.notEquals('soft-navigation'));
         }
 
@@ -111,8 +111,8 @@ export default async function PerformanceDiagnosticsPage() {
     const [ reportingEnabled, recentVitals, distinctRoutes ] = await Promise.all([
         readSetting('web-vitals-reporting'),
         db.selectFrom(tWebVitals)
-            .where(tWebVitals.vitalDate.greaterOrEqual(thirtyDaysAgo))
-                .and(tWebVitals.vitalBuildHash.notEquals('dev').onlyWhen(kExcludeDevBuilds))
+            .where(tWebVitals.vitalDate.greaterOrEqual(thirtyDaysAgo)
+                .and(tWebVitals.vitalBuildHash.notEquals('dev').onlyWhen(kExcludeDevBuilds)))
             .select({
                 route: tWebVitals.vitalRoute,
                 metric: tWebVitals.vitalMetric,

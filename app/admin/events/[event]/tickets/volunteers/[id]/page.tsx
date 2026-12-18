@@ -48,8 +48,8 @@ export default async function EventTicketsVolunteerPage(
     const participation = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
-        .where(tUsersEvents.eventId.equals(event.id))
-            .and(tUsersEvents.userId.equals(userId))
+        .where(tUsersEvents.eventId.equals(event.id)
+            .and(tUsersEvents.userId.equals(userId)))
         .select({
             user: {
                 id: tUsers.userId,
@@ -66,8 +66,8 @@ export default async function EventTicketsVolunteerPage(
     const teams = await db.selectFrom(tUsersEvents)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
-        .where(tUsersEvents.eventId.equals(event.id))
-            .and(tUsersEvents.userId.equals(userId))
+        .where(tUsersEvents.eventId.equals(event.id)
+            .and(tUsersEvents.userId.equals(userId)))
         .select({
             id: tTeams.teamId,
             label: tTeams.teamName,

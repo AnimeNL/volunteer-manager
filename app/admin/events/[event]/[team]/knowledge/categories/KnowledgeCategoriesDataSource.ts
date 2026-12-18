@@ -78,8 +78,8 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
         const kDefaultIcon = 'HelpOutline';
 
         const highestCategoryOrder = await db.selectFrom(tContentCategories)
-            .where(tContentCategories.eventId.equals(context.event.id))
-                .and(tContentCategories.categoryDeleted.isNull())
+            .where(tContentCategories.eventId.equals(context.event.id)
+                .and(tContentCategories.categoryDeleted.isNull()))
             .selectOneColumn(tContentCategories.categoryOrder)
             .orderBy(tContentCategories.categoryOrder, 'desc')
             .limit(1)
@@ -121,10 +121,10 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
 
     async delete(row, props, context) {
         const remainingQuestions = await db.selectFrom(tContent)
-            .where(tContent.eventId.equals(context.event.id))
+            .where(tContent.eventId.equals(context.event.id)
                 .and(tContent.contentType.equals(kContentType.FAQ))
                 .and(tContent.contentCategoryId.equals(row.id))
-                .and(tContent.revisionVisible.equals(true))
+                .and(tContent.revisionVisible.equals(true)))
             .selectCountAll()
             .executeSelectOne();
 
@@ -135,9 +135,9 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
             .set({
                 categoryDeleted: db.currentZonedDateTime(),
             })
-            .where(tContentCategories.categoryId.equals(row.id))
+            .where(tContentCategories.categoryId.equals(row.id)
                 .and(tContentCategories.eventId.equals(context.event.id))
-                .and(tContentCategories.categoryDeleted.isNull())
+                .and(tContentCategories.categoryDeleted.isNull()))
             .executeUpdate();
 
         if (affectedRows) {
@@ -162,11 +162,11 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
 
     async list(params, props, context) {
         const categories = await db.selectFrom(tContentCategories)
-            .where(tContentCategories.eventId.equals(context.event.id))
+            .where(tContentCategories.eventId.equals(context.event.id)
                 .and(tContentCategories.categoryDeleted.isNull())
                 .and(tContentCategories.categoryTitle.containsInsensitiveIfValue(params.search).or(
                         tContentCategories.categoryDescription.containsInsensitiveIfValue(
-                            params.search)))
+                            params.search))))
             .select({
                 id: tContentCategories.categoryId,
                 icon: tContentCategories.categoryIcon,
@@ -202,9 +202,9 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
                     .set({
                         categoryOrder: index,
                     })
-                    .where(tContentCategories.categoryId.equals(order[index]))
+                    .where(tContentCategories.categoryId.equals(order[index])
                         .and(tContentCategories.eventId.equals(context.event.id))
-                        .and(tContentCategories.categoryDeleted.isNull())
+                        .and(tContentCategories.categoryDeleted.isNull()))
                     .executeUpdate();
             }
         });
@@ -227,9 +227,9 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
                 categoryOrder: updatedRow.order,
                 categoryUpdated: db.currentZonedDateTime(),
             })
-            .where(tContentCategories.categoryId.equals(updatedRow.id))
+            .where(tContentCategories.categoryId.equals(updatedRow.id)
                 .and(tContentCategories.eventId.equals(context.event.id))
-                .and(tContentCategories.categoryDeleted.isNull())
+                .and(tContentCategories.categoryDeleted.isNull()))
             .executeUpdate();
 
         if (affectedRows) {

@@ -161,8 +161,8 @@ export default async function ScheduleEventPage(
             : [],
         !isSynthetic
             ? db.selectFrom(tActivities)
-                .where(tActivities.activityId.equals(activityId))
-                    .and(tActivities.activityDeleted.isNull())
+                .where(tActivities.activityId.equals(activityId)
+                    .and(tActivities.activityDeleted.isNull()))
                 .select({
                     adultsOnly: tActivities.activityTypeAdultsOnly,
                     description: tActivities.activityDescription,

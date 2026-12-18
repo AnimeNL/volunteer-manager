@@ -74,15 +74,15 @@ async function loadUserAuthenticationContext(
     const eventsSubSelect = db.subSelectUsing(tUsers)
         .from(tUsersEvents)
         .innerJoin(tEvents)
-            .on(tEvents.eventId.equals(tUsersEvents.eventId))
-                .and(tEvents.eventHidden.equals(false))
+            .on(tEvents.eventId.equals(tUsersEvents.eventId)
+                .and(tEvents.eventHidden.equals(false)))
         .innerJoin(tTeams)
-            .on(tTeams.teamId.equals(tUsersEvents.teamId))
-                .and(tTeams.teamDeleted.isNull())
+            .on(tTeams.teamId.equals(tUsersEvents.teamId)
+                .and(tTeams.teamDeleted.isNull()))
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
-        .where(tUsersEvents.userId.equals(tUsers.userId))
-            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+        .where(tUsersEvents.userId.equals(tUsers.userId)
+            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .select({
             event: tEvents.eventSlug,
             grant: tRoles.rolePermissionGrant,
@@ -93,9 +93,9 @@ async function loadUserAuthenticationContext(
     const authenticationResult = await db.selectFrom(tUsers)
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tUsers.avatarId))
-        .where(tUsers.userId.equals(userId))
+        .where(tUsers.userId.equals(userId)
             .and(tUsers.activated.equals(true))
-            .and(tUsers.anonymized.isNull())
+            .and(tUsers.anonymized.isNull()))
         .select({
             // AuthenticationContext.accessControl:
             accessControl: {

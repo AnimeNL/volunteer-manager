@@ -254,28 +254,28 @@ async function HotelStatusButton(props: ApplicationStatusButtonProps) {
 
     const data = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
-            .on(tEvents.eventId.equals(tUsersEvents.eventId))
-                .and(tEvents.hotelEnabled.equals(true))
+            .on(tEvents.eventId.equals(tUsersEvents.eventId)
+                .and(tEvents.hotelEnabled.equals(true)))
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .leftJoin(preferencesHotelJoin)
-            .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId))
+            .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId)
                 .and(preferencesHotelJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(true))
+                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(true)))
         .leftJoin(hotelPreferenceRoomJoin)
             .on(hotelPreferenceRoomJoin.hotelId.equals(preferencesHotelJoin.hotelRoomId))
         .leftJoin(hotelBookingsJoin)
-            .on(hotelBookingsJoin.eventId.equals(tUsersEvents.eventId))
+            .on(hotelBookingsJoin.eventId.equals(tUsersEvents.eventId)
                 .and(hotelBookingsJoin.bookingConfirmed.isNotNull())
                 .and(hotelBookingsJoin.bookingDeleted.isNull())
                 .and(hotelBookingsJoin.bookingFirstUserId.equals(tUsersEvents.userId).or(
                     hotelBookingsJoin.bookingSecondUserId.equals(tUsersEvents.userId)).or(
-                    hotelBookingsJoin.bookingThirdUserId.equals(tUsersEvents.userId)))
+                    hotelBookingsJoin.bookingThirdUserId.equals(tUsersEvents.userId))))
         .leftJoin(hotelBookingRoomJoin)
             .on(hotelBookingRoomJoin.hotelId.equals(hotelBookingsJoin.bookingHotelId))
-        .where(tUsersEvents.userId.equals(user.id))
+        .where(tUsersEvents.userId.equals(user.id)
             .and(tUsersEvents.eventId.equals(event.id))
-            .and(tUsersEvents.teamId.equals(teamId))
+            .and(tUsersEvents.teamId.equals(teamId)))
         .select({
             availabilityWindow: {
                 start: tEvents.hotelPreferencesStart,
@@ -402,14 +402,14 @@ async function RefundStatusButton(props: ApplicationStatusButtonProps) {
 
     const data = await db.selectFrom(tEvents)
         .leftJoin(refundsPreferencesJoin)
-            .on(refundsPreferencesJoin.eventId.equals(tEvents.eventId))
+            .on(refundsPreferencesJoin.eventId.equals(tEvents.eventId)
                 .and(refundsPreferencesJoin.userId.equals(user.id))
-                .and(refundsPreferencesJoin.preferenceVersionIsLatest.equals(true))
+                .and(refundsPreferencesJoin.preferenceVersionIsLatest.equals(true)))
         .leftJoin(refundsJoin)
-            .on(refundsJoin.eventId.equals(tEvents.eventId))
-                .and(refundsJoin.userId.equals(user.id))
-        .where(tEvents.eventId.equals(event.id))
-            .and(tEvents.refundEnabled.equals(true))
+            .on(refundsJoin.eventId.equals(tEvents.eventId)
+                .and(refundsJoin.userId.equals(user.id)))
+        .where(tEvents.eventId.equals(event.id)
+            .and(tEvents.refundEnabled.equals(true)))
         .select({
             availabilityWindow: {
                 start: tEvents.refundRequestsStart,
@@ -508,25 +508,25 @@ async function TrainingStatusButton(props: ApplicationStatusButtonProps) {
 
     const data = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
-            .on(tEvents.eventId.equals(tUsersEvents.eventId))
-                .and(tEvents.trainingEnabled.equals(true))
+            .on(tEvents.eventId.equals(tUsersEvents.eventId)
+                .and(tEvents.trainingEnabled.equals(true)))
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .leftJoin(preferencesTrainingJoin)
-            .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId))
+            .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId)
                 .and(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true))
+                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true)))
         .leftJoin(trainingsPreferenceJoin)
             .on(trainingsPreferenceJoin.trainingId.equals(preferencesTrainingJoin.trainingId))
         .leftJoin(trainingsAssignmentsJoin)
-            .on(trainingsAssignmentsJoin.assignmentUserId.equals(tUsersEvents.userId))
-                .and(trainingsAssignmentsJoin.eventId.equals(tUsersEvents.eventId))
+            .on(trainingsAssignmentsJoin.assignmentUserId.equals(tUsersEvents.userId)
+                .and(trainingsAssignmentsJoin.eventId.equals(tUsersEvents.eventId)))
         .leftJoin(trainingsAssignedJoin)
             .on(trainingsAssignedJoin.trainingId.equals(
                 trainingsAssignmentsJoin.assignmentTrainingId))
-        .where(tUsersEvents.userId.equals(user.id))
+        .where(tUsersEvents.userId.equals(user.id)
             .and(tUsersEvents.eventId.equals(event.id))
-            .and(tUsersEvents.teamId.equals(teamId))
+            .and(tUsersEvents.teamId.equals(teamId)))
         .select({
             availabilityWindow: {
                 start: tEvents.trainingPreferencesStart,

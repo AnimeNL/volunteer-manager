@@ -32,8 +32,8 @@ export async function createEmailAccount(formData: unknown) {
         await requireAuthentication(props.authenticationContext, 'system.integrations');
 
         const existingAccount = await db.selectFrom(tEmailAccounts)
-            .where(tEmailAccounts.emailAccountAddress.equals(data.address))
-                .and(tEmailAccounts.emailAccountDeleted.isNull())
+            .where(tEmailAccounts.emailAccountAddress.equals(data.address)
+                .and(tEmailAccounts.emailAccountDeleted.isNull()))
             .selectCountAll()
             .executeSelectNoneOrOne();
 
@@ -86,8 +86,8 @@ export async function deleteEmailAccount(accountId: number, formData: unknown) {
             return { success: false, error: 'The default e-mail account cannot be deleted…' };
 
         const linkedTeamCount = await db.selectFrom(tTeams)
-            .where(tTeams.teamEmailAccountId.equals(accountId))
-                .and(tTeams.teamDeleted.isNull())
+            .where(tTeams.teamEmailAccountId.equals(accountId)
+                .and(tTeams.teamDeleted.isNull()))
             .selectCountAll()
             .executeSelectNoneOrOne();
 
@@ -99,8 +99,8 @@ export async function deleteEmailAccount(accountId: number, formData: unknown) {
         }
 
         const existingAddress = await db.selectFrom(tEmailAccounts)
-            .where(tEmailAccounts.emailAccountId.equals(accountId))
-                .and(tEmailAccounts.emailAccountDeleted.isNull())
+            .where(tEmailAccounts.emailAccountId.equals(accountId)
+                .and(tEmailAccounts.emailAccountDeleted.isNull()))
             .selectOneColumn(tEmailAccounts.emailAccountAddress)
             .executeSelectNoneOrOne();
 
@@ -111,8 +111,8 @@ export async function deleteEmailAccount(accountId: number, formData: unknown) {
             .set({
                 emailAccountDeleted: db.currentZonedDateTime(),
             })
-            .where(tEmailAccounts.emailAccountId.equals(accountId))
-                .and(tEmailAccounts.emailAccountDeleted.isNull())
+            .where(tEmailAccounts.emailAccountId.equals(accountId)
+                .and(tEmailAccounts.emailAccountDeleted.isNull()))
             .executeUpdate();
 
         if (!affectedRows)
@@ -156,8 +156,8 @@ export async function updateEmailAccountSmtp(accountId: number, formData: unknow
             notFound();
 
         const existingAccount = await db.selectFrom(tEmailAccounts)
-            .where(tEmailAccounts.emailAccountId.equals(accountId))
-                .and(tEmailAccounts.emailAccountDeleted.isNull())
+            .where(tEmailAccounts.emailAccountId.equals(accountId)
+                .and(tEmailAccounts.emailAccountDeleted.isNull()))
             .select({
                 address: tEmailAccounts.emailAccountAddress,
                 hasSmtpPassword: tEmailAccounts.emailAccountSmtpPassword.notEquals(''),
@@ -181,8 +181,8 @@ export async function updateEmailAccountSmtp(accountId: number, formData: unknow
             .setIfValue({
                 emailAccountSmtpPassword: passwordChanged ? data.smtpPassword : undefined,
             })
-            .where(tEmailAccounts.emailAccountId.equals(accountId))
-                .and(tEmailAccounts.emailAccountDeleted.isNull())
+            .where(tEmailAccounts.emailAccountId.equals(accountId)
+                .and(tEmailAccounts.emailAccountDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('UpdateEmailAddress')

@@ -34,9 +34,9 @@ export async function queryFeedbackContext(db: DBConnection, feedbackId: number)
     : Promise<FeedbackContextParameters['feedback']>
 {
     const feedback = await db.selectFrom(tFeedback)
-        .where(tFeedback.feedbackId.equals(feedbackId))
+        .where(tFeedback.feedbackId.equals(feedbackId)
             .and(tFeedback.feedbackResponse.isNotNull())
-            .and(tFeedback.feedbackResponseText.isNotNull())
+            .and(tFeedback.feedbackResponseText.isNotNull()))
         .select({
             input: tFeedback.feedbackText,
             response: tFeedback.feedbackResponse,

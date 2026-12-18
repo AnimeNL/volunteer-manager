@@ -214,9 +214,9 @@ export class SendScheduleRemindersTask extends Task {
             return 0;
 
         const sentRows = await db.selectFrom(tScheduleReminders)
-            .where(tScheduleReminders.eventId.equals(event.eventId))
+            .where(tScheduleReminders.eventId.equals(event.eventId)
                 .and(tScheduleReminders.targetStartTime.greaterOrEqual(now))
-                .and(tScheduleReminders.targetStartTime.lessOrEqual(windowEnd))
+                .and(tScheduleReminders.targetStartTime.lessOrEqual(windowEnd)))
             .select({
                 userId: tScheduleReminders.userId,
                 targetType: tScheduleReminders.targetType,

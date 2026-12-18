@@ -28,8 +28,8 @@ export default async function ProgramActivitiesPage(
         notFound();
 
     const locations = await db.selectFrom(tActivitiesLocations)
-        .where(tActivitiesLocations.locationFestivalId.equals(event.integrations.anPlanFestivalId))
-            .and(tActivitiesLocations.locationDeleted.isNull())
+        .where(tActivitiesLocations.locationFestivalId.equals(event.integrations.anPlanFestivalId)
+            .and(tActivitiesLocations.locationDeleted.isNull()))
         .select({
             value: tActivitiesLocations.locationId,
             label: tActivitiesLocations.locationDisplayName.valueWhenNull(

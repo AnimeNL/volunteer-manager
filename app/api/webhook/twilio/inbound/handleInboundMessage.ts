@@ -94,9 +94,9 @@ async function getSmsOptOutConfirmation(
  */
 async function findActiveUserIdsByPhoneNumber(sender: string): Promise<number[]> {
     return await db.selectFrom(tUsers)
-        .where(tUsers.phoneNumber.replaceAll(' ', '').replaceAll('-', '').equals(sender))
+        .where(tUsers.phoneNumber.replaceAll(' ', '').replaceAll('-', '').equals(sender)
             .and(tUsers.activated.equals(true))
-            .and(tUsers.anonymized.isNull())
+            .and(tUsers.anonymized.isNull()))
         .selectOneColumn(tUsers.userId)
         .executeSelectMany();
 }
@@ -116,8 +116,8 @@ async function unsubscribeUsersFromChannel(
 
     await db.transaction(async tx => {
         const affectedSubscriptions = await tx.selectFrom(tSubscriptions)
-            .where(tSubscriptions.subscriptionUserId.in(userIds))
-                .and(channelColumn.equals(true))
+            .where(tSubscriptions.subscriptionUserId.in(userIds)
+                .and(channelColumn.equals(true)))
             .select({
                 userId: tSubscriptions.subscriptionUserId,
                 type: tSubscriptions.subscriptionType,
@@ -137,16 +137,16 @@ async function unsubscribeUsersFromChannel(
             .set(channel === 'whatsapp'
                 ? { subscriptionChannelWhatsapp: false }
                 : { subscriptionChannelSms: false })
-            .where(tSubscriptions.subscriptionUserId.in(userIds))
-                .and(channelColumn.equals(true))
+            .where(tSubscriptions.subscriptionUserId.in(userIds)
+                .and(channelColumn.equals(true)))
             .executeUpdate();
 
         await tx.deleteFrom(tSubscriptions)
-            .where(tSubscriptions.subscriptionUserId.in(userIds))
+            .where(tSubscriptions.subscriptionUserId.in(userIds)
                 .and(tSubscriptions.subscriptionChannelEmail.equals(false))
                 .and(tSubscriptions.subscriptionChannelNotification.equals(false))
                 .and(tSubscriptions.subscriptionChannelSms.equals(false))
-                .and(tSubscriptions.subscriptionChannelWhatsapp.equals(false))
+                .and(tSubscriptions.subscriptionChannelWhatsapp.equals(false)))
             .executeDelete();
     });
 

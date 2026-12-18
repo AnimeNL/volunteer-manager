@@ -109,9 +109,9 @@ export default async function EventTeamShiftInformationPage(
             .on(tShiftsCategories.shiftCategoryId.equals(tShifts.shiftCategoryId))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tShifts.teamId))
-        .where(tShifts.shiftId.equals(shiftId))
+        .where(tShifts.shiftId.equals(shiftId)
             .and(tShifts.eventId.equals(event.id))
-            .and(tShifts.shiftDeleted.isNull())
+            .and(tShifts.shiftDeleted.isNull()))
         .select({
             id: tShifts.shiftId,
             name: tShifts.shiftName,
@@ -155,8 +155,8 @@ export default async function EventTeamShiftInformationPage(
     const shiftsForActivity = new Set([ shift.id ]);
     if (!!shift.activityId) {
         const timeslots = await db.selectFrom(tActivitiesTimeslots)
-            .where(tActivitiesTimeslots.activityId.equals(shift.activityId))
-                .and(tActivitiesTimeslots.timeslotDeleted.isNull())
+            .where(tActivitiesTimeslots.activityId.equals(shift.activityId)
+                .and(tActivitiesTimeslots.timeslotDeleted.isNull()))
             .select({
                 id: tActivitiesTimeslots.timeslotId,
                 start: tActivitiesTimeslots.timeslotStartTime,
@@ -178,9 +178,9 @@ export default async function EventTeamShiftInformationPage(
         const externalDemand = await db.selectFrom(tShifts)
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tShifts.teamId))
-            .where(tShifts.eventId.equals(event.id))
+            .where(tShifts.eventId.equals(event.id)
                 .and(tShifts.shiftActivityId.equals(shift.activityId))
-                .and(tShifts.shiftId.notEquals(shift.id))
+                .and(tShifts.shiftId.notEquals(shift.id)))
             .select({
                 shiftId: tShifts.shiftId,
                 shiftDemand: tShifts.shiftDemand,
@@ -209,13 +209,13 @@ export default async function EventTeamShiftInformationPage(
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tSchedule.userId))
         .innerJoin(tUsersEvents)
-            .on(tUsersEvents.userId.equals(tSchedule.userId))
+            .on(tUsersEvents.userId.equals(tSchedule.userId)
                 .and(tUsersEvents.eventId.equals(tSchedule.eventId))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
-        .where(tSchedule.shiftId.in([ ...shiftsForActivity ]))
-            .and(tSchedule.scheduleDeleted.isNull())
+        .where(tSchedule.shiftId.in([ ...shiftsForActivity ])
+            .and(tSchedule.scheduleDeleted.isNull()))
         .select({
             id: tSchedule.scheduleId,
             start: tSchedule.scheduleTimeStart,

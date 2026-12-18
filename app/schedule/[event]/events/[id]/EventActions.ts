@@ -45,9 +45,9 @@ export async function updateEventFavourite(
                 .executeInsert();
         } else {
             await db.deleteFrom(tUsersEventsFavourites)
-                .where(tUsersEventsFavourites.userId.equals(props.user.id))
+                .where(tUsersEventsFavourites.userId.equals(props.user.id)
                     .and(tUsersEventsFavourites.eventId.equals(event.id))
-                    .and(tUsersEventsFavourites.activityId.equals(data.activityId))
+                    .and(tUsersEventsFavourites.activityId.equals(data.activityId)))
                 .executeDelete();
         }
 

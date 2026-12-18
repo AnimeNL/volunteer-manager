@@ -61,14 +61,14 @@ export async function queryTeamContext(db: DBConnection, eventId: number, teamId
         .innerJoin(tEnvironments)
             .on(tEnvironments.environmentId.equals(tTeams.teamEnvironmentId))
         .innerJoin(tTeamsRoles)
-            .on(tTeamsRoles.teamId.equals(tTeams.teamId))
-                .and(tTeamsRoles.roleDefault.equals(true))
+            .on(tTeamsRoles.teamId.equals(tTeams.teamId)
+                .and(tTeamsRoles.roleDefault.equals(true)))
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tTeamsRoles.roleId))
         .leftJoin(eventsTeamsJoin)
-            .on(eventsTeamsJoin.eventId.equals(eventId))
+            .on(eventsTeamsJoin.eventId.equals(eventId)
                 .and(eventsTeamsJoin.teamId.equals(teamId))
-                .and(eventsTeamsJoin.enableTeam.equals(true))
+                .and(eventsTeamsJoin.enableTeam.equals(true)))
         .where(tTeams.teamId.equals(teamId))
         .select({
             description: tTeams.teamDescription,

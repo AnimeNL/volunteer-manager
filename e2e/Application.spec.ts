@@ -164,10 +164,10 @@ test.describe('Event application & progress', () => {
 
             const saved = await db.connection.selectFrom(tUsersEventsPreferencesParticipation)
                 .where(tUsersEventsPreferencesParticipation.userId.equals(
-                    kBootstrapVolunteer.userId))
+                    kBootstrapVolunteer.userId)
                     .and(tUsersEventsPreferencesParticipation.eventId.equals(1))
                     .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(
-                        true))
+                        true)))
                 .select({ dietary: tUsersEventsPreferencesParticipation.participationDietary })
                 .executeSelectOne();
 

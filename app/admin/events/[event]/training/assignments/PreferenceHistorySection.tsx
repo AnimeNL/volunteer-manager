@@ -75,18 +75,18 @@ const historyDataSource = createDataSource('admin/event/training/assignments/his
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEventsPreferencesTraining.userId))
             .innerJoin(tUsersEvents)
-                .on(tUsersEvents.eventId.equals(tUsersEventsPreferencesTraining.eventId))
+                .on(tUsersEvents.eventId.equals(tUsersEventsPreferencesTraining.eventId)
                     .and(tUsersEvents.userId.equals(tUsersEventsPreferencesTraining.userId))
                     .and(tUsersEvents.registrationStatus.in([
                         kRegistrationStatus.Accepted,
                         kRegistrationStatus.Cancelled,
-                    ]))
+                    ])))
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tUsersEvents.teamId))
             .leftJoin(trainingsJoin)
                 .on(trainingsJoin.trainingId.equals(tUsersEventsPreferencesTraining.trainingId))
-            .where(tUsersEventsPreferencesTraining.eventId.equals(context.event.id))
-                .and(tUsers.name.containsInsensitiveIfValue(params.search))
+            .where(tUsersEventsPreferencesTraining.eventId.equals(context.event.id)
+                .and(tUsers.name.containsInsensitiveIfValue(params.search)))
             .select({
                 userId: tUsersEventsPreferencesTraining.userId,
                 name: tUsers.name,

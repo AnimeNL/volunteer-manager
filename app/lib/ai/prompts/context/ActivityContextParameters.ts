@@ -38,8 +38,8 @@ export async function queryActivityContext(db: DBConnection, activityId: number)
     : Promise<ActivityContextParameters['activity']>
 {
     return db.selectFrom(tActivities)
-        .where(tActivities.activityId.equals(activityId))
-            .and(tActivities.activityDeleted.isNull())
+        .where(tActivities.activityId.equals(activityId)
+            .and(tActivities.activityDeleted.isNull()))
         .select({
             description: tActivities.activityDescription,
             helpRequested: tActivities.activityHelpNeeded,

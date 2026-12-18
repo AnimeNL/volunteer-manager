@@ -40,8 +40,8 @@ export default async function EmailAccountPage(
     const accountId = parseIdParam(params.id);
 
     const account = await db.selectFrom(tEmailAccounts)
-        .where(tEmailAccounts.emailAccountId.equals(accountId))
-            .and(tEmailAccounts.emailAccountDeleted.isNull())
+        .where(tEmailAccounts.emailAccountId.equals(accountId)
+            .and(tEmailAccounts.emailAccountDeleted.isNull()))
         .select({
             id: tEmailAccounts.emailAccountId,
             address: tEmailAccounts.emailAccountAddress,
@@ -59,8 +59,8 @@ export default async function EmailAccountPage(
 
     const defaultAccountId = await readSetting('integration-email-default-account-id') ?? 1;
     const linkedTeamCount = await db.selectFrom(tTeams)
-        .where(tTeams.teamEmailAccountId.equals(account.id))
-            .and(tTeams.teamDeleted.isNull())
+        .where(tTeams.teamEmailAccountId.equals(account.id)
+            .and(tTeams.teamDeleted.isNull()))
         .selectCountAll()
         .executeSelectNoneOrOne();
 

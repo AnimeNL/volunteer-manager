@@ -59,11 +59,11 @@ const accountsDataSource = createDataSource('admin/organisation/accounts', withR
 
     async list(params) {
         const pagedVolunteers = await db.selectFrom(tUsers)
-            .where(tUsers.anonymized.isNull())
+            .where(tUsers.anonymized.isNull()
                 .and(tUsers.name.containsInsensitiveIfValue(params.search).or(
                     tUsers.username.containsInsensitiveIfValue(params.search).or(
                     tUsers.phoneNumber.containsInsensitiveIfValue(params.search).or(
-                    tUsers.discordHandle.containsInsensitiveIfValue(params.search)))))
+                    tUsers.discordHandle.containsInsensitiveIfValue(params.search))))))
             .select({
                 id: tUsers.userId,
                 name: tUsers.name,

@@ -32,9 +32,9 @@ export async function ApplicationForm(props: ApplicationFormProps) {
 
     const volunteers = await db.selectFrom(tUsers)
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.userId.equals(tUsers.userId))
+            .on(usersEventsJoin.userId.equals(tUsers.userId)
                 .and(usersEventsJoin.eventId.equals(props.eventId))
-                .and(usersEventsJoin.teamId.equals(props.teamId))
+                .and(usersEventsJoin.teamId.equals(props.teamId)))
         .where(tUsers.anonymized.isNull())
         .select({
             id: tUsers.userId,

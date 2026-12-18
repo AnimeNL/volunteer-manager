@@ -30,8 +30,8 @@ export async function queryRecipientContext(db: DBConnection, userId: number)
     : Promise<RecipientContextParameters['recipient']>
 {
     const name = await db.selectFrom(tUsers)
-        .where(tUsers.userId.equals(userId))
-            .and(tUsers.anonymized.isNull())
+        .where(tUsers.userId.equals(userId)
+            .and(tUsers.anonymized.isNull()))
         .selectOneColumn(tUsers.name)
         .executeSelectOne();
 
@@ -46,9 +46,9 @@ export async function queryActivityRecipientContext(db: DBConnection, activityId
     : Promise<RecipientContextParameters['recipient']>
 {
     const name = await db.selectFrom(tActivities)
-        .where(tActivities.activityId.equals(activityId))
+        .where(tActivities.activityId.equals(activityId)
             .and(tActivities.activityDeleted.isNull())
-            .and(tActivities.activityReportToName.isNotNull())
+            .and(tActivities.activityReportToName.isNotNull()))
         .selectOneColumn(tActivities.activityReportToName)
         .executeSelectOne();
 
@@ -66,10 +66,10 @@ export async function queryRecipientOtherTeams(
     const teams = await db.selectFrom(tUsersEvents)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
-        .where(tUsersEvents.userId.equals(userId))
+        .where(tUsersEvents.userId.equals(userId)
             .and(tUsersEvents.eventId.equals(eventId))
             .and(tUsersEvents.teamId.notEquals(teamId))
-            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .selectOneColumn(tTeams.teamTitle)
         .orderBy(tTeams.teamTitle, 'asc')
         .executeSelectMany();

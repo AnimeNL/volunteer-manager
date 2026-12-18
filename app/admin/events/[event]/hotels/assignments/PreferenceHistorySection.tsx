@@ -84,20 +84,20 @@ const historyDataSource = createDataSource('admin/event/hotels/assignments/histo
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEventsPreferencesHotel.userId))
             .innerJoin(tUsersEvents)
-                .on(tUsersEvents.eventId.equals(tUsersEventsPreferencesHotel.eventId))
+                .on(tUsersEvents.eventId.equals(tUsersEventsPreferencesHotel.eventId)
                     .and(tUsersEvents.userId.equals(tUsersEventsPreferencesHotel.userId))
                     .and(tUsersEvents.registrationStatus.in([
                         kRegistrationStatus.Accepted,
                         kRegistrationStatus.Cancelled,
-                    ]))
+                    ])))
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tUsersEvents.teamId))
             .leftJoin(hotelsJoin)
                 .on(hotelsJoin.hotelId.equals(tUsersEventsPreferencesHotel.hotelRoomId))
-            .where(tUsersEventsPreferencesHotel.eventId.equals(context.event.id))
+            .where(tUsersEventsPreferencesHotel.eventId.equals(context.event.id)
                 .and(tUsers.name.containsInsensitiveIfValue(params.search)
                     .or(hotelsJoin.hotelName.containsInsensitiveIfValue(params.search))
-                    .or(hotelsJoin.hotelRoomName.containsInsensitiveIfValue(params.search)))
+                    .or(hotelsJoin.hotelRoomName.containsInsensitiveIfValue(params.search))))
             .select({
                 userId: tUsersEventsPreferencesHotel.userId,
                 name: tUsers.name,

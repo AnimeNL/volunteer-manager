@@ -67,12 +67,12 @@ const webhookDataSource = createDataSource('admin/system/webhooks', withContext(
             .where(
                 tTwilioWebhookCalls.webhookMessageSid.equalsIfValue(context.twilioMessageSid).or(
                 tTwilioWebhookCalls.webhookMessageOriginalSid.equalsIfValue(
-                    context.twilioMessageSid)))
+                    context.twilioMessageSid))
                 .and(
                     tTwilioWebhookCalls.webhookRequestSource.containsInsensitiveIfValue(
                         params.search).or(
                     tTwilioWebhookCalls.webhookRequestUrl.containsInsensitiveIfValue(
-                        params.search)))
+                        params.search))))
             .select({
                 id: tTwilioWebhookCalls.webhookCallId,
                 date: db.dateTimeAsString(tTwilioWebhookCalls.webhookCallDate),

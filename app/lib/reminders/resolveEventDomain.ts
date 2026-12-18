@@ -15,8 +15,8 @@ const kDefaultEventDomain = 'animecon.team';
 export async function resolveEventDomain(eventId: number): Promise<string> {
     const domain = await db.selectFrom(tEnvironmentsEvents)
         .innerJoin(tEnvironments)
-            .on(tEnvironments.environmentId.equals(tEnvironmentsEvents.environmentId))
-                .and(tEnvironments.environmentDeleted.isNull())
+            .on(tEnvironments.environmentId.equals(tEnvironmentsEvents.environmentId)
+                .and(tEnvironments.environmentDeleted.isNull()))
         .where(tEnvironmentsEvents.eventId.equals(eventId))
         .selectOneColumn(tEnvironments.environmentDomain)
         .orderBy(tEnvironments.environmentId, 'asc')

@@ -54,9 +54,9 @@ export async function updateVolunteerStatus(
         const isCancelled = parsedArgs.data.status === kRegistrationStatus.Cancelled;
 
         const existingParticipation = await db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(parsedArgs.data.userId))
+            .where(tUsersEvents.userId.equals(parsedArgs.data.userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
+                .and(tUsersEvents.teamId.equals(team.id)))
             .selectCountAll()
             .executeSelectOne();
 
@@ -79,9 +79,9 @@ export async function updateVolunteerStatus(
             .set({
                 registrationStatus: parsedArgs.data.status,
             })
-            .where(tUsersEvents.userId.equals(parsedArgs.data.userId))
+            .where(tUsersEvents.userId.equals(parsedArgs.data.userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
+                .and(tUsersEvents.teamId.equals(team.id)))
             .executeUpdate();
 
         if (affectedRows) {
@@ -147,8 +147,8 @@ export async function changeRole(
         const role = await db.selectFrom(tTeamsRoles)
             .innerJoin(tRoles)
                 .on(tRoles.roleId.equals(tTeamsRoles.roleId))
-            .where(tTeamsRoles.teamId.equals(team.id))
-                .and(tTeamsRoles.roleId.equals(data.role))
+            .where(tTeamsRoles.teamId.equals(team.id)
+                .and(tTeamsRoles.roleId.equals(data.role)))
             .select({
                 id: tRoles.roleId,
                 name: tRoles.roleName,
@@ -162,9 +162,9 @@ export async function changeRole(
             .set({
                 roleId: data.role,
             })
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
+                .and(tUsersEvents.teamId.equals(team.id)))
             .executeUpdate();
 
         if (affectedRows) {
@@ -222,17 +222,17 @@ export async function changeTeam(
             return { success: false, error: 'The selected team does not exist.' };
 
         const teamRole = await db.selectFrom(tTeamsRoles)
-            .where(tTeamsRoles.teamId.equals(targetTeam.id))
-                .and(tTeamsRoles.roleDefault.equals(true))
+            .where(tTeamsRoles.teamId.equals(targetTeam.id)
+                .and(tTeamsRoles.roleDefault.equals(true)))
             .select({
                 roleId: tTeamsRoles.roleId,
             })
             .executeSelectOne();
 
         const existingApplication = await db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(targetTeam.id))
+                .and(tUsersEvents.teamId.equals(targetTeam.id)))
             .selectCountAll()
             .executeSelectOne();
 
@@ -257,9 +257,9 @@ export async function changeTeam(
                 roleId: teamRole.roleId,
                 registrationStatus: kRegistrationStatus.Accepted,
             })
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(currentTeam.id))
+                .and(tUsersEvents.teamId.equals(currentTeam.id)))
             .executeUpdate();
 
         if (affectedRows) {
@@ -312,9 +312,9 @@ export async function updateNotes(
             .set({
                 registrationNotes: data.notes,
             })
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
+                .and(tUsersEvents.teamId.equals(team.id)))
             .executeUpdate();
 
         if (affectedRows)
@@ -366,9 +366,9 @@ export async function updateOverrides(
                 hotelEligible,
                 trainingEligible
             })
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
+                .and(tUsersEvents.teamId.equals(team.id)))
             .executeUpdate();
 
         LogBuilder.for('UpdateApplicationOverrides')

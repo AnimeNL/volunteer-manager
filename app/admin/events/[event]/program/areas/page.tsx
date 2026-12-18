@@ -146,10 +146,10 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
             .set({
                 areaDeleted: db.currentZonedDateTime(),
             })
-            .where(tActivitiesAreas.areaFestivalId.equals(festivalId))
+            .where(tActivitiesAreas.areaFestivalId.equals(festivalId)
                 .and(tActivitiesAreas.areaId.equals(row.id))
                 .and(tActivitiesAreas.areaType.equals(kActivityType.Internal))
-                .and(tActivitiesAreas.areaDeleted.isNull())
+                .and(tActivitiesAreas.areaDeleted.isNull()))
             .executeUpdate();
 
         if (!affectedRows)
@@ -186,10 +186,10 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
             notFound();
 
         const areas = await db.selectFrom(tActivitiesAreas)
-            .where(tActivitiesAreas.areaFestivalId.equals(festivalId))
+            .where(tActivitiesAreas.areaFestivalId.equals(festivalId)
                 .and(tActivitiesAreas.areaDeleted.isNull())
                 .and(tActivitiesAreas.areaName.containsInsensitiveIfValue(params.search).or(
-                    tActivitiesAreas.areaDisplayName.containsInsensitiveIfValue(params.search)))
+                    tActivitiesAreas.areaDisplayName.containsInsensitiveIfValue(params.search))))
             .select({
                 id: tActivitiesAreas.areaId,
                 type: tActivitiesAreas.areaType,
@@ -229,9 +229,9 @@ const programAreasDataSource = createDataSource('admin/event/program/areas', wit
                 areaDisplayName: !!row.displayName ? row.displayName : null,
                 areaUpdated: db.currentZonedDateTime(),
             })
-            .where(tActivitiesAreas.areaFestivalId.equals(festivalId))
+            .where(tActivitiesAreas.areaFestivalId.equals(festivalId)
                 .and(tActivitiesAreas.areaId.equals(row.id))
-                .and(tActivitiesAreas.areaDeleted.isNull())
+                .and(tActivitiesAreas.areaDeleted.isNull()))
             .executeUpdate();
 
         if (!affectedRows)

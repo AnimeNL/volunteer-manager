@@ -95,10 +95,10 @@ export class ReminderPublisher {
 
         const [ content, systemRoleAccountUserId ] = await Promise.all([
             db.selectFrom(tContent)
-                .where(tContent.eventId.equals(scope.eventId))
+                .where(tContent.eventId.equals(scope.eventId)
                     .and(tContent.teamId.equals(scope.teamId))
                     .and(tContent.contentType.equals(scope.type))
-                    .and(tContent.contentPath.startsWith(kReminderTemplatePrefix))
+                    .and(tContent.contentPath.startsWith(kReminderTemplatePrefix)))
                 .select({
                     channel: tContent.contentPath.substrToEnd(kReminderTemplatePrefix.length),
                     subject: tContent.contentTitle,

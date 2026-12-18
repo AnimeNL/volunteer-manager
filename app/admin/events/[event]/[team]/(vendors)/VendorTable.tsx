@@ -140,10 +140,10 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
     async delete(row, props, context) {
         const affectedRows = await db.update(tVendors)
             .set({ vendorVisible: false })
-            .where(tVendors.vendorId.equals(row.id))
+            .where(tVendors.vendorId.equals(row.id)
                 .and(tVendors.eventId.equals(context.event.id))
                 .and(tVendors.vendorTeam.equals(context.team))
-                .and(tVendors.vendorVisible.equals(true))
+                .and(tVendors.vendorVisible.equals(true)))
             .executeUpdate();
 
         invalidateCache('event.vendors', { eventId: context.event.id });
@@ -163,9 +163,9 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
 
     async list(params, props, context) {
         const vendors = await db.selectFrom(tVendors)
-            .where(tVendors.eventId.equals(context.event.id))
+            .where(tVendors.eventId.equals(context.event.id)
                 .and(tVendors.vendorTeam.equals(context.team))
-                .and(tVendors.vendorVisible.equals(true))
+                .and(tVendors.vendorVisible.equals(true)))
             .select({
                 id: tVendors.vendorId,
                 firstName: tVendors.vendorFirstName,
@@ -200,10 +200,10 @@ const vendorDataSource = createDataSource('admin/events/vendor-team', withContex
                 vendorShirtSize: shirtSize,
                 vendorModified: db.currentZonedDateTime(),
             })
-            .where(tVendors.eventId.equals(context.event.id))
+            .where(tVendors.eventId.equals(context.event.id)
                 .and(tVendors.vendorId.equals(row.id))
                 .and(tVendors.vendorTeam.equals(context.team))
-                .and(tVendors.vendorVisible.equals(true))
+                .and(tVendors.vendorVisible.equals(true)))
             .executeUpdate();
 
         invalidateCache('event.vendors', { eventId: context.event.id });

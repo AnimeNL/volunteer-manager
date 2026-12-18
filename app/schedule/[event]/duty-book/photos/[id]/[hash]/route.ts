@@ -29,15 +29,15 @@ export async function GET(
 
     const attachment = await db.selectFrom(tDutyBookAttachments)
         .innerJoin(tDutyBook)
-            .on(tDutyBook.dutyBookId.equals(tDutyBookAttachments.dutyBookId))
+            .on(tDutyBook.dutyBookId.equals(tDutyBookAttachments.dutyBookId)
                 .and(tDutyBook.dutyBookEventId.equals(event.id))
-                .and(tDutyBook.dutyBookDeleted.isNull())
+                .and(tDutyBook.dutyBookDeleted.isNull()))
         .innerJoin(tStorage)
-            .on(tStorage.fileId.equals(tDutyBookAttachments.fileId))
-                .and(tStorage.fileType.equals(kFileType.DutyBookPhoto))
-        .where(tDutyBookAttachments.dutyBookId.equals(incidentId))
+            .on(tStorage.fileId.equals(tDutyBookAttachments.fileId)
+                .and(tStorage.fileType.equals(kFileType.DutyBookPhoto)))
+        .where(tDutyBookAttachments.dutyBookId.equals(incidentId)
             .and(tDutyBookAttachments.attachmentDeleted.isNull())
-            .and(tStorage.fileHash.equals(hash))
+            .and(tStorage.fileHash.equals(hash)))
         .select({
             authorUserId: tDutyBook.dutyBookUserId,
             bytes: tStorage.fileData,

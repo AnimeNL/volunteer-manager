@@ -53,13 +53,13 @@ export async function sendTrainingConfirmationCommunication(
 
         const assignment = await db.selectFrom(tTrainingsAssignments)
             .innerJoin(tUsersEvents)
-                .on(tUsersEvents.eventId.equals(tTrainingsAssignments.eventId))
+                .on(tUsersEvents.eventId.equals(tTrainingsAssignments.eventId)
                     .and(tUsersEvents.userId.equals(recipientId))
-                    .and(tUsersEvents.teamId.equals(teamId))
-            .where(tTrainingsAssignments.eventId.equals(event.id))
+                    .and(tUsersEvents.teamId.equals(teamId)))
+            .where(tTrainingsAssignments.eventId.equals(event.id)
                 .and(tTrainingsAssignments.assignmentUserId.equals(recipientId))
                 .and(tTrainingsAssignments.assignmentUpdated.isNotNull())
-                .and(tTrainingsAssignments.assignmentConfirmed.equals(true))
+                .and(tTrainingsAssignments.assignmentConfirmed.equals(true)))
             .select({
                 teamId: tUsersEvents.teamId,
             })

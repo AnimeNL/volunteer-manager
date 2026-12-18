@@ -55,13 +55,13 @@ async function ContactVolunteerAction(props: VolunteerContactSectionProps) {
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .leftJoin(usersCommunicationJoin)
-            .on(usersCommunicationJoin.userId.equals(tUsersEvents.userId))
+            .on(usersCommunicationJoin.userId.equals(tUsersEvents.userId)
                 .and(usersCommunicationJoin.communicationEventId.equals(tUsersEvents.eventId))
-                .and(usersCommunicationJoin.communicationTeamId.equals(tUsersEvents.teamId))
-        .where(tUsersEvents.eventId.equals(event.id))
+                .and(usersCommunicationJoin.communicationTeamId.equals(tUsersEvents.teamId)))
+        .where(tUsersEvents.eventId.equals(event.id)
             .and(tUsersEvents.teamId.equals(team.id))
             .and(tUsersEvents.userId.equals(props.user.id))
-            .and(tUsersEvents.registrationStatus.in([ 'Accepted', 'Cancelled' ]))
+            .and(tUsersEvents.registrationStatus.in([ 'Accepted', 'Cancelled' ])))
         .select({
             id: tUsers.userId,
             firstName: tUsers.displayName.valueWhenNull(tUsers.firstName),

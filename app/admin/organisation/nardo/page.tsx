@@ -73,8 +73,8 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
     async delete(row, props) {
         const affectedRows = await db.update(tNardo)
             .set({ nardoDeleted: db.currentZonedDateTime() })
-            .where(tNardo.nardoId.equals(row.id))
-                .and(tNardo.nardoVisible.equals(true))
+            .where(tNardo.nardoId.equals(row.id)
+                .and(tNardo.nardoVisible.equals(true)))
             .executeUpdate();
 
         LogBuilder.for('DeleteNardoAdvice')
@@ -97,9 +97,9 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
         const results = await db.selectFrom(tNardo)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tNardo.nardoAuthorId))
-            .where(tNardo.nardoDeleted.isNull())
+            .where(tNardo.nardoDeleted.isNull()
                 .and(tNardo.nardoAdvice.containsInsensitiveIfValue(params.search).or(
-                     tUsers.name.containsInsensitiveIfValue(params.search)))
+                     tUsers.name.containsInsensitiveIfValue(params.search))))
             .select({
                 id: tNardo.nardoId,
                 advice: tNardo.nardoAdvice,
@@ -126,8 +126,8 @@ const nardoDataSource = createDataSource('organisation/nardo', withRowModel({
                 nardoAdvice: row.advice,
                 nardoUpdated: db.currentZonedDateTime(),
             })
-            .where(tNardo.nardoId.equals(row.id))
-                .and(tNardo.nardoVisible.equals(true))
+            .where(tNardo.nardoId.equals(row.id)
+                .and(tNardo.nardoVisible.equals(true)))
             .executeUpdate();
 
         LogBuilder.for('UpdateNardoAdvice')

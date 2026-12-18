@@ -86,8 +86,8 @@ const emailDataSource = createDataSource('admin/system/outbox/email', withRowMod
             .leftJoin(usersJoinForRecipient)
                 .on(usersJoinForRecipient.userId.equals(tOutboxEmail.outboxToUserId))
             .leftJoin(usersJoinForSender)
-                .on(usersJoinForSender.userId.equals(tOutboxEmail.outboxSenderUserId))
-                    .and(usersJoinForSender.userId.notEquals(tOutboxEmail.outboxToUserId))
+                .on(usersJoinForSender.userId.equals(tOutboxEmail.outboxSenderUserId)
+                    .and(usersJoinForSender.userId.notEquals(tOutboxEmail.outboxToUserId)))
             .where(
                 tOutboxEmail.outboxSender.containsInsensitiveIfValue(params.search).or(
                 tOutboxEmail.outboxTo.containsInsensitiveIfValue(params.search).or(

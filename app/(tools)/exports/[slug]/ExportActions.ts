@@ -164,8 +164,8 @@ async function recordExportAccess(
     exportId: number, ip: string, userId?: number): Promise<boolean>
 {
     const lastLogEntryDateTime = await db.selectFrom(tExportsLogs)
-        .where(tExportsLogs.exportId.equals(exportId))
-            .and(tExportsLogs.accessIpAddress.equals(ip))
+        .where(tExportsLogs.exportId.equals(exportId)
+            .and(tExportsLogs.accessIpAddress.equals(ip)))
         .selectOneColumn(tExportsLogs.accessDate)
         .orderBy(tExportsLogs.accessDate, 'desc')
         .limit(/* only the latest= */ 1)
@@ -212,13 +212,13 @@ async function exportBuildUpOrTearDown(
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
         .leftJoin(availabilityJoin)
-            .on(availabilityJoin.userId.equals(tUsersEvents.userId))
+            .on(availabilityJoin.userId.equals(tUsersEvents.userId)
                 .and(availabilityJoin.eventId.equals(tUsersEvents.eventId))
                 .and(availabilityJoin.teamId.equals(tUsersEvents.teamId))
-                .and(availabilityJoin.preferenceVersionIsLatest.equals(true))
-        .where(tUsersEvents.eventId.equals(metadata.eventId))
+                .and(availabilityJoin.preferenceVersionIsLatest.equals(true)))
+        .where(tUsersEvents.eventId.equals(metadata.eventId)
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId))
+            .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId)))
         .select({
             name: tUsers.name,
             availability: db.aggregateAsArray({
@@ -327,12 +327,12 @@ async function exportCredits(
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .leftJoin(preferencesJoin)
-            .on(preferencesJoin.userId.equals(tUsersEvents.userId))
+            .on(preferencesJoin.userId.equals(tUsersEvents.userId)
                 .and(preferencesJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesJoin.preferenceVersionIsLatest.equals(true))
-        .where(tUsersEvents.eventId.equals(metadata.eventId))
+                .and(preferencesJoin.preferenceVersionIsLatest.equals(true)))
+        .where(tUsersEvents.eventId.equals(metadata.eventId)
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId))
+            .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId)))
         .select({
             name: tUsers.name,
             role: tRoles.roleName,
@@ -382,10 +382,10 @@ async function exportDiscord(
 
     const usersWithKnownDiscordHandle = await db.selectFrom(tUsers)
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.userId.equals(tUsers.userId))
+            .on(usersEventsJoin.userId.equals(tUsers.userId)
                 .and(usersEventsJoin.eventId.equals(metadata.eventId))
                 .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
-                .and(usersEventsJoin.teamId.equalsIfValue(metadata.teamId))
+                .and(usersEventsJoin.teamId.equalsIfValue(metadata.teamId)))
         .leftJoin(rolesJoin)
             .on(rolesJoin.roleId.equals(usersEventsJoin.roleId))
         .where(tUsers.discordHandle.isNotNull())
@@ -418,13 +418,13 @@ async function exportRefunds(
 {
     const refundRequests = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsersEventsPreferencesRefunds)
-            .on(tUsersEventsPreferencesRefunds.eventId.equals(tUsersEvents.eventId))
+            .on(tUsersEventsPreferencesRefunds.eventId.equals(tUsersEvents.eventId)
                 .and(tUsersEventsPreferencesRefunds.userId.equals(tUsersEvents.userId))
-                .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true))
+                .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true)))
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
-        .where(tUsersEvents.eventId.equals(metadata.eventId))
-            .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId))
+        .where(tUsersEvents.eventId.equals(metadata.eventId)
+            .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId)))
         .select({
             date: tUsersEventsPreferencesRefunds.preferenceVersion,
             name: tUsers.name,
@@ -466,12 +466,12 @@ async function exportTrainings(
         .leftJoin(usersJoin)
             .on(usersJoin.userId.equals(tTrainingsAssignments.assignmentUserId))
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.userId.equals(tTrainingsAssignments.assignmentUserId))
+            .on(usersEventsJoin.userId.equals(tTrainingsAssignments.assignmentUserId)
                 .and(usersEventsJoin.eventId.equals(metadata.eventId))
-                .and(usersEventsJoin.teamId.equalsIfValue(metadata.teamId))
-        .where(tTrainingsAssignments.eventId.equals(metadata.eventId))
+                .and(usersEventsJoin.teamId.equalsIfValue(metadata.teamId)))
+        .where(tTrainingsAssignments.eventId.equals(metadata.eventId)
             .and(tTrainingsAssignments.assignmentConfirmed.equals(true))
-            .and(usersEventsJoin.teamId.equalsIfValue(metadata.teamId))
+            .and(usersEventsJoin.teamId.equalsIfValue(metadata.teamId)))
         .select({
             date: tTrainings.trainingStart,
             extraName: trainingsExtraJoin.trainingExtraName,
@@ -557,18 +557,18 @@ async function exportVolunteers(
 
     const volunteerList = await db.selectFrom(tUsersEvents)
         .innerJoin(tUsersEventsPreferencesParticipation)
-            .on(tUsersEventsPreferencesParticipation.userId.equals(tUsersEvents.userId))
+            .on(tUsersEventsPreferencesParticipation.userId.equals(tUsersEvents.userId)
                 .and(tUsersEventsPreferencesParticipation.eventId.equals(tUsersEvents.eventId))
-                .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(true))
+                .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(true)))
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
-        .where(tUsersEvents.eventId.equals(metadata.eventId))
+        .where(tUsersEvents.eventId.equals(metadata.eventId)
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId))
+            .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId)))
         .select({
             department: tTeams.teamDepartment,
             role: tRoles.roleName,
@@ -608,9 +608,9 @@ async function exportVolunteers(
     }
 
     const vendorList = await db.selectFrom(tVendors)
-        .where(tVendors.eventId.equals(metadata.eventId))
+        .where(tVendors.eventId.equals(metadata.eventId)
             .and(tVendors.vendorVisible.equals(true))
-            .and(tVendors.vendorTeam.equals('first-aid'))
+            .and(tVendors.vendorTeam.equals('first-aid')))
         .select({
             team: tVendors.vendorTeam,
             firstName: tVendors.vendorFirstName,
@@ -667,13 +667,13 @@ async function exportWhatsApp(
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .leftJoin(preferencesJoin)
-            .on(preferencesJoin.userId.equals(tUsersEvents.userId))
+            .on(preferencesJoin.userId.equals(tUsersEvents.userId)
             .and(preferencesJoin.eventId.equals(tUsersEvents.eventId))
-            .and(preferencesJoin.preferenceVersionIsLatest.equals(true))
-        .where(tUsersEvents.eventId.equals(metadata.eventId))
+            .and(preferencesJoin.preferenceVersionIsLatest.equals(true)))
+        .where(tUsersEvents.eventId.equals(metadata.eventId)
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
             .and(tUsersEvents.teamId.equalsIfValue(metadata.teamId))
-            .and(preferencesJoin.participationIncludeSocialMedia.equals(true))
+            .and(preferencesJoin.participationIncludeSocialMedia.equals(true)))
         .select({
             role: tRoles.roleName,
             name: tUsers.name,
@@ -699,9 +699,9 @@ export async function accessExport(formData: unknown) {
                 .on(tEvents.eventId.equals(tExports.exportEventId))
             .leftJoin(exportsLogsJoin)
                 .on(exportsLogsJoin.exportId.equals(tExports.exportId))
-            .where(tExports.exportSlug.equals(data.slug))
+            .where(tExports.exportSlug.equals(data.slug)
                 .and(tExports.exportEnabled.equals(true))
-                .and(tExports.exportExpirationDate.greaterThan(db.currentZonedDateTime()))
+                .and(tExports.exportExpirationDate.greaterThan(db.currentZonedDateTime())))
             .select({
                 id: tExports.exportId,
                 eventId: tExports.exportEventId,

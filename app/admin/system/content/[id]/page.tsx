@@ -30,11 +30,11 @@ export default async function ContentEntryPage(props: PageProps<'/admin/system/c
     const scope = createGlobalScope();
 
     const contentTitle = await db.selectFrom(tContent)
-        .where(tContent.contentId.equals(contentId))
+        .where(tContent.contentId.equals(contentId)
             .and(tContent.eventId.equals(scope.eventId))
             .and(tContent.teamId.equals(scope.teamId))
             .and(tContent.contentType.equals(scope.type))
-            .and(tContent.revisionVisible.equals(true))
+            .and(tContent.revisionVisible.equals(true)))
         .selectOneColumn(tContent.contentTitle)
         .executeSelectNoneOrOne();
 

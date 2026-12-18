@@ -50,8 +50,8 @@ export async function queryHotelBookingContext(
 
     const booking = await db.selectFrom(tHotelsBookings)
         .innerJoin(tHotels)
-            .on(tHotels.hotelId.equals(tHotelsBookings.bookingHotelId))
-                .and(tHotels.hotelRoomDeleted.isNull())
+            .on(tHotels.hotelId.equals(tHotelsBookings.bookingHotelId)
+                .and(tHotels.hotelRoomDeleted.isNull()))
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(recipientId))
         .leftJoin(firstUserJoin)
@@ -60,11 +60,11 @@ export async function queryHotelBookingContext(
             .on(secondUserJoin.userId.equals(tHotelsBookings.bookingSecondUserId))
         .leftJoin(thirdUserJoin)
             .on(thirdUserJoin.userId.equals(tHotelsBookings.bookingThirdUserId))
-        .where(tHotelsBookings.bookingId.equals(bookingId))
+        .where(tHotelsBookings.bookingId.equals(bookingId)
             .and(tHotelsBookings.bookingDeleted.isNull())
             .and(tHotelsBookings.bookingFirstUserId.equals(recipientId).or(
                 tHotelsBookings.bookingSecondUserId.equals(recipientId)).or(
-                tHotelsBookings.bookingThirdUserId.equals(recipientId)))
+                tHotelsBookings.bookingThirdUserId.equals(recipientId))))
         .select({
             eventId: tHotelsBookings.eventId,
             recipientName: tUsers.name,
@@ -91,8 +91,8 @@ export async function queryHotelBookingContext(
         .executeSelectOne();
 
     const paymentAmount = await db.selectFrom(tHotelsPayments)
-        .where(tHotelsPayments.eventId.equals(booking.eventId))
-            .and(tHotelsPayments.paymentName.equals(booking.recipientName))
+        .where(tHotelsPayments.eventId.equals(booking.eventId)
+            .and(tHotelsPayments.paymentName.equals(booking.recipientName)))
         .selectOneColumn(tHotelsPayments.paymentAmount)
         .executeSelectNoneOrOne();
 

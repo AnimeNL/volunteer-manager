@@ -35,10 +35,10 @@ export async function deleteIncident(
             .set({
                 dutyBookDeleted: db.currentZonedDateTime(),
             })
-            .where(tDutyBook.dutyBookId.equals(incidentId))
+            .where(tDutyBook.dutyBookId.equals(incidentId)
                 .and(tDutyBook.dutyBookEventId.equals(event.id))
                 .and(tDutyBook.dutyBookTeamId.equals(team.id))
-                .and(tDutyBook.dutyBookDeleted.isNull())
+                .and(tDutyBook.dutyBookDeleted.isNull()))
             .executeUpdate();
 
         if (affectedRows > 0)
@@ -89,10 +89,10 @@ export async function updateDetails(
                 dutyBookAiSummary: data.summary,
                 dutyBookIncident: data.incident,
             })
-            .where(tDutyBook.dutyBookId.equals(incidentId))
+            .where(tDutyBook.dutyBookId.equals(incidentId)
                 .and(tDutyBook.dutyBookEventId.equals(event.id))
                 .and(tDutyBook.dutyBookTeamId.equals(team.id))
-                .and(tDutyBook.dutyBookDeleted.isNull())
+                .and(tDutyBook.dutyBookDeleted.isNull()))
             .executeUpdate();
 
         if (affectedRows > 0)
@@ -144,10 +144,10 @@ export async function updateVisibility(
                     data.hidden ? db.currentZonedDateTime()
                                 : null,
             })
-            .where(tDutyBook.dutyBookId.equals(incidentId))
+            .where(tDutyBook.dutyBookId.equals(incidentId)
                 .and(tDutyBook.dutyBookEventId.equals(event.id))
                 .and(tDutyBook.dutyBookTeamId.equals(team.id))
-                .and(tDutyBook.dutyBookDeleted.isNull())
+                .and(tDutyBook.dutyBookDeleted.isNull()))
             .executeUpdate();
 
         if (affectedRows > 0)
@@ -188,10 +188,10 @@ export async function uploadIncidentPhoto(
             notFound();
 
         const incidentExists = await db.selectFrom(tDutyBook)
-            .where(tDutyBook.dutyBookId.equals(incidentId))
+            .where(tDutyBook.dutyBookId.equals(incidentId)
                 .and(tDutyBook.dutyBookEventId.equals(event.id))
                 .and(tDutyBook.dutyBookTeamId.equals(team.id))
-                .and(tDutyBook.dutyBookDeleted.isNull())
+                .and(tDutyBook.dutyBookDeleted.isNull()))
             .selectCountAll()
             .executeSelectOne();
 
@@ -213,8 +213,8 @@ export async function uploadIncidentPhoto(
             return { success: false, error: 'Unable to store the uploaded photo.' };
 
         const maxOrder = await db.selectFrom(tDutyBookAttachments)
-            .where(tDutyBookAttachments.dutyBookId.equals(incidentId))
-                .and(tDutyBookAttachments.attachmentDeleted.isNull())
+            .where(tDutyBookAttachments.dutyBookId.equals(incidentId)
+                .and(tDutyBookAttachments.attachmentDeleted.isNull()))
             .selectOneColumn(db.max(tDutyBookAttachments.attachmentOrder))
             .executeSelectNoneOrOne();
 
@@ -267,9 +267,9 @@ export async function toggleIncidentPhotoVisibility(
             .set({
                 attachmentPublic: data.public,
             })
-            .where(tDutyBookAttachments.dutyBookAttachmentId.equals(data.attachmentId))
+            .where(tDutyBookAttachments.dutyBookAttachmentId.equals(data.attachmentId)
                 .and(tDutyBookAttachments.dutyBookId.equals(incidentId))
-                .and(tDutyBookAttachments.attachmentDeleted.isNull())
+                .and(tDutyBookAttachments.attachmentDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('UpdateDutyBookIncident')
@@ -309,9 +309,9 @@ export async function deleteIncidentPhoto(
             .set({
                 attachmentDeleted: db.currentZonedDateTime(),
             })
-            .where(tDutyBookAttachments.dutyBookAttachmentId.equals(data.attachmentId))
+            .where(tDutyBookAttachments.dutyBookAttachmentId.equals(data.attachmentId)
                 .and(tDutyBookAttachments.dutyBookId.equals(incidentId))
-                .and(tDutyBookAttachments.attachmentDeleted.isNull())
+                .and(tDutyBookAttachments.attachmentDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('UpdateDutyBookIncident')

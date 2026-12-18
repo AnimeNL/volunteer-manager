@@ -176,11 +176,11 @@ export const contentDataSource = createDataSource('admin/system/content', withCo
     async delete(params, props, context) {
         const affectedRows = await db.update(tContent)
             .set({ revisionVisible: false })
-            .where(tContent.contentId.equals(params.id))
+            .where(tContent.contentId.equals(params.id)
                 .and(tContent.eventId.equals(context.eventId))
                 .and(tContent.teamId.equals(context.teamId))
                 .and(tContent.contentType.equals(context.type))
-                .and(tContent.contentProtected.equals(false))
+                .and(tContent.contentProtected.equals(false)))
             .executeUpdate();
 
         if (affectedRows) {
@@ -220,12 +220,12 @@ export const contentDataSource = createDataSource('admin/system/content', withCo
                 .on(tUsers.userId.equals(tContent.revisionAuthorId))
             .leftJoin(contentCategoriesJoin)
                 .on(contentCategoriesJoin.categoryId.equals(tContent.contentCategoryId))
-            .where(tContent.eventId.equals(context.eventId))
+            .where(tContent.eventId.equals(context.eventId)
                 .and(tContent.teamId.equals(context.teamId))
                 .and(tContent.contentType.equals(context.type))
                 .and(tContent.revisionVisible.equals(true))
                 .and(tContent.contentPath.containsInsensitiveIfValue(params.search).or(
-                     tContent.contentTitle.containsInsensitiveIfValue(params.search)))
+                     tContent.contentTitle.containsInsensitiveIfValue(params.search))))
             .select({
                 id: tContent.contentId,
                 path: tContent.contentPath,

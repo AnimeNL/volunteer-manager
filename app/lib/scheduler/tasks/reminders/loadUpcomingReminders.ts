@@ -117,8 +117,8 @@ export async function loadOptedInVolunteers(
     let allowedUserIds: number[] | undefined;
     if (options?.onlyDryRunParticipants) {
         allowedUserIds = await db.selectFrom(tUsersSettings)
-            .where(tUsersSettings.settingName.equals('user-schedule-dry-run-participant'))
-                .and(tUsersSettings.settingValue.equals('true'))
+            .where(tUsersSettings.settingName.equals('user-schedule-dry-run-participant')
+                .and(tUsersSettings.settingValue.equals('true')))
             .selectOneColumn(tUsersSettings.userId)
             .executeSelectMany();
 
@@ -129,9 +129,9 @@ export async function loadOptedInVolunteers(
     const rows = await db.selectFrom(tUsersSettings)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersSettings.userId))
-        .where(tUsersSettings.settingName.equals('user-schedule-reminder-channel'))
+        .where(tUsersSettings.settingName.equals('user-schedule-reminder-channel')
             .and(tUsersSettings.settingValue.isNotNull())
-            .and(tUsersSettings.userId.inIfValue(allowedUserIds))
+            .and(tUsersSettings.userId.inIfValue(allowedUserIds)))
         .select({
             userId: tUsers.userId,
             shortName: tUsers.displayName.valueWhenNull(tUsers.firstName),
@@ -181,16 +181,16 @@ export async function loadUpcomingRemindersForEvent(
     const shiftLocationsJoin = tActivitiesLocations.forUseInLeftJoin();
     const shiftRowsPromise = db.selectFrom(tSchedule)
         .innerJoin(tShifts)
-            .on(tShifts.shiftId.equals(tSchedule.shiftId))
-                .and(tShifts.shiftDeleted.isNull())
+            .on(tShifts.shiftId.equals(tSchedule.shiftId)
+                .and(tShifts.shiftDeleted.isNull()))
         .leftJoin(shiftLocationsJoin)
-            .on(shiftLocationsJoin.locationId.equals(tShifts.shiftLocationId))
-                .and(shiftLocationsJoin.locationDeleted.isNull())
-        .where(tSchedule.eventId.equals(event.eventId))
+            .on(shiftLocationsJoin.locationId.equals(tShifts.shiftLocationId)
+                .and(shiftLocationsJoin.locationDeleted.isNull()))
+        .where(tSchedule.eventId.equals(event.eventId)
             .and(tSchedule.userId.in(userIds))
             .and(tSchedule.scheduleDeleted.isNull())
             .and(tSchedule.scheduleTimeStart.greaterOrEqual(windowStart))
-            .and(tSchedule.scheduleTimeStart.lessOrEqual(windowEnd))
+            .and(tSchedule.scheduleTimeStart.lessOrEqual(windowEnd)))
         .select({
             scheduleId: tSchedule.scheduleId,
             userId: tSchedule.userId,
@@ -206,20 +206,20 @@ export async function loadUpcomingRemindersForEvent(
     const favouriteRowsPromise = includeFavourites && event.festivalId !== undefined
         ? db.selectFrom(tUsersEventsFavourites)
             .innerJoin(tActivities)
-                .on(tActivities.activityId.equals(tUsersEventsFavourites.activityId))
+                .on(tActivities.activityId.equals(tUsersEventsFavourites.activityId)
                     .and(tActivities.activityFestivalId.equals(event.festivalId))
-                    .and(tActivities.activityDeleted.isNull())
+                    .and(tActivities.activityDeleted.isNull()))
             .innerJoin(tActivitiesTimeslots)
-                .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId))
-                    .and(tActivitiesTimeslots.timeslotDeleted.isNull())
+                .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId)
+                    .and(tActivitiesTimeslots.timeslotDeleted.isNull()))
             .leftJoin(favouriteLocationsJoin)
                 .on(favouriteLocationsJoin.locationId.equals(
-                    tActivitiesTimeslots.timeslotLocationId))
-                    .and(favouriteLocationsJoin.locationDeleted.isNull())
-            .where(tUsersEventsFavourites.eventId.equals(event.eventId))
+                    tActivitiesTimeslots.timeslotLocationId)
+                    .and(favouriteLocationsJoin.locationDeleted.isNull()))
+            .where(tUsersEventsFavourites.eventId.equals(event.eventId)
                 .and(tUsersEventsFavourites.userId.in(userIds))
                 .and(tActivitiesTimeslots.timeslotStartTime.greaterOrEqual(windowStart))
-                .and(tActivitiesTimeslots.timeslotStartTime.lessOrEqual(windowEnd))
+                .and(tActivitiesTimeslots.timeslotStartTime.lessOrEqual(windowEnd)))
             .select({
                 activityId: tActivities.activityId,
                 timeslotId: tActivitiesTimeslots.timeslotId,

@@ -52,10 +52,10 @@ export class YourTicketProvider implements TicketService {
             .set({
                 ytpPurchaseItemHolder: '(anonymized)',
             })
-            .where(tYourTicketProviderPurchases.ytpPurchaseItemHolder.isNotNull())
+            .where(tYourTicketProviderPurchases.ytpPurchaseItemHolder.isNotNull()
                 .and(tYourTicketProviderPurchases.ytpPurchaseItemHolder.notEquals('(anonymized)'))
                 .and(tYourTicketProviderPurchases.ytpPurchaseComplimentary.equals(false))
-                .and(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId))
+                .and(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId)))
             .executeUpdate();
     }
 
@@ -127,12 +127,12 @@ export class YourTicketProvider implements TicketService {
 
         const pendingCategorisationCount = await db.selectFrom(tYourTicketProviderTickets)
             .leftJoin(eventsTicketsConfigurationJoin)
-                .on(eventsTicketsConfigurationJoin.eventId.equals(eventId))
+                .on(eventsTicketsConfigurationJoin.eventId.equals(eventId)
                     .and(eventsTicketsConfigurationJoin.eventTicketYtpId.equals(
-                        tYourTicketProviderTickets.ytpTicketId))
-            .where(tYourTicketProviderTickets.ytpTicketEventId.equals(this.#eventId))
+                        tYourTicketProviderTickets.ytpTicketId)))
+            .where(tYourTicketProviderTickets.ytpTicketEventId.equals(this.#eventId)
                 .and(tYourTicketProviderTickets.ytpTicketDeleted.isNull())
-                .and(eventsTicketsConfigurationJoin.eventTicketCategory.isNull())
+                .and(eventsTicketsConfigurationJoin.eventTicketCategory.isNull()))
             .selectCountAll()
             .executeSelectOne();
 
@@ -148,8 +148,8 @@ export class YourTicketProvider implements TicketService {
         const results = await db.selectFrom(tYourTicketProviderPurchases)
             .leftJoin(ticketsJoin)
                 .on(ticketsJoin.ytpTicketId.equals(tYourTicketProviderPurchases.ytpPurchaseItemTicketId))
-            .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId))
-                .and(tYourTicketProviderPurchases.ytpPurchaseDateCancelled.isNull())
+            .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId)
+                .and(tYourTicketProviderPurchases.ytpPurchaseDateCancelled.isNull()))
             .select({
                 complimentary: tYourTicketProviderPurchases.ytpPurchaseComplimentary,
                 datePaid: tYourTicketProviderPurchases.ytpPurchaseDatePaid,
@@ -207,10 +207,10 @@ export class YourTicketProvider implements TicketService {
 
         return db.selectFrom(tYourTicketProviderTickets)
             .leftJoin(purchasesJoin)
-                .on(purchasesJoin.ytpPurchaseItemTicketId.equals(tYourTicketProviderTickets.ytpTicketId))
-                    .and(purchasesJoin.ytpPurchaseDateCancelled.isNull())
-            .where(tYourTicketProviderTickets.ytpTicketEventId.equals(this.#eventId))
-                .and(tYourTicketProviderTickets.ytpTicketDeleted.isNull())
+                .on(purchasesJoin.ytpPurchaseItemTicketId.equals(tYourTicketProviderTickets.ytpTicketId)
+                    .and(purchasesJoin.ytpPurchaseDateCancelled.isNull()))
+            .where(tYourTicketProviderTickets.ytpTicketEventId.equals(this.#eventId)
+                .and(tYourTicketProviderTickets.ytpTicketDeleted.isNull()))
             .select({
                 id: tYourTicketProviderTickets.ytpTicketId,
                 name: tYourTicketProviderTickets.ytpTicketName.trim(),
@@ -225,8 +225,8 @@ export class YourTicketProvider implements TicketService {
 
     async listTicketsForType(ticketId: number | string): Promise<Ticket[]> {
         return db.selectFrom(tYourTicketProviderPurchases)
-            .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId))
-                .and(tYourTicketProviderPurchases.ytpPurchaseItemTicketId.equals(Number(ticketId)))
+            .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId)
+                .and(tYourTicketProviderPurchases.ytpPurchaseItemTicketId.equals(Number(ticketId))))
             .select({
                 id: tYourTicketProviderPurchases.ytpPurchaseItemId,
                 purchaseId: tYourTicketProviderPurchases.ytpPurchaseId,
@@ -251,11 +251,11 @@ export class YourTicketProvider implements TicketService {
 
         const rows = await db.selectFrom(tUsersEventsTickets)
             .innerJoin(tYourTicketProviderPurchases)
-                .on(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId))
-                    .and(tYourTicketProviderPurchases.ytpPurchaseId.equals(purchaseIdCast))
-            .where(tUsersEventsTickets.eventId.equals(eventId))
+                .on(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId)
+                    .and(tYourTicketProviderPurchases.ytpPurchaseId.equals(purchaseIdCast)))
+            .where(tUsersEventsTickets.eventId.equals(eventId)
                 .and(tUsersEventsTickets.ticketProvider.equals('YourTicketProvider'))
-                .and(tUsersEventsTickets.userId.inIfValue(userIds))
+                .and(tUsersEventsTickets.userId.inIfValue(userIds)))
             .select({
                 userId: tUsersEventsTickets.userId,
                 purchaseId: tYourTicketProviderPurchases.ytpPurchaseId,
@@ -293,13 +293,13 @@ export class YourTicketProvider implements TicketService {
             .innerJoin(tYourTicketProviderTickets)
                 .on(tYourTicketProviderTickets.ytpTicketId.equals(
                     tYourTicketProviderPurchases.ytpPurchaseItemTicketId))
-            .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId))
+            .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(this.#eventId)
                 .and(
                     tYourTicketProviderPurchases.ytpPurchaseItemHolder.containsInsensitive(
                         request.query).or(
                     tYourTicketProviderTickets.ytpTicketName.containsInsensitive(request.query).or(
                     purchaseIdCast.containsInsensitive(request.query).or(
-                    ticketIdCast.containsInsensitive(request.query)))))
+                    ticketIdCast.containsInsensitive(request.query))))))
             .select({
                 id: tYourTicketProviderPurchases.ytpPurchaseItemId,
                 purchaseId: tYourTicketProviderPurchases.ytpPurchaseId,

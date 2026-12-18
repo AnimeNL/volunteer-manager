@@ -121,8 +121,8 @@ export class CancelTicketTask extends TaskWithParams<CancelTicketTaskParams> {
         }
 
         const tickets = await db.selectFrom(tWeeztixTickets)
-            .where(tWeeztixTickets.weeztixOrderGuid.equals(orderGuid))
-                .and(tWeeztixTickets.weeztixTicketDeleted.isNull())
+            .where(tWeeztixTickets.weeztixOrderGuid.equals(orderGuid)
+                .and(tWeeztixTickets.weeztixTicketDeleted.isNull()))
             .select({
                 guid: tWeeztixTickets.weeztixGuid,
                 typeGuid: tWeeztixTickets.weeztixTicketTypeGuid,
@@ -186,8 +186,8 @@ export class CancelTicketTask extends TaskWithParams<CancelTicketTaskParams> {
                     weeztixTicketUpdated: now,
                     weeztixTicketDeleted: now,
                 })
-                .where(tWeeztixTickets.weeztixOrderGuid.equals(orderGuid))
-                    .and(tWeeztixTickets.weeztixTicketDeleted.isNull())
+                .where(tWeeztixTickets.weeztixOrderGuid.equals(orderGuid)
+                    .and(tWeeztixTickets.weeztixTicketDeleted.isNull()))
                 .executeUpdate();
 
             await tx.update(tWeeztixPurchases)
@@ -195,15 +195,15 @@ export class CancelTicketTask extends TaskWithParams<CancelTicketTaskParams> {
                     weeztixPurchaseUpdated: now,
                     weeztixPurchaseDeleted: now,
                 })
-                .where(tWeeztixPurchases.weeztixOrderGuid.equals(orderGuid))
-                    .and(tWeeztixPurchases.weeztixPurchaseDeleted.isNull())
+                .where(tWeeztixPurchases.weeztixOrderGuid.equals(orderGuid)
+                    .and(tWeeztixPurchases.weeztixPurchaseDeleted.isNull()))
                 .executeUpdate();
 
             if (eventTickets?.eventId) {
                 await tx.deleteFrom(tUsersEventsTickets)
-                    .where(tUsersEventsTickets.eventId.equals(eventTickets.eventId))
+                    .where(tUsersEventsTickets.eventId.equals(eventTickets.eventId)
                         .and(tUsersEventsTickets.ticketProvider.equals('Weeztix'))
-                        .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(orderGuid))
+                        .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(orderGuid)))
                     .executeDelete();
             }
         });

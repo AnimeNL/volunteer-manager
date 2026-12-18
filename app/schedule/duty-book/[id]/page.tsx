@@ -28,8 +28,8 @@ export default async function EventlessDutyBookPageWithId(
             .on(tEvents.eventId.equals(tDutyBook.dutyBookEventId))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tDutyBook.dutyBookTeamId))
-        .where(tDutyBook.dutyBookId.equals(incidentId))
-            .and(tDutyBook.dutyBookDeleted.isNull())
+        .where(tDutyBook.dutyBookId.equals(incidentId)
+            .and(tDutyBook.dutyBookDeleted.isNull()))
         .select({
             environment: tTeams.teamEnvironment,
             event: tEvents.eventSlug,

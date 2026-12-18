@@ -82,31 +82,31 @@ const pendingDataSource = createDataSource('admin/event/hotels/assignments/pendi
 
         const preferences = await db.selectFrom(tUsersEventsPreferencesHotel)
             .innerJoin(tHotels)
-                .on(tHotels.hotelId.equals(tUsersEventsPreferencesHotel.hotelRoomId))
-                    .and(tHotels.hotelRoomDeleted.isNull())
+                .on(tHotels.hotelId.equals(tUsersEventsPreferencesHotel.hotelRoomId)
+                    .and(tHotels.hotelRoomDeleted.isNull()))
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEventsPreferencesHotel.userId))
             .innerJoin(tUsersEvents)
-                .on(tUsersEvents.userId.equals(tUsersEventsPreferencesHotel.userId))
+                .on(tUsersEvents.userId.equals(tUsersEventsPreferencesHotel.userId)
                     .and(tUsersEvents.eventId.equals(tUsersEventsPreferencesHotel.eventId))
-                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tUsersEvents.teamId))
             .leftJoin(hotelsBookingsJoin)
-                .on(hotelsBookingsJoin.eventId.equals(tUsersEventsPreferencesHotel.eventId))
+                .on(hotelsBookingsJoin.eventId.equals(tUsersEventsPreferencesHotel.eventId)
                     .and(hotelsBookingsJoin.bookingDeleted.isNull())
                     .and(hotelsBookingsJoin.bookingFirstUserId.equals(
                         tUsersEventsPreferencesHotel.userId).or(
                         hotelsBookingsJoin.bookingSecondUserId.equals(
                             tUsersEventsPreferencesHotel.userId)).or(
                         hotelsBookingsJoin.bookingThirdUserId.equals(
-                            tUsersEventsPreferencesHotel.userId)))
-            .where(tUsersEventsPreferencesHotel.eventId.equals(context.event.id))
+                            tUsersEventsPreferencesHotel.userId))))
+            .where(tUsersEventsPreferencesHotel.eventId.equals(context.event.id)
                 .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
                 .and(tUsersEventsPreferencesHotel.hotelRoomId.isNotNull())
                 .and(tUsersEventsPreferencesHotel.hotelCheckIn.isNotNull())
                 .and(tUsersEventsPreferencesHotel.hotelCheckOut.isNotNull())
-                .and(hotelsBookingsJoin.bookingId.isNull())
+                .and(hotelsBookingsJoin.bookingId.isNull()))
             .select({
                 id: tUsersEventsPreferencesHotel.userId,
                 name: tUsers.name,
@@ -165,27 +165,27 @@ export async function PendingAssignmentsSection(props: PendingAssignmentsSection
 
     const pendingAssignmentsCount = await db.selectFrom(tUsersEventsPreferencesHotel)
         .innerJoin(tHotels)
-            .on(tHotels.hotelId.equals(tUsersEventsPreferencesHotel.hotelRoomId))
-                .and(tHotels.hotelRoomDeleted.isNull())
+            .on(tHotels.hotelId.equals(tUsersEventsPreferencesHotel.hotelRoomId)
+                .and(tHotels.hotelRoomDeleted.isNull()))
         .innerJoin(tUsersEvents)
-            .on(tUsersEvents.userId.equals(tUsersEventsPreferencesHotel.userId))
+            .on(tUsersEvents.userId.equals(tUsersEventsPreferencesHotel.userId)
                 .and(tUsersEvents.eventId.equals(tUsersEventsPreferencesHotel.eventId))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .leftJoin(hotelsBookingsJoin)
-            .on(hotelsBookingsJoin.eventId.equals(tUsersEventsPreferencesHotel.eventId))
+            .on(hotelsBookingsJoin.eventId.equals(tUsersEventsPreferencesHotel.eventId)
                 .and(hotelsBookingsJoin.bookingDeleted.isNull())
                 .and(hotelsBookingsJoin.bookingFirstUserId.equals(
                     tUsersEventsPreferencesHotel.userId).or(
                     hotelsBookingsJoin.bookingSecondUserId.equals(
                         tUsersEventsPreferencesHotel.userId)).or(
                     hotelsBookingsJoin.bookingThirdUserId.equals(
-                        tUsersEventsPreferencesHotel.userId)))
-        .where(tUsersEventsPreferencesHotel.eventId.equals(event.id))
+                        tUsersEventsPreferencesHotel.userId))))
+        .where(tUsersEventsPreferencesHotel.eventId.equals(event.id)
             .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
             .and(tUsersEventsPreferencesHotel.hotelRoomId.isNotNull())
             .and(tUsersEventsPreferencesHotel.hotelCheckIn.isNotNull())
             .and(tUsersEventsPreferencesHotel.hotelCheckOut.isNotNull())
-            .and(hotelsBookingsJoin.bookingId.isNull())
+            .and(hotelsBookingsJoin.bookingId.isNull()))
         .selectCountAll()
         .executeSelectOne();
 

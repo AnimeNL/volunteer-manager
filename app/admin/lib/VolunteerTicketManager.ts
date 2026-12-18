@@ -112,8 +112,8 @@ export class VolunteerTicketManager {
      */
     async getVolunteerRecord(userId: number): Promise<VolunteerTicketRecord | undefined> {
         const record = await db.selectFrom(tUsersEventsTickets)
-            .where(tUsersEventsTickets.userId.equals(userId))
-                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .where(tUsersEventsTickets.userId.equals(userId)
+                .and(tUsersEventsTickets.eventId.equals(this.#event.id)))
             .select({
                 teamIdPrimary: tUsersEventsTickets.teamIdPrimary,
                 ticketFunctionOverride: tUsersEventsTickets.ticketFunctionOverride,
@@ -130,9 +130,9 @@ export class VolunteerTicketManager {
     async listAssociatedPurchaseIds(): Promise<Set<string>> {
         const purchaseIds = await db.selectFrom(tUsersEventsTickets)
             .innerJoin(tUsersEvents)
-                .on(tUsersEvents.userId.equals(tUsersEventsTickets.userId))
+                .on(tUsersEvents.userId.equals(tUsersEventsTickets.userId)
                     .and(tUsersEvents.eventId.equals(tUsersEventsTickets.eventId))
-                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
             .where(tUsersEventsTickets.eventId.equals(this.#event.id))
             .selectOneColumn(tUsersEventsTickets.ticketProviderPurchaseId)
             .executeSelectMany();
@@ -153,10 +153,10 @@ export class VolunteerTicketManager {
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEvents.userId))
             .leftJoin(usersEventsTicketsJoin)
-                .on(usersEventsTicketsJoin.userId.equals(tUsersEvents.userId))
-                    .and(usersEventsTicketsJoin.eventId.equals(tUsersEvents.eventId))
-            .where(tUsersEvents.eventId.equals(this.#event.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .on(usersEventsTicketsJoin.userId.equals(tUsersEvents.userId)
+                    .and(usersEventsTicketsJoin.eventId.equals(tUsersEvents.eventId)))
+            .where(tUsersEvents.eventId.equals(this.#event.id)
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
             .select({
                 id: tUsers.userId,
                 label: tUsers.name,
@@ -214,8 +214,8 @@ export class VolunteerTicketManager {
      */
     async disassociate(userId: number, initiatorUserId?: number): Promise<boolean> {
         const affectedRows = await db.deleteFrom(tUsersEventsTickets)
-            .where(tUsersEventsTickets.userId.equals(userId))
-                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .where(tUsersEventsTickets.userId.equals(userId)
+                .and(tUsersEventsTickets.eventId.equals(this.#event.id)))
             .executeDelete();
 
         LogBuilder.for('DisassociateTicketFromVolunteer')
@@ -240,9 +240,9 @@ export class VolunteerTicketManager {
 
         const purchaseIdString = purchaseId.toString();
         return db.selectFrom(tUsersEventsTickets)
-            .where(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .where(tUsersEventsTickets.eventId.equals(this.#event.id)
                 .and(tUsersEventsTickets.ticketProvider.equals(service.id))
-                .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(purchaseIdString))
+                .and(tUsersEventsTickets.ticketProviderPurchaseId.equals(purchaseIdString)))
             .selectOneColumn(tUsersEventsTickets.userId)
             .executeSelectMany();
     }
@@ -254,8 +254,8 @@ export class VolunteerTicketManager {
      */
     async maybeAutoRevoke(userId: number, initiatorUserId?: number): Promise<void> {
         const ticketRecord = await db.selectFrom(tUsersEventsTickets)
-            .where(tUsersEventsTickets.userId.equals(userId))
-                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .where(tUsersEventsTickets.userId.equals(userId)
+                .and(tUsersEventsTickets.eventId.equals(this.#event.id)))
             .select({
                 teamIdPrimary: tUsersEventsTickets.teamIdPrimary,
             })
@@ -265,9 +265,9 @@ export class VolunteerTicketManager {
             return;
 
         const remainingAcceptedTeamIds = await db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(this.#event.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
             .selectOneColumn(tUsersEvents.teamId)
             .executeSelectMany();
 
@@ -279,8 +279,8 @@ export class VolunteerTicketManager {
                     .set({
                         teamIdPrimary: null,
                     })
-                    .where(tUsersEventsTickets.userId.equals(userId))
-                        .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+                    .where(tUsersEventsTickets.userId.equals(userId)
+                        .and(tUsersEventsTickets.eventId.equals(this.#event.id)))
                     .executeUpdate();
 
                 await this.syncTicket(userId);
@@ -331,8 +331,8 @@ export class VolunteerTicketManager {
 
         const [ user, participations, ticketRecord ] = await Promise.all([
             db.selectFrom(tUsers)
-                .where(tUsers.userId.equals(userId))
-                    .and(tUsers.anonymized.isNull())
+                .where(tUsers.userId.equals(userId)
+                    .and(tUsers.anonymized.isNull()))
                 .select({
                     firstName: tUsers.firstName,
                     lastName: tUsers.lastName,
@@ -346,9 +346,9 @@ export class VolunteerTicketManager {
                     .on(tRoles.roleId.equals(tUsersEvents.roleId))
                 .innerJoin(tTeams)
                     .on(tTeams.teamId.equals(tUsersEvents.teamId))
-                .where(tUsersEvents.userId.equals(userId))
+                .where(tUsersEvents.userId.equals(userId)
                     .and(tUsersEvents.eventId.equals(this.#event.id))
-                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                    .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
                 .select({
                     teamId: tTeams.teamId,
                     teamName: tTeams.teamName,
@@ -523,8 +523,8 @@ export class VolunteerTicketManager {
                 ticketFunctionOverride: overrides.function,
                 ticketOrganisationOverride: overrides.organisation,
             })
-            .where(tUsersEventsTickets.userId.equals(userId))
-                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .where(tUsersEventsTickets.userId.equals(userId)
+                .and(tUsersEventsTickets.eventId.equals(this.#event.id)))
             .executeUpdate();
 
         if (!affectedRows)
@@ -557,8 +557,8 @@ export class VolunteerTicketManager {
             .set({
                 teamIdPrimary,
             })
-            .where(tUsersEventsTickets.userId.equals(userId))
-                .and(tUsersEventsTickets.eventId.equals(this.#event.id))
+            .where(tUsersEventsTickets.userId.equals(userId)
+                .and(tUsersEventsTickets.eventId.equals(this.#event.id)))
             .executeUpdate();
 
         if (!affectedRows)
@@ -583,9 +583,9 @@ export class VolunteerTicketManager {
             .set({
                 teamIdPrimary: newTeamId,
             })
-            .where(tUsersEventsTickets.userId.equals(userId))
+            .where(tUsersEventsTickets.userId.equals(userId)
                 .and(tUsersEventsTickets.eventId.equals(this.#event.id))
-                .and(tUsersEventsTickets.teamIdPrimary.equals(previousTeamId))
+                .and(tUsersEventsTickets.teamIdPrimary.equals(previousTeamId)))
             .executeUpdate();
 
         await this.syncTicket(userId);

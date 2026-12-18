@@ -79,8 +79,8 @@ const eventTeamsDataSource = createDataSource('admin/event/settings/teams', with
 
         const teams = await db.selectFrom(tTeams)
             .leftJoin(eventsTeamsJoin)
-                .on(eventsTeamsJoin.eventId.equals(context.event.id))
-                    .and(eventsTeamsJoin.teamId.equals(tTeams.teamId))
+                .on(eventsTeamsJoin.eventId.equals(context.event.id)
+                    .and(eventsTeamsJoin.teamId.equals(tTeams.teamId)))
             .select({
                 id: tTeams.teamId,
                 name: tTeams.teamName,

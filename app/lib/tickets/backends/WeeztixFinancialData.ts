@@ -39,10 +39,10 @@ export async function hasWeeztixSales(weeztixGuid: string): Promise<boolean> {
     const ticketSales = await db.selectFrom(tWeeztixTickets)
         .innerJoin(tWeeztixOrders)
             .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
-        .where(tWeeztixTickets.weeztixEventGuid.equals(weeztixGuid))
+        .where(tWeeztixTickets.weeztixEventGuid.equals(weeztixGuid)
             .and(tWeeztixTickets.weeztixTicketDeleted.isNull())
             .and(tWeeztixOrders.weeztixOrderDeleted.isNull())
-            .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses))
+            .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses)))
         .selectCountAll()
         .executeSelectOne();
 
@@ -56,11 +56,11 @@ export async function hasWeeztixSales(weeztixGuid: string): Promise<boolean> {
             .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixPurchases.weeztixOrderGuid))
         .leftJoin(parentTicketsJoin)
             .on(parentTicketsJoin.weeztixGuid.equals(tWeeztixPurchases.weeztixTicketGuid))
-        .where(tWeeztixPurchases.weeztixEventGuid.equals(weeztixGuid))
+        .where(tWeeztixPurchases.weeztixEventGuid.equals(weeztixGuid)
             .and(tWeeztixPurchases.weeztixPurchaseDeleted.isNull())
             .and(parentTicketsJoin.weeztixTicketDeleted.isNull())
             .and(tWeeztixOrders.weeztixOrderDeleted.isNull())
-            .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses))
+            .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses)))
         .selectCountAll()
         .executeSelectOne();
 
@@ -74,9 +74,9 @@ export async function fetchWeeztixFinancialFilterOptions(weeztixGuid: string)
     : Promise<FinancialFilterOptions>
 {
     const rows = await db.selectFrom(tWeeztixOrders)
-        .where(tWeeztixOrders.weeztixEventGuid.equals(weeztixGuid))
+        .where(tWeeztixOrders.weeztixEventGuid.equals(weeztixGuid)
             .and(tWeeztixOrders.weeztixOrderDeleted.isNull())
-            .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses))
+            .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses)))
         .select({
             utmSource: tWeeztixOrders.weeztixOrderUtmSource,
             utmCampaign: tWeeztixOrders.weeztixOrderUtmCampaign,
@@ -146,17 +146,17 @@ async function queryWeeztixProducts(
 
     const products = await db.selectFrom(tEventsTicketsConfiguration)
         .innerJoin(tWeeztixTicketTypes)
-            .on(tWeeztixTicketTypes.weeztixEventGuid.equals(weeztixGuid))
+            .on(tWeeztixTicketTypes.weeztixEventGuid.equals(weeztixGuid)
                 .and(tWeeztixTicketTypes.weeztixGuid.equals(
-                    tEventsTicketsConfiguration.eventTicketWeeztixGuid))
+                    tEventsTicketsConfiguration.eventTicketWeeztixGuid)))
         .leftJoin(activitiesJoin)
             .on(activitiesJoin.activityId.equals(
                 tEventsTicketsConfiguration.eventTicketActivityId))
-        .where(tEventsTicketsConfiguration.eventId.equals(eventId))
+        .where(tEventsTicketsConfiguration.eventId.equals(eventId)
             .and(tEventsTicketsConfiguration.eventTicketWeeztixGuid.isNotNull())
             .and(productIds !== undefined
                 ? tEventsTicketsConfiguration.eventTicketId.in(productIds)
-                : tEventsTicketsConfiguration.eventTicketCategory.isNotNull())
+                : tEventsTicketsConfiguration.eventTicketCategory.isNotNull()))
         .select({
             id: tEventsTicketsConfiguration.eventTicketId,
             typeGuid: tWeeztixTicketTypes.weeztixGuid,
@@ -225,14 +225,14 @@ async function fetchWeeztixTicketSales(
     return db.selectFrom(tWeeztixTickets)
         .innerJoin(tWeeztixOrders)
             .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
-        .where(tWeeztixTickets.weeztixEventGuid.equals(weeztixGuid))
+        .where(tWeeztixTickets.weeztixEventGuid.equals(weeztixGuid)
             .and(tWeeztixTickets.weeztixTicketTypeGuid.in(typeGuids))
             .and(tWeeztixTickets.weeztixTicketDeleted.isNull())
             .and(tWeeztixOrders.weeztixOrderDeleted.isNull())
             .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses))
             .and(tWeeztixOrders.weeztixOrderUtmSource.equalsIfValue(filter?.utmSource || undefined))
             .and(tWeeztixOrders.weeztixOrderUtmCampaign.equalsIfValue(
-                filter?.utmCampaign || undefined))
+                filter?.utmCampaign || undefined)))
         .select({
             typeGuid: tWeeztixTickets.weeztixTicketTypeGuid,
             date: db.dateTimeAsDateString(tWeeztixTickets.weeztixTicketCreated),
@@ -261,7 +261,7 @@ async function fetchWeeztixPurchaseSales(
             .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixPurchases.weeztixOrderGuid))
         .leftJoin(parentTicketsJoin)
             .on(parentTicketsJoin.weeztixGuid.equals(tWeeztixPurchases.weeztixTicketGuid))
-        .where(tWeeztixPurchases.weeztixEventGuid.equals(weeztixGuid))
+        .where(tWeeztixPurchases.weeztixEventGuid.equals(weeztixGuid)
             .and(tWeeztixPurchases.weeztixPurchaseTypeGuid.in(typeGuids))
             .and(tWeeztixPurchases.weeztixPurchaseDeleted.isNull())
             .and(parentTicketsJoin.weeztixTicketDeleted.isNull())
@@ -269,7 +269,7 @@ async function fetchWeeztixPurchaseSales(
             .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses))
             .and(tWeeztixOrders.weeztixOrderUtmSource.equalsIfValue(filter?.utmSource || undefined))
             .and(tWeeztixOrders.weeztixOrderUtmCampaign.equalsIfValue(
-                filter?.utmCampaign || undefined))
+                filter?.utmCampaign || undefined)))
         .select({
             typeGuid: tWeeztixPurchases.weeztixPurchaseTypeGuid,
             date: db.dateTimeAsDateString(tWeeztixPurchases.weeztixPurchaseCreated),

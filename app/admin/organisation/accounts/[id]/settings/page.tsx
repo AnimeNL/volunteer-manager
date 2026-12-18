@@ -35,8 +35,8 @@ export default async function AccountSettingsPage(
     const userId = parseIdParam(id);
 
     const account = await db.selectFrom(tUsers)
-        .where(tUsers.userId.equals(userId))
-            .and(tUsers.anonymized.isNull())
+        .where(tUsers.userId.equals(userId)
+            .and(tUsers.anonymized.isNull()))
         .select({
             id: tUsers.userId,
             name: tUsers.name,

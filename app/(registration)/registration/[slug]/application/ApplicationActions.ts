@@ -80,19 +80,19 @@ export async function createApplication(
 
         const teamInfo = await db.selectFrom(tTeams)
             .innerJoin(tTeamsRoles)
-                .on(tTeamsRoles.teamId.equals(tTeams.teamId))
-                    .and(tTeamsRoles.roleDefault.equals(true))
+                .on(tTeamsRoles.teamId.equals(tTeams.teamId)
+                    .and(tTeamsRoles.roleDefault.equals(true)))
             .innerJoin(tEventsTeams)
-                .on(tEventsTeams.teamId.equals(tTeams.teamId))
+                .on(tEventsTeams.teamId.equals(tTeams.teamId)
                     .and(tEventsTeams.eventId.equals(eventId))
-                    .and(tEventsTeams.enableTeam.equals(true))
+                    .and(tEventsTeams.enableTeam.equals(true)))
             .innerJoin(tEnvironments)
                 .on(tEnvironments.environmentId.equals(tTeams.teamEnvironmentId))
             .leftJoin(environmentsEventsJoin)
-                .on(environmentsEventsJoin.environmentId.equals(tTeams.teamEnvironmentId))
-                    .and(environmentsEventsJoin.eventId.equals(eventId))
-            .where(tTeams.teamId.equals(teamId))
-                .and(tTeams.teamDeleted.isNull())
+                .on(environmentsEventsJoin.environmentId.equals(tTeams.teamEnvironmentId)
+                    .and(environmentsEventsJoin.eventId.equals(eventId)))
+            .where(tTeams.teamId.equals(teamId)
+                .and(tTeams.teamDeleted.isNull()))
             .select({
                 defaultRoleId: tTeamsRoles.roleId,
                 domain: tEnvironments.environmentDomain,
@@ -163,9 +163,9 @@ export async function createApplication(
         // -----------------------------------------------------------------------------------------
 
         const existingApplication = await db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(props.user.id))
+            .where(tUsersEvents.userId.equals(props.user.id)
                 .and(tUsersEvents.eventId.equals(eventId))
-                .and(tUsersEvents.teamId.equals(teamId))
+                .and(tUsersEvents.teamId.equals(teamId)))
             .selectCountAll()
             .executeSelectNoneOrOne() ?? 0;
 
@@ -197,10 +197,10 @@ export async function createApplication(
                 .set({
                     preferenceVersionIsLatest: false,
                 })
-                .where(tUsersEventsPreferencesAvailability.userId.equals(props.user!.id))
+                .where(tUsersEventsPreferencesAvailability.userId.equals(props.user!.id)
                     .and(tUsersEventsPreferencesAvailability.eventId.equals(eventId))
                     .and(tUsersEventsPreferencesAvailability.teamId.equals(teamId))
-                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true))
+                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true)))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesAvailability)
@@ -222,10 +222,10 @@ export async function createApplication(
                 .set({
                     preferenceVersionIsLatest: false,
                 })
-                .where(tUsersEventsPreferencesParticipation.userId.equals(props.user!.id))
+                .where(tUsersEventsPreferencesParticipation.userId.equals(props.user!.id)
                     .and(tUsersEventsPreferencesParticipation.eventId.equals(eventId))
                     .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(
-                        true))
+                        true)))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesParticipation)

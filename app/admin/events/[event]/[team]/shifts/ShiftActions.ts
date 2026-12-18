@@ -41,8 +41,8 @@ export async function createShift(eventSlug: string, teamSlug: string, formData:
         let shiftName: string;
 
         const defaultExcitement = await db.selectFrom(tShiftsCategories)
-            .where(tShiftsCategories.shiftCategoryId.equals(data.categoryId))
-                .and(tShiftsCategories.shiftCategoryDeleted.isNull())
+            .where(tShiftsCategories.shiftCategoryId.equals(data.categoryId)
+                .and(tShiftsCategories.shiftCategoryDeleted.isNull()))
             .selectOneColumn(tShiftsCategories.shiftCategoryExcitement)
             .executeSelectOne();
 
@@ -51,10 +51,10 @@ export async function createShift(eventSlug: string, teamSlug: string, formData:
                 return { success: false, error: 'Please pick an activity for the shift.' };
 
             shiftName = await db.selectFrom(tActivities)
-                .where(tActivities.activityId.equals(data.activityId))
+                .where(tActivities.activityId.equals(data.activityId)
                     .and(tActivities.activityFestivalId.equalsIfValue(
                         event.integrations?.anPlanFestivalId))
-                    .and(tActivities.activityDeleted.isNull())
+                    .and(tActivities.activityDeleted.isNull()))
                 .selectOneColumn(tActivities.activityTitle)
                 .executeSelectOne();
 
@@ -147,10 +147,10 @@ export async function updateShift(
                 shiftDemandOverlap: data.overlap,
                 shiftExcitement: data.excitement,
             })
-            .where(tShifts.shiftId.equals(shiftId))
+            .where(tShifts.shiftId.equals(shiftId)
                 .and(tShifts.eventId.equals(event.id))
                 .and(tShifts.teamId.equals(team.id))
-                .and(tShifts.shiftDeleted.isNull())
+                .and(tShifts.shiftDeleted.isNull()))
             .executeUpdate();
 
         if (affectedRows)
@@ -209,10 +209,10 @@ export async function updateShiftDemand(
             .set({
                 shiftDemand: JSON.stringify(validatedShiftDemand)
             })
-            .where(tShifts.shiftId.equals(shiftId))
+            .where(tShifts.shiftId.equals(shiftId)
                 .and(tShifts.eventId.equals(event.id))
                 .and(tShifts.teamId.equals(team.id))
-                .and(tShifts.shiftDeleted.isNull())
+                .and(tShifts.shiftDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('UpdateShiftDemand')

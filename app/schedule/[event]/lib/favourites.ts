@@ -13,8 +13,8 @@ import db, { tUsersEventsFavourites } from '@lib/database';
 export const getFavouritedActivityIds = cache(
     async (eventId: number, userId: number): Promise<Set<number>> => {
         const activityIds = await db.selectFrom(tUsersEventsFavourites)
-            .where(tUsersEventsFavourites.userId.equals(userId))
-                .and(tUsersEventsFavourites.eventId.equals(eventId))
+            .where(tUsersEventsFavourites.userId.equals(userId)
+                .and(tUsersEventsFavourites.eventId.equals(eventId)))
             .selectOneColumn(tUsersEventsFavourites.activityId)
             .executeSelectMany();
 

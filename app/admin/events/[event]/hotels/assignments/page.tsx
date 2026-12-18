@@ -39,9 +39,9 @@ export default async function EventHotelAssignmentsPage(
         notFound();
 
     const hotels = await db.selectFrom(tHotels)
-        .where(tHotels.eventId.equals(event.id))
+        .where(tHotels.eventId.equals(event.id)
             .and(tHotels.hotelRoomVisible.equals(true))
-            .and(tHotels.hotelRoomDeleted.isNull())
+            .and(tHotels.hotelRoomDeleted.isNull()))
         .select({
             id: tHotels.hotelId,
             hotelName: tHotels.hotelName,

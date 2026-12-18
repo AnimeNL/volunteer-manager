@@ -56,9 +56,9 @@ export async function fetchTeamGrowth(
             props.authenticationContext, data.eventSlug);
 
         const validTeamIds = await db.selectFrom(tEventsTeams)
-            .where(tEventsTeams.eventId.equals(event.id))
+            .where(tEventsTeams.eventId.equals(event.id)
                 .and(tEventsTeams.enableTeam.equals(true))
-                .and(tEventsTeams.teamId.in(data.teamIds))
+                .and(tEventsTeams.teamId.in(data.teamIds)))
             .selectOneColumn(tEventsTeams.teamId)
             .executeSelectMany();
 
@@ -86,9 +86,9 @@ async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumul
     const dateRange = await db.selectFrom(tUsersEvents)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tUsersEvents.eventId))
-        .where(tUsersEvents.eventId.equals(eventId))
+        .where(tUsersEvents.eventId.equals(eventId)
             .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .and(tUsersEvents.registrationDate.isNotNull())
+            .and(tUsersEvents.registrationDate.isNotNull()))
         .select({
             min: db.min(tUsersEvents.registrationDate),
             max: tEvents.eventEndTime,
@@ -134,11 +134,11 @@ async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumul
 
     const applicationsByEvent = await db.selectFrom(tEvents)
         .innerJoin(tUsersEvents)
-            .on(tUsersEvents.eventId.equals(tEvents.eventId))
+            .on(tUsersEvents.eventId.equals(tEvents.eventId)
                 .and(tUsersEvents.teamId.in(teamIds))
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
                 .and(tUsersEvents.registrationDate.isNotNull())
-                .and(tUsersEvents.registrationDate.lessOrEqual(tEvents.eventEndTime))
+                .and(tUsersEvents.registrationDate.lessOrEqual(tEvents.eventEndTime)))
         .where(tEvents.eventId.lessOrEqual(eventId))
         .select({
             event: {
@@ -218,9 +218,9 @@ async function actuallyFetchTeamGrowth(eventId: number, teamIds: number[], cumul
     // ---------------------------------------------------------------------------------------------
 
     const highlights = await db.selectFrom(tEventsDates)
-        .where(tEventsDates.eventId.equals(eventId))
+        .where(tEventsDates.eventId.equals(eventId)
             .and(tEventsDates.dateType.in([ kDateType.Highlight, kDateType.HighlightVolunteers ]))
-            .and(tEventsDates.dateDeleted.isNull())
+            .and(tEventsDates.dateDeleted.isNull()))
         .select({
             date: db.dateAsString(tEventsDates.dateDate),
             label: tEventsDates.dateTitle,

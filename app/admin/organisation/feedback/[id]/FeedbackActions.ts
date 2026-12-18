@@ -117,8 +117,8 @@ export async function sendFeedbackResponseEmail(
         await requireAuthentication(props.authenticationContext, 'organisation.feedback');
 
         const feedback = await db.selectFrom(tFeedback)
-            .where(tFeedback.feedbackId.equals(feedbackId))
-                .and(tFeedback.feedbackResponse.isNotNull())
+            .where(tFeedback.feedbackId.equals(feedbackId)
+                .and(tFeedback.feedbackResponse.isNotNull()))
             .select({
                 userId: tFeedback.userId,
             })

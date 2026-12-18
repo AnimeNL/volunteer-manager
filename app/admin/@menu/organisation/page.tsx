@@ -32,8 +32,8 @@ export default async function OrganisationMenu() {
         const cache = Cache.getInstance('AdminNavigationMenuCache');
         const counts = await cache.getOrInsert('organisation', async () => {
             const displaysValue = db.selectFrom(tDisplays)
-                .where(tDisplays.displayCheckIn.greaterOrEqual(exactlyOneDayAgo))
-                    .and(tDisplays.displayDeleted.isNull())
+                .where(tDisplays.displayCheckIn.greaterOrEqual(exactlyOneDayAgo)
+                    .and(tDisplays.displayDeleted.isNull()))
                 .selectCountAll()
                 .forUseAsInlineQueryValue();
 

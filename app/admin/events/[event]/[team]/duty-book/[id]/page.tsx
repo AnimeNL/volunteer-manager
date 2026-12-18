@@ -79,14 +79,14 @@ const viewingHistoryDataSource = createDataSource('event/team/duty-book/viewers'
     async list(params, props, context) {
         const results = await db.selectFrom(tDutyBookViewers)
             .innerJoin(tDutyBook)
-                .on(tDutyBook.dutyBookId.equals(tDutyBookViewers.dutyBookId))
+                .on(tDutyBook.dutyBookId.equals(tDutyBookViewers.dutyBookId)
                     .and(tDutyBook.dutyBookEventId.equals(context.event.id))
                     .and(tDutyBook.dutyBookTeamId.equals(context.team.id))
-                    .and(tDutyBook.dutyBookDeleted.isNull())
+                    .and(tDutyBook.dutyBookDeleted.isNull()))
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tDutyBookViewers.dutyBookViewerUserId))
-            .where(tDutyBookViewers.dutyBookId.equals(context.incidentId))
-                .and(tUsers.name.containsInsensitiveIfValue(params.search))
+            .where(tDutyBookViewers.dutyBookId.equals(context.incidentId)
+                .and(tUsers.name.containsInsensitiveIfValue(params.search)))
             .select({
                 id: tUsers.userId,
                 date: db.dateTimeAsString(tDutyBookViewers.dutyBookViewerDate),
@@ -131,10 +131,10 @@ export default async function EventTeamDutyBookIncidentPage(
             .on(tEvents.eventId.equals(tDutyBook.dutyBookEventId))
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
-        .where(tDutyBook.dutyBookId.equals(incidentId))
+        .where(tDutyBook.dutyBookId.equals(incidentId)
             .and(tDutyBook.dutyBookEventId.equals(event.id))
             .and(tDutyBook.dutyBookTeamId.equals(team.id))
-            .and(tDutyBook.dutyBookDeleted.isNull())
+            .and(tDutyBook.dutyBookDeleted.isNull()))
         .select({
             id: tDutyBook.dutyBookId,
             authorFirstName: tUsers.displayName.valueWhenNull(tUsers.firstName),
@@ -172,10 +172,10 @@ export default async function EventTeamDutyBookIncidentPage(
 
     const attachmentRows = await db.selectFrom(tDutyBookAttachments)
         .innerJoin(tStorage)
-            .on(tStorage.fileId.equals(tDutyBookAttachments.fileId))
-                .and(tStorage.fileType.equals(kFileType.DutyBookPhoto))
-        .where(tDutyBookAttachments.dutyBookId.equals(incident.id))
-            .and(tDutyBookAttachments.attachmentDeleted.isNull())
+            .on(tStorage.fileId.equals(tDutyBookAttachments.fileId)
+                .and(tStorage.fileType.equals(kFileType.DutyBookPhoto)))
+        .where(tDutyBookAttachments.dutyBookId.equals(incident.id)
+            .and(tDutyBookAttachments.attachmentDeleted.isNull()))
         .select({
             id: tDutyBookAttachments.dutyBookAttachmentId,
             isPublic: tDutyBookAttachments.attachmentPublic,

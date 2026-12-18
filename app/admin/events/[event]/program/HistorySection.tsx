@@ -107,7 +107,7 @@ const programHistoryDataSource = createDataSource('admin/event/program/history',
                     .and(locationsJoin.locationId.equals(tActivitiesLogs.locationId)))
             .leftJoin(usersJoin)
                 .on(usersJoin.userId.equals(tActivitiesLogs.mutationUserId))
-            .where(tActivitiesLogs.festivalId.equals(festivalId))
+            .where(tActivitiesLogs.festivalId.equals(festivalId)
                 .and(tActivitiesLogs.activityId.equalsIfValue(context.activityId))
                 .and(tActivitiesLogs.activityId.isNotNull().onlyWhen(
                     !context.activityId && context.scope === 'activities'))
@@ -118,7 +118,7 @@ const programHistoryDataSource = createDataSource('admin/event/program/history',
                 .and(tActivitiesLogs.activityId.isNotNull().and(
                     activitiesJoin.activityHelpNeeded.equals(true).or(
                         tActivitiesLogs.mutationFields.containsInsensitive('help'))).onlyWhen(
-                            !context.activityId && context.scope === 'requests'))
+                            !context.activityId && context.scope === 'requests')))
             .select({
                 id: tActivitiesLogs.mutationId,
                 activityId: tActivitiesLogs.activityId,

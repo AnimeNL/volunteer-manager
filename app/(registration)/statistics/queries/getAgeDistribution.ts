@@ -25,12 +25,12 @@ export async function getAgeDistribution(filters: Filters): Promise<LineGraphDat
         .innerJoin(tTeams)
             .on(tTeams.teamId.inIfValue(filters.teams.map(team => team.id)))
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.eventId.equals(tEvents.eventId))
+            .on(usersEventsJoin.eventId.equals(tEvents.eventId)
                 .and(usersEventsJoin.teamId.equals(tTeams.teamId))
-                .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .leftJoin(usersJoin)
-            .on(usersJoin.userId.equals(usersEventsJoin.userId))
-                .and(usersJoin.birthdate.isNotNull())
+            .on(usersJoin.userId.equals(usersEventsJoin.userId)
+                .and(usersJoin.birthdate.isNotNull()))
         .where(tEvents.eventId.inIfValue(filters.events.map(event => event.id)))
         .select({
             event: {

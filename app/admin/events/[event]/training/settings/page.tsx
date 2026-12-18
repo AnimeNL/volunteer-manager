@@ -124,8 +124,8 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
             notFound();
 
         const activeAssignments = await db.selectFrom(tTrainingsAssignments)
-            .where(tTrainingsAssignments.eventId.equals(context.event.id))
-                .and(tTrainingsAssignments.assignmentTrainingId.equals(row.id))
+            .where(tTrainingsAssignments.eventId.equals(context.event.id)
+                .and(tTrainingsAssignments.assignmentTrainingId.equals(row.id)))
             .selectCountAll()
             .executeSelectOne();
 
@@ -136,9 +136,9 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
             .set({
                 trainingVisible: false,
             })
-            .where(tTrainings.trainingId.equals(row.id))
+            .where(tTrainings.trainingId.equals(row.id)
                 .and(tTrainings.eventId.equals(context.event.id))
-                .and(tTrainings.trainingVisible.equals(true))
+                .and(tTrainings.trainingVisible.equals(true)))
             .executeUpdate();
 
         LogBuilder.for('DeleteTrainingSession')
@@ -161,11 +161,11 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
 
         const trainings = await db.selectFrom(tTrainings)
             .leftJoin(trainingsAssignmentsJoin)
-                .on(trainingsAssignmentsJoin.eventId.equals(tTrainings.eventId))
+                .on(trainingsAssignmentsJoin.eventId.equals(tTrainings.eventId)
                     .and(trainingsAssignmentsJoin.assignmentTrainingId.equals(
-                        tTrainings.trainingId))
-            .where(tTrainings.eventId.equals(context.event.id))
-                .and(tTrainings.trainingVisible.equals(true))
+                        tTrainings.trainingId)))
+            .where(tTrainings.eventId.equals(context.event.id)
+                .and(tTrainings.trainingVisible.equals(true)))
             .select({
                 id: tTrainings.trainingId,
                 address: tTrainings.trainingAddress,
@@ -210,9 +210,9 @@ const settingsDataSource = createDataSource('admin/event/training/settings', wit
                 trainingAddress: row.address ?? null,
                 trainingCapacity: row.capacity,
             })
-            .where(tTrainings.trainingId.equals(row.id))
+            .where(tTrainings.trainingId.equals(row.id)
                 .and(tTrainings.eventId.equals(context.event.id))
-                .and(tTrainings.trainingVisible.equals(true))
+                .and(tTrainings.trainingVisible.equals(true)))
             .executeUpdate();
 
         LogBuilder.for('UpdateTrainingSession')

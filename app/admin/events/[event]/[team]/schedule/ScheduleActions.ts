@@ -39,17 +39,17 @@ async function loadTeamScheduleEntry(eventId: number, teamId: number, scheduleId
 
     return db.selectFrom(tSchedule)
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.userId.equals(tSchedule.userId))
+            .on(usersEventsJoin.userId.equals(tSchedule.userId)
                 .and(usersEventsJoin.eventId.equals(tSchedule.eventId))
-                .and(usersEventsJoin.teamId.equals(teamId))
+                .and(usersEventsJoin.teamId.equals(teamId)))
         .leftJoin(shiftsJoin)
             .on(shiftsJoin.shiftId.equals(tSchedule.shiftId))
-        .where(tSchedule.scheduleId.equals(scheduleId))
+        .where(tSchedule.scheduleId.equals(scheduleId)
             .and(tSchedule.eventId.equals(eventId))
             .and(tSchedule.scheduleDeleted.isNull())
             .and(usersEventsJoin.teamId.equals(teamId).or(
                 tSchedule.userId.isNull().and(
-                    tSchedule.shiftId.isNull().or(shiftsJoin.teamId.equals(teamId)))))
+                    tSchedule.shiftId.isNull().or(shiftsJoin.teamId.equals(teamId))))))
         .select({
             userId: tSchedule.userId,
             shiftId: tSchedule.shiftId,
@@ -76,14 +76,14 @@ async function validateVolunteerShiftAssignment(
 
     const volunteer = await db.selectFrom(tUsersEvents)
         .leftJoin(availabilityPreferencesJoin)
-            .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId))
+            .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId)
                 .and(availabilityPreferencesJoin.eventId.equals(tUsersEvents.eventId))
                 .and(availabilityPreferencesJoin.teamId.equals(tUsersEvents.teamId))
-                .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(true))
-        .where(tUsersEvents.userId.equals(userId))
+                .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(true)))
+        .where(tUsersEvents.userId.equals(userId)
             .and(tUsersEvents.eventId.equals(event.id))
             .and(tUsersEvents.teamId.equals(teamId))
-            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .select({
             id: tUsersEvents.userId,
             availabilityExceptions: availabilityPreferencesJoin.availabilityExceptions,
@@ -238,8 +238,8 @@ export async function deleteScheduleEntry(
                 .set({
                     scheduleDeleted: tx.currentZonedDateTime(),
                 })
-                .where(tSchedule.scheduleId.equals(scheduleId))
-                    .and(tSchedule.eventId.equals(event.id))
+                .where(tSchedule.scheduleId.equals(scheduleId)
+                    .and(tSchedule.eventId.equals(event.id)))
                 .executeUpdate();
 
             if (!!affectedRows) {
@@ -349,8 +349,8 @@ export async function updateScheduleEntry(
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
                 })
-                .where(tSchedule.scheduleId.equals(scheduleId))
-                    .and(tSchedule.eventId.equals(event.id))
+                .where(tSchedule.scheduleId.equals(scheduleId)
+                    .and(tSchedule.eventId.equals(event.id)))
                 .executeUpdate();
 
             if (!!affectedRows) {
@@ -890,14 +890,14 @@ export async function getSchedule(
 
         const firstTimeVolunteers = new Set(await db.selectFrom(tUsersEvents)
             .leftJoin(usersEventsJoin)
-                .on(usersEventsJoin.userId.equals(tUsersEvents.userId))
+                .on(usersEventsJoin.userId.equals(tUsersEvents.userId)
                     .and(usersEventsJoin.eventId.notEquals(tUsersEvents.eventId))
                     .and(usersEventsJoin.teamId.equals(tUsersEvents.teamId))
-                    .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
-            .where(tUsersEvents.eventId.equals(event.id))
+                    .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted)))
+            .where(tUsersEvents.eventId.equals(event.id)
                 .and(tUsersEvents.teamId.equals(team.id))
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-                .and(usersEventsJoin.eventId.isNull())
+                .and(usersEventsJoin.eventId.isNull()))
             .selectOneColumn(tUsersEvents.userId)
             .executeSelectMany());
 
@@ -907,13 +907,13 @@ export async function getSchedule(
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEvents.userId))
             .leftJoin(availabilityPreferencesJoin)
-                .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId))
+                .on(availabilityPreferencesJoin.userId.equals(tUsersEvents.userId)
                     .and(availabilityPreferencesJoin.eventId.equals(tUsersEvents.eventId))
                     .and(availabilityPreferencesJoin.teamId.equals(tUsersEvents.teamId))
-                    .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(true))
-            .where(tUsersEvents.eventId.equals(event.id))
+                    .and(availabilityPreferencesJoin.preferenceVersionIsLatest.equals(true)))
+            .where(tUsersEvents.eventId.equals(event.id)
                 .and(tUsersEvents.teamId.equals(team.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
             .select({
                 id: tRoles.roleId,
                 name: tRoles.roleName,
@@ -1071,9 +1071,9 @@ export async function getSchedule(
         // -----------------------------------------------------------------------------------------
 
         const recentShifts = await db.selectDistinctFrom(tSchedule)
-            .where(tSchedule.eventId.equals(event.id))
+            .where(tSchedule.eventId.equals(event.id)
                 .and(tSchedule.shiftId.isNotNull())
-                .and(tSchedule.scheduleUpdatedBy.equals(user.id))
+                .and(tSchedule.scheduleUpdatedBy.equals(user.id)))
             .selectOneColumn(tSchedule.shiftId)
             .orderBy(tSchedule.scheduleUpdated, 'desc')
             .limit(settings['schedule-recent-shift-count'] ?? 4)
@@ -1139,9 +1139,9 @@ async function getTimeslots(festivalId?: number) {
     const timeslotData = await db.selectFrom(tActivities)
         .innerJoin(tActivitiesTimeslots)
             .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId))
-        .where(tActivities.activityFestivalId.equals(festivalId ?? 0))
+        .where(tActivities.activityFestivalId.equals(festivalId ?? 0)
             .and(tActivities.activityDeleted.isNull())
-            .and(tActivitiesTimeslots.timeslotDeleted.isNull())
+            .and(tActivitiesTimeslots.timeslotDeleted.isNull()))
         .select({
             id: tActivitiesTimeslots.timeslotId,
             start: tActivitiesTimeslots.timeslotStartTime,
@@ -1165,8 +1165,8 @@ async function getTimeslotsForShifts(shiftIds: number[]) {
             .on(activitiesJoin.activityId.equals(tShifts.shiftActivityId))
         .leftJoin(activitiesTimeslotsJoin)
             .on(activitiesTimeslotsJoin.activityId.equals(activitiesJoin.activityId))
-        .where(tShifts.shiftId.in(shiftIds))
-            .and(tShifts.shiftDeleted.isNull())
+        .where(tShifts.shiftId.in(shiftIds)
+            .and(tShifts.shiftDeleted.isNull()))
         .select({
             id: tShifts.shiftId,
             demand: tShifts.shiftDemand,
@@ -1241,11 +1241,11 @@ async function isValidShift(
     // TODO: Process `availability.unavailable` - this isn't currently working
 
     const conflictingShiftIds = await db.selectFrom(tSchedule)
-        .where(tSchedule.userId.equals(volunteer.id))
+        .where(tSchedule.userId.equals(volunteer.id)
             .and(tSchedule.eventId.equals(event.id))
             .and(tSchedule.scheduleTimeStart.lessThan(shift.end))
             .and(tSchedule.scheduleTimeEnd.greaterThan(shift.start))
-            .and(tSchedule.scheduleDeleted.isNull())
+            .and(tSchedule.scheduleDeleted.isNull()))
         .selectOneColumn(tSchedule.scheduleId)
         .executeSelectMany();
 
@@ -1297,7 +1297,7 @@ async function appendScheduledShifts(
     }
 
     const scheduledShifts = await db.selectFrom(tSchedule)
-        .where(tSchedule.eventId.equals(eventId))
+        .where(tSchedule.eventId.equals(eventId)
             .and(tSchedule.scheduleDeleted.isNull())
             .and(openShiftsEnabled
                 ? tSchedule.userId.in(users).or(
@@ -1306,7 +1306,7 @@ async function appendScheduledShifts(
                             tSchedule.shiftId.inIfValue(teamShiftIds))))
                 : tSchedule.userId.in(users))
             .and(tSchedule.scheduleTimeEnd.greaterOrEqual(min))
-            .and(tSchedule.scheduleTimeStart.lessOrEqual(max))
+            .and(tSchedule.scheduleTimeStart.lessOrEqual(max)))
         .select({
             id: tSchedule.scheduleId,
             start: tSchedule.scheduleTimeStart,

@@ -28,9 +28,9 @@ export default async function EventApplicationParticipationPage(
     const { event, team, user } = await getApplicationContext(props);
 
     const defaultValues = await db.selectFrom(tUsersEventsPreferencesParticipation)
-        .where(tUsersEventsPreferencesParticipation.userId.equals(user.id))
+        .where(tUsersEventsPreferencesParticipation.userId.equals(user.id)
             .and(tUsersEventsPreferencesParticipation.eventId.equals(event.id))
-            .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(true))
+            .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(true)))
         .select({
             dietary: tUsersEventsPreferencesParticipation.participationDietary,
             includeCreditReel:

@@ -181,9 +181,9 @@ export async function searchVolunteersForReminders(query: string) {
 
         const trimmed = data.query.trim();
         const rows = await db.selectFrom(tUsers)
-            .where(tUsers.anonymized.isNull())
+            .where(tUsers.anonymized.isNull()
                 .and(tUsers.activated.equals(true))
-                .and(tUsers.name.containsInsensitiveIfValue(trimmed || undefined))
+                .and(tUsers.name.containsInsensitiveIfValue(trimmed || undefined)))
             .select({
                 id: tUsers.userId,
                 name: tUsers.name,
@@ -222,8 +222,8 @@ export async function signUpVolunteerForReminders(
         await requireAuthentication(props.authenticationContext, 'system.subscriptions.management');
 
         const account = await db.selectFrom(tUsers)
-            .where(tUsers.userId.equals(data.userId))
-                .and(tUsers.anonymized.isNull())
+            .where(tUsers.userId.equals(data.userId)
+                .and(tUsers.anonymized.isNull()))
             .select({
                 id: tUsers.userId,
                 emailAddress: tUsers.username,

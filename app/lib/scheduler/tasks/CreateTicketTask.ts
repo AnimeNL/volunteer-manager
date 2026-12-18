@@ -311,9 +311,9 @@ export class CreateTicketTask extends TaskWithParams<CreateTicketTaskParams> {
         const userId = params.userId!;
 
         const isAccepted = await db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(userId))
+            .where(tUsersEvents.userId.equals(userId)
                 .and(tUsersEvents.eventId.equals(eventId))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
             .selectCountAll()
             .executeSelectOne();
 

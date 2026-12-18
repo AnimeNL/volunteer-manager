@@ -79,14 +79,14 @@ const eventTicketDataSource = createDataSource('admin/event/tickets/volunteers',
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEvents.userId))
             .leftJoin(usersEventsTicketsJoin)
-                .on(usersEventsTicketsJoin.userId.equals(tUsersEvents.userId))
-                    .and(usersEventsTicketsJoin.eventId.equals(tUsersEvents.eventId))
-            .where(tUsersEvents.eventId.equals(context.event.id))
+                .on(usersEventsTicketsJoin.userId.equals(tUsersEvents.userId)
+                    .and(usersEventsTicketsJoin.eventId.equals(tUsersEvents.eventId)))
+            .where(tUsersEvents.eventId.equals(context.event.id)
                 .and(tUsersEvents.registrationStatus.equals('Accepted'))
                 .and(tUsers.name.containsInsensitiveIfValue(params.search)
                     .or(tRoles.roleName.containsInsensitiveIfValue(params.search))
                     .or(usersEventsTicketsJoin.ticketProviderPurchaseId.containsInsensitiveIfValue(
-                        params.search)))
+                        params.search))))
             .select({
                 id: tUsersEvents.userId,
                 name: tUsers.name,

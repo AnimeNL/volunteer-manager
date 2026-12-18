@@ -31,9 +31,9 @@ export async function sendCommunicationToVolunteer(
             });
 
         const volunteer = await db.selectFrom(tUsersEvents)
-            .where(tUsersEvents.userId.equals(recipientId))
+            .where(tUsersEvents.userId.equals(recipientId)
                 .and(tUsersEvents.eventId.equals(event.id))
-                .and(tUsersEvents.teamId.equals(team.id))
+                .and(tUsersEvents.teamId.equals(team.id)))
             .selectOneColumn(tUsersEvents.userId)
             .executeSelectNoneOrOne();
 
@@ -87,8 +87,8 @@ export async function updateTeamAnnouncement(
                 teamAnnouncement: trimmed ?? null,
                 teamAnnouncementUpdated: trimmed ? db.currentZonedDateTime() : null,
             })
-            .where(tEventsTeams.eventId.equals(event.id))
-                .and(tEventsTeams.teamId.equals(team.id))
+            .where(tEventsTeams.eventId.equals(event.id)
+                .and(tEventsTeams.teamId.equals(team.id)))
             .executeUpdate();
 
         invalidateCache('event.teams', { eventId: event.id });

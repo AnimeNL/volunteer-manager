@@ -51,8 +51,8 @@ export async function Publish(publication: Publication): Promise<number> {
     const subscriptions = await db.selectFrom(tSubscriptions)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tSubscriptions.subscriptionUserId))
-        .where(tSubscriptions.subscriptionType.equals(publication.type))
-            .and(tSubscriptions.subscriptionTypeId.equalsIfValue(publication.typeId))
+        .where(tSubscriptions.subscriptionType.equals(publication.type)
+            .and(tSubscriptions.subscriptionTypeId.equalsIfValue(publication.typeId)))
         .select({
             user: {
                 userId: tSubscriptions.subscriptionUserId,

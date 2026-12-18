@@ -39,10 +39,10 @@ export default async function EventWebsiteContentPage(
     // ---------------------------------------------------------------------------------------------
 
     const content = await db.selectFrom(tContent)
-        .where(tContent.contentId.equals(contentId))
+        .where(tContent.contentId.equals(contentId)
             .and(tContent.eventId.equals(scope.eventId))
             .and(tContent.teamId.equals(scope.teamId))
-            .and(tContent.contentType.equals(scope.type))
+            .and(tContent.contentType.equals(scope.type)))
         .select({
             title: tContent.contentTitle,
             path: tContent.contentPath,

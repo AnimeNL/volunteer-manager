@@ -108,8 +108,8 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
             return false;
 
         const remainingShifts = await db.selectFrom(tShifts)
-            .where(tShifts.shiftCategoryId.equals(row.id))
-                .and(tShifts.shiftDeleted.isNull())
+            .where(tShifts.shiftCategoryId.equals(row.id)
+                .and(tShifts.shiftDeleted.isNull()))
             .selectCountAll()
             .executeSelectOne();
 
@@ -120,8 +120,8 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
             .set({
                 shiftCategoryDeleted: db.currentZonedDateTime(),
             })
-            .where(tShiftsCategories.shiftCategoryId.equals(row.id))
-                .and(tShiftsCategories.shiftCategoryDeleted.isNull())
+            .where(tShiftsCategories.shiftCategoryId.equals(row.id)
+                .and(tShiftsCategories.shiftCategoryDeleted.isNull()))
             .executeUpdate();
 
         if (affectedRows)
@@ -140,8 +140,8 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
 
     async list(params) {
         const categories = await db.selectFrom(tShiftsCategories)
-            .where(tShiftsCategories.shiftCategoryDeleted.isNull())
-                .and(tShiftsCategories.shiftCategoryName.containsInsensitiveIfValue(params.search))
+            .where(tShiftsCategories.shiftCategoryDeleted.isNull()
+                .and(tShiftsCategories.shiftCategoryName.containsInsensitiveIfValue(params.search)))
             .select({
                 id: tShiftsCategories.shiftCategoryId,
                 name: tShiftsCategories.shiftCategoryName,
@@ -167,8 +167,8 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
             for (let index = 0; index < order.length; ++index) {
                 await tx.update(tShiftsCategories)
                     .set({ shiftCategoryOrder: index })
-                    .where(tShiftsCategories.shiftCategoryId.equals(order[index]))
-                        .and(tShiftsCategories.shiftCategoryDeleted.isNull())
+                    .where(tShiftsCategories.shiftCategoryId.equals(order[index])
+                        .and(tShiftsCategories.shiftCategoryDeleted.isNull()))
                     .executeUpdate();
             }
         });
@@ -185,8 +185,8 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
                 shiftCategoryExcitement: updatedRow.excitement,
                 shiftCategoryCountContribution: !!updatedRow.countContribution,
             })
-            .where(tShiftsCategories.shiftCategoryId.equals(updatedRow.id))
-                .and(tShiftsCategories.shiftCategoryDeleted.isNull())
+            .where(tShiftsCategories.shiftCategoryId.equals(updatedRow.id)
+                .and(tShiftsCategories.shiftCategoryDeleted.isNull()))
             .executeUpdate();
 
         if (affectedRows)

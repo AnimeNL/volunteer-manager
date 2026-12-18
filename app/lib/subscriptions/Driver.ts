@@ -87,10 +87,10 @@ export abstract class Driver<MessageType extends Message> {
         this.environment = await determineEnvironment();
 
         const content = await db.selectFrom(tContent)
-            .where(tContent.eventId.equals(scope.eventId))
+            .where(tContent.eventId.equals(scope.eventId)
                 .and(tContent.teamId.equals(scope.teamId))
                 .and(tContent.contentType.equals(scope.type))
-                .and(tContent.contentPath.startsWith(pathPrefix))
+                .and(tContent.contentPath.startsWith(pathPrefix)))
             .select({
                 type: tContent.contentPath.substrToEnd(pathPrefix.length),
                 subject: tContent.contentTitle,

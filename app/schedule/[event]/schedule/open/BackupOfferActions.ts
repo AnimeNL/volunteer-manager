@@ -93,11 +93,11 @@ export async function offerBackupShift(formData: unknown) {
 
         const result: BackupOfferResult = await db.transaction(async tx => {
             const overlappingId = await tx.selectFrom(tSchedule)
-                .where(tSchedule.eventId.equals(event.id))
+                .where(tSchedule.eventId.equals(event.id)
                     .and(tSchedule.userId.equals(user.id))
                     .and(tSchedule.scheduleDeleted.isNull())
                     .and(tSchedule.scheduleTimeStart.lessThan(endUtc))
-                    .and(tSchedule.scheduleTimeEnd.greaterThan(startUtc))
+                    .and(tSchedule.scheduleTimeEnd.greaterThan(startUtc)))
                 .selectOneColumn(tSchedule.scheduleId)
                 .limit(1)
                 .executeSelectNoneOrOne();
@@ -108,12 +108,12 @@ export async function offerBackupShift(formData: unknown) {
             if (dailyLimit > 0 && allBackupShiftIds.length > 0) {
                 const existingBackups = await tx.selectFrom(tSchedule)
                     .innerJoin(tShifts)
-                        .on(tShifts.shiftId.equals(tSchedule.shiftId))
-                            .and(tShifts.shiftDeleted.isNull())
-                    .where(tSchedule.eventId.equals(event.id))
+                        .on(tShifts.shiftId.equals(tSchedule.shiftId)
+                            .and(tShifts.shiftDeleted.isNull()))
+                    .where(tSchedule.eventId.equals(event.id)
                         .and(tSchedule.userId.equals(user.id))
                         .and(tSchedule.shiftId.in(allBackupShiftIds))
-                        .and(tSchedule.scheduleDeleted.isNull())
+                        .and(tSchedule.scheduleDeleted.isNull()))
                     .selectOneColumn(tSchedule.scheduleTimeStart)
                     .executeSelectMany();
 
@@ -126,11 +126,11 @@ export async function offerBackupShift(formData: unknown) {
             }
 
             const existingCoverage = await tx.selectFrom(tSchedule)
-                .where(tSchedule.eventId.equals(event.id))
+                .where(tSchedule.eventId.equals(event.id)
                     .and(tSchedule.shiftId.in(teamBackupShiftIds))
                     .and(tSchedule.scheduleDeleted.isNull())
                     .and(tSchedule.scheduleTimeStart.lessThan(endUtc))
-                    .and(tSchedule.scheduleTimeEnd.greaterThan(startUtc))
+                    .and(tSchedule.scheduleTimeEnd.greaterThan(startUtc)))
                 .selectCountAll()
                 .executeSelectOne();
 

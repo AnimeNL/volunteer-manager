@@ -112,14 +112,14 @@ export const logsDataSource = createDataSource('system/diagnostics/logs', withCo
             .leftJoin(initiatorUserJoin)
                 .on(initiatorUserJoin.userId.equals(tLogs.logSourceUserId))
             .where(tLogs.logSourceUserId.equalsIfValue(context.userId).or(
-                tLogs.logTargetUserId.equalsIfValue(context.userId)))
+                tLogs.logTargetUserId.equalsIfValue(context.userId))
                 .and(tLogs.logSourceIpAddress.equalsIfValue(context.ipAddress))
                 .and(formatJoin.logTypeVisible.isNull().or(
                     formatJoin.logTypeVisible.equals(true)))
                 .and(tLogs.logDeleted.isNull())
                 .and(tLogs.logData.containsInsensitiveIfValue(params.search).or(
                     affectedUserJoin.name.containsInsensitiveIfValue(params.search).or(
-                    initiatorUserJoin.name.containsInsensitiveIfValue(params.search))))
+                    initiatorUserJoin.name.containsInsensitiveIfValue(params.search)))))
             .select({
                 id: tLogs.logId,
                 date: db.dateTimeAsString(tLogs.logDate),

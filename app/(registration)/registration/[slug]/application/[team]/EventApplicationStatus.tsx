@@ -45,13 +45,13 @@ export async function EventApplicationStatus(props: EventApplicationStatusProps)
 
     const registration = await db.selectFrom(tUsersEvents)
         .innerJoin(tTeams)
-            .on(tTeams.teamId.equals(tUsersEvents.teamId))
-                .and(tTeams.teamSlug.equals(team))
+            .on(tTeams.teamId.equals(tUsersEvents.teamId)
+                .and(tTeams.teamSlug.equals(team)))
         .innerJoin(tEventsTeams)
-            .on(tEventsTeams.eventId.equals(tUsersEvents.eventId))
-                .and(tEventsTeams.teamId.equals(tUsersEvents.teamId))
-        .where(tUsersEvents.userId.equals(context.user.id))
-            .and(tUsersEvents.eventId.equals(event.id))
+            .on(tEventsTeams.eventId.equals(tUsersEvents.eventId)
+                .and(tEventsTeams.teamId.equals(tUsersEvents.teamId)))
+        .where(tUsersEvents.userId.equals(context.user.id)
+            .and(tUsersEvents.eventId.equals(event.id)))
         .select({
             status: tUsersEvents.registrationStatus,
             team: {

@@ -82,16 +82,16 @@ export async function queryBirthdays(access: AccessControl, selectionWindow?: Bi
 
     const birthdays = await db.selectFrom(tUsers)
         .innerJoin(tUsersEvents)
-            .on(tUsersEvents.userId.equals(tUsers.userId))
-                .and(tUsersEvents.registrationStatus.equals('Accepted'))
+            .on(tUsersEvents.userId.equals(tUsers.userId)
+                .and(tUsersEvents.registrationStatus.equals('Accepted')))
         .innerJoin(tEvents)
-            .on(tEvents.eventId.equals(tUsersEvents.eventId))
-                .and(tEvents.eventEndTime.greaterOrEqual(participationCutoffDate))
+            .on(tEvents.eventId.equals(tUsersEvents.eventId)
+                .and(tEvents.eventEndTime.greaterOrEqual(participationCutoffDate)))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
-        .where(tUsers.anonymized.isNull())
+        .where(tUsers.anonymized.isNull()
             .and(tUsers.birthdate.isNotNull())
-            .and(tUsers.birthdate.getMonth().inIfValue(monthRange))
+            .and(tUsers.birthdate.getMonth().inIfValue(monthRange)))
         .select({
             id: tUsers.userId,
             name: tUsers.name,

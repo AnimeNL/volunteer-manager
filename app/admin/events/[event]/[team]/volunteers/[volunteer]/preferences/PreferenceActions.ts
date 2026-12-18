@@ -129,10 +129,10 @@ export async function updateAvailabilityPreferences(
 
         const updated = await db.transaction(async tx => {
             const existing = await tx.selectFrom(tUsersEventsPreferencesAvailability)
-                .where(tUsersEventsPreferencesAvailability.userId.equals(userId))
+                .where(tUsersEventsPreferencesAvailability.userId.equals(userId)
                     .and(tUsersEventsPreferencesAvailability.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesAvailability.teamId.equals(team.id))
-                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true))
+                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true)))
                 .select({
                     buildUpTearDown: tUsersEventsPreferencesAvailability.availabilityBuildUpTearDown,
                     exceptions: tUsersEventsPreferencesAvailability.availabilityExceptions,
@@ -166,10 +166,10 @@ export async function updateAvailabilityPreferences(
                 .set({
                     preferenceVersionIsLatest: false,
                 })
-                .where(tUsersEventsPreferencesAvailability.userId.equals(userId))
+                .where(tUsersEventsPreferencesAvailability.userId.equals(userId)
                     .and(tUsersEventsPreferencesAvailability.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesAvailability.teamId.equals(team.id))
-                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true))
+                    .and(tUsersEventsPreferencesAvailability.preferenceVersionIsLatest.equals(true)))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesAvailability)
@@ -255,9 +255,9 @@ export async function updateHotelPreferences(
             const eligibility = await db.selectFrom(tUsersEvents)
                 .innerJoin(tRoles)
                     .on(tRoles.roleId.equals(tUsersEvents.roleId))
-                .where(tUsersEvents.userId.equals(userId))
+                .where(tUsersEvents.userId.equals(userId)
                     .and(tUsersEvents.eventId.equals(event.id))
-                    .and(tUsersEvents.teamId.equals(team.id))
+                    .and(tUsersEvents.teamId.equals(team.id)))
                 .selectOneColumn(
                     tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible))
                 .executeSelectNoneOrOne();
@@ -268,9 +268,9 @@ export async function updateHotelPreferences(
 
         const updated = await db.transaction(async tx => {
             const existing = await tx.selectFrom(tUsersEventsPreferencesHotel)
-                .where(tUsersEventsPreferencesHotel.userId.equals(userId))
+                .where(tUsersEventsPreferencesHotel.userId.equals(userId)
                     .and(tUsersEventsPreferencesHotel.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
+                    .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true)))
                 .select({
                     interested: tUsersEventsPreferencesHotel.hotelInterested,
                     roomId: tUsersEventsPreferencesHotel.hotelRoomId,
@@ -300,9 +300,9 @@ export async function updateHotelPreferences(
                 .set({
                     preferenceVersionIsLatest: false,
                 })
-                .where(tUsersEventsPreferencesHotel.userId.equals(userId))
+                .where(tUsersEventsPreferencesHotel.userId.equals(userId)
                     .and(tUsersEventsPreferencesHotel.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true))
+                    .and(tUsersEventsPreferencesHotel.preferenceVersionIsLatest.equals(true)))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesHotel)
@@ -375,10 +375,10 @@ export async function updateParticipationPreferences(
 
         const updated = await db.transaction(async tx => {
             const existing = await tx.selectFrom(tUsersEventsPreferencesParticipation)
-                .where(tUsersEventsPreferencesParticipation.userId.equals(userId))
+                .where(tUsersEventsPreferencesParticipation.userId.equals(userId)
                     .and(tUsersEventsPreferencesParticipation.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(
-                        true))
+                        true)))
                 .select({
                     dietary: tUsersEventsPreferencesParticipation.participationDietary,
                     includeCreditReel:
@@ -407,10 +407,10 @@ export async function updateParticipationPreferences(
                 .set({
                     preferenceVersionIsLatest: false,
                 })
-                .where(tUsersEventsPreferencesParticipation.userId.equals(userId))
+                .where(tUsersEventsPreferencesParticipation.userId.equals(userId)
                     .and(tUsersEventsPreferencesParticipation.eventId.equals(event.id))
                     .and(tUsersEventsPreferencesParticipation.preferenceVersionIsLatest.equals(
-                        true))
+                        true)))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesParticipation)
@@ -482,9 +482,9 @@ export async function updateRefundPreferences(
 
         const updated = await db.transaction(async tx => {
             const existing = await tx.selectFrom(tUsersEventsPreferencesRefunds)
-                .where(tUsersEventsPreferencesRefunds.userId.equals(userId))
+                .where(tUsersEventsPreferencesRefunds.userId.equals(userId)
                     .and(tUsersEventsPreferencesRefunds.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true))
+                    .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true)))
                 .select({
                     accountName: tUsersEventsPreferencesRefunds.refundAccountName,
                     accountIban: tUsersEventsPreferencesRefunds.refundAccountIban,
@@ -504,9 +504,9 @@ export async function updateRefundPreferences(
                 .set({
                     preferenceVersionIsLatest: false,
                 })
-                .where(tUsersEventsPreferencesRefunds.userId.equals(userId))
+                .where(tUsersEventsPreferencesRefunds.userId.equals(userId)
                     .and(tUsersEventsPreferencesRefunds.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true))
+                    .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true)))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesRefunds)
@@ -575,9 +575,9 @@ export async function updateTrainingPreferences(
             const eligibility = await db.selectFrom(tUsersEvents)
                 .innerJoin(tRoles)
                     .on(tRoles.roleId.equals(tUsersEvents.roleId))
-                .where(tUsersEvents.userId.equals(userId))
+                .where(tUsersEvents.userId.equals(userId)
                     .and(tUsersEvents.eventId.equals(event.id))
-                    .and(tUsersEvents.teamId.equals(team.id))
+                    .and(tUsersEvents.teamId.equals(team.id)))
                 .selectOneColumn(
                     tUsersEvents.trainingEligible.valueWhenNull(tRoles.roleTrainingEligible))
                 .executeSelectNoneOrOne();
@@ -588,9 +588,9 @@ export async function updateTrainingPreferences(
 
         const updated = await db.transaction(async tx => {
             const existing = await tx.selectFrom(tUsersEventsPreferencesTraining)
-                .where(tUsersEventsPreferencesTraining.userId.equals(userId))
+                .where(tUsersEventsPreferencesTraining.userId.equals(userId)
                     .and(tUsersEventsPreferencesTraining.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(true))
+                    .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(true)))
                 .select({
                     trainingId: tUsersEventsPreferencesTraining.trainingId,
                 })
@@ -603,9 +603,9 @@ export async function updateTrainingPreferences(
                 .set({
                     preferenceVersionIsLatest: false,
                 })
-                .where(tUsersEventsPreferencesTraining.userId.equals(userId))
+                .where(tUsersEventsPreferencesTraining.userId.equals(userId)
                     .and(tUsersEventsPreferencesTraining.eventId.equals(event.id))
-                    .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(true))
+                    .and(tUsersEventsPreferencesTraining.preferenceVersionIsLatest.equals(true)))
                 .executeUpdate();
 
             await tx.insertInto(tUsersEventsPreferencesTraining)

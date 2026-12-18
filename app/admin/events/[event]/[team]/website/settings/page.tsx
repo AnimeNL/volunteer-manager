@@ -29,8 +29,8 @@ export default async function EventTeamWebsiteSettingsPage(
 
     const action = actions.updateSettings.bind(null, event.slug, team.slug);
     const defaultValues = await db.selectFrom(tEnvironmentsEvents)
-        .where(tEnvironmentsEvents.eventId.equals(event.id))
-            .and(tEnvironmentsEvents.environmentId.equals(team.environmentId))
+        .where(tEnvironmentsEvents.eventId.equals(event.id)
+            .and(tEnvironmentsEvents.environmentId.equals(team.environmentId)))
         .select({
             acceptApplicationsStart:
                 db.dateTimeAsString(tEnvironmentsEvents.environmentAcceptApplicationsStart),

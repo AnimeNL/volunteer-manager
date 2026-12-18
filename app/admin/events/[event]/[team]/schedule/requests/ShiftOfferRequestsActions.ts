@@ -42,14 +42,14 @@ export async function decideShiftOfferRequest(
         const updated = await db.transaction(async tx => {
             const row = await tx.selectFrom(tSchedule)
                 .innerJoin(tUsersEvents)
-                    .on(tUsersEvents.userId.equals(tSchedule.userId))
+                    .on(tUsersEvents.userId.equals(tSchedule.userId)
                         .and(tUsersEvents.eventId.equals(tSchedule.eventId))
-                        .and(tUsersEvents.teamId.equals(team.id))
-                .where(tSchedule.scheduleId.equals(data.scheduleId))
+                        .and(tUsersEvents.teamId.equals(team.id)))
+                .where(tSchedule.scheduleId.equals(data.scheduleId)
                     .and(tSchedule.eventId.equals(event.id))
                     .and(tSchedule.scheduleDeleted.isNull())
                     .and(tSchedule.scheduleAvailable.equals(false))
-                    .and(tSchedule.scheduleOfferRequested.isNotNull())
+                    .and(tSchedule.scheduleOfferRequested.isNotNull()))
                 .select({
                     shiftId: tSchedule.shiftId,
                     userId: tSchedule.userId,
@@ -66,11 +66,11 @@ export async function decideShiftOfferRequest(
                     scheduleUpdatedBy: user.id,
                     scheduleUpdated: tx.currentZonedDateTime(),
                 })
-                .where(tSchedule.scheduleId.equals(data.scheduleId))
+                .where(tSchedule.scheduleId.equals(data.scheduleId)
                     .and(tSchedule.eventId.equals(event.id))
                     .and(tSchedule.scheduleDeleted.isNull())
                     .and(tSchedule.scheduleAvailable.equals(false))
-                    .and(tSchedule.scheduleOfferRequested.isNotNull())
+                    .and(tSchedule.scheduleOfferRequested.isNotNull()))
                 .executeUpdate();
 
             if (!affectedRows)

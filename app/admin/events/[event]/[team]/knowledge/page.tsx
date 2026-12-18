@@ -30,8 +30,8 @@ export default async function EventTeamKnowledgePage(
         notFound();
 
     const categories = await db.selectFrom(tContentCategories)
-        .where(tContentCategories.eventId.equals(event.id))
-            .and(tContentCategories.categoryDeleted.isNull())
+        .where(tContentCategories.eventId.equals(event.id)
+            .and(tContentCategories.categoryDeleted.isNull()))
         .select({
             id: tContentCategories.categoryId,
             label: tContentCategories.categoryTitle,

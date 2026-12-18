@@ -71,8 +71,8 @@ const schedulerDataSource = createDataSource('admin/system/scheduler', withRowMo
             params.sort.field === 'executionTimeLabel' ? 'executionTime' : params.sort.field;
 
         const tasks = await db.selectFrom(tTasks)
-            .where(tTasks.taskName.containsInsensitiveIfValue(params.search))
-                .or(tTasks.taskParams.containsInsensitiveIfValue(params.search))
+            .where(tTasks.taskName.containsInsensitiveIfValue(params.search)
+                .or(tTasks.taskParams.containsInsensitiveIfValue(params.search)))
             .select({
                 id: tTasks.taskId,
                 parentId: tTasks.taskParentTaskId,

@@ -113,8 +113,8 @@ const accountSessionsDataSource =
         const sessions = await db.selectFrom(tUsersSessions)
             .leftJoin(impersonatorJoin)
                 .on(impersonatorJoin.userId.equals(tUsersSessions.impersonatorUserId))
-            .where(tUsersSessions.userId.equals(context.userId))
-                .and(tUsersSessions.sessionExpires.greaterThan(db.currentZonedDateTime()))
+            .where(tUsersSessions.userId.equals(context.userId)
+                .and(tUsersSessions.sessionExpires.greaterThan(db.currentZonedDateTime())))
             .select({
                 id: tUsersSessions.sessionId,
                 created: db.dateTimeAsString(tUsersSessions.sessionCreated),
@@ -157,8 +157,8 @@ export default async function AccountLogsPage(
     const userId = parseIdParam(id);
 
     const account = await db.selectFrom(tUsers)
-        .where(tUsers.userId.equals(userId))
-            .and(tUsers.anonymized.isNull())
+        .where(tUsers.userId.equals(userId)
+            .and(tUsers.anonymized.isNull()))
         .select({
             id: tUsers.userId,
             name: tUsers.name,

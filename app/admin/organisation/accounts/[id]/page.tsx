@@ -162,8 +162,8 @@ export default async function AccountInformationPage(
     const userId = parseIdParam(id);
 
     const account = await db.selectFrom(tUsers)
-        .where(tUsers.userId.equals(userId))
-            .and(tUsers.anonymized.isNull())
+        .where(tUsers.userId.equals(userId)
+            .and(tUsers.anonymized.isNull()))
         .select({
             id: tUsers.userId,
             firstName: tUsers.displayName.valueWhenNull(tUsers.firstName),
@@ -195,8 +195,8 @@ export default async function AccountInformationPage(
     const avatars = await db.selectFrom(tStorage)
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tStorage.userId))
-        .where(tStorage.userId.equals(account.id))
-            .and(tStorage.fileType.equals(kFileType.Avatar))
+        .where(tStorage.userId.equals(account.id)
+            .and(tStorage.fileType.equals(kFileType.Avatar)))
         .select({
             id: tStorage.fileId,
             hash: tStorage.fileHash,

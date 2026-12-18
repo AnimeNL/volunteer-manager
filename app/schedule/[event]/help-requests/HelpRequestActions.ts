@@ -61,8 +61,8 @@ export async function updateHelpRequest(formData: unknown) {
                     .on(acknowledgedUserJoin.userId.equals(tDisplaysRequests.requestAcknowledgedBy))
                 .leftJoin(closedUserJoin)
                     .on(closedUserJoin.userId.equals(tDisplaysRequests.requestClosedBy))
-                .where(tDisplaysRequests.requestId.equals(data.requestId))
-                    .and(tDisplaysRequests.requestEventId.equals(event.id))
+                .where(tDisplaysRequests.requestId.equals(data.requestId)
+                    .and(tDisplaysRequests.requestEventId.equals(event.id)))
                 .select({
                     acknowledgedBy: acknowledgedUserJoin.name,
                     closedBy: closedUserJoin.name,
@@ -94,8 +94,8 @@ export async function updateHelpRequest(formData: unknown) {
                         requestAcknowledgedBy: user.id,
                         requestAcknowledgedDate: tx.currentZonedDateTime(),
                     })
-                    .where(tDisplaysRequests.requestId.equals(data.requestId))
-                        .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
+                    .where(tDisplaysRequests.requestId.equals(data.requestId)
+                        .and(tDisplaysRequests.requestAcknowledgedBy.isNull()))
                     .executeUpdate();
 
                 if (!updated) {
@@ -123,8 +123,8 @@ export async function updateHelpRequest(formData: unknown) {
                         requestClosedDate: tx.currentZonedDateTime(),
                         requestClosedReason: data.reason,
                     })
-                    .where(tDisplaysRequests.requestId.equals(data.requestId))
-                        .and(tDisplaysRequests.requestClosedBy.isNull())
+                    .where(tDisplaysRequests.requestId.equals(data.requestId)
+                        .and(tDisplaysRequests.requestClosedBy.isNull()))
                     .executeUpdate();
 
                 if (!updated) {

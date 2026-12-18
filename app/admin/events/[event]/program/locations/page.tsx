@@ -157,10 +157,10 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
             .set({
                 locationDeleted: db.currentZonedDateTime(),
             })
-            .where(tActivitiesLocations.locationFestivalId.equals(festivalId))
+            .where(tActivitiesLocations.locationFestivalId.equals(festivalId)
                 .and(tActivitiesLocations.locationId.equals(row.id))
                 .and(tActivitiesLocations.locationType.equals(kActivityType.Internal))
-                .and(tActivitiesLocations.locationDeleted.isNull())
+                .and(tActivitiesLocations.locationDeleted.isNull()))
             .executeUpdate();
 
         if (!affectedRows)
@@ -201,13 +201,13 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
         const locations = await db.selectFrom(tActivitiesLocations)
             .leftJoin(areasJoin)
                 .on(areasJoin.areaId.equals(tActivitiesLocations.locationAreaId))
-            .where(tActivitiesLocations.locationFestivalId.equals(festivalId))
+            .where(tActivitiesLocations.locationFestivalId.equals(festivalId)
                 .and(tActivitiesLocations.locationDeleted.isNull())
                 .and(tActivitiesLocations.locationName.containsInsensitiveIfValue(params.search).or(
                     tActivitiesLocations.locationDisplayName.containsInsensitiveIfValue(
                         params.search).or(
                     areasJoin.areaDisplayName.containsInsensitiveIfValue(params.search).or(
-                    areasJoin.areaName.containsInsensitiveIfValue(params.search)))))
+                    areasJoin.areaName.containsInsensitiveIfValue(params.search))))))
             .select({
                 id: tActivitiesLocations.locationId,
                 type: tActivitiesLocations.locationType,
@@ -251,9 +251,9 @@ const programLocationsDataSource = createDataSource('admin/event/program/locatio
                 locationAreaId: row.areaId,
                 locationUpdated: db.currentZonedDateTime(),
             })
-            .where(tActivitiesLocations.locationFestivalId.equals(festivalId))
+            .where(tActivitiesLocations.locationFestivalId.equals(festivalId)
                 .and(tActivitiesLocations.locationId.equals(row.id))
-                .and(tActivitiesLocations.locationDeleted.isNull())
+                .and(tActivitiesLocations.locationDeleted.isNull()))
             .executeUpdate();
 
         if (!affectedRows)
@@ -308,8 +308,8 @@ export default async function ProgramLocationsPage(
 
     const [ areas, eventState ] = await Promise.all([
         db.selectFrom(tActivitiesAreas)
-            .where(tActivitiesAreas.areaFestivalId.equals(event.integrations.anPlanFestivalId))
-                .and(tActivitiesAreas.areaDeleted.isNull())
+            .where(tActivitiesAreas.areaFestivalId.equals(event.integrations.anPlanFestivalId)
+                .and(tActivitiesAreas.areaDeleted.isNull()))
             .select({
                 value: tActivitiesAreas.areaId,
                 label: tActivitiesAreas.areaDisplayName.valueWhenNull(tActivitiesAreas.areaName),

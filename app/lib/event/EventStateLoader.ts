@@ -57,8 +57,8 @@ export class EventStateLoader implements EventStateDataSource {
 
         const [ rawAreas, rawLocations, activities, rawTimeslots ] = await Promise.all([
             db.selectFrom(tActivitiesAreas)
-                .where(tActivitiesAreas.areaFestivalId.equals(festivalId))
-                    .and(tActivitiesAreas.areaDeleted.isNull())
+                .where(tActivitiesAreas.areaFestivalId.equals(festivalId)
+                    .and(tActivitiesAreas.areaDeleted.isNull()))
                 .select({
                     id: tActivitiesAreas.areaId,
                     name: tActivitiesAreas.areaDisplayName.valueWhenNull(tActivitiesAreas.areaName),
@@ -68,8 +68,8 @@ export class EventStateLoader implements EventStateDataSource {
                 .executeSelectMany(),
 
             db.selectFrom(tActivitiesLocations)
-                .where(tActivitiesLocations.locationFestivalId.equals(festivalId))
-                    .and(tActivitiesLocations.locationDeleted.isNull())
+                .where(tActivitiesLocations.locationFestivalId.equals(festivalId)
+                    .and(tActivitiesLocations.locationDeleted.isNull()))
                 .select({
                     id: tActivitiesLocations.locationId,
                     areaId: tActivitiesLocations.locationAreaId,
@@ -81,8 +81,8 @@ export class EventStateLoader implements EventStateDataSource {
                 .executeSelectMany(),
 
             db.selectFrom(tActivities)
-                .where(tActivities.activityFestivalId.equals(festivalId))
-                    .and(tActivities.activityDeleted.isNull())
+                .where(tActivities.activityFestivalId.equals(festivalId)
+                    .and(tActivities.activityDeleted.isNull()))
                 .select({
                     id: tActivities.activityId,
                     title: tActivities.activityTitle,
@@ -94,9 +94,9 @@ export class EventStateLoader implements EventStateDataSource {
 
             db.selectFrom(tActivitiesTimeslots)
                 .innerJoin(tActivities)
-                    .on(tActivities.activityId.equals(tActivitiesTimeslots.activityId))
+                    .on(tActivities.activityId.equals(tActivitiesTimeslots.activityId)
                         .and(tActivities.activityFestivalId.equals(festivalId))
-                        .and(tActivities.activityDeleted.isNull())
+                        .and(tActivities.activityDeleted.isNull()))
                 .where(tActivitiesTimeslots.timeslotDeleted.isNull())
                 .select({
                     id: tActivitiesTimeslots.timeslotId,
@@ -142,13 +142,13 @@ export class EventStateLoader implements EventStateDataSource {
         const [ rawTeams, roles, visibilityRows ] = await Promise.all([
             db.selectFrom(tEventsTeams)
                 .innerJoin(tTeams)
-                    .on(tTeams.teamId.equals(tEventsTeams.teamId))
-                        .and(tTeams.teamDeleted.isNull())
+                    .on(tTeams.teamId.equals(tEventsTeams.teamId)
+                        .and(tTeams.teamDeleted.isNull()))
                 .leftJoin(environmentsEventsJoin)
-                    .on(environmentsEventsJoin.environmentId.equals(tTeams.teamEnvironmentId))
-                        .and(environmentsEventsJoin.eventId.equals(eventId))
-                .where(tEventsTeams.eventId.equals(eventId))
-                    .and(tEventsTeams.enableTeam.equals(true))
+                    .on(environmentsEventsJoin.environmentId.equals(tTeams.teamEnvironmentId)
+                        .and(environmentsEventsJoin.eventId.equals(eventId)))
+                .where(tEventsTeams.eventId.equals(eventId)
+                    .and(tEventsTeams.enableTeam.equals(true)))
                 .select({
                     id: tTeams.teamId,
                     slug: tTeams.teamSlug,
@@ -244,8 +244,8 @@ export class EventStateLoader implements EventStateDataSource {
         const shifts = await db.selectFrom(tShifts)
             .innerJoin(tShiftsCategories)
                 .on(tShiftsCategories.shiftCategoryId.equals(tShifts.shiftCategoryId))
-            .where(tShifts.eventId.equals(eventId))
-                .and(tShifts.shiftDeleted.isNull())
+            .where(tShifts.eventId.equals(eventId)
+                .and(tShifts.shiftDeleted.isNull()))
             .select({
                 id: tShifts.shiftId,
                 teamId: tShifts.teamId,
@@ -269,9 +269,9 @@ export class EventStateLoader implements EventStateDataSource {
      */
     async loadSchedule(eventId: number): Promise<ScheduleSlice> {
         const rows = await db.selectFrom(tSchedule)
-            .where(tSchedule.eventId.equals(eventId))
+            .where(tSchedule.eventId.equals(eventId)
                 .and(tSchedule.shiftId.isNotNull())
-                .and(tSchedule.scheduleDeleted.isNull())
+                .and(tSchedule.scheduleDeleted.isNull()))
             .select({
                 id: tSchedule.scheduleId,
                 shiftId: tSchedule.shiftId,
@@ -306,12 +306,12 @@ export class EventStateLoader implements EventStateDataSource {
             .leftJoin(storageJoin)
                 .on(storageJoin.fileId.equals(tUsers.avatarId))
             .leftJoin(availabilityJoin)
-                .on(availabilityJoin.userId.equals(tUsersEvents.userId))
+                .on(availabilityJoin.userId.equals(tUsersEvents.userId)
                     .and(availabilityJoin.eventId.equals(tUsersEvents.eventId))
-                    .and(availabilityJoin.preferenceVersionIsLatest.equals(true))
-            .where(tUsersEvents.eventId.equals(eventId))
+                    .and(availabilityJoin.preferenceVersionIsLatest.equals(true)))
+            .where(tUsersEvents.eventId.equals(eventId)
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
-                .and(tUsersEvents.userId.equalsIfValue(userId))
+                .and(tUsersEvents.userId.equalsIfValue(userId)))
             .select({
                 id: tUsers.userId,
                 name: tUsers.name,

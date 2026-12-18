@@ -34,8 +34,8 @@ export default async function KnowledgeCategoriesPage(
             .on(tTeamsRoles.teamId.equals(tEventsTeams.teamId))
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tTeamsRoles.roleId))
-        .where(tEventsTeams.eventId.equals(event.id))
-            .and(tEventsTeams.enableTeam.equals(true))
+        .where(tEventsTeams.eventId.equals(event.id)
+            .and(tEventsTeams.enableTeam.equals(true)))
         .select({
             value: tRoles.roleId,
             label: tRoles.roleName,
@@ -47,8 +47,8 @@ export default async function KnowledgeCategoriesPage(
     const availableTeams = await db.selectFrom(tEventsTeams)
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tEventsTeams.teamId))
-        .where(tEventsTeams.eventId.equals(event.id))
-            .and(tEventsTeams.enableTeam.equals(true))
+        .where(tEventsTeams.eventId.equals(event.id)
+            .and(tEventsTeams.enableTeam.equals(true)))
         .select({
             value: tTeams.teamId,
             label: tTeams.teamName,

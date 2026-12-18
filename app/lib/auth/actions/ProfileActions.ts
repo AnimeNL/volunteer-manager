@@ -245,8 +245,8 @@ export async function updateAvatarAction(formData: FormData): Promise<AuthAction
 
     if (subject.isOverride) {
         const targetUserId = await db.selectFrom(tUsers)
-            .where(tUsers.userId.equals(subject.subjectUserId))
-                .and(tUsers.anonymized.isNull())
+            .where(tUsers.userId.equals(subject.subjectUserId)
+                .and(tUsers.anonymized.isNull()))
             .selectOneColumn(tUsers.userId)
             .executeSelectNoneOrOne();
 
@@ -266,8 +266,8 @@ export async function updateAvatarAction(formData: FormData): Promise<AuthAction
 
     const affectedRows = await db.update(tUsers)
         .set({ avatarId })
-        .where(tUsers.userId.equals(subject.subjectUserId))
-            .and(tUsers.anonymized.isNull())
+        .where(tUsers.userId.equals(subject.subjectUserId)
+            .and(tUsers.anonymized.isNull()))
         .executeUpdate();
 
     if (!affectedRows)

@@ -55,9 +55,9 @@ export class VendorSchedule {
                     async () =>
                         await db.selectFrom(tVendorsSchedule)
                             .innerJoin(tVendors)
-                                .on(tVendors.vendorId.equals(tVendorsSchedule.vendorId))
+                                .on(tVendors.vendorId.equals(tVendorsSchedule.vendorId)
                                     .and(tVendors.eventId.equals(eventId))
-                                    .and(tVendors.vendorVisible.equals(true))
+                                    .and(tVendors.vendorVisible.equals(true)))
                             .where(tVendorsSchedule.vendorsScheduleDeleted.isNull())
                             .select({
                                 vendorId: tVendors.vendorId,

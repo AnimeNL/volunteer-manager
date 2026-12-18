@@ -67,19 +67,19 @@ export default async function ApplicationsPage(
         .leftJoin(storageJoin)
             .on(storageJoin.fileId.equals(tUsers.avatarId))
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.userId.equals(tUsersEvents.userId))
-            .and(usersEventsJoin.eventId.notEquals(tUsersEvents.eventId))
+            .on(usersEventsJoin.userId.equals(tUsersEvents.userId)
+            .and(usersEventsJoin.eventId.notEquals(tUsersEvents.eventId)))
         .leftJoin(availabilityJoin)
-            .on(availabilityJoin.userId.equals(tUsersEvents.userId))
+            .on(availabilityJoin.userId.equals(tUsersEvents.userId)
                 .and(availabilityJoin.eventId.equals(tUsersEvents.eventId))
                 .and(availabilityJoin.teamId.equals(tUsersEvents.teamId))
-                .and(availabilityJoin.preferenceVersionIsLatest.equals(true))
+                .and(availabilityJoin.preferenceVersionIsLatest.equals(true)))
         .leftJoin(claimedByUsersJoin)
             .on(claimedByUsersJoin.userId.equals(tUsersEvents.registrationOwnerId))
-        .where(tUsersEvents.eventId.equals(event.id))
+        .where(tUsersEvents.eventId.equals(event.id)
             .and(tUsersEvents.teamId.equals(team.id))
             .and(tUsersEvents.registrationStatus.in(
-                [ kRegistrationStatus.Registered, kRegistrationStatus.Rejected ]))
+                [ kRegistrationStatus.Registered, kRegistrationStatus.Rejected ])))
         .select({
             userId: tUsers.userId,
             age: db.fragmentWithType('int', 'required')
@@ -176,8 +176,8 @@ export default async function ApplicationsPage(
         const unfilteredAvailableTeams = await db.selectFrom(tEventsTeams)
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tEventsTeams.teamId))
-            .where(tEventsTeams.eventId.equals(event.id))
-                .and(tEventsTeams.enableTeam.equals(true))
+            .where(tEventsTeams.eventId.equals(event.id)
+                .and(tEventsTeams.enableTeam.equals(true)))
             .select({
                 id: tTeams.teamSlug,
                 label: tTeams.teamName,

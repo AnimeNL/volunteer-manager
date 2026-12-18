@@ -28,8 +28,8 @@ import { kE164PhoneNumberRegex } from '@lib/PhoneNumber';
  */
 export async function AccountWarningCard() {
     const volunteers = await db.selectFrom(tUsers)
-        .where(tUsers.anonymized.isNull())
-            .and(tUsers.participationSuspended.isNull())
+        .where(tUsers.anonymized.isNull()
+            .and(tUsers.participationSuspended.isNull()))
         .select({
             id: tUsers.userId,
             name: tUsers.name,

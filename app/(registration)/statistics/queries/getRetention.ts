@@ -43,14 +43,14 @@ export async function getRetention(filters: Filters): Promise<LineGraphData> {
         .innerJoin(tTeams)
             .on(tTeams.teamId.inIfValue(filters.teams.map(team => team.id)))
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.eventId.equals(tEvents.eventId))
+            .on(usersEventsJoin.eventId.equals(tEvents.eventId)
                 .and(usersEventsJoin.teamId.equals(tTeams.teamId))
-                .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .leftJoin(priorUserEventsJoin)
             .on(priorUserEventsJoin.eventId.equals(selectFirstSubsequentEvent).or(
-                priorUserEventsJoin.eventId.equals(selectSecondSubsequentEvent)))
+                priorUserEventsJoin.eventId.equals(selectSecondSubsequentEvent))
                 .and(priorUserEventsJoin.userId.equals(usersEventsJoin.userId))
-                .and(priorUserEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .and(priorUserEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .where(tEvents.eventId.inIfValue(filters.events.map(event => event.id)))
         .select({
             event: {

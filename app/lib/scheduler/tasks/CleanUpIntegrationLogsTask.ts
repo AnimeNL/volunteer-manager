@@ -44,9 +44,9 @@ export class CleanUpIntegrationLogsTask extends Task {
                 logInput: null,
                 logOutput: null,
             })
-            .where(tIntegrationsLogs.logDate.lessThan(cutoffDate))
+            .where(tIntegrationsLogs.logDate.lessThan(cutoffDate)
                 .and(tIntegrationsLogs.logInput.isNotNull().or(
-                     tIntegrationsLogs.logOutput.isNotNull()))
+                     tIntegrationsLogs.logOutput.isNotNull())))
             .executeUpdate();
 
         this.log.info(`Cleaned up ${affectedRows} integration log entry/entries.`);

@@ -132,8 +132,8 @@ export class TaskContext {
      */
     static async forStaticTask(taskId: number) {
         const task = await db.selectFrom(tTasks)
-            .where(tTasks.taskId.equals(taskId))
-                .and(tTasks.taskInvocationResult.isNull())
+            .where(tTasks.taskId.equals(taskId)
+                .and(tTasks.taskInvocationResult.isNull()))
             .select({
                 taskId: tTasks.taskId,
                 taskName: tTasks.taskName,

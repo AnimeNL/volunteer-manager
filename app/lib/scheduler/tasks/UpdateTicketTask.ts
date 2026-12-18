@@ -221,8 +221,8 @@ export class UpdateTicketTask extends TaskWithParams<UpdateTicketTaskParams> {
                     weeztixTicketName: params.details.name,
                     weeztixTicketUpdated: tx.currentZonedDateTime(),
                 })
-                .where(tWeeztixTickets.weeztixGuid.equals(ticketGuid))
-                    .and(tWeeztixTickets.weeztixOrderGuid.equals(orderGuid))
+                .where(tWeeztixTickets.weeztixGuid.equals(ticketGuid)
+                    .and(tWeeztixTickets.weeztixOrderGuid.equals(orderGuid)))
                 .executeUpdate();
         });
 

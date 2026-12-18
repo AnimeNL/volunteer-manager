@@ -160,12 +160,12 @@ const remindersDataSource = createDataSource('admin/system/subscriptions/reminde
 
         const rawRows = await db.selectFrom(tUsersSettings)
             .innerJoin(tUsers)
-                .on(tUsers.userId.equals(tUsersSettings.userId))
-                    .and(tUsers.anonymized.isNull())
+                .on(tUsers.userId.equals(tUsersSettings.userId)
+                    .and(tUsers.anonymized.isNull()))
             .leftJoin(remindersJoin)
                 .on(remindersJoin.userId.equals(tUsers.userId))
-            .where(tUsersSettings.settingName.equals('user-schedule-reminder-channel'))
-                .and(tUsersSettings.settingValue.isNotNull())
+            .where(tUsersSettings.settingName.equals('user-schedule-reminder-channel')
+                .and(tUsersSettings.settingValue.isNotNull()))
             .select({
                 id: tUsers.userId,
                 name: tUsers.name,
@@ -238,8 +238,8 @@ const remindersDataSource = createDataSource('admin/system/subscriptions/reminde
             return row;
 
         const contact = await db.selectFrom(tUsers)
-            .where(tUsers.userId.equals(row.id))
-                .and(tUsers.anonymized.isNull())
+            .where(tUsers.userId.equals(row.id)
+                .and(tUsers.anonymized.isNull()))
             .select({
                 emailAddress: tUsers.username,
                 phoneNumber: tUsers.phoneNumber,
@@ -343,8 +343,8 @@ export default async function SubscriptionPage() {
     ];
 
     const reminderOptInCount = await db.selectFrom(tUsersSettings)
-        .where(tUsersSettings.settingName.equals('user-schedule-reminder-channel'))
-            .and(tUsersSettings.settingValue.isNotNull())
+        .where(tUsersSettings.settingName.equals('user-schedule-reminder-channel')
+            .and(tUsersSettings.settingValue.isNotNull()))
         .selectCountAll()
         .executeSelectOne();
 

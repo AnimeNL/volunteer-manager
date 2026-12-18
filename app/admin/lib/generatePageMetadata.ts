@@ -31,8 +31,8 @@ const kEntityResolvers = {
             return null;
 
         return await db.selectFrom(tActivities)
-            .where(tActivities.activityId.equals(activityId))
-                .and(tActivities.activityDeleted.isNull())
+            .where(tActivities.activityId.equals(activityId)
+                .and(tActivities.activityDeleted.isNull()))
             .selectOneColumn(tActivities.activityTitle)
             .executeSelectNoneOrOne();
     },
@@ -43,8 +43,8 @@ const kEntityResolvers = {
             return null;
 
         return await db.selectFrom(tContent)
-            .where(tContent.contentId.equals(contentId))
-                .and(tContent.revisionVisible.equals(true))
+            .where(tContent.contentId.equals(contentId)
+                .and(tContent.revisionVisible.equals(true)))
             .selectOneColumn(tContent.contentTitle)
             .executeSelectNoneOrOne();
     },
@@ -55,16 +55,16 @@ const kEntityResolvers = {
             return null;
 
         return await db.selectFrom(tEmailAccounts)
-            .where(tEmailAccounts.emailAccountId.equals(accountId))
-                .and(tEmailAccounts.emailAccountDeleted.isNull())
+            .where(tEmailAccounts.emailAccountId.equals(accountId)
+                .and(tEmailAccounts.emailAccountDeleted.isNull()))
             .selectOneColumn(tEmailAccounts.emailAccountAddress)
             .executeSelectNoneOrOne();
     },
 
     environment: async (value: string) => {
         return await db.selectFrom(tEnvironments)
-            .where(tEnvironments.environmentDomain.equals(value))
-                .and(tEnvironments.environmentDeleted.isNull())
+            .where(tEnvironments.environmentDomain.equals(value)
+                .and(tEnvironments.environmentDeleted.isNull()))
             .selectOneColumn(tEnvironments.environmentTitle)
             .executeSelectNoneOrOne();
     },
@@ -95,8 +95,8 @@ const kEntityResolvers = {
             return null;
 
         return await db.selectFrom(tShifts)
-            .where(tShifts.shiftId.equals(shiftId))
-                .and(tShifts.shiftDeleted.isNull())
+            .where(tShifts.shiftId.equals(shiftId)
+                .and(tShifts.shiftDeleted.isNull()))
             .selectOneColumn(tShifts.shiftName)
             .executeSelectNoneOrOne();
     },

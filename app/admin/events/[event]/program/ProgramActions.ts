@@ -38,9 +38,9 @@ export async function sendCommunicationToActivityOwner(
             notFound();
 
         const activity = await db.selectFrom(tActivities)
-            .where(tActivities.activityFestivalId.equals(festivalId))
+            .where(tActivities.activityFestivalId.equals(festivalId)
                 .and(tActivities.activityId.equals(activityId))
-                .and(tActivities.activityDeleted.isNull())
+                .and(tActivities.activityDeleted.isNull()))
             .select({
                 id: tActivities.activityId,
                 helpRequested: tActivities.activityHelpNeeded,
@@ -73,8 +73,8 @@ export async function sendCommunicationToActivityOwner(
                 .set({
                     activityRequestAssignee: props.user.id,
                 })
-                .where(tActivities.activityId.equals(activityId))
-                    .and(tActivities.activityFestivalId.equals(festivalId))
+                .where(tActivities.activityId.equals(activityId)
+                    .and(tActivities.activityFestivalId.equals(festivalId)))
                 .executeUpdate();
 
             mutationFields = 'assignee';
@@ -131,9 +131,9 @@ export async function updateProgramPolygon(eventSlug: string, formData: unknown)
                     areaPolygon: serialized,
                     areaUpdated: db.currentZonedDateTime(),
                 })
-                .where(tActivitiesAreas.areaFestivalId.equals(festivalId))
+                .where(tActivitiesAreas.areaFestivalId.equals(festivalId)
                     .and(tActivitiesAreas.areaId.equals(data.id))
-                    .and(tActivitiesAreas.areaDeleted.isNull())
+                    .and(tActivitiesAreas.areaDeleted.isNull()))
                 .executeUpdate();
         } else {
             affectedRows = await db.update(tActivitiesLocations)
@@ -141,9 +141,9 @@ export async function updateProgramPolygon(eventSlug: string, formData: unknown)
                     locationPolygon: serialized,
                     locationUpdated: db.currentZonedDateTime(),
                 })
-                .where(tActivitiesLocations.locationFestivalId.equals(festivalId))
+                .where(tActivitiesLocations.locationFestivalId.equals(festivalId)
                     .and(tActivitiesLocations.locationId.equals(data.id))
-                    .and(tActivitiesLocations.locationDeleted.isNull())
+                    .and(tActivitiesLocations.locationDeleted.isNull()))
                 .executeUpdate();
         }
 

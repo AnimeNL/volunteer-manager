@@ -124,11 +124,11 @@ export class YourTicketProviderImportTask extends Task {
 
         const applicableEvents = await db.selectFrom(tEvents)
             .leftJoin(ticketsJoin)
-                .on(ticketsJoin.ytpTicketEventId.equals(tEvents.eventYtpEventId))
-                    .and(ticketsJoin.ytpTicketDeleted.isNull())
-            .where(tEvents.eventHidden.equals(false))
+                .on(ticketsJoin.ytpTicketEventId.equals(tEvents.eventYtpEventId)
+                    .and(ticketsJoin.ytpTicketDeleted.isNull()))
+            .where(tEvents.eventHidden.equals(false)
                 .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime()))
-                .and(tEvents.eventYtpEventId.isNotNull())
+                .and(tEvents.eventYtpEventId.isNotNull()))
             .select({
                 slug: tEvents.eventSlug,
                 name: tEvents.eventShortName,
@@ -286,8 +286,8 @@ export class YourTicketProviderImportTask extends Task {
                     .set({
                         ytpTicketDeleted: tx.currentZonedDateTime(),
                     })
-                    .where(tYourTicketProviderTickets.ytpTicketId.equals(knownTicket.id))
-                        .and(tYourTicketProviderTickets.ytpTicketDeleted.isNull())
+                    .where(tYourTicketProviderTickets.ytpTicketId.equals(knownTicket.id)
+                        .and(tYourTicketProviderTickets.ytpTicketDeleted.isNull()))
                     .executeUpdate();
             }
 
@@ -336,8 +336,8 @@ export class YourTicketProviderImportTask extends Task {
             parseInt(purchase.reference.slice(3), /* radix= */ 10));
 
         const knownPurchaseRecords = await db.selectFrom(tYourTicketProviderPurchases)
-            .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(eventId))
-                .and(tYourTicketProviderPurchases.ytpPurchaseId.in(recentPurchaseIds))
+            .where(tYourTicketProviderPurchases.ytpPurchaseEventId.equals(eventId)
+                .and(tYourTicketProviderPurchases.ytpPurchaseId.in(recentPurchaseIds)))
             .select({
                 id: tYourTicketProviderPurchases.ytpPurchaseId,
                 tickets: db.aggregateAsArray({

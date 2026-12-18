@@ -35,8 +35,8 @@ export async function retrieveUserPasskeys(
             created: tUsersPasskeys.credentialCreated,
             lastUsed: tUsersPasskeys.credentialLastUsed,
         })
-        .where(tUsersPasskeys.userId.equals(userId))
-            .and(tUsersPasskeys.credentialRpid.equals(rpId))
+        .where(tUsersPasskeys.userId.equals(userId)
+            .and(tUsersPasskeys.credentialRpid.equals(rpId)))
         .orderBy(tUsersPasskeys.credentialLastUsed, 'desc nulls last')
             .orderBy(tUsersPasskeys.credentialCreated, 'asc')
         .executeSelectMany();
@@ -53,9 +53,9 @@ export async function updatePasskeyCounter(
             credentialLastUsed: db.currentZonedDateTime(),
             counter,
         })
-        .where(tUsersPasskeys.userId.equals(userId))
+        .where(tUsersPasskeys.userId.equals(userId)
             .and(tUsersPasskeys.userPasskeyId.equals(passkeyId))
-            .and(tUsersPasskeys.counter.lessOrEqual(counter))
+            .and(tUsersPasskeys.counter.lessOrEqual(counter)))
         .executeUpdate();
 }
 
@@ -90,7 +90,7 @@ export async function storeUserPasskey(
  */
 export async function deleteUserPasskey(userId: number, passkeyId: number): Promise<boolean> {
     return await db.deleteFrom(tUsersPasskeys)
-        .where(tUsersPasskeys.userId.equals(userId))
-            .and(tUsersPasskeys.userPasskeyId.equals(passkeyId))
+        .where(tUsersPasskeys.userId.equals(userId)
+            .and(tUsersPasskeys.userPasskeyId.equals(passkeyId)))
         .executeDelete() > 0;
 }

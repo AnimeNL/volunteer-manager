@@ -63,8 +63,8 @@ const emailAccountsDataSource = createDataSource('admin/system/integrations/emai
 
         const accounts = await db.selectFrom(tEmailAccounts)
             .leftJoin(teamsJoin)
-                .on(teamsJoin.teamEmailAccountId.equals(tEmailAccounts.emailAccountId))
-                    .and(teamsJoin.teamDeleted.isNull())
+                .on(teamsJoin.teamEmailAccountId.equals(tEmailAccounts.emailAccountId)
+                    .and(teamsJoin.teamDeleted.isNull()))
             .where(tEmailAccounts.emailAccountDeleted.isNull())
             .select({
                 id: tEmailAccounts.emailAccountId,

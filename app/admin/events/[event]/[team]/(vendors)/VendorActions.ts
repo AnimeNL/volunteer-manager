@@ -51,11 +51,11 @@ export async function updateVendorSchedule(
 
         const knownResources = await db.selectFrom(tVendors)
             .leftJoin(vendorsScheduleJoin)
-                .on(vendorsScheduleJoin.vendorId.equals(tVendors.vendorId))
-                    .and(vendorsScheduleJoin.vendorsScheduleDeleted.isNull())
-            .where(tVendors.eventId.equals(event.id))
+                .on(vendorsScheduleJoin.vendorId.equals(tVendors.vendorId)
+                    .and(vendorsScheduleJoin.vendorsScheduleDeleted.isNull()))
+            .where(tVendors.eventId.equals(event.id)
                 .and(tVendors.vendorTeam.equals(parsedVendorTeam.data))
-                .and(tVendors.vendorVisible.equals(true))
+                .and(tVendors.vendorVisible.equals(true)))
             .select({
                 id: tVendors.vendorId,
                 schedule: db.aggregateAsArray({
@@ -106,8 +106,8 @@ export async function updateVendorSchedule(
                                     vendorsScheduleEnd: period.end,
                                     vendorsScheduleUpdated: tx.currentZonedDateTime(),
                                 })
-                                .where(tVendorsSchedule.vendorsScheduleId.equals(knownPeriod.id))
-                                    .and(tVendorsSchedule.vendorsScheduleDeleted.isNull())
+                                .where(tVendorsSchedule.vendorsScheduleId.equals(knownPeriod.id)
+                                    .and(tVendorsSchedule.vendorsScheduleDeleted.isNull()))
                                 .executeUpdate();
                         }
                     }
@@ -122,8 +122,8 @@ export async function updateVendorSchedule(
                         .set({
                             vendorsScheduleDeleted: tx.currentZonedDateTime(),
                         })
-                        .where(tVendorsSchedule.vendorsScheduleId.equals(knownPeriod.id))
-                            .and(tVendorsSchedule.vendorsScheduleDeleted.isNull())
+                        .where(tVendorsSchedule.vendorsScheduleId.equals(knownPeriod.id)
+                            .and(tVendorsSchedule.vendorsScheduleDeleted.isNull()))
                         .executeUpdate();
                 }
             }

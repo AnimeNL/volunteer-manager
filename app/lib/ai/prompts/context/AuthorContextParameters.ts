@@ -41,16 +41,16 @@ export async function queryAuthorContext(db: DBConnection, userId: number)
 
     return await db.selectFrom(tUsers)
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.userId.equals(tUsers.userId))
-            .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .on(usersEventsJoin.userId.equals(tUsers.userId)
+            .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .leftJoin(eventsJoin)
             .on(eventsJoin.eventId.equals(usersEventsJoin.eventId))
         .leftJoin(rolesJoin)
             .on(rolesJoin.roleId.equals(usersEventsJoin.roleId))
         .leftJoin(teamsJoin)
             .on(teamsJoin.teamId.equals(usersEventsJoin.teamId))
-        .where(tUsers.userId.equals(userId))
-            .and(tUsers.anonymized.isNull())
+        .where(tUsers.userId.equals(userId)
+            .and(tUsers.anonymized.isNull()))
         .select({
             name: tUsers.name,
             role: rolesJoin.roleName.valueWhenNull('Volunteer'),

@@ -42,8 +42,8 @@ export async function createEnvironment(formData: unknown) {
         });
 
         const existingEnvironment = await db.selectFrom(tEnvironments)
-            .where(tEnvironments.environmentDomain.equals(data.domain))
-                .and(tEnvironments.environmentDeleted.isNull())
+            .where(tEnvironments.environmentDomain.equals(data.domain)
+                .and(tEnvironments.environmentDeleted.isNull()))
             .selectCountAll()
             .executeSelectNoneOrOne();
 
@@ -103,8 +103,8 @@ export async function createTeam(formData: unknown) {
         });
 
         const existingEnvironment = await db.selectFrom(tEnvironments)
-            .where(tEnvironments.environmentId.equals(data.environment))
-                .and(tEnvironments.environmentDeleted.isNull())
+            .where(tEnvironments.environmentId.equals(data.environment)
+                .and(tEnvironments.environmentDeleted.isNull()))
             .selectOneColumn(tEnvironments.environmentDomain)
             .executeSelectNoneOrOne();
 
@@ -182,8 +182,8 @@ export async function deleteEnvironment(environmentId: number, formData: unknown
         });
 
         const existingEnvironment = await db.selectFrom(tEnvironments)
-            .where(tEnvironments.environmentId.equals(environmentId))
-                .and(tEnvironments.environmentDeleted.isNull())
+            .where(tEnvironments.environmentId.equals(environmentId)
+                .and(tEnvironments.environmentDeleted.isNull()))
             .selectOneColumn(tEnvironments.environmentDomain)
             .executeSelectNoneOrOne();
 
@@ -195,8 +195,8 @@ export async function deleteEnvironment(environmentId: number, formData: unknown
                 .set({
                     environmentDeleted: tx.currentZonedDateTime()
                 })
-                .where(tEnvironments.environmentId.equals(environmentId))
-                    .and(tEnvironments.environmentDeleted.isNull())
+                .where(tEnvironments.environmentId.equals(environmentId)
+                    .and(tEnvironments.environmentDeleted.isNull()))
                 .executeUpdate();
 
             await tx.update(tTeams)
@@ -346,8 +346,8 @@ export async function updateEnvironment(environmentId: number, formData: unknown
         });
 
         const existingEnvironment = await db.selectFrom(tEnvironments)
-            .where(tEnvironments.environmentId.equals(environmentId))
-                .and(tEnvironments.environmentDeleted.isNull())
+            .where(tEnvironments.environmentId.equals(environmentId)
+                .and(tEnvironments.environmentDeleted.isNull()))
             .selectOneColumn(tEnvironments.environmentDomain)
             .executeSelectNoneOrOne();
 
@@ -362,8 +362,8 @@ export async function updateEnvironment(environmentId: number, formData: unknown
                 environmentPurpose: data.purpose,
                 environmentTitle: data.title,
             })
-            .where(tEnvironments.environmentId.equals(environmentId))
-                .and(tEnvironments.environmentDeleted.isNull())
+            .where(tEnvironments.environmentId.equals(environmentId)
+                .and(tEnvironments.environmentDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('UpdateEnvironment')

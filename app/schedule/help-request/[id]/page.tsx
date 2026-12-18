@@ -40,9 +40,9 @@ export default async function EventlessHelpRequestPageWithId(
 
     const environment = await db.selectFrom(tEvents)
         .innerJoin(tUsersEvents)
-            .on(tUsersEvents.eventId.equals(tEvents.eventId))
+            .on(tUsersEvents.eventId.equals(tEvents.eventId)
                 .and(tUsersEvents.userId.equals(user.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
         .where(tEvents.eventSlug.equals(event))

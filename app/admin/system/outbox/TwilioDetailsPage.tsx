@@ -43,8 +43,8 @@ export async function TwilioDetailsPage(props: TwilioDetailsPageProps) {
             .on(senderUserJoin.userId.equals(tOutboxTwilio.outboxSenderUserId))
         .leftJoin(recipientUserJoin)
             .on(recipientUserJoin.userId.equals(tOutboxTwilio.outboxRecipientUserId))
-        .where(tOutboxTwilio.outboxType.equals(props.type))
-            .and(tOutboxTwilio.outboxTwilioId.equals(props.id))
+        .where(tOutboxTwilio.outboxType.equals(props.type)
+            .and(tOutboxTwilio.outboxTwilioId.equals(props.id)))
         .select({
             date: tOutboxTwilio.outboxTimestamp,
             sender: {

@@ -209,10 +209,10 @@ export async function registerActivateAction(
             activated: true,
             sessionToken: tUsers.sessionToken.add(1),
         })
-        .where(tUsers.userId.equals(registrationRequest.id))
+        .where(tUsers.userId.equals(registrationRequest.id)
             .and(tUsers.sessionToken.equalsIfValue(registrationRequest.token))
             .and(tUsers.activated.equals(false))
-            .and(tUsers.anonymized.isNull())
+            .and(tUsers.anonymized.isNull()))
         .executeUpdate();
 
     if (!affectedRows) {
@@ -274,9 +274,9 @@ export async function requestPasswordResetAction(
     }
 
     const passwordResetData = await db.selectFrom(tUsers)
-        .where(tUsers.username.equals(username))
+        .where(tUsers.username.equals(username)
             .and(tUsers.activated.equals(true))
-            .and(tUsers.anonymized.isNull())
+            .and(tUsers.anonymized.isNull()))
         .select({
             userId: tUsers.userId,
             sessionToken: tUsers.sessionToken,

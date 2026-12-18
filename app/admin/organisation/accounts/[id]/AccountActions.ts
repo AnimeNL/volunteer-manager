@@ -226,8 +226,8 @@ export async function confirmDiscord(userId: number, formData: unknown) {
             .set({
                 discordHandleUpdated: null,
             })
-            .where(tUsers.userId.equals(userId))
-                .and(tUsers.discordHandleUpdated.isNotNull())
+            .where(tUsers.userId.equals(userId)
+                .and(tUsers.discordHandleUpdated.isNotNull()))
             .executeUpdate();
 
         LogBuilder.for('AdminVerifyDiscord')
@@ -355,9 +355,9 @@ export async function deleteAvatar(userId: number, fileId: number, formData: unk
         const alternativeAvatar = await db.selectFrom(tStorage)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tStorage.userId))
-            .where(tStorage.userId.equals(userId))
+            .where(tStorage.userId.equals(userId)
                 .and(tStorage.fileType.equals(kFileType.Avatar))
-                .and(tStorage.fileId.notEquals(fileId))
+                .and(tStorage.fileId.notEquals(fileId)))
             .selectOneColumn(tStorage.fileId)
             .orderBy(tUsers.avatarId.equals(tStorage.fileId), 'desc')
                 .orderBy(tStorage.fileDate, 'desc')
@@ -366,8 +366,8 @@ export async function deleteAvatar(userId: number, fileId: number, formData: unk
 
         const affectedRows = await db.transaction(async tx => {
             const affectedRows = await tx.deleteFrom(tStorage)
-                .where(tStorage.fileId.equals(fileId))
-                    .and(tStorage.userId.equals(userId))
+                .where(tStorage.fileId.equals(fileId)
+                    .and(tStorage.userId.equals(userId)))
                 .executeDelete();
 
             await tx.update(tUsers)
@@ -453,9 +453,9 @@ export async function resetPassword(userId: number, formData: unknown) {
 export async function setDefaultAvatar(userId: number, fileId: number, formData: unknown) {
     return executeAccountMutation(userId, formData, kNoDataRequired, async (_data, adminUser) => {
         const existingAvatar = await db.selectFrom(tStorage)
-            .where(tStorage.fileId.equals(fileId))
+            .where(tStorage.fileId.equals(fileId)
                 .and(tStorage.userId.equals(userId))
-                .and(tStorage.fileType.equals(kFileType.Avatar))
+                .and(tStorage.fileType.equals(kFileType.Avatar)))
             .selectOneColumn(tStorage.fileId)
             .executeSelectNoneOrOne();
 

@@ -68,12 +68,12 @@ export async function getContent<T extends boolean = false>(
     if (!content) {
         content = await db.selectFrom(tContent)
             .innerJoin(tTeams)
-                .on(tTeams.teamId.equals(tContent.teamId))
+                .on(tTeams.teamId.equals(tContent.teamId)
                     .and(tTeams.teamEnvironment.equals(environment))
-                    .and(tTeams.teamFlagManagesContent.equals(true))
-            .where(tContent.eventId.equals(eventId))
+                    .and(tTeams.teamFlagManagesContent.equals(true)))
+            .where(tContent.eventId.equals(eventId)
                 .and(tContent.contentPath.equals(path.join('/')))
-                .and(tContent.revisionVisible.equals(true))
+                .and(tContent.revisionVisible.equals(true)))
             .select({
                 title: tContent.contentTitle,
                 content: tContent.content,

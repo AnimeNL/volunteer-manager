@@ -185,15 +185,15 @@ export class WeeztixImportTask extends Task {
 
         const mostRecentUpdateSubQuery = db.subSelectUsing(tEvents)
             .from(tWeeztixOrders)
-                .where(tWeeztixOrders.weeztixEventGuid.equals(tEvents.eventWeeztixGuid))
-                    .and(tWeeztixOrders.weeztixOrderUpdatedManual.equals(false))
+                .where(tWeeztixOrders.weeztixEventGuid.equals(tEvents.eventWeeztixGuid)
+                    .and(tWeeztixOrders.weeztixOrderUpdatedManual.equals(false)))
             .selectOneColumn(db.max(tWeeztixOrders.weeztixOrderUpdated))
             .forUseAsInlineQueryValue();
 
         const applicableEvents = await db.selectFrom(tEvents)
-            .where(tEvents.eventHidden.equals(false))
+            .where(tEvents.eventHidden.equals(false)
                 .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime()))
-                .and(tEvents.eventWeeztixGuid.isNotNull())
+                .and(tEvents.eventWeeztixGuid.isNotNull()))
             .select({
                 slug: tEvents.eventSlug,
                 name: tEvents.eventShortName,
@@ -401,9 +401,9 @@ export class WeeztixImportTask extends Task {
                         .set({
                             weeztixTicketDeleted: tx.currentZonedDateTime(),
                         })
-                        .where(tWeeztixTicketTypes.weeztixEventGuid.equals(eventGuid))
+                        .where(tWeeztixTicketTypes.weeztixEventGuid.equals(eventGuid)
                             .and(tWeeztixTicketTypes.weeztixGuid.in(guidsToDelete))
-                            .and(tWeeztixTicketTypes.weeztixTicketDeleted.isNull())
+                            .and(tWeeztixTicketTypes.weeztixTicketDeleted.isNull()))
                         .executeUpdate();
                 }
             });
@@ -855,9 +855,9 @@ export class WeeztixImportTask extends Task {
             if (changes.ticketGuidsToDelete.length > 0) {
                 await tx.update(tWeeztixTickets)
                     .set({ weeztixTicketDeleted: tx.currentZonedDateTime() })
-                    .where(tWeeztixTickets.weeztixOrderGuid.in(orderGuids))
+                    .where(tWeeztixTickets.weeztixOrderGuid.in(orderGuids)
                         .and(tWeeztixTickets.weeztixGuid.in(changes.ticketGuidsToDelete))
-                        .and(tWeeztixTickets.weeztixTicketDeleted.isNull())
+                        .and(tWeeztixTickets.weeztixTicketDeleted.isNull()))
                     .executeUpdate();
             }
 
@@ -883,9 +883,9 @@ export class WeeztixImportTask extends Task {
             if (changes.purchaseGuidsToDelete.length > 0) {
                 await tx.update(tWeeztixPurchases)
                     .set({ weeztixPurchaseDeleted: tx.currentZonedDateTime() })
-                    .where(tWeeztixPurchases.weeztixOrderGuid.in(orderGuids))
+                    .where(tWeeztixPurchases.weeztixOrderGuid.in(orderGuids)
                         .and(tWeeztixPurchases.weeztixGuid.in(changes.purchaseGuidsToDelete))
-                        .and(tWeeztixPurchases.weeztixPurchaseDeleted.isNull())
+                        .and(tWeeztixPurchases.weeztixPurchaseDeleted.isNull()))
                     .executeUpdate();
             }
         });

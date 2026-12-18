@@ -41,13 +41,13 @@ export default async function EventTeamRetentionPage(
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tRetention.userId))
         .leftJoin(usersEventJoin)
-            .on(usersEventJoin.userId.equals(tRetention.userId))
-            .and(usersEventJoin.eventId.equals(tRetention.eventId))
-        .where(tRetention.eventId.equals(event.id))
+            .on(usersEventJoin.userId.equals(tRetention.userId)
+            .and(usersEventJoin.eventId.equals(tRetention.eventId)))
+        .where(tRetention.eventId.equals(event.id)
             .and(tRetention.teamId.equals(team.id))
             .and(tRetention.retentionStatus.notEquals(kRetentionStatus.Declined))
             .and(tRetention.retentionAssigneeId.equals(user.id))
-            .and(usersEventJoin.registrationStatus.isNull())
+            .and(usersEventJoin.registrationStatus.isNull()))
         .select({
             id: tRetention.userId,
             name: tUsers.name,

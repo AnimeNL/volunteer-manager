@@ -39,9 +39,9 @@ async function generateSummary(eventSlug: string, teamSlug: string) {
             notFound();
 
         const incidents = await db.selectFrom(tDutyBook)
-            .where(tDutyBook.dutyBookEventId.equals(event.id))
+            .where(tDutyBook.dutyBookEventId.equals(event.id)
                 .and(tDutyBook.dutyBookTeamId.equals(team.id))
-                .and(tDutyBook.dutyBookDeleted.isNull())
+                .and(tDutyBook.dutyBookDeleted.isNull()))
             .select({
                 date: tDutyBook.dutyBookCreated,
                 incident: tDutyBook.dutyBookIncident,
@@ -137,9 +137,9 @@ const dutyBookDataSource = createDataSource('event/team/duty-book', withContext(
             const rows = await db.selectFrom(tDutyBook)
                 .innerJoin(tUsers)
                     .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
-                .where(tDutyBook.dutyBookEventId.equals(context.event.id))
+                .where(tDutyBook.dutyBookEventId.equals(context.event.id)
                     .and(tDutyBook.dutyBookTeamId.equals(context.team.id))
-                    .and(tDutyBook.dutyBookDeleted.isNull())
+                    .and(tDutyBook.dutyBookDeleted.isNull()))
                 .select({
                     id: tDutyBook.dutyBookId,
                     date: db.dateTimeAsString(tDutyBook.dutyBookCreated),
@@ -170,9 +170,9 @@ const dutyBookDataSource = createDataSource('event/team/duty-book', withContext(
         const results = await db.selectFrom(tDutyBook)
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
-            .where(tDutyBook.dutyBookEventId.equals(context.event.id))
+            .where(tDutyBook.dutyBookEventId.equals(context.event.id)
                 .and(tDutyBook.dutyBookTeamId.equals(context.team.id))
-                .and(tDutyBook.dutyBookDeleted.isNull())
+                .and(tDutyBook.dutyBookDeleted.isNull()))
             .select({
                 id: tDutyBook.dutyBookId,
                 date: db.dateTimeAsString(tDutyBook.dutyBookCreated),

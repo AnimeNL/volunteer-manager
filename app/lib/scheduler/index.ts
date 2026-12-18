@@ -20,8 +20,8 @@ export { scheduleTask };
  */
 export async function rerunTask(taskId: number): Promise<undefined | number> {
     const taskInfo = await db.selectFrom(tTasks)
-        .where(tTasks.taskId.equals(taskId))
-            .and(tTasks.taskInvocationResult.isNotNull())
+        .where(tTasks.taskId.equals(taskId)
+            .and(tTasks.taskInvocationResult.isNotNull()))
         .select({
             taskName: tTasks.taskName,
             params: tTasks.taskParams,

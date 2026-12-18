@@ -35,10 +35,10 @@ export default async function EventFaqEntryPage(
     // ---------------------------------------------------------------------------------------------
 
     const content = await db.selectFrom(tContent)
-        .where(tContent.contentId.equals(contentId))
+        .where(tContent.contentId.equals(contentId)
             .and(tContent.eventId.equals(scope.eventId))
             .and(tContent.teamId.equals(scope.teamId))
-            .and(tContent.contentType.equals(scope.type))
+            .and(tContent.contentType.equals(scope.type)))
         .select({
             title: tContent.contentTitle,
         })
@@ -50,8 +50,8 @@ export default async function EventFaqEntryPage(
     // ---------------------------------------------------------------------------------------------
 
     const categories = await db.selectFrom(tContentCategories)
-        .where(tContentCategories.eventId.equals(event.id))
-            .and(tContentCategories.categoryDeleted.isNull())
+        .where(tContentCategories.eventId.equals(event.id)
+            .and(tContentCategories.categoryDeleted.isNull()))
         .select({
             id: tContentCategories.categoryId,
             label: tContentCategories.categoryTitle,

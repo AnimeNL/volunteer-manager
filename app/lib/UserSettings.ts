@@ -138,8 +138,8 @@ export async function writeUserSettings<T extends keyof UserSettingsMap>(
         for (const [ setting, value ] of Object.entries(settings)) {
             if (value === undefined || value === null) {
                 await tx.deleteFrom(tUsersSettings)
-                    .where(tUsersSettings.userId.equals(userId))
-                        .and(tUsersSettings.settingName.equals(setting))
+                    .where(tUsersSettings.userId.equals(userId)
+                        .and(tUsersSettings.settingName.equals(setting)))
                     .executeDelete();
 
             } else {

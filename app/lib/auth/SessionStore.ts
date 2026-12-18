@@ -145,8 +145,8 @@ export async function verifyUserSession(
     sessionId: number, secret: string): Promise<VerifiedSession | undefined>
 {
     const row = await db.selectFrom(tUsersSessions)
-        .where(tUsersSessions.sessionId.equals(sessionId))
-            .and(tUsersSessions.sessionExpires.greaterThan(db.currentZonedDateTime()))
+        .where(tUsersSessions.sessionId.equals(sessionId)
+            .and(tUsersSessions.sessionExpires.greaterThan(db.currentZonedDateTime())))
         .select({
             sessionId: tUsersSessions.sessionId,
             userId: tUsersSessions.userId,
@@ -187,8 +187,8 @@ export async function touchUserSession(sessionId: number): Promise<void> {
  */
 export async function revokeUserSession(sessionId: number, userId?: number): Promise<boolean> {
     const deleted = await db.deleteFrom(tUsersSessions)
-        .where(tUsersSessions.sessionId.equals(sessionId))
-            .and(tUsersSessions.userId.equalsIfValue(userId))
+        .where(tUsersSessions.sessionId.equals(sessionId)
+            .and(tUsersSessions.userId.equalsIfValue(userId)))
         .executeDelete();
 
     if (userId !== undefined)
@@ -206,15 +206,15 @@ export async function deleteAllUserSessions(
     connection: DBConnection, userId: number, exceptSessionId?: number): Promise<number[]>
 {
     const impersonatedUserIds = await connection.selectDistinctFrom(tUsersSessions)
-        .where(tUsersSessions.impersonatorUserId.equals(userId))
-            .and(tUsersSessions.sessionId.notEqualsIfValue(exceptSessionId))
+        .where(tUsersSessions.impersonatorUserId.equals(userId)
+            .and(tUsersSessions.sessionId.notEqualsIfValue(exceptSessionId)))
         .selectOneColumn(tUsersSessions.userId)
         .executeSelectMany();
 
     await connection.deleteFrom(tUsersSessions)
         .where(tUsersSessions.userId.equals(userId)
-            .or(tUsersSessions.impersonatorUserId.equals(userId)))
-        .and(tUsersSessions.sessionId.notEqualsIfValue(exceptSessionId))
+            .or(tUsersSessions.impersonatorUserId.equals(userId))
+        .and(tUsersSessions.sessionId.notEqualsIfValue(exceptSessionId)))
         .executeDelete();
 
     return [ userId, ...impersonatedUserIds ];
@@ -245,9 +245,9 @@ interface RevokeSessionResult {
  */
 async function isActiveUser(userId: number): Promise<boolean> {
     const existing = await db.selectFrom(tUsers)
-        .where(tUsers.userId.equals(userId))
+        .where(tUsers.userId.equals(userId)
             .and(tUsers.activated.equals(true))
-            .and(tUsers.anonymized.isNull())
+            .and(tUsers.anonymized.isNull()))
         .selectOneColumn(tUsers.userId)
         .executeSelectNoneOrOne();
 

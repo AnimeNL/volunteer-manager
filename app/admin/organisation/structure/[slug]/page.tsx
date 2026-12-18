@@ -48,8 +48,8 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
         .leftJoin(teamsRolesJoin)
             .on(teamsRolesJoin.teamId.equals(tTeams.teamId))
         .leftJoin(teamsRolesDefaultJoin)
-            .on(teamsRolesDefaultJoin.teamId.equals(tTeams.teamId))
-                .and(teamsRolesDefaultJoin.roleDefault.equals(true))
+            .on(teamsRolesDefaultJoin.teamId.equals(tTeams.teamId)
+                .and(teamsRolesDefaultJoin.roleDefault.equals(true)))
         .where(tTeams.teamSlug.equals(params.slug))
         .select({
             id: tTeams.teamId,
@@ -107,8 +107,8 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
         .executeSelectMany();
 
     const environments = await db.selectFrom(tEnvironments)
-        .where(tEnvironments.environmentDeleted.isNull())
-            .and(tEnvironments.environmentDeleted.isNull())
+        .where(tEnvironments.environmentDeleted.isNull()
+            .and(tEnvironments.environmentDeleted.isNull()))
         .select({
             id: tEnvironments.environmentId,
             label: tEnvironments.environmentTitle
@@ -121,15 +121,15 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
 
     const visibleTeamIds = await db.selectFrom(tTeamsVisibility)
         .innerJoin(tTeams)
-            .on(tTeams.teamId.equals(tTeamsVisibility.visibleTeamId))
-                .and(tTeams.teamDeleted.isNull())
+            .on(tTeams.teamId.equals(tTeamsVisibility.visibleTeamId)
+                .and(tTeams.teamDeleted.isNull()))
         .where(tTeamsVisibility.teamId.equals(team.id))
         .selectOneColumn(tTeamsVisibility.visibleTeamId)
         .executeSelectMany();
 
     const visibleTeamOptions = await db.selectFrom(tTeams)
-        .where(tTeams.teamId.notEquals(team.id))
-            .and(tTeams.teamDeleted.isNull())
+        .where(tTeams.teamId.notEquals(team.id)
+            .and(tTeams.teamDeleted.isNull()))
         .select({
             id: tTeams.teamId,
             label: tTeams.teamTitle,

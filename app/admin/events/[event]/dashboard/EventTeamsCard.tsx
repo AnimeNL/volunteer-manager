@@ -36,11 +36,11 @@ export async function EventTeamsCard(props: EventTeamsCardProps) {
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tEventsTeams.teamId))
         .leftJoin(usersEventsJoin)
-            .on(usersEventsJoin.eventId.equals(tEventsTeams.eventId))
+            .on(usersEventsJoin.eventId.equals(tEventsTeams.eventId)
                 .and(usersEventsJoin.teamId.equals(tEventsTeams.teamId))
-                .and(usersEventsJoin.registrationStatus.equals('Accepted'))
-        .where(tEventsTeams.eventId.equals(props.event.id))
-            .and(tEventsTeams.enableTeam.equals(true))
+                .and(usersEventsJoin.registrationStatus.equals('Accepted')))
+        .where(tEventsTeams.eventId.equals(props.event.id)
+            .and(tEventsTeams.enableTeam.equals(true)))
         .select({
             id: tTeams.teamId,
             color: tTeams.teamColourLightTheme,

@@ -203,8 +203,8 @@ async function generatePersonalisedAdvice(
     const { currentTime, entry, event, eventState, user } = params;
 
     const tenure = await db.selectFrom(tUsersEvents)
-        .where(tUsersEvents.userId.equals(user.id))
-            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+        .where(tUsersEvents.userId.equals(user.id)
+            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .selectOneColumn(db.countDistinct(tUsersEvents.eventId))
         .executeSelectOne();
 

@@ -235,8 +235,8 @@ export async function changeEventSlug(existingEventSlug: string, formData: unkno
             .set({
                 eventSlug: data.slug,
             })
-            .where(tEvents.eventId.equals(event.id))
-                .and(tEvents.eventSlug.equals(existingEventSlug))
+            .where(tEvents.eventId.equals(event.id)
+                .and(tEvents.eventSlug.equals(existingEventSlug)))
             .executeUpdate();
 
         invalidateCache('event.slug', {
@@ -271,8 +271,8 @@ export async function publishEvent(eventSlug: string) {
             .set({
                 eventHidden: event.published,
             })
-            .where(tEvents.eventId.equals(event.id))
-                .and(tEvents.eventHidden.equals(!event.published))
+            .where(tEvents.eventId.equals(event.id)
+                .and(tEvents.eventHidden.equals(!event.published)))
             .executeUpdate();
 
         invalidateCache('event.visibility', { eventId: event.id, eventSlug: event.slug });

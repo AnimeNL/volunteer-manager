@@ -287,8 +287,8 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                         activityUpdated: tx.currentZonedDateTime(),
                         activityDeleted: null,
                     })
-                    .where(tActivities.activityId.equals(activityId))
-                        .and(tActivities.activityFestivalId.equals(festivalId))
+                    .where(tActivities.activityId.equals(activityId)
+                        .and(tActivities.activityFestivalId.equals(festivalId)))
                     .executeUpdate());
 
                 if (update.fields.length === 1 && update.fields[0] === 'report to (e-mail)')
@@ -355,8 +355,8 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                         areaUpdated: tx.currentZonedDateTime(),
                         areaDeleted: null,
                     })
-                    .where(tActivitiesAreas.areaId.equals(areaId))
-                        .and(tActivitiesAreas.areaFestivalId.equals(festivalId))
+                    .where(tActivitiesAreas.areaId.equals(areaId)
+                        .and(tActivitiesAreas.areaFestivalId.equals(festivalId)))
                     .executeUpdate());
 
                 mutations.mutations.push({
@@ -421,8 +421,8 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                         locationUpdated: tx.currentZonedDateTime(),
                         locationDeleted: null,
                     })
-                    .where(tActivitiesLocations.locationId.equals(locationId))
-                        .and(tActivitiesLocations.locationFestivalId.equals(festivalId))
+                    .where(tActivitiesLocations.locationId.equals(locationId)
+                        .and(tActivitiesLocations.locationFestivalId.equals(festivalId)))
                     .executeUpdate());
 
                 mutations.mutations.push({
@@ -874,22 +874,22 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
 
         return await db.selectFrom(tActivities)
             .leftJoin(activitiesTimeslotsJoin)
-                .on(activitiesTimeslotsJoin.activityId.equals(tActivities.activityId))
-                .and(activitiesTimeslotsJoin.timeslotType.equals(kActivityType.Program))
+                .on(activitiesTimeslotsJoin.activityId.equals(tActivities.activityId)
+                .and(activitiesTimeslotsJoin.timeslotType.equals(kActivityType.Program)))
             .leftJoin(activitiesLocationsJoin)
                 .on(activitiesLocationsJoin.locationId.equals(
-                    activitiesTimeslotsJoin.timeslotLocationId))
+                    activitiesTimeslotsJoin.timeslotLocationId)
                 .and(activitiesLocationsJoin.locationFestivalId.equals(
                     tActivities.activityFestivalId))
-                .and(activitiesLocationsJoin.locationType.equals(kActivityType.Program))
+                .and(activitiesLocationsJoin.locationType.equals(kActivityType.Program)))
             .leftJoin(activitiesAreasJoin)
-                .on(activitiesAreasJoin.areaId.equals(activitiesLocationsJoin.locationAreaId))
+                .on(activitiesAreasJoin.areaId.equals(activitiesLocationsJoin.locationAreaId)
                 .and(activitiesAreasJoin.areaFestivalId.equals(
                     activitiesLocationsJoin.locationFestivalId))
-                .and(activitiesAreasJoin.areaType.equals(kActivityType.Program))
-            .where(tActivities.activityFestivalId.equals(festivalId))
+                .and(activitiesAreasJoin.areaType.equals(kActivityType.Program)))
+            .where(tActivities.activityFestivalId.equals(festivalId)
                 .and(tActivities.activityType.equals(kActivityType.Program))
-                .and(tActivities.activityDeleted.isNull())
+                .and(tActivities.activityDeleted.isNull()))
             .select({
                 id: tActivities.activityId,
 
@@ -988,9 +988,9 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
                     festivalEndTime: tEvents.eventEndTime,
                     festivalId: tEvents.eventFestivalId,
                 })
-                .where(tEvents.eventFestivalId.isNotNull())
+                .where(tEvents.eventFestivalId.isNotNull()
                     .and(tEvents.eventEndTime.greaterOrEqual(db.currentZonedDateTime()))
-                    .and(tEvents.eventHidden.equals(false))
+                    .and(tEvents.eventHidden.equals(false)))
                 .limit(/* only the first (upcoming) event= */ 1)
                 .executeSelectNoneOrOne();
         }

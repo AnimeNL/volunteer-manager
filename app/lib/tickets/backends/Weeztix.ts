@@ -166,33 +166,33 @@ export class Weeztix implements TicketService {
                     weeztixTicketName: kAnonymizedName,
                     weeztixTicketMetaNickname: null,
                 })
-                .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId))
+                .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId)
                     .and(tWeeztixTickets.weeztixTicketPrice.greaterThan(0))
                     .and(tWeeztixTickets.weeztixTicketName.isNotNull().or(
                         tWeeztixTickets.weeztixTicketMetaNickname.isNotNull()))
                     .and(tWeeztixTickets.weeztixTicketName.isNull().or(
                         tWeeztixTickets.weeztixTicketName.notEquals(kAnonymizedName)))
                     .and(tWeeztixTickets.weeztixTicketMetaFunction.isNull())
-                    .and(tWeeztixTickets.weeztixTicketMetaOrganisation.isNull())
+                    .and(tWeeztixTickets.weeztixTicketMetaOrganisation.isNull()))
                 .executeUpdate();
 
             const purchaseRows = await tx.update(tWeeztixPurchases)
                 .set({
                     weeztixPurchaseName: kAnonymizedName,
                 })
-                .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId))
+                .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId)
                     .and(tWeeztixPurchases.weeztixPurchasePrice.greaterThan(0))
                     .and(tWeeztixPurchases.weeztixPurchaseName.isNotNull())
-                    .and(tWeeztixPurchases.weeztixPurchaseName.notEquals(kAnonymizedName))
+                    .and(tWeeztixPurchases.weeztixPurchaseName.notEquals(kAnonymizedName)))
                 .executeUpdate();
 
             const orderRows = await tx.update(tWeeztixOrders)
                 .set({
                     weeztixOrderName: kAnonymizedName,
                 })
-                .where(tWeeztixOrders.weeztixEventGuid.equals(this.#eventId))
+                .where(tWeeztixOrders.weeztixEventGuid.equals(this.#eventId)
                     .and(tWeeztixOrders.weeztixOrderName.isNotNull())
-                    .and(tWeeztixOrders.weeztixOrderName.notEquals(kAnonymizedName))
+                    .and(tWeeztixOrders.weeztixOrderName.notEquals(kAnonymizedName)))
                 .executeUpdate();
 
             return ticketRows + purchaseRows + orderRows;
@@ -227,8 +227,8 @@ export class Weeztix implements TicketService {
         const orderGuid = String(purchaseId);
 
         const order = await db.selectFrom(tWeeztixOrders)
-            .where(tWeeztixOrders.weeztixEventGuid.equals(this.#eventId))
-                .and(tWeeztixOrders.weeztixGuid.equals(orderGuid))
+            .where(tWeeztixOrders.weeztixEventGuid.equals(this.#eventId)
+                .and(tWeeztixOrders.weeztixGuid.equals(orderGuid)))
             .select({
                 id: tWeeztixOrders.weeztixGuid,
                 eventId: tWeeztixOrders.weeztixEventGuid,
@@ -247,11 +247,11 @@ export class Weeztix implements TicketService {
 
         const ticketRows = await db.selectFrom(tWeeztixTickets)
             .leftJoin(ticketTypesJoin)
-                .on(ticketTypesJoin.weeztixEventGuid.equals(this.#eventId))
+                .on(ticketTypesJoin.weeztixEventGuid.equals(this.#eventId)
                     .and(ticketTypesJoin.weeztixGuid.equals(
-                        tWeeztixTickets.weeztixTicketTypeGuid))
-            .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId))
-                .and(tWeeztixTickets.weeztixOrderGuid.equals(orderGuid))
+                        tWeeztixTickets.weeztixTicketTypeGuid)))
+            .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId)
+                .and(tWeeztixTickets.weeztixOrderGuid.equals(orderGuid)))
             .select({
                 id: tWeeztixTickets.weeztixGuid,
                 ticketId: tWeeztixTickets.weeztixTicketTypeGuid,
@@ -268,14 +268,14 @@ export class Weeztix implements TicketService {
 
         const purchaseRows = await db.selectFrom(tWeeztixPurchases)
             .innerJoin(tWeeztixTicketTypes)
-                .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
+                .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId)
                     .and(tWeeztixTicketTypes.weeztixGuid.equals(
                         tWeeztixPurchases.weeztixPurchaseTypeGuid))
-                    .and(tWeeztixTicketTypes.weeztixTicketType.equals(kWeeztixTicketType.Product))
+                    .and(tWeeztixTicketTypes.weeztixTicketType.equals(kWeeztixTicketType.Product)))
             .leftJoin(parentTicketsJoin)
                 .on(parentTicketsJoin.weeztixGuid.equals(tWeeztixPurchases.weeztixTicketGuid))
-            .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId))
-                .and(tWeeztixPurchases.weeztixOrderGuid.equals(orderGuid))
+            .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId)
+                .and(tWeeztixPurchases.weeztixOrderGuid.equals(orderGuid)))
             .select({
                 id: tWeeztixPurchases.weeztixGuid,
                 ticketId: tWeeztixPurchases.weeztixPurchaseTypeGuid,
@@ -362,12 +362,12 @@ export class Weeztix implements TicketService {
 
         const pendingCategorisationCount = await db.selectFrom(tWeeztixTicketTypes)
             .leftJoin(eventsTicketsConfigurationJoin)
-                .on(eventsTicketsConfigurationJoin.eventId.equals(eventId))
+                .on(eventsTicketsConfigurationJoin.eventId.equals(eventId)
                     .and(eventsTicketsConfigurationJoin.eventTicketWeeztixGuid.equals(
-                        tWeeztixTicketTypes.weeztixGuid))
-            .where(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
+                        tWeeztixTicketTypes.weeztixGuid)))
+            .where(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId)
                 .and(tWeeztixTicketTypes.weeztixTicketDeleted.isNull())
-                .and(eventsTicketsConfigurationJoin.eventTicketCategory.isNull())
+                .and(eventsTicketsConfigurationJoin.eventTicketCategory.isNull()))
             .selectCountAll()
             .executeSelectOne();
 
@@ -383,10 +383,10 @@ export class Weeztix implements TicketService {
         const ticketRows = await db.selectFrom(tWeeztixTickets)
             .innerJoin(tWeeztixOrders)
                 .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
-            .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId))
+            .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId)
                 .and(tWeeztixTickets.weeztixTicketDeleted.isNull())
                 .and(tWeeztixOrders.weeztixOrderDeleted.isNull())
-                .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses))
+                .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses)))
             .select({
                 complimentary: tWeeztixTickets.weeztixTicketPrice.equals(0),
                 inLastWeek: tWeeztixTickets.weeztixTicketCreated.greaterOrEqual(cutoffDate),
@@ -399,19 +399,19 @@ export class Weeztix implements TicketService {
 
         const purchaseRows = await db.selectFrom(tWeeztixPurchases)
             .innerJoin(tWeeztixTicketTypes)
-                .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
+                .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId)
                     .and(tWeeztixTicketTypes.weeztixGuid.equals(
                         tWeeztixPurchases.weeztixPurchaseTypeGuid))
-                    .and(tWeeztixTicketTypes.weeztixTicketType.equals(kWeeztixTicketType.Product))
+                    .and(tWeeztixTicketTypes.weeztixTicketType.equals(kWeeztixTicketType.Product)))
             .innerJoin(tWeeztixOrders)
                 .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixPurchases.weeztixOrderGuid))
             .leftJoin(parentTicketsJoin)
                 .on(parentTicketsJoin.weeztixGuid.equals(tWeeztixPurchases.weeztixTicketGuid))
-            .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId))
+            .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId)
                 .and(tWeeztixPurchases.weeztixPurchaseDeleted.isNull())
                 .and(parentTicketsJoin.weeztixTicketDeleted.isNull())
                 .and(tWeeztixOrders.weeztixOrderDeleted.isNull())
-                .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses))
+                .and(tWeeztixOrders.weeztixOrderStatus.in(kWeeztixSettledOrderStatuses)))
             .select({
                 complimentary: tWeeztixPurchases.weeztixPurchasePrice.equals(0),
                 inLastWeek: tWeeztixPurchases.weeztixPurchaseCreated.greaterOrEqual(cutoffDate),
@@ -456,8 +456,8 @@ export class Weeztix implements TicketService {
 
     async listTicketTypes(): Promise<TicketType[]> {
         const rows = await db.selectFrom(tWeeztixTicketTypes)
-            .where(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
-                .and(tWeeztixTicketTypes.weeztixTicketDeleted.isNull())
+            .where(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId)
+                .and(tWeeztixTicketTypes.weeztixTicketDeleted.isNull()))
             .select({
                 id: tWeeztixTicketTypes.weeztixGuid,
                 name: tWeeztixTicketTypes.weeztixTicketName,
@@ -483,8 +483,8 @@ export class Weeztix implements TicketService {
         const typeGuid = String(id);
 
         const ticketType = await db.selectFrom(tWeeztixTicketTypes)
-            .where(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
-                .and(tWeeztixTicketTypes.weeztixGuid.equals(typeGuid))
+            .where(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId)
+                .and(tWeeztixTicketTypes.weeztixGuid.equals(typeGuid)))
             .selectOneColumn(tWeeztixTicketTypes.weeztixTicketType)
             .executeSelectNoneOrOne();
 
@@ -495,9 +495,9 @@ export class Weeztix implements TicketService {
             const rows = await db.selectFrom(tWeeztixTickets)
                 .innerJoin(tWeeztixOrders)
                     .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
-                .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId))
+                .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId)
                     .and(tWeeztixTickets.weeztixTicketTypeGuid.equals(typeGuid))
-                    .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ]))
+                    .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ])))
                 .select({
                     id: tWeeztixTickets.weeztixGuid,
                     purchaseId: tWeeztixTickets.weeztixOrderGuid,
@@ -527,9 +527,9 @@ export class Weeztix implements TicketService {
                 .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixPurchases.weeztixOrderGuid))
             .leftJoin(ticketsJoin)
                 .on(ticketsJoin.weeztixGuid.equals(tWeeztixPurchases.weeztixTicketGuid))
-            .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId))
+            .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId)
                 .and(tWeeztixPurchases.weeztixPurchaseTypeGuid.equals(typeGuid))
-                .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ]))
+                .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ])))
             .select({
                 id: tWeeztixPurchases.weeztixGuid,
                 purchaseId: tWeeztixPurchases.weeztixOrderGuid,
@@ -564,16 +564,16 @@ export class Weeztix implements TicketService {
 
         const rows = await db.selectFrom(tUsersEventsTickets)
             .innerJoin(tWeeztixOrders)
-                .on(tWeeztixOrders.weeztixEventGuid.equals(this.#eventId))
+                .on(tWeeztixOrders.weeztixEventGuid.equals(this.#eventId)
                     .and(tWeeztixOrders.weeztixGuid.equals(
-                        tUsersEventsTickets.ticketProviderPurchaseId))
+                        tUsersEventsTickets.ticketProviderPurchaseId)))
             .leftJoin(ticketsJoin)
-                .on(ticketsJoin.weeztixEventGuid.equals(this.#eventId))
+                .on(ticketsJoin.weeztixEventGuid.equals(this.#eventId)
                     .and(ticketsJoin.weeztixOrderGuid.equals(tWeeztixOrders.weeztixGuid))
-                    .and(ticketsJoin.weeztixTicketDeleted.isNull())
-            .where(tUsersEventsTickets.eventId.equals(eventId))
+                    .and(ticketsJoin.weeztixTicketDeleted.isNull()))
+            .where(tUsersEventsTickets.eventId.equals(eventId)
                 .and(tUsersEventsTickets.ticketProvider.equals('Weeztix'))
-                .and(tUsersEventsTickets.userId.inIfValue(userIds))
+                .and(tUsersEventsTickets.userId.inIfValue(userIds)))
             .select({
                 userId: tUsersEventsTickets.userId,
                 purchaseId: tWeeztixOrders.weeztixGuid,
@@ -623,11 +623,11 @@ export class Weeztix implements TicketService {
                 .innerJoin(tWeeztixOrders)
                     .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixTickets.weeztixOrderGuid))
                 .leftJoin(ticketTypesJoin)
-                    .on(ticketTypesJoin.weeztixEventGuid.equals(this.#eventId))
+                    .on(ticketTypesJoin.weeztixEventGuid.equals(this.#eventId)
                         .and(ticketTypesJoin.weeztixGuid.equals(
-                            tWeeztixTickets.weeztixTicketTypeGuid))
-                .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId))
-                    .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ]))
+                            tWeeztixTickets.weeztixTicketTypeGuid)))
+                .where(tWeeztixTickets.weeztixEventGuid.equals(this.#eventId)
+                    .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ])))
                 .select({
                     id: tWeeztixTickets.weeztixGuid,
                     purchaseId: tWeeztixTickets.weeztixOrderGuid,
@@ -646,17 +646,17 @@ export class Weeztix implements TicketService {
                 .executeSelectMany(),
             db.selectFrom(tWeeztixPurchases)
                 .innerJoin(tWeeztixTicketTypes)
-                    .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId))
+                    .on(tWeeztixTicketTypes.weeztixEventGuid.equals(this.#eventId)
                         .and(tWeeztixTicketTypes.weeztixGuid.equals(
                             tWeeztixPurchases.weeztixPurchaseTypeGuid))
                         .and(tWeeztixTicketTypes.weeztixTicketType.equals(
-                            kWeeztixTicketType.Product))
+                            kWeeztixTicketType.Product)))
                 .innerJoin(tWeeztixOrders)
                     .on(tWeeztixOrders.weeztixGuid.equals(tWeeztixPurchases.weeztixOrderGuid))
                 .leftJoin(parentTicketsJoin)
                     .on(parentTicketsJoin.weeztixGuid.equals(tWeeztixPurchases.weeztixTicketGuid))
-                .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId))
-                    .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ]))
+                .where(tWeeztixPurchases.weeztixEventGuid.equals(this.#eventId)
+                    .and(tWeeztixOrders.weeztixOrderStatus.notIn([ 'pending', 'expired' ])))
                 .select({
                     id: tWeeztixPurchases.weeztixGuid,
                     purchaseId: tWeeztixPurchases.weeztixOrderGuid,

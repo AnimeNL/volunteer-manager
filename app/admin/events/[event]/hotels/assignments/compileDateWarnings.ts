@@ -41,8 +41,8 @@ export async function compileDateWarnings(eventId: number) {
             .on(secondUserJoin.userId.equals(tHotelsBookings.bookingSecondUserId))
         .leftJoin(thirdUserJoin)
             .on(thirdUserJoin.userId.equals(tHotelsBookings.bookingThirdUserId))
-        .where(tHotelsBookings.eventId.equals(eventId))
-            .and(tHotelsBookings.bookingDeleted.isNull())
+        .where(tHotelsBookings.eventId.equals(eventId)
+            .and(tHotelsBookings.bookingDeleted.isNull()))
         .select({
             checkIn: tHotelsBookings.bookingCheckIn,
             checkOut: tHotelsBookings.bookingCheckOut,
@@ -109,14 +109,14 @@ export async function compileDateWarnings(eventId: number) {
 
     const participants = await db.selectFrom(tUsersEvents)
         .leftJoin(preferencesJoin)
-            .on(preferencesJoin.userId.equals(tUsersEvents.userId))
+            .on(preferencesJoin.userId.equals(tUsersEvents.userId)
                 .and(preferencesJoin.eventId.equals(tUsersEvents.eventId))
                 .and(preferencesJoin.preferenceVersionIsLatest.equals(true))
                 .and(preferencesJoin.hotelInterested.equals(true))
-                .and(preferencesJoin.hotelRoomId.isNotNull())
-        .where(tUsersEvents.eventId.equals(eventId))
+                .and(preferencesJoin.hotelRoomId.isNotNull()))
+        .where(tUsersEvents.eventId.equals(eventId)
             .and(tUsersEvents.userId.in([ ...volunteers.keys() ]))
-            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
+            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
         .select({
             userId: tUsersEvents.userId,
             checkIn: preferencesJoin.hotelCheckIn,

@@ -77,10 +77,10 @@ export async function listTicketConfigurationsByProvider(
         const rows = await db.selectFrom(tEventsTicketsConfiguration)
             .leftJoin(ticketTypesJoin)
                 .on(ticketTypesJoin.weeztixGuid.equals(
-                    tEventsTicketsConfiguration.eventTicketWeeztixGuid))
-                    .and(ticketTypesJoin.weeztixTicketDeleted.isNull())
-            .where(tEventsTicketsConfiguration.eventId.equals(eventId))
-                .and(tEventsTicketsConfiguration.eventTicketWeeztixGuid.isNotNull())
+                    tEventsTicketsConfiguration.eventTicketWeeztixGuid)
+                    .and(ticketTypesJoin.weeztixTicketDeleted.isNull()))
+            .where(tEventsTicketsConfiguration.eventId.equals(eventId)
+                .and(tEventsTicketsConfiguration.eventTicketWeeztixGuid.isNotNull()))
             .select({
                 id: tEventsTicketsConfiguration.eventTicketId,
                 ticketTypeId: tEventsTicketsConfiguration.eventTicketWeeztixGuid,
@@ -115,13 +115,13 @@ export async function listTicketConfigurationsByProvider(
     const rows = await db.selectFrom(tEventsTicketsConfiguration)
         .leftJoin(ticketTypesJoin)
             .on(ticketTypesJoin.ytpTicketId.equals(
-                tEventsTicketsConfiguration.eventTicketYtpId))
-                .and(ticketTypesJoin.ytpTicketDeleted.isNull())
+                tEventsTicketsConfiguration.eventTicketYtpId)
+                .and(ticketTypesJoin.ytpTicketDeleted.isNull()))
         .leftJoin(purchasesJoin)
-            .on(purchasesJoin.ytpPurchaseItemTicketId.equals(ticketTypesJoin.ytpTicketId))
-                .and(purchasesJoin.ytpPurchaseDateCancelled.isNull())
-        .where(tEventsTicketsConfiguration.eventId.equals(eventId))
-            .and(tEventsTicketsConfiguration.eventTicketYtpId.isNotNull())
+            .on(purchasesJoin.ytpPurchaseItemTicketId.equals(ticketTypesJoin.ytpTicketId)
+                .and(purchasesJoin.ytpPurchaseDateCancelled.isNull()))
+        .where(tEventsTicketsConfiguration.eventId.equals(eventId)
+            .and(tEventsTicketsConfiguration.eventTicketYtpId.isNotNull()))
         .select({
             id: tEventsTicketsConfiguration.eventTicketId,
             ticketTypeId: tEventsTicketsConfiguration.eventTicketYtpId,

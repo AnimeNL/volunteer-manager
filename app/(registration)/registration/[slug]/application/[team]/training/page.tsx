@@ -53,17 +53,17 @@ export default async function EventApplicationTrainingPage(
         .innerJoin(tRoles)
             .on(tRoles.roleId.equals(tUsersEvents.roleId))
         .leftJoin(trainingsAssignmentsJoin)
-            .on(trainingsAssignmentsJoin.eventId.equals(tUsersEvents.eventId))
-                .and(trainingsAssignmentsJoin.assignmentUserId.equals(tUsersEvents.userId))
+            .on(trainingsAssignmentsJoin.eventId.equals(tUsersEvents.eventId)
+                .and(trainingsAssignmentsJoin.assignmentUserId.equals(tUsersEvents.userId)))
         .leftJoin(trainingsJoin)
             .on(trainingsJoin.trainingId.equals(trainingsAssignmentsJoin.assignmentTrainingId))
         .leftJoin(preferencesTrainingJoin)
-            .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId))
+            .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId)
                 .and(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true))
-        .where(tUsersEvents.userId.equals(user.id))
+                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true)))
+        .where(tUsersEvents.userId.equals(user.id)
             .and(tUsersEvents.eventId.equals(event.id))
-            .and(tUsersEvents.teamId.equals(team.id))
+            .and(tUsersEvents.teamId.equals(team.id)))
         .select({
             assignment: {
                 confirmed: trainingsAssignmentsJoin.assignmentConfirmed,

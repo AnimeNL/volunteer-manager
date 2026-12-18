@@ -96,21 +96,21 @@ const eventRefundsDataSource = createDataSource('admin/event/refunds', withConte
 
         const refunds = await db.selectFrom(tUsersEventsPreferencesRefunds)
             .innerJoin(tUsersEvents)
-                .on(tUsersEvents.eventId.equals(tUsersEventsPreferencesRefunds.eventId))
+                .on(tUsersEvents.eventId.equals(tUsersEventsPreferencesRefunds.eventId)
                     .and(tUsersEvents.userId.equals(tUsersEventsPreferencesRefunds.userId))
                     .and(tUsersEvents.registrationStatus.in([
                         kRegistrationStatus.Accepted,
                         kRegistrationStatus.Cancelled,
-                    ]))
+                    ])))
             .innerJoin(tTeams)
                 .on(tTeams.teamId.equals(tUsersEvents.teamId))
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEventsPreferencesRefunds.userId))
             .leftJoin(refundsJoin)
-                .on(refundsJoin.eventId.equals(tUsersEventsPreferencesRefunds.eventId))
-                    .and(refundsJoin.userId.equals(tUsersEventsPreferencesRefunds.userId))
-            .where(tUsersEventsPreferencesRefunds.eventId.equals(context.event.id))
-                .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true))
+                .on(refundsJoin.eventId.equals(tUsersEventsPreferencesRefunds.eventId)
+                    .and(refundsJoin.userId.equals(tUsersEventsPreferencesRefunds.userId)))
+            .where(tUsersEventsPreferencesRefunds.eventId.equals(context.event.id)
+                .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true)))
             .select({
                 id: tUsersEventsPreferencesRefunds.userId,
                 name: tUsers.name,

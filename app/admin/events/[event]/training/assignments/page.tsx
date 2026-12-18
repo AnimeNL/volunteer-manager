@@ -113,10 +113,10 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
         const experiencedUsers = new Set(await db.selectDistinctFrom(tTrainingsAssignments)
             .innerJoin(tEvents)
                 .on(tEvents.eventId.equals(tTrainingsAssignments.eventId))
-            .where(tTrainingsAssignments.assignmentUserId.isNotNull())
+            .where(tTrainingsAssignments.assignmentUserId.isNotNull()
                 .and(tTrainingsAssignments.assignmentTrainingId.isNotNull())
                 .and(tTrainingsAssignments.assignmentConfirmed.isNotNull())
-                .and(tEvents.eventStartTime.lessThan(context.event.startTime))
+                .and(tEvents.eventStartTime.lessThan(context.event.startTime)))
             .selectOneColumn(tTrainingsAssignments.assignmentUserId)
             .executeSelectMany());
 
@@ -132,24 +132,24 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tUsersEvents.userId))
             .leftJoin(preferencesTrainingJoin)
-                .on(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId))
+                .on(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId)
                     .and(preferencesTrainingJoin.userId.equals(tUsersEvents.userId))
-                    .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true))
+                    .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true)))
             .leftJoin(trainingsAssignmentsJoin)
-                .on(trainingsAssignmentsJoin.eventId.equals(tUsersEvents.eventId))
-                    .and(trainingsAssignmentsJoin.assignmentUserId.equals(tUsersEvents.userId))
+                .on(trainingsAssignmentsJoin.eventId.equals(tUsersEvents.eventId)
+                    .and(trainingsAssignmentsJoin.assignmentUserId.equals(tUsersEvents.userId)))
             .leftJoin(usersCommunicationJoin)
-                .on(usersCommunicationJoin.userId.equals(tUsersEvents.userId))
+                .on(usersCommunicationJoin.userId.equals(tUsersEvents.userId)
                     .and(usersCommunicationJoin.communicationEventId.equals(tUsersEvents.eventId))
                     .and(usersCommunicationJoin.communicationPromptId.in([
                         'training-confirmation',
                         'training-reminder',
-                    ]))
-            .where(tUsersEvents.eventId.equals(context.event.id))
+                    ])))
+            .where(tUsersEvents.eventId.equals(context.event.id)
                 .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted))
                 .and(
                     tUsersEvents.trainingEligible.equals(true).or(
-                        tRoles.roleTrainingEligible.equals(true)))
+                        tRoles.roleTrainingEligible.equals(true))))
             .select({
                 userId: tUsersEvents.userId,
                 name: tUsers.name,
@@ -174,11 +174,11 @@ const assignmentsDataSource = createDataSource('admin/event/training/assignments
 
         const extraParticipants = await db.selectFrom(tTrainingsExtra)
             .leftJoin(trainingsAssignmentsJoin)
-                .on(trainingsAssignmentsJoin.eventId.equals(tTrainingsExtra.eventId))
+                .on(trainingsAssignmentsJoin.eventId.equals(tTrainingsExtra.eventId)
                     .and(trainingsAssignmentsJoin.assignmentExtraId.equals(
-                        tTrainingsExtra.trainingExtraId))
-            .where(tTrainingsExtra.eventId.equals(context.event.id))
-                .and(tTrainingsExtra.trainingExtraVisible.equals(true))
+                        tTrainingsExtra.trainingExtraId)))
+            .where(tTrainingsExtra.eventId.equals(context.event.id)
+                .and(tTrainingsExtra.trainingExtraVisible.equals(true)))
             .select({
                 extraId: tTrainingsExtra.trainingExtraId,
                 name: tTrainingsExtra.trainingExtraName,
@@ -307,8 +307,8 @@ export default async function EventTrainingAssignmentsPage(
         notFound();
 
     const trainings = await db.selectFrom(tTrainings)
-        .where(tTrainings.eventId.equals(event.id))
-            .and(tTrainings.trainingVisible.equals(true))
+        .where(tTrainings.eventId.equals(event.id)
+            .and(tTrainings.trainingVisible.equals(true)))
         .select({
             id: tTrainings.trainingId,
             start: tTrainings.trainingStart,

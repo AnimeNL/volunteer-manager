@@ -11,8 +11,8 @@ export async function getTrainings(eventId: number) {
     const trainings = await db.selectFrom(tTrainings)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tTrainings.eventId))
-        .where(tTrainings.eventId.equals(eventId))
-            .and(tTrainings.trainingVisible.equals(true))
+        .where(tTrainings.eventId.equals(eventId)
+            .and(tTrainings.trainingVisible.equals(true)))
         .select({
             id: tTrainings.trainingId,
 

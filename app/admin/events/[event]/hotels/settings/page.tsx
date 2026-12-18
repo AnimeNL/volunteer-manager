@@ -144,8 +144,8 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
             notFound();
 
         const activeBookings = await db.selectFrom(tHotelsBookings)
-            .where(tHotelsBookings.bookingHotelId.equals(row.id))
-                .and(tHotelsBookings.bookingDeleted.isNull())
+            .where(tHotelsBookings.bookingHotelId.equals(row.id)
+                .and(tHotelsBookings.bookingDeleted.isNull()))
             .selectCountAll()
             .executeSelectOne();
 
@@ -156,10 +156,10 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
             .set({
                 hotelRoomDeleted: db.currentZonedDateTime(),
             })
-            .where(tHotels.hotelId.equals(row.id))
+            .where(tHotels.hotelId.equals(row.id)
                 .and(tHotels.eventId.equals(context.event.id))
                 .and(tHotels.hotelRoomVisible.equals(true))
-                .and(tHotels.hotelRoomDeleted.isNull())
+                .and(tHotels.hotelRoomDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('DeleteHotelRoom')
@@ -186,11 +186,11 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
 
         const hotels = await db.selectFrom(tHotels)
             .leftJoin(hotelsBookingsJoin)
-                .on(hotelsBookingsJoin.bookingHotelId.equals(tHotels.hotelId))
-                    .and(hotelsBookingsJoin.bookingDeleted.isNull())
-            .where(tHotels.eventId.equals(context.event.id))
+                .on(hotelsBookingsJoin.bookingHotelId.equals(tHotels.hotelId)
+                    .and(hotelsBookingsJoin.bookingDeleted.isNull()))
+            .where(tHotels.eventId.equals(context.event.id)
                 .and(tHotels.hotelRoomVisible.equals(true))
-                .and(tHotels.hotelRoomDeleted.isNull())
+                .and(tHotels.hotelRoomDeleted.isNull()))
             .select({
                 id: tHotels.hotelId,
                 hotelName: tHotels.hotelName,
@@ -239,10 +239,10 @@ const eventHotelSettingsDataSource = createDataSource('admin/event/hotels/settin
                 hotelRoomPrice: row.roomPrice,
                 hotelRoomPrivate: !!row.private,
             })
-            .where(tHotels.hotelId.equals(row.id))
+            .where(tHotels.hotelId.equals(row.id)
                 .and(tHotels.eventId.equals(context.event.id))
                 .and(tHotels.hotelRoomVisible.equals(true))
-                .and(tHotels.hotelRoomDeleted.isNull())
+                .and(tHotels.hotelRoomDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('UpdateHotelRoom')

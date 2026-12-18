@@ -38,14 +38,14 @@ export default async function EventTeamVolunteerPreferencesTrainingPage(
         .innerJoin(tUsers)
             .on(tUsers.userId.equals(tUsersEvents.userId))
         .leftJoin(preferencesTrainingJoin)
-            .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId))
-            .and(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId))
+            .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId)
+            .and(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId)))
         .leftJoin(usersJoin)
             .on(usersJoin.userId.equals(preferencesTrainingJoin.preferenceVersionUserId))
-        .where(tUsersEvents.eventId.equals(event.id))
+        .where(tUsersEvents.eventId.equals(event.id)
             .and(tUsersEvents.teamId.equals(team.id))
             .and(tUsersEvents.userId.equals(id))
-            .and(tUsersEvents.registrationStatus.in([ 'Accepted', 'Cancelled' ]))
+            .and(tUsersEvents.registrationStatus.in([ 'Accepted', 'Cancelled' ])))
         .select({
             id: tUsers.userId,
             name: tUsers.name,

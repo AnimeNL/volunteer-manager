@@ -35,11 +35,11 @@ export async function createContent(scope: ContentScope, linkPrefix: string, row
             return { success: false, error: 'The content title and path must be included' };
 
         const existingContent = await db.selectFrom(tContent)
-            .where(tContent.eventId.equals(scope.eventId))
+            .where(tContent.eventId.equals(scope.eventId)
                 .and(tContent.teamId.equals(scope.teamId))
                 .and(tContent.contentType.equals(scope.type))
                 .and(tContent.contentPath.equals(data.path))
-                .and(tContent.revisionVisible.equals(true))
+                .and(tContent.revisionVisible.equals(true)))
             .selectCountAll()
             .executeSelectOne();
 
@@ -86,12 +86,12 @@ export async function fetchContent(scope: ContentScope, id: number) {
             .innerJoin(tUsers)
                 .on(tUsers.userId.equals(tContent.revisionAuthorId))
             .leftJoin(contentCategoriesJoin)
-                .on(contentCategoriesJoin.categoryId.equals(tContent.contentCategoryId))
-                    .and(contentCategoriesJoin.categoryDeleted.isNull())
-            .where(tContent.contentId.equals(id))
+                .on(contentCategoriesJoin.categoryId.equals(tContent.contentCategoryId)
+                    .and(contentCategoriesJoin.categoryDeleted.isNull()))
+            .where(tContent.contentId.equals(id)
                 .and(tContent.eventId.equals(scope.eventId))
                 .and(tContent.teamId.equals(scope.teamId))
-                .and(tContent.contentType.equals(scope.type))
+                .and(tContent.contentType.equals(scope.type)))
             .select({
                 id: tContent.contentId,
                 content: tContent.content,
@@ -134,10 +134,10 @@ export async function updateContent(scope: ContentScope, id: number, row: unknow
         await authorizeContentScope(props.authenticationContext, scope);
 
         const existingContent = await db.selectFrom(tContent)
-            .where(tContent.contentId.equals(id))
+            .where(tContent.contentId.equals(id)
                 .and(tContent.eventId.equals(scope.eventId))
                 .and(tContent.teamId.equals(scope.teamId))
-                .and(tContent.contentType.equals(scope.type))
+                .and(tContent.contentType.equals(scope.type)))
             .select({
                 path: tContent.contentPath,
                 protected: tContent.contentProtected
@@ -151,11 +151,11 @@ export async function updateContent(scope: ContentScope, id: number, row: unknow
                 return { success: false, error: 'You cannot change the path of protected content' };
 
             const duplicatedContent = await db.selectFrom(tContent)
-                .where(tContent.eventId.equals(scope.eventId))
+                .where(tContent.eventId.equals(scope.eventId)
                     .and(tContent.teamId.equals(scope.teamId))
                     .and(tContent.contentType.equals(scope.type))
                     .and(tContent.contentPath.equals(contentPath))
-                    .and(tContent.revisionVisible.equals(true))
+                    .and(tContent.revisionVisible.equals(true)))
                 .select({ id: tContent.contentId })
                 .executeSelectNoneOrOne();
 
@@ -172,10 +172,10 @@ export async function updateContent(scope: ContentScope, id: number, row: unknow
                 revisionAuthorId: props.user!.id,
                 revisionDate: db.currentZonedDateTime(),
             })
-            .where(tContent.contentId.equals(id))
+            .where(tContent.contentId.equals(id)
                 .and(tContent.eventId.equals(scope.eventId))
                 .and(tContent.teamId.equals(scope.teamId))
-                .and(tContent.contentType.equals(scope.type))
+                .and(tContent.contentType.equals(scope.type)))
             .executeUpdate();
 
         if (affectedRows) {

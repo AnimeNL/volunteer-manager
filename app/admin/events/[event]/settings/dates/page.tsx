@@ -115,9 +115,9 @@ const eventDatesDataSource = createDataSource('admin/event/settings/dates', with
             .set({
                 dateDeleted: db.currentZonedDateTime(),
             })
-            .where(tEventsDates.dateId.equals(row.id))
+            .where(tEventsDates.dateId.equals(row.id)
                 .and(tEventsDates.eventId.equals(event.id))
-                .and(tEventsDates.dateDeleted.isNull())
+                .and(tEventsDates.dateDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('DeleteEventKeyDate')
@@ -146,10 +146,10 @@ const eventDatesDataSource = createDataSource('admin/event/settings/dates', with
                 ownerUserId: usersJoin.userId,
                 completed: tEventsDates.dateCompleted.isNotNull(),
             })
-            .where(tEventsDates.eventId.equals(context.event.id))
+            .where(tEventsDates.eventId.equals(context.event.id)
                 .and(tEventsDates.dateDeleted.isNull())
                 .and(tEventsDates.dateTitle.containsInsensitiveIfValue(params.search).or(
-                     tEventsDates.dateDescription.containsInsensitiveIfValue(params.search)))
+                     tEventsDates.dateDescription.containsInsensitiveIfValue(params.search))))
             .orderBy(params.sort.field ?? 'date', params.sort.direction)
             .limit(params.page.limit)
                 .offset(params.page.offset)
@@ -171,9 +171,9 @@ const eventDatesDataSource = createDataSource('admin/event/settings/dates', with
                 dateDescription: row.description,
                 dateCompleted: row.completed ? db.currentZonedDateTime() : null,
             })
-            .where(tEventsDates.dateId.equals(row.id))
+            .where(tEventsDates.dateId.equals(row.id)
                 .and(tEventsDates.eventId.equals(context.event.id))
-                .and(tEventsDates.dateDeleted.isNull())
+                .and(tEventsDates.dateDeleted.isNull()))
             .executeUpdate();
 
         LogBuilder.for('UpdateEventKeyDate')

@@ -84,9 +84,9 @@ async function actuallyFetchProductSales(
     // graph as reference lines, and the earliest highlight also serves as a fallback minimum date
     // when no sales have been recorded yet.
     const highlights = await db.selectFrom(tEventsDates)
-        .where(tEventsDates.eventId.equals(event.id))
+        .where(tEventsDates.eventId.equals(event.id)
             .and(tEventsDates.dateType.in([ kDateType.Highlight, kDateType.HighlightFinance ]))
-            .and(tEventsDates.dateDeleted.isNull())
+            .and(tEventsDates.dateDeleted.isNull()))
         .select({
             date: db.dateAsString(tEventsDates.dateDate),
             label: tEventsDates.dateTitle,

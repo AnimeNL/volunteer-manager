@@ -64,9 +64,9 @@ async function verifyAccessCode(plaintext: string, storedValue: string): Promise
  */
 async function consumeAccessCode(userId: number, storedValue: string): Promise<boolean> {
     const deleted = await db.deleteFrom(tUsersAuth)
-        .where(tUsersAuth.userId.equals(userId))
+        .where(tUsersAuth.userId.equals(userId)
             .and(tUsersAuth.authType.equals(kAuthType.code))
-            .and(tUsersAuth.authValue.equals(storedValue))
+            .and(tUsersAuth.authValue.equals(storedValue)))
         .executeDelete();
 
     return deleted > 0;
@@ -78,8 +78,8 @@ async function consumeAccessCode(userId: number, storedValue: string): Promise<b
  */
 export async function clearUserAccessCode(userId: number): Promise<void> {
     await db.deleteFrom(tUsersAuth)
-        .where(tUsersAuth.userId.equals(userId))
-            .and(tUsersAuth.authType.equals(kAuthType.code))
+        .where(tUsersAuth.userId.equals(userId)
+            .and(tUsersAuth.authType.equals(kAuthType.code)))
         .executeDelete();
 }
 
@@ -93,9 +93,9 @@ async function upgradeUserPasswordHash(
     const upgradedHash = await hashPassword(plaintextPassword);
     await db.update(tUsersAuth)
         .set({ authValue: upgradedHash })
-        .where(tUsersAuth.userId.equals(userId))
+        .where(tUsersAuth.userId.equals(userId)
             .and(tUsersAuth.authType.equals(kAuthType.password))
-            .and(tUsersAuth.authValue.equals(previousHash))
+            .and(tUsersAuth.authValue.equals(previousHash)))
         .executeUpdate();
 }
 
@@ -109,9 +109,9 @@ export async function verifyUserCredentials(
         : Promise<CredentialVerificationResult>
 {
     const userId = await db.selectFrom(tUsers)
-        .where(tUsers.username.equals(username))
+        .where(tUsers.username.equals(username)
             .and(tUsers.activated.equals(true))
-            .and(tUsers.anonymized.isNull())
+            .and(tUsers.anonymized.isNull()))
         .selectOneColumn(tUsers.userId)
         .executeSelectNoneOrOne();
 
@@ -123,8 +123,8 @@ export async function verifyUserCredentials(
         : [ kAuthType.password, kAuthType.code ];
 
     const credentials = await db.selectFrom(tUsersAuth)
-        .where(tUsersAuth.userId.equals(userId))
-            .and(tUsersAuth.authType.in(allowedTypes))
+        .where(tUsersAuth.userId.equals(userId)
+            .and(tUsersAuth.authType.in(allowedTypes)))
         .select({
             authType: tUsersAuth.authType,
             authValue: tUsersAuth.authValue,
@@ -240,8 +240,8 @@ export async function setUserPassword(
         if (rotateSessionToken) {
             const affectedRows = await tx.update(tUsers)
                 .set({ sessionToken: tUsers.sessionToken.add(1) })
-                .where(tUsers.userId.equals(userId))
-                    .and(tUsers.sessionToken.equalsIfValue(options?.expectedSessionToken))
+                .where(tUsers.userId.equals(userId)
+                    .and(tUsers.sessionToken.equalsIfValue(options?.expectedSessionToken)))
                 .executeUpdate();
 
             if (!affectedRows)
@@ -249,8 +249,8 @@ export async function setUserPassword(
         }
 
         await tx.deleteFrom(tUsersAuth)
-            .where(tUsersAuth.userId.equals(userId))
-                .and(tUsersAuth.authType.in([ kAuthType.code, kAuthType.password ]))
+            .where(tUsersAuth.userId.equals(userId)
+                .and(tUsersAuth.authType.in([ kAuthType.code, kAuthType.password ])))
             .executeDelete();
 
         await tx.insertInto(tUsersAuth)
@@ -284,9 +284,9 @@ export async function setUserPassword(
  */
 async function getUserSessionToken(userId: number): Promise<number | null> {
     return db.selectFrom(tUsers)
-        .where(tUsers.userId.equals(userId))
+        .where(tUsers.userId.equals(userId)
             .and(tUsers.activated.equals(true))
-            .and(tUsers.anonymized.isNull())
+            .and(tUsers.anonymized.isNull()))
         .selectOneColumn(tUsers.sessionToken)
         .executeSelectNoneOrOne();
 }
@@ -300,10 +300,10 @@ export async function findActiveUser(
     : Promise<{ id: number; firstName: string } | undefined>
 {
     return await db.selectFrom(tUsers)
-        .where(tUsers.userId.equals(userId))
+        .where(tUsers.userId.equals(userId)
             .and(tUsers.sessionToken.equalsIfValue(expectedSessionToken))
             .and(tUsers.activated.equals(true))
-            .and(tUsers.anonymized.isNull())
+            .and(tUsers.anonymized.isNull()))
         .select({
             id: tUsers.userId,
             firstName: tUsers.firstName,
@@ -322,8 +322,8 @@ export async function isValidActivatedUser(username: string): Promise<ValidUserD
             id: tUsers.userId,
             activated: tUsers.activated
         })
-        .where(tUsers.username.equals(username))
-            .and(tUsers.anonymized.isNull())
+        .where(tUsers.username.equals(username)
+            .and(tUsers.anonymized.isNull()))
         .executeSelectNoneOrOne() ?? undefined;
 }
 
@@ -360,9 +360,9 @@ function generateAccessCode(): string {
  */
 export async function createUserAccessCode(userId: number): Promise<string | undefined> {
     const activeUserId = await db.selectFrom(tUsers)
-        .where(tUsers.userId.equals(userId))
+        .where(tUsers.userId.equals(userId)
             .and(tUsers.activated.equals(true))
-            .and(tUsers.anonymized.isNull())
+            .and(tUsers.anonymized.isNull()))
         .selectOneColumn(tUsers.userId)
         .executeSelectNoneOrOne();
 
@@ -375,8 +375,8 @@ export async function createUserAccessCode(userId: number): Promise<string | und
 
     const inserted = await db.transaction(async tx => {
         await tx.deleteFrom(tUsersAuth)
-            .where(tUsersAuth.userId.equals(userId))
-                .and(tUsersAuth.authType.equals(kAuthType.code))
+            .where(tUsersAuth.userId.equals(userId)
+                .and(tUsersAuth.authType.equals(kAuthType.code)))
             .executeDelete();
 
         return tx.insertInto(tUsersAuth)
