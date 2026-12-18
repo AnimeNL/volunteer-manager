@@ -192,4 +192,44 @@ describe('PermissionActions', () => {
         });
         expect(mockInvalidateCache).toHaveBeenCalledWith('permissionRole', { roleId: 'senior' });
     });
+
+    it('blocks non-root admins from bypassing root restrictions via grants or nested roles', async () => {
+        const normalUser = {
+            id: 55,
+            grants: 'event.visible',
+            revokes: null,
+            events: '2026',
+            teams: 'stewards',
+        };
+
+        mockConnection.expect('selectOneRow', () => normalUser);
+        mockConnection.expect('selectManyRows', () => [
+            { id: 'inner-root', grants: 'organisation.impersonation' },
+            { id: 'outer-role', grants: 'inner-root' },
+        ]);
+
+        const nestedRoleResult = await updateAccountPermissions(55, {
+            grants: {},
+            revokes: {},
+            events: [],
+            teams: [],
+            roles: [ 'outer-role' ],
+        });
+        expect(nestedRoleResult.success).toBe(false);
+
+        mockConnection.expect('selectOneRow', () => normalUser);
+        mockConnection.expect('selectManyRows', () => [
+            { id: 'inner-root', grants: 'organisation.impersonation' },
+        ]);
+
+        const roleInGrantsResult = await updateAccountPermissions(55, {
+            grants: { 'inner-root': true },
+            revokes: {},
+            events: [],
+            teams: [],
+            roles: [],
+        });
+        expect(roleInGrantsResult.success).toBe(false);
+        expect(mockInvalidateCache).not.toHaveBeenCalled();
+    });
 });

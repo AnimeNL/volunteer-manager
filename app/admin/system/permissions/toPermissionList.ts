@@ -49,8 +49,12 @@ function collectPermissions(
 
         const permission = path ? `${path}.${permissionName}` : permissionName;
         if (typeof value === 'boolean') {
-            if (value)
+            if (value) {
+                if (!Object.hasOwn(kPermissions, permission))
+                    throw new Error(`Unknown permission: "${permission}"`);
+
                 permissions.push(permission);
+            }
 
         } else if (value && typeof value === 'object' && !Array.isArray(value)) {
             const record = value as Record<string, unknown>;

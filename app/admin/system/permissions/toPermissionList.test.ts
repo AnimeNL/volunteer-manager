@@ -16,7 +16,7 @@ describe('toPermissionList', () => {
     });
 
     it('should be able to translate boolean-based permissions to a list', () => {
-        expect(toPermissionList({ admin: true }, rootAccess, emptyAccess)).toBe('admin');
+        expect(toPermissionList({ root: true }, rootAccess, emptyAccess)).toBe('root');
         expect(toPermissionList({ event: { visible: true } }, rootAccess, emptyAccess))
             .toBe('event.visible');
         expect(toPermissionList({ event: { visible: false } }, rootAccess, emptyAccess))
@@ -97,6 +97,8 @@ describe('toPermissionList', () => {
         expect(() => toPermissionList({ system: { logs: true } }, adminAccess, emptyAccess))
             .toThrow();
 
+        expect(() => toPermissionList({ 'senior-ops': true }, adminAccess, emptyAccess))
+            .toThrow('Unknown permission: "senior-ops"');
         expect(() =>
             validatePermissionRestrictions([ 'organisation' ], adminAccess, emptyAccess))
                 .toThrow();

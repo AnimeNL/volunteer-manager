@@ -17,6 +17,29 @@ import db, { tPermissionsRoles, tUsers } from '@lib/database';
 import { kAnyEvent, kAnyTeam } from '@lib/auth/access';
 
 /**
+ * Recursively expands all permissions granted by `role`, following any nested role references while
+ * guarding against cycles.
+ */
+function expandRoleGrants(
+    role: string, knownRoles: ReadonlyMap<string, string[]>, visited = new Set<string>()): string[]
+{
+    if (visited.has(role))
+        return [];
+
+    visited.add(role);
+
+    const expanded: string[] = [];
+    for (const grant of knownRoles.get(role) ?? []) {
+        if (knownRoles.has(grant))
+            expanded.push(...expandRoleGrants(grant, knownRoles, visited));
+        else
+            expanded.push(grant);
+    }
+
+    return expanded;
+}
+
+/**
  * Data associated with an account permission update.
  */
 const kAccountPermissionData = z.object({
@@ -89,7 +112,8 @@ export async function updateAccountPermissions(userId: number, formData: unknown
                 }
 
                 try {
-                    validatePermissionRestrictions(roleGrants, access, existingAccess);
+                    validatePermissionRestrictions(
+                        expandRoleGrants(role, knownRoles), access, existingAccess);
                 } catch (error: any) {
                     return { success: false, error: error.message };
                 }
