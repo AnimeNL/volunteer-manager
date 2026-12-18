@@ -17,8 +17,7 @@ import db, { tDisplays } from '@lib/database';
  * through to the dedicated Displays page allowing them to be configured as required.
  */
 export async function DisplaysCard() {
-    const currentTime = Temporal.Now.zonedDateTimeISO();
-    const onlineCutoffTime = currentTime.subtract({ minutes: 10 });
+    const onlineCutoffTime = db.currentZonedDateTime().subtract({ minutes: 10 });
 
     const onlineDisplays = await db.selectFrom(tDisplays)
         .where(tDisplays.displayCheckIn.greaterOrEqual(onlineCutoffTime))
