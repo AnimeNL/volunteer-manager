@@ -10,17 +10,17 @@
 import { Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { createEncryptedColumnAdapter } from '../ColumnCrypto';
+import { createEncryptedColumnType } from '../ColumnCrypto';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
-const kRefundTicketNumberAdapter = createEncryptedColumnAdapter({
+const kRefundTicketNumberType = createEncryptedColumnType({
     table: 'users_events_preferences_refunds',
     column: 'refund_ticket_number',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_REFUNDS',
     typeName: 'EncryptedUsersEventsPreferencesRefundsRefundTicketNumber',
 });
 
-const kRefundAccountIbanAdapter = createEncryptedColumnAdapter({
+const kRefundAccountIbanType = createEncryptedColumnType({
     table: 'users_events_preferences_refunds',
     column: 'refund_account_iban',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_REFUNDS',
@@ -28,7 +28,7 @@ const kRefundAccountIbanAdapter = createEncryptedColumnAdapter({
     anonymizedLabel: '(anonymized)',
 });
 
-const kRefundAccountNameAdapter = createEncryptedColumnAdapter({
+const kRefundAccountNameType = createEncryptedColumnType({
     table: 'users_events_preferences_refunds',
     column: 'refund_account_name',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_REFUNDS',
@@ -42,9 +42,9 @@ export class UsersEventsPreferencesRefundsTable extends Table<DBConnection, 'Use
     preferenceVersion = this.column('preference_version', UtcZonedDateTimeType);
     preferenceVersionIsLatest = this.column('preference_version_is_latest', 'boolean');
     preferenceVersionUserId = this.column('preference_version_user_id', 'int');
-    refundTicketNumber = this.optionalColumnWithDefaultValue<string>('refund_ticket_number', 'custom', 'EncryptedUsersEventsPreferencesRefundsRefundTicketNumber', kRefundTicketNumberAdapter);
-    refundAccountIban = this.column<string>('refund_account_iban', 'custom', 'EncryptedUsersEventsPreferencesRefundsRefundAccountIban', kRefundAccountIbanAdapter);
-    refundAccountName = this.column<string>('refund_account_name', 'custom', 'EncryptedUsersEventsPreferencesRefundsRefundAccountName', kRefundAccountNameAdapter);
+    refundTicketNumber = this.optionalColumnWithDefaultValue('refund_ticket_number', kRefundTicketNumberType);
+    refundAccountIban = this.column('refund_account_iban', kRefundAccountIbanType);
+    refundAccountName = this.column('refund_account_name', kRefundAccountNameType);
 
     constructor() {
         super('users_events_preferences_refunds');

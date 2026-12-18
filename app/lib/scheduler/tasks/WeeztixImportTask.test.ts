@@ -1,12 +1,16 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { DefaultTypeAdapter } from 'ts-sql-query';
+import type {
+    DefaultTypeAdapter,
+    TypeAdapterValueFromDBContext,
+    TypeAdapterValueToDBContext,
+} from 'ts-sql-query';
 
 import type { Order } from '@lib/integrations/weeztix/WeeztixTypes';
 import { TaskContext } from '../TaskContext';
 import { WeeztixImportTask } from './WeeztixImportTask';
-import { createEncryptedColumnAdapter } from '@lib/database/ColumnCrypto';
+import { createEncryptedColumnType } from '@lib/database/ColumnCrypto';
 import { formatDate } from '@lib/Temporal';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -14,12 +18,13 @@ const kNoopNext: DefaultTypeAdapter = {
     transformValueFromDB: value => value,
     transformValueToDB: value => value,
     transformPlaceholder: () => '',
+    transformProjection: sql => sql,
 };
 
-const kColumnAdapters = {
+const kColumnTypes = {
     orders: {
         typeName: 'EncryptedWeeztixOrdersWeeztixOrderName',
-        adapter: createEncryptedColumnAdapter({
+        typeClass: createEncryptedColumnType({
             table: 'weeztix_orders',
             column: 'weeztix_order_name',
             keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -29,7 +34,7 @@ const kColumnAdapters = {
     },
     purchases: {
         typeName: 'EncryptedWeeztixPurchasesWeeztixPurchaseName',
-        adapter: createEncryptedColumnAdapter({
+        typeClass: createEncryptedColumnType({
             table: 'weeztix_purchases',
             column: 'weeztix_purchase_name',
             keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -39,7 +44,7 @@ const kColumnAdapters = {
     },
     tickets: {
         typeName: 'EncryptedWeeztixTicketsWeeztixTicketName',
-        adapter: createEncryptedColumnAdapter({
+        typeClass: createEncryptedColumnType({
             table: 'weeztix_tickets',
             column: 'weeztix_ticket_name',
             keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -49,7 +54,7 @@ const kColumnAdapters = {
     },
     ticketMetaNickname: {
         typeName: 'EncryptedWeeztixTicketsWeeztixTicketMetaNickname',
-        adapter: createEncryptedColumnAdapter({
+        typeClass: createEncryptedColumnType({
             table: 'weeztix_tickets',
             column: 'weeztix_ticket_meta_nickname',
             keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -58,7 +63,7 @@ const kColumnAdapters = {
     },
     ticketMetaOrganisation: {
         typeName: 'EncryptedWeeztixTicketsWeeztixTicketMetaOrganisation',
-        adapter: createEncryptedColumnAdapter({
+        typeClass: createEncryptedColumnType({
             table: 'weeztix_tickets',
             column: 'weeztix_ticket_meta_organisation',
             keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -67,14 +72,20 @@ const kColumnAdapters = {
     },
 };
 
-function encryptName(table: keyof typeof kColumnAdapters, value: string) {
-    const { adapter, typeName } = kColumnAdapters[table];
-    return adapter.transformValueToDB(value, typeName, kNoopNext);
+function encryptName(table: keyof typeof kColumnTypes, value: string) {
+    const { typeClass, typeName } = kColumnTypes[table];
+    return typeClass.transformValueToDB(
+        value,
+        { requestedType: { type: typeName } } as unknown as TypeAdapterValueToDBContext,
+        kNoopNext);
 }
 
-function decryptName(table: keyof typeof kColumnAdapters, raw: unknown) {
-    const { adapter, typeName } = kColumnAdapters[table];
-    return adapter.transformValueFromDB(raw, typeName, kNoopNext);
+function decryptName(table: keyof typeof kColumnTypes, raw: unknown) {
+    const { typeClass, typeName } = kColumnTypes[table];
+    return typeClass.transformValueFromDB(
+        raw,
+        { requestedType: { type: typeName } } as unknown as TypeAdapterValueFromDBContext,
+        kNoopNext);
 }
 
 const mockListOrders = vi.fn();

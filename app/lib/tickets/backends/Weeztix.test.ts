@@ -1,11 +1,11 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { DefaultTypeAdapter } from 'ts-sql-query';
+import type { DefaultTypeAdapter, TypeAdapterValueToDBContext } from 'ts-sql-query';
 
 import { Cache } from '@lib/cache';
 import { Weeztix } from './Weeztix';
-import { createEncryptedColumnAdapter } from '@lib/database/ColumnCrypto';
+import { createEncryptedColumnType } from '@lib/database/ColumnCrypto';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -13,9 +13,10 @@ const kNoopNext: DefaultTypeAdapter = {
     transformValueFromDB: value => value,
     transformValueToDB: value => value,
     transformPlaceholder: () => '',
+    transformProjection: sql => sql,
 };
 
-const kOrderNameAdapter = createEncryptedColumnAdapter({
+const kOrderNameType = createEncryptedColumnType({
     table: 'weeztix_orders',
     column: 'weeztix_order_name',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -23,7 +24,7 @@ const kOrderNameAdapter = createEncryptedColumnAdapter({
     anonymizedLabel: '(anonymized)',
 });
 
-const kTicketNameAdapter = createEncryptedColumnAdapter({
+const kTicketNameType = createEncryptedColumnType({
     table: 'weeztix_tickets',
     column: 'weeztix_ticket_name',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -32,13 +33,19 @@ const kTicketNameAdapter = createEncryptedColumnAdapter({
 });
 
 function encryptOrderName(value: string) {
-    return kOrderNameAdapter.transformValueToDB(
-        value, 'EncryptedWeeztixOrdersWeeztixOrderName', kNoopNext);
+    return kOrderNameType.transformValueToDB(
+        value,
+        { requestedType: { type: 'EncryptedWeeztixOrdersWeeztixOrderName' } } as unknown as
+            TypeAdapterValueToDBContext,
+        kNoopNext);
 }
 
 function encryptTicketName(value: string) {
-    return kTicketNameAdapter.transformValueToDB(
-        value, 'EncryptedWeeztixTicketsWeeztixTicketName', kNoopNext);
+    return kTicketNameType.transformValueToDB(
+        value,
+        { requestedType: { type: 'EncryptedWeeztixTicketsWeeztixTicketName' } } as unknown as
+            TypeAdapterValueToDBContext,
+        kNoopNext);
 }
 
 const mockGetOrder = vi.fn();

@@ -10,7 +10,7 @@
 import { EnumType, Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { createEncryptedColumnAdapter } from '../ColumnCrypto';
+import { createEncryptedColumnType } from '../ColumnCrypto';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kLanguage = {
@@ -22,7 +22,7 @@ const kLanguageType = EnumType.of('Language', Object.values(kLanguage));
 
 export type Language = keyof typeof kLanguage;
 
-const kParticipationSuspendedAdapter = createEncryptedColumnAdapter({
+const kParticipationSuspendedType = createEncryptedColumnType({
     table: 'users',
     column: 'participation_suspended',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS',
@@ -43,7 +43,7 @@ export class UsersTable extends Table<DBConnection, 'UsersTable'> {
     discordHandleUpdated = this.optionalColumnWithDefaultValue('discord_handle_updated', UtcZonedDateTimeType);
     avatarId = this.optionalColumnWithDefaultValue('avatar_id', 'int');
     privileges = this.columnWithDefaultValue('privileges', 'bigint');
-    participationSuspended = this.optionalColumnWithDefaultValue<string>('participation_suspended', 'custom', 'EncryptedUsersParticipationSuspended', kParticipationSuspendedAdapter);
+    participationSuspended = this.optionalColumnWithDefaultValue('participation_suspended', kParticipationSuspendedType);
     permissionsGrants = this.optionalColumnWithDefaultValue('permissions_grants', 'string');
     permissionsRevokes = this.optionalColumnWithDefaultValue('permissions_revokes', 'string');
     permissionsEvents = this.optionalColumnWithDefaultValue('permissions_events', 'string');

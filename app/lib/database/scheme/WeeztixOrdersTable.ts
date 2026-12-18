@@ -10,10 +10,10 @@
 import { Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { createEncryptedColumnAdapter } from '../ColumnCrypto';
+import { createEncryptedColumnType } from '../ColumnCrypto';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
-const kWeeztixOrderNameAdapter = createEncryptedColumnAdapter({
+const kWeeztixOrderNameType = createEncryptedColumnType({
     table: 'weeztix_orders',
     column: 'weeztix_order_name',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -24,7 +24,7 @@ const kWeeztixOrderNameAdapter = createEncryptedColumnAdapter({
 export class WeeztixOrdersTable extends Table<DBConnection, 'WeeztixOrdersTable'> {
     weeztixGuid = this.column('weeztix_guid', 'string');
     weeztixEventGuid = this.column('weeztix_event_guid', 'string');
-    weeztixOrderName = this.optionalColumnWithDefaultValue<string>('weeztix_order_name', 'custom', 'EncryptedWeeztixOrdersWeeztixOrderName', kWeeztixOrderNameAdapter);
+    weeztixOrderName = this.optionalColumnWithDefaultValue('weeztix_order_name', kWeeztixOrderNameType);
     weeztixOrderStatus = this.column('weeztix_order_status', 'string');
     weeztixOrderUtmSource = this.optionalColumnWithDefaultValue('weeztix_order_utm_source', 'string');
     weeztixOrderUtmMedium = this.optionalColumnWithDefaultValue('weeztix_order_utm_medium', 'string');

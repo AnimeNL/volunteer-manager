@@ -93,14 +93,9 @@ do {
 
     // Blob and VARBINARY types will be represented as a Uint8Array, which is compatible with the
     // Buffer that the underlying MariaDB library uses on the transport layer.
-    generator.registerTypeAdapter(/^((tiny|medium|long)?blob|varbinary\(\d+\))$/i, {
-        type: 'custom',
-        typeName: 'Blob',
-        valueType: 'Uint8Array<ArrayBuffer>',
-        adapter: {
-            importPath: '../BlobTypeAdapter',
-            name: 'BlobTypeAdapter',
-        },
+    generator.registerCustomType(/^((tiny|medium|long)?blob|varbinary\(\d+\))$/i, {
+        importPath: '../BlobTypeAdapter',
+        name: 'BlobType',
     });
 
     // DATE and TIME columns use `ts-sql-query`'s built-in `Temporal` types.

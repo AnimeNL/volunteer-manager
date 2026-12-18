@@ -22,48 +22,19 @@ export type BuiltInColumnType =
     | 'localDateTime';
 
 /**
- * Custom `ts-sql-query` column types that accept a `typeName` and optional `TypeAdapter`.
+ * Reference to a custom data type class exported from another module.
  */
-type CustomColumnType =
-    | 'custom'
-    | 'customComparable'
-    | 'customInt'
-    | 'customDouble'
-    | 'customUuid'
-    | 'customLocalDate'
-    | 'customLocalTime'
-    | 'customLocalDateTime';
-
-/**
- * Reference to a `TypeAdapter` instance exported from another module.
- */
-interface TypeAdapterReference {
-    importPath: string;
-    name: string;
-}
-
-/**
- * Mapping configuration for a custom `TypeAdapter`-backed column type.
- */
-export interface TypeAdapterMapping {
-    type: CustomColumnType;
-    typeName: string;
-    valueType: string;
-    adapter: TypeAdapterReference;
-}
-
 export interface CustomTypeReference {
     importPath: string;
     name: string;
 }
 
 /**
- * Rule matching a SQL column type to a built-in type, a custom data type class, or a custom
- * `TypeAdapter` mapping.
+ * Rule matching a SQL column type to either a built-in type or a custom data type class.
  */
 export interface TypeRule {
     pattern: RegExp;
-    mapping: { type: BuiltInColumnType } | { customType: CustomTypeReference } | TypeAdapterMapping;
+    mapping: { type: BuiltInColumnType } | { customType: CustomTypeReference };
 }
 
 /**
@@ -91,7 +62,7 @@ interface EnumDefinition {
     values: string[];
 }
 
-interface EncryptedAdapterDefinition {
+interface EncryptedTypeDefinition {
     constName: string;
     table: string;
     column: string;
@@ -103,7 +74,6 @@ interface EncryptedAdapterDefinition {
 interface ResolvedColumn {
     propertyName: string;
     method: string;
-    genericType?: string;
     args: string[];
 }
 
@@ -142,7 +112,7 @@ export class TableEmitter {
 
         const usedAdapters = new Map<string, string>();
         const enums: EnumDefinition[] = [];
-        const encryptedAdapters: EncryptedAdapterDefinition[] = [];
+        const encryptedTypes: EncryptedTypeDefinition[] = [];
         const resolvedColumns = table.columns.map(column =>
             this.#resolveColumn(
                 table.name,
@@ -151,15 +121,15 @@ export class TableEmitter {
                 primaryKeys.has(column.name),
                 usedAdapters,
                 enums,
-                encryptedAdapters,
+                encryptedTypes,
             ));
 
         const sections: string[] = [
             this.#emitHeader().join('\n'),
             this.#emitImports(usedAdapters, enums.length > 0).join('\n'),
             ...enums.map(enumDef => this.#emitEnum(enumDef).join('\n')),
-            ...encryptedAdapters.map(
-                adapterDef => this.#emitEncryptedAdapter(adapterDef).join('\n')),
+            ...encryptedTypes.map(
+                typeDef => this.#emitEncryptedType(typeDef).join('\n')),
             this.#emitTableClass(className, table.name, resolvedColumns).join('\n'),
             `export const ${instanceName} = new ${className}();`,
         ];
@@ -177,16 +147,15 @@ export class TableEmitter {
         isPrimaryKey: boolean,
         usedAdapters: Map<string, string>,
         enums: EnumDefinition[],
-        encryptedAdapters: EncryptedAdapterDefinition[],
+        encryptedTypes: EncryptedTypeDefinition[],
     ): ResolvedColumn {
         const method = this.#selectMethod(column, isPrimaryKey);
         const resolvedType = this.#resolveColumnType(
-            tableName, tableBaseName, column, usedAdapters, enums, encryptedAdapters);
+            tableName, tableBaseName, column, usedAdapters, enums, encryptedTypes);
 
         return {
             propertyName: this.#toCamelCase(column.name),
             method,
-            genericType: resolvedType.genericType,
             args: [ `'${column.name}'`, ...resolvedType.args ],
         };
     }
@@ -207,8 +176,8 @@ export class TableEmitter {
         column: ColumnSchema,
         usedAdapters: Map<string, string>,
         enums: EnumDefinition[],
-        encryptedAdapters: EncryptedAdapterDefinition[],
-    ): { genericType?: string; args: string[] } {
+        encryptedTypes: EncryptedTypeDefinition[],
+    ): { args: string[] } {
         const encrypted = this.#encryptedColumns.get(`${tableName}.${column.name}`);
         if (encrypted) {
             if (!kBinaryColumnTypePattern.test(column.type)) {
@@ -218,11 +187,11 @@ export class TableEmitter {
             }
 
             const columnPascal = this.#toPascalCase(column.name);
-            const constName = `k${columnPascal}Adapter`;
+            const constName = `k${columnPascal}Type`;
             const typeName = `Encrypted${tableBaseName}${columnPascal}`;
 
-            usedAdapters.set('createEncryptedColumnAdapter', '../ColumnCrypto');
-            encryptedAdapters.push({
+            usedAdapters.set('createEncryptedColumnType', '../ColumnCrypto');
+            encryptedTypes.push({
                 constName,
                 table: encrypted.table,
                 column: encrypted.column,
@@ -232,8 +201,7 @@ export class TableEmitter {
             });
 
             return {
-                genericType: 'string',
-                args: [ "'custom'", `'${typeName}'`, constName ],
+                args: [ constName ],
             };
         }
 
@@ -244,18 +212,6 @@ export class TableEmitter {
             if ('customType' in rule.mapping) {
                 usedAdapters.set(rule.mapping.customType.name, rule.mapping.customType.importPath);
                 return { args: [ rule.mapping.customType.name ] };
-            }
-
-            if ('adapter' in rule.mapping) {
-                usedAdapters.set(rule.mapping.adapter.name, rule.mapping.adapter.importPath);
-                return {
-                    genericType: rule.mapping.valueType,
-                    args: [
-                        `'${rule.mapping.type}'`,
-                        `'${rule.mapping.typeName}'`,
-                        rule.mapping.adapter.name,
-                    ],
-                };
             }
 
             return { args: [ `'${rule.mapping.type}'` ] };
@@ -348,18 +304,18 @@ export class TableEmitter {
         return lines;
     }
 
-    #emitEncryptedAdapter(adapterDef: EncryptedAdapterDefinition): string[] {
+    #emitEncryptedType(typeDef: EncryptedTypeDefinition): string[] {
         const escape = (value: string) => value.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
         const lines = [
-            `const ${adapterDef.constName} = createEncryptedColumnAdapter({`,
-            `    table: '${escape(adapterDef.table)}',`,
-            `    column: '${escape(adapterDef.column)}',`,
-            `    keysEnv: '${escape(adapterDef.keysEnv)}',`,
-            `    typeName: '${escape(adapterDef.typeName)}',`,
+            `const ${typeDef.constName} = createEncryptedColumnType({`,
+            `    table: '${escape(typeDef.table)}',`,
+            `    column: '${escape(typeDef.column)}',`,
+            `    keysEnv: '${escape(typeDef.keysEnv)}',`,
+            `    typeName: '${escape(typeDef.typeName)}',`,
         ];
 
-        if (adapterDef.anonymizedLabel !== undefined)
-            lines.push(`    anonymizedLabel: '${escape(adapterDef.anonymizedLabel)}',`);
+        if (typeDef.anonymizedLabel !== undefined)
+            lines.push(`    anonymizedLabel: '${escape(typeDef.anonymizedLabel)}',`);
 
         lines.push('});');
         return lines;
@@ -372,9 +328,8 @@ export class TableEmitter {
     ): string[] {
         const lines = [ `export class ${className} extends Table<DBConnection, '${className}'> {` ];
         for (const col of columns) {
-            const generic = col.genericType ? `<${col.genericType}>` : '';
             const args = col.args.join(', ');
-            lines.push(`    ${col.propertyName} = this.${col.method}${generic}(${args});`);
+            lines.push(`    ${col.propertyName} = this.${col.method}(${args});`);
         }
 
         lines.push('');

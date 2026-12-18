@@ -10,31 +10,31 @@
 import { Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { createEncryptedColumnAdapter } from '../ColumnCrypto';
+import { createEncryptedColumnType } from '../ColumnCrypto';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
-const kBookingFirstNameAdapter = createEncryptedColumnAdapter({
+const kBookingFirstNameType = createEncryptedColumnType({
     table: 'hotels_bookings',
     column: 'booking_first_name',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_HOTELS',
     typeName: 'EncryptedHotelsBookingsBookingFirstName',
 });
 
-const kBookingSecondNameAdapter = createEncryptedColumnAdapter({
+const kBookingSecondNameType = createEncryptedColumnType({
     table: 'hotels_bookings',
     column: 'booking_second_name',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_HOTELS',
     typeName: 'EncryptedHotelsBookingsBookingSecondName',
 });
 
-const kBookingThirdNameAdapter = createEncryptedColumnAdapter({
+const kBookingThirdNameType = createEncryptedColumnType({
     table: 'hotels_bookings',
     column: 'booking_third_name',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_HOTELS',
     typeName: 'EncryptedHotelsBookingsBookingThirdName',
 });
 
-const kBookingReservationAdapter = createEncryptedColumnAdapter({
+const kBookingReservationType = createEncryptedColumnType({
     table: 'hotels_bookings',
     column: 'booking_reservation',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_HOTELS',
@@ -48,12 +48,12 @@ export class HotelsBookingsTable extends Table<DBConnection, 'HotelsBookingsTabl
     bookingCheckIn = this.column('booking_check_in', 'plainDate');
     bookingCheckOut = this.column('booking_check_out', 'plainDate');
     bookingFirstUserId = this.optionalColumnWithDefaultValue('booking_first_user_id', 'int');
-    bookingFirstName = this.optionalColumnWithDefaultValue<string>('booking_first_name', 'custom', 'EncryptedHotelsBookingsBookingFirstName', kBookingFirstNameAdapter);
+    bookingFirstName = this.optionalColumnWithDefaultValue('booking_first_name', kBookingFirstNameType);
     bookingSecondUserId = this.optionalColumnWithDefaultValue('booking_second_user_id', 'int');
-    bookingSecondName = this.optionalColumnWithDefaultValue<string>('booking_second_name', 'custom', 'EncryptedHotelsBookingsBookingSecondName', kBookingSecondNameAdapter);
+    bookingSecondName = this.optionalColumnWithDefaultValue('booking_second_name', kBookingSecondNameType);
     bookingThirdUserId = this.optionalColumnWithDefaultValue('booking_third_user_id', 'int');
-    bookingThirdName = this.optionalColumnWithDefaultValue<string>('booking_third_name', 'custom', 'EncryptedHotelsBookingsBookingThirdName', kBookingThirdNameAdapter);
-    bookingReservation = this.optionalColumnWithDefaultValue<string>('booking_reservation', 'custom', 'EncryptedHotelsBookingsBookingReservation', kBookingReservationAdapter);
+    bookingThirdName = this.optionalColumnWithDefaultValue('booking_third_name', kBookingThirdNameType);
+    bookingReservation = this.optionalColumnWithDefaultValue('booking_reservation', kBookingReservationType);
     bookingConfirmed = this.optionalColumnWithDefaultValue('booking_confirmed', UtcZonedDateTimeType);
     bookingCreated = this.columnWithDefaultValue('booking_created', UtcZonedDateTimeType);
     bookingDeleted = this.optionalColumnWithDefaultValue('booking_deleted', UtcZonedDateTimeType);

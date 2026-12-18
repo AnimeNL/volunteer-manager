@@ -10,7 +10,7 @@
 import { EnumType, Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { createEncryptedColumnAdapter } from '../ColumnCrypto';
+import { createEncryptedColumnType } from '../ColumnCrypto';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kRegistrationStatus = {
@@ -24,7 +24,7 @@ const kRegistrationStatusType = EnumType.of('RegistrationStatus', Object.values(
 
 export type RegistrationStatus = keyof typeof kRegistrationStatus;
 
-const kRegistrationNotesAdapter = createEncryptedColumnAdapter({
+const kRegistrationNotesType = createEncryptedColumnType({
     table: 'users_events',
     column: 'registration_notes',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS',
@@ -39,7 +39,7 @@ export class UsersEventsTable extends Table<DBConnection, 'UsersEventsTable'> {
     registrationDate = this.optionalColumnWithDefaultValue('registration_date', UtcZonedDateTimeType);
     registrationStatus = this.columnWithDefaultValue('registration_status', kRegistrationStatusType);
     registrationOwnerId = this.optionalColumnWithDefaultValue('registration_owner_id', 'int');
-    registrationNotes = this.optionalColumnWithDefaultValue<string>('registration_notes', 'custom', 'EncryptedUsersEventsRegistrationNotes', kRegistrationNotesAdapter);
+    registrationNotes = this.optionalColumnWithDefaultValue('registration_notes', kRegistrationNotesType);
     hotelEligible = this.optionalColumnWithDefaultValue('hotel_eligible', 'boolean');
     trainingEligible = this.optionalColumnWithDefaultValue('training_eligible', 'boolean');
     availabilityEventLimit = this.optionalColumnWithDefaultValue('availability_event_limit', 'int');

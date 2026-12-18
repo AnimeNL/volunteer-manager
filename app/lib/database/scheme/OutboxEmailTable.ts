@@ -10,24 +10,24 @@
 import { Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { createEncryptedColumnAdapter } from '../ColumnCrypto';
+import { createEncryptedColumnType } from '../ColumnCrypto';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
-const kOutboxHeadersAdapter = createEncryptedColumnAdapter({
+const kOutboxHeadersType = createEncryptedColumnType({
     table: 'outbox_email',
     column: 'outbox_headers',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_OUTBOX',
     typeName: 'EncryptedOutboxEmailOutboxHeaders',
 });
 
-const kOutboxBodyHtmlAdapter = createEncryptedColumnAdapter({
+const kOutboxBodyHtmlType = createEncryptedColumnType({
     table: 'outbox_email',
     column: 'outbox_body_html',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_OUTBOX',
     typeName: 'EncryptedOutboxEmailOutboxBodyHtml',
 });
 
-const kOutboxBodyTextAdapter = createEncryptedColumnAdapter({
+const kOutboxBodyTextType = createEncryptedColumnType({
     table: 'outbox_email',
     column: 'outbox_body_text',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_OUTBOX',
@@ -45,10 +45,10 @@ export class OutboxEmailTable extends Table<DBConnection, 'OutboxEmailTable'> {
     outboxToUserId = this.optionalColumnWithDefaultValue('outbox_to_user_id', 'int');
     outboxCc = this.optionalColumnWithDefaultValue('outbox_cc', 'string');
     outboxBcc = this.optionalColumnWithDefaultValue('outbox_bcc', 'string');
-    outboxHeaders = this.optionalColumnWithDefaultValue<string>('outbox_headers', 'custom', 'EncryptedOutboxEmailOutboxHeaders', kOutboxHeadersAdapter);
+    outboxHeaders = this.optionalColumnWithDefaultValue('outbox_headers', kOutboxHeadersType);
     outboxSubject = this.column('outbox_subject', 'string');
-    outboxBodyHtml = this.column<string>('outbox_body_html', 'custom', 'EncryptedOutboxEmailOutboxBodyHtml', kOutboxBodyHtmlAdapter);
-    outboxBodyText = this.column<string>('outbox_body_text', 'custom', 'EncryptedOutboxEmailOutboxBodyText', kOutboxBodyTextAdapter);
+    outboxBodyHtml = this.column('outbox_body_html', kOutboxBodyHtmlType);
+    outboxBodyText = this.column('outbox_body_text', kOutboxBodyTextType);
     outboxLogs = this.optionalColumnWithDefaultValue('outbox_logs', 'string');
     outboxErrorName = this.optionalColumnWithDefaultValue('outbox_error_name', 'string');
     outboxErrorCause = this.optionalColumnWithDefaultValue('outbox_error_cause', 'string');

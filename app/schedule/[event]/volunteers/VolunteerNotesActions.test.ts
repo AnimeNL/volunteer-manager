@@ -4,7 +4,8 @@
 import { AccessControl } from '@lib/auth/access';
 import { VolunteerAccess } from '../lib/access/VolunteerAccess';
 import { buildTestEventState } from '@lib/test/eventState';
-import { createEncryptedColumnAdapter } from '@lib/database/ColumnCrypto';
+import { createEncryptedColumnType } from '@lib/database/ColumnCrypto';
+import type { TypeAdapterValueFromDBContext } from 'ts-sql-query';
 import { spyOnAuthUser } from '@lib/test/authMock';
 import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
@@ -84,19 +85,21 @@ describe('VolunteerNotesActions', () => {
 
         expect(result).toEqual({ success: true });
         expect(executedParams[0][0]).toBeInstanceOf(Buffer);
-        const notesAdapter = createEncryptedColumnAdapter({
+        const notesType = createEncryptedColumnType({
             table: 'users_events',
             column: 'registration_notes',
             keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS',
             typeName: 'EncryptedUsersEventsRegistrationNotes',
         });
-        expect(notesAdapter.transformValueFromDB(
+        expect(notesType.transformValueFromDB(
             executedParams[0][0],
-            'EncryptedUsersEventsRegistrationNotes',
+            { requestedType: { type: 'EncryptedUsersEventsRegistrationNotes' } } as unknown as
+                TypeAdapterValueFromDBContext,
             {
                 transformValueFromDB: v => v,
                 transformValueToDB: v => v,
                 transformPlaceholder: () => '',
+                transformProjection: sql => sql,
             })).toBe('Has venue keys');
         expect(executedParams[1]).toContain(null);
         expect(mockInvalidateCache).toHaveBeenCalledTimes(1);

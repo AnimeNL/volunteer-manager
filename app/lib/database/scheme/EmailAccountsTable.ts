@@ -10,10 +10,10 @@
 import { Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { createEncryptedColumnAdapter } from '../ColumnCrypto';
+import { createEncryptedColumnType } from '../ColumnCrypto';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
-const kEmailAccountSmtpPasswordAdapter = createEncryptedColumnAdapter({
+const kEmailAccountSmtpPasswordType = createEncryptedColumnType({
     table: 'email_accounts',
     column: 'email_account_smtp_password',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_SECRETS',
@@ -26,7 +26,7 @@ export class EmailAccountsTable extends Table<DBConnection, 'EmailAccountsTable'
     emailAccountSmtpHostname = this.column('email_account_smtp_hostname', 'string');
     emailAccountSmtpPort = this.column('email_account_smtp_port', 'int');
     emailAccountSmtpUsername = this.column('email_account_smtp_username', 'string');
-    emailAccountSmtpPassword = this.column<string>('email_account_smtp_password', 'custom', 'EncryptedEmailAccountsEmailAccountSmtpPassword', kEmailAccountSmtpPasswordAdapter);
+    emailAccountSmtpPassword = this.column('email_account_smtp_password', kEmailAccountSmtpPasswordType);
     emailAccountCreated = this.column('email_account_created', UtcZonedDateTimeType);
     emailAccountUpdated = this.column('email_account_updated', UtcZonedDateTimeType);
     emailAccountDeleted = this.optionalColumnWithDefaultValue('email_account_deleted', UtcZonedDateTimeType);

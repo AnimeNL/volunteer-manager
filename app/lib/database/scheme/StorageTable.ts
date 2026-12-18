@@ -10,7 +10,7 @@
 import { EnumType, Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { BlobTypeAdapter } from '../BlobTypeAdapter';
+import { BlobType } from '../BlobTypeAdapter';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kFileType = {
@@ -30,7 +30,7 @@ export class StorageTable extends Table<DBConnection, 'StorageTable'> {
     fileType = this.column('file_type', kFileTypeType);
     fileMimeType = this.column('file_mime_type', 'string');
     fileDate = this.column('file_date', UtcZonedDateTimeType);
-    fileData = this.column<Uint8Array<ArrayBuffer>>('file_data', 'custom', 'Blob', BlobTypeAdapter);
+    fileData = this.column('file_data', BlobType);
     userId = this.optionalColumnWithDefaultValue('user_id', 'int');
 
     constructor() {

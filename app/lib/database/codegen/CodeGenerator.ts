@@ -10,7 +10,6 @@ import {
     type CustomTypeReference,
     type EncryptedColumnConfig,
     TableEmitter,
-    type TypeAdapterMapping,
     type TypeRule,
 } from './TableEmitter.ts';
 
@@ -47,13 +46,6 @@ export class CodeGenerator {
      */
     registerCustomType(pattern: RegExp, customType: CustomTypeReference): void {
         this.#typeRules.push({ pattern, mapping: { customType } });
-    }
-
-    /**
-     * Registers a SQL column type pattern to map to a custom `TypeAdapter`-backed column type.
-     */
-    registerTypeAdapter(pattern: RegExp, mapping: TypeAdapterMapping): void {
-        this.#typeRules.push({ pattern, mapping });
     }
 
     /**

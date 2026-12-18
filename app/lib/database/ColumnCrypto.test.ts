@@ -1,9 +1,13 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { DefaultTypeAdapter } from 'ts-sql-query';
+import type {
+    DefaultTypeAdapter,
+    TypeAdapterValueFromDBContext,
+    TypeAdapterValueToDBContext,
+} from 'ts-sql-query';
 
-import { createEncryptedColumnAdapter } from './ColumnCrypto';
+import { createEncryptedColumnType } from './ColumnCrypto';
 
 describe('ColumnCrypto', () => {
     const kEnvVar = 'APP_TEST_COLUMN_ENCRYPTION_KEYS';
@@ -15,9 +19,22 @@ describe('ColumnCrypto', () => {
         transformValueFromDB(value: unknown): unknown { return value; },
         transformValueToDB(value: unknown): unknown { return value; },
         transformPlaceholder(): string { return ''; },
+        transformProjection(sql: string): string { return sql; },
     };
 
     const kTypeName = 'EncryptedTestValue';
+    const kFromContext = {
+        requestedType: { type: kTypeName },
+    } as unknown as TypeAdapterValueFromDBContext;
+    const kToContext = {
+        requestedType: { type: kTypeName },
+    } as unknown as TypeAdapterValueToDBContext;
+    const kOtherFromContext = {
+        requestedType: { type: 'OtherType' },
+    } as unknown as TypeAdapterValueFromDBContext;
+    const kOtherToContext = {
+        requestedType: { type: 'OtherType' },
+    } as unknown as TypeAdapterValueToDBContext;
 
     beforeEach(() => {
         vi.stubEnv(kEnvVar, `1:${kKeyA}`);
@@ -28,7 +45,7 @@ describe('ColumnCrypto', () => {
     });
 
     it('roundtrips empty, ASCII, and multi-byte UTF-8 strings with 29-byte overhead', () => {
-        const adapter = createEncryptedColumnAdapter({
+        const EncryptedType = createEncryptedColumnType({
             keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
@@ -44,48 +61,53 @@ describe('ColumnCrypto', () => {
         ];
 
         for (const sample of samples) {
-            const encrypted = adapter.transformValueToDB(sample, kTypeName, kNext) as Buffer;
+            const encrypted = EncryptedType.transformValueToDB(sample, kToContext, kNext) as Buffer;
             expect(Buffer.isBuffer(encrypted)).toBe(true);
             expect(encrypted.byteLength).toBe(Buffer.byteLength(sample, 'utf8') + 29);
-            expect(adapter.transformValueFromDB(encrypted, kTypeName, kNext)).toBe(sample);
+            expect(EncryptedType.transformValueFromDB(encrypted, kFromContext, kNext)).toBe(sample);
         }
 
         // Subarray views with a non-zero byteOffset must decrypt cleanly.
-        const encrypted = adapter.transformValueToDB('Slice Test', kTypeName, kNext) as Buffer;
+        const encrypted = EncryptedType.transformValueToDB(
+            'Slice Test', kToContext, kNext) as Buffer;
         const padded = new Uint8Array(encrypted.byteLength + 4);
         padded.set(encrypted, 2);
         const view = padded.subarray(2, 2 + encrypted.byteLength);
-        expect(adapter.transformValueFromDB(view, kTypeName, kNext)).toBe('Slice Test');
+        expect(EncryptedType.transformValueFromDB(view, kFromContext, kNext)).toBe('Slice Test');
 
         // Nullish values pass through unchanged.
-        expect(adapter.transformValueToDB(null, kTypeName, kNext)).toBeNull();
-        expect(adapter.transformValueToDB(undefined, kTypeName, kNext)).toBeUndefined();
-        expect(adapter.transformValueFromDB(null, kTypeName, kNext)).toBeNull();
-        expect(adapter.transformValueFromDB(undefined, kTypeName, kNext)).toBeUndefined();
+        expect(EncryptedType.transformValueToDB(null, kToContext, kNext)).toBeNull();
+        expect(EncryptedType.transformValueToDB(undefined, kToContext, kNext)).toBeUndefined();
+        expect(EncryptedType.transformValueFromDB(null, kFromContext, kNext)).toBeNull();
+        expect(EncryptedType.transformValueFromDB(undefined, kFromContext, kNext)).toBeUndefined();
 
         // Unrelated column types delegate to `next`.
-        expect(adapter.transformValueToDB('plain', 'OtherType', kNext)).toBe('plain');
-        expect(adapter.transformValueFromDB('plain', 'OtherType', kNext)).toBe('plain');
+        expect(EncryptedType.transformValueToDB('plain', kOtherToContext, kNext)).toBe('plain');
+        expect(EncryptedType.transformValueFromDB('plain', kOtherFromContext, kNext)).toBe('plain');
     });
 
     it('produces distinct ciphertexts for identical plaintexts using random nonces', () => {
-        const adapter = createEncryptedColumnAdapter({
+        const EncryptedType = createEncryptedColumnType({
             keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_email',
             typeName: kTypeName,
         });
 
-        const first = adapter.transformValueToDB('owner@example.com', kTypeName, kNext) as Buffer;
-        const second = adapter.transformValueToDB('owner@example.com', kTypeName, kNext) as Buffer;
+        const first = EncryptedType.transformValueToDB(
+            'owner@example.com', kToContext, kNext) as Buffer;
+        const second = EncryptedType.transformValueToDB(
+            'owner@example.com', kToContext, kNext) as Buffer;
 
         expect(first.equals(second)).toBe(false);
-        expect(adapter.transformValueFromDB(first, kTypeName, kNext)).toBe('owner@example.com');
-        expect(adapter.transformValueFromDB(second, kTypeName, kNext)).toBe('owner@example.com');
+        expect(EncryptedType.transformValueFromDB(first, kFromContext, kNext))
+            .toBe('owner@example.com');
+        expect(EncryptedType.transformValueFromDB(second, kFromContext, kNext))
+            .toBe('owner@example.com');
     });
 
     it('supports the 1-byte 0x00 sentinel only when anonymizedLabel is configured', () => {
-        const withSentinel = createEncryptedColumnAdapter({
+        const WithSentinel = createEncryptedColumnType({
             keysEnv: kEnvVar,
             table: 'users_events_preferences_refunds',
             column: 'refund_account_iban',
@@ -93,94 +115,96 @@ describe('ColumnCrypto', () => {
             anonymizedLabel: '(anonymized)',
         });
 
-        const encoded = withSentinel.transformValueToDB('(anonymized)', kTypeName, kNext) as Buffer;
+        const encoded = WithSentinel.transformValueToDB(
+            '(anonymized)', kToContext, kNext) as Buffer;
         expect(Buffer.isBuffer(encoded)).toBe(true);
         expect(Array.from(encoded)).toEqual([ 0x00 ]);
-        expect(withSentinel.transformValueFromDB(encoded, kTypeName, kNext)).toBe('(anonymized)');
+        expect(WithSentinel.transformValueFromDB(encoded, kFromContext, kNext))
+            .toBe('(anonymized)');
 
-        const withoutSentinel = createEncryptedColumnAdapter({
+        const WithoutSentinel = createEncryptedColumnType({
             keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
             typeName: kTypeName,
         });
 
-        const encrypted = withoutSentinel.transformValueToDB(
-            '(anonymized)', kTypeName, kNext) as Buffer;
+        const encrypted = WithoutSentinel.transformValueToDB(
+            '(anonymized)', kToContext, kNext) as Buffer;
         expect(encrypted.byteLength).toBe(Buffer.byteLength('(anonymized)', 'utf8') + 29);
-        expect(() => withoutSentinel.transformValueFromDB(encoded, kTypeName, kNext))
+        expect(() => WithoutSentinel.transformValueFromDB(encoded, kFromContext, kNext))
             .toThrow(/truncated/);
     });
 
     it('rejects tampered ciphertexts, tags, truncated payloads, and swaps', () => {
-        const nameAdapter = createEncryptedColumnAdapter({
+        const NameType = createEncryptedColumnType({
             keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
             typeName: kTypeName,
         });
 
-        const emailAdapter = createEncryptedColumnAdapter({
+        const EmailType = createEncryptedColumnType({
             keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_email',
             typeName: kTypeName,
         });
 
-        const otherTableAdapter = createEncryptedColumnAdapter({
+        const OtherTableType = createEncryptedColumnType({
             keysEnv: kEnvVar,
             table: 'other_table',
             column: 'activity_report_to_name',
             typeName: kTypeName,
         });
 
-        const encrypted = nameAdapter.transformValueToDB(
-            'Alice Example', kTypeName, kNext) as Buffer;
+        const encrypted = NameType.transformValueToDB(
+            'Alice Example', kToContext, kNext) as Buffer;
 
         // Flip a bit in the nonce:
         const tamperedNonce = Buffer.from(encrypted);
         tamperedNonce[1] ^= 0x01;
-        expect(() => nameAdapter.transformValueFromDB(tamperedNonce, kTypeName, kNext)).toThrow();
+        expect(() => NameType.transformValueFromDB(tamperedNonce, kFromContext, kNext)).toThrow();
 
         // Flip a bit in the ciphertext:
         const tamperedCiphertext = Buffer.from(encrypted);
         tamperedCiphertext[14] ^= 0x01;
-        expect(() => nameAdapter.transformValueFromDB(tamperedCiphertext, kTypeName, kNext))
+        expect(() => NameType.transformValueFromDB(tamperedCiphertext, kFromContext, kNext))
             .toThrow();
 
         // Flip a bit in the auth tag:
         const tamperedTag = Buffer.from(encrypted);
         tamperedTag[tamperedTag.length - 1] ^= 0x80;
-        expect(() => nameAdapter.transformValueFromDB(tamperedTag, kTypeName, kNext)).toThrow();
+        expect(() => NameType.transformValueFromDB(tamperedTag, kFromContext, kNext)).toThrow();
 
         // Truncated payload:
-        expect(() => nameAdapter.transformValueFromDB(encrypted.subarray(0, 20), kTypeName, kNext))
+        expect(() => NameType.transformValueFromDB(encrypted.subarray(0, 20), kFromContext, kNext))
             .toThrow(/truncated/);
 
         // Cross-column and cross-table swaps must fail AAD verification:
-        expect(() => emailAdapter.transformValueFromDB(encrypted, kTypeName, kNext)).toThrow();
-        expect(() => otherTableAdapter.transformValueFromDB(encrypted, kTypeName, kNext)).toThrow();
+        expect(() => EmailType.transformValueFromDB(encrypted, kFromContext, kNext)).toThrow();
+        expect(() => OtherTableType.transformValueFromDB(encrypted, kFromContext, kNext)).toThrow();
 
         // Even with the same raw secret, a different envVar derives a distinct key:
         vi.stubEnv(kOtherEnvVar, `1:${kKeyA}`);
-        const otherSourceAdapter = createEncryptedColumnAdapter({
+        const OtherSourceType = createEncryptedColumnType({
             keysEnv: kOtherEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
             typeName: kTypeName,
         });
-        expect(() => otherSourceAdapter.transformValueFromDB(encrypted, kTypeName, kNext))
+        expect(() => OtherSourceType.transformValueFromDB(encrypted, kFromContext, kNext))
             .toThrow();
 
         // Non-string / non-binary values are rejected:
-        expect(() => nameAdapter.transformValueToDB(12345, kTypeName, kNext))
+        expect(() => NameType.transformValueToDB(12345, kToContext, kNext))
             .toThrow(/expected string/);
-        expect(() => nameAdapter.transformValueFromDB('not-binary', kTypeName, kNext))
+        expect(() => NameType.transformValueFromDB('not-binary', kFromContext, kNext))
             .toThrow(/expected binary/);
     });
 
     it('supports zero-downtime key rotation via versioned key lists', () => {
-        const adapter = createEncryptedColumnAdapter({
+        const EncryptedType = createEncryptedColumnType({
             keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
@@ -188,26 +212,31 @@ describe('ColumnCrypto', () => {
         });
 
         vi.stubEnv(kEnvVar, `1:${kKeyA}`);
-        const v1Encrypted = adapter.transformValueToDB('Old Record', kTypeName, kNext) as Buffer;
+        const v1Encrypted = EncryptedType.transformValueToDB(
+            'Old Record', kToContext, kNext) as Buffer;
         expect(v1Encrypted[0]).toBe(1);
 
         // Rotate to v2 primary while keeping v1 for decryption:
         vi.stubEnv(kEnvVar, `2:${kKeyB},1:${kKeyA}`);
-        const v2Encrypted = adapter.transformValueToDB('New Record', kTypeName, kNext) as Buffer;
+        const v2Encrypted = EncryptedType.transformValueToDB(
+            'New Record', kToContext, kNext) as Buffer;
         expect(v2Encrypted[0]).toBe(2);
 
-        expect(adapter.transformValueFromDB(v1Encrypted, kTypeName, kNext)).toBe('Old Record');
-        expect(adapter.transformValueFromDB(v2Encrypted, kTypeName, kNext)).toBe('New Record');
+        expect(EncryptedType.transformValueFromDB(v1Encrypted, kFromContext, kNext))
+            .toBe('Old Record');
+        expect(EncryptedType.transformValueFromDB(v2Encrypted, kFromContext, kNext))
+            .toBe('New Record');
 
         // Removing v1 rejects v1 payloads while v2 continues to decrypt:
         vi.stubEnv(kEnvVar, `2:${kKeyB}`);
-        expect(() => adapter.transformValueFromDB(v1Encrypted, kTypeName, kNext))
+        expect(() => EncryptedType.transformValueFromDB(v1Encrypted, kFromContext, kNext))
             .toThrow(new RegExp(`Unknown ${kEnvVar} encryption key version: 1`));
-        expect(adapter.transformValueFromDB(v2Encrypted, kTypeName, kNext)).toBe('New Record');
+        expect(EncryptedType.transformValueFromDB(v2Encrypted, kFromContext, kNext))
+            .toBe('New Record');
     });
 
     it('validates key ring formatting, versions, and secret length', () => {
-        const adapter = createEncryptedColumnAdapter({
+        const EncryptedType = createEncryptedColumnType({
             keysEnv: kEnvVar,
             table: 'activities',
             column: 'activity_report_to_name',
@@ -215,22 +244,27 @@ describe('ColumnCrypto', () => {
         });
 
         vi.stubEnv(kEnvVar, '');
-        expect(() => adapter.transformValueToDB('Test', kTypeName, kNext))
+        expect(() => EncryptedType.transformValueToDB('Test', kToContext, kNext))
             .toThrow(/must be configured/);
 
         vi.stubEnv(kEnvVar, 'missing-colon');
-        expect(() => adapter.transformValueToDB('Test', kTypeName, kNext)).toThrow(/Invalid/);
+        expect(() => EncryptedType.transformValueToDB('Test', kToContext, kNext))
+            .toThrow(/Invalid/);
 
         vi.stubEnv(kEnvVar, `0:${kKeyA}`);
-        expect(() => adapter.transformValueToDB('Test', kTypeName, kNext)).toThrow(/version/);
+        expect(() => EncryptedType.transformValueToDB('Test', kToContext, kNext))
+            .toThrow(/version/);
 
         vi.stubEnv(kEnvVar, `256:${kKeyA}`);
-        expect(() => adapter.transformValueToDB('Test', kTypeName, kNext)).toThrow(/version/);
+        expect(() => EncryptedType.transformValueToDB('Test', kToContext, kNext))
+            .toThrow(/version/);
 
         vi.stubEnv(kEnvVar, `1:${kKeyA},1:${kKeyB}`);
-        expect(() => adapter.transformValueToDB('Test', kTypeName, kNext)).toThrow(/Duplicate/);
+        expect(() => EncryptedType.transformValueToDB('Test', kToContext, kNext))
+            .toThrow(/Duplicate/);
 
         vi.stubEnv(kEnvVar, '1:too-short');
-        expect(() => adapter.transformValueToDB('Test', kTypeName, kNext)).toThrow(/at least 32/);
+        expect(() => EncryptedType.transformValueToDB('Test', kToContext, kNext))
+            .toThrow(/at least 32/);
     });
 });

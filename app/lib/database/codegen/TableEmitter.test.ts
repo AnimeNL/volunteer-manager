@@ -148,10 +148,10 @@ describe('TableEmitter', () => {
             ],
         });
 
-        expect(emitted.content.match(/^import .*createEncryptedColumnAdapter/gm)?.length).toBe(1);
-        expect(emitted.content).toContain("import { createEncryptedColumnAdapter } from '../ColumnCrypto';");
+        expect(emitted.content.match(/^import .*createEncryptedColumnType/gm)?.length).toBe(1);
+        expect(emitted.content).toContain("import { createEncryptedColumnType } from '../ColumnCrypto';");
         expect(emitted.content).toContain([
-            'const kActivityReportToEmailAdapter = createEncryptedColumnAdapter({',
+            'const kActivityReportToEmailType = createEncryptedColumnType({',
             "    table: 'activities',",
             "    column: 'activity_report_to_email',",
             "    keysEnv: 'APP_ANPLAN_ENCRYPTION_KEYS',",
@@ -159,7 +159,7 @@ describe('TableEmitter', () => {
             '});',
         ].join('\n'));
         expect(emitted.content).toContain([
-            'const kActivityReportToNameAdapter = createEncryptedColumnAdapter({',
+            'const kActivityReportToNameType = createEncryptedColumnType({',
             "    table: 'activities',",
             "    column: 'activity_report_to_name',",
             "    keysEnv: 'APP_ANPLAN_ENCRYPTION_KEYS',",
@@ -168,9 +168,9 @@ describe('TableEmitter', () => {
             '});',
         ].join('\n'));
         expect(emitted.content).toContain(
-            "activityReportToEmail = this.optionalColumnWithDefaultValue<string>('activity_report_to_email', 'custom', 'EncryptedActivitiesActivityReportToEmail', kActivityReportToEmailAdapter);");
+            "activityReportToEmail = this.optionalColumnWithDefaultValue('activity_report_to_email', kActivityReportToEmailType);");
         expect(emitted.content).toContain(
-            "activityReportToName = this.optionalColumnWithDefaultValue<string>('activity_report_to_name', 'custom', 'EncryptedActivitiesActivityReportToName', kActivityReportToNameAdapter);");
+            "activityReportToName = this.optionalColumnWithDefaultValue('activity_report_to_name', kActivityReportToNameType);");
 
         expect(() => emitter.emit({
             name: 'activities',

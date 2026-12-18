@@ -10,17 +10,17 @@
 import { Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { createEncryptedColumnAdapter } from '../ColumnCrypto';
+import { createEncryptedColumnType } from '../ColumnCrypto';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
-const kDutyBookIncidentAdapter = createEncryptedColumnAdapter({
+const kDutyBookIncidentType = createEncryptedColumnType({
     table: 'duty_book',
     column: 'duty_book_incident',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_DUTY_BOOK',
     typeName: 'EncryptedDutyBookDutyBookIncident',
 });
 
-const kDutyBookAiSummaryAdapter = createEncryptedColumnAdapter({
+const kDutyBookAiSummaryType = createEncryptedColumnType({
     table: 'duty_book',
     column: 'duty_book_ai_summary',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_DUTY_BOOK',
@@ -32,8 +32,8 @@ export class DutyBookTable extends Table<DBConnection, 'DutyBookTable'> {
     dutyBookUserId = this.column('duty_book_user_id', 'int');
     dutyBookEventId = this.column('duty_book_event_id', 'int');
     dutyBookTeamId = this.column('duty_book_team_id', 'int');
-    dutyBookIncident = this.column<string>('duty_book_incident', 'custom', 'EncryptedDutyBookDutyBookIncident', kDutyBookIncidentAdapter);
-    dutyBookAiSummary = this.optionalColumnWithDefaultValue<string>('duty_book_ai_summary', 'custom', 'EncryptedDutyBookDutyBookAiSummary', kDutyBookAiSummaryAdapter);
+    dutyBookIncident = this.column('duty_book_incident', kDutyBookIncidentType);
+    dutyBookAiSummary = this.optionalColumnWithDefaultValue('duty_book_ai_summary', kDutyBookAiSummaryType);
     dutyBookCreated = this.columnWithDefaultValue('duty_book_created', UtcZonedDateTimeType);
     dutyBookUpdated = this.columnWithDefaultValue('duty_book_updated', UtcZonedDateTimeType);
     dutyBookHidden = this.optionalColumnWithDefaultValue('duty_book_hidden', UtcZonedDateTimeType);

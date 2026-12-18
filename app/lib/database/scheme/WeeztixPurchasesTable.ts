@@ -10,10 +10,10 @@
 import { Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { createEncryptedColumnAdapter } from '../ColumnCrypto';
+import { createEncryptedColumnType } from '../ColumnCrypto';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
-const kWeeztixPurchaseNameAdapter = createEncryptedColumnAdapter({
+const kWeeztixPurchaseNameType = createEncryptedColumnType({
     table: 'weeztix_purchases',
     column: 'weeztix_purchase_name',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -27,7 +27,7 @@ export class WeeztixPurchasesTable extends Table<DBConnection, 'WeeztixPurchases
     weeztixOrderGuid = this.column('weeztix_order_guid', 'string');
     weeztixEventGuid = this.column('weeztix_event_guid', 'string');
     weeztixPurchaseTypeGuid = this.column('weeztix_purchase_type_guid', 'string');
-    weeztixPurchaseName = this.optionalColumnWithDefaultValue<string>('weeztix_purchase_name', 'custom', 'EncryptedWeeztixPurchasesWeeztixPurchaseName', kWeeztixPurchaseNameAdapter);
+    weeztixPurchaseName = this.optionalColumnWithDefaultValue('weeztix_purchase_name', kWeeztixPurchaseNameType);
     weeztixPurchasePrice = this.column('weeztix_purchase_price', 'int');
     weeztixPurchaseCreated = this.column('weeztix_purchase_created', UtcZonedDateTimeType);
     weeztixPurchaseUpdated = this.column('weeztix_purchase_updated', UtcZonedDateTimeType);

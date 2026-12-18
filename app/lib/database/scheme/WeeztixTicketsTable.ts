@@ -10,24 +10,24 @@
 import { Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
-import { createEncryptedColumnAdapter } from '../ColumnCrypto';
+import { createEncryptedColumnType } from '../ColumnCrypto';
 import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
-const kWeeztixTicketMetaNicknameAdapter = createEncryptedColumnAdapter({
+const kWeeztixTicketMetaNicknameType = createEncryptedColumnType({
     table: 'weeztix_tickets',
     column: 'weeztix_ticket_meta_nickname',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
     typeName: 'EncryptedWeeztixTicketsWeeztixTicketMetaNickname',
 });
 
-const kWeeztixTicketMetaOrganisationAdapter = createEncryptedColumnAdapter({
+const kWeeztixTicketMetaOrganisationType = createEncryptedColumnType({
     table: 'weeztix_tickets',
     column: 'weeztix_ticket_meta_organisation',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
     typeName: 'EncryptedWeeztixTicketsWeeztixTicketMetaOrganisation',
 });
 
-const kWeeztixTicketNameAdapter = createEncryptedColumnAdapter({
+const kWeeztixTicketNameType = createEncryptedColumnType({
     table: 'weeztix_tickets',
     column: 'weeztix_ticket_name',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -35,7 +35,7 @@ const kWeeztixTicketNameAdapter = createEncryptedColumnAdapter({
     anonymizedLabel: '(anonymized)',
 });
 
-const kWeeztixTicketNicknameAdapter = createEncryptedColumnAdapter({
+const kWeeztixTicketNicknameType = createEncryptedColumnType({
     table: 'weeztix_tickets',
     column: 'weeztix_ticket_nickname',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_WEEZTIX',
@@ -49,10 +49,10 @@ export class WeeztixTicketsTable extends Table<DBConnection, 'WeeztixTicketsTabl
     weeztixTicketTypeGuid = this.column('weeztix_ticket_type_guid', 'string');
     weeztixTicketBarcode = this.column('weeztix_ticket_barcode', 'string');
     weeztixTicketMetaFunction = this.optionalColumnWithDefaultValue('weeztix_ticket_meta_function', 'string');
-    weeztixTicketMetaNickname = this.optionalColumnWithDefaultValue<string>('weeztix_ticket_meta_nickname', 'custom', 'EncryptedWeeztixTicketsWeeztixTicketMetaNickname', kWeeztixTicketMetaNicknameAdapter);
-    weeztixTicketMetaOrganisation = this.optionalColumnWithDefaultValue<string>('weeztix_ticket_meta_organisation', 'custom', 'EncryptedWeeztixTicketsWeeztixTicketMetaOrganisation', kWeeztixTicketMetaOrganisationAdapter);
-    weeztixTicketName = this.optionalColumnWithDefaultValue<string>('weeztix_ticket_name', 'custom', 'EncryptedWeeztixTicketsWeeztixTicketName', kWeeztixTicketNameAdapter);
-    weeztixTicketNickname = this.optionalColumnWithDefaultValue<string>('weeztix_ticket_nickname', 'custom', 'EncryptedWeeztixTicketsWeeztixTicketNickname', kWeeztixTicketNicknameAdapter);
+    weeztixTicketMetaNickname = this.optionalColumnWithDefaultValue('weeztix_ticket_meta_nickname', kWeeztixTicketMetaNicknameType);
+    weeztixTicketMetaOrganisation = this.optionalColumnWithDefaultValue('weeztix_ticket_meta_organisation', kWeeztixTicketMetaOrganisationType);
+    weeztixTicketName = this.optionalColumnWithDefaultValue('weeztix_ticket_name', kWeeztixTicketNameType);
+    weeztixTicketNickname = this.optionalColumnWithDefaultValue('weeztix_ticket_nickname', kWeeztixTicketNicknameType);
     weeztixTicketPrice = this.column('weeztix_ticket_price', 'int');
     weeztixTicketCreated = this.column('weeztix_ticket_created', UtcZonedDateTimeType);
     weeztixTicketUpdated = this.column('weeztix_ticket_updated', UtcZonedDateTimeType);

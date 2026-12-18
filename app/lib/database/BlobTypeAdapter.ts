@@ -1,41 +1,54 @@
 // Copyright 2024 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { DefaultTypeAdapter, TypeAdapter } from 'ts-sql-query';
+import {
+    type DefaultTypeAdapter,
+    EqualableType,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+} from 'ts-sql-query';
 
 /**
- * Type adapter to translate between BLOB fields in the database and a JavaScript Uint8Array
- * representation.
+ * Custom `ts-sql-query` data type to translate between BLOB / VARBINARY fields in the database and
+ * a JavaScript `Uint8Array<ArrayBuffer>` representation.
  */
-export const BlobTypeAdapter = new class implements TypeAdapter {
-    transformValueFromDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
-        if (type === 'Blob') {
-            if (value === null || value === undefined)
-                return value;  // pass-through nullsy values
+export abstract class BlobType extends EqualableType<Uint8Array<ArrayBuffer>, 'Blob'> {
+    static override readonly type = 'Blob';
 
-            if (value instanceof Uint8Array)
-                return value;
+    static override transformValueFromDB(
+        value: unknown,
+        context: TypeAdapterValueFromDBContext,
+        next: DefaultTypeAdapter,
+    ): unknown {
+        if (context.requestedType.type !== 'Blob')
+            return next.transformValueFromDB(value, context);
 
-            throw new Error(`Unable to decode a Blob field from the database: ${value}`);
-        }
+        if (value === null || value === undefined)
+            return value;  // pass-through nullsy values
 
-        return next.transformValueFromDB(value, type);
+        if (value instanceof Uint8Array)
+            return value;
+
+        throw new Error(`Unable to decode a Blob field from the database: ${value}`);
     }
 
-    transformValueToDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
-        if (type === 'Blob') {
-            if (value === null || value === undefined)
-                return value;  // pass-through nullsy values
+    static override transformValueToDB(
+        value: unknown,
+        context: TypeAdapterValueToDBContext,
+        next: DefaultTypeAdapter,
+    ): unknown {
+        if (context.requestedType.type !== 'Blob')
+            return next.transformValueToDB(value, context);
 
-            if (value instanceof Uint8Array) {
-                return Buffer.isBuffer(value)
-                    ? value
-                    : Buffer.from(value.buffer, value.byteOffset, value.byteLength);
-            }
+        if (value === null || value === undefined)
+            return value;  // pass-through nullsy values
 
-            throw new Error(`Unable to encode a Blob field to the database: ${value}`);
+        if (value instanceof Uint8Array) {
+            return Buffer.isBuffer(value)
+                ? value
+                : Buffer.from(value.buffer, value.byteOffset, value.byteLength);
         }
 
-        return next.transformValueToDB(value, type);
+        throw new Error(`Unable to encode a Blob field to the database: ${value}`);
     }
 }

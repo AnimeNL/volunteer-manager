@@ -1,7 +1,13 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { DefaultTypeAdapter, TypeAdapter } from 'ts-sql-query';
+import {
+    type DataTypeOfClass,
+    type DefaultTypeAdapter,
+    EqualableType,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+} from 'ts-sql-query';
 import crypto from 'node:crypto';
 
 /**
@@ -41,7 +47,7 @@ const kAnonymizedSentinel = Buffer.from([ kAnonymizedMarkerByte ]);
 /**
  * Configuration options for an encrypted `ts-sql-query` column `TypeAdapter`.
  */
-export interface EncryptedColumnOptions {
+export interface EncryptedColumnOptions<TypeName extends string = string> {
     /**
      * Database table name, bound into the AAD to prevent cross-table ciphertext swapping.
      */
@@ -58,9 +64,9 @@ export interface EncryptedColumnOptions {
     keysEnv: string;
 
     /**
-     * Custom `ts-sql-query` type name handled by the adapter.
+     * Custom `ts-sql-query` type name handled by the generated data type class.
      */
-    typeName: string;
+    typeName: TypeName;
 
     /**
      * Optional plaintext label (such as `"(anonymized)"`) stored as the 1-byte `0x00` sentinel.
@@ -197,18 +203,26 @@ function buildAad(table: string, column: string, keyVersion: number): Buffer {
 }
 
 /**
- * Creates a `ts-sql-query` `TypeAdapter` that transparently encrypts and decrypts string values
+ * Creates a `ts-sql-query` data type class that transparently encrypts and decrypts string values
  * stored in a binary (`VARBINARY` / `BLOB`) database column using AES-256-GCM-SIV.
  *
  * Binary envelope: `[version (1B) | nonce (12B) | ciphertext | authTag (16B)]` (29-byte overhead).
  */
-export function createEncryptedColumnAdapter(options: EncryptedColumnOptions): TypeAdapter {
+export function createEncryptedColumnType<const TypeName extends string>(
+    options: EncryptedColumnOptions<TypeName>,
+): DataTypeOfClass<EqualableType<string, TypeName>> {
     const { anonymizedLabel, column, keysEnv, table, typeName } = options;
 
-    return {
-        transformValueFromDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
-            if (type !== typeName)
-                return next.transformValueFromDB(value, type);
+    abstract class EncryptedColumnType extends EqualableType<string, TypeName> {
+        static override readonly type = typeName;
+
+        static override transformValueFromDB(
+            value: unknown,
+            context: TypeAdapterValueFromDBContext,
+            next: DefaultTypeAdapter,
+        ): unknown {
+            if (context.requestedType.type !== typeName)
+                return next.transformValueFromDB(value, context);
 
             if (value === null || value === undefined)
                 return value;  // pass-through nullish values
@@ -250,9 +264,13 @@ export function createEncryptedColumnAdapter(options: EncryptedColumnOptions): T
             ]).toString('utf8');
         },
 
-        transformValueToDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
-            if (type !== typeName)
-                return next.transformValueToDB(value, type);
+        static override transformValueToDB(
+            value: unknown,
+            context: TypeAdapterValueToDBContext,
+            next: DefaultTypeAdapter,
+        ): unknown {
+            if (context.requestedType.type !== typeName)
+                return next.transformValueToDB(value, context);
 
             if (value === null || value === undefined)
                 return value;  // pass-through nullish values
@@ -286,6 +304,8 @@ export function createEncryptedColumnAdapter(options: EncryptedColumnOptions): T
             output.set(authTag, 1 + kNonceLengthBytes + ciphertext.length + finalBlock.length);
 
             return output;
-        },
-    };
+        }
+    }
+
+    return EncryptedColumnType;
 }
