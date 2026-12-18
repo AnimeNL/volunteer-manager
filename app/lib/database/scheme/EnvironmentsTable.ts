@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -18,6 +19,8 @@ export const kEnvironmentPurpose = {
     Placeholder: 'Placeholder',
 } as const;
 
+const kEnvironmentPurposeType = EnumType.of('EnvironmentPurpose', Object.values(kEnvironmentPurpose));
+
 export type EnvironmentPurpose = keyof typeof kEnvironmentPurpose;
 
 export class EnvironmentsTable extends Table<DBConnection, 'EnvironmentsTable'> {
@@ -26,7 +29,7 @@ export class EnvironmentsTable extends Table<DBConnection, 'EnvironmentsTable'> 
     environmentColourLightMode = this.column('environment_colour_light_mode', 'string');
     environmentDescription = this.column('environment_description', 'string');
     environmentDomain = this.column('environment_domain', 'string');
-    environmentPurpose = this.columnWithDefaultValue<EnvironmentPurpose>('environment_purpose', 'enum', 'EnvironmentPurpose');
+    environmentPurpose = this.columnWithDefaultValue('environment_purpose', kEnvironmentPurposeType);
     environmentTitle = this.column('environment_title', 'string');
     environmentDeleted = this.optionalColumnWithDefaultValue('environment_deleted', UtcZonedDateTimeType);
 

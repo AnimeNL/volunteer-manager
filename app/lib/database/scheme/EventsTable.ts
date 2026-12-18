@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,6 +18,8 @@ export const kTicketsProvider = {
     YourTicketProvider: 'YourTicketProvider',
 } as const;
 
+const kTicketsProviderType = EnumType.of('TicketsProvider', Object.values(kTicketsProvider));
+
 export type TicketsProvider = keyof typeof kTicketsProvider;
 
 export const kEventAvailabilityStatus = {
@@ -24,6 +27,8 @@ export const kEventAvailabilityStatus = {
     Available: 'Available',
     Locked: 'Locked',
 } as const;
+
+const kEventAvailabilityStatusType = EnumType.of('EventAvailabilityStatus', Object.values(kEventAvailabilityStatus));
 
 export type EventAvailabilityStatus = keyof typeof kEventAvailabilityStatus;
 
@@ -49,12 +54,12 @@ export class EventsTable extends Table<DBConnection, 'EventsTable'> {
     ticketsAutoGrantEnabled = this.columnWithDefaultValue('tickets_auto_grant_enabled', 'boolean');
     ticketsAutoGrantTicketId = this.optionalColumnWithDefaultValue('tickets_auto_grant_ticket_id', 'string');
     ticketsAutoRevokeEnabled = this.columnWithDefaultValue('tickets_auto_revoke_enabled', 'boolean');
-    ticketsProvider = this.optionalColumnWithDefaultValue<TicketsProvider>('tickets_provider', 'enum', 'TicketsProvider');
+    ticketsProvider = this.optionalColumnWithDefaultValue('tickets_provider', kTicketsProviderType);
     trainingEnabled = this.columnWithDefaultValue('training_enabled', 'boolean');
     trainingInformationPublished = this.columnWithDefaultValue('training_information_published', 'boolean');
     trainingPreferencesStart = this.optionalColumnWithDefaultValue('training_preferences_start', UtcZonedDateTimeType);
     trainingPreferencesEnd = this.optionalColumnWithDefaultValue('training_preferences_end', UtcZonedDateTimeType);
-    eventAvailabilityStatus = this.column<EventAvailabilityStatus>('event_availability_status', 'enum', 'EventAvailabilityStatus');
+    eventAvailabilityStatus = this.column('event_availability_status', kEventAvailabilityStatusType);
     eventLocation = this.optionalColumnWithDefaultValue('event_location', 'string');
     eventTimezone = this.column('event_timezone', 'string');
     eventHotelRoomForm = this.optionalColumnWithDefaultValue('event_hotel_room_form', 'string');

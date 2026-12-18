@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -18,6 +19,8 @@ export const kRequestReceivedTarget = {
     Stewards: 'Stewards',
 } as const;
 
+const kRequestReceivedTargetType = EnumType.of('RequestReceivedTarget', Object.values(kRequestReceivedTarget));
+
 export type RequestReceivedTarget = keyof typeof kRequestReceivedTarget;
 
 export class DisplaysRequestsTable extends Table<DBConnection, 'DisplaysRequestsTable'> {
@@ -25,7 +28,7 @@ export class DisplaysRequestsTable extends Table<DBConnection, 'DisplaysRequests
     displayId = this.column('display_id', 'int');
     requestEventId = this.column('request_event_id', 'int');
     requestReceivedDate = this.column('request_received_date', UtcZonedDateTimeType);
-    requestReceivedTarget = this.column<RequestReceivedTarget>('request_received_target', 'enum', 'RequestReceivedTarget');
+    requestReceivedTarget = this.column('request_received_target', kRequestReceivedTargetType);
     requestAcknowledgedBy = this.optionalColumnWithDefaultValue('request_acknowledged_by', 'int');
     requestAcknowledgedDate = this.optionalColumnWithDefaultValue('request_acknowledged_date', UtcZonedDateTimeType);
     requestClosedBy = this.optionalColumnWithDefaultValue('request_closed_by', 'int');

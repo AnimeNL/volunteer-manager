@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -18,13 +19,15 @@ export const kPaymentResponsible = {
     Other: 'Other',
 } as const;
 
+const kPaymentResponsibleType = EnumType.of('PaymentResponsible', Object.values(kPaymentResponsible));
+
 export type PaymentResponsible = keyof typeof kPaymentResponsible;
 
 export class HotelsPaymentsTable extends Table<DBConnection, 'HotelsPaymentsTable'> {
     eventId = this.primaryKey('event_id', 'int');
     paymentName = this.primaryKey('payment_name', 'string');
     paymentAmount = this.column('payment_amount', 'int');
-    paymentResponsible = this.column<PaymentResponsible>('payment_responsible', 'enum', 'PaymentResponsible');
+    paymentResponsible = this.column('payment_responsible', kPaymentResponsibleType);
     paymentConfirmed = this.optionalColumnWithDefaultValue('payment_confirmed', UtcZonedDateTimeType);
 
     constructor() {

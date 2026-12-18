@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,12 +18,14 @@ export const kWeeztixTicketType = {
     Ticket: 'Ticket',
 } as const;
 
+const kWeeztixTicketTypeType = EnumType.of('WeeztixTicketType', Object.values(kWeeztixTicketType));
+
 export type WeeztixTicketType = keyof typeof kWeeztixTicketType;
 
 export class WeeztixTicketTypesTable extends Table<DBConnection, 'WeeztixTicketTypesTable'> {
     weeztixGuid = this.column('weeztix_guid', 'string');
     weeztixEventGuid = this.column('weeztix_event_guid', 'string');
-    weeztixTicketType = this.column<WeeztixTicketType>('weeztix_ticket_type', 'enum', 'WeeztixTicketType');
+    weeztixTicketType = this.column('weeztix_ticket_type', kWeeztixTicketTypeType);
     weeztixTicketName = this.column('weeztix_ticket_name', 'string');
     weeztixTicketDescription = this.optionalColumnWithDefaultValue('weeztix_ticket_description', 'string');
     weeztixTicketPrice = this.column('weeztix_ticket_price', 'int');

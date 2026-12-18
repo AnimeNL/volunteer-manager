@@ -113,9 +113,12 @@ describe('TableEmitter', () => {
             ],
         });
 
+        expect(emitted.content).toContain("import { EnumType } from 'ts-sql-query';");
         expect(emitted.content).toContain("    M: 'M',\n    '3XL': '3XL',\n    'J-POP': 'J-POP',\n    'It\\'s': 'It\\'s',");
+        expect(emitted.content).toContain(
+            "const kVendorShirtSizeType = EnumType.of('VendorShirtSize', Object.values(kVendorShirtSize));");
         expect(emitted.content).toContain('export type VendorShirtSize = keyof typeof kVendorShirtSize;');
-        expect(emitted.content).toContain("vendorShirtSize = this.column<VendorShirtSize>('vendor_shirt_size', 'enum', 'VendorShirtSize');");
+        expect(emitted.content).toContain("vendorShirtSize = this.column('vendor_shirt_size', kVendorShirtSizeType);");
     });
 
     it('emits encrypted column adapters with keysEnv and rejects non-binary columns', () => {

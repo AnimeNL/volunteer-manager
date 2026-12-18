@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,6 +18,8 @@ export const kShiftDemandOverlap = {
     Partial: 'Partial',
     Cover: 'Cover',
 } as const;
+
+const kShiftDemandOverlapType = EnumType.of('ShiftDemandOverlap', Object.values(kShiftDemandOverlap));
 
 export type ShiftDemandOverlap = keyof typeof kShiftDemandOverlap;
 
@@ -31,7 +34,7 @@ export class ShiftsTable extends Table<DBConnection, 'ShiftsTable'> {
     shiftColour = this.optionalColumnWithDefaultValue('shift_colour', 'string');
     shiftDescription = this.optionalColumnWithDefaultValue('shift_description', 'string');
     shiftDemand = this.optionalColumnWithDefaultValue('shift_demand', 'string');
-    shiftDemandOverlap = this.columnWithDefaultValue<ShiftDemandOverlap>('shift_demand_overlap', 'enum', 'ShiftDemandOverlap');
+    shiftDemandOverlap = this.columnWithDefaultValue('shift_demand_overlap', kShiftDemandOverlapType);
     shiftExcitement = this.column('shift_excitement', 'double');
     shiftDeleted = this.optionalColumnWithDefaultValue('shift_deleted', UtcZonedDateTimeType);
 

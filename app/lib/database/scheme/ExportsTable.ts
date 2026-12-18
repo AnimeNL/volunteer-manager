@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -23,6 +24,8 @@ export const kExportType = {
     WhatsApp: 'WhatsApp',
 } as const;
 
+const kExportTypeType = EnumType.of('ExportType', Object.values(kExportType));
+
 export type ExportType = keyof typeof kExportType;
 
 export class ExportsTable extends Table<DBConnection, 'ExportsTable'> {
@@ -30,7 +33,7 @@ export class ExportsTable extends Table<DBConnection, 'ExportsTable'> {
     exportSlug = this.column('export_slug', 'string');
     exportEventId = this.column('export_event_id', 'int');
     exportTeamId = this.optionalColumnWithDefaultValue('export_team_id', 'int');
-    exportType = this.column<ExportType>('export_type', 'enum', 'ExportType');
+    exportType = this.column('export_type', kExportTypeType);
     exportJustification = this.column('export_justification', 'string');
     exportCreatedDate = this.column('export_created_date', UtcZonedDateTimeType);
     exportCreatedUserId = this.column('export_created_user_id', 'int');

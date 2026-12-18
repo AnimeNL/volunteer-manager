@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -19,6 +20,8 @@ export const kRegistrationStatus = {
     Accepted: 'Accepted',
     Rejected: 'Rejected',
 } as const;
+
+const kRegistrationStatusType = EnumType.of('RegistrationStatus', Object.values(kRegistrationStatus));
 
 export type RegistrationStatus = keyof typeof kRegistrationStatus;
 
@@ -35,7 +38,7 @@ export class UsersEventsTable extends Table<DBConnection, 'UsersEventsTable'> {
     teamId = this.column('team_id', 'int');
     roleId = this.column('role_id', 'int');
     registrationDate = this.optionalColumnWithDefaultValue('registration_date', UtcZonedDateTimeType);
-    registrationStatus = this.columnWithDefaultValue<RegistrationStatus>('registration_status', 'enum', 'RegistrationStatus');
+    registrationStatus = this.columnWithDefaultValue('registration_status', kRegistrationStatusType);
     registrationOwnerId = this.optionalColumnWithDefaultValue('registration_owner_id', 'int');
     registrationNotes = this.optionalColumnWithDefaultValue<string>('registration_notes', 'custom', 'EncryptedUsersEventsRegistrationNotes', kRegistrationNotesAdapter);
     hotelEligible = this.optionalColumnWithDefaultValue('hotel_eligible', 'boolean');

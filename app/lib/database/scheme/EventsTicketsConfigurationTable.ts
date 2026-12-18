@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -29,6 +30,8 @@ export const kEventTicketCategory = {
     TicketWeekend: 'TicketWeekend',
 } as const;
 
+const kEventTicketCategoryType = EnumType.of('EventTicketCategory', Object.values(kEventTicketCategory));
+
 export type EventTicketCategory = keyof typeof kEventTicketCategory;
 
 export class EventsTicketsConfigurationTable extends Table<DBConnection, 'EventsTicketsConfigurationTable'> {
@@ -36,7 +39,7 @@ export class EventsTicketsConfigurationTable extends Table<DBConnection, 'Events
     eventId = this.column('event_id', 'int');
     eventTicketYtpId = this.optionalColumnWithDefaultValue('event_ticket_ytp_id', 'int');
     eventTicketWeeztixGuid = this.optionalColumnWithDefaultValue('event_ticket_weeztix_guid', 'string');
-    eventTicketCategory = this.optionalColumnWithDefaultValue<EventTicketCategory>('event_ticket_category', 'enum', 'EventTicketCategory');
+    eventTicketCategory = this.optionalColumnWithDefaultValue('event_ticket_category', kEventTicketCategoryType);
     eventTicketActivityId = this.optionalColumnWithDefaultValue('event_ticket_activity_id', 'int');
 
     constructor() {

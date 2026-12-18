@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -19,6 +20,8 @@ export const kMutation = {
     Contacted: 'Contacted',
 } as const;
 
+const kMutationType = EnumType.of('Mutation', Object.values(kMutation));
+
 export type Mutation = keyof typeof kMutation;
 
 export const kMutationSeverity = {
@@ -26,6 +29,8 @@ export const kMutationSeverity = {
     Moderate: 'Moderate',
     Important: 'Important',
 } as const;
+
+const kMutationSeverityType = EnumType.of('MutationSeverity', Object.values(kMutationSeverity));
 
 export type MutationSeverity = keyof typeof kMutationSeverity;
 
@@ -36,9 +41,9 @@ export class ActivitiesLogsTable extends Table<DBConnection, 'ActivitiesLogsTabl
     areaId = this.optionalColumnWithDefaultValue('area_id', 'int');
     timeslotId = this.optionalColumnWithDefaultValue('timeslot_id', 'int');
     locationId = this.optionalColumnWithDefaultValue('location_id', 'int');
-    mutation = this.column<Mutation>('mutation', 'enum', 'Mutation');
+    mutation = this.column('mutation', kMutationType);
     mutationFields = this.optionalColumnWithDefaultValue('mutation_fields', 'string');
-    mutationSeverity = this.column<MutationSeverity>('mutation_severity', 'enum', 'MutationSeverity');
+    mutationSeverity = this.column('mutation_severity', kMutationSeverityType);
     mutationUserId = this.optionalColumnWithDefaultValue('mutation_user_id', 'int');
     mutationDate = this.column('mutation_date', UtcZonedDateTimeType);
 

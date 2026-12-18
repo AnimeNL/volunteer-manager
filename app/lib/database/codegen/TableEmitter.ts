@@ -86,6 +86,7 @@ export interface EmittedTable {
 
 interface EnumDefinition {
     constName: string;
+    typeConstName: string;
     typeName: string;
     values: string[];
 }
@@ -155,7 +156,7 @@ export class TableEmitter {
 
         const sections: string[] = [
             this.#emitHeader().join('\n'),
-            this.#emitImports(usedAdapters).join('\n'),
+            this.#emitImports(usedAdapters, enums.length > 0).join('\n'),
             ...enums.map(enumDef => this.#emitEnum(enumDef).join('\n')),
             ...encryptedAdapters.map(
                 adapterDef => this.#emitEncryptedAdapter(adapterDef).join('\n')),
@@ -263,10 +264,10 @@ export class TableEmitter {
         const enumValues = this.#parseEnumValues(column.type);
         if (enumValues) {
             const typeName = this.#toPascalCase(column.name);
-            enums.push({ constName: `k${typeName}`, typeName, values: enumValues });
+            const typeConstName = `k${typeName}Type`;
+            enums.push({ constName: `k${typeName}`, typeConstName, typeName, values: enumValues });
             return {
-                genericType: typeName,
-                args: [ "'enum'", `'${typeName}'` ],
+                args: [ typeConstName ],
             };
         }
 
@@ -312,12 +313,16 @@ export class TableEmitter {
         ];
     }
 
-    #emitImports(usedAdapters: Map<string, string>): string[] {
-        const lines = [
+    #emitImports(usedAdapters: Map<string, string>, hasEnums: boolean): string[] {
+        const lines: string[] = [];
+        if (hasEnums)
+            lines.push("import { EnumType } from 'ts-sql-query';");
+
+        lines.push(
             "import { Table } from 'ts-sql-query/Table';",
             '',
             `import type { DBConnection } from '${this.#connectionImportPath}';`,
-        ];
+        );
 
         const sortedAdapters =
             [ ...usedAdapters.entries() ].sort(([ a ], [ b ]) => a.localeCompare(b));
@@ -336,6 +341,10 @@ export class TableEmitter {
         }
 
         lines.push('} as const;');
+        lines.push('');
+        lines.push(
+            `const ${enumDef.typeConstName} = ` +
+            `EnumType.of('${enumDef.typeName}', Object.values(${enumDef.constName}));`);
         lines.push('');
         lines.push(`export type ${enumDef.typeName} = keyof typeof ${enumDef.constName};`);
         return lines;

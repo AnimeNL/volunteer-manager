@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -19,6 +20,8 @@ export const kFeedbackResponse = {
     Resolved: 'Resolved',
 } as const;
 
+const kFeedbackResponseType = EnumType.of('FeedbackResponse', Object.values(kFeedbackResponse));
+
 export type FeedbackResponse = keyof typeof kFeedbackResponse;
 
 export class FeedbackTable extends Table<DBConnection, 'FeedbackTable'> {
@@ -28,7 +31,7 @@ export class FeedbackTable extends Table<DBConnection, 'FeedbackTable'> {
     feedbackDate = this.column('feedback_date', UtcZonedDateTimeType);
     feedbackText = this.column('feedback_text', 'string');
     feedbackAssignedUserId = this.optionalColumnWithDefaultValue('feedback_assigned_user_id', 'int');
-    feedbackResponse = this.optionalColumnWithDefaultValue<FeedbackResponse>('feedback_response', 'enum', 'FeedbackResponse');
+    feedbackResponse = this.optionalColumnWithDefaultValue('feedback_response', kFeedbackResponseType);
     feedbackResponseDate = this.optionalColumnWithDefaultValue('feedback_response_date', UtcZonedDateTimeType);
     feedbackResponseText = this.optionalColumnWithDefaultValue('feedback_response_text', 'string');
     feedbackResponseUserId = this.optionalColumnWithDefaultValue('feedback_response_user_id', 'int');

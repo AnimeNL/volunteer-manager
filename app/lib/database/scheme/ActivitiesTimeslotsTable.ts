@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,12 +18,14 @@ export const kTimeslotType = {
     Internal: 'Internal',
 } as const;
 
+const kTimeslotTypeType = EnumType.of('TimeslotType', Object.values(kTimeslotType));
+
 export type TimeslotType = keyof typeof kTimeslotType;
 
 export class ActivitiesTimeslotsTable extends Table<DBConnection, 'ActivitiesTimeslotsTable'> {
     activityId = this.column('activity_id', 'int');
     timeslotId = this.column('timeslot_id', 'int');
-    timeslotType = this.column<TimeslotType>('timeslot_type', 'enum', 'TimeslotType');
+    timeslotType = this.column('timeslot_type', kTimeslotTypeType);
     timeslotStartTime = this.column('timeslot_start_time', UtcZonedDateTimeType);
     timeslotEndTime = this.column('timeslot_end_time', UtcZonedDateTimeType);
     timeslotLocationId = this.column('timeslot_location_id', 'int');

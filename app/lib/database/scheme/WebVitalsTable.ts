@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -20,6 +21,8 @@ export const kVitalMetric = {
     CLS: 'CLS',
 } as const;
 
+const kVitalMetricType = EnumType.of('VitalMetric', Object.values(kVitalMetric));
+
 export type VitalMetric = keyof typeof kVitalMetric;
 
 export const kVitalNavigationType = {
@@ -32,12 +35,16 @@ export const kVitalNavigationType = {
     'soft-navigation': 'soft-navigation',
 } as const;
 
+const kVitalNavigationTypeType = EnumType.of('VitalNavigationType', Object.values(kVitalNavigationType));
+
 export type VitalNavigationType = keyof typeof kVitalNavigationType;
 
 export const kVitalDeviceType = {
     Desktop: 'Desktop',
     Mobile: 'Mobile',
 } as const;
+
+const kVitalDeviceTypeType = EnumType.of('VitalDeviceType', Object.values(kVitalDeviceType));
 
 export type VitalDeviceType = keyof typeof kVitalDeviceType;
 
@@ -46,10 +53,10 @@ export class WebVitalsTable extends Table<DBConnection, 'WebVitalsTable'> {
     vitalDate = this.columnWithDefaultValue('vital_date', UtcZonedDateTimeType);
     vitalOrigin = this.column('vital_origin', 'string');
     vitalRoute = this.column('vital_route', 'string');
-    vitalMetric = this.column<VitalMetric>('vital_metric', 'enum', 'VitalMetric');
+    vitalMetric = this.column('vital_metric', kVitalMetricType);
     vitalValue = this.column('vital_value', 'double');
-    vitalNavigationType = this.column<VitalNavigationType>('vital_navigation_type', 'enum', 'VitalNavigationType');
-    vitalDeviceType = this.column<VitalDeviceType>('vital_device_type', 'enum', 'VitalDeviceType');
+    vitalNavigationType = this.column('vital_navigation_type', kVitalNavigationTypeType);
+    vitalDeviceType = this.column('vital_device_type', kVitalDeviceTypeType);
     vitalBuildHash = this.column('vital_build_hash', 'string');
 
     constructor() {

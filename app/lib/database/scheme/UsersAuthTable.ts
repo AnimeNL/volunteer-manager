@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,11 +18,13 @@ export const kAuthType = {
     passkey: 'passkey',
 } as const;
 
+const kAuthTypeType = EnumType.of('AuthType', Object.values(kAuthType));
+
 export type AuthType = keyof typeof kAuthType;
 
 export class UsersAuthTable extends Table<DBConnection, 'UsersAuthTable'> {
     userId = this.column('user_id', 'int');
-    authType = this.column<AuthType>('auth_type', 'enum', 'AuthType');
+    authType = this.column('auth_type', kAuthTypeType);
     authValue = this.column('auth_value', 'string');
 
     constructor() {

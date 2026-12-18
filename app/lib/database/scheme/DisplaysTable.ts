@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,6 +18,8 @@ export const kDisplayHelpRequestStatus = {
     Acknowledged: 'Acknowledged',
 } as const;
 
+const kDisplayHelpRequestStatusType = EnumType.of('DisplayHelpRequestStatus', Object.values(kDisplayHelpRequestStatus));
+
 export type DisplayHelpRequestStatus = keyof typeof kDisplayHelpRequestStatus;
 
 export class DisplaysTable extends Table<DBConnection, 'DisplaysTable'> {
@@ -26,7 +29,7 @@ export class DisplaysTable extends Table<DBConnection, 'DisplaysTable'> {
     displayEventId = this.optionalColumnWithDefaultValue('display_event_id', 'int');
     displayLocationId = this.optionalColumnWithDefaultValue('display_location_id', 'int');
     displayColor = this.optionalColumnWithDefaultValue('display_color', 'string');
-    displayHelpRequestStatus = this.optionalColumnWithDefaultValue<DisplayHelpRequestStatus>('display_help_request_status', 'enum', 'DisplayHelpRequestStatus');
+    displayHelpRequestStatus = this.optionalColumnWithDefaultValue('display_help_request_status', kDisplayHelpRequestStatusType);
     displayCheckIn = this.column('display_check_in', UtcZonedDateTimeType);
     displayCheckInIp = this.column('display_check_in_ip', 'string');
     displayLocked = this.column('display_locked', 'boolean');

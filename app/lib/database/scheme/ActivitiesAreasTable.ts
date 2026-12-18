@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,12 +18,14 @@ export const kAreaType = {
     Internal: 'Internal',
 } as const;
 
+const kAreaTypeType = EnumType.of('AreaType', Object.values(kAreaType));
+
 export type AreaType = keyof typeof kAreaType;
 
 export class ActivitiesAreasTable extends Table<DBConnection, 'ActivitiesAreasTable'> {
     areaId = this.primaryKey('area_id', 'int');
     areaFestivalId = this.primaryKey('area_festival_id', 'int');
-    areaType = this.column<AreaType>('area_type', 'enum', 'AreaType');
+    areaType = this.column('area_type', kAreaTypeType);
     areaName = this.column('area_name', 'string');
     areaDisplayName = this.optionalColumnWithDefaultValue('area_display_name', 'string');
     areaPolygon = this.optionalColumnWithDefaultValue('area_polygon', 'string');

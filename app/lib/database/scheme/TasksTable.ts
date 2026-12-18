@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -21,6 +22,8 @@ export const kTaskInvocationResult = {
     UnknownFailure: 'UnknownFailure',
 } as const;
 
+const kTaskInvocationResultType = EnumType.of('TaskInvocationResult', Object.values(kTaskInvocationResult));
+
 export type TaskInvocationResult = keyof typeof kTaskInvocationResult;
 
 export class TasksTable extends Table<DBConnection, 'TasksTable'> {
@@ -30,7 +33,7 @@ export class TasksTable extends Table<DBConnection, 'TasksTable'> {
     taskParentTaskId = this.optionalColumnWithDefaultValue('task_parent_task_id', 'int');
     taskScheduledDate = this.columnWithDefaultValue('task_scheduled_date', UtcZonedDateTimeType);
     taskScheduledIntervalMs = this.optionalColumnWithDefaultValue('task_scheduled_interval_ms', 'int');
-    taskInvocationResult = this.optionalColumnWithDefaultValue<TaskInvocationResult>('task_invocation_result', 'enum', 'TaskInvocationResult');
+    taskInvocationResult = this.optionalColumnWithDefaultValue('task_invocation_result', kTaskInvocationResultType);
     taskInvocationLogs = this.optionalColumnWithDefaultValue('task_invocation_logs', 'string');
     taskInvocationTimeMs = this.optionalColumnWithDefaultValue('task_invocation_time_ms', 'double');
 

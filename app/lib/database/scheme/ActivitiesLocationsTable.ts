@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,12 +18,14 @@ export const kLocationType = {
     Internal: 'Internal',
 } as const;
 
+const kLocationTypeType = EnumType.of('LocationType', Object.values(kLocationType));
+
 export type LocationType = keyof typeof kLocationType;
 
 export class ActivitiesLocationsTable extends Table<DBConnection, 'ActivitiesLocationsTable'> {
     locationId = this.primaryKey('location_id', 'int');
     locationFestivalId = this.primaryKey('location_festival_id', 'int');
-    locationType = this.column<LocationType>('location_type', 'enum', 'LocationType');
+    locationType = this.column('location_type', kLocationTypeType);
     locationName = this.column('location_name', 'string');
     locationDisplayName = this.optionalColumnWithDefaultValue('location_display_name', 'string');
     locationPolygon = this.optionalColumnWithDefaultValue('location_polygon', 'string');

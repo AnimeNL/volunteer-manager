@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,6 +18,8 @@ export const kContentType = {
     FAQ: 'FAQ',
 } as const;
 
+const kContentTypeType = EnumType.of('ContentType', Object.values(kContentType));
+
 export type ContentType = keyof typeof kContentType;
 
 export class ContentTable extends Table<DBConnection, 'ContentTable'> {
@@ -25,7 +28,7 @@ export class ContentTable extends Table<DBConnection, 'ContentTable'> {
     teamId = this.column('team_id', 'int');
     contentPath = this.column('content_path', 'string');
     contentTitle = this.column('content_title', 'string');
-    contentType = this.column<ContentType>('content_type', 'enum', 'ContentType');
+    contentType = this.column('content_type', kContentTypeType);
     contentCategoryId = this.optionalColumnWithDefaultValue('content_category_id', 'int');
     contentProtected = this.columnWithDefaultValue('content_protected', 'boolean');
     content = this.column('content', 'string');

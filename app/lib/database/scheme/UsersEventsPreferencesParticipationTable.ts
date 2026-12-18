@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,6 +18,8 @@ export const kParticipationTshirtFit = {
     Regular: 'Regular',
     Girly: 'Girly',
 } as const;
+
+const kParticipationTshirtFitType = EnumType.of('ParticipationTshirtFit', Object.values(kParticipationTshirtFit));
 
 export type ParticipationTshirtFit = keyof typeof kParticipationTshirtFit;
 
@@ -30,6 +33,8 @@ export const kParticipationTshirtSize = {
     '3XL': '3XL',
     '4XL': '4XL',
 } as const;
+
+const kParticipationTshirtSizeType = EnumType.of('ParticipationTshirtSize', Object.values(kParticipationTshirtSize));
 
 export type ParticipationTshirtSize = keyof typeof kParticipationTshirtSize;
 
@@ -49,8 +54,8 @@ export class UsersEventsPreferencesParticipationTable extends Table<DBConnection
     participationDietary = this.optionalColumnWithDefaultValue<string>('participation_dietary', 'custom', 'EncryptedUsersEventsPreferencesParticipationParticipationDietary', kParticipationDietaryAdapter);
     participationIncludeCreditReel = this.column('participation_include_credit_reel', 'boolean');
     participationIncludeSocialMedia = this.column('participation_include_social_media', 'boolean');
-    participationTshirtFit = this.column<ParticipationTshirtFit>('participation_tshirt_fit', 'enum', 'ParticipationTshirtFit');
-    participationTshirtSize = this.column<ParticipationTshirtSize>('participation_tshirt_size', 'enum', 'ParticipationTshirtSize');
+    participationTshirtFit = this.column('participation_tshirt_fit', kParticipationTshirtFitType);
+    participationTshirtSize = this.column('participation_tshirt_size', kParticipationTshirtSizeType);
 
     constructor() {
         super('users_events_preferences_participation');

@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,6 +18,8 @@ export const kActivityType = {
     Program: 'Program',
     Internal: 'Internal',
 } as const;
+
+const kActivityTypeType = EnumType.of('ActivityType', Object.values(kActivityType));
 
 export type ActivityType = keyof typeof kActivityType;
 
@@ -37,7 +40,7 @@ const kActivityReportToNameAdapter = createEncryptedColumnAdapter({
 export class ActivitiesTable extends Table<DBConnection, 'ActivitiesTable'> {
     activityId = this.primaryKey('activity_id', 'int');
     activityFestivalId = this.column('activity_festival_id', 'int');
-    activityType = this.column<ActivityType>('activity_type', 'enum', 'ActivityType');
+    activityType = this.column('activity_type', kActivityTypeType);
     activityTitle = this.column('activity_title', 'string');
     activityDescription = this.optionalColumnWithDefaultValue('activity_description', 'string');
     activityDescriptionWeb = this.optionalColumnWithDefaultValue('activity_description_web', 'string');

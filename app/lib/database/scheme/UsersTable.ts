@@ -7,6 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
+import { EnumType } from 'ts-sql-query';
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
@@ -17,6 +18,8 @@ export const kLanguage = {
     Dutch: 'Dutch',
     English: 'English',
 } as const;
+
+const kLanguageType = EnumType.of('Language', Object.values(kLanguage));
 
 export type Language = keyof typeof kLanguage;
 
@@ -33,7 +36,7 @@ export class UsersTable extends Table<DBConnection, 'UsersTable'> {
     firstName = this.column('first_name', 'string');
     lastName = this.column('last_name', 'string');
     displayName = this.optionalColumnWithDefaultValue('display_name', 'string');
-    language = this.optionalColumnWithDefaultValue<Language>('language', 'enum', 'Language');
+    language = this.optionalColumnWithDefaultValue('language', kLanguageType);
     gender = this.column('gender', 'string');
     birthdate = this.optionalColumnWithDefaultValue('birthdate', 'plainDate');
     phoneNumber = this.optionalColumnWithDefaultValue('phone_number', 'string');
