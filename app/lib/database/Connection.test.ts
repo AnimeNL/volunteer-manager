@@ -2,22 +2,22 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { Pool, PoolConnection } from 'mariadb';
-import { type QueryContext, MockQueryRunner } from 'ts-sql-query';
+import { type QueryContext, MockQueryRunner, Table } from 'ts-sql-query';
 
-import { ConcurrentMariaDBPoolQueryRunner } from './PoolQueryRunner';
+import { ConcurrentMariaDBPoolQueryRunner, kPoolTransactionErrorMessage } from './PoolQueryRunner';
 import { DBConnection } from './Connection';
 import {
     ErrorReportingQueryRunner, getQueryCount, kSkipErrorReportingMetadata,
     setDatabaseQueryErrorListener,
 } from './ErrorReportingQueryRunner';
 import { LogBuilder } from '@lib/log';
+import { createEncryptedColumnType } from './ColumnCrypto';
 import { useMockConnection } from './ConnectionMock';
 import { tHotels, tLogs } from './index';
 
 import { kLogSeverity } from '@lib/ErrorLog';
 
 import { kMaxTextColumnByteLength } from './Utilities';
-import { kPoolTransactionErrorMessage } from './PoolQueryRunner';
 
 describe('Connection', () => {
     const mockConnection = useMockConnection();
@@ -85,6 +85,49 @@ describe('Connection', () => {
             expect(serializedData).not.toContain('\ufffd');
         } finally {
             setDatabaseQueryErrorListener(undefined);
+        }
+    });
+
+    it('redacts encrypted column parameters in database error reports', async () => {
+        const kEnvVar = 'APP_TEST_ERROR_REDACTION_KEYS';
+        vi.stubEnv(kEnvVar, '1:F4y%8wsHR!_fRML4Dg;ilT4{H2J5sSf<');
+
+        const SecretType = createEncryptedColumnType({
+            keysEnv: kEnvVar,
+            table: 'secrets',
+            column: 'secret_value',
+            typeName: 'EncryptedTestSecret',
+        });
+
+        const tSecrets = new class extends Table<DBConnection, 'TSecrets'> {
+            label = this.column('label', 'string');
+            secret = this.column('secret_value', SecretType);
+            constructor() { super('secrets'); }
+        }();
+
+        let capturedParams: readonly unknown[] | undefined;
+        setDatabaseQueryErrorListener((_queryType, _query, params) => {
+            capturedParams = params;
+        });
+
+        try {
+            const runner = new MockQueryRunner(() => {
+                throw new Error('Simulated insert failure');
+            }, { queryRunner: 'MariaDBQueryRunner' });
+            // biome-ignore lint/correctness/useHookAtTopLevel: MockQueryRunner.useDatabase is not a React hook
+            runner.useDatabase('mariaDB');
+
+            const conn = new DBConnection(new ErrorReportingQueryRunner(runner));
+            await expect(
+                conn.insertInto(tSecrets)
+                    .values({ label: 'public-label', secret: 'super-secret-value' })
+                    .executeInsert()
+            ).rejects.toThrow('Simulated insert failure');
+
+            expect(capturedParams).toEqual([ 'public-label', '[REDACTED]' ]);
+        } finally {
+            setDatabaseQueryErrorListener(undefined);
+            vi.unstubAllEnvs();
         }
     });
 });

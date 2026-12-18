@@ -3,6 +3,7 @@
 
 import {
     type DataTypeOfClass, EqualableType, type TypeAdapter, type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
 } from 'ts-sql-query';
 import crypto from 'node:crypto';
 
@@ -39,6 +40,11 @@ const kAnonymizedMarkerByte = 0x00;
  * Sentinel binary value stored in encrypted columns for anonymized rows.
  */
 const kAnonymizedSentinel = Buffer.from([ kAnonymizedMarkerByte ]);
+
+/**
+ * Parameter metadata key marking values bound for encrypted columns so error logs can redact them.
+ */
+export const kSensitiveParameterMetadata = Symbol('sensitiveParameter');
 
 /**
  * Configuration options for an encrypted `ts-sql-query` column `TypeAdapter`.
@@ -257,7 +263,12 @@ export function createEncryptedColumnType<const TypeName extends string>(
             ]).toString('utf8');
         }
 
-        static override transformValueToDB(value: unknown): unknown {
+        static override transformValueToDB(
+            value: unknown,
+            context: TypeAdapterValueToDBContext,
+        ): unknown {
+            context?.setMetadata?.(kSensitiveParameterMetadata, true);
+
             if (value === null || value === undefined)
                 return value;  // pass-through nullish values
 

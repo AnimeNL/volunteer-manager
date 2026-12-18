@@ -3,6 +3,8 @@
 
 import { type QueryContext, type QueryType, InterceptorQueryRunner } from 'ts-sql-query';
 
+import { kSensitiveParameterMetadata } from './ColumnCrypto';
+
 /**
  * Listener invoked whenever a database query fails.
  */
@@ -95,8 +97,13 @@ export class ErrorReportingQueryRunner extends InterceptorQueryRunner<undefined>
             return;  // prevent recursion from error log writes
 
         const normalizedError = error instanceof Error ? error : new Error(String(error));
+        const redactedParams = params.map((value, index) =>
+            context.getParam?.(index)?.getMetadata(kSensitiveParameterMetadata)
+                ? '[REDACTED]'
+                : value);
+
         globalThis.animeConQueryErrorListener?.(
-            queryType, query, params, normalizedError, context.executionStack);
+            queryType, query, redactedParams, normalizedError, context.executionStack);
     }
 }
 
