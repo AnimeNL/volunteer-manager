@@ -15,7 +15,7 @@ import { PromptExecutor } from '@lib/ai/PromptExecutor';
 import { PromptFactory } from '@lib/ai/PromptFactory';
 import { canManageTargetAccount } from './canManageTargetAccount';
 import { createPasswordResetToken, createUserAccessCode, impersonateUser, isUsernameAvailable,
-    requireAuthenticationContext, revokeAllUserSessions } from '@lib/auth';
+    requireAuthentication, requireAuthenticationContext, revokeAllUserSessions } from '@lib/auth';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { nanoid } from '@lib/nanoid';
@@ -593,7 +593,7 @@ const kAccountSettingsData = z.object({
     /**
      * Example messages that are used to personalise generated AI responses.
      */
-    exampleMessages: z.array(z.string().nullish()),
+    exampleMessages: z.array(z.string().max(4_000).nullish()).max(10),
 });
 
 /**
@@ -602,11 +602,11 @@ const kAccountSettingsData = z.object({
 export async function updateAccountSettings(userId: number, formData: unknown) {
     return executeServerAction(formData, kAccountSettingsData, async (data, props) => {
         if (props.user.id !== userId) {
-            // Users are always welcome to update their own settings - no further checks will be
-            // done in that case. Such changes will not be logged either.
             const adminUser = await requireAccountMutation(userId);
             if ('success' in adminUser)
                 return adminUser;
+        } else {
+            await requireAuthentication(props.authenticationContext);
         }
 
         // Write the example messages to the database.

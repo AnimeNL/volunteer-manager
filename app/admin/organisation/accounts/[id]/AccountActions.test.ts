@@ -6,7 +6,7 @@ import { setMockHeaders } from '@lib/test/nextMocks';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { activateAccount, anonymizeAccount, deactivateAccount, impersonate, resetPassword,
-    updateAccountSuspension } from './AccountActions';
+    updateAccountSettings, updateAccountSuspension } from './AccountActions';
 
 const mockCreatePasswordResetToken = vi.fn();
 const mockImpersonateUser = vi.fn();
@@ -210,5 +210,17 @@ describe('AccountActions - security & destructive operations', () => {
 
         const lifted = await updateAccountSuspension(55, false, {});
         expect(lifted).toEqual({ success: true, refresh: true });
+    });
+
+    it('blocks non-admin users from updating their own AI account settings', async () => {
+        currentAdminGrants = '';
+
+        const forbiddenResult = await updateAccountSettings(1, { exampleMessages: [ 'Hello!' ] });
+        expect(forbiddenResult.success).toBe(false);
+
+        const oversized = await updateAccountSettings(1, {
+            exampleMessages: [ 'x'.repeat(4_001) ],
+        });
+        expect(oversized.success).toBe(false);
     });
 });
