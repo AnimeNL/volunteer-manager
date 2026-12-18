@@ -10,6 +10,7 @@
 import Box from '@mui/material/Box';
 
 import type { DirectiveDescriptor, JsxComponentDescriptor, MDXEditorMethods } from '@mdxeditor/editor';
+import { EditorView } from '@codemirror/view';
 import {
     AdmonitionDirectiveDescriptor, BlockTypeSelect, BoldItalicUnderlineToggles, CreateLink,
     DiffSourceToggleWrapper, GenericJsxEditor, ListsToggle, MDXEditor, Separator, UndoRedo,
@@ -53,6 +54,8 @@ export default function ContentEditorMdx(props: ContentEditorMdxProps) {
         },
     ];
 
+    const nonce = typeof window !== 'undefined' ? globalThis.__webpack_nonce__ : undefined;
+
     return (
         <Box sx={{ '& [contenteditable="true"]': { fontFamily: 'Roboto', padding: 0 },
                    '& .cm-content': { whiteSpace: 'normal !important' } }}>
@@ -60,7 +63,12 @@ export default function ContentEditorMdx(props: ContentEditorMdxProps) {
                        ref={props.innerRef}
                        markdown={props.markdown ?? ''}
                        plugins={[
-                           diffSourcePlugin({ diffMarkdown: props.markdown }),
+                           diffSourcePlugin({
+                               codeMirrorExtensions: nonce
+                                   ? [ EditorView.cspNonce.of(nonce) ]
+                                   : undefined,
+                               diffMarkdown: props.markdown,
+                           }),
                            directivesPlugin({
                                directiveDescriptors: [
                                    AdmonitionDirectiveDescriptor,

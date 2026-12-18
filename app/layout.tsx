@@ -7,6 +7,7 @@ import { headers } from 'next/headers';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
 
+import { CspNonceProvider } from './components/CspNonceProvider';
 import { WebVitalsReporter } from './components/WebVitalsReporter';
 import { readSetting } from '@lib/Settings';
 
@@ -68,6 +69,7 @@ export default async function RootLayout(props: LayoutProps<'/'>) {
             <head />
             <body>
                 <InitColorSchemeScript attribute="class" nonce={nonce} />
+                <CspNonceProvider nonce={nonce} />
                 <AppRouterCacheProvider options={{ nonce }}>
                     {props.children}
                 </AppRouterCacheProvider>
