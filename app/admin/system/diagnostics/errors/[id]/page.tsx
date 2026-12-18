@@ -142,9 +142,11 @@ export default async function ErrorPage(props: PageProps<'/admin/system/diagnost
                                 <LinkIcon color="primary" />
                             </ListItemIcon>
                             <ListItemText primary="Path" secondary={
-                                <MuiLink component={Link} href={source.pathname}>
-                                    {source.pathname}
-                                </MuiLink>
+                                /^\/(?![/\\])/.test(source.pathname)
+                                    ? <MuiLink component={Link} href={source.pathname}>
+                                          {source.pathname}
+                                      </MuiLink>
+                                    : source.pathname
                             } />
                         </ListItem> }
                     { !!source.ipAddress &&

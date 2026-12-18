@@ -30,6 +30,7 @@ interface RateLimitEntry {
 type RateLimitBucket =
     'avatar-upload-user' |
     'confirm-identity-ip' |
+    'error-report-ip' |
     'password-change-user' |
     'password-reset-account' |
     'password-reset-ip' |

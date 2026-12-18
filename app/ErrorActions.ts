@@ -8,10 +8,36 @@ import { z } from 'zod/v4';
 
 import type { LogSeverity } from '@lib/ErrorLog';
 import { RecordErrorLog } from '@lib/ErrorLog';
+import { checkRateLimit } from '@lib/auth';
 import { executeServerAction } from '@lib/serverAction';
 
 import { kErrorSource } from '@lib/database';
 import { kLogSeverity } from '@lib/ErrorLog';
+
+const kSafeRelativePathRegex = /^\/(?![/\\])/;
+const kPerIpErrorRateLimit = {
+    limit: 10,
+    windowSeconds: 60,
+};
+const kGlobalBudgetWindowMs = 60_000;
+const kMaxGlobalReportsPerMinute = 30;
+
+let globalWindowStart = 0;
+let globalWindowCount = 0;
+
+function consumeGlobalErrorBudget(): boolean {
+    const now = Date.now();
+    if (now - globalWindowStart >= kGlobalBudgetWindowMs) {
+        globalWindowStart = now;
+        globalWindowCount = 0;
+    }
+
+    if (globalWindowCount >= kMaxGlobalReportsPerMinute)
+        return false;
+
+    globalWindowCount += 1;
+    return true;
+}
 
 /**
  * HTTP Status codes for which this Server Action may be invoked.
@@ -29,31 +55,31 @@ const kReportErrorData = z.object({
     /**
      * Request path on which the error was thrown.
      */
-    pathname: z.string(),
+    pathname: z.string().max(512).regex(kSafeRelativePathRegex),
 
 }).and(z.object({
     /**
      * Name of the exception that was thrown.
      * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/name
      */
-    name: z.string(),
+    name: z.string().max(200),
 
     /**
      * Message associated with the error.
      * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/message
      */
-    message: z.string(),
+    message: z.string().max(2_000),
 
     /**
      * The error's stack message, when made available. May be filtered.
      * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/stack
      */
-    stack: z.string().optional(),
+    stack: z.string().max(16_000).optional(),
 
     /**
      * Digest of the error message, injected by Next.js.
      */
-    digest: z.string().optional(),
+    digest: z.string().max(200).optional(),
 
 }).or(z.object({
     /**
@@ -70,6 +96,12 @@ export async function reportError(formData: unknown) {
     return executeServerAction(formData, kReportErrorData, async (data, props) => {
         if (!props.ip)
             forbidden();
+
+        if (!checkRateLimit('error-report-ip', props.ip, kPerIpErrorRateLimit).allowed ||
+            !consumeGlobalErrorBudget())
+        {
+            return { success: true };
+        }
 
         let severity: LogSeverity = kLogSeverity.Info;
         let error: {
