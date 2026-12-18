@@ -39,7 +39,7 @@ describe('scheduler', () => {
             const taskParams = { succeed };
 
             mockConnection.expect('insertReturningLastInsertedId', (query, params) => {
-                expect(params).toHaveLength(5);
+                expect(params).toHaveLength(4);
                 expect(params[0]).toEqual('NoopComplexTask');
                 expect(params[1]).toEqual(JSON.stringify(taskParams));
                 return taskId;

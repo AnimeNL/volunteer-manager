@@ -2,7 +2,6 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { DBConnection } from '@lib/database';
-import { UtcZonedDateTimeType } from '@lib/database/TemporalTypeAdapter';
 import db, { tTasks } from '@lib/database';
 
 /**
@@ -41,10 +40,8 @@ export interface InsertTaskRequest<ParamsType = unknown, TaskName extends string
 export async function insertTask<ParamsType = unknown>(
     task: InsertTaskRequest<ParamsType>, connection: DBConnection = db): Promise<number>
 {
-    const delayMsConstant = connection.const(task.delayMs * 1000, 'int');
     const taskScheduledDate =
-        connection.fragmentWithType(UtcZonedDateTimeType, 'required').sql`
-            CURRENT_TIMESTAMP() + INTERVAL ${delayMsConstant} MICROSECOND`;
+        connection.currentZonedDateTime().add({ milliseconds: task.delayMs });
 
     return await connection.insertInto(tTasks)
         .set({
