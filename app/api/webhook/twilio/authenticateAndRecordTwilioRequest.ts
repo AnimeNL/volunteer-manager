@@ -7,8 +7,51 @@ import { notFound } from 'next/navigation';
 import { validateRequest as validateTwilioRequest } from 'twilio';
 
 import type { TwilioWebhookEndpoint } from '@lib/database';
+import { checkRateLimit } from '@lib/auth';
 import { readSecret } from '@lib/Secrets';
 import db, { tTwilioWebhookCalls } from '@lib/database';
+
+const kMaxWebhookBodyBytes = 64 * 1024;
+const kMaxUnauthenticatedBodyChars = 4 * 1024;
+const kUnauthenticatedWebhookRateLimit = {
+    limit: 10,
+    windowSeconds: 60,
+};
+
+/**
+ * Reads the request body as UTF-8 up to `maxBytes`. Returns `undefined` if the payload exceeds the
+ * limit without buffering the remainder of the stream.
+ */
+async function readBoundedRequestBody(
+    request: NextRequest, maxBytes: number): Promise<string | undefined>
+{
+    const contentLength = Number(request.headers.get('content-length'));
+    if (Number.isFinite(contentLength) && contentLength > maxBytes)
+        return undefined;
+
+    if (!request.body)
+        return '';
+
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done)
+            break;
+
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+            await reader.cancel();
+            return undefined;
+        }
+
+        chunks.push(value);
+    }
+
+    return Buffer.concat(chunks).toString('utf8');
+}
 
 /**
  * Authenticates the received request from Twilio. The `authToken` is local information used as a
@@ -18,7 +61,7 @@ import db, { tTwilioWebhookCalls } from '@lib/database';
 function authenticateRequest(
     authToken: string, signature: string, url: string, params: URLSearchParams): boolean
 {
-    const objectParams: Record<string, any> = {};
+    const objectParams: Record<string, string> = Object.create(null);
     for (const [ key, value ] of params)
         objectParams[key] = value;
 
@@ -37,7 +80,10 @@ export async function authenticateAndRecordTwilioRequest(
     if (!authToken)
         notFound();  // Twilio is not enabled for this instance
 
-    const requestBody = await request.text();
+    const requestBody = await readBoundedRequestBody(request, kMaxWebhookBodyBytes);
+    if (requestBody === undefined)
+        return { authenticated: false, body: undefined };
+
     const requestUrl = new URL(request.url);
 
     // Recompose the `requestUrl`. The Volunteer Manager runs in a Docker container, to which the
@@ -78,15 +124,25 @@ export async function authenticateAndRecordTwilioRequest(
         errorStack = error.stack;
     }
 
+    const sourceIp = request.headers.get('x-forwarded-for');
+    if (!authenticated) {
+        const rateLimit = checkRateLimit(
+            'twilio-webhook-unauth-ip', sourceIp ?? 'unknown', kUnauthenticatedWebhookRateLimit);
+        if (!rateLimit.allowed)
+            return { authenticated, body };
+    }
+
     await db.insertInto(tTwilioWebhookCalls)
         .set({
             webhookCallDate: db.currentZonedDateTime(),
             webhookCallEndpoint: endpoint,
-            webhookRequestSource: request.headers.get('x-forwarded-for'),
+            webhookRequestSource: sourceIp,
             webhookRequestMethod: request.method,
             webhookRequestUrl: requestUrl.toString(),
             webhookRequestHeaders: JSON.stringify([ ...request.headers.entries() ]),
-            webhookRequestBody: requestBody,
+            webhookRequestBody: authenticated
+                ? requestBody
+                : requestBody.slice(0, kMaxUnauthenticatedBodyChars),
 
             webhookRequestSignature: signature,
             webhookRequestAuthenticated: !!authenticated,

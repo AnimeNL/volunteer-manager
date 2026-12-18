@@ -38,7 +38,8 @@ type RateLimitBucket =
     'rcs-verify-ip' |
     'register-ip' |
     'signin-account' |
-    'signin-ip';
+    'signin-ip' |
+    'twilio-webhook-unauth-ip';
 
 /**
  * Sliding-window rate limit configuration.
