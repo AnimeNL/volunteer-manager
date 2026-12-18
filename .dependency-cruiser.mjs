@@ -13,6 +13,18 @@ const config = {
                 circular: true,
             },
         },
+        {
+            name: 'no-auth-deep-imports',
+            severity: 'error',
+            comment: 'Import @lib/auth through its public barrels (index, access, actions).',
+            from: {
+                pathNot: ['^app/lib/auth/', '^app/lib/test/', '\\.test\\.tsx?$'],
+            },
+            to: {
+                path: '^app/lib/auth/',
+                pathNot: '^app/lib/auth/(index|User|access/index|actions/index)\\.ts$',
+            },
+        },
     ],
     options: {
         doNotFollow: {

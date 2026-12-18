@@ -4,10 +4,19 @@
 import 'server-only';
 import crypto from 'node:crypto';
 
-import { requireSealingSecret } from '@lib/auth/SealedToken';
-
-const kIcsTokenSecret = requireSealingSecret('APP_SEALED_TOKEN_KEYS_SESSION');
+const kMinimumSecretLength = 32;
 const kTokenLength = 24;
+
+function getIcsTokenSecret(): string {
+    const secret = process.env.APP_SEALED_TOKEN_KEYS_SESSION;
+    if (!secret || secret.length < kMinimumSecretLength) {
+        throw new Error(
+            'Unable to sign ICS calendar token: APP_SEALED_TOKEN_KEYS_SESSION must be at least ' +
+            `${kMinimumSecretLength} characters long.`);
+    }
+
+    return secret;
+}
 
 /**
  * Computes a deterministic, URL-safe HMAC token authorizing live ICS calendar subscription access
@@ -18,7 +27,7 @@ export function createCalendarSubscriptionToken(
     eventSlug: string, userId: number, sessionToken: number): string
 {
     return crypto
-        .createHmac('sha256', kIcsTokenSecret)
+        .createHmac('sha256', getIcsTokenSecret())
         .update(`schedule-ics:v2:${eventSlug}:${userId}:${sessionToken}`)
         .digest('base64url')
         .slice(0, kTokenLength);

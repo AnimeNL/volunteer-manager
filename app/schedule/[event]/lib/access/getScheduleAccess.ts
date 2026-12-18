@@ -11,8 +11,8 @@ import type { CachedEvent } from '@lib/cache';
 import type { EventState } from '@lib/event';
 import type { ScheduleTimeOffsetSource } from '@lib/DryRun';
 import { VolunteerAccess } from './VolunteerAccess';
+import { checkPermission } from '@lib/auth/access';
 import { determineAvailabilityStatus } from '@lib/EnvironmentContext';
-import { executeAccessCheck } from '@lib/auth/access/PermissionCheck';
 import { getAuthenticationContext, requireVolunteerAuthenticationWithEvent } from '@lib/auth';
 import { getEvent } from '@lib/cache';
 import { getEventState } from '@lib/event';
@@ -258,11 +258,11 @@ export async function requireScheduleAccess(
         }
     }
 
-    if (options?.permission) {
-        executeAccessCheck(context, options.permission, {
-            event: context.event.slug,
-            team: kAnyTeam,
-        });
+    if (options?.permission && !checkPermission(context.access, options.permission, {
+        event: context.event.slug,
+        team: kAnyTeam,
+    })) {
+        forbidden();
     }
 
     return context;
