@@ -92,6 +92,13 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
      */
     override compatibilityVersion = 12_003_002;
 
+    /**
+     * TODO: Consider installing `tsq-functions.sql` in production, development, and E2E MariaDB
+     * schemas and switching this to `'installed'`, which would allow rewriting our `TIMESTAMPDIFF`
+     * / `DATEDIFF` SQL fragments to Temporal's `.until()` / `.total()`.
+     */
+    override libraryFunctions: 'installed' | 'not installed' = 'not installed';
+
     // ---------------------------------------------------------------------------------------------
 
     /**
