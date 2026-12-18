@@ -193,7 +193,7 @@ export async function registerActivateAction(
     if (!rateLimit.allowed)
         return { success: false };
 
-    let registrationRequest: { id: number; token?: number; redirectUrl?: string };
+    let registrationRequest: { id: number; token: number; redirectUrl?: string };
     try {
         registrationRequest = unsealRegistrationRequest(parsed.data.registrationRequest);
     } catch {
@@ -210,7 +210,7 @@ export async function registerActivateAction(
             sessionToken: tUsers.sessionToken.add(1),
         })
         .where(tUsers.userId.equals(registrationRequest.id)
-            .and(tUsers.sessionToken.equalsIfValue(registrationRequest.token))
+            .and(tUsers.sessionToken.equals(registrationRequest.token))
             .and(tUsers.activated.equals(false))
             .and(tUsers.anonymized.isNull()))
         .executeUpdate();

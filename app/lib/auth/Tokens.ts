@@ -16,7 +16,7 @@ const kRegistrationRequestPassword = requireSealingSecret('APP_SEALED_TOKEN_KEYS
  * Token lifetimes, in seconds.
  */
 const kPasswordResetRequestExpirySeconds = 3 * 3600;     // three hours
-const kRegistrationRequestExpirySeconds = 31 * 86400;    // one month
+const kRegistrationRequestExpirySeconds = 72 * 3600;     // 72 hours
 
 /**
  * Payload sealed into a single-use password reset token.
@@ -45,10 +45,9 @@ interface RegistrationRequest {
 
     /**
      * Expected `users.session_token` for the account, rotated upon activation and deactivation so
-     * tokens cannot reactivate admin-deactivated accounts. Optional on unseal so in-flight tokens
-     * issued before this field was introduced remain valid until expiry.
+     * tokens cannot reactivate admin-deactivated accounts.
      */
-    token?: number;
+    token: number;
 
     /**
      * Optional relative URL to redirect the user to after activation.
@@ -76,9 +75,7 @@ export function unsealPasswordResetRequest(request: string): PasswordResetReques
 /**
  * Seals an account registration confirmation token valid for `kRegistrationRequestExpirySeconds`.
  */
-export function sealRegistrationRequest(
-    request: RegistrationRequest & { token: number }): string
-{
+export function sealRegistrationRequest(request: RegistrationRequest): string {
     return sealToken(
         request, 'registration', kRegistrationRequestPassword, kRegistrationRequestExpirySeconds);
 }
@@ -87,6 +84,11 @@ export function sealRegistrationRequest(
  * Unseals a registration confirmation token. Throws if malformed, tampered, or expired.
  */
 export function unsealRegistrationRequest(request: string): RegistrationRequest {
-    return unsealToken<RegistrationRequest>(
+    const unsealed = unsealToken<RegistrationRequest>(
         request, 'registration', kRegistrationRequestPassword);
+
+    if (typeof unsealed.token !== 'number')
+        throw new Error('Invalid registration confirmation token: missing session token.');
+
+    return unsealed;
 }
