@@ -5,6 +5,18 @@ import type { FileType } from './index';
 import { nanoid } from '@lib/nanoid';
 import db, { tStorage } from './index';
 
+import { kFileType } from './index';
+
+/**
+ * File types that may be served publicly via `/blob/[[...hash]]`. Private categories (such as
+ * `DutyBookPhoto`) must be served through their own authenticated routes.
+ */
+const kPublicBlobFileTypes: readonly FileType[] = [
+    kFileType.Avatar,
+    kFileType.EventIdentity,
+    kFileType.EventMap,
+];
+
 /**
  * Returns the blob Url for the given |hash|. Will return `undefined` when no hash is available.
  */
@@ -19,8 +31,8 @@ export function getBlobUrl(hash?: string): string | undefined {
 const kBlobSizeLimit = 5 * 1024 * 1024;  // 5MB
 
 /**
- * Reads the blob associated with the given `hash` from the database. Hashes are used many other
- * identifiers are sequential, and we don't want to accidentally leak information.
+ * Reads a public blob associated with the given `hash` from the database. Hashes are used because
+ * other identifiers are sequential, and we don't want to accidentally leak information.
  */
 export async function readBlobDataByHash(hash: string)
     : Promise<{ bytes: Uint8Array<ArrayBuffer>, mimeType: string } | undefined>
@@ -30,7 +42,8 @@ export async function readBlobDataByHash(hash: string)
             bytes: tStorage.fileData,
             mimeType: tStorage.fileMimeType,
         })
-        .where(tStorage.fileHash.equals(hash))
+        .where(tStorage.fileHash.equals(hash)
+            .and(tStorage.fileType.in(kPublicBlobFileTypes)))
         .executeSelectNoneOrOne();
 
     return bucket ?? undefined;

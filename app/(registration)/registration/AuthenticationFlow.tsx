@@ -12,6 +12,7 @@ import Dialog from '@mui/material/Dialog';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 
 import type { User } from '@lib/auth';
+import { clearOfflineScheduleCache } from '@app/schedule/[event]/layout/ScheduleOfflineSync';
 import { dayjs } from '@lib/DateTime';
 
 import { ActivationReminderDialog } from './authentication/ActivationReminderDialog';
@@ -326,14 +327,16 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
 
     const onRequestSignOut = useCallback(async () => {
         const response = await signOutAction();
+        if (!response.success)
+            return;
 
-        router.refresh();
+        await clearOfflineScheduleCache();
         if (response.returnUrl)
-            router.push(response.returnUrl);
+            window.location.href = response.returnUrl;
+        else
+            window.location.reload();
 
-        onRequestClose(/* forceState= */ 'username');
-
-    }, [ onRequestClose, router ]);
+    }, [ /* no dependencies */ ]);
 
     // ---------------------------------------------------------------------------------------------
 

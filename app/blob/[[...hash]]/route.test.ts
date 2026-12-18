@@ -6,6 +6,8 @@ import { NextRequest } from 'next/server';
 import { Cache } from '@lib/cache';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
+import { kFileType } from '@lib/database';
+
 import { GET } from './route';
 
 describe('GET /blob/[[...hash]]', () => {
@@ -31,4 +33,25 @@ describe('GET /blob/[[...hash]]', () => {
         expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
         expect(response.headers.get('Content-Type')).toBe('image/png');
     });
+
+    it('restricts lookups to public blob file types and excludes private Duty Book photos',
+        async () => {
+            let capturedParams: unknown[] = [];
+
+            mockConnection.expect('selectOneRow', (_query, params) => {
+                capturedParams = params;
+                return undefined;
+            });
+
+            const request = new NextRequest('https://animecon.team/blob/ZyXwVu987654.png');
+            await expect(GET(request, {
+                params: Promise.resolve({ hash: [ 'ZyXwVu987654.png' ] }),
+            })).rejects.toThrow();
+
+            expect(capturedParams).toContain(kFileType.Avatar);
+            expect(capturedParams).toContain(kFileType.EventIdentity);
+            expect(capturedParams).toContain(kFileType.EventMap);
+            expect(capturedParams).not.toContain(kFileType.DutyBookPhoto);
+            expect(Cache.getInstance('Blob').get('ZyXwVu987654')).toBeUndefined();
+        });
 });
