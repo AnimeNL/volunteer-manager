@@ -14,11 +14,13 @@ describe('renderOfflineSchedule', () => {
         emergencyHref?: string;
         eventName?: string;
         days?: VolunteerScheduleData['days'];
+        nonce?: string;
     } = {}): string {
         return renderOfflineSchedule({
             emergencyHref: options.emergencyHref,
             eventName: options.eventName ?? 'AnimeCon 2026',
             eventSlug: '2026',
+            nonce: options.nonce,
             savedAtLabel: 'Fri 14:20',
             schedule: {
                 accessLevel: 'full',
@@ -76,5 +78,15 @@ describe('renderOfflineSchedule', () => {
         const unsafe = renderWith({ emergencyHref: 'javascript:alert(1)' });
         expect(unsafe).not.toContain('class="help"');
         expect(unsafe).not.toContain('javascript:');
+    });
+
+    it('attaches the CSP nonce to inline style and script tags when provided', () => {
+        const withNonce = renderWith({ nonce: 'abc123+/' });
+        expect(withNonce).toContain('<style nonce="abc123+/">');
+        expect(withNonce).toContain('<script nonce="abc123+/">');
+
+        const withoutNonce = renderWith();
+        expect(withoutNonce).toContain('<style nonce="">');
+        expect(withoutNonce).toContain('<script nonce="">');
     });
 });

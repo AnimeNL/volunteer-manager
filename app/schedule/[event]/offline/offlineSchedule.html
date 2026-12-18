@@ -7,7 +7,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="{{lightThemeColor}}">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="{{darkThemeColor}}">
 <title>Your schedule · {{eventName}}</title>
-<style>
+<style nonce="{{nonce}}">
 /* {{themeStyles}} */
 
 :root {
@@ -240,6 +240,6 @@ footer {
 <div class="hint">Refreshes automatically when online</div>
 </footer>
 </main>
-<script>addEventListener('online',()=>location.reload());</script>
+<script nonce="{{nonce}}">addEventListener('online',()=>location.reload());</script>
 </body>
 </html>

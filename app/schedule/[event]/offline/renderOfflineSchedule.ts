@@ -14,6 +14,7 @@ export interface OfflineScheduleRenderInput {
     emergencyHref?: string;
     eventName: string;
     eventSlug: string;
+    nonce?: string;
     savedAtLabel: string;
     schedule: VolunteerScheduleData;
     scheme: M3ColorScheme;
@@ -158,6 +159,7 @@ export function renderOfflineSchedule(input: OfflineScheduleRenderInput): string
         eventName: escapeHtml(input.eventName),
         helpButtonHtml: renderHelpButton(input.emergencyHref),
         lightThemeColor: escapeHtml(light.sheet),
+        nonce: escapeHtml(input.nonce ?? ''),
         savedAt: escapeHtml(input.savedAtLabel),
         scheduleHref: getSchedulePath(encodeURIComponent(input.eventSlug), '/schedule'),
         themeStyles: renderThemeStyles(input.scheme),

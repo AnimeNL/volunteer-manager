@@ -10,6 +10,8 @@ import { readSettings } from '@lib/Settings';
 import { renderOfflineSchedule } from './renderOfflineSchedule';
 import { resolveScheduleAccess } from '../lib/access';
 
+import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
+
 const kNoStoreHeaders = {
     'Cache-Control': 'private, no-store',
 };
@@ -23,7 +25,7 @@ function emptyResponse(status: number): Response {
  * cached by the root service worker (`public/sw.js`) for offline fallback.
  */
 export async function GET(
-    _request: NextRequest,
+    request: NextRequest,
     context: RouteContext<'/schedule/[event]/offline'>): Promise<Response>
 {
     const { event: eventSlug } = await context.params;
@@ -48,6 +50,7 @@ export async function GET(
         return emptyResponse(404);
 
     const emergencyHref = settings['schedule-emergency-phone-number']?.trim() || undefined;
+    const nonce = request.headers.get(kCspNonceHeader) ?? undefined;
     const scheme = computeM3ColorScheme(resolveThemeColor(settings['theme-color']));
     const savedAtLabel = formatDate(scheduleContext.currentTime, 'ddd HH:mm');
 
@@ -55,6 +58,7 @@ export async function GET(
         emergencyHref,
         eventName: scheduleContext.event.shortName,
         eventSlug: scheduleContext.event.slug,
+        nonce,
         savedAtLabel,
         schedule,
         scheme,
