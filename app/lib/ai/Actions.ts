@@ -116,6 +116,9 @@ export async function executeCommunicationPrompt(
             if (!event)
                 notFound();
 
+            // Deliberately checks `event.visible` with `kAnyTeam` rather than per-team or domain
+            // permissions: drafting communication prompts is gated behind vetted `/admin` access
+            // and cross-team prompt execution is intentional behaviour, not a security boundary.
             await requireAuthentication(props.authenticationContext, {
                 permission: 'event.visible',
                 scope: {
