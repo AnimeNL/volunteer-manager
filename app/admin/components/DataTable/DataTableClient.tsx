@@ -602,6 +602,7 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
                 disableColumnReorder
                 disableColumnResize
                 disableColumnSelector
+                disableEval
                 disableMultipleColumnsSorting
                 disablePivoting
                 disableRowGrouping

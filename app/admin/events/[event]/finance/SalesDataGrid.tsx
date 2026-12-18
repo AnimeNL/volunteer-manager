@@ -365,8 +365,8 @@ export function SalesDataGrid(props: SalesDataGridProps) {
     return (
         <>
             <DataGridPremium density="compact" disableColumnMenu disableColumnReorder
-                             disableColumnResize hideFooter columns={columns} rows={rows}
-                             slots={{ noRowsOverlay }}
+                             disableColumnResize disableEval hideFooter columns={columns}
+                             rows={rows} slots={{ noRowsOverlay }}
                              initialState={{
                                  sorting: {
                                      sortModel: [

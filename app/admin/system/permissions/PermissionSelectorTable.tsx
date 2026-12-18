@@ -297,7 +297,7 @@ export function PermissionSelectorTable(props: PermissionSelectorTableProps) {
                              groupingColDef={kGroupingColumn}
                              defaultGroupingExpansionDepth={ /* all= */ -1 }
                              initialState={{ density: 'compact' }}
-                             autoHeight disableColumnMenu hideFooterSelectedRowCount
+                             autoHeight disableColumnMenu disableEval hideFooterSelectedRowCount
                              hideFooter />
             <ResponsiveDialog open={learnMoreOpen} onClose={closeLearnMore}
                               title={`${learnMoreTitle} permission`}>
