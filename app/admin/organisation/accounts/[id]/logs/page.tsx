@@ -19,7 +19,8 @@ import { canManageTargetAccount } from '../canManageTargetAccount';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { formatUserAgent } from '@lib/UserAgent';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
-import { requireAuthentication, revokeUserSession } from '@lib/auth';
+import { requireAuthentication, requireAuthenticationContext, revokeUserSession }
+    from '@lib/auth';
 import db, { tUsers, tUsersSessions } from '@lib/database';
 
 /**
@@ -82,12 +83,12 @@ const accountSessionsDataSource =
         });
 
         if (operation === 'delete') {
-            await requireAuthentication(props.authenticationContext, {
+            const { access } = await requireAuthenticationContext({
                 permission: 'organisation.accounts',
                 operation: 'update',
-            });
+            }, { bypassCache: true });
 
-            if (!await canManageTargetAccount(props.access, context.userId))
+            if (!await canManageTargetAccount(access, context.userId))
                 forbidden();
         }
     },

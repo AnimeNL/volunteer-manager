@@ -3,6 +3,7 @@
 
 'use server';
 
+import { forbidden } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
@@ -31,10 +32,17 @@ const kCreateEventData = z.object({
  */
 export async function createEvent(formData: unknown) {
     return executeServerAction(formData, kCreateEventData, async (data, props) => {
-        await requireAuthentication(props.authenticationContext, {
+        const { access } = await requireAuthentication(props.authenticationContext, {
             permission: 'event.settings',
             scope: { event: kAnyEvent },
         });
+
+        const settingsGrant = access.query('event.settings', { event: kAnyEvent });
+        if (settingsGrant?.result !== 'granted' ||
+            (settingsGrant.scope !== 'global' && settingsGrant.scope?.event !== kAnyEvent))
+        {
+            forbidden();
+        }
 
         if (data.slug.length < 4 || data.slug.length > 12)
             return { success: false, error: 'The slug must be between 4 and 12 characters long.' };

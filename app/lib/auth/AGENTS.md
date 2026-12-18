@@ -21,8 +21,8 @@
   deactivation, anonymization, and password changes). Do not remove it or repurpose it for sessions.
 - **Auth cache & `bypassCache`**: Any mutation changing a user's profile, permissions, event
   participations, activation status, or credentials must call `invalidateCache()` from `@lib/cache`
-  with the appropriate scope (e.g. `'user.auth'`, `'user.profile'`, `'event.volunteer'`, or
-  `'permissionRole'`). High-risk security mutations (password changes, passkey management, admin
+  with the appropriate scope (e.g. `'user.auth'`, `'user.profile'`, `'event.volunteer.membership'`,
+  or `'permissionRole'`). High-risk security mutations (password changes, passkey management, admin
   account actions) must verify against the database via `requireAuthenticationContext` with
   `{ bypassCache: true }`.
 - **Prefer `requireAuthenticationContext()`**: Use `requireAuthenticationContext()` whenever

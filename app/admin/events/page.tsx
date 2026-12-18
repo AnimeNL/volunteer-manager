@@ -182,6 +182,10 @@ export default async function EventsPage() {
             .with({ hour: 20, minute: 0, second: 0 }).add({ days: 3 }).toString(),
     };
 
+    const settingsGrant = access.query('event.settings', { event: kAnyEvent });
+    const canCreateEvent = settingsGrant?.result === 'granted' &&
+        (settingsGrant.scope === 'global' || settingsGrant.scope?.event === kAnyEvent);
+
     return (
         <>
             <Section title="Events">
@@ -194,7 +198,7 @@ export default async function EventsPage() {
                                startComponent: EventStatusCell,
                            }} />
             </Section>
-            { access.can('event.settings', { event: kAnyEvent }) &&
+            { canCreateEvent &&
                 <Section title="Create new event">
                     <SectionIntroduction important>
                         Events will remain hidden until they are published in their settings.

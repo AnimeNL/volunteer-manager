@@ -182,18 +182,16 @@ export async function touchUserSession(sessionId: number): Promise<void> {
 }
 
 /**
- * Revokes a single device session by its `sessionId` (scoped to `userId` when provided),
- * invalidates the user's auth cache, and returns whether a matching session row was removed.
+ * Revokes a single device session belonging to `userId` by its `sessionId`, invalidates the user's
+ * auth cache, and returns whether a matching session row was removed.
  */
-export async function revokeUserSession(sessionId: number, userId?: number): Promise<boolean> {
+export async function revokeUserSession(sessionId: number, userId: number): Promise<boolean> {
     const deleted = await db.deleteFrom(tUsersSessions)
         .where(tUsersSessions.sessionId.equals(sessionId)
-            .and(tUsersSessions.userId.equalsIfValue(userId)))
+            .and(tUsersSessions.userId.equals(userId)))
         .executeDelete();
 
-    if (userId !== undefined)
-        invalidateCache('user.auth', { userId });
-
+    invalidateCache('user.auth', { userId });
     return deleted > 0;
 }
 
