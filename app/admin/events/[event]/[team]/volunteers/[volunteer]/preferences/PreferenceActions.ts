@@ -8,7 +8,9 @@ import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
-import { getHotelPreferenceContext, getTrainingPreferenceContext } from './PreferenceContext';
+import {
+    getHotelPreferenceContext, getRefundPreferenceContext, getTrainingPreferenceContext,
+} from './PreferenceContext';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam, requireVolunteerAuthenticationWithEventAndTeam }
     from '@lib/auth';
@@ -486,6 +488,14 @@ export async function updateRefundPreferences(
         if (props.user.id !== userId) {
             await requireAuthenticationWithEventAndTeam(
                 props.authenticationContext, event.slug, team.slug, 'volunteers.refunds');
+        } else if (!props.access.can('volunteers.refunds', { event: event.slug, team: team.slug })) {
+            const refundContext = await getRefundPreferenceContext({
+                eventId: event.id,
+                userId,
+            });
+
+            if (refundContext.state !== 'available')
+                forbidden();
         }
 
         const ticketNumber = data.ticketNumber || undefined;

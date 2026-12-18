@@ -16,8 +16,9 @@ import { RefundForm } from '@app/admin/events/[event]/[team]/volunteers/[volunte
 import { formatDate } from '@lib/Temporal';
 import { generatePortalMetadataFn } from '../../../../generatePortalMetadataFn';
 import { getApplicationContext } from '../getApplicationContext';
+import { getRefundPreferenceContext }
+    from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/PreferenceContext';
 import { getStaticContent } from '@lib/Content';
-import db, { tEvents, tUsersEventsPreferencesRefunds } from '@lib/database';
 
 import { updateRefundPreferences }
     from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/PreferenceActions';
@@ -31,80 +32,34 @@ export default async function EventApplicationRefundPage(
 {
     const { event, team, user } = await getApplicationContext(props);
 
-    // ---------------------------------------------------------------------------------------------
-    // Determine whether the signed in user already has (requested) a refund.
-    // ---------------------------------------------------------------------------------------------
-
-    const request = await db.selectFrom(tUsersEventsPreferencesRefunds)
-        .where(tUsersEventsPreferencesRefunds.userId.equals(user.id)
-            .and(tUsersEventsPreferencesRefunds.eventId.equals(event.id))
-            .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true)))
-        .select({
-            accountName: tUsersEventsPreferencesRefunds.refundAccountName,
-            accountIban: tUsersEventsPreferencesRefunds.refundAccountIban,
-            ticketNumber: tUsersEventsPreferencesRefunds.refundTicketNumber,
-        })
-        .executeSelectNoneOrOne();
-
-    // TODO: Join the |request| with a decision or status update when that page has been redone.
-    // TODO: Join the tRefunds.refundConfirmedBy user ID with a users table entry.
-
-    // ---------------------------------------------------------------------------------------------
-    // Determine the state of the refund mechanism within the defined availability window.
-    // ---------------------------------------------------------------------------------------------
-
-    let state: 'available' | 'requested' | 'too-early' | 'too-late' | 'unavailable';
-    let content: undefined | {
-        title: string;
-        markdown: React.ReactNode;
-    };
-
-    const refundAvailability = await db.selectFrom(tEvents)
-        .where(tEvents.eventId.equals(event.id))
-        .select({
-            refundRequestsStart: tEvents.refundRequestsStart,
-            refundRequestsEnd: tEvents.refundRequestsEnd,
-        })
-        .executeSelectOne();
+    const { refundRequestsEnd, refundRequestsStart, request, state } =
+        await getRefundPreferenceContext({
+            eventId: event.id,
+            userId: user.id,
+        });
 
     const contentPath = [ 'registration', 'application' ];
+    const contentSlug: Record<typeof state, string> = {
+        available: 'refund',
+        requested: 'refund',
+        'too-early': 'refund-early',
+        'too-late': 'refund-late',
+        unavailable: 'refund-unavailable',
+    };
 
-    if (!refundAvailability.refundRequestsStart || !refundAvailability.refundRequestsEnd) {
-        state = 'unavailable';
-        content = await getStaticContent([ ...contentPath, 'refund-unavailable' ], {
-            substitutions: {
-                event: event.shortName,
-                firstName: user.nameOrFirstName,
-            },
-        });
-    } else {
-        const { refundRequestsStart, refundRequestsEnd } = refundAvailability;
+    const substitutions: Record<string, string> = {
+        event: event.shortName,
+        firstName: user.nameOrFirstName,
+    };
 
-        const contentOptions = {
-            substitutions: {
-                event: event.shortName,
-                firstName: user.nameOrFirstName,
-                refundRequestsStart: formatDate(refundRequestsStart, 'dddd, MMMM D'),
-                refundRequestsEnd: formatDate(refundRequestsEnd, 'dddd, MMMM D'),
-            },
-        };
-
-        const now = Temporal.Now.zonedDateTimeISO('UTC');
-
-        if (!!request) {
-            state = 'requested';
-            content = await getStaticContent([ ...contentPath, 'refund' ], contentOptions);
-        } else if (Temporal.ZonedDateTime.compare(now, refundRequestsStart) < 0) {
-            state = 'too-early';
-            content = await getStaticContent([ ...contentPath, 'refund-early' ], contentOptions);
-        } else if (Temporal.ZonedDateTime.compare(now, refundRequestsEnd) > 0) {
-            state = 'too-late';
-            content = await getStaticContent([ ...contentPath, 'refund-late' ], contentOptions);
-        } else {
-            state = 'available';
-            content = await getStaticContent([ ...contentPath, 'refund' ], contentOptions);
-        }
+    if (refundRequestsStart && refundRequestsEnd) {
+        substitutions.refundRequestsStart = formatDate(refundRequestsStart, 'dddd, MMMM D');
+        substitutions.refundRequestsEnd = formatDate(refundRequestsEnd, 'dddd, MMMM D');
     }
+
+    const content = await getStaticContent([ ...contentPath, contentSlug[state] ], {
+        substitutions,
+    });
 
     // ---------------------------------------------------------------------------------------------
 

@@ -7,7 +7,8 @@ import { getHotelRooms } from './getHotelRooms';
 import { getTrainings } from './getTrainings';
 import { isAfter, isBefore } from '@lib/Temporal';
 import db, { tEvents, tHotelsBookings, tRoles, tTrainings, tTrainingsAssignments, tUsersEvents,
-    tUsersEventsPreferencesHotel, tUsersEventsPreferencesTraining } from '@lib/database';
+    tUsersEventsPreferencesHotel, tUsersEventsPreferencesRefunds, tUsersEventsPreferencesTraining }
+    from '@lib/database';
 
 /**
  * Access state of a volunteer's preference form within its publication and availability window.
@@ -207,5 +208,63 @@ export async function getTrainingPreferenceContext(options: {
         preferences: data.preferences,
         settings: data.settings,
         trainings,
+    };
+}
+
+/**
+ * State of a volunteer's ticket refund request within the event's refund request window.
+ */
+type RefundPreferenceState = 'available' | 'requested' | 'too-early' | 'too-late' | 'unavailable';
+
+/**
+ * Fetches the volunteer's latest refund request, the event's refund request window, and the
+ * derived availability state.
+ */
+export async function getRefundPreferenceContext(options: {
+    eventId: number;
+    userId: number;
+}) {
+    const [ request, refundAvailability ] = await Promise.all([
+        db.selectFrom(tUsersEventsPreferencesRefunds)
+            .where(tUsersEventsPreferencesRefunds.userId.equals(options.userId)
+                .and(tUsersEventsPreferencesRefunds.eventId.equals(options.eventId))
+                .and(tUsersEventsPreferencesRefunds.preferenceVersionIsLatest.equals(true)))
+            .select({
+                accountName: tUsersEventsPreferencesRefunds.refundAccountName,
+                accountIban: tUsersEventsPreferencesRefunds.refundAccountIban,
+                ticketNumber: tUsersEventsPreferencesRefunds.refundTicketNumber,
+            })
+            .executeSelectNoneOrOne(),
+        db.selectFrom(tEvents)
+            .where(tEvents.eventId.equals(options.eventId))
+            .select({
+                refundRequestsStart: tEvents.refundRequestsStart,
+                refundRequestsEnd: tEvents.refundRequestsEnd,
+            })
+            .executeSelectOne(),
+    ]);
+
+    const { refundRequestsStart, refundRequestsEnd } = refundAvailability;
+
+    let state: RefundPreferenceState;
+    if (!refundRequestsStart || !refundRequestsEnd) {
+        state = 'unavailable';
+    } else if (!!request) {
+        state = 'requested';
+    } else {
+        const now = Temporal.Now.zonedDateTimeISO('UTC');
+        if (isBefore(now, refundRequestsStart))
+            state = 'too-early';
+        else if (isAfter(now, refundRequestsEnd))
+            state = 'too-late';
+        else
+            state = 'available';
+    }
+
+    return {
+        refundRequestsEnd,
+        refundRequestsStart,
+        request,
+        state,
     };
 }
