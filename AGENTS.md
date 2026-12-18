@@ -39,10 +39,11 @@ explicit non-goal in order to avoid framework lock-in:
 ## Database Queries (`ts-sql-query`)
 
 This project uses `ts-sql-query` v2 with MariaDB (`app/lib/database/`), which differs significantly
-from v1. Before writing non-trivial queries, custom fragments, or database error handling, consult
-the version-matched documentation bundled in `node_modules/ts-sql-query/AGENTS.md` (and the
-MariaDB-specific reference at `node_modules/ts-sql-query/llms/llms-queries-mariadb.txt`) rather
-than relying on training data.
+from v1. Before writing non-trivial queries, custom fragments, custom data types, or database error
+handling, consult the version-matched documentation bundled in `node_modules/ts-sql-query/AGENTS.md`
+and its task-focused MariaDB guides in `node_modules/ts-sql-query/llms/` (such as
+`llms-queries-mariadb.txt`, `llms-aggregates-mariadb.txt`, `llms-mutations-mariadb.txt`, and
+`llms-errors.txt`) rather than relying on training data.
 
 ## Git Commit Identity (Remote Agents)
 
