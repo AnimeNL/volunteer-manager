@@ -20,6 +20,7 @@ import { readReminderSettings } from '@lib/reminders/ReminderSettings';
 import { readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from '../lib/access';
+import db, { tUsers } from '@lib/database';
 
 /**
  * Route parameters accepted by `<VolunteerSchedulePage>`. When `id` is omitted, the signed-in
@@ -90,7 +91,7 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
     if (!schedule)
         notFound();
 
-    const [ settings, openShiftCount, reminders ] = schedule.isSelf
+    const [ settings, openShiftCount, reminders, sessionToken ] = schedule.isSelf
         ? await Promise.all([
             readSettings([
                 'schedule-enable-backup-offers',
@@ -103,16 +104,20 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
                 !!schedule.phoneNumber,
                 schedule.hasShifts,
                 schedule.hasFavourites),
+            db.selectFrom(tUsers)
+                .where(tUsers.userId.equals(scheduleContext.user.id))
+                .selectOneColumn(tUsers.sessionToken)
+                .executeSelectNoneOrOne(),
         ])
-        : [ undefined, 0, undefined ];
+        : [ undefined, 0, undefined, null ];
 
     const backupOffersEnabled = !!settings?.['schedule-enable-backup-offers'];
     const calendarEnabled = !!settings?.['schedule-enable-calendar-subscription'];
 
-    const calendarPath = calendarEnabled
+    const calendarPath = calendarEnabled && sessionToken !== null
         ? `${getSchedulePath(scheduleContext.event.slug, '/ics')}?u=${scheduleContext.user.id}` +
             `&t=${createCalendarSubscriptionToken(
-                scheduleContext.event.slug, scheduleContext.user.id)}`
+                scheduleContext.event.slug, scheduleContext.user.id, sessionToken)}`
         : undefined;
 
     const actions = schedule.isSelf && (calendarPath || reminders) ? (

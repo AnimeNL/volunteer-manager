@@ -3,13 +3,16 @@
 
 import type { NextRequest } from 'next/server';
 
+import { canAccessSchedulePortal } from '../lib/access';
 import { formatShiftLocationLabel } from '../lib/programTime';
+import { getAuthenticationContextForUserId } from '@lib/auth';
 import { getEvent } from '@lib/cache';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
 import { parsePositiveId } from '../lib/format';
 import { readSettings } from '@lib/Settings';
 import { verifyCalendarSubscriptionToken } from './icsToken';
+import db, { tUsers } from '@lib/database';
 
 const kDefaultRefreshMinutes = 15;
 const kMaxCacheAgeSeconds = 300;
@@ -127,17 +130,44 @@ export async function GET(
     const token = searchParams.get('t') ?? '';
     const includeFavourites = searchParams.get('f') === '1';
 
-    if (!userId || !verifyCalendarSubscriptionToken(eventSlug, userId, token))
+    if (!userId || !token)
         return new Response(null, { status: 401 });
+
+    const sessionToken = await db.selectFrom(tUsers)
+        .where(tUsers.userId.equals(userId)
+            .and(tUsers.activated.equals(true))
+            .and(tUsers.anonymized.isNull()))
+        .selectOneColumn(tUsers.sessionToken)
+        .executeSelectNoneOrOne();
+
+    if (sessionToken === null ||
+        !verifyCalendarSubscriptionToken(eventSlug, userId, sessionToken, token))
+    {
+        return new Response(null, { status: 401 });
+    }
 
     const event = await getEvent(eventSlug);
     if (!event)
         return new Response(null, { status: 404 });
 
+    const authenticationContext = await getAuthenticationContextForUserId(userId);
+    if (!authenticationContext.user)
+        return new Response(null, { status: 401 });
+
+    const hasScheduleAccessOverride = authenticationContext.access.can('event.schedule.access', {
+        event: event.slug,
+    });
+    const hasEventMembership = (authenticationContext.events.get(event.slug)?.size ?? 0) > 0;
+    if (!hasScheduleAccessOverride && !hasEventMembership)
+        return new Response(null, { status: 403 });
+
     const eventState = await getEventState(event);
+    const wallClockNow = Temporal.Now.zonedDateTimeISO();
+    const canViewPortal = canAccessSchedulePortal(
+        authenticationContext, event, eventState, wallClockNow);
     const entries: CalendarEventEntry[] = [];
 
-    if (eventState) {
+    if (canViewPortal && eventState) {
         for (const assignment of eventState.shifts.getAssignmentsForVolunteer(userId)) {
             const shift = eventState.shifts.getShift(assignment.shiftId);
             if (!shift)

@@ -74,7 +74,7 @@ function hasOpenPortalAvailabilityWindow(
  * Returns whether the visitor identified by `authenticationContext` can access the schedule portal
  * for `event` at `wallClockNow`, either via `event.schedule.access` or an open team portal window.
  */
-function canAccessSchedulePortal(
+export function canAccessSchedulePortal(
     authenticationContext: Pick<UserAuthenticationContext, 'access' | 'events'>,
     event: CachedEvent,
     eventState: EventState | undefined,

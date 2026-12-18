@@ -41,9 +41,10 @@ are encrypted and authenticated with [AES-256-GCM] using `>= 32`-character secre
 startup and strict canonical base64url decoding. Keys are derived per purpose via [HKDF-SHA256]
 and bound with GCM Additional Authenticated Data so tokens cannot be replayed across flows; the
 token primitive supports key IDs and secret lists for rotation, and expiration is checked only
-after authentication succeeds. Both registration and password-reset links bind to
-`users.session_token` (enforced atomically and rotated on activation, deactivation, anonymization,
-and password changes/resets) for single-use enforcement without a token table.
+after authentication succeeds. Registration links, password-reset links, and live ICS calendar
+subscription tokens bind to `users.session_token` (enforced atomically and rotated on activation,
+deactivation, anonymization, and password changes/resets) for revocation and single-use enforcement
+without a dedicated token table.
 
 ### Passkeys & WebAuthn
 [WebAuthn] ceremonies enforce explicit `requireUserVerification: true` and store challenges in

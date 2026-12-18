@@ -15,10 +15,10 @@
   password hashes and will for at least another year. Raw `scrypt` verification, offline
   `wrapLegacyPasswordHash()`, and `$legacy-v0` verification *must* remain intact until migrated or
   aged out so returning annual volunteers silently upgrade to Argon2id on sign-in.
-- **`users.session_token` is for single-use e-mail tokens only**: Browser sessions live exclusively
-  in `users_sessions`. `users.session_token` is retained solely to bind sealed password-reset and
-  registration-activation tokens (rotated on activation, deactivation, and password changes) — do
-  not remove it or repurpose it for sessions.
+- **`users.session_token` is for revocable out-of-band tokens only**: Browser sessions live
+  exclusively in `users_sessions`. `users.session_token` is retained to bind sealed password-reset,
+  registration-activation, and live ICS calendar subscription tokens (rotated on activation,
+  deactivation, anonymization, and password changes). Do not remove it or repurpose it for sessions.
 - **Auth cache & `bypassCache`**: Any mutation changing a user's profile, permissions, event
   participations, activation status, or credentials must call `invalidateCache()` from `@lib/cache`
   with the appropriate scope (e.g. `'user.auth'`, `'user.profile'`, `'event.volunteer'`, or

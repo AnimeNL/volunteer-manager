@@ -298,6 +298,17 @@ export const getAuthenticationContext = cache(async (): Promise<AuthenticationCo
     loadAuthenticationContext(/* bypassCache= */ false));
 
 /**
+ * Loads the `AuthenticationContext` for a specific `userId` without consulting request cookies,
+ * intended for bearer-token routes (such as live ICS calendar feeds) that verify identity out of
+ * band. Returns a visitor context when the user does not exist, is inactive, or is anonymized.
+ */
+export async function getAuthenticationContextForUserId(
+    userId: number): Promise<AuthenticationContext>
+{
+    return loadUserAuthenticationContext(userId);
+}
+
+/**
  * Options for `impersonateUser()`.
  */
 interface ImpersonateUserOptions {

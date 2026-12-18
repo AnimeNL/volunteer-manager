@@ -11,26 +11,31 @@ const kTokenLength = 24;
 
 /**
  * Computes a deterministic, URL-safe HMAC token authorizing live ICS calendar subscription access
- * to `userId`'s schedule for `eventSlug`.
+ * to `userId`'s schedule for `eventSlug`, bound to `users.session_token` so password resets,
+ * deactivation, or anonymization immediately revoke existing subscription URLs.
  */
-export function createCalendarSubscriptionToken(eventSlug: string, userId: number): string {
+export function createCalendarSubscriptionToken(
+    eventSlug: string, userId: number, sessionToken: number): string
+{
     return crypto
         .createHmac('sha256', kIcsTokenSecret)
-        .update(`schedule-ics:v1:${eventSlug}:${userId}`)
+        .update(`schedule-ics:v2:${eventSlug}:${userId}:${sessionToken}`)
         .digest('base64url')
         .slice(0, kTokenLength);
 }
 
 /**
- * Verifies a calendar subscription `token` for `(eventSlug, userId)` in constant time.
+ * Verifies a calendar subscription `token` for `(eventSlug, userId, sessionToken)` in constant
+ * time.
  */
 export function verifyCalendarSubscriptionToken(
-    eventSlug: string, userId: number, token: string): boolean
+    eventSlug: string, userId: number, sessionToken: number, token: string): boolean
 {
     if (token.length !== kTokenLength)
         return false;
 
-    const expected = Buffer.from(createCalendarSubscriptionToken(eventSlug, userId), 'utf8');
+    const expected = Buffer.from(
+        createCalendarSubscriptionToken(eventSlug, userId, sessionToken), 'utf8');
     const actual = Buffer.from(token, 'utf8');
     return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
