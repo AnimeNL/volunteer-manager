@@ -203,7 +203,7 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
     // ---------------------------------------------------------------------------------------------
 
     private isLivePool(): boolean {
-        return !!this.#poolProvider && !this.queryRunner.isMocked();
+        return !!this.#poolProvider && !this.queryRunner.isMocked;
     }
 }
 

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { Pool, PoolConnection } from 'mariadb';
-import { MockQueryRunner } from 'ts-sql-query';
+import { type QueryContext, MockQueryRunner } from 'ts-sql-query';
 
 import { ConcurrentMariaDBPoolQueryRunner } from './PoolQueryRunner';
 import { DBConnection } from './Connection';
@@ -46,21 +46,27 @@ describe('Connection', () => {
                 throw new Error('Data too long for column \'log_output\' at row 1');
             }));
 
+            const context = {} as QueryContext;
+
             // Should not trigger any `mockConnection` query when `'DatabaseError'` is in params.
             await expect(
-                failingRunner.executeInsert('insert into logs values (?)', [ 'DatabaseError' ])
+                failingRunner.executeQuery(
+                    'insert', 'insert into logs values (?)', [ 'DatabaseError' ], context)
             ).rejects.toThrow('Data too long');
 
             // Should not cascade when inserting into `error_logs` fails.
             await expect(
-                failingRunner.executeInsert('insert into error_logs values (?)', [ 'Server' ])
+                failingRunner.executeQuery(
+                    'insert', 'insert into error_logs values (?)', [ 'Server' ], context)
             ).rejects.toThrow('Data too long');
 
             // Should truncate `log_data` to fit within MariaDB's `TEXT` byte limit.
             await expect(
-                failingRunner.executeInsert(
+                failingRunner.executeQuery(
+                    'insert',
                     'insert into integrations_logs (log_output, row_id) values (?, ?)',
-                    [ 'あ'.repeat(30000), 42 ])
+                    [ 'あ'.repeat(30000), 42 ],
+                    context)
             ).rejects.toThrow('Data too long');
 
             await done;
@@ -246,13 +252,14 @@ describe('ConcurrentMariaDBPoolQueryRunner & transactions', () => {
             const { ErrorReportingQueryRunner: Runner, getQueryLog } =
                 await import('./ErrorReportingQueryRunner');
             const runner = new Runner(new MockQueryRunner(() => []));
+            const context = {} as QueryContext;
 
-            await runner.executeSelectManyRows('SELECT 1', []);
-            await runner.executeSelectManyRows('SELECT 2', []);
+            await runner.executeQuery('selectManyRows', 'SELECT 1', [], context);
+            await runner.executeQuery('selectManyRows', 'SELECT 2', [], context);
             expect(getQueryLog().map(entry => entry.query)).toEqual([ 'SELECT 2', 'SELECT 1' ]);
 
-            await runner.executeSelectManyRows('SELECT 3', []);
-            await runner.executeSelectManyRows('SELECT 4', []);
+            await runner.executeQuery('selectManyRows', 'SELECT 3', [], context);
+            await runner.executeQuery('selectManyRows', 'SELECT 4', [], context);
 
             const log = getQueryLog();
             expect(log.map(entry => entry.query)).toEqual([ 'SELECT 4', 'SELECT 3', 'SELECT 2' ]);

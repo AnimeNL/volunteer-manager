@@ -45,15 +45,15 @@ export function useMockConnection() {
     beforeEach(() => {
         mockConnectionQueue.splice(0, mockConnectionQueue.length);
         globalPoolQueryRunner.setOverride(new MockQueryRunner(
-            (queryType: QueryType, query: string, params: any[], index: number) => {
+            (queryType: QueryType, query: string, params: readonly unknown[]) => {
                 expect(mockConnectionQueue.length).toBeGreaterThan(0);
 
                 const { type, callback } = mockConnectionQueue.shift()!;
                 expect(type).toEqual(queryType);
 
-                return callback ? callback.call(/* thisArg= */ null, query, params)
+                return callback ? callback.call(/* thisArg= */ null, query, params as any[])
                                 : null;
-            }, 'mariaDB'));
+            }));
     });
 
     afterEach(() => {

@@ -3,7 +3,14 @@
 
 import type { Connection, Pool } from 'mariadb';
 
-import type { DatabaseType, QueryRunner, QueryType } from 'ts-sql-query';
+import type {
+    DataTypeClass,
+    DataTypeName,
+    DatabaseType,
+    QueryContext,
+    QueryRunner,
+    QueryType,
+} from 'ts-sql-query';
 import { MariaDBQueryRunner } from 'ts-sql-query/mariadb/mariadb';
 
 import { ErrorReportingQueryRunner } from './ErrorReportingQueryRunner';
@@ -25,24 +32,24 @@ export class ConcurrentMariaDBPoolQueryRunner extends MariaDBQueryRunner {
     constructor(pool: Pool) {
         // `mariadb`'s `Pool.query()` has the identical signature and return shape as
         // `Connection.query()`, while managing per-query connection checkout and release.
-        super(pool as unknown as Connection, 'mariaDB');
+        super(pool as unknown as Connection);
     }
 
-    override lowLevelTransactionManagementSupported(): boolean {
+    override get lowLevelTransactionManagementSupported(): boolean {
         return false;
     }
 
     // ---------------------------------------------------------------------------------------------
 
-    override doBeginTransaction(): Promise<void> {
+    protected override beginTransactionInTheDriver(): Promise<void> {
         return Promise.reject(new Error(kPoolTransactionErrorMessage));
     }
 
-    override doCommit(): Promise<void> {
+    protected override doCommit(): Promise<void> {
         return Promise.reject(new Error(kPoolTransactionErrorMessage));
     }
 
-    override doRollback(): Promise<void> {
+    protected override doRollback(): Promise<void> {
         return Promise.reject(new Error(kPoolTransactionErrorMessage));
     }
 
@@ -90,16 +97,28 @@ export class DispatchingPoolQueryRunner extends ErrorReportingQueryRunner {
         });
     }
 
-    override onQuery(queryType: QueryType, query: string, params: any[]) {
+    override onQuery(
+        queryType: QueryType,
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+    ) {
         if (!this.#poolQueryRunnerOverride)
-            return super.onQuery(queryType, query, params);
+            return super.onQuery(queryType, query, params, context);
 
         return undefined;
     }
 
-    override onQueryError(queryType: QueryType, query: string, params: any[], error: Error) {
+    override onQueryError(
+        queryType: QueryType,
+        query: string,
+        params: readonly unknown[],
+        error: unknown,
+        payload: undefined,
+        context: QueryContext,
+    ) {
         if (!this.#poolQueryRunnerOverride)
-            super.onQueryError(queryType, query, params, error);
+            super.onQueryError(queryType, query, params, error, payload, context);
     }
 
     override get database(): DatabaseType {
@@ -111,13 +130,18 @@ export class DispatchingPoolQueryRunner extends ErrorReportingQueryRunner {
             throw new Error(`Unsupported database: ${database}`);
     }
 
-    override addParam(params: any[], value: any): string {
+    override addParam(
+        params: unknown[],
+        value: unknown,
+        _type: DataTypeName | DataTypeClass | undefined,
+        _context: QueryContext,
+    ): string {
         params.push(value);
         return '?';
     }
 
-    override isMocked(): boolean {
-        return this.#poolQueryRunnerOverride?.isMocked() ?? false;
+    override get isMocked(): boolean {
+        return this.#poolQueryRunnerOverride?.isMocked ?? false;
     }
 
     /**

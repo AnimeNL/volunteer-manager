@@ -1,13 +1,14 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { type QueryType, InterceptorQueryRunner, getQueryExecutionStack } from 'ts-sql-query';
+import { type QueryContext, type QueryType, InterceptorQueryRunner } from 'ts-sql-query';
 
 /**
  * Listener invoked whenever a database query fails.
  */
 type DatabaseQueryErrorListener = (
-    queryType: QueryType, query: string, params: any[], error: Error, queryStack?: string) => void;
+    queryType: QueryType, query: string, params: readonly unknown[], error: Error,
+    queryStack?: string) => void;
 
 /**
  * Raw entry stored in the bounded query log ring buffer.
@@ -43,7 +44,12 @@ const kQueryLogSize = parseInt(process.env.APP_DATABASE_QUERY_LOG || '0', /* rad
  * notify the registered error listener whenever a query fails.
  */
 export class ErrorReportingQueryRunner extends InterceptorQueryRunner<undefined> {
-    override onQuery(queryType: QueryType, query: string, params: any[]) {
+    override onQuery(
+        queryType: QueryType,
+        query: string,
+        _params: readonly unknown[],
+        _context: QueryContext,
+    ) {
         globalThis.animeConQueryCount ??= 0;
         globalThis.animeConQueryCount++;
 
@@ -71,15 +77,23 @@ export class ErrorReportingQueryRunner extends InterceptorQueryRunner<undefined>
 
     override onQueryResult() {}
 
-    override onQueryError(queryType: QueryType, query: string, params: any[], error: Error) {
+    override onQueryError(
+        queryType: QueryType,
+        query: string,
+        params: readonly unknown[],
+        error: unknown,
+        _payload: undefined,
+        context: QueryContext,
+    ) {
         if (query.includes('DatabaseError') || params.includes('DatabaseError'))
             return;  // prevent recursion
 
         if (queryType === 'insert' && query.includes('error_logs'))
             return;  // prevent cascading from error log writes
 
+        const normalizedError = error instanceof Error ? error : new Error(String(error));
         globalThis.animeConQueryErrorListener?.(
-            queryType, query, params, error, getQueryExecutionStack(query, params));
+            queryType, query, params, normalizedError, context.executionStack);
     }
 }
 
