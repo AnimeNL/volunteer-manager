@@ -14,11 +14,9 @@ import { HotelConfirmation } from './HotelConfirmation';
 import { HotelPreferences } from './HotelPreferences';
 import { generatePortalMetadataFn } from '../../../../generatePortalMetadataFn';
 import { getApplicationContext } from '../getApplicationContext';
-import { getHotelRooms } from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/getHotelRooms';
+import { getHotelPreferenceContext }
+    from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/PreferenceContext';
 import { getStaticContent } from '@lib/Content';
-import { isAfter, isBefore } from '@lib/Temporal';
-import db, { tEvents, tHotelsBookings, tRoles, tUsersEvents, tUsersEventsPreferencesHotel }
-    from '@lib/database';
 
 import { updateHotelPreferences } from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/PreferenceActions';
 
@@ -32,83 +30,21 @@ export default async function EventApplicationHotelsPage(
 {
     const { access, event, team, user } = await getApplicationContext(props);
 
-    const currentTime = Temporal.Now.zonedDateTimeISO('utc');
+    const hotelContext = await getHotelPreferenceContext({
+        canOverride: access.can('event.hotels', { event: event.slug }),
+        eventId: event.id,
+        teamId: team.id,
+        userId: user.id,
+    });
 
-    // ---------------------------------------------------------------------------------------------
-    // Fetch some detailed information necessary to process this page, specifically settings in
-    // context of hotel allocation, and whether the user has an existing reservation (request).
-    // ---------------------------------------------------------------------------------------------
-
-    const hotelBookingsJoin = tHotelsBookings.forUseInLeftJoin();
-    const preferencesHotelJoin = tUsersEventsPreferencesHotel.forUseInLeftJoin();
-
-    const data = await db.selectFrom(tUsersEvents)
-        .innerJoin(tEvents)
-            .on(tEvents.eventId.equals(tUsersEvents.eventId))
-        .innerJoin(tRoles)
-            .on(tRoles.roleId.equals(tUsersEvents.roleId))
-        .leftJoin(preferencesHotelJoin)
-            .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId)
-                .and(preferencesHotelJoin.eventId.equals(tUsersEvents.eventId))
-                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(true)))
-        .leftJoin(hotelBookingsJoin)
-            .on(hotelBookingsJoin.eventId.equals(tUsersEvents.eventId)
-                .and(hotelBookingsJoin.bookingConfirmed.isNotNull())
-                .and(hotelBookingsJoin.bookingDeleted.isNull())
-                .and(hotelBookingsJoin.bookingFirstUserId.equals(tUsersEvents.userId).or(
-                    hotelBookingsJoin.bookingSecondUserId.equals(tUsersEvents.userId)).or(
-                    hotelBookingsJoin.bookingThirdUserId.equals(tUsersEvents.userId))))
-        .where(tUsersEvents.userId.equals(user.id)
-            .and(tUsersEvents.eventId.equals(event.id))
-            .and(tUsersEvents.teamId.equals(team.id)))
-        .select({
-            bookings: db.countDistinct(hotelBookingsJoin.bookingId),
-            bookedRoomIds: db.aggregateAsArrayOfOneColumn(hotelBookingsJoin.bookingHotelId),
-            preferences: {
-                interested: preferencesHotelJoin.hotelInterested,
-                roomId: preferencesHotelJoin.hotelRoomId,
-                occupants: preferencesHotelJoin.hotelRoomOccupants,
-                preferences: preferencesHotelJoin.hotelRoomPreferences,
-                checkIn: db.dateAsString(preferencesHotelJoin.hotelCheckIn),
-                checkOut: db.dateAsString(preferencesHotelJoin.hotelCheckOut),
-            },
-            settings: {
-                availability: {
-                    start: tEvents.hotelPreferencesStart,
-                    end: tEvents.hotelPreferencesEnd,
-                },
-                detailsPublished: tEvents.hotelInformationPublished,
-                eligible: tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible),
-                enabled: tEvents.hotelEnabled,
-            },
-        })
-        .groupBy(tUsersEvents.userId)
-        .executeSelectNoneOrOne();
-
-    if (!data?.settings.enabled)
+    if (!hotelContext)
         notFound();
 
-    const { bookings, bookedRoomIds, preferences, settings } = data;
+    if (hotelContext.accessState === 'forbidden')
+        forbidden();
 
-    // ---------------------------------------------------------------------------------------------
-    // Decide whether the volunteer has the ability to access the hotel preferences page, and
-    // whether the page should be shown in read-only mode versus being fully editable.
-    // ---------------------------------------------------------------------------------------------
-
-    let locked: boolean = bookings > 0;
-
-    if (!access.can('event.hotels', { event: event.slug })) {
-        if (!settings.detailsPublished || !settings.availability?.start)
-            forbidden();  // details have not been published yet, but do tease existence
-
-        if (isBefore(currentTime, settings.availability.start))
-            forbidden();  // the availability window has not opened yet
-
-        if (!!settings.availability.end && isAfter(currentTime, settings.availability.end))
-            locked = true;  // the availability window has closed
-    }
-
-    // ---------------------------------------------------------------------------------------------
+    const { bookings, currentTime, preferences, rooms, settings } = hotelContext;
+    const locked = hotelContext.accessState === 'locked';
 
     const content = await getStaticContent([ 'registration', 'application', 'hotel' ], {
         substitutions: {
@@ -117,14 +53,6 @@ export default async function EventApplicationHotelsPage(
     });
 
     const action = updateHotelPreferences.bind(null, user.id, event.slug, team.slug);
-
-    const availableRooms = await getHotelRooms(event.id);
-    const rooms = availableRooms.filter(room => {
-        if (!room.private)
-            return true;
-
-        return room.id === preferences?.roomId || bookedRoomIds.includes(room.id);
-    });
 
     return (
         <Stack spacing={2} sx={{ p: 2 }}>

@@ -8,6 +8,7 @@ import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
+import { getHotelPreferenceContext } from './PreferenceContext';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam, requireVolunteerAuthenticationWithEventAndTeam }
     from '@lib/auth';
@@ -251,19 +252,28 @@ export async function updateHotelPreferences(
                     permission: 'volunteers.participation',
                     operation: 'update',
                 });
-        } else if (!!data.interested) {
-            const eligibility = await db.selectFrom(tUsersEvents)
-                .innerJoin(tRoles)
-                    .on(tRoles.roleId.equals(tUsersEvents.roleId))
-                .where(tUsersEvents.userId.equals(userId)
-                    .and(tUsersEvents.eventId.equals(event.id))
-                    .and(tUsersEvents.teamId.equals(team.id)))
-                .selectOneColumn(
-                    tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible))
-                .executeSelectNoneOrOne();
+        } else {
+            const canOverride = props.access.can('event.hotels', { event: event.slug });
+            const hotelContext = await getHotelPreferenceContext({
+                canOverride,
+                eventId: event.id,
+                teamId: team.id,
+                userId,
+            });
 
-            if (!eligibility)
+            if (!hotelContext)
+                notFound();
+
+            if (!canOverride && hotelContext.accessState !== 'editable')
                 forbidden();
+
+            if (data.interested === 1) {
+                if (!hotelContext.settings.eligible)
+                    forbidden();
+
+                if (!canOverride && !hotelContext.rooms.some(room => room.id === data.roomId))
+                    forbidden();
+            }
         }
 
         const updated = await db.transaction(async tx => {

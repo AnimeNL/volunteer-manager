@@ -1,0 +1,128 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import 'server-only';
+
+import { getHotelRooms } from './getHotelRooms';
+import { isAfter, isBefore } from '@lib/Temporal';
+import db, { tEvents, tHotelsBookings, tRoles, tUsersEvents, tUsersEventsPreferencesHotel }
+    from '@lib/database';
+
+/**
+ * Access state of a volunteer's preference form within its publication and availability window.
+ */
+type PreferenceAccessState = 'editable' | 'forbidden' | 'locked';
+
+/**
+ * Evaluates whether a volunteer may view or edit a preference form given its publication status,
+ * availability window, confirmation lock, and whether the caller holds an admin override.
+ */
+function evaluatePreferenceWindow(options: {
+    availability?: { start?: Temporal.ZonedDateTime; end?: Temporal.ZonedDateTime };
+    canOverride: boolean;
+    confirmed: boolean;
+    currentTime: Temporal.ZonedDateTime;
+    detailsPublished: boolean;
+}): PreferenceAccessState {
+    let locked = options.confirmed;
+
+    if (!options.canOverride) {
+        if (!options.detailsPublished || !options.availability?.start)
+            return 'forbidden';
+
+        if (isBefore(options.currentTime, options.availability.start))
+            return 'forbidden';
+
+        if (!!options.availability.end && isAfter(options.currentTime, options.availability.end))
+            locked = true;
+    }
+
+    return locked ? 'locked' : 'editable';
+}
+
+/**
+ * Fetches hotel preference settings, existing bookings, access state, and selectable rooms for a
+ * volunteer. Returns `undefined` when hotel preferences are not enabled for the event.
+ */
+export async function getHotelPreferenceContext(options: {
+    canOverride: boolean;
+    eventId: number;
+    teamId: number;
+    userId: number;
+}) {
+    const currentTime = Temporal.Now.zonedDateTimeISO('utc');
+
+    const hotelBookingsJoin = tHotelsBookings.forUseInLeftJoin();
+    const preferencesHotelJoin = tUsersEventsPreferencesHotel.forUseInLeftJoin();
+
+    const data = await db.selectFrom(tUsersEvents)
+        .innerJoin(tEvents)
+            .on(tEvents.eventId.equals(tUsersEvents.eventId))
+        .innerJoin(tRoles)
+            .on(tRoles.roleId.equals(tUsersEvents.roleId))
+        .leftJoin(preferencesHotelJoin)
+            .on(preferencesHotelJoin.userId.equals(tUsersEvents.userId)
+                .and(preferencesHotelJoin.eventId.equals(tUsersEvents.eventId))
+                .and(preferencesHotelJoin.preferenceVersionIsLatest.equals(true)))
+        .leftJoin(hotelBookingsJoin)
+            .on(hotelBookingsJoin.eventId.equals(tUsersEvents.eventId)
+                .and(hotelBookingsJoin.bookingConfirmed.isNotNull())
+                .and(hotelBookingsJoin.bookingDeleted.isNull())
+                .and(hotelBookingsJoin.bookingFirstUserId.equals(tUsersEvents.userId).or(
+                    hotelBookingsJoin.bookingSecondUserId.equals(tUsersEvents.userId)).or(
+                    hotelBookingsJoin.bookingThirdUserId.equals(tUsersEvents.userId))))
+        .where(tUsersEvents.userId.equals(options.userId)
+            .and(tUsersEvents.eventId.equals(options.eventId))
+            .and(tUsersEvents.teamId.equals(options.teamId)))
+        .select({
+            bookings: db.countDistinct(hotelBookingsJoin.bookingId),
+            bookedRoomIds: db.aggregateAsArrayOfOneColumn(hotelBookingsJoin.bookingHotelId),
+            preferences: {
+                interested: preferencesHotelJoin.hotelInterested,
+                roomId: preferencesHotelJoin.hotelRoomId,
+                occupants: preferencesHotelJoin.hotelRoomOccupants,
+                preferences: preferencesHotelJoin.hotelRoomPreferences,
+                checkIn: db.dateAsString(preferencesHotelJoin.hotelCheckIn),
+                checkOut: db.dateAsString(preferencesHotelJoin.hotelCheckOut),
+            },
+            settings: {
+                availability: {
+                    start: tEvents.hotelPreferencesStart,
+                    end: tEvents.hotelPreferencesEnd,
+                },
+                detailsPublished: tEvents.hotelInformationPublished,
+                eligible: tUsersEvents.hotelEligible.valueWhenNull(tRoles.roleHotelEligible),
+                enabled: tEvents.hotelEnabled,
+            },
+        })
+        .groupBy(tUsersEvents.userId)
+        .executeSelectNoneOrOne();
+
+    if (!data?.settings.enabled)
+        return undefined;
+
+    const accessState = evaluatePreferenceWindow({
+        availability: data.settings.availability,
+        canOverride: options.canOverride,
+        confirmed: data.bookings > 0,
+        currentTime,
+        detailsPublished: data.settings.detailsPublished,
+    });
+
+    const availableRooms = await getHotelRooms(options.eventId);
+    const rooms = availableRooms.filter(room => {
+        if (!room.private)
+            return true;
+
+        return room.id === data.preferences?.roomId || data.bookedRoomIds.includes(room.id);
+    });
+
+    return {
+        accessState,
+        bookings: data.bookings,
+        currentTime,
+        preferences: data.preferences,
+        rooms,
+        settings: data.settings,
+    };
+}
