@@ -51,14 +51,17 @@ wrappers):
 ### 3. Client-side security boundaries
 Audit `'use client'` modules and RSC-to-Client boundaries for XSS, open redirects, token leaks, and
 data exposure:
-* **Auth & account UI** (`app/registration/AuthenticationFlow.tsx` and
-  `app/registration/authentication/`): verify URL tokens, post-auth/sign-out redirects, WebAuthn
-  flows, password inputs, and sign-out cleanup are safe and never rely on client-side validation
-  for security.
+* **Auth & account UI** (`app/(registration)/registration/AuthenticationFlow.tsx` and
+  `app/(registration)/registration/authentication/`): verify URL tokens, post-auth/sign-out
+  redirects, WebAuthn flows, password inputs, and sign-out cleanup are safe and never rely on
+  client-side validation for security.
 * **Untrusted content rendering**: verify HTML, SVG, Markdown (including AI/LLM outputs), and
   sandboxed `<iframe>` sinks (such as inbound e-mail rendering, QR codes, and remote Markdown)
   prevent script execution, unsafe URL protocols (such as `javascript:`), and unsafe file
   downloads.
+* **CSP, nonces & Service Worker**: verify `proxy.ts` matcher coverage (including prefetches and
+  segment boundaries), per-request nonce propagation into standalone HTML route handlers and
+  third-party runtime `<style>` injectors, and `Cache Storage` cleanup on sign-out or revocation.
 * **Storage, bridges & payloads**: check client storage, dynamic links, `postMessage`/device
   bridges, and Server-to-Client props so secrets, tokens, or unauthorized PII are never exposed.
 
@@ -75,9 +78,10 @@ security boundary:
   before auth.
 * **Server Actions & `<DataTable>` data sources**: every `'use server'` module and function and
   `createDataSource()` validates inputs, enforces explicit permission/ownership checks beyond mere
-  sign-in (preventing IDOR on bound or URL parameters), avoids exposing server-only helpers as
-  public `'use server'` endpoints, and justifies any `allowVisitors: true`,
-  `allowUnauthenticated()`, or non-`executeServerAction()` usage.
+  sign-in (preventing IDOR on bound or URL parameters), mirrors any UI `readOnly`, time-window,
+  publication, or private-entity filters server-side when shared between `/admin` and self-service
+  pages, avoids exposing server-only helpers as public `'use server'` endpoints, and justifies any
+  `allowVisitors: true`, `allowUnauthenticated()`, or non-`executeServerAction()` usage.
 
 ### 5. Keep this skill up-to-date
 Audit `.agents/skills/security-review/SKILL.md` itself against the current repository: verify its
@@ -88,17 +92,21 @@ than enumerating specific files or functions).
 ## Known Intentional Patterns
 Do not report the following deliberate design choices as vulnerabilities (list them under
 **Verified Exceptions** instead):
-* **`VendorTable` (`app/admin/events/[event]/[team]/first-aid/VendorTable.tsx`)**:
+* **`VendorTable` (`app/admin/events/[event]/[team]/(vendors)/VendorTable.tsx`)**:
   Intentionally maps `create`, `update`, and `delete` operations to `volunteers.vendor-teams:update`
   (keeping `read` separate).
-* **Client-cleared passkey challenge cookie (`app/lib/auth/PasskeyChallenge.ts`)**:
-  `consumePasskeyChallengeCookie` intentionally clears the sealed `HttpOnly` challenge cookie via
-  `Set-Cookie` (`maxAge: 0`) rather than maintaining a server-side consumed-challenge store, relying
-  on the 5-minute TTL and WebAuthn signature/counter checks (documented in `app/lib/auth/README.md`).
+* **Passkey challenge cookie (`app/lib/auth/PasskeyChallenge.ts`)**:
+  `consumePasskeyChallengeCookie` clears the 5-minute sealed `HttpOnly` challenge cookie via
+  `Set-Cookie` (`maxAge: 0`) and supplements it with in-process consumed-challenge replay tracking
+  (`markChallengeConsumed`), relying on single-instance deployment and WebAuthn signature/counter
+  checks (documented in `app/lib/auth/README.md`).
 * **`changeTeam` (`app/admin/events/[event]/[team]/volunteers/[volunteer]/VolunteerActions.tsx`)**:
   Intentionally authorizes `volunteers.participation:update` only on the source team so team leads
   can transfer volunteers to another team as `Accepted` without holding permissions on the target
   team.
+* **`executeCommunicationPrompt` (`app/lib/ai/Actions.ts`)**:
+  Intentionally authorizes `event.visible` with `kAnyTeam` behind vetted `/admin` access rather
+  than per-team or domain permissions; cross-team prompt drafting is deliberate behaviour.
 
 ## Severity Calibration
 * Everything under `/admin` that requires authentication already operates behind a very high trust

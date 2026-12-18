@@ -32,7 +32,8 @@ or by e-mailing [security@animecon.nl](mailto:security@animecon.nl).
   `HttpOnly`, `Secure`, `SameSite=Lax` cookies. This prevents session forgery from a database read
   leak and allows immediate per-device or bulk revocation on sign-out, password change,
   deactivation, or anonymization. Stateless cookies and e-mail links (registration, password resets,
-  passkey challenges) use purpose-isolated AES-256-GCM encryption with single-use enforcement.
+  passkey challenges) use purpose-isolated AES-256-GCM encryption with single-use enforcement, and
+  live ICS calendar subscription tokens bind to `users.session_token` for immediate revocation.
 * **Scoped permissions:** Authorization is deny-by-default and scoped to individual events and
   teams, where same-level revocations override grants. High-risk account mutations bypass cached
   identity state to enforce live verification.
@@ -43,8 +44,8 @@ or by e-mailing [security@animecon.nl](mailto:security@animecon.nl).
 * **Server Actions & webhooks:** Server Actions run through a centralized wrapper that enforces
   authentication by default (requiring explicit opt-in for visitor actions), validates inputs with
   Zod schemas, and logs failures centrally. Third-party webhooks (such as Twilio SMS and WhatsApp
-  callbacks) are cryptographically verified using provider request signatures and recorded in
-  webhook audit logs.
+  callbacks) are cryptographically verified using provider request signatures, enforce body size
+  limits, and rate-limit unauthenticated audit writes.
 
 For implementation details, threat-model tradeoffs, and architectural comparisons, see
 [Authentication & Authorization](app/lib/auth/README.md).
@@ -104,7 +105,7 @@ For more on database connectivity, transactions, and schema management, see
 
 | Header | Configuration |
 | :--- | :--- |
-| `Content-Security-Policy` / `Content-Security-Policy-Report-Only` | Per-request nonces, `'strict-dynamic'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, reporting to `/api/csp-report` (report-only by default; enforceable via `APP_CSP_REPORT_ONLY=0`). |
+| `Content-Security-Policy` / `Content-Security-Policy-Report-Only` | Per-request nonces, `'strict-dynamic'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-src 'none'`, `frame-ancestors 'none'`, reporting to `/api/csp-report` (report-only by default; enforceable via `APP_CSP_REPORT_ONLY=0`). |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 | `Cross-Origin-Resource-Policy` | `same-origin` |
 | `Permissions-Policy` | `camera=(self), microphone=(), geolocation=(), payment=(), usb=()` |
