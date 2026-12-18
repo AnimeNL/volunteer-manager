@@ -193,6 +193,9 @@ export async function updateEmailAccountSmtp(accountId: number, formData: unknow
                 address: existingAccount.address,
             });
 
+        if (affectedRows)
+            invalidateCache('emailAccount', { accountId });
+
         return { success: true, refresh: true };
     });
 }
