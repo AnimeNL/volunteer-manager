@@ -98,6 +98,7 @@ export function buildContentSecurityPolicy(options: ContentSecurityPolicyOptions
     const directives = [
         "default-src 'self'",
         `script-src ${scriptSources.join(' ')}`,
+        `style-src ${styleElementSources.join(' ')}`,
         `style-src-elem ${styleElementSources.join(' ')}`,
         "style-src-attr 'unsafe-inline'",
         "img-src 'self' data: blob:",
@@ -109,6 +110,7 @@ export function buildContentSecurityPolicy(options: ContentSecurityPolicyOptions
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
+        "frame-src 'none'",
         `frame-ancestors ${options.frameAncestors ?? "'none'"}`,
     ];
 

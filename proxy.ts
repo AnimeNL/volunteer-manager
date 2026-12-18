@@ -50,10 +50,9 @@ export const config = {
     matcher: [
         {
             source:
-                '/((?!api|_next/static|_next/image|blob|images|favicon\\.ico|sw\\.js|manifest\\.webmanifest).*)',
+                '/((?!(?:api|_next/static|_next/image|blob|images|favicon\\.ico|sw\\.js|manifest\\.webmanifest)(?:$|/)).*)',
             missing: [
                 { type: 'header', key: 'next-router-prefetch' },
-                { type: 'header', key: 'purpose', value: 'prefetch' },
             ],
         },
     ],

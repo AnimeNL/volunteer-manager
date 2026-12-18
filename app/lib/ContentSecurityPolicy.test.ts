@@ -14,11 +14,13 @@ describe('ContentSecurityPolicy', () => {
         expect(directives).toContain("default-src 'self'");
         expect(directives).toContain(
             "script-src 'self' 'nonce-testNonce123==' 'strict-dynamic' 'wasm-unsafe-eval'");
+        expect(directives).toContain("style-src 'self' 'nonce-testNonce123=='");
         expect(directives).toContain("style-src-elem 'self' 'nonce-testNonce123=='");
         expect(directives).toContain("style-src-attr 'unsafe-inline'");
         expect(directives).toContain("object-src 'none'");
         expect(directives).toContain("base-uri 'self'");
         expect(directives).toContain("form-action 'self'");
+        expect(directives).toContain("frame-src 'none'");
         expect(directives).toContain("frame-ancestors 'none'");
         expect(directives).toContain('upgrade-insecure-requests');
 
@@ -38,6 +40,7 @@ describe('ContentSecurityPolicy', () => {
         expect(directives).toContain(
             "script-src 'self' 'nonce-devNonce456==' 'strict-dynamic' " +
             "'wasm-unsafe-eval' 'unsafe-eval'");
+        expect(directives).toContain("style-src 'self' 'unsafe-inline'");
         expect(directives).toContain("style-src-elem 'self' 'unsafe-inline'");
         expect(directives).not.toContain('upgrade-insecure-requests');
     });
