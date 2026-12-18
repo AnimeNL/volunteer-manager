@@ -21,6 +21,14 @@ type LibrarySupportedAiModels = PickStringLiterals<Interactions.Model>
  * Enumeration of the models that are supported by the Gen AI API.
  */
 export const kAiSupportedModels = {
+    'gemini-4-neon': {  // EOL: Not announced
+        name: 'Gemini 4 Neon',
+        url: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-neon',
+    },
+    'gemini-helium': {  // EOL: Not announced
+        name: 'Gemini 4 Helium',
+        url: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-helium',
+    },
     'gemini-4-hydrogen': {  // EOL: Not announced
         name: 'Gemini 4 Hydrogen',
         url: 'https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-hydrogen',
