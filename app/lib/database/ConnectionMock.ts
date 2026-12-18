@@ -1,9 +1,36 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { type QueryType, MockQueryRunner } from 'ts-sql-query';
+import { type QueryContext, type QueryType, MockQueryRunner } from 'ts-sql-query';
 
 import { globalPoolQueryRunner } from './Connection';
+
+type MockConnectionExpectCallback = (query: string, params: any[], context: QueryContext) => any;
+type MockConnectionExpectation = { type: string; callback?: MockConnectionExpectCallback };
+
+class QueuedMockQueryRunner extends MockQueryRunner {
+    #queue: MockConnectionExpectation[];
+
+    constructor(queue: MockConnectionExpectation[]) {
+        super({ queryRunner: 'MariaDBQueryRunner', allowNestedTransactions: false });
+        this.#queue = queue;
+        // biome-ignore lint/correctness/useHookAtTopLevel: MockQueryRunner.useDatabase is not a React hook
+        this.useDatabase('mariaDB');
+    }
+
+    protected override executeMockedQuery(
+        queryType: QueryType, query: string, params: readonly unknown[], _index: number,
+        context: QueryContext,
+    ): unknown {
+        expect(this.#queue.length).toBeGreaterThan(0);
+
+        const { type, callback } = this.#queue.shift()!;
+        expect(type).toEqual(queryType);
+
+        return callback ? callback.call(/* thisArg= */ null, query, params as any[], context)
+                        : null;
+    }
+}
 
 /**
  * Method that can be used in testing environments to use a mock connection for the entire test
@@ -28,9 +55,8 @@ import { globalPoolQueryRunner } from './Connection';
  * test to fail.
  */
 export function useMockConnection() {
-    type MockConnectionExpectCallback = (query: string, params: any[]) => any;
-
-    const mockConnectionQueue: { type: string, callback?: MockConnectionExpectCallback }[] = [];
+    const mockConnectionQueue: MockConnectionExpectation[] = [];
+    const runner = new QueuedMockQueryRunner(mockConnectionQueue);
     const mockConnection = new class {
         /**
          * Expects a query of the given `type` to be executing next in order. When this is the case,
@@ -44,18 +70,7 @@ export function useMockConnection() {
 
     beforeEach(() => {
         mockConnectionQueue.splice(0, mockConnectionQueue.length);
-        const runner = new MockQueryRunner(
-            (queryType: QueryType, query: string, params: readonly unknown[]) => {
-                expect(mockConnectionQueue.length).toBeGreaterThan(0);
-
-                const { type, callback } = mockConnectionQueue.shift()!;
-                expect(type).toEqual(queryType);
-
-                return callback ? callback.call(/* thisArg= */ null, query, params as any[])
-                                : null;
-            });
-        // biome-ignore lint/correctness/useHookAtTopLevel: MockQueryRunner.useDatabase is not a React hook
-        runner.useDatabase('mariaDB');
+        runner.reset();
         globalPoolQueryRunner.setOverride(runner);
     });
 
