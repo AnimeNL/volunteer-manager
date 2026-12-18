@@ -6,8 +6,10 @@ import { type QueryContext, MockQueryRunner } from 'ts-sql-query';
 
 import { ConcurrentMariaDBPoolQueryRunner } from './PoolQueryRunner';
 import { DBConnection } from './Connection';
-import { ErrorReportingQueryRunner, getQueryCount, setDatabaseQueryErrorListener }
-    from './ErrorReportingQueryRunner';
+import {
+    ErrorReportingQueryRunner, getQueryCount, kSkipErrorReportingMetadata,
+    setDatabaseQueryErrorListener,
+} from './ErrorReportingQueryRunner';
 import { LogBuilder } from '@lib/log';
 import { useMockConnection } from './ConnectionMock';
 import { tHotels, tLogs } from './index';
@@ -47,17 +49,20 @@ describe('Connection', () => {
             }));
 
             const context = {} as QueryContext;
+            const skipContext = {
+                executionMetadata: kSkipErrorReportingMetadata,
+            } as unknown as QueryContext;
 
-            // Should not trigger any `mockConnection` query when `'DatabaseError'` is in params.
+            // Should not trigger any `mockConnection` query when `skipErrorReporting` is set.
             await expect(
                 failingRunner.executeQuery(
-                    'insert', 'insert into logs values (?)', [ 'DatabaseError' ], context)
+                    'insert', 'insert into logs values (?)', [ 'DatabaseError' ], skipContext)
             ).rejects.toThrow('Data too long');
 
-            // Should not cascade when inserting into `error_logs` fails.
+            // Should not cascade when inserting into `error_logs` fails with `skipErrorReporting`.
             await expect(
                 failingRunner.executeQuery(
-                    'insert', 'insert into error_logs values (?)', [ 'Server' ], context)
+                    'insert', 'insert into error_logs values (?)', [ 'Server' ], skipContext)
             ).rejects.toThrow('Data too long');
 
             // Should truncate `log_data` to fit within MariaDB's `TEXT` byte limit.

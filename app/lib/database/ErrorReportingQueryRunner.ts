@@ -35,6 +35,11 @@ declare namespace globalThis {
 }
 
 /**
+ * Query execution metadata attached to error-log inserts to prevent recursive error reporting.
+ */
+export const kSkipErrorReportingMetadata = { skipErrorReporting: true } as const;
+
+/**
  * Number of database queries that should be stored in the internal log.
  */
 const kQueryLogSize = parseInt(process.env.APP_DATABASE_QUERY_LOG || '0', /* radix= */ 10);
@@ -85,11 +90,9 @@ export class ErrorReportingQueryRunner extends InterceptorQueryRunner<undefined>
         _payload: undefined,
         context: QueryContext,
     ) {
-        if (query.includes('DatabaseError') || params.includes('DatabaseError'))
-            return;  // prevent recursion
-
-        if (queryType === 'insert' && query.includes('error_logs'))
-            return;  // prevent cascading from error log writes
+        const metadata = context.executionMetadata as { skipErrorReporting?: boolean } | undefined;
+        if (metadata?.skipErrorReporting)
+            return;  // prevent recursion from error log writes
 
         const normalizedError = error instanceof Error ? error : new Error(String(error));
         globalThis.animeConQueryErrorListener?.(

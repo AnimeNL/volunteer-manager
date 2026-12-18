@@ -6,6 +6,7 @@ import { headers } from 'next/headers';
 
 import type { LogSeverity as DatabaseLogSeverity } from '@lib/database/scheme/LogsTable';
 import type { User } from '@lib/auth/User';
+import { kSkipErrorReportingMetadata } from '@lib/database/ErrorReportingQueryRunner';
 import { truncateToByteLength } from '@lib/database/Utilities';
 import db, { tErrorLogs } from '@lib/database';
 
@@ -98,7 +99,9 @@ export function RecordErrorLog(entry: ErrorLogEntry): void {
                     errorMessage: truncateToByteLength(entry.error.message),
                     errorStack:
                         entry.error.stack ? truncateToByteLength(entry.error.stack) : undefined,
-                }).executeInsert();
+                })
+                .customizeQuery({ queryExecutionMetadata: kSkipErrorReportingMetadata })
+                .executeInsert();
         } catch (logError) {
             console.error('[ErrorLog] Unable to record error log:', logError);
         }

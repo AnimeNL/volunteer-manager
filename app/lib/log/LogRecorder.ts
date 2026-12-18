@@ -5,6 +5,7 @@ import { after } from 'next/server';
 import { headers } from 'next/headers';
 
 import type { LogMessage } from './LogMessage';
+import { kSkipErrorReportingMetadata } from '@lib/database/ErrorReportingQueryRunner';
 import { truncateToByteLength } from '@lib/database/Utilities';
 import db, { tLogs } from '@lib/database';
 
@@ -44,7 +45,13 @@ export function RecordAfterRequestFinished(message: LogMessage): void {
                     logTargetUserId: message.affectedUserId,
                     logData: serialisedParameters,
                     logDiff: serialisedDiff,
-                }).executeInsert();
+                })
+                .customizeQuery({
+                    queryExecutionMetadata: message.type === 'DatabaseError'
+                        ? kSkipErrorReportingMetadata
+                        : undefined,
+                })
+                .executeInsert();
         } catch (logError) {
             console.error('[LogRecorder] Unable to record log entry:', logError);
         }
@@ -92,5 +99,11 @@ export async function RecordImmediately(message: LogMessage): Promise<void> {
             logTargetUserId: message.affectedUserId,
             logData: serialisedParameters,
             logDiff: serialisedDiff,
-        }).executeInsert();
+        })
+        .customizeQuery({
+            queryExecutionMetadata: message.type === 'DatabaseError'
+                ? kSkipErrorReportingMetadata
+                : undefined,
+        })
+        .executeInsert();
 }
