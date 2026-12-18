@@ -2,12 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import {
-    type DataTypeOfClass,
-    type DefaultTypeAdapter,
-    EqualableType,
-    type TypeAdapter,
-    type TypeAdapterValueFromDBContext,
-    type TypeAdapterValueToDBContext,
+    type DataTypeOfClass, EqualableType, type TypeAdapter, type TypeAdapterValueFromDBContext,
 } from 'ts-sql-query';
 import crypto from 'node:crypto';
 
@@ -221,18 +216,14 @@ export function createEncryptedColumnType<const TypeName extends string>(
         static override transformValueFromDB(
             value: unknown,
             context: TypeAdapterValueFromDBContext,
-            next: DefaultTypeAdapter,
         ): unknown {
-            if (context.requestedType.type !== typeName)
-                return next.transformValueFromDB(value, context);
-
             if (value === null || value === undefined)
                 return value;  // pass-through nullish values
 
             if (!(value instanceof Uint8Array)) {
                 throw new Error(
-                    `Unable to decrypt ${table}.${column}: expected binary value, received ` +
-                    `${typeof value}.`);
+                    `Unable to decrypt ${table}.${column} (${context.output}): expected binary ` +
+                    `value, received ${typeof value}.`);
             }
 
             if (anonymizedLabel !== undefined &&
@@ -266,14 +257,7 @@ export function createEncryptedColumnType<const TypeName extends string>(
             ]).toString('utf8');
         }
 
-        static override transformValueToDB(
-            value: unknown,
-            context: TypeAdapterValueToDBContext,
-            next: DefaultTypeAdapter,
-        ): unknown {
-            if (context.requestedType.type !== typeName)
-                return next.transformValueToDB(value, context);
-
+        static override transformValueToDB(value: unknown): unknown {
             if (value === null || value === undefined)
                 return value;  // pass-through nullish values
 

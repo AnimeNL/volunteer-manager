@@ -1,12 +1,7 @@
 // Copyright 2024 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import {
-    type DefaultTypeAdapter,
-    EqualableType,
-    type TypeAdapterValueFromDBContext,
-    type TypeAdapterValueToDBContext,
-} from 'ts-sql-query';
+import { EqualableType, type TypeAdapterValueFromDBContext } from 'ts-sql-query';
 
 /**
  * Custom `ts-sql-query` data type to translate between BLOB / VARBINARY fields in the database and
@@ -18,28 +13,18 @@ export abstract class BlobType extends EqualableType<Uint8Array<ArrayBuffer>, 'B
     static override transformValueFromDB(
         value: unknown,
         context: TypeAdapterValueFromDBContext,
-        next: DefaultTypeAdapter,
     ): unknown {
-        if (context.requestedType.type !== 'Blob')
-            return next.transformValueFromDB(value, context);
-
         if (value === null || value === undefined)
             return value;  // pass-through nullsy values
 
         if (value instanceof Uint8Array)
             return value;
 
-        throw new Error(`Unable to decode a Blob field from the database: ${value}`);
+        throw new Error(
+            `Unable to decode a Blob field (${context.output}) from the database: ${value}`);
     }
 
-    static override transformValueToDB(
-        value: unknown,
-        context: TypeAdapterValueToDBContext,
-        next: DefaultTypeAdapter,
-    ): unknown {
-        if (context.requestedType.type !== 'Blob')
-            return next.transformValueToDB(value, context);
-
+    static override transformValueToDB(value: unknown): unknown {
         if (value === null || value === undefined)
             return value;  // pass-through nullsy values
 
