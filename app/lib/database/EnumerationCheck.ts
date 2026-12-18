@@ -15,12 +15,8 @@ import { type EventTicketCategory, kEventTicketCategory }
     from './scheme/EventsTicketsConfigurationTable';
 import { type TicketsProvider, kTicketsProvider } from './scheme/EventsTable';
 import { type SubscriptionType, kSubscriptionType } from './scheme/SubscriptionsTable';
-import {
-    type ParticipationTshirtFit,
-    type ParticipationTshirtSize,
-    kParticipationTshirtFit,
-    kParticipationTshirtSize,
-} from './scheme/UsersEventsPreferencesParticipationTable';
+import { type ParticipationTshirtFit, type ParticipationTshirtSize, kParticipationTshirtFit,
+    kParticipationTshirtSize } from './scheme/UsersEventsPreferencesParticipationTable';
 
 /**
  * Compile-time assertion that two string literal union types are identical.

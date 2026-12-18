@@ -5,13 +5,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { SchemaParser } from './SchemaParser.ts';
-import {
-    type BuiltInColumnType,
-    type CustomTypeReference,
-    type EncryptedColumnConfig,
-    TableEmitter,
-    type TypeRule,
-} from './TableEmitter.ts';
+import { type BuiltInColumnType, type CustomTypeReference, type EncryptedColumnConfig, TableEmitter,
+    type TypeRule } from './TableEmitter.ts';
 
 /**
  * Coordinates reading a `tbls` YAML schema file, emitting TypeScript `Table` definitions, and

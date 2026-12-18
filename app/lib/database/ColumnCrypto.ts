@@ -1,10 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import {
-    type DataTypeOfClass, EqualableType, type TypeAdapter, type TypeAdapterValueFromDBContext,
-    type TypeAdapterValueToDBContext,
-} from 'ts-sql-query';
+import { type DataTypeOfClass, EqualableType, type TypeAdapter, type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext } from 'ts-sql-query';
 import crypto from 'node:crypto';
 
 /**

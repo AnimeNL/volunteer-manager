@@ -6,10 +6,8 @@ import { type QueryContext, MockQueryRunner, Table } from 'ts-sql-query';
 
 import { ConcurrentMariaDBPoolQueryRunner, kPoolTransactionErrorMessage } from './PoolQueryRunner';
 import { DBConnection } from './Connection';
-import {
-    ErrorReportingQueryRunner, getQueryCount, kSkipErrorReportingMetadata,
-    setDatabaseQueryErrorListener,
-} from './ErrorReportingQueryRunner';
+import { ErrorReportingQueryRunner, getQueryCount, kSkipErrorReportingMetadata,
+    setDatabaseQueryErrorListener } from './ErrorReportingQueryRunner';
 import { LogBuilder } from '@lib/log';
 import { createEncryptedColumnType } from './ColumnCrypto';
 import { useMockConnection } from './ConnectionMock';
