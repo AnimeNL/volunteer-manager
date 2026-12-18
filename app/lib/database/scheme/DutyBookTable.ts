@@ -11,7 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { createEncryptedColumnAdapter } from '../ColumnCrypto';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 const kDutyBookIncidentAdapter = createEncryptedColumnAdapter({
     table: 'duty_book',
@@ -34,10 +34,10 @@ export class DutyBookTable extends Table<DBConnection, 'DutyBookTable'> {
     dutyBookTeamId = this.column('duty_book_team_id', 'int');
     dutyBookIncident = this.column<string>('duty_book_incident', 'custom', 'EncryptedDutyBookDutyBookIncident', kDutyBookIncidentAdapter);
     dutyBookAiSummary = this.optionalColumnWithDefaultValue<string>('duty_book_ai_summary', 'custom', 'EncryptedDutyBookDutyBookAiSummary', kDutyBookAiSummaryAdapter);
-    dutyBookCreated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    dutyBookUpdated = this.columnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    dutyBookHidden = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_hidden', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    dutyBookDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    dutyBookCreated = this.columnWithDefaultValue('duty_book_created', UtcZonedDateTimeType);
+    dutyBookUpdated = this.columnWithDefaultValue('duty_book_updated', UtcZonedDateTimeType);
+    dutyBookHidden = this.optionalColumnWithDefaultValue('duty_book_hidden', UtcZonedDateTimeType);
+    dutyBookDeleted = this.optionalColumnWithDefaultValue('duty_book_deleted', UtcZonedDateTimeType);
 
     constructor() {
         super('duty_book');

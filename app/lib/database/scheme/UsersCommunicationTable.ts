@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export class UsersCommunicationTable extends Table<DBConnection, 'UsersCommunicationTable'> {
     userId = this.column('user_id', 'int');
@@ -19,7 +19,7 @@ export class UsersCommunicationTable extends Table<DBConnection, 'UsersCommunica
     communicationTeamId = this.column('communication_team_id', 'int');
     communicationPromptId = this.optionalColumnWithDefaultValue('communication_prompt_id', 'string');
     communicationSenderId = this.column('communication_sender_id', 'int');
-    communicationDate = this.column<Temporal.ZonedDateTime>('communication_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    communicationDate = this.column('communication_date', UtcZonedDateTimeType);
 
     constructor() {
         super('users_communication');

@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kEnvironmentPurpose = {
     DelARie: 'DelARie',
@@ -28,7 +28,7 @@ export class EnvironmentsTable extends Table<DBConnection, 'EnvironmentsTable'> 
     environmentDomain = this.column('environment_domain', 'string');
     environmentPurpose = this.columnWithDefaultValue<EnvironmentPurpose>('environment_purpose', 'enum', 'EnvironmentPurpose');
     environmentTitle = this.column('environment_title', 'string');
-    environmentDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    environmentDeleted = this.optionalColumnWithDefaultValue('environment_deleted', UtcZonedDateTimeType);
 
     constructor() {
         super('environments');

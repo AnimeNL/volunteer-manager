@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kLocationType = {
     Program: 'Program',
@@ -27,9 +27,9 @@ export class ActivitiesLocationsTable extends Table<DBConnection, 'ActivitiesLoc
     locationDisplayName = this.optionalColumnWithDefaultValue('location_display_name', 'string');
     locationPolygon = this.optionalColumnWithDefaultValue('location_polygon', 'string');
     locationAreaId = this.column('location_area_id', 'int');
-    locationCreated = this.column<Temporal.ZonedDateTime>('location_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    locationUpdated = this.column<Temporal.ZonedDateTime>('location_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    locationDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('location_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    locationCreated = this.column('location_created', UtcZonedDateTimeType);
+    locationUpdated = this.column('location_updated', UtcZonedDateTimeType);
+    locationDeleted = this.optionalColumnWithDefaultValue('location_deleted', UtcZonedDateTimeType);
 
     constructor() {
         super('activities_locations');

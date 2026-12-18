@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kPublicationSubscriptionType = {
     Application: 'Application',
@@ -28,7 +28,7 @@ export class SubscriptionsPublicationsTable extends Table<DBConnection, 'Subscri
     publicationUserId = this.optionalColumnWithDefaultValue('publication_user_id', 'int');
     publicationSubscriptionType = this.column<PublicationSubscriptionType>('publication_subscription_type', 'enum', 'PublicationSubscriptionType');
     publicationSubscriptionTypeId = this.optionalColumnWithDefaultValue('publication_subscription_type_id', 'int');
-    publicationCreated = this.column<Temporal.ZonedDateTime>('publication_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    publicationCreated = this.column('publication_created', UtcZonedDateTimeType);
 
     constructor() {
         super('subscriptions_publications');

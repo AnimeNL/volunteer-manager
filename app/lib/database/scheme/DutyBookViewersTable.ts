@@ -10,12 +10,12 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export class DutyBookViewersTable extends Table<DBConnection, 'DutyBookViewersTable'> {
     dutyBookId = this.column('duty_book_id', 'int');
     dutyBookViewerUserId = this.column('duty_book_viewer_user_id', 'int');
-    dutyBookViewerDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('duty_book_viewer_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    dutyBookViewerDate = this.columnWithDefaultValue('duty_book_viewer_date', UtcZonedDateTimeType);
 
     constructor() {
         super('duty_book_viewers');

@@ -10,14 +10,14 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export class EventsSalesTable extends Table<DBConnection, 'EventsSalesTable'> {
     eventId = this.column('event_id', 'int');
     eventSaleId = this.column('event_sale_id', 'int');
-    eventSaleDate = this.column<Temporal.PlainDate>('event_sale_date', 'customLocalDate', 'PlainDate', TemporalTypeAdapter);
+    eventSaleDate = this.column('event_sale_date', 'plainDate');
     eventSaleCount = this.column('event_sale_count', 'int');
-    eventSaleUpdated = this.column<Temporal.ZonedDateTime>('event_sale_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    eventSaleUpdated = this.column('event_sale_updated', UtcZonedDateTimeType);
 
     constructor() {
         super('events_sales');

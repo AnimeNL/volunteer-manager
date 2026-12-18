@@ -13,6 +13,10 @@ export type BuiltInColumnType =
     | 'double'
     | 'string'
     | 'uuid'
+    | 'plainDate'
+    | 'plainTime'
+    | 'plainDateTime'
+    | 'instant'
     | 'localDate'
     | 'localTime'
     | 'localDateTime';
@@ -48,12 +52,18 @@ export interface TypeAdapterMapping {
     adapter: TypeAdapterReference;
 }
 
+export interface CustomTypeReference {
+    importPath: string;
+    name: string;
+}
+
 /**
- * Rule matching a SQL column type to either a built-in type or a custom `TypeAdapter` mapping.
+ * Rule matching a SQL column type to a built-in type, a custom data type class, or a custom
+ * `TypeAdapter` mapping.
  */
 export interface TypeRule {
     pattern: RegExp;
-    mapping: { type: BuiltInColumnType } | TypeAdapterMapping;
+    mapping: { type: BuiltInColumnType } | { customType: CustomTypeReference } | TypeAdapterMapping;
 }
 
 /**
@@ -229,6 +239,11 @@ export class TableEmitter {
         for (const rule of this.#typeRules) {
             if (!rule.pattern.test(column.type))
                 continue;
+
+            if ('customType' in rule.mapping) {
+                usedAdapters.set(rule.mapping.customType.name, rule.mapping.customType.importPath);
+                return { args: [ rule.mapping.customType.name ] };
+            }
 
             if ('adapter' in rule.mapping) {
                 usedAdapters.set(rule.mapping.adapter.name, rule.mapping.adapter.importPath);

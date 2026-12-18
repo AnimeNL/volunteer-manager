@@ -11,7 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { createEncryptedColumnAdapter } from '../ColumnCrypto';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 const kSecretValueAdapter = createEncryptedColumnAdapter({
     table: 'secrets',
@@ -23,7 +23,7 @@ const kSecretValueAdapter = createEncryptedColumnAdapter({
 export class SecretsTable extends Table<DBConnection, 'SecretsTable'> {
     secretName = this.primaryKey('secret_name', 'string');
     secretValue = this.column<string>('secret_value', 'custom', 'EncryptedSecretsSecretValue', kSecretValueAdapter);
-    secretUpdated = this.column<Temporal.ZonedDateTime>('secret_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    secretUpdated = this.column('secret_updated', UtcZonedDateTimeType);
 
     constructor() {
         super('secrets');

@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kTimeslotType = {
     Program: 'Program',
@@ -23,12 +23,12 @@ export class ActivitiesTimeslotsTable extends Table<DBConnection, 'ActivitiesTim
     activityId = this.column('activity_id', 'int');
     timeslotId = this.column('timeslot_id', 'int');
     timeslotType = this.column<TimeslotType>('timeslot_type', 'enum', 'TimeslotType');
-    timeslotStartTime = this.column<Temporal.ZonedDateTime>('timeslot_start_time', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    timeslotEndTime = this.column<Temporal.ZonedDateTime>('timeslot_end_time', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    timeslotStartTime = this.column('timeslot_start_time', UtcZonedDateTimeType);
+    timeslotEndTime = this.column('timeslot_end_time', UtcZonedDateTimeType);
     timeslotLocationId = this.column('timeslot_location_id', 'int');
-    timeslotCreated = this.column<Temporal.ZonedDateTime>('timeslot_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    timeslotUpdated = this.column<Temporal.ZonedDateTime>('timeslot_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    timeslotDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('timeslot_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    timeslotCreated = this.column('timeslot_created', UtcZonedDateTimeType);
+    timeslotUpdated = this.column('timeslot_updated', UtcZonedDateTimeType);
+    timeslotDeleted = this.optionalColumnWithDefaultValue('timeslot_deleted', UtcZonedDateTimeType);
 
     constructor() {
         super('activities_timeslots');

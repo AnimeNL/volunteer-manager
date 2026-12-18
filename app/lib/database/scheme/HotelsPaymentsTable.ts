@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kPaymentResponsible = {
     Self: 'Self',
@@ -25,7 +25,7 @@ export class HotelsPaymentsTable extends Table<DBConnection, 'HotelsPaymentsTabl
     paymentName = this.primaryKey('payment_name', 'string');
     paymentAmount = this.column('payment_amount', 'int');
     paymentResponsible = this.column<PaymentResponsible>('payment_responsible', 'enum', 'PaymentResponsible');
-    paymentConfirmed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('payment_confirmed', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    paymentConfirmed = this.optionalColumnWithDefaultValue('payment_confirmed', UtcZonedDateTimeType);
 
     constructor() {
         super('hotels_payments');

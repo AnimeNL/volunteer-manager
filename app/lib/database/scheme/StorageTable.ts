@@ -11,7 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { BlobTypeAdapter } from '../BlobTypeAdapter';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kFileType = {
     Avatar: 'Avatar',
@@ -27,7 +27,7 @@ export class StorageTable extends Table<DBConnection, 'StorageTable'> {
     fileHash = this.column('file_hash', 'string');
     fileType = this.column<FileType>('file_type', 'enum', 'FileType');
     fileMimeType = this.column('file_mime_type', 'string');
-    fileDate = this.column<Temporal.ZonedDateTime>('file_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    fileDate = this.column('file_date', UtcZonedDateTimeType);
     fileData = this.column<Uint8Array<ArrayBuffer>>('file_data', 'custom', 'Blob', BlobTypeAdapter);
     userId = this.optionalColumnWithDefaultValue('user_id', 'int');
 

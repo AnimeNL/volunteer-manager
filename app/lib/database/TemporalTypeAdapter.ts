@@ -1,106 +1,47 @@
 // Copyright 2024 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { DefaultTypeAdapter, TypeAdapter } from 'ts-sql-query/TypeAdapter';
+import {
+    type DefaultTypeAdapter,
+    InstantsType,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+} from 'ts-sql-query';
 
 /**
- * Regular expressions used to interpret received dates as either dates or times.
+ * Custom `ts-sql-query` data type for `DATETIME` and `TIMESTAMP` columns stored in UTC and
+ * represented in TypeScript as `Temporal.ZonedDateTime` instances in the `'UTC'` time zone.
  */
-const kDateRegExp = /^\d{4}-\d{2}-\d{2}$/;
-const kDateTimeRegExp = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
-const kTimeRegExp = /^\d{2}:\d{2}:\d{2}$/;
+export abstract class UtcZonedDateTimeType
+    extends InstantsType<Temporal.ZonedDateTime, 'ZonedDateTime'>
+{
+    static override readonly type = 'ZonedDateTime';
 
-/**
- * Zero-pads a two-digit temporal component (month, day, hour, minute, or second).
- */
-function pad2(value: number): string {
-    return value < 10 ? `0${value}` : `${value}`;
-}
+    static override transformValueFromDB(
+        value: unknown,
+        context: TypeAdapterValueFromDBContext,
+        next: DefaultTypeAdapter,
+    ): unknown {
+        const instant = next.transformValueFromDB(value, context);
+        if (instant instanceof Temporal.Instant)
+            return instant.toZonedDateTimeISO('UTC');
 
-/**
- * Type adapter to translate between DATE, DATETIME, TIME and TIMESTAMP fields in the database, and
- * our canonical date/time representation in TypeScript. All times and dates will be represented in
- * the UTC timezone, unless they're being presented to the user.
- */
-export const TemporalTypeAdapter = new class implements TypeAdapter {
-    transformValueFromDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
-        if (type !== 'PlainDate' && type !== 'ZonedDateTime' && type !== 'PlainTime')
-            return next.transformValueFromDB(value, type);
+        return instant;
+    }
 
+    static override transformValueToDB(
+        value: unknown,
+        context: TypeAdapterValueToDBContext,
+        next: DefaultTypeAdapter,
+    ): unknown {
         if (value === null || value === undefined)
-            return value;  // pass-through nullsy values
+            return next.transformValueToDB(value, context);
 
-        if (typeof value !== 'string') {
+        if (!(value instanceof Temporal.ZonedDateTime)) {
             throw new Error(
-                `Unexpected value received by TemporalTypeAdapter(::fromDB): ${typeof value}`);
+                `Unexpected value received by UtcZonedDateTimeType::toDB: ${typeof value}`);
         }
 
-        switch (type) {
-            case 'PlainDate': {
-                if (!kDateRegExp.test(value)) {
-                    throw new Error(
-                        `Unexpected date format received by TemporalTypeAdapter: ${value}`);
-                }
-
-                return Temporal.PlainDate.from(value);
-            }
-
-            case 'ZonedDateTime': {
-                if (!kDateTimeRegExp.test(value)) {
-                    throw new Error(
-                        `Unexpected date+time format received by TemporalTypeAdapter: ${value}`);
-                }
-
-                return Temporal.ZonedDateTime.from(`${value}Z[UTC]`);
-            }
-
-            case 'PlainTime': {
-                if (!kTimeRegExp.test(value)) {
-                    throw new Error(
-                        `Unexpected date+time format received by TemporalTypeAdapter: ${value}`);
-                }
-
-                return Temporal.PlainTime.from(value);
-            }
-        }
+        return next.transformValueToDB(value.toInstant(), context);
     }
-
-    transformValueToDB(value: unknown, type: string, next: DefaultTypeAdapter): unknown {
-        if (type !== 'PlainDate' && type !== 'ZonedDateTime' && type !== 'PlainTime')
-            return next.transformValueToDB(value, type);
-
-        if (value === null || value === undefined)
-            return value;  // pass-through nullsy values
-
-        switch (type) {
-            case 'PlainDate': {
-                if (!(value instanceof Temporal.PlainDate)) {
-                    throw new Error(
-                        `Unexpected value received by TemporalTypeAdapter::toDB: ${typeof value}`);
-                }
-
-                return value.toString();
-            }
-
-            case 'ZonedDateTime': {
-                if (!(value instanceof Temporal.ZonedDateTime)) {
-                    throw new Error(
-                        `Unexpected value received by TemporalTypeAdapter::toDB: ${typeof value}`);
-                }
-
-                const utc = value.timeZoneId === 'UTC' ? value : value.withTimeZone('UTC');
-                return `${String(utc.year).padStart(4, '0')}-${pad2(utc.month)}-${pad2(utc.day)} ` +
-                    `${pad2(utc.hour)}:${pad2(utc.minute)}:${pad2(utc.second)}`;
-            }
-
-            case 'PlainTime': {
-                if (!(value instanceof Temporal.PlainTime)) {
-                    throw new Error(
-                        `Unexpected value received by TemporalTypeAdapter::toDB: ${typeof value}`);
-                }
-
-                return `${pad2(value.hour)}:${pad2(value.minute)}:${pad2(value.second)}`;
-            }
-        }
-    }
-};
+}

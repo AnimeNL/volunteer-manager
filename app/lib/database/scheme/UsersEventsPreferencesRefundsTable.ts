@@ -11,7 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { createEncryptedColumnAdapter } from '../ColumnCrypto';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 const kRefundTicketNumberAdapter = createEncryptedColumnAdapter({
     table: 'users_events_preferences_refunds',
@@ -39,7 +39,7 @@ const kRefundAccountNameAdapter = createEncryptedColumnAdapter({
 export class UsersEventsPreferencesRefundsTable extends Table<DBConnection, 'UsersEventsPreferencesRefundsTable'> {
     userId = this.column('user_id', 'int');
     eventId = this.column('event_id', 'int');
-    preferenceVersion = this.column<Temporal.ZonedDateTime>('preference_version', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    preferenceVersion = this.column('preference_version', UtcZonedDateTimeType);
     preferenceVersionIsLatest = this.column('preference_version_is_latest', 'boolean');
     preferenceVersionUserId = this.column('preference_version_user_id', 'int');
     refundTicketNumber = this.optionalColumnWithDefaultValue<string>('refund_ticket_number', 'custom', 'EncryptedUsersEventsPreferencesRefundsRefundTicketNumber', kRefundTicketNumberAdapter);

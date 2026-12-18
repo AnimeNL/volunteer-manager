@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export class YourTicketProviderTicketsTable extends Table<DBConnection, 'YourTicketProviderTicketsTable'> {
     ytpTicketId = this.column('ytp_ticket_id', 'int');
@@ -21,11 +21,11 @@ export class YourTicketProviderTicketsTable extends Table<DBConnection, 'YourTic
     ytpTicketSoldOut = this.column('ytp_ticket_sold_out', 'boolean');
     ytpTicketLive = this.column('ytp_ticket_live', 'boolean');
     ytpTicketIsSubproduct = this.column('ytp_ticket_is_subproduct', 'boolean');
-    ytpTicketSalesStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_sales_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    ytpTicketSalesEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_sales_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    ytpTicketCreated = this.column<Temporal.ZonedDateTime>('ytp_ticket_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    ytpTicketUpdated = this.column<Temporal.ZonedDateTime>('ytp_ticket_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    ytpTicketDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('ytp_ticket_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    ytpTicketSalesStart = this.optionalColumnWithDefaultValue('ytp_ticket_sales_start', UtcZonedDateTimeType);
+    ytpTicketSalesEnd = this.optionalColumnWithDefaultValue('ytp_ticket_sales_end', UtcZonedDateTimeType);
+    ytpTicketCreated = this.column('ytp_ticket_created', UtcZonedDateTimeType);
+    ytpTicketUpdated = this.column('ytp_ticket_updated', UtcZonedDateTimeType);
+    ytpTicketDeleted = this.optionalColumnWithDefaultValue('ytp_ticket_deleted', UtcZonedDateTimeType);
 
     constructor() {
         super('your_ticket_provider_tickets');

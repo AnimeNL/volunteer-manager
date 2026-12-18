@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export class EventsTeamsTable extends Table<DBConnection, 'EventsTeamsTable'> {
     eventId = this.column('event_id', 'int');
@@ -20,7 +20,7 @@ export class EventsTeamsTable extends Table<DBConnection, 'EventsTeamsTable'> {
     enableTeam = this.columnWithDefaultValue('enable_team', 'boolean');
     whatsappLink = this.optionalColumnWithDefaultValue('whatsapp_link', 'string');
     teamAnnouncement = this.optionalColumnWithDefaultValue('team_announcement', 'string');
-    teamAnnouncementUpdated = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('team_announcement_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    teamAnnouncementUpdated = this.optionalColumnWithDefaultValue('team_announcement_updated', UtcZonedDateTimeType);
 
     constructor() {
         super('events_teams');

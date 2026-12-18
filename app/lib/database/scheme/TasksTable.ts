@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kTaskInvocationResult = {
     TaskSuccess: 'TaskSuccess',
@@ -28,7 +28,7 @@ export class TasksTable extends Table<DBConnection, 'TasksTable'> {
     taskName = this.column('task_name', 'string');
     taskParams = this.column('task_params', 'string');
     taskParentTaskId = this.optionalColumnWithDefaultValue('task_parent_task_id', 'int');
-    taskScheduledDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('task_scheduled_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    taskScheduledDate = this.columnWithDefaultValue('task_scheduled_date', UtcZonedDateTimeType);
     taskScheduledIntervalMs = this.optionalColumnWithDefaultValue('task_scheduled_interval_ms', 'int');
     taskInvocationResult = this.optionalColumnWithDefaultValue<TaskInvocationResult>('task_invocation_result', 'enum', 'TaskInvocationResult');
     taskInvocationLogs = this.optionalColumnWithDefaultValue('task_invocation_logs', 'string');

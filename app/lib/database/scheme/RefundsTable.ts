@@ -10,12 +10,12 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export class RefundsTable extends Table<DBConnection, 'RefundsTable'> {
     userId = this.primaryKey('user_id', 'int');
     eventId = this.primaryKey('event_id', 'int');
-    refundConfirmed = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('refund_confirmed', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    refundConfirmed = this.optionalColumnWithDefaultValue('refund_confirmed', UtcZonedDateTimeType);
     refundConfirmedBy = this.optionalColumnWithDefaultValue('refund_confirmed_by', 'int');
 
     constructor() {

@@ -11,7 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { createEncryptedColumnAdapter } from '../ColumnCrypto';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 const kWeeztixTicketMetaNicknameAdapter = createEncryptedColumnAdapter({
     table: 'weeztix_tickets',
@@ -54,9 +54,9 @@ export class WeeztixTicketsTable extends Table<DBConnection, 'WeeztixTicketsTabl
     weeztixTicketName = this.optionalColumnWithDefaultValue<string>('weeztix_ticket_name', 'custom', 'EncryptedWeeztixTicketsWeeztixTicketName', kWeeztixTicketNameAdapter);
     weeztixTicketNickname = this.optionalColumnWithDefaultValue<string>('weeztix_ticket_nickname', 'custom', 'EncryptedWeeztixTicketsWeeztixTicketNickname', kWeeztixTicketNicknameAdapter);
     weeztixTicketPrice = this.column('weeztix_ticket_price', 'int');
-    weeztixTicketCreated = this.column<Temporal.ZonedDateTime>('weeztix_ticket_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    weeztixTicketUpdated = this.column<Temporal.ZonedDateTime>('weeztix_ticket_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    weeztixTicketDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('weeztix_ticket_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    weeztixTicketCreated = this.column('weeztix_ticket_created', UtcZonedDateTimeType);
+    weeztixTicketUpdated = this.column('weeztix_ticket_updated', UtcZonedDateTimeType);
+    weeztixTicketDeleted = this.optionalColumnWithDefaultValue('weeztix_ticket_deleted', UtcZonedDateTimeType);
 
     constructor() {
         super('weeztix_tickets');

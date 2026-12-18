@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kExportType = {
     BuildUp: 'BuildUp',
@@ -32,9 +32,9 @@ export class ExportsTable extends Table<DBConnection, 'ExportsTable'> {
     exportTeamId = this.optionalColumnWithDefaultValue('export_team_id', 'int');
     exportType = this.column<ExportType>('export_type', 'enum', 'ExportType');
     exportJustification = this.column('export_justification', 'string');
-    exportCreatedDate = this.column<Temporal.ZonedDateTime>('export_created_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    exportCreatedDate = this.column('export_created_date', UtcZonedDateTimeType);
     exportCreatedUserId = this.column('export_created_user_id', 'int');
-    exportExpirationDate = this.column<Temporal.ZonedDateTime>('export_expiration_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    exportExpirationDate = this.column('export_expiration_date', UtcZonedDateTimeType);
     exportExpirationViews = this.column('export_expiration_views', 'int');
     exportEnabled = this.columnWithDefaultValue('export_enabled', 'boolean');
 

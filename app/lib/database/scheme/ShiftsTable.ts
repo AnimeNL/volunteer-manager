@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kShiftDemandOverlap = {
     None: 'None',
@@ -33,7 +33,7 @@ export class ShiftsTable extends Table<DBConnection, 'ShiftsTable'> {
     shiftDemand = this.optionalColumnWithDefaultValue('shift_demand', 'string');
     shiftDemandOverlap = this.columnWithDefaultValue<ShiftDemandOverlap>('shift_demand_overlap', 'enum', 'ShiftDemandOverlap');
     shiftExcitement = this.column('shift_excitement', 'double');
-    shiftDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('shift_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    shiftDeleted = this.optionalColumnWithDefaultValue('shift_deleted', UtcZonedDateTimeType);
 
     constructor() {
         super('shifts');

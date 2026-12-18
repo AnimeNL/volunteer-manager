@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kMutation = {
     Created: 'Created',
@@ -40,7 +40,7 @@ export class ActivitiesLogsTable extends Table<DBConnection, 'ActivitiesLogsTabl
     mutationFields = this.optionalColumnWithDefaultValue('mutation_fields', 'string');
     mutationSeverity = this.column<MutationSeverity>('mutation_severity', 'enum', 'MutationSeverity');
     mutationUserId = this.optionalColumnWithDefaultValue('mutation_user_id', 'int');
-    mutationDate = this.column<Temporal.ZonedDateTime>('mutation_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    mutationDate = this.column('mutation_date', UtcZonedDateTimeType);
 
     constructor() {
         super('activities_logs');

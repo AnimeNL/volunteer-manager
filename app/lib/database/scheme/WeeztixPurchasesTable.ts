@@ -11,7 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { createEncryptedColumnAdapter } from '../ColumnCrypto';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 const kWeeztixPurchaseNameAdapter = createEncryptedColumnAdapter({
     table: 'weeztix_purchases',
@@ -29,9 +29,9 @@ export class WeeztixPurchasesTable extends Table<DBConnection, 'WeeztixPurchases
     weeztixPurchaseTypeGuid = this.column('weeztix_purchase_type_guid', 'string');
     weeztixPurchaseName = this.optionalColumnWithDefaultValue<string>('weeztix_purchase_name', 'custom', 'EncryptedWeeztixPurchasesWeeztixPurchaseName', kWeeztixPurchaseNameAdapter);
     weeztixPurchasePrice = this.column('weeztix_purchase_price', 'int');
-    weeztixPurchaseCreated = this.column<Temporal.ZonedDateTime>('weeztix_purchase_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    weeztixPurchaseUpdated = this.column<Temporal.ZonedDateTime>('weeztix_purchase_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    weeztixPurchaseDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('weeztix_purchase_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    weeztixPurchaseCreated = this.column('weeztix_purchase_created', UtcZonedDateTimeType);
+    weeztixPurchaseUpdated = this.column('weeztix_purchase_updated', UtcZonedDateTimeType);
+    weeztixPurchaseDeleted = this.optionalColumnWithDefaultValue('weeztix_purchase_deleted', UtcZonedDateTimeType);
 
     constructor() {
         super('weeztix_purchases');

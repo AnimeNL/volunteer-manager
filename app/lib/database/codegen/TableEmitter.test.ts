@@ -64,10 +64,10 @@ describe('TableEmitter', () => {
             {
                 pattern: /^datetime$/i,
                 mapping: {
-                    type: 'customLocalDateTime',
-                    typeName: 'dateTime',
-                    valueType: 'Temporal.ZonedDateTime',
-                    adapter: { importPath: '../TemporalTypeAdapter', name: 'TemporalTypeAdapter' },
+                    customType: {
+                        importPath: '../TemporalTypeAdapter',
+                        name: 'UtcZonedDateTimeType',
+                    },
                 },
             },
             { pattern: /^tinyint\(1\)(\s+unsigned)?$/i, mapping: { type: 'boolean' } },
@@ -88,7 +88,10 @@ describe('TableEmitter', () => {
         });
 
         expect(emitted.content.match(/^import .*TemporalTypeAdapter/gm)?.length).toBe(1);
-        expect(emitted.content).toContain("import { TemporalTypeAdapter } from '../TemporalTypeAdapter';");
+        expect(emitted.content).toContain("import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';");
+        expect(emitted.content).toContain("createdAt = this.column('created_at', UtcZonedDateTimeType);");
+        expect(emitted.content).toContain(
+            "updatedAt = this.optionalColumnWithDefaultValue('updated_at', UtcZonedDateTimeType);");
         expect(emitted.content).toContain("eventHidden = this.columnWithDefaultValue('event_hidden', 'boolean');");
     });
 

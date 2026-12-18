@@ -26,7 +26,6 @@ export class E2eDatabase {
             password: this.#config.password,
             database: this.#config.database,
             connectionLimit: 4,
-            dateStrings: true,
             timezone: 'Z',
         });
     }

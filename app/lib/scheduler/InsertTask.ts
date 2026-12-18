@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { DBConnection } from '@lib/database';
-import { TemporalTypeAdapter } from '@lib/database/TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '@lib/database/TemporalTypeAdapter';
 import db, { tTasks } from '@lib/database';
 
 /**
@@ -43,9 +43,8 @@ export async function insertTask<ParamsType = unknown>(
 {
     const delayMsConstant = connection.const(task.delayMs * 1000, 'int');
     const taskScheduledDate =
-        connection.fragmentWithType<Temporal.ZonedDateTime>(
-            'customLocalDateTime', 'ZonedDateTime', 'required', TemporalTypeAdapter).sql`
-                CURRENT_TIMESTAMP() + INTERVAL ${delayMsConstant} MICROSECOND`;
+        connection.fragmentWithType(UtcZonedDateTimeType, 'required').sql`
+            CURRENT_TIMESTAMP() + INTERVAL ${delayMsConstant} MICROSECOND`;
 
     return await connection.insertInto(tTasks)
         .set({

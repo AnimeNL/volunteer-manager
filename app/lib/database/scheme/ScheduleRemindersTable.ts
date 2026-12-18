@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kTargetType = {
     Shift: 'Shift',
@@ -33,9 +33,9 @@ export class ScheduleRemindersTable extends Table<DBConnection, 'ScheduleReminde
     userId = this.column('user_id', 'int');
     targetType = this.column<TargetType>('target_type', 'enum', 'TargetType');
     targetId = this.column('target_id', 'int');
-    targetStartTime = this.column<Temporal.ZonedDateTime>('target_start_time', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    targetStartTime = this.column('target_start_time', UtcZonedDateTimeType);
     reminderChannel = this.column<ReminderChannel>('reminder_channel', 'enum', 'ReminderChannel');
-    reminderSent = this.column<Temporal.ZonedDateTime>('reminder_sent', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    reminderSent = this.column('reminder_sent', UtcZonedDateTimeType);
 
     constructor() {
         super('schedule_reminders');

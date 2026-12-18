@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kTicketsProvider = {
     Weeztix: 'Weeztix',
@@ -33,27 +33,27 @@ export class EventsTable extends Table<DBConnection, 'EventsTable'> {
     eventShortName = this.column('event_short_name', 'string');
     eventSlug = this.column('event_slug', 'string');
     eventHidden = this.columnWithDefaultValue('event_hidden', 'boolean');
-    eventStartTime = this.column<Temporal.ZonedDateTime>('event_start_time', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    eventEndTime = this.column<Temporal.ZonedDateTime>('event_end_time', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    eventStartTime = this.column('event_start_time', UtcZonedDateTimeType);
+    eventEndTime = this.column('event_end_time', UtcZonedDateTimeType);
     eventTimingPublished = this.column('event_timing_published', 'boolean');
     availabilityBuildUp = this.columnWithDefaultValue('availability_build_up', 'boolean');
     availabilityTearDown = this.columnWithDefaultValue('availability_tear_down', 'boolean');
     hotelEnabled = this.columnWithDefaultValue('hotel_enabled', 'boolean');
     hotelInformationPublished = this.columnWithDefaultValue('hotel_information_published', 'boolean');
-    hotelPreferencesStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('hotel_preferences_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    hotelPreferencesEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('hotel_preferences_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    hotelPreferencesStart = this.optionalColumnWithDefaultValue('hotel_preferences_start', UtcZonedDateTimeType);
+    hotelPreferencesEnd = this.optionalColumnWithDefaultValue('hotel_preferences_end', UtcZonedDateTimeType);
     refundEnabled = this.columnWithDefaultValue('refund_enabled', 'boolean');
     refundInformationPublished = this.columnWithDefaultValue('refund_information_published', 'boolean');
-    refundRequestsStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('refund_requests_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    refundRequestsEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('refund_requests_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    refundRequestsStart = this.optionalColumnWithDefaultValue('refund_requests_start', UtcZonedDateTimeType);
+    refundRequestsEnd = this.optionalColumnWithDefaultValue('refund_requests_end', UtcZonedDateTimeType);
     ticketsAutoGrantEnabled = this.columnWithDefaultValue('tickets_auto_grant_enabled', 'boolean');
     ticketsAutoGrantTicketId = this.optionalColumnWithDefaultValue('tickets_auto_grant_ticket_id', 'string');
     ticketsAutoRevokeEnabled = this.columnWithDefaultValue('tickets_auto_revoke_enabled', 'boolean');
     ticketsProvider = this.optionalColumnWithDefaultValue<TicketsProvider>('tickets_provider', 'enum', 'TicketsProvider');
     trainingEnabled = this.columnWithDefaultValue('training_enabled', 'boolean');
     trainingInformationPublished = this.columnWithDefaultValue('training_information_published', 'boolean');
-    trainingPreferencesStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('training_preferences_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    trainingPreferencesEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('training_preferences_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    trainingPreferencesStart = this.optionalColumnWithDefaultValue('training_preferences_start', UtcZonedDateTimeType);
+    trainingPreferencesEnd = this.optionalColumnWithDefaultValue('training_preferences_end', UtcZonedDateTimeType);
     eventAvailabilityStatus = this.column<EventAvailabilityStatus>('event_availability_status', 'enum', 'EventAvailabilityStatus');
     eventLocation = this.optionalColumnWithDefaultValue('event_location', 'string');
     eventTimezone = this.column('event_timezone', 'string');

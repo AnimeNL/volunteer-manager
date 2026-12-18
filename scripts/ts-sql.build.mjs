@@ -103,37 +103,14 @@ do {
         },
     });
 
-    // DATE columns will be represented as `Temporal.PlainDate` instances.
-    generator.registerTypeAdapter(/^date$/i, {
-        type: 'customLocalDate',
-        typeName: 'PlainDate',
-        valueType: 'Temporal.PlainDate',
-        adapter: {
-            importPath: '../TemporalTypeAdapter',
-            name: 'TemporalTypeAdapter',
-        },
-    });
+    // DATE and TIME columns use `ts-sql-query`'s built-in `Temporal` types.
+    generator.registerType(/^date$/i, 'plainDate');
+    generator.registerType(/^time$/i, 'plainTime');
 
-    // DATETIME and TIMESTAMP columns will be represented as `Temporal.ZonedDateTime` instances in UTC.
-    generator.registerTypeAdapter(/^(datetime|timestamp)$/i, {
-        type: 'customLocalDateTime',
-        typeName: 'ZonedDateTime',
-        valueType: 'Temporal.ZonedDateTime',
-        adapter: {
-            importPath: '../TemporalTypeAdapter',
-            name: 'TemporalTypeAdapter',
-        },
-    });
-
-    // TIME columns will be represented as `Temporal.PlainTime` instances.
-    generator.registerTypeAdapter(/^time$/i, {
-        type: 'customLocalTime',
-        typeName: 'PlainTime',
-        valueType: 'Temporal.PlainTime',
-        adapter: {
-            importPath: '../TemporalTypeAdapter',
-            name: 'TemporalTypeAdapter',
-        },
+    // DATETIME and TIMESTAMP columns are stored in UTC and exposed as `Temporal.ZonedDateTime`.
+    generator.registerCustomType(/^(datetime|timestamp)$/i, {
+        importPath: '../TemporalTypeAdapter',
+        name: 'UtcZonedDateTimeType',
     });
 
     // TINYINT(1) columns are boolean flags in MariaDB (while wider TINYINT columns remain integers).

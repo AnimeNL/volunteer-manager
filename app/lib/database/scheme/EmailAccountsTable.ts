@@ -11,7 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { createEncryptedColumnAdapter } from '../ColumnCrypto';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 const kEmailAccountSmtpPasswordAdapter = createEncryptedColumnAdapter({
     table: 'email_accounts',
@@ -27,9 +27,9 @@ export class EmailAccountsTable extends Table<DBConnection, 'EmailAccountsTable'
     emailAccountSmtpPort = this.column('email_account_smtp_port', 'int');
     emailAccountSmtpUsername = this.column('email_account_smtp_username', 'string');
     emailAccountSmtpPassword = this.column<string>('email_account_smtp_password', 'custom', 'EncryptedEmailAccountsEmailAccountSmtpPassword', kEmailAccountSmtpPasswordAdapter);
-    emailAccountCreated = this.column<Temporal.ZonedDateTime>('email_account_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    emailAccountUpdated = this.column<Temporal.ZonedDateTime>('email_account_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    emailAccountDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('email_account_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    emailAccountCreated = this.column('email_account_created', UtcZonedDateTimeType);
+    emailAccountUpdated = this.column('email_account_updated', UtcZonedDateTimeType);
+    emailAccountDeleted = this.optionalColumnWithDefaultValue('email_account_deleted', UtcZonedDateTimeType);
 
     constructor() {
         super('email_accounts');

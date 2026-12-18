@@ -11,7 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { createEncryptedColumnAdapter } from '../ColumnCrypto';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kActivityType = {
     Program: 'Program',
@@ -54,9 +54,9 @@ export class ActivitiesTable extends Table<DBConnection, 'ActivitiesTable'> {
     activityVisibleReason = this.optionalColumnWithDefaultValue('activity_visible_reason', 'string');
     activityRequestAssignee = this.optionalColumnWithDefaultValue('activity_request_assignee', 'int');
     activityRequestNotes = this.optionalColumnWithDefaultValue('activity_request_notes', 'string');
-    activityCreated = this.column<Temporal.ZonedDateTime>('activity_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    activityUpdated = this.column<Temporal.ZonedDateTime>('activity_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    activityDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('activity_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    activityCreated = this.column('activity_created', UtcZonedDateTimeType);
+    activityUpdated = this.column('activity_updated', UtcZonedDateTimeType);
+    activityDeleted = this.optionalColumnWithDefaultValue('activity_deleted', UtcZonedDateTimeType);
 
     constructor() {
         super('activities');

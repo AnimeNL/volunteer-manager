@@ -9,6 +9,7 @@ import { MariaDBQueryRunner } from 'ts-sql-query/queryRunners/MariaDBQueryRunner
 
 import { DispatchingPoolQueryRunner, kPoolTransactionErrorMessage } from './PoolQueryRunner';
 import { ErrorReportingQueryRunner } from './ErrorReportingQueryRunner';
+import { UtcZonedDateTimeType } from './TemporalTypeAdapter';
 
 declare namespace globalThis {
     // Stored on `globalThis` so Next.js HMR and separate server chunks share one MariaDB pool
@@ -27,7 +28,6 @@ const kConnectionPoolConfig: PoolConfig = {
     database: process.env.APP_DATABASE_NAME,
 
     connectionLimit: 10,
-    dateStrings: true,
     idleTimeout: /* seconds= */ 15,
     leakDetectionTimeout: /* milliseconds= */ 15_000,
     minimumIdle: 3,
@@ -98,15 +98,14 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
      * Value representing the current date and time. Evaluated on the database server.
      */
     currentZonedDateTime = () =>
-        this.fragmentWithType<Temporal.ZonedDateTime>(
-            'customLocalDateTime', 'ZonedDateTime', 'required').sql`current_timestamp`;
+        this.fragmentWithType(UtcZonedDateTimeType, 'required').sql`current_timestamp`;
 
     /**
      * Helper function to retrieve a string representation (YYYY-MM-DD) of a DATE column. Works for
      * both required and optional columns.
      */
     dateAsString = this.buildFragmentWithMaybeOptionalArgs(
-        this.arg<Temporal.PlainDate>('customLocalDate', 'PlainDate', 'optional')
+        this.arg('plainDate', 'optional')
     ).as(value => {
         return this.fragmentWithType('string', 'optional').sql`date_format(${value}, "%Y-%m-%d")`;
     });
@@ -116,7 +115,7 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
      * TIMESTAMP column. Works for both required and optional columns.
      */
     dateTimeAsDateString = this.buildFragmentWithMaybeOptionalArgs(
-        this.arg<Temporal.ZonedDateTime>('customLocalDateTime', 'ZonedDateTime', 'optional')
+        this.arg(UtcZonedDateTimeType, 'optional')
     ).as(value => {
         return this.fragmentWithType('string', 'optional').sql`date_format(${value}, "%Y-%m-%d")`;
     });
@@ -126,7 +125,7 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
      * a DATETIME or TIMESTAMP column. Works for both required and optional columns.
      */
     dateTimeAsString = this.buildFragmentWithMaybeOptionalArgs(
-        this.arg<Temporal.ZonedDateTime>('customLocalDateTime', 'ZonedDateTime', 'optional')
+        this.arg(UtcZonedDateTimeType, 'optional')
     ).as(value => {
         return this.fragmentWithType('string', 'optional')
             .sql`date_format(${value}, "%Y-%m-%dT%TZ[UTC]")`;

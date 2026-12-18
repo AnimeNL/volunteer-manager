@@ -11,14 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { createEncryptedColumnAdapter } from '../ColumnCrypto';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
-
-const kParticipationDietaryAdapter = createEncryptedColumnAdapter({
-    table: 'users_events_preferences_participation',
-    column: 'participation_dietary',
-    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS',
-    typeName: 'EncryptedUsersEventsPreferencesParticipationParticipationDietary',
-});
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kParticipationTshirtFit = {
     Regular: 'Regular',
@@ -40,10 +33,17 @@ export const kParticipationTshirtSize = {
 
 export type ParticipationTshirtSize = keyof typeof kParticipationTshirtSize;
 
+const kParticipationDietaryAdapter = createEncryptedColumnAdapter({
+    table: 'users_events_preferences_participation',
+    column: 'participation_dietary',
+    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS',
+    typeName: 'EncryptedUsersEventsPreferencesParticipationParticipationDietary',
+});
+
 export class UsersEventsPreferencesParticipationTable extends Table<DBConnection, 'UsersEventsPreferencesParticipationTable'> {
     userId = this.column('user_id', 'int');
     eventId = this.column('event_id', 'int');
-    preferenceVersion = this.column<Temporal.ZonedDateTime>('preference_version', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    preferenceVersion = this.column('preference_version', UtcZonedDateTimeType);
     preferenceVersionIsLatest = this.column('preference_version_is_latest', 'boolean');
     preferenceVersionUserId = this.column('preference_version_user_id', 'int');
     participationDietary = this.optionalColumnWithDefaultValue<string>('participation_dietary', 'custom', 'EncryptedUsersEventsPreferencesParticipationParticipationDietary', kParticipationDietaryAdapter);

@@ -10,7 +10,7 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kContentType = {
     Page: 'Page',
@@ -30,7 +30,7 @@ export class ContentTable extends Table<DBConnection, 'ContentTable'> {
     contentProtected = this.columnWithDefaultValue('content_protected', 'boolean');
     content = this.column('content', 'string');
     revisionAuthorId = this.column('revision_author_id', 'int');
-    revisionDate = this.columnWithDefaultValue<Temporal.ZonedDateTime>('revision_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    revisionDate = this.columnWithDefaultValue('revision_date', UtcZonedDateTimeType);
     revisionVisible = this.columnWithDefaultValue('revision_visible', 'boolean');
 
     constructor() {

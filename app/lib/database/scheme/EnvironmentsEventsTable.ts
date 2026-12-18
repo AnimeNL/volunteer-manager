@@ -10,17 +10,17 @@
 import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export class EnvironmentsEventsTable extends Table<DBConnection, 'EnvironmentsEventsTable'> {
     environmentId = this.column('environment_id', 'int');
     eventId = this.column('event_id', 'int');
-    environmentAcceptApplicationsStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_accept_applications_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    environmentAcceptApplicationsEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_accept_applications_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    environmentPublishContentStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_content_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    environmentPublishContentEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_content_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    environmentPublishPortalStart = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_portal_start', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    environmentPublishPortalEnd = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('environment_publish_portal_end', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    environmentAcceptApplicationsStart = this.optionalColumnWithDefaultValue('environment_accept_applications_start', UtcZonedDateTimeType);
+    environmentAcceptApplicationsEnd = this.optionalColumnWithDefaultValue('environment_accept_applications_end', UtcZonedDateTimeType);
+    environmentPublishContentStart = this.optionalColumnWithDefaultValue('environment_publish_content_start', UtcZonedDateTimeType);
+    environmentPublishContentEnd = this.optionalColumnWithDefaultValue('environment_publish_content_end', UtcZonedDateTimeType);
+    environmentPublishPortalStart = this.optionalColumnWithDefaultValue('environment_publish_portal_start', UtcZonedDateTimeType);
+    environmentPublishPortalEnd = this.optionalColumnWithDefaultValue('environment_publish_portal_end', UtcZonedDateTimeType);
 
     constructor() {
         super('environments_events');

@@ -11,14 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { createEncryptedColumnAdapter } from '../ColumnCrypto';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
-
-const kRegistrationNotesAdapter = createEncryptedColumnAdapter({
-    table: 'users_events',
-    column: 'registration_notes',
-    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS',
-    typeName: 'EncryptedUsersEventsRegistrationNotes',
-});
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 export const kRegistrationStatus = {
     Registered: 'Registered',
@@ -29,12 +22,19 @@ export const kRegistrationStatus = {
 
 export type RegistrationStatus = keyof typeof kRegistrationStatus;
 
+const kRegistrationNotesAdapter = createEncryptedColumnAdapter({
+    table: 'users_events',
+    column: 'registration_notes',
+    keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_VOLUNTEERS',
+    typeName: 'EncryptedUsersEventsRegistrationNotes',
+});
+
 export class UsersEventsTable extends Table<DBConnection, 'UsersEventsTable'> {
     userId = this.column('user_id', 'int');
     eventId = this.column('event_id', 'int');
     teamId = this.column('team_id', 'int');
     roleId = this.column('role_id', 'int');
-    registrationDate = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('registration_date', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    registrationDate = this.optionalColumnWithDefaultValue('registration_date', UtcZonedDateTimeType);
     registrationStatus = this.columnWithDefaultValue<RegistrationStatus>('registration_status', 'enum', 'RegistrationStatus');
     registrationOwnerId = this.optionalColumnWithDefaultValue('registration_owner_id', 'int');
     registrationNotes = this.optionalColumnWithDefaultValue<string>('registration_notes', 'custom', 'EncryptedUsersEventsRegistrationNotes', kRegistrationNotesAdapter);

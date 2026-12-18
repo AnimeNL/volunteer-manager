@@ -11,7 +11,7 @@ import { Table } from 'ts-sql-query/Table';
 
 import type { DBConnection } from '../Connection';
 import { createEncryptedColumnAdapter } from '../ColumnCrypto';
-import { TemporalTypeAdapter } from '../TemporalTypeAdapter';
+import { UtcZonedDateTimeType } from '../TemporalTypeAdapter';
 
 const kWeeztixOrderNameAdapter = createEncryptedColumnAdapter({
     table: 'weeztix_orders',
@@ -30,10 +30,10 @@ export class WeeztixOrdersTable extends Table<DBConnection, 'WeeztixOrdersTable'
     weeztixOrderUtmMedium = this.optionalColumnWithDefaultValue('weeztix_order_utm_medium', 'string');
     weeztixOrderUtmCampaign = this.optionalColumnWithDefaultValue('weeztix_order_utm_campaign', 'string');
     weeztixOrderUtmTerm = this.optionalColumnWithDefaultValue('weeztix_order_utm_term', 'string');
-    weeztixOrderCreated = this.column<Temporal.ZonedDateTime>('weeztix_order_created', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
-    weeztixOrderUpdated = this.column<Temporal.ZonedDateTime>('weeztix_order_updated', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    weeztixOrderCreated = this.column('weeztix_order_created', UtcZonedDateTimeType);
+    weeztixOrderUpdated = this.column('weeztix_order_updated', UtcZonedDateTimeType);
     weeztixOrderUpdatedManual = this.columnWithDefaultValue('weeztix_order_updated_manual', 'boolean');
-    weeztixOrderDeleted = this.optionalColumnWithDefaultValue<Temporal.ZonedDateTime>('weeztix_order_deleted', 'customLocalDateTime', 'ZonedDateTime', TemporalTypeAdapter);
+    weeztixOrderDeleted = this.optionalColumnWithDefaultValue('weeztix_order_deleted', UtcZonedDateTimeType);
     weeztixOrderManualUpdate = this.columnWithDefaultValue('weeztix_order_manual_update', 'boolean');
 
     constructor() {

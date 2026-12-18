@@ -7,6 +7,7 @@ import path from 'node:path';
 import { SchemaParser } from './SchemaParser.ts';
 import {
     type BuiltInColumnType,
+    type CustomTypeReference,
     type EncryptedColumnConfig,
     TableEmitter,
     type TypeAdapterMapping,
@@ -39,6 +40,13 @@ export class CodeGenerator {
      */
     registerType(pattern: RegExp, type: BuiltInColumnType): void {
         this.#typeRules.push({ pattern, mapping: { type } });
+    }
+
+    /**
+     * Registers a SQL column type pattern to map to a custom `ts-sql-query` data type class.
+     */
+    registerCustomType(pattern: RegExp, customType: CustomTypeReference): void {
+        this.#typeRules.push({ pattern, mapping: { customType } });
     }
 
     /**
