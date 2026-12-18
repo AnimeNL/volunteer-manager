@@ -7,7 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
-import { Table } from 'ts-sql-query/Table';
+import { Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
 

@@ -1,7 +1,7 @@
 // Copyright 2024 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { DefaultTypeAdapter, TypeAdapter } from 'ts-sql-query/TypeAdapter';
+import type { DefaultTypeAdapter, TypeAdapter } from 'ts-sql-query';
 
 /**
  * Type adapter to translate between BLOB fields in the database and a JavaScript Uint8Array

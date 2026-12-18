@@ -314,15 +314,13 @@ export class TableEmitter {
     }
 
     #emitImports(usedAdapters: Map<string, string>, hasEnums: boolean): string[] {
-        const lines: string[] = [];
-        if (hasEnums)
-            lines.push("import { EnumType } from 'ts-sql-query';");
-
-        lines.push(
-            "import { Table } from 'ts-sql-query/Table';",
+        const lines: string[] = [
+            hasEnums
+                ? "import { EnumType, Table } from 'ts-sql-query';"
+                : "import { Table } from 'ts-sql-query';",
             '',
             `import type { DBConnection } from '${this.#connectionImportPath}';`,
-        );
+        ];
 
         const sortedAdapters =
             [ ...usedAdapters.entries() ].sort(([ a ], [ b ]) => a.localeCompare(b));

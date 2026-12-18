@@ -3,9 +3,9 @@
 
 import { type Pool, type PoolConfig, createPool } from 'mariadb';
 
-import type { QueryRunner } from 'ts-sql-query/queryRunners/QueryRunner';
-import { MariaDBConnection } from 'ts-sql-query/connections/MariaDBConnection';
-import { MariaDBQueryRunner } from 'ts-sql-query/queryRunners/MariaDBQueryRunner';
+import type { QueryRunner } from 'ts-sql-query';
+import { MariaDBConnection } from 'ts-sql-query/mariadb';
+import { MariaDBQueryRunner } from 'ts-sql-query/mariadb/mariadb';
 
 import { DispatchingPoolQueryRunner, kPoolTransactionErrorMessage } from './PoolQueryRunner';
 import { ErrorReportingQueryRunner } from './ErrorReportingQueryRunner';

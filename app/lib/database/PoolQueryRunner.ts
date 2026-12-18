@@ -3,8 +3,8 @@
 
 import type { Connection, Pool } from 'mariadb';
 
-import type { DatabaseType, QueryRunner, QueryType } from 'ts-sql-query/queryRunners/QueryRunner';
-import { MariaDBQueryRunner } from 'ts-sql-query/queryRunners/MariaDBQueryRunner';
+import type { DatabaseType, QueryRunner, QueryType } from 'ts-sql-query';
+import { MariaDBQueryRunner } from 'ts-sql-query/mariadb/mariadb';
 
 import { ErrorReportingQueryRunner } from './ErrorReportingQueryRunner';
 

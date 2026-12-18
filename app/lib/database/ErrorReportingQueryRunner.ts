@@ -1,8 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { InterceptorQueryRunner } from 'ts-sql-query/queryRunners/InterceptorQueryRunner';
-import { type QueryType, getQueryExecutionStack } from 'ts-sql-query/queryRunners/QueryRunner';
+import { type QueryType, InterceptorQueryRunner, getQueryExecutionStack } from 'ts-sql-query';
 
 /**
  * Listener invoked whenever a database query fails.

@@ -1,8 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { QueryType } from 'ts-sql-query/queryRunners/QueryRunner';
-import { MockQueryRunner } from 'ts-sql-query/queryRunners/MockQueryRunner';
+import { type QueryType, MockQueryRunner } from 'ts-sql-query';
 
 import { globalPoolQueryRunner } from './Connection';
 

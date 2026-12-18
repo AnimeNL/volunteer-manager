@@ -113,7 +113,7 @@ describe('TableEmitter', () => {
             ],
         });
 
-        expect(emitted.content).toContain("import { EnumType } from 'ts-sql-query';");
+        expect(emitted.content).toContain("import { EnumType, Table } from 'ts-sql-query';");
         expect(emitted.content).toContain("    M: 'M',\n    '3XL': '3XL',\n    'J-POP': 'J-POP',\n    'It\\'s': 'It\\'s',");
         expect(emitted.content).toContain(
             "const kVendorShirtSizeType = EnumType.of('VendorShirtSize', Object.values(kVendorShirtSize));");

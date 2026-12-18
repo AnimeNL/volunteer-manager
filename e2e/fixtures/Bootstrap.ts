@@ -1,8 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { InsertableRow } from 'ts-sql-query/extras/types';
-import type { Table } from 'ts-sql-query/Table';
+import type { InsertableRow, Table } from 'ts-sql-query';
 import crypto from 'node:crypto';
 
 import type { DBConnection } from '@lib/database';

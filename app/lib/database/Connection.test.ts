@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { Pool, PoolConnection } from 'mariadb';
-import { MockQueryRunner } from 'ts-sql-query/queryRunners/MockQueryRunner';
+import { MockQueryRunner } from 'ts-sql-query';
 
 import { ConcurrentMariaDBPoolQueryRunner } from './PoolQueryRunner';
 import { DBConnection } from './Connection';

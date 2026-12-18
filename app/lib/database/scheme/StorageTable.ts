@@ -7,8 +7,7 @@
 // See scripts/ts-sql.build.mjs for more details.
 //
 
-import { EnumType } from 'ts-sql-query';
-import { Table } from 'ts-sql-query/Table';
+import { EnumType, Table } from 'ts-sql-query';
 
 import type { DBConnection } from '../Connection';
 import { BlobTypeAdapter } from '../BlobTypeAdapter';

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { Pool } from 'mariadb';
-import { MariaDBPoolQueryRunner } from 'ts-sql-query/queryRunners/MariaDBPoolQueryRunner';
+import { MariaDBPoolQueryRunner } from 'ts-sql-query/mariadb/mariadb';
 import { createPool } from 'mariadb';
 
 import type { E2eDatabaseConfig } from './DatabaseSchema';
