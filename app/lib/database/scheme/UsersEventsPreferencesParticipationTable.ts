@@ -18,7 +18,7 @@ export const kParticipationTshirtFit = {
     Girly: 'Girly',
 } as const;
 
-const kParticipationTshirtFitType = EnumType.of('ParticipationTshirtFit', Object.values(kParticipationTshirtFit));
+const kParticipationTshirtFitType = EnumType.of('UsersEventsPreferencesParticipationParticipationTshirtFit', Object.values(kParticipationTshirtFit));
 
 export type ParticipationTshirtFit = keyof typeof kParticipationTshirtFit;
 
@@ -33,7 +33,7 @@ export const kParticipationTshirtSize = {
     '4XL': '4XL',
 } as const;
 
-const kParticipationTshirtSizeType = EnumType.of('ParticipationTshirtSize', Object.values(kParticipationTshirtSize));
+const kParticipationTshirtSizeType = EnumType.of('UsersEventsPreferencesParticipationParticipationTshirtSize', Object.values(kParticipationTshirtSize));
 
 export type ParticipationTshirtSize = keyof typeof kParticipationTshirtSize;
 

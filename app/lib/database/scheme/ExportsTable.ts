@@ -23,7 +23,7 @@ export const kExportType = {
     WhatsApp: 'WhatsApp',
 } as const;
 
-const kExportTypeType = EnumType.of('ExportType', Object.values(kExportType));
+const kExportTypeType = EnumType.of('ExportsExportType', Object.values(kExportType));
 
 export type ExportType = keyof typeof kExportType;
 

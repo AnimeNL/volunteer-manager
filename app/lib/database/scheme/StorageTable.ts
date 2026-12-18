@@ -20,7 +20,7 @@ export const kFileType = {
     EventMap: 'EventMap',
 } as const;
 
-const kFileTypeType = EnumType.of('FileType', Object.values(kFileType));
+const kFileTypeType = EnumType.of('StorageFileType', Object.values(kFileType));
 
 export type FileType = keyof typeof kFileType;
 

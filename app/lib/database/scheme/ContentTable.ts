@@ -17,7 +17,7 @@ export const kContentType = {
     FAQ: 'FAQ',
 } as const;
 
-const kContentTypeType = EnumType.of('ContentType', Object.values(kContentType));
+const kContentTypeType = EnumType.of('ContentContentType', Object.values(kContentType));
 
 export type ContentType = keyof typeof kContentType;
 

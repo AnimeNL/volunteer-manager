@@ -44,7 +44,7 @@ export function useMockConnection() {
 
     beforeEach(() => {
         mockConnectionQueue.splice(0, mockConnectionQueue.length);
-        globalPoolQueryRunner.setOverride(new MockQueryRunner(
+        const runner = new MockQueryRunner(
             (queryType: QueryType, query: string, params: readonly unknown[]) => {
                 expect(mockConnectionQueue.length).toBeGreaterThan(0);
 
@@ -53,7 +53,10 @@ export function useMockConnection() {
 
                 return callback ? callback.call(/* thisArg= */ null, query, params as any[])
                                 : null;
-            }));
+            });
+        // biome-ignore lint/correctness/useHookAtTopLevel: MockQueryRunner.useDatabase is not a React hook
+        runner.useDatabase('mariaDB');
+        globalPoolQueryRunner.setOverride(runner);
     });
 
     afterEach(() => {

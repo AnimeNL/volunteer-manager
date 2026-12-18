@@ -19,7 +19,7 @@ export const kDateType = {
     HighlightVolunteers: 'HighlightVolunteers',
 } as const;
 
-const kDateTypeType = EnumType.of('DateType', Object.values(kDateType));
+const kDateTypeType = EnumType.of('EventsDatesDateType', Object.values(kDateType));
 
 export type DateType = keyof typeof kDateType;
 

@@ -18,7 +18,7 @@ export const kLanguage = {
     English: 'English',
 } as const;
 
-const kLanguageType = EnumType.of('Language', Object.values(kLanguage));
+const kLanguageType = EnumType.of('UsersLanguage', Object.values(kLanguage));
 
 export type Language = keyof typeof kLanguage;
 

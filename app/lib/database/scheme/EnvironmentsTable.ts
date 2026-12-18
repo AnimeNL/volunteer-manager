@@ -18,7 +18,7 @@ export const kEnvironmentPurpose = {
     Placeholder: 'Placeholder',
 } as const;
 
-const kEnvironmentPurposeType = EnumType.of('EnvironmentPurpose', Object.values(kEnvironmentPurpose));
+const kEnvironmentPurposeType = EnumType.of('EnvironmentsEnvironmentPurpose', Object.values(kEnvironmentPurpose));
 
 export type EnvironmentPurpose = keyof typeof kEnvironmentPurpose;
 

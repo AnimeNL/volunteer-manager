@@ -18,7 +18,7 @@ export const kPaymentResponsible = {
     Other: 'Other',
 } as const;
 
-const kPaymentResponsibleType = EnumType.of('PaymentResponsible', Object.values(kPaymentResponsible));
+const kPaymentResponsibleType = EnumType.of('HotelsPaymentsPaymentResponsible', Object.values(kPaymentResponsible));
 
 export type PaymentResponsible = keyof typeof kPaymentResponsible;
 

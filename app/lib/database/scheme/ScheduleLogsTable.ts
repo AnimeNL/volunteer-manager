@@ -23,7 +23,7 @@ export const kMutation = {
     Closed: 'Closed',
 } as const;
 
-const kMutationType = EnumType.of('Mutation', Object.values(kMutation));
+const kMutationType = EnumType.of('ScheduleLogsMutation', Object.values(kMutation));
 
 export type Mutation = keyof typeof kMutation;
 

@@ -17,7 +17,7 @@ export const kAuthType = {
     passkey: 'passkey',
 } as const;
 
-const kAuthTypeType = EnumType.of('AuthType', Object.values(kAuthType));
+const kAuthTypeType = EnumType.of('UsersAuthAuthType', Object.values(kAuthType));
 
 export type AuthType = keyof typeof kAuthType;
 

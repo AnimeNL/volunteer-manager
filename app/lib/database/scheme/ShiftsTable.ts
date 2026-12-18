@@ -18,7 +18,7 @@ export const kShiftDemandOverlap = {
     Cover: 'Cover',
 } as const;
 
-const kShiftDemandOverlapType = EnumType.of('ShiftDemandOverlap', Object.values(kShiftDemandOverlap));
+const kShiftDemandOverlapType = EnumType.of('ShiftsShiftDemandOverlap', Object.values(kShiftDemandOverlap));
 
 export type ShiftDemandOverlap = keyof typeof kShiftDemandOverlap;
 

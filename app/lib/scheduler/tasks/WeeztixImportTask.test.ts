@@ -432,8 +432,8 @@ describe('WeeztixImportTask', () => {
                 120,
                 0,
                 'available',
-                '2026-08-02 08:00:00',
-                '2026-08-05 12:00:00',
+                Temporal.Instant.from('2026-08-02T08:00:00Z'),
+                Temporal.Instant.from('2026-08-05T12:00:00Z'),
                 null,
             ]);
 
@@ -449,8 +449,8 @@ describe('WeeztixImportTask', () => {
                 25,
                 0,
                 'available',
-                '2026-08-01 12:00:00',
-                '2026-08-05 12:00:00',
+                Temporal.Instant.from('2026-08-01T12:00:00Z'),
+                Temporal.Instant.from('2026-08-05T12:00:00Z'),
                 null,
             ]);
 
@@ -832,8 +832,8 @@ describe('WeeztixImportTask', () => {
                 'email',
                 null,
                 null,
-                '2026-08-02 08:00:00',
-                '2026-08-05 12:00:00',
+                Temporal.Instant.from('2026-08-02T08:00:00Z'),
+                Temporal.Instant.from('2026-08-05T12:00:00Z'),
                 false,
                 null,
             ]);
@@ -847,10 +847,10 @@ describe('WeeztixImportTask', () => {
                 null,
                 null,
                 null,
-                '2026-08-01 10:00:00',
-                '2026-08-02 12:00:00',
+                Temporal.Instant.from('2026-08-01T10:00:00Z'),
+                Temporal.Instant.from('2026-08-02T12:00:00Z'),
                 false,
-                '2026-08-06 10:00:00',
+                Temporal.Instant.from('2026-08-06T10:00:00Z'),
             ]);
 
             expect(ticketsByGuid.get('ticket-1')?.slice(0, 13)).toEqual([
@@ -864,8 +864,8 @@ describe('WeeztixImportTask', () => {
                 expect.any(Buffer),
                 expect.any(Buffer),
                 5000,
-                '2026-08-02 08:00:00',
-                '2026-08-05 12:00:00',
+                Temporal.Instant.from('2026-08-02T08:00:00Z'),
+                Temporal.Instant.from('2026-08-05T12:00:00Z'),
                 null,
             ]);
             expect(decryptName('tickets', ticketsByGuid.get('ticket-1')?.[5])).toBe('John Smith');
@@ -882,8 +882,8 @@ describe('WeeztixImportTask', () => {
                 'type-weekend-product',
                 expect.any(Buffer),
                 4000,
-                '2026-08-01 10:00:00',
-                '2026-08-02 12:00:00',
+                Temporal.Instant.from('2026-08-01T10:00:00Z'),
+                Temporal.Instant.from('2026-08-02T12:00:00Z'),
                 null,
             ]);
             expect(decryptName('purchases', purchasesByGuid.get('purchase-ticket-origin')?.[5]))
@@ -905,8 +905,8 @@ describe('WeeztixImportTask', () => {
                 'type-tshirt',
                 expect.any(Buffer),
                 2500,
-                '2026-08-01 10:00:00',
-                '2026-08-02 12:00:00',
+                Temporal.Instant.from('2026-08-01T10:00:00Z'),
+                Temporal.Instant.from('2026-08-02T12:00:00Z'),
                 null,
             ]);
             expect(decryptName('purchases', purchasesByGuid.get('purchase-order-merch')?.[5]))
@@ -1197,7 +1197,7 @@ describe('WeeztixImportTask', () => {
                 expect(query).toContain('insert into weeztix_orders');
                 expect(params[0]).toBe('order-1');
                 expect(params[3]).toBe('cancelled');
-                expect(params[11]).toBe('2026-08-07 12:00:00');
+                expect(params[11]).toEqual(Temporal.Instant.from('2026-08-07T12:00:00Z'));
                 return 1;
             });
             mockConnection.expect('insert', (query, params) => {
@@ -1208,7 +1208,7 @@ describe('WeeztixImportTask', () => {
                 expect(params[6]).toBeNull();
                 expect(params[7]).toBeNull();
                 expect(params[8]).toBeNull();
-                expect(params[12]).toBe('2026-08-07 12:00:00');
+                expect(params[12]).toEqual(Temporal.Instant.from('2026-08-07T12:00:00Z'));
                 return 1;
             });
             mockConnection.expect('update', (query, params) => {
@@ -1222,7 +1222,7 @@ describe('WeeztixImportTask', () => {
                 expect(params[0]).toBe('purchase-modified');
                 expect(params[1]).toBeNull();
                 expect(params[6]).toBe(2000);
-                expect(params[9]).toBe('2026-08-07 12:00:00');
+                expect(params[9]).toEqual(Temporal.Instant.from('2026-08-07T12:00:00Z'));
                 return 1;
             });
             mockConnection.expect('update', (query, params) => {

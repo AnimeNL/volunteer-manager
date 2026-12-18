@@ -1,26 +1,36 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { createEncryptedColumnAdapter } from '@lib/database/ColumnCrypto';
+import type {
+    DefaultTypeAdapter,
+    TypeAdapterValueFromDBContext,
+    TypeAdapterValueToDBContext,
+} from 'ts-sql-query';
+
+import { createEncryptedColumnType } from '@lib/database/ColumnCrypto';
 import { readSecret, readSecrets, writeSecret, writeSecrets } from './Secrets';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-const kSecretAdapter = createEncryptedColumnAdapter({
+const kSecretType = createEncryptedColumnType({
     table: 'secrets',
     column: 'secret_value',
     keysEnv: 'APP_ENCRYPTED_COLUMN_KEYS_SECRETS',
     typeName: 'EncryptedSecretsSecretValue',
 });
 
-const kNoopNext = {
-    transformValueFromDB: (value: unknown) => value,
-    transformValueToDB: (value: unknown) => value,
+const kNoopNext: DefaultTypeAdapter = {
+    transformValueFromDB: value => value,
+    transformValueToDB: value => value,
     transformPlaceholder: () => '',
+    transformProjection: sql => sql,
 };
 
 function encryptSecret(value: string): Buffer {
-    return kSecretAdapter.transformValueToDB(
-        value, 'EncryptedSecretsSecretValue', kNoopNext) as Buffer;
+    return kSecretType.transformValueToDB(
+        value,
+        { requestedType: { type: 'EncryptedSecretsSecretValue' } } as unknown as
+            TypeAdapterValueToDBContext,
+        kNoopNext) as Buffer;
 }
 
 describe('Secrets', () => {
@@ -95,8 +105,11 @@ describe('Secrets', () => {
         expect(insertedParams![0]).toBe('integration-google-apikey');
         expect(Buffer.isBuffer(insertedParams![1])).toBe(true);
         expect(
-            kSecretAdapter.transformValueFromDB(
-                insertedParams![1], 'EncryptedSecretsSecretValue', kNoopNext),
+            kSecretType.transformValueFromDB(
+                insertedParams![1],
+                { requestedType: { type: 'EncryptedSecretsSecretValue' } } as unknown as
+                    TypeAdapterValueFromDBContext,
+                kNoopNext),
         ).toBe('super-secret-value');
 
         // Single-key writeSecret convenience wrapper:

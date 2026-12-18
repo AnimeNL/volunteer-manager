@@ -58,6 +58,7 @@ export interface EmittedTable {
 interface EnumDefinition {
     constName: string;
     typeConstName: string;
+    typeId: string;
     typeName: string;
     values: string[];
 }
@@ -221,7 +222,14 @@ export class TableEmitter {
         if (enumValues) {
             const typeName = this.#toPascalCase(column.name);
             const typeConstName = `k${typeName}Type`;
-            enums.push({ constName: `k${typeName}`, typeConstName, typeName, values: enumValues });
+            const typeId = `${tableBaseName}${typeName}`;
+            enums.push({
+                constName: `k${typeName}`,
+                typeConstName,
+                typeId,
+                typeName,
+                values: enumValues,
+            });
             return {
                 args: [ typeConstName ],
             };
@@ -298,7 +306,7 @@ export class TableEmitter {
         lines.push('');
         lines.push(
             `const ${enumDef.typeConstName} = ` +
-            `EnumType.of('${enumDef.typeName}', Object.values(${enumDef.constName}));`);
+            `EnumType.of('${enumDef.typeId}', Object.values(${enumDef.constName}));`);
         lines.push('');
         lines.push(`export type ${enumDef.typeName} = keyof typeof ${enumDef.constName};`);
         return lines;

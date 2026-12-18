@@ -17,7 +17,7 @@ export const kVendorTeam = {
     security: 'security',
 } as const;
 
-const kVendorTeamType = EnumType.of('VendorTeam', Object.values(kVendorTeam));
+const kVendorTeamType = EnumType.of('VendorsVendorTeam', Object.values(kVendorTeam));
 
 export type VendorTeam = keyof typeof kVendorTeam;
 
@@ -27,7 +27,7 @@ export const kVendorGender = {
     Male: 'Male',
 } as const;
 
-const kVendorGenderType = EnumType.of('VendorGender', Object.values(kVendorGender));
+const kVendorGenderType = EnumType.of('VendorsVendorGender', Object.values(kVendorGender));
 
 export type VendorGender = keyof typeof kVendorGender;
 
@@ -42,7 +42,7 @@ export const kVendorShirtSize = {
     '4XL': '4XL',
 } as const;
 
-const kVendorShirtSizeType = EnumType.of('VendorShirtSize', Object.values(kVendorShirtSize));
+const kVendorShirtSizeType = EnumType.of('VendorsVendorShirtSize', Object.values(kVendorShirtSize));
 
 export type VendorShirtSize = keyof typeof kVendorShirtSize;
 
@@ -51,7 +51,7 @@ export const kVendorShirtFit = {
     Girly: 'Girly',
 } as const;
 
-const kVendorShirtFitType = EnumType.of('VendorShirtFit', Object.values(kVendorShirtFit));
+const kVendorShirtFitType = EnumType.of('VendorsVendorShirtFit', Object.values(kVendorShirtFit));
 
 export type VendorShirtFit = keyof typeof kVendorShirtFit;
 

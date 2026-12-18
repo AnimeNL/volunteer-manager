@@ -17,7 +17,7 @@ export const kTimeslotType = {
     Internal: 'Internal',
 } as const;
 
-const kTimeslotTypeType = EnumType.of('TimeslotType', Object.values(kTimeslotType));
+const kTimeslotTypeType = EnumType.of('ActivitiesTimeslotsTimeslotType', Object.values(kTimeslotType));
 
 export type TimeslotType = keyof typeof kTimeslotType;
 

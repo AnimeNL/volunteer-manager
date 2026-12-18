@@ -141,11 +141,8 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
     /**
      * Helper function to generate a deterministic pseudo-random value using MariaDB's `RAND(seed)`.
      */
-    seededRandom = this.buildFragmentWithArgs(
-        this.arg('int', 'required')
-    ).as(seed => {
-        return this.fragmentWithType('double', 'required').sql`rand(${seed})`;
-    });
+    seededRandom = (seed: number) =>
+        this.rawFragment`rand(${this.const(seed, 'int')})`;
 
     // ---------------------------------------------------------------------------------------------
 

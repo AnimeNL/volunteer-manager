@@ -19,7 +19,7 @@ export const kMutation = {
     Contacted: 'Contacted',
 } as const;
 
-const kMutationType = EnumType.of('Mutation', Object.values(kMutation));
+const kMutationType = EnumType.of('ActivitiesLogsMutation', Object.values(kMutation));
 
 export type Mutation = keyof typeof kMutation;
 
@@ -29,7 +29,7 @@ export const kMutationSeverity = {
     Important: 'Important',
 } as const;
 
-const kMutationSeverityType = EnumType.of('MutationSeverity', Object.values(kMutationSeverity));
+const kMutationSeverityType = EnumType.of('ActivitiesLogsMutationSeverity', Object.values(kMutationSeverity));
 
 export type MutationSeverity = keyof typeof kMutationSeverity;
 

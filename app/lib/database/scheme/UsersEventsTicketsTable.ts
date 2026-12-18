@@ -16,7 +16,7 @@ export const kTicketProvider = {
     YourTicketProvider: 'YourTicketProvider',
 } as const;
 
-const kTicketProviderType = EnumType.of('TicketProvider', Object.values(kTicketProvider));
+const kTicketProviderType = EnumType.of('UsersEventsTicketsTicketProvider', Object.values(kTicketProvider));
 
 export type TicketProvider = keyof typeof kTicketProvider;
 

@@ -19,7 +19,7 @@ export const kFeedbackResponse = {
     Resolved: 'Resolved',
 } as const;
 
-const kFeedbackResponseType = EnumType.of('FeedbackResponse', Object.values(kFeedbackResponse));
+const kFeedbackResponseType = EnumType.of('FeedbackFeedbackResponse', Object.values(kFeedbackResponse));
 
 export type FeedbackResponse = keyof typeof kFeedbackResponse;
 

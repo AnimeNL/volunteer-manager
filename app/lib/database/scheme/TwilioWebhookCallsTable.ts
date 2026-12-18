@@ -17,7 +17,7 @@ export const kWebhookCallEndpoint = {
     Outbound: 'Outbound',
 } as const;
 
-const kWebhookCallEndpointType = EnumType.of('WebhookCallEndpoint', Object.values(kWebhookCallEndpoint));
+const kWebhookCallEndpointType = EnumType.of('TwilioWebhookCallsWebhookCallEndpoint', Object.values(kWebhookCallEndpoint));
 
 export type WebhookCallEndpoint = keyof typeof kWebhookCallEndpoint;
 

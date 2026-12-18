@@ -17,7 +17,7 @@ export const kDisplayHelpRequestStatus = {
     Acknowledged: 'Acknowledged',
 } as const;
 
-const kDisplayHelpRequestStatusType = EnumType.of('DisplayHelpRequestStatus', Object.values(kDisplayHelpRequestStatus));
+const kDisplayHelpRequestStatusType = EnumType.of('DisplaysDisplayHelpRequestStatus', Object.values(kDisplayHelpRequestStatus));
 
 export type DisplayHelpRequestStatus = keyof typeof kDisplayHelpRequestStatus;
 

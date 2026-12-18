@@ -19,7 +19,7 @@ export const kLogSeverity = {
     Error: 'Error',
 } as const;
 
-const kLogSeverityType = EnumType.of('LogSeverity', Object.values(kLogSeverity));
+const kLogSeverityType = EnumType.of('LogsLogSeverity', Object.values(kLogSeverity));
 
 export type LogSeverity = keyof typeof kLogSeverity;
 

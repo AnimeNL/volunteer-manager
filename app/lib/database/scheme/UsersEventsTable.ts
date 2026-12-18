@@ -20,7 +20,7 @@ export const kRegistrationStatus = {
     Rejected: 'Rejected',
 } as const;
 
-const kRegistrationStatusType = EnumType.of('RegistrationStatus', Object.values(kRegistrationStatus));
+const kRegistrationStatusType = EnumType.of('UsersEventsRegistrationStatus', Object.values(kRegistrationStatus));
 
 export type RegistrationStatus = keyof typeof kRegistrationStatus;
 

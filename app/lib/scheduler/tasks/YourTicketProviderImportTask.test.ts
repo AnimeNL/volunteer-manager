@@ -70,8 +70,10 @@ describe('YourTicketProviderImportTask', () => {
             expect(params[5]).toBe(false); // ytpTicketSoldOut
             expect(params[6]).toBe(true);  // ytpTicketLive
             expect(params[7]).toBe(false); // ytpTicketIsSubproduct
-            expect(params[8]).toBe('2026-08-01 10:00:00'); // ytpTicketSalesStart
-            expect(params[9]).toBe('2026-08-10 18:00:00'); // ytpTicketSalesEnd
+            expect(params[8]).toEqual(
+                Temporal.Instant.from('2026-08-01T10:00:00Z')); // ytpTicketSalesStart
+            expect(params[9]).toEqual(
+                Temporal.Instant.from('2026-08-10T18:00:00Z')); // ytpTicketSalesEnd
             return 1;
         });
         mockConnection.expect('commit');
@@ -118,8 +120,10 @@ describe('YourTicketProviderImportTask', () => {
 
         mockConnection.expect('beginTransaction');
         mockConnection.expect('insert', (query, params) => {
-            // Check that the existing updatedTime ('2026-08-01 12:00:00') is passed in the parameters.
-            const updatedParamIndex = params.findIndex(p => typeof p === 'string' && p.includes('2026-08-01 12:00:00'));
+            // Check that the existing updatedTime ('2026-08-01T12:00:00Z') is passed in params.
+            const expectedUpdated = Temporal.Instant.from('2026-08-01T12:00:00Z');
+            const updatedParamIndex = params.findIndex(
+                p => p instanceof Temporal.Instant && p.equals(expectedUpdated));
             expect(updatedParamIndex).toBeGreaterThanOrEqual(0);
             return 1;
         });
@@ -456,8 +460,8 @@ describe('YourTicketProviderImportTask', () => {
                 expect(params[0]).toBe(67890);
                 expect(params[1]).toBe(123);
                 expect(params[2]).toBe(true);
-                expect(params[3]).toBeUndefined();
-                expect(params[4]).toBe('2026-08-05 12:00:00');
+                expect(params[3]).toBeNull();
+                expect(params[4]).toEqual(Temporal.Instant.from('2026-08-05T12:00:00Z'));
                 expect(params[5]).toBe(99002);
                 expect(params[6]).toBe(1002);
                 expect(params[7]).toBe('9876543210987');

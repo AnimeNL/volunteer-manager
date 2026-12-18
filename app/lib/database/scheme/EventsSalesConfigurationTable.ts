@@ -25,7 +25,7 @@ export const kSaleCategory = {
     TicketWeekend: 'TicketWeekend',
 } as const;
 
-const kSaleCategoryType = EnumType.of('SaleCategory', Object.values(kSaleCategory));
+const kSaleCategoryType = EnumType.of('EventsSalesConfigurationSaleCategory', Object.values(kSaleCategory));
 
 export type SaleCategory = keyof typeof kSaleCategory;
 

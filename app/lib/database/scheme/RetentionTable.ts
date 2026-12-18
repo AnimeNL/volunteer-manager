@@ -16,7 +16,7 @@ export const kRetentionStatus = {
     Declined: 'Declined',
 } as const;
 
-const kRetentionStatusType = EnumType.of('RetentionStatus', Object.values(kRetentionStatus));
+const kRetentionStatusType = EnumType.of('RetentionRetentionStatus', Object.values(kRetentionStatus));
 
 export type RetentionStatus = keyof typeof kRetentionStatus;
 

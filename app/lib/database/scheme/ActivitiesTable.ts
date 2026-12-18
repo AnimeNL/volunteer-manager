@@ -18,7 +18,7 @@ export const kActivityType = {
     Internal: 'Internal',
 } as const;
 
-const kActivityTypeType = EnumType.of('ActivityType', Object.values(kActivityType));
+const kActivityTypeType = EnumType.of('ActivitiesActivityType', Object.values(kActivityType));
 
 export type ActivityType = keyof typeof kActivityType;
 

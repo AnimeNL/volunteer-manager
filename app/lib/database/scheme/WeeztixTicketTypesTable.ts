@@ -17,7 +17,7 @@ export const kWeeztixTicketType = {
     Ticket: 'Ticket',
 } as const;
 
-const kWeeztixTicketTypeType = EnumType.of('WeeztixTicketType', Object.values(kWeeztixTicketType));
+const kWeeztixTicketTypeType = EnumType.of('WeeztixTicketTypesWeeztixTicketType', Object.values(kWeeztixTicketType));
 
 export type WeeztixTicketType = keyof typeof kWeeztixTicketType;
 

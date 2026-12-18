@@ -17,7 +17,7 @@ export const kTicketsProvider = {
     YourTicketProvider: 'YourTicketProvider',
 } as const;
 
-const kTicketsProviderType = EnumType.of('TicketsProvider', Object.values(kTicketsProvider));
+const kTicketsProviderType = EnumType.of('EventsTicketsProvider', Object.values(kTicketsProvider));
 
 export type TicketsProvider = keyof typeof kTicketsProvider;
 
@@ -27,7 +27,7 @@ export const kEventAvailabilityStatus = {
     Locked: 'Locked',
 } as const;
 
-const kEventAvailabilityStatusType = EnumType.of('EventAvailabilityStatus', Object.values(kEventAvailabilityStatus));
+const kEventAvailabilityStatusType = EnumType.of('EventsEventAvailabilityStatus', Object.values(kEventAvailabilityStatus));
 
 export type EventAvailabilityStatus = keyof typeof kEventAvailabilityStatus;
 

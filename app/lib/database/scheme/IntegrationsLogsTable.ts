@@ -19,7 +19,7 @@ export const kLogIntegration = {
     YourTicketProvider: 'YourTicketProvider',
 } as const;
 
-const kLogIntegrationType = EnumType.of('LogIntegration', Object.values(kLogIntegration));
+const kLogIntegrationType = EnumType.of('IntegrationsLogsLogIntegration', Object.values(kLogIntegration));
 
 export type LogIntegration = keyof typeof kLogIntegration;
 
@@ -29,7 +29,7 @@ export const kLogStatus = {
     Exception: 'Exception',
 } as const;
 
-const kLogStatusType = EnumType.of('LogStatus', Object.values(kLogStatus));
+const kLogStatusType = EnumType.of('IntegrationsLogsLogStatus', Object.values(kLogStatus));
 
 export type LogStatus = keyof typeof kLogStatus;
 

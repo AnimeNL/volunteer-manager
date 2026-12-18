@@ -20,7 +20,7 @@ export const kVitalMetric = {
     CLS: 'CLS',
 } as const;
 
-const kVitalMetricType = EnumType.of('VitalMetric', Object.values(kVitalMetric));
+const kVitalMetricType = EnumType.of('WebVitalsVitalMetric', Object.values(kVitalMetric));
 
 export type VitalMetric = keyof typeof kVitalMetric;
 
@@ -34,7 +34,7 @@ export const kVitalNavigationType = {
     'soft-navigation': 'soft-navigation',
 } as const;
 
-const kVitalNavigationTypeType = EnumType.of('VitalNavigationType', Object.values(kVitalNavigationType));
+const kVitalNavigationTypeType = EnumType.of('WebVitalsVitalNavigationType', Object.values(kVitalNavigationType));
 
 export type VitalNavigationType = keyof typeof kVitalNavigationType;
 
@@ -43,7 +43,7 @@ export const kVitalDeviceType = {
     Mobile: 'Mobile',
 } as const;
 
-const kVitalDeviceTypeType = EnumType.of('VitalDeviceType', Object.values(kVitalDeviceType));
+const kVitalDeviceTypeType = EnumType.of('WebVitalsVitalDeviceType', Object.values(kVitalDeviceType));
 
 export type VitalDeviceType = keyof typeof kVitalDeviceType;
 

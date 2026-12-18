@@ -331,7 +331,7 @@ export class Instrumentation {
      * cannot rely on Next.js being on the call path for use of e.g. `after()`.
      */
     private async record() {
-        if (process.env.VITEST_POOL_ID && !db.queryRunner.isMocked())
+        if (process.env.VITEST_POOL_ID && !db.queryRunner.isMocked)
             return;
 
         try {

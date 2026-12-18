@@ -20,7 +20,7 @@ export const kSubscriptionType = {
     Test: 'Test',
 } as const;
 
-const kSubscriptionTypeType = EnumType.of('SubscriptionType', Object.values(kSubscriptionType));
+const kSubscriptionTypeType = EnumType.of('SubscriptionsSubscriptionType', Object.values(kSubscriptionType));
 
 export type SubscriptionType = keyof typeof kSubscriptionType;
 

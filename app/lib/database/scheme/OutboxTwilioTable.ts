@@ -17,7 +17,7 @@ export const kOutboxType = {
     WhatsApp: 'WhatsApp',
 } as const;
 
-const kOutboxTypeType = EnumType.of('OutboxType', Object.values(kOutboxType));
+const kOutboxTypeType = EnumType.of('OutboxTwilioOutboxType', Object.values(kOutboxType));
 
 export type OutboxType = keyof typeof kOutboxType;
 

@@ -70,14 +70,13 @@ export async function queryBirthdays(access: AccessControl, selectionWindow?: Bi
         selectionStartDate = currentDate.subtract({ days: selectionWindow.pastDays });
         selectionEndDate = currentDate.add({ days: selectionWindow.futureDays });
 
-        // Temporal represents months in a human optimised way, i.e. January is 1, whereas MySQL's
-        // date representation expects January to be zero. Generate a range.
-        const zeroBasedStartMonth = selectionStartDate.month - 1;
-        const zeroBasedEndMonth = selectionEndDate.month - 1;
+        // `PlainDateType.month()` returns 1-based months (1..12), matching Temporal.
+        const startMonth = selectionStartDate.month;
+        const endMonth = selectionEndDate.month;
 
-        const monthRangeLength = ((zeroBasedEndMonth - zeroBasedStartMonth + 12) % 12) + 1;
+        const monthRangeLength = ((endMonth - startMonth + 12) % 12) + 1;
         monthRange = Array.from({ length: monthRangeLength }, (_, index) =>
-            (zeroBasedStartMonth + index) % 12);
+            ((startMonth - 1 + index) % 12) + 1);
     }
 
     const birthdays = await db.selectFrom(tUsers)
@@ -91,7 +90,7 @@ export async function queryBirthdays(access: AccessControl, selectionWindow?: Bi
             .on(tTeams.teamId.equals(tUsersEvents.teamId))
         .where(tUsers.anonymized.isNull()
             .and(tUsers.birthdate.isNotNull())
-            .and(tUsers.birthdate.getMonth().inIfValue(monthRange)))
+            .and(tUsers.birthdate.month().inIfValue(monthRange)))
         .select({
             id: tUsers.userId,
             name: tUsers.name,

@@ -17,7 +17,7 @@ export const kAreaType = {
     Internal: 'Internal',
 } as const;
 
-const kAreaTypeType = EnumType.of('AreaType', Object.values(kAreaType));
+const kAreaTypeType = EnumType.of('ActivitiesAreasAreaType', Object.values(kAreaType));
 
 export type AreaType = keyof typeof kAreaType;
 

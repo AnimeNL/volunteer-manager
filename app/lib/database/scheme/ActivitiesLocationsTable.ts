@@ -17,7 +17,7 @@ export const kLocationType = {
     Internal: 'Internal',
 } as const;
 
-const kLocationTypeType = EnumType.of('LocationType', Object.values(kLocationType));
+const kLocationTypeType = EnumType.of('ActivitiesLocationsLocationType', Object.values(kLocationType));
 
 export type LocationType = keyof typeof kLocationType;
 

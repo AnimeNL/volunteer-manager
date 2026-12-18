@@ -386,8 +386,9 @@ describe('SessionStore', () => {
         });
         await createUserSession({ userId: 42, impersonatorUserId: 1 });
 
-        const standardExpires = new Date(standardParams[6]).getTime();
-        const impersonationExpires = new Date(impersonationParams[6]).getTime();
+        const standardExpires = (standardParams[6] as Temporal.Instant).epochMilliseconds;
+        const impersonationExpires =
+            (impersonationParams[6] as Temporal.Instant).epochMilliseconds;
         const deltaHours = (standardExpires - impersonationExpires) / (60 * 60 * 1000);
         expect(deltaHours).toBeGreaterThan(268 * 24);
 

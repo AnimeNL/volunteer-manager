@@ -18,7 +18,7 @@ export const kRequestReceivedTarget = {
     Stewards: 'Stewards',
 } as const;
 
-const kRequestReceivedTargetType = EnumType.of('RequestReceivedTarget', Object.values(kRequestReceivedTarget));
+const kRequestReceivedTargetType = EnumType.of('DisplaysRequestsRequestReceivedTarget', Object.values(kRequestReceivedTarget));
 
 export type RequestReceivedTarget = keyof typeof kRequestReceivedTarget;
 

@@ -21,7 +21,7 @@ export const kTaskInvocationResult = {
     UnknownFailure: 'UnknownFailure',
 } as const;
 
-const kTaskInvocationResultType = EnumType.of('TaskInvocationResult', Object.values(kTaskInvocationResult));
+const kTaskInvocationResultType = EnumType.of('TasksTaskInvocationResult', Object.values(kTaskInvocationResult));
 
 export type TaskInvocationResult = keyof typeof kTaskInvocationResult;
 

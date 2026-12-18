@@ -17,7 +17,7 @@ export const kErrorSource = {
     Server: 'Server',
 } as const;
 
-const kErrorSourceType = EnumType.of('ErrorSource', Object.values(kErrorSource));
+const kErrorSourceType = EnumType.of('ErrorLogsErrorSource', Object.values(kErrorSource));
 
 export type ErrorSource = keyof typeof kErrorSource;
 
@@ -28,7 +28,7 @@ export const kErrorSeverity = {
     Error: 'Error',
 } as const;
 
-const kErrorSeverityType = EnumType.of('ErrorSeverity', Object.values(kErrorSeverity));
+const kErrorSeverityType = EnumType.of('ErrorLogsErrorSeverity', Object.values(kErrorSeverity));
 
 export type ErrorSeverity = keyof typeof kErrorSeverity;
 
@@ -38,7 +38,7 @@ export const kErrorUserIdConfidence = {
     Undefined: 'Undefined',
 } as const;
 
-const kErrorUserIdConfidenceType = EnumType.of('ErrorUserIdConfidence', Object.values(kErrorUserIdConfidence));
+const kErrorUserIdConfidenceType = EnumType.of('ErrorLogsErrorUserIdConfidence', Object.values(kErrorUserIdConfidence));
 
 export type ErrorUserIdConfidence = keyof typeof kErrorUserIdConfidence;
 

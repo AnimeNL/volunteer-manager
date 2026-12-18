@@ -17,7 +17,7 @@ export const kTargetType = {
     Favourite: 'Favourite',
 } as const;
 
-const kTargetTypeType = EnumType.of('TargetType', Object.values(kTargetType));
+const kTargetTypeType = EnumType.of('ScheduleRemindersTargetType', Object.values(kTargetType));
 
 export type TargetType = keyof typeof kTargetType;
 
@@ -27,7 +27,7 @@ export const kReminderChannel = {
     WhatsApp: 'WhatsApp',
 } as const;
 
-const kReminderChannelType = EnumType.of('ReminderChannel', Object.values(kReminderChannel));
+const kReminderChannelType = EnumType.of('ScheduleRemindersReminderChannel', Object.values(kReminderChannel));
 
 export type ReminderChannel = keyof typeof kReminderChannel;
 

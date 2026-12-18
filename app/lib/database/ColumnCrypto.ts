@@ -5,6 +5,7 @@ import {
     type DataTypeOfClass,
     type DefaultTypeAdapter,
     EqualableType,
+    type TypeAdapter,
     type TypeAdapterValueFromDBContext,
     type TypeAdapterValueToDBContext,
 } from 'ts-sql-query';
@@ -210,7 +211,8 @@ function buildAad(table: string, column: string, keyVersion: number): Buffer {
  */
 export function createEncryptedColumnType<const TypeName extends string>(
     options: EncryptedColumnOptions<TypeName>,
-): DataTypeOfClass<EqualableType<string, TypeName>> {
+): DataTypeOfClass<EqualableType<string, TypeName>> &
+    Required<Pick<TypeAdapter, 'transformValueFromDB' | 'transformValueToDB'>> {
     const { anonymizedLabel, column, keysEnv, table, typeName } = options;
 
     abstract class EncryptedColumnType extends EqualableType<string, TypeName> {
@@ -262,7 +264,7 @@ export function createEncryptedColumnType<const TypeName extends string>(
                 decipher.update(ciphertext),
                 decipher.final(),
             ]).toString('utf8');
-        },
+        }
 
         static override transformValueToDB(
             value: unknown,
@@ -307,5 +309,6 @@ export function createEncryptedColumnType<const TypeName extends string>(
         }
     }
 
-    return EncryptedColumnType;
+    return EncryptedColumnType as unknown as DataTypeOfClass<EqualableType<string, TypeName>> &
+        Required<Pick<TypeAdapter, 'transformValueFromDB' | 'transformValueToDB'>>;
 }
