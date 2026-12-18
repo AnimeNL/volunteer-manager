@@ -4,9 +4,10 @@
 import 'server-only';
 
 import { getHotelRooms } from './getHotelRooms';
+import { getTrainings } from './getTrainings';
 import { isAfter, isBefore } from '@lib/Temporal';
-import db, { tEvents, tHotelsBookings, tRoles, tUsersEvents, tUsersEventsPreferencesHotel }
-    from '@lib/database';
+import db, { tEvents, tHotelsBookings, tRoles, tTrainings, tTrainingsAssignments, tUsersEvents,
+    tUsersEventsPreferencesHotel, tUsersEventsPreferencesTraining } from '@lib/database';
 
 /**
  * Access state of a volunteer's preference form within its publication and availability window.
@@ -124,5 +125,87 @@ export async function getHotelPreferenceContext(options: {
         preferences: data.preferences,
         rooms,
         settings: data.settings,
+    };
+}
+
+/**
+ * Fetches training preference settings, existing assignment, access state, and selectable training
+ * sessions for a volunteer. Returns `undefined` when training preferences are not enabled.
+ */
+export async function getTrainingPreferenceContext(options: {
+    canOverride: boolean;
+    eventId: number;
+    teamId: number;
+    userId: number;
+}) {
+    const currentTime = Temporal.Now.zonedDateTimeISO('utc');
+
+    const preferencesTrainingJoin = tUsersEventsPreferencesTraining.forUseInLeftJoin();
+    const trainingsAssignmentsJoin = tTrainingsAssignments.forUseInLeftJoin();
+    const trainingsJoin = tTrainings.forUseInLeftJoin();
+
+    const data = await db.selectFrom(tUsersEvents)
+        .innerJoin(tEvents)
+            .on(tEvents.eventId.equals(tUsersEvents.eventId))
+        .innerJoin(tRoles)
+            .on(tRoles.roleId.equals(tUsersEvents.roleId))
+        .leftJoin(trainingsAssignmentsJoin)
+            .on(trainingsAssignmentsJoin.eventId.equals(tUsersEvents.eventId)
+                .and(trainingsAssignmentsJoin.assignmentUserId.equals(tUsersEvents.userId)))
+        .leftJoin(trainingsJoin)
+            .on(trainingsJoin.trainingId.equals(trainingsAssignmentsJoin.assignmentTrainingId))
+        .leftJoin(preferencesTrainingJoin)
+            .on(preferencesTrainingJoin.userId.equals(tUsersEvents.userId)
+                .and(preferencesTrainingJoin.eventId.equals(tUsersEvents.eventId))
+                .and(preferencesTrainingJoin.preferenceVersionIsLatest.equals(true)))
+        .where(tUsersEvents.userId.equals(options.userId)
+            .and(tUsersEvents.eventId.equals(options.eventId))
+            .and(tUsersEvents.teamId.equals(options.teamId)))
+        .select({
+            assignment: {
+                confirmed: trainingsAssignmentsJoin.assignmentConfirmed,
+                trainingId: trainingsAssignmentsJoin.assignmentTrainingId,
+                training: {
+                    address: trainingsJoin.trainingAddress,
+                    start: trainingsJoin.trainingStart,
+                    end: trainingsJoin.trainingEnd,
+                },
+            },
+            preferences: {
+                trainingId: preferencesTrainingJoin.trainingId,
+            },
+            settings: {
+                availability: {
+                    start: tEvents.trainingPreferencesStart,
+                    end: tEvents.trainingPreferencesEnd,
+                },
+                detailsPublished: tEvents.trainingInformationPublished,
+                eligible: tUsersEvents.trainingEligible.valueWhenNull(tRoles.roleTrainingEligible),
+                enabled: tEvents.trainingEnabled,
+                timezone: tEvents.eventTimezone,
+            },
+        })
+        .executeSelectNoneOrOne();
+
+    if (!data?.settings.enabled)
+        return undefined;
+
+    const accessState = evaluatePreferenceWindow({
+        availability: data.settings.availability,
+        canOverride: options.canOverride,
+        confirmed: !!data.assignment?.confirmed,
+        currentTime,
+        detailsPublished: data.settings.detailsPublished,
+    });
+
+    const trainings = await getTrainings(options.eventId);
+
+    return {
+        accessState,
+        assignment: data.assignment,
+        currentTime,
+        preferences: data.preferences,
+        settings: data.settings,
+        trainings,
     };
 }

@@ -8,13 +8,13 @@ import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
-import { getHotelPreferenceContext } from './PreferenceContext';
+import { getHotelPreferenceContext, getTrainingPreferenceContext } from './PreferenceContext';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam, requireVolunteerAuthenticationWithEventAndTeam }
     from '@lib/auth';
-import db, { tEvents, tRoles, tUsersEvents, tUsersEventsPreferencesAvailability,
-    tUsersEventsPreferencesHotel, tUsersEventsPreferencesParticipation,
-    tUsersEventsPreferencesRefunds, tUsersEventsPreferencesTraining } from '@lib/database';
+import db, { tEvents, tUsersEventsPreferencesAvailability, tUsersEventsPreferencesHotel,
+    tUsersEventsPreferencesParticipation, tUsersEventsPreferencesRefunds,
+    tUsersEventsPreferencesTraining } from '@lib/database';
 
 import { kAvailabilityBuildUpTearDownScheme, kServiceHoursProperty, kServiceTimingProperty }
     from './AvailabilitySettingsSchema';
@@ -581,19 +581,31 @@ export async function updateTrainingPreferences(
                     permission: 'volunteers.participation',
                     operation: 'update',
                 });
-        } else if (data.trainingId !== 0) {
-            const eligibility = await db.selectFrom(tUsersEvents)
-                .innerJoin(tRoles)
-                    .on(tRoles.roleId.equals(tUsersEvents.roleId))
-                .where(tUsersEvents.userId.equals(userId)
-                    .and(tUsersEvents.eventId.equals(event.id))
-                    .and(tUsersEvents.teamId.equals(team.id)))
-                .selectOneColumn(
-                    tUsersEvents.trainingEligible.valueWhenNull(tRoles.roleTrainingEligible))
-                .executeSelectNoneOrOne();
+        } else {
+            const canOverride = props.access.can('event.trainings', { event: event.slug });
+            const trainingContext = await getTrainingPreferenceContext({
+                canOverride,
+                eventId: event.id,
+                teamId: team.id,
+                userId,
+            });
 
-            if (!eligibility)
+            if (!trainingContext)
+                notFound();
+
+            if (!canOverride && trainingContext.accessState !== 'editable')
                 forbidden();
+
+            if (data.trainingId !== 0) {
+                if (!trainingContext.settings.eligible)
+                    forbidden();
+
+                const validTraining = trainingContext.trainings.some(
+                    training => training.id === data.trainingId);
+
+                if (!canOverride && !validTraining)
+                    forbidden();
+            }
         }
 
         const updated = await db.transaction(async tx => {
