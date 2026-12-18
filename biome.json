@@ -10,12 +10,6 @@
     },
     "overrides": [
         {
-            "includes": ["public/images/logo.svg"],
-            "linter": {
-                "enabled": false
-            }
-        },
-        {
             "includes": ["app/LinkProxy.ts"],
             "linter": {
                 "rules": {

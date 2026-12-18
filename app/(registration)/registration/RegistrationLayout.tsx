@@ -14,19 +14,7 @@ import { darken } from '@mui/material/styles';
 
 import type { Environment, EnvironmentDomain } from '@lib/Environment';
 import { AuthenticationContext, AuthenticationContextManager } from './AuthenticationContext';
-
-/**
- * Styles that are to be applied to the <object> element that hosts our logo. This is an SVG file
- * that should by dynamically sized according to the viewport, contained within an <a> element which
- * should be activated when a user clicks on the logo.
- */
-export const kLogoContainerStyles: React.CSSProperties = {
-    colorScheme: 'light',
-    cursor: 'pointer',
-    pointerEvents: 'none',
-    width: '256px',
-    maxWidth: '40vw'
-};
+import { Logo } from '@components/Logo';
 
 /**
  * Generates the background styles for the given `environment`, which determines the resources that
@@ -77,15 +65,8 @@ export function RegistrationLayout(props: React.PropsWithChildren<RegistrationLa
     const { environment } = props;
 
     const year = useMemo(() => (new Date).getFullYear(), [ /* no dependencies */ ]);
-    const logoUrl = useMemo(() => {
-        const params = new URLSearchParams([
-            [ 'color', darken(environment.colours.light, .3) ],
-            [ 'title', environment.title ],
-        ]);
-
-        return '/images/logo.svg?' + params.toString();
-
-    }, [ environment.title, environment.colours.light ]);
+    const logoColor = useMemo(
+        () => darken(environment.colours.light, .3), [ environment.colours.light ]);
 
     const [ authenticationContext ] = useState(new AuthenticationContextManager);
 
@@ -95,8 +76,7 @@ export function RegistrationLayout(props: React.PropsWithChildren<RegistrationLa
             <Container maxWidth={props.maxWidth} sx={{ pb: 2 }}>
                 <Container sx={{ py: 2, textAlign: 'center' }}>
                     <Link href="/" style={{ display: 'inline-block' }}>
-                        <object type="image/svg+xml" style={kLogoContainerStyles} data={logoUrl}
-                                aria-label={environment.title} />
+                        <Logo color={logoColor} title={environment.title} />
                     </Link>
                 </Container>
                 <AuthenticationContext.Provider value={authenticationContext}>

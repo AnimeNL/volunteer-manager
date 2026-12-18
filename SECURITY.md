@@ -109,6 +109,6 @@ For more on database connectivity, transactions, and schema management, see
 | `Cross-Origin-Resource-Policy` | `same-origin` |
 | `Permissions-Policy` | `camera=(self), microphone=(), geolocation=(), payment=(), usb=()` |
 | `X-Content-Type-Options` | `nosniff` |
-| `X-Frame-Options` | `DENY` (`SAMEORIGIN` for `/images/logo.svg`) |
+| `X-Frame-Options` | `DENY` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` (production only) |

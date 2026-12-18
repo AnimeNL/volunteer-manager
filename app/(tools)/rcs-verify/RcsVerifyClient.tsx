@@ -20,15 +20,9 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
-import { sendRcsVerificationMessage, verifyAccessCode } from './RcsVerifyActions';
+import { Logo } from '@components/Logo';
 
-/**
- * Static SVG logo URL rendered in the RCS verification header.
- */
-const kLogoUrl = '/images/logo.svg?' + new URLSearchParams([
-    [ 'color', /* AnimeCon blue= */ '#06213b' ],
-    [ 'title', 'Volunteering Teams' ],
-]);
+import { sendRcsVerificationMessage, verifyAccessCode } from './RcsVerifyActions';
 
 /**
  * Interactive 3-step workflow for carrier RCS registration verification:
@@ -136,16 +130,7 @@ export function RcsVerifyClient() {
             }}>
                 <Box component="header" sx={{ alignSelf: 'center' }}>
                     <Link href="/" style={{ display: 'inline-block' }}>
-                        <Box component="object"
-                             type="image/svg+xml"
-                             aria-label="Volunteering Teams"
-                             data={kLogoUrl}
-                             sx={{
-                                 cursor: 'pointer',
-                                 pointerEvents: 'none',
-                                 width: 256,
-                                 maxWidth: '40vw',
-                             }} />
+                        <Logo color="#06213b" title="Volunteering Teams" />
                     </Link>
                 </Box>
 

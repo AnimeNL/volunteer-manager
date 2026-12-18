@@ -10,7 +10,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import { kLogoContainerStyles } from '@app/(registration)/registration/RegistrationLayout';
+import { Logo } from '@components/Logo';
 
 /**
  * Props accepted by the <ExportLayout> component.
@@ -27,11 +27,6 @@ interface ExportLayoutProps {
  * user interface branding our environment, our privacy policy and contact information.
  */
 export function ExportLayout(props: React.PropsWithChildren<ExportLayoutProps>) {
-    const params = new URLSearchParams([
-        [ 'color', /* AnimeCon blue= */ '#06213b' ],
-        [ 'title', 'Volunteering Teams' ],
-    ]);
-
     return (
         <Stack direction="column" sx={{
             alignItems: 'center',
@@ -51,9 +46,7 @@ export function ExportLayout(props: React.PropsWithChildren<ExportLayoutProps>) 
 
                 <Box component="header" sx={{ alignSelf: 'center' }}>
                     <Link href="/" style={{ display: 'inline-block' }}>
-                        <object type="image/svg+xml" style={kLogoContainerStyles}
-                                aria-label="Volunteering Teams"
-                                data={'/images/logo.svg?' + params} />
+                        <Logo color="#06213b" title="Volunteering Teams" />
                     </Link>
                 </Box>
 
