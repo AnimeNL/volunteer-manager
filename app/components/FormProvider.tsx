@@ -26,6 +26,11 @@ interface DayjsLike {
  */
 let loadedDayjs: typeof import('@lib/DateTime').dayjs | undefined;
 
+async function loadDayjs() {
+    const module = await import('@lib/DateTime');
+    loadedDayjs = module.dayjs;
+}
+
 /**
  * Regular expression to match a given value as something that may be interpretable by the Temporal
  * `ZonedDateTime` structure. This is not meant to be comprehensive, rather a detection tool after
@@ -140,8 +145,7 @@ export function FormProvider(props: React.PropsWithChildren<FormProviderProps>) 
             return;
 
         let cancelled = false;
-        void import('@lib/DateTime').then(module => {
-            loadedDayjs = module.dayjs;
+        void loadDayjs().then(() => {
             if (!cancelled)
                 setDayjsReady(true);
         });
@@ -168,7 +172,8 @@ export function FormProvider(props: React.PropsWithChildren<FormProviderProps>) 
                     continue;
 
                 try {
-                    cachedTimezone ??= Temporal.Now.timeZoneId();  // default to the local timezone
+                    if (!cachedTimezone)
+                        cachedTimezone = Temporal.Now.timeZoneId();
 
                     const zonedDateTime = Temporal.ZonedDateTime.from(value);
                     const localDateTime = zonedDateTime.withTimeZone(cachedTimezone);
@@ -190,8 +195,8 @@ export function FormProvider(props: React.PropsWithChildren<FormProviderProps>) 
 
     }, [ dayjsReady, defaultValues, hasZonedDateTime, timezone ]);
 
-    // biome-ignore lint/correctness/useHookAtTopLevel: intentional behaviour
-    const form = props.form ?? useForm({ defaultValues: processedDefaultValues });
+    const internalForm = useForm({ defaultValues: processedDefaultValues });
+    const form = props.form ?? internalForm;
     const router = useRouter();
 
     // For the values we pass to `reset()`, see the following react-hook-form documentation:

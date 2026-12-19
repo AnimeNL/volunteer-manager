@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Alert, { alertClasses } from '@mui/material/Alert';
@@ -28,6 +27,14 @@ interface VisibilityToggleProps {
     toggleFn: ServerAction;
 }
 
+const kAlertSx = {
+    [`& .${alertClasses.message}`]: {
+        flexGrow: 1,
+        py: 0.5,
+    },
+    transition: 'background-color ease-in .3s',
+};
+
 /**
  * The <VisibilityToggle> component conveniently enables an administrator to toggle visibility of
  * the details in a particular Duty Book incident, in case it contains sensitive information.
@@ -35,24 +42,17 @@ interface VisibilityToggleProps {
 export function VisibilityToggle(props: VisibilityToggleProps) {
     const router = useRouter();
 
-    const toggle = useCallback(async (hidden: 'true' | 'false') => {
+    async function toggle(hidden: 'true' | 'false') {
         const formData = new FormData();
         formData.set('hidden', hidden);
 
         await props.toggleFn(formData);
         router.refresh();
-
-    }, [ props.toggleFn, router ]);
+    }
 
     return (
         <Alert severity={ props.hidden ? 'info' : 'warning' }
-               sx={{
-                   [`& .${alertClasses.message}`]: {
-                       flexGrow: 1,
-                       py: 0.5,
-                   },
-                   transition: 'background-color ease-in .3s'
-               }} >
+               sx={kAlertSx}>
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography variant="inherit">
                     { !props.hidden && 'Incident details are shared with volunteers.' }

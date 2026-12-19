@@ -128,6 +128,19 @@ export default function AvatarEditor(props: AvatarEditorProps) {
     const [ uploadError, setUploadError ] = useState(false);
     const [ uploading, setUploading ] = useState(false);
 
+    // Handles closing the dialog. We block the request if an avatar upload is in progress. When
+    // it's not, state will be reset as error states may not be relevant next time.
+    function handleDialogClose() {
+        if (uploading)
+            return;
+
+        requestClose();
+
+        setUploadError(false);
+        setSelectedImage(null);
+        setZoomLevel(1);
+    }
+
     async function processUpload() {
         // Note that the conditions are defensive: the reference should always be set by React, a
         // scaled canvas should always be obtainable. The inner case handles the actual file upload,
@@ -169,19 +182,6 @@ export default function AvatarEditor(props: AvatarEditorProps) {
 
         // The impossible happened. Weeh. Better have some UX.
         setUploadError(true);
-    }
-
-    // Handles closing the dialog. We block the request if an avatar upload is in progress. When
-    // it's not, state will be reset as error states may not be relevant next time.
-    function handleDialogClose() {
-        if (uploading)
-            return;
-
-        requestClose();
-
-        setUploadError(false);
-        setSelectedImage(null);
-        setZoomLevel(1);
     }
 
     const height = props.height ?? 250;

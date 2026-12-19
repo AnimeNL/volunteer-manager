@@ -118,6 +118,11 @@ export function DataTableResponsiveFooter(
     );
 }
 
+const kPageSizeSelectSx = {
+    [`&.${outlinedInputClasses.root}`]: { marginRight: -1 },
+    [`& .${outlinedInputClasses.notchedOutline}`]: { borderColor: 'transparent' },
+};
+
 /**
  * Component that allows the user to select their preferred page size for this data table. Will only
  * be displayed on desktop, as we don't consider the screen real estate to be worth it on mobile.
@@ -135,10 +140,8 @@ function DataTableResponsivePageSizeSelector() {
     // ---------------------------------------------------------------------------------------------
 
     return (
-        <Select size="small" value={paginationModel.pageSize} onChange={handlePageSizeChange} sx={{
-            [`&.${outlinedInputClasses.root}`]: { marginRight: -1 },
-            [`& .${outlinedInputClasses.notchedOutline}`]: { borderColor: 'transparent' }
-        }}>
+        <Select size="small" value={paginationModel.pageSize} onChange={handlePageSizeChange}
+                sx={kPageSizeSelectSx}>
             { rootProps.pageSizeOptions.map(inputPageSize => {
                 const pageSize =
                     typeof inputPageSize === 'object' ? inputPageSize.value

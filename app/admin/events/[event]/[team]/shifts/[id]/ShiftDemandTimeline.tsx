@@ -149,13 +149,12 @@ export function ShiftDemandTimeline(props: ShiftDemandTimelineProps) {
 
     // ---------------------------------------------------------------------------------------------
 
-    const handleChange = useCallback((events: TimelineEvent[]) => {
+    function handleChange(events: TimelineEvent[]) {
         props.onChange(events);
 
         // Trigger an invalidation in the form:
         setValue('_internal', 'none', { shouldDirty: true });
-
-    }, [ props.onChange, setValue ]);
+    }
 
     // ---------------------------------------------------------------------------------------------
 
@@ -175,8 +174,7 @@ export function ShiftDemandTimeline(props: ShiftDemandTimelineProps) {
                 ];
             }
         });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ includeAllTeams, props.entries.filter ]);
+    }, [ includeAllTeams, props.entries ]);
 
     // ---------------------------------------------------------------------------------------------
 

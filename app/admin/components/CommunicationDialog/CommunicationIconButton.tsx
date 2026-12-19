@@ -65,11 +65,14 @@ export type CommunicationIconButtonProps<T extends CommunicationPromptId = Commu
 export function CommunicationIconButton<T extends CommunicationPromptId = CommunicationPromptId>(
     props: React.PropsWithChildren<CommunicationIconButtonProps<T>>)
 {
-    let { badge, color, disabled, size, tooltip, ...communicationDialogProps } = props;
-
-    badge ??= 'none';
-    color ??= disabled ? 'disabled' : 'primary';
-    size ??= 'small';
+    const {
+        badge = 'none',
+        disabled,
+        color = disabled ? 'disabled' : 'primary',
+        size = 'small',
+        tooltip,
+        ...communicationDialogProps
+    } = props;
 
     const [ openCounter, setOpenCounter ] = useState<number>(0);
     const [ open, setOpen ] = useState<boolean>(false);

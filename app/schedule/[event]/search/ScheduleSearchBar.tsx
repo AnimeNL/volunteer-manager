@@ -32,6 +32,10 @@ interface ScheduleSearchBarProps {
     timeOffsetMs?: number;
 }
 
+const kInputBaseSx = {
+    [`& .${inputBaseClasses.input}`]: { p: 0 },
+};
+
 /**
  * Full-pill M3 Expressive search bar with `Ctrl+F` shortcut, keyboard navigation, and detached
  * `<SearchOverlay>` results popover.
@@ -226,7 +230,7 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
                     onFocus={handleInputFocus}
                     onKeyDown={handleInputKeyDown}
                     placeholder="Search shifts, events, volunteers…"
-                    sx={{ [`& .${inputBaseClasses.input}`]: { p: 0 } }}
+                    sx={kInputBaseSx}
                     value={query} />
                 { query.length > 0 &&
                     <IconButton

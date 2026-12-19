@@ -295,7 +295,7 @@ export function SalesDataGrid(props: SalesDataGridProps) {
 
             const aggregate = categoryAggregates.get(row.category);
             if (aggregate) {
-                aggregate.href ??= row.href;
+                aggregate.href = aggregate.href ?? row.href;
                 aggregate.productIds.push(row.productIds[0]);
                 aggregate.paidSales = (aggregate.paidSales ?? 0) + (row.paidSales ?? 0);
                 aggregate.complimentarySales =

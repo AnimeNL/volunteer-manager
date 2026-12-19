@@ -28,6 +28,24 @@ interface VolunteerShiftOfferButtonProps {
     title: string;
 }
 
+const kOfferButtonSx = {
+    bgcolor: mixColor('var(--mui-palette-m3-sheet)', 45),
+    color: 'text.primary',
+    flexShrink: 0,
+    fontWeight: 500,
+    minWidth: 0,
+    px: 1.375,
+    py: 0.375,
+    typography: 'caption',
+    '&:hover': {
+        bgcolor: mixColor('var(--mui-palette-m3-sheet)', 65),
+    },
+    [`&.${buttonClasses.disabled}`]: {
+        bgcolor: mixColor('var(--mui-palette-m3-sheet)', 30),
+        color: 'text.disabled',
+    },
+};
+
 /**
  * Compact tonal pill button allowing a volunteer to offer an assigned future shift for lead
  * approval and reassignment. Stays labelled "Offer" and becomes disabled once an offer is
@@ -54,23 +72,7 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
                 onClick={() => setOpen(true)}
                 size="small"
                 startIcon={ <SwapHorizIcon fontSize="small" /> }
-                sx={{
-                    bgcolor: mixColor('var(--mui-palette-m3-sheet)', 45),
-                    color: 'text.primary',
-                    flexShrink: 0,
-                    fontWeight: 500,
-                    minWidth: 0,
-                    px: 1.375,
-                    py: 0.375,
-                    typography: 'caption',
-                    '&:hover': {
-                        bgcolor: mixColor('var(--mui-palette-m3-sheet)', 65),
-                    },
-                    [`&.${buttonClasses.disabled}`]: {
-                        bgcolor: mixColor('var(--mui-palette-m3-sheet)', 30),
-                        color: 'text.disabled',
-                    },
-                }}>
+                sx={kOfferButtonSx}>
                 Offer
             </Button>
 
