@@ -13,8 +13,7 @@ import { formatDate } from '@lib/Temporal';
 import { invalidateCache } from '@lib/cache';
 import { parseBirthdate } from './ActionHelpers';
 import { requireAuthenticationContext } from '../AuthenticationContext';
-import { storeBlobData } from '@lib/database/BlobStore';
-import db, { tUsers } from '@lib/database';
+import db, { storeBlobData, tUsers } from '@lib/database';
 
 import { kAuthRateLimits } from '../RateLimit';
 import { kCommunicationLanguage, kFileType } from '@lib/database';

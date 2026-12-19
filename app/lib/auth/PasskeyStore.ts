@@ -4,7 +4,7 @@
 import 'server-only';
 import type { VerifiedRegistrationResponse } from '@simplewebauthn/server';
 
-import db, { tUsersPasskeys } from '../database';
+import db, { tUsersPasskeys } from '@lib/database';
 
 /**
  * Stored passkey credential metadata for a single Relying Party ID.

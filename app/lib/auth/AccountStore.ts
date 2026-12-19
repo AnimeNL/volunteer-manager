@@ -8,7 +8,7 @@ import { deleteAllUserSessions } from './SessionStore';
 import { hashPassword, verifyPassword } from './Password';
 import { invalidateCache } from '@lib/cache';
 import { sealPasswordResetRequest } from './Tokens';
-import db, { tUsers, tUsersAuth } from '../database';
+import db, { tUsers, tUsersAuth } from '@lib/database';
 
 import { kAuthType } from '@lib/database';
 

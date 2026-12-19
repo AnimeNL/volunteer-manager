@@ -5,11 +5,11 @@ import 'server-only';
 import crypto from 'node:crypto';
 import type { cookies } from 'next/headers';
 
-import type { DBConnection } from '../database';
+import type { DBConnection } from '@lib/database';
 import { getSessionFromCookieStore, writeEmptySessionCookieToStore,
     writeSealedSessionCookieToStore } from './Session';
 import { invalidateCache } from '@lib/cache';
-import db, { tUsers, tUsersSessions } from '../database';
+import db, { tUsers, tUsersSessions } from '@lib/database';
 
 import { kImpersonationExpirationTimeSeconds, kSessionExpirationTimeSeconds } from './Constants';
 

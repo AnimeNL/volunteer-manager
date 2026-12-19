@@ -134,6 +134,11 @@ const nextConfig: NextConfig = {
             destination: '/registration',
             permanent: true,
         },
+        {
+            source: '/house-rules',
+            destination: 'https://animecon.nl/en/information/house-rules',
+            permanent: true,
+        },
     ]),
     serverExternalPackages: [
         '@google/genai',

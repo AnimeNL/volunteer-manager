@@ -22,6 +22,8 @@ const config = {
             },
             to: {
                 path: '^app/lib/auth/',
+                // `User.ts` is allowed as a leaf type-only import to avoid circular dependencies
+                // from `@lib/cache` and `@lib/ErrorLog` through `@lib/auth/index.ts`.
                 pathNot: '^app/lib/auth/(index|User|access/index|actions/index)\\.ts$',
             },
         },

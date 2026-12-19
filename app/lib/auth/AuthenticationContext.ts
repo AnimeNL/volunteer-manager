@@ -18,12 +18,12 @@ import { Cache } from '@lib/cache';
 import { createAndWriteUserSessionCookie, hashSessionSecret, revokeUserSession,
     timingSafeEqualHex, touchUserSession, verifyUserSession } from './SessionStore';
 import { executeAccessCheck } from './access/PermissionCheck';
-import { getBlobUrl } from '../database/BlobStore';
 import { getSessionFromCookieStore } from './Session';
 import { initialisePasskeyPermissions } from './access/PasskeyPermissions';
 import { initialisePermissionRoles } from './access/PermissionRoles';
 import { normalizeClientIp } from './RateLimit';
-import db, { tEvents, tRoles, tStorage, tTeams, tUsers, tUsersEvents } from '../database';
+import db, { getBlobUrl, tEvents, tRoles, tStorage, tTeams, tUsers, tUsersEvents }
+    from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database';
 

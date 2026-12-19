@@ -89,6 +89,8 @@ export const tUsers = new class extends UsersTable {
 
 export type { DBConnection } from './Connection';
 
+export { getBlobUrl, storeBlobData } from './BlobStore';
+
 export {
     type ActivityType,
     type EventTicketCategory,

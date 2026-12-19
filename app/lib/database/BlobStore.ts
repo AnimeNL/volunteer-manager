@@ -1,11 +1,12 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { FileType } from './index';
+import type { FileType } from './scheme/StorageTable';
+import { globalConnection as db } from './Connection';
 import { nanoid } from '@lib/nanoid';
-import db, { tStorage } from './index';
+import { tStorage } from './scheme/StorageTable';
 
-import { kFileType } from './index';
+import { kFileType } from './scheme/StorageTable';
 
 /**
  * File types that may be served publicly via `/blob/[[...hash]]`. Private categories (such as
