@@ -12,6 +12,7 @@ import { ScheduleContextImpl } from './ScheduleContext';
 import { ScheduleHistoryTable } from './ScheduleHistoryTable';
 import { ScheduleImpl } from './ScheduleImpl';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
+import { readSetting } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { scheduleHistoryDataSource } from './ScheduleHistoryDataSource';
@@ -37,13 +38,16 @@ export default async function EventTeamSchedulePage(
     if (!team.flags.enableScheduling)
         notFound();
 
-    const userSettings = await readUserSettings(user.id, [
-        'user-admin-schedule-date',
-        'user-admin-schedule-expand-sections',
-        'user-admin-schedule-expand-history',
-        'user-admin-schedule-expand-warnings',
-        'user-admin-schedule-highlight-shifts',
-        'user-admin-schedule-inclusive-shifts',
+    const [ shiftOffersEnabled, userSettings ] = await Promise.all([
+        readSetting('schedule-enable-shift-offers'),
+        readUserSettings(user.id, [
+            'user-admin-schedule-date',
+            'user-admin-schedule-expand-sections',
+            'user-admin-schedule-expand-history',
+            'user-admin-schedule-expand-warnings',
+            'user-admin-schedule-highlight-shifts',
+            'user-admin-schedule-inclusive-shifts',
+        ]),
     ]);
 
     const defaultContext = {
@@ -83,7 +87,8 @@ export default async function EventTeamSchedulePage(
                 title: team.title,
             }}
             defaultContext={defaultContext}
-            readOnly={readOnly}>
+            readOnly={readOnly}
+            shiftOffersEnabled={!!shiftOffersEnabled}>
 
             { !!readOnly &&
                 <Alert severity="warning" variant="outlined">

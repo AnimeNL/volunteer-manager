@@ -130,6 +130,11 @@ interface ScheduleContextImplProps {
      * Whether the schedule is displayed in read-only mode due to lack of update privileges.
      */
     readOnly?: boolean;
+
+    /**
+     * Whether volunteers are allowed to offer up scheduled shifts through the schedule portal.
+     */
+    shiftOffersEnabled?: boolean;
 }
 
 /**
@@ -362,11 +367,12 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                                      </IconButton>
                                  </Badge>
                              </Tooltip>
-                             <Tooltip title="Shift offer requests">
-                                 <IconButton component={Link} href={requestsHref}>
-                                     <SwapHorizIcon fontSize="small" />
-                                 </IconButton>
-                             </Tooltip>
+                             { !!props.shiftOffersEnabled &&
+                                 <Tooltip title="Shift offer requests">
+                                     <IconButton component={Link} href={requestsHref}>
+                                         <SwapHorizIcon fontSize="small" />
+                                     </IconButton>
+                                 </Tooltip> }
                              <ToggleButtonGroup exclusive value={date} size="small"
                                                 onChange={handleDateChange}>
                                  { availableDays.map(({ date, label }) =>

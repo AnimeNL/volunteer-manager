@@ -133,9 +133,7 @@ export default async function EventTeamScheduleRequestsPage(
                          { label: 'Shift offer requests' },
                      ]}>
                 <SectionIntroduction>
-                    Volunteers in the {team.name} who have offered up one of their scheduled shifts.
-                    Approving a request marks the shift as open for other volunteers to claim;
-                    rejecting clears the request and keeps the shift assigned.
+                    Pending shift offer requests for the {team.name} during {event.shortName}.
                 </SectionIntroduction>
             </Section>
 
