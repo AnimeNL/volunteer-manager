@@ -99,7 +99,6 @@ export function selectOverviewShiftOffers(
                 colourLight: team.colourLight,
                 count,
                 name: team.name,
-                slug: team.slug,
             });
         }
     }

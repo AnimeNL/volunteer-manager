@@ -13,15 +13,13 @@ import { TeamLabel } from '../../components/TeamDot';
 import { updateEventShiftInstructionsAction } from './EventInstructionsActions';
 
 /**
- * Shift-level instructions entry resolved for an event activity and team.
+ * Minimal editable shift instruction entry passed to the client editor dialog.
  */
-export interface EventShiftInstruction {
-    canEdit: boolean;
+export interface EditableShiftInstruction {
     description?: string;
     shiftId: number;
     shiftName: string;
     teamColour?: string;
-    teamId: number;
     teamName: string;
 }
 
@@ -29,7 +27,7 @@ export interface EventShiftInstruction {
  * Props accepted by the `<EventInstructionsDialog>` component.
  */
 interface EventInstructionsDialogProps {
-    editableInstructions: readonly EventShiftInstruction[];
+    editableInstructions: readonly EditableShiftInstruction[];
     eventSlug: string;
     eventTitle: string;
     onClose: () => void;
@@ -41,7 +39,7 @@ interface EventInstructionsDialogProps {
  * Builds an initial `shiftId -> description` map from the editable shift instruction entries.
  */
 function buildInitialValues(
-    editableInstructions: readonly EventShiftInstruction[]): Record<string, string>
+    editableInstructions: readonly EditableShiftInstruction[]): Record<string, string>
 {
     const initial: Record<string, string> = {};
     for (const entry of editableInstructions)

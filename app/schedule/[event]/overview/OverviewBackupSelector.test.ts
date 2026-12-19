@@ -52,7 +52,7 @@ describe('OverviewBackupSelector', () => {
 
         expect(result?.active).toEqual([]);
         expect(result?.upcoming.map(v => v.name)).toEqual([ 'Bob' ]);
-        expect(result?.teams.map(t => [ t.slug, t.count ])).toEqual([ [ 'stewards', 1 ] ]);
+        expect(result?.teams.map(t => [ t.name, t.count ])).toEqual([ [ 'Stewards', 1 ] ]);
     });
 
     it('returns undefined when neither active nor upcoming backup shifts exist', () => {

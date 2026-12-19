@@ -10,20 +10,18 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 
-import type { EventShiftInstruction } from './EventInstructionsDialog';
+import type { EditableShiftInstruction } from './EventInstructionsDialog';
 
 const EventInstructionsDialog = dynamic(
     () => import('./EventInstructionsDialog').then(m => m.EventInstructionsDialog),
     { ssr: false },
 );
 
-export type { EventShiftInstruction };
-
 /**
  * Props accepted by the `<EventInstructionsEditor>` component.
  */
 interface EventInstructionsEditorProps {
-    editableInstructions: readonly EventShiftInstruction[];
+    editableInstructions: readonly EditableShiftInstruction[];
     eventSlug: string;
     eventTitle: string;
     hasExistingInstructions: boolean;

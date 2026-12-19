@@ -13,7 +13,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import NotListedLocationIcon from '@mui/icons-material/NotListedLocation';
 import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocationOutlined';
 
-import type { NavigationData } from '../lib/navigationTypes';
+import type { SecondaryNavigationData } from '../lib/navigationTypes';
 import { NavigationLink } from './NavigationItem';
 import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
 
@@ -21,7 +21,7 @@ import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes'
  * Props accepted by the <SecondaryNavigationItems> component.
  */
 interface SecondaryNavigationItemsProps {
-    data: NavigationData;
+    data: SecondaryNavigationData;
     onNavigate?: () => void;
     relativePathname: string;
 }

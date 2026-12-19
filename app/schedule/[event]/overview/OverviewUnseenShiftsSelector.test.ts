@@ -103,7 +103,6 @@ describe('selectOverviewUnseenShifts', () => {
                 colourLight: '#2e7d32',
                 count: 2,
                 name: 'Stewards',
-                slug: 'stewards',
             },
         ]);
     });

@@ -30,6 +30,14 @@ export interface NavigationData {
 }
 
 /**
+ * Minimal subset of `NavigationData` consumed by secondary links and the mobile More sheet.
+ */
+export type SecondaryNavigationData = Pick<
+    NavigationData,
+    'eventSlug' | 'hasDutyBook' | 'hasHelpRequests' | 'hasKnowledgeBase' | 'pendingHelpRequests'
+>;
+
+/**
  * Builds an absolute URL path within the event schedule portal.
  */
 export function getSchedulePath(eventSlug: string, segment?: string): string {

@@ -34,7 +34,6 @@ export interface OverviewTeamSummary {
     colourLight: string;
     count: number;
     name: string;
-    slug: string;
 }
 
 /**

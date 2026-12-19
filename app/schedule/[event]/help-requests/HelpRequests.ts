@@ -28,10 +28,10 @@ export interface HelpRequestEntry {
     closedFull?: string;
     closedReason?: string;
     display: string;
-    displayTime: string;
+    displayTime?: string;
     id: number;
-    receivedFull: string;
-    receivedTime: string;
+    receivedFull?: string;
+    receivedTime?: string;
     status: HelpRequestStatus;
     target: DisplayHelpRequestTarget;
 }
@@ -150,17 +150,16 @@ export class HelpRequests {
         else if (!!row.acknowledgedBy && !!acknowledgedZdt)
             status = 'acknowledged';
 
-        const latestZdt = closedZdt ?? acknowledgedZdt ?? receivedZdt;
         const elapsedSince = (target?: Temporal.ZonedDateTime) =>
             target ? formatDuration(row.date.until(target), /* noPrefix= */ true) : undefined;
 
         return {
             acknowledgedBy: row.acknowledgedBy,
             acknowledgedDiff: elapsedSince(row.acknowledgedDate),
-            acknowledgedFull: acknowledgedZdt
+            acknowledgedFull: status === 'closed' && acknowledgedZdt
                 ? formatDate(acknowledgedZdt, kFullTimeFormat)
                 : undefined,
-            acknowledgedTime: acknowledgedZdt
+            acknowledgedTime: status === 'acknowledged' && acknowledgedZdt
                 ? formatDate(acknowledgedZdt, kShortTimeFormat)
                 : undefined,
             closedBy: row.closedBy,
@@ -168,10 +167,16 @@ export class HelpRequests {
             closedFull: closedZdt ? formatDate(closedZdt, kFullTimeFormat) : undefined,
             closedReason: row.closedReason,
             display: row.display,
-            displayTime: formatDate(latestZdt, kShortTimeFormat),
+            displayTime: status === 'closed' && closedZdt
+                ? formatDate(closedZdt, kShortTimeFormat)
+                : undefined,
             id: row.id,
-            receivedFull: formatDate(receivedZdt, kFullTimeFormat),
-            receivedTime: formatDate(receivedZdt, kShortTimeFormat),
+            receivedFull: status !== 'acknowledged'
+                ? formatDate(receivedZdt, kFullTimeFormat)
+                : undefined,
+            receivedTime: status !== 'closed'
+                ? formatDate(receivedZdt, kShortTimeFormat)
+                : undefined,
             status,
             target: row.target,
         };

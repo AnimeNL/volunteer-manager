@@ -19,7 +19,14 @@ interface MobileNavigationProps {
  * view transitions.
  */
 export async function MobileNavigation(props: MobileNavigationProps) {
-    const data = await getNavigationData(props.eventSlug);
+    const full = await getNavigationData(props.eventSlug);
+    const data = full ? {
+        eventSlug: full.eventSlug,
+        hasDutyBook: full.hasDutyBook,
+        hasHelpRequests: full.hasHelpRequests,
+        hasKnowledgeBase: full.hasKnowledgeBase,
+        pendingHelpRequests: full.pendingHelpRequests,
+    } : undefined;
 
-    return <MobileNavigationBar data={data} />;
+    return <MobileNavigationBar data={data} eventSlug={props.eventSlug} />;
 }

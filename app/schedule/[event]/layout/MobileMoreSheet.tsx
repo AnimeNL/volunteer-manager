@@ -6,7 +6,7 @@
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
 
-import type { NavigationData } from '../lib/navigationTypes';
+import type { SecondaryNavigationData } from '../lib/navigationTypes';
 import { NavigationSheetList } from './NavigationItem';
 import { SecondaryNavigationItems } from './NavigationList';
 
@@ -19,7 +19,7 @@ interface MobileMoreSheetProps {
     /**
      * Streamed volunteer navigation data, when authenticated.
      */
-    data?: NavigationData;
+    data?: SecondaryNavigationData;
 
     /**
      * Called when the bottom sheet should close.

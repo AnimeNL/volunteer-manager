@@ -5,7 +5,7 @@
 
 import Link from '@app/LinkProxy';
 import { useState } from 'react';
-import { useParams, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 
 import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -20,7 +20,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { MobileNavigationTab, NavigationData } from '../lib/navigationTypes';
+import type { MobileNavigationTab, SecondaryNavigationData } from '../lib/navigationTypes';
 import { MobileMoreSheet } from './MobileMoreSheet';
 import { floatingPillShadow } from '../lib/scheduleStyles';
 import { getActiveMobileTab, getRelativeNavigationPath,
@@ -32,7 +32,8 @@ import { kPillBorderRadius } from '../Constants';
  * Props accepted by the route-aware <MobileNavigationBar> client component.
  */
 interface MobileNavigationBarProps {
-    data?: NavigationData;
+    data?: SecondaryNavigationData;
+    eventSlug: string;
 }
 
 /**
@@ -40,14 +41,12 @@ interface MobileNavigationBarProps {
  * drawer for secondary routes.
  */
 export function MobileNavigationBar(props: MobileNavigationBarProps) {
-    const { data } = props;
-
-    const params = useParams<{ event?: string }>();
+    const { data, eventSlug } = props;
     const pathname = usePathname();
 
     const [ moreOpen, setMoreOpen ] = useState<boolean>(false);
 
-    const slug = data?.eventSlug ?? (typeof params.event === 'string' ? params.event : undefined);
+    const slug = data?.eventSlug ?? eventSlug;
     const relativePathname = getRelativeNavigationPath(pathname, slug);
     const activeTab = getActiveMobileTab(relativePathname);
     const hasMoreSheet = Boolean(data);

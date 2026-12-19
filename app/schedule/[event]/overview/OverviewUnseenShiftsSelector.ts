@@ -140,7 +140,6 @@ export function selectOverviewUnseenShifts(
                 colourLight: team.colourLight,
                 count,
                 name: team.name,
-                slug: team.slug,
             });
         }
     }

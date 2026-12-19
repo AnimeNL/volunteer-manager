@@ -6,11 +6,19 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { EventShiftInstruction } from './EventInstructionsEditor';
+import type { EditableShiftInstruction } from './EventInstructionsDialog';
 import { EventInstructionsEditor } from './EventInstructionsEditor';
 import { Markdown } from '@components/Markdown';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamLabel } from '../../components/TeamDot';
+
+/**
+ * Server-side shift instruction entry resolved for an event activity and team.
+ */
+export interface EventShiftInstruction extends EditableShiftInstruction {
+    canEdit: boolean;
+    teamId: number;
+}
 
 /**
  * Props accepted by the `<EventInstructionsSection>` component.
@@ -29,15 +37,22 @@ export function EventInstructionsSection(props: EventInstructionsSectionProps) {
     const { eventSlug, eventTitle, instructions } = props;
 
     const populated: EventShiftInstruction[] = [];
-    const editable: EventShiftInstruction[] = [];
+    const editable: EditableShiftInstruction[] = [];
     const seenTeamIds = new Set<number>();
     let showShiftNames = false;
 
     for (const entry of instructions) {
         if (entry.description)
             populated.push(entry);
-        if (entry.canEdit)
-            editable.push(entry);
+        if (entry.canEdit) {
+            editable.push({
+                description: entry.description,
+                shiftId: entry.shiftId,
+                shiftName: entry.shiftName,
+                teamColour: entry.teamColour,
+                teamName: entry.teamName,
+            });
+        }
         if (seenTeamIds.has(entry.teamId))
             showShiftNames = true;
         else

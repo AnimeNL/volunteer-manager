@@ -8,7 +8,7 @@ import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
 
 import type { AccessControl } from '@lib/auth/access';
-import type { EventShiftInstruction } from './EventInstructionsEditor';
+import type { EventShiftInstruction } from './EventInstructionsSection';
 import type { EventState } from '@lib/event';
 import type { EventVolunteerRow } from './EventVolunteersSection';
 import type { EventVolunteerShift } from './eventVolunteers';
@@ -132,7 +132,7 @@ function resolveEventShiftInstructions(
             lhs.shiftName.localeCompare(rhs.shiftName);
     });
 
-    return instructions;
+    return instructions.map(({ isOwnTeam: _, ...entry }) => entry);
 }
 
 /**
