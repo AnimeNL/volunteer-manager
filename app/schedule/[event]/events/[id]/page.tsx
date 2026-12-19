@@ -310,6 +310,7 @@ export default async function ScheduleEventPage(
                     eventSlug={event.slug}
                     sales={sales} />
                 <EventDetailsSection
+                    key={activityId}
                     adultsOnly={activityDetails?.adultsOnly}
                     description={description}
                     maxVisitors={activityDetails?.maxVisitors}

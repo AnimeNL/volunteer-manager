@@ -209,7 +209,7 @@ export function OverviewExpandableCard(
     return (
         <ExpandableCardRoot cardTone={tone}>
             <OverviewToggleRow
-                aria-controls={drawerId}
+                aria-controls={expanded ? drawerId : undefined}
                 aria-expanded={expanded}
                 onClick={handleToggle}>
                 <Stack
@@ -250,7 +250,7 @@ export function OverviewExpandableCard(
                     </OverviewToggleRow>
                 </Collapse> }
 
-            <Collapse id={drawerId} in={expanded} timeout={kCollapseTimeoutMs}>
+            <Collapse id={drawerId} in={expanded} mountOnEnter timeout={kCollapseTimeoutMs}>
                 <Divider />
                 {children}
             </Collapse>
@@ -287,7 +287,7 @@ const ExpandableCardRoot = styled(Card, {
     };
 });
 
-export const OverviewToggleRow = styled(ButtonBase)(({ theme }) => ({
+const OverviewToggleRow = styled(ButtonBase)(({ theme }) => ({
     display: 'flex',
     padding: theme.spacing(1.25, 1.5),
     textAlign: 'left',

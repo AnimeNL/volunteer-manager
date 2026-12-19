@@ -25,14 +25,25 @@ export function EventDescriptionRow(props: { description: string }) {
     const textRef = useRef<HTMLParagraphElement | null>(null);
 
     useEffect(() => {
-        const frame = requestAnimationFrame(() => {
-            const element = textRef.current;
-            if (element && !expanded)
-                setCanExpand(element.scrollHeight > element.clientHeight + 1);
-        });
+        if (expanded || !description)
+            return;
 
-        return () => cancelAnimationFrame(frame);
-    }, [ expanded ]);
+        const element = textRef.current;
+        if (!element)
+            return;
+
+        const measure = () => setCanExpand(element.scrollHeight > element.clientHeight + 1);
+        const frame = requestAnimationFrame(measure);
+        const observer = typeof ResizeObserver !== 'undefined'
+            ? new ResizeObserver(measure)
+            : undefined;
+        observer?.observe(element);
+
+        return () => {
+            cancelAnimationFrame(frame);
+            observer?.disconnect();
+        };
+    }, [ description, expanded ]);
 
     const isExpandable = canExpand || expanded;
 

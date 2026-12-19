@@ -46,11 +46,13 @@ interface QrCodeProps {
 export function QrCode(props: QrCodeProps) {
     const theme = useTheme();
 
+    const primaryColor = theme.palette.primary.main;
+
     const [ qrCodeSvg, setQrCodeSvg ] = useState<string | null>(null);
     useEffect(() => {
         let activeContent: string | undefined = props.content;
 
-        const colouredLogo = kQrLogo.replaceAll('{color}', theme.palette.primary.main);
+        const colouredLogo = kQrLogo.replaceAll('{color}', primaryColor);
         const colouredEncodedLogo = btoa(colouredLogo);
 
         const qrCode = new QrCodeWithLogo({
@@ -79,7 +81,7 @@ export function QrCode(props: QrCodeProps) {
             activeContent = undefined;
         };
 
-    }, [ props.content, theme ]);
+    }, [ props.content, primaryColor ]);
 
     return (
         <QrCodeContainer framed={props.framed} sx={props.sx}>

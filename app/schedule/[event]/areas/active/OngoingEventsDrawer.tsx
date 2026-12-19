@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -42,10 +42,12 @@ interface OngoingEventsDrawerProps {
 export function OngoingEventsDrawer(props: React.PropsWithChildren<OngoingEventsDrawerProps>) {
     const { children, defaultExpanded = false, subtitle, title } = props;
     const [ expanded, setExpanded ] = useState(defaultExpanded);
+    const drawerId = useId();
 
     return (
         <DrawerRoot>
             <DrawerButton
+                aria-controls={expanded ? drawerId : undefined}
                 aria-expanded={expanded}
                 onClick={() => setExpanded(prev => !prev)}>
                 <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
@@ -63,7 +65,7 @@ export function OngoingEventsDrawer(props: React.PropsWithChildren<OngoingEvents
                 </Box>
                 <ExpandChevron expanded={expanded} fontSize="small" />
             </DrawerButton>
-            <Collapse in={expanded} timeout={kCollapseTimeoutMs}>
+            <Collapse id={drawerId} in={expanded} mountOnEnter timeout={kCollapseTimeoutMs}>
                 <DrawerContent>
                     {children}
                 </DrawerContent>

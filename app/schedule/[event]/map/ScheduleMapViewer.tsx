@@ -4,7 +4,6 @@
 'use client';
 
 import Card from '@mui/material/Card';
-import { useTheme } from '@mui/material/styles';
 
 import type { MapPolygon } from '@lib/map/MapPolygon';
 import { MapViewport, useMapViewportOverlay } from '@components/MapViewport';
@@ -59,8 +58,6 @@ function ScheduleMapOverlay(props: {
  */
 export function ScheduleMapViewer(props: ScheduleMapViewerProps) {
     const { alt, mapUrl, parentPolygon, polygons } = props;
-    const theme = useTheme();
-    const palette = (theme.vars || theme).palette;
 
     const focusPolygons = polygons.length > 0
         ? polygons
@@ -76,7 +73,7 @@ export function ScheduleMapViewer(props: ScheduleMapViewerProps) {
                 <ScheduleMapOverlay
                     parentPolygon={parentPolygon}
                     polygons={polygons}
-                    strokeColor={palette.primary.main} />
+                    strokeColor="var(--mui-palette-primary-main)" />
             </MapViewport>
         </Card>
     );
