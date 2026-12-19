@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useMemo } from 'react';
 
 import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
 
@@ -58,9 +57,7 @@ function buildInitialValues(
 export function EventInstructionsDialog(props: EventInstructionsDialogProps) {
     const { editableInstructions, eventSlug, eventTitle, onClose, open, showShiftNames } = props;
 
-    const defaultValues = useMemo(
-        () => buildInitialValues(editableInstructions),
-        [ editableInstructions ]);
+    const defaultValues = buildInitialValues(editableInstructions);
 
     const minRows = editableInstructions.length === 1 ? 4 : 2;
 

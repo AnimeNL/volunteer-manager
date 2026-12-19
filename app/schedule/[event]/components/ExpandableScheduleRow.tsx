@@ -3,7 +3,7 @@
 
 'use client';
 
-import { createContext, useCallback, useContext, useId, useMemo } from 'react';
+import { createContext, useContext, useId, } from 'react';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
@@ -54,15 +54,13 @@ export function ExpandableScheduleGroup(
     const { onChange, queryParam } = props;
     const [ activeValue, setActiveValue ] = useQueryState(queryParam, parseAsString);
 
-    const toggleValue = useCallback((value: string) => {
+    const toggleValue = (value: string) => {
         const nextValue = activeValue === value ? null : value;
         onChange?.(nextValue);
         void setActiveValue(nextValue);
-    }, [ activeValue, onChange, setActiveValue ]);
+    };
 
-    const contextValue = useMemo(
-        () => ({ activeValue, toggleValue }),
-        [ activeValue, toggleValue ]);
+    const contextValue = { activeValue, toggleValue };
 
     return (
         <ExpandableScheduleGroupContext.Provider value={contextValue}>

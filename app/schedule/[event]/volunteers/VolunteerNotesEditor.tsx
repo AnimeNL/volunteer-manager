@@ -4,7 +4,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import IconButton from '@mui/material/IconButton';
@@ -35,14 +35,14 @@ export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
     const [ hasOpened, setHasOpened ] = useState(false);
     const [ open, setOpen ] = useState(false);
 
-    const handleOpen = useCallback(() => {
+    const handleOpen = () => {
         setHasOpened(true);
         setOpen(true);
-    }, []);
+    };
 
-    const handleClose = useCallback(() => {
+    const handleClose = () => {
         setOpen(false);
-    }, []);
+    };
 
     const actionLabel = props.hasExistingNotes ? 'Edit notes' : 'Add notes';
 

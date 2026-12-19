@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -26,12 +25,12 @@ export function MapBackButton(props: MapBackButtonProps) {
     const { fallbackHref } = props;
     const router = useRouter();
 
-    const handleBack = useCallback(() => {
+    const handleBack = () => {
         if (window.history.length > 1)
             router.back();
         else
             router.push(fallbackHref);
-    }, [ fallbackHref, router ]);
+    };
 
     return (
         <Tooltip title="Go back">

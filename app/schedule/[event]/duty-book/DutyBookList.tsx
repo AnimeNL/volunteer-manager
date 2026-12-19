@@ -46,9 +46,7 @@ export function DutyBookList(props: DutyBookListProps) {
         return teams.some(team => team.slug === teamParam) ? teamParam : null;
     }, [ showTeams, teamParam, teams ]);
 
-    const incidentsById = useMemo(
-        () => new Map(incidents.map(incident => [ incident.id, incident ])),
-        [ incidents ]);
+    const incidentsById = new Map(incidents.map(incident => [ incident.id, incident ]));
 
     const recordIncidentRead = useCallback((incidentId: number) => {
         const incident = incidentsById.get(incidentId);
@@ -79,14 +77,14 @@ export function DutyBookList(props: DutyBookListProps) {
             recordIncidentRead(parsedId);
     }, [ activeIncidentId, recordIncidentRead ]);
 
-    const handleActiveChange = useCallback((nextValue: string | null) => {
+    const handleActiveChange = (nextValue: string | null) => {
         if (!nextValue)
             return;
 
         const parsedId = Number(nextValue);
         if (Number.isInteger(parsedId) && parsedId > 0)
             recordIncidentRead(parsedId);
-    }, [ recordIncidentRead ]);
+    };
 
     const filteredIncidents = useMemo(() => {
         if (!activeTeamSlug)
@@ -95,11 +93,9 @@ export function DutyBookList(props: DutyBookListProps) {
         return incidents.filter(incident => incident.teamSlug === activeTeamSlug);
     }, [ activeTeamSlug, incidents ]);
 
-    const days = useMemo(
-        () => groupScheduleEntries(
+    const days = groupScheduleEntries(
             filteredIncidents,
-            incident => ({ key: incident.dateKey, label: incident.dayLabel })),
-        [ filteredIncidents ]);
+            incident => ({ key: incident.dateKey, label: incident.dayLabel }));
 
     const expandedIncidentId = activeIncidentId ? Number(activeIncidentId) : undefined;
 

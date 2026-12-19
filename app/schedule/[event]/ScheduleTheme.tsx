@@ -4,7 +4,7 @@
 'use client';
 
 import { Inter } from 'next/font/google';
-import { useEffect, useMemo } from 'react';
+import { useEffect, } from 'react';
 
 import type { Components, PaletteOptions, Theme } from '@mui/material/styles';
 import { alertClasses } from '@mui/material/Alert';
@@ -96,7 +96,7 @@ const kModeStorageKey = 'schedule-mode';
  */
 export function ScheduleTheme(props: React.PropsWithChildren<ScheduleThemeProps>) {
     const { scheme } = props;
-    const theme = useMemo(() => createScheduleTheme(scheme), [ scheme ]);
+    const theme = createScheduleTheme(scheme);
 
     return (
         <>

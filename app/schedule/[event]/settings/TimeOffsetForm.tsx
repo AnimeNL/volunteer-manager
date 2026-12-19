@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
@@ -38,13 +38,9 @@ export function TimeOffsetForm(props: TimeOffsetFormProps) {
     const [ resetError, setResetError ] = useState<string>();
     const [ resetting, startReset ] = useTransition();
 
-    const action = useMemo(
-        () => updateScheduleTimeOffset.bind(null, props.eventSlug),
-        [ props.eventSlug ]);
+    const action = updateScheduleTimeOffset.bind(null, props.eventSlug);
 
-    const defaultValues = useMemo(
-        () => ({ dateTime: props.initialDateTime }),
-        [ props.initialDateTime ]);
+    const defaultValues = { dateTime: props.initialDateTime };
 
     function handleReset() {
         setResetError(undefined);

@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Avatar } from '@components/Avatar';
@@ -27,7 +26,7 @@ export function VolunteerAvatar(props: VolunteerAvatarProps) {
     const { avatar, name, userId } = props;
     const router = useRouter();
 
-    const handleAvatarChange = useCallback(async (blob: Blob) => {
+    const handleAvatarChange = async (blob: Blob) => {
         try {
             const formData = new FormData();
             formData.set('avatar', blob);
@@ -44,8 +43,7 @@ export function VolunteerAvatar(props: VolunteerAvatarProps) {
         }
 
         return false;
-
-    }, [ router, userId ]);
+    };
 
     return (
         <Avatar editable onChange={handleAvatarChange} src={avatar}>

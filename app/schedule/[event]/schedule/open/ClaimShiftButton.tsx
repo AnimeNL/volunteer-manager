@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
@@ -32,12 +32,12 @@ export function ClaimShiftButton(props: ClaimShiftButtonProps) {
 
     const [ open, setOpen ] = useState(false);
 
-    const handleClaim = useCallback(async () => {
+    const handleClaim = async () => {
         return claimOpenShift({
             event: eventSlug,
             scheduleId,
         });
-    }, [ eventSlug, scheduleId ]);
+    };
 
     return (
         <>

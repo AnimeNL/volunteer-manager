@@ -99,9 +99,7 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
         return { events, resources };
     }, [ shifts, vendors ]);
 
-    const visibleDate = useMemo(
-        () => new Date(activeDay.date),
-        [ activeDay.date ]);
+    const visibleDate = new Date(activeDay.date);
 
     const handlePreviousDay = () => {
         setSelectedDayIndex(index => Math.max(0, index - 1));

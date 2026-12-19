@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { parseAsString, useQueryState } from 'nuqs';
@@ -110,9 +110,7 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
         return defaultTeamSlug;
     }, [ defaultTeamSlug, teamParam, teams ]);
 
-    const defaultValues = useMemo<ReportIncidentFormValues>(
-        () => ({ incident: '', team: initialTeamSlug }),
-        [ initialTeamSlug ]);
+    const defaultValues: ReportIncidentFormValues = { incident: '', team: initialTeamSlug };
 
     function handleFilesSelected(event: React.ChangeEvent<HTMLInputElement>) {
         const files = Array.from(event.target.files ?? []);
@@ -131,14 +129,14 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
         });
     }
 
-    const handleRemovePhoto = useCallback((index: number) => {
+    const handleRemovePhoto = (index: number) => {
         setPhotos(prev => prev.filter((_, i) => i !== index));
-    }, []);
+    };
 
-    const handleClose = useCallback(() => {
+    const handleClose = () => {
         onClose();
         setPhotos([]);
-    }, [ onClose ]);
+    };
 
     async function handleSubmit(data: ReportIncidentFormValues) {
         const response = await reportIncident({

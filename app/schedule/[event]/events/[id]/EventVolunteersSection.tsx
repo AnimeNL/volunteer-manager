@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -47,9 +47,7 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
     const { eventSlug, shifts } = props;
     const [ expanded, setExpanded ] = useState(false);
 
-    const window = useMemo(
-        () => selectEventVolunteerWindow(shifts, expanded),
-        [ expanded, shifts ]);
+    const window = selectEventVolunteerWindow(shifts, expanded);
 
     if (!shifts.length)
         return null;

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { type QrDetector, getQrDetector } from './createQrDetector';
 
@@ -345,11 +345,11 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
         };
     }, [ pageVisible, session ]);
 
-    const retry = useCallback(() => {
+    const retry = () => {
         setSession(current => ({ attempt: current.attempt + 1 }));
-    }, []);
+    };
 
-    const switchCamera = useCallback(() => {
+    const switchCamera = () => {
         if (videoDevices.length < 2)
             return;
 
@@ -364,9 +364,9 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
                 deviceId: nextDevice.deviceId,
             }));
         }
-    }, [ session.deviceId, videoDevices ]);
+    };
 
-    const toggleTorch = useCallback(async () => {
+    const toggleTorch = async () => {
         const videoTrack = streamRef.current?.getVideoTracks()[0];
         if (!videoTrack || !scannerState.hasTorch)
             return;
@@ -380,16 +380,16 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
         } catch {
             // Some devices report torch capability but reject runtime constraint changes.
         }
-    }, [ scannerState.hasTorch, scannerState.torchEnabled ]);
+    };
 
-    const scanFile = useCallback(async (file: File): Promise<string | undefined> => {
+    const scanFile = async (file: File): Promise<string | undefined> => {
         const detector = await getQrDetector();
         const barcode = await detector.detect(file);
         if (barcode)
             onScanRef.current(barcode);
 
         return barcode;
-    }, []);
+    };
 
     return {
         canSwitchCamera: videoDevices.length > 1,

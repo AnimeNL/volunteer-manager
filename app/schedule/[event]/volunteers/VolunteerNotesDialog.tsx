@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useMemo } from 'react';
 
 import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
 
@@ -44,9 +43,7 @@ function buildInitialValues(editableNotes: readonly VolunteerTeamNote[]): Record
 export function VolunteerNotesDialog(props: VolunteerNotesDialogProps) {
     const { editableNotes, eventSlug, onClose, open, userId, volunteerName } = props;
 
-    const defaultValues = useMemo(
-        () => buildInitialValues(editableNotes),
-        [ editableNotes ]);
+    const defaultValues = buildInitialValues(editableNotes);
 
     const minRows = editableNotes.length === 1 ? 4 : 2;
 

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Button, { buttonClasses } from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
@@ -58,12 +58,12 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
 
     const [ open, setOpen ] = useState(false);
 
-    const handleOffer = useCallback(async () => {
+    const handleOffer = async () => {
         return offerShift({
             event: eventSlug,
             scheduleId: assignmentId,
         });
-    }, [ assignmentId, eventSlug ]);
+    };
 
     return (
         <>

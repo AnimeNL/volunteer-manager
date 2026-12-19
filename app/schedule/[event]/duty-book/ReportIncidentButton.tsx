@@ -4,7 +4,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import AddIcon from '@mui/icons-material/Add';
 import Button from '@mui/material/Button';
@@ -36,14 +36,14 @@ export function ReportIncidentButton(props: ReportIncidentButtonProps) {
     const [ hasOpened, setHasOpened ] = useState(false);
     const [ open, setOpen ] = useState(false);
 
-    const handleOpen = useCallback(() => {
+    const handleOpen = () => {
         setHasOpened(true);
         setOpen(true);
-    }, []);
+    };
 
-    const handleClose = useCallback(() => {
+    const handleClose = () => {
         setOpen(false);
-    }, []);
+    };
 
     return (
         <>

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { Fragment, useCallback, useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
@@ -109,7 +109,7 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
 
     const [ target, setTarget ] = useState<OverviewUnseenVolunteer | null>(null);
 
-    const handleMute = useCallback(async () => {
+    const handleMute = async () => {
         if (!target)
             return { success: false, error: 'No volunteer selected.' };
 
@@ -117,7 +117,7 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
             event: eventSlug,
             userId: target.id,
         });
-    }, [ eventSlug, target ]);
+    };
 
     if (!volunteers.length)
         return null;

@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 
 import AddIcon from '@mui/icons-material/Add';
 import Alert from '@mui/material/Alert';
@@ -85,9 +85,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
     const [ error, setError ] = useState<string | undefined>();
     const [ submitting, startSubmit ] = useTransition();
 
-    const activeTeam = useMemo(
-        () => data.teams.find(team => team.teamId === selectedTeamId) ?? data.teams[0],
-        [ data.teams, selectedTeamId ]);
+    const activeTeam = data.teams.find(team => team.teamId === selectedTeamId) ?? data.teams[0];
 
     const dayGroups = useMemo(() => {
         const groups = new Map<string, {
@@ -113,18 +111,18 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
             }));
     }, [ activeTeam.slots ]);
 
-    const handleOpen = useCallback(() => {
+    const handleOpen = () => {
         setError(undefined);
         setSelectedStartMs(activeTeam.slots[0]?.startMs);
         setOpen(true);
-    }, [ activeTeam ]);
+    };
 
-    const handleSelectTeam = useCallback((teamId: number) => {
+    const handleSelectTeam = (teamId: number) => {
         setError(undefined);
         setSelectedTeamId(teamId);
         const nextTeam = data.teams.find(team => team.teamId === teamId);
         setSelectedStartMs(nextTeam?.slots[0]?.startMs);
-    }, [ data.teams ]);
+    };
 
     function handleSubmit() {
         if (selectedStartMs === undefined)

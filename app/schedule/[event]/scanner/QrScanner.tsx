@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -56,7 +56,7 @@ export function QrScanner(props: QrScannerProps) {
 
     useEffect(() => () => clearTimeout(flashTimerRef.current), []);
 
-    const handleScan = useCallback(async (barcode: string) => {
+    const handleScan = async (barcode: string) => {
         const sequence = ++scanSequenceRef.current;
 
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function')
@@ -90,7 +90,7 @@ export function QrScanner(props: QrScannerProps) {
                 error: response.error ?? 'Unable to record the scanned code.',
             });
         }
-    }, [ eventSlug ]);
+    };
 
     const scanner = useQrScanner({ onScan: handleScan });
 
