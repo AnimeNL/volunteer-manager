@@ -5,6 +5,7 @@
 
 import { Inter } from 'next/font/google';
 
+import type {} from '@mui/x-data-grid-premium/themeAugmentation';
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider as MuiThemeProvider, createTheme, type Color } from '@mui/material/styles';
 
@@ -45,6 +46,11 @@ declare module '@mui/material/styles' {
  */
 interface ThemeProviderProps {
     /**
+     * Per-request CSP nonce forwarded to MUI components that inject `<style>` elements directly.
+     */
+    nonce?: string;
+
+    /**
      * Colour palette that should be used for the administration interface.
      */
     palette: ColorPalette;
@@ -55,6 +61,11 @@ interface ThemeProviderProps {
  * and other settings associated wdith displaying this particular page.
  */
 export function ThemeProvider(props: React.PropsWithChildren<ThemeProviderProps>) {
+    // Prefer the active document's nonce on the client so soft navigations from non-admin routes
+    // keep matching the initial document's CSP header rather than the RSC response's nonce.
+    const nonce =
+        (typeof window !== 'undefined' ? globalThis.__webpack_nonce__ : undefined) ?? props.nonce;
+
     const theme = createTheme({
         colorSchemes: {
             dark: {
@@ -85,6 +96,11 @@ export function ThemeProvider(props: React.PropsWithChildren<ThemeProviderProps>
             },
         },
         components: {
+            MuiDataGrid: {
+                defaultProps: {
+                    nonce,
+                },
+            },
             MuiTooltip: {
                 styleOverrides: {
                     arrow: {

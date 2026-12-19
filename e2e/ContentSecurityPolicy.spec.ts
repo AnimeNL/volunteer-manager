@@ -128,6 +128,25 @@ test.describe('Content Security Policy', () => {
             await expect(page.getByText(kBootstrapAdmin.firstName)).toBeVisible();
             expect(await readCspViolations(page)).toEqual([]);
 
+            const logsResponse = await page.goto('/admin/system/diagnostics/logs');
+            expect(logsResponse?.status()).toBe(200);
+            await expect(page.getByRole('grid')).toBeVisible();
+
+            const logsHeaders = logsResponse?.headers() ?? {};
+            const logsCsp =
+                logsHeaders['content-security-policy'] ??
+                logsHeaders['content-security-policy-report-only'];
+            const logsNonce = extractNonce(logsCsp ?? '');
+            expect(logsNonce).toBeTruthy();
+
+            const dataGridStyleNonce = await page.evaluate(() => {
+                const style = document.querySelector<HTMLStyleElement>(
+                    'style[href^="/MuiDataGridVariables-"]');
+                return style?.nonce;
+            });
+            expect(dataGridStyleNonce).toBe(logsNonce);
+            expect(await readCspViolations(page)).toEqual([]);
+
             const scheduleResponse = await page.goto('/schedule/2026');
             expect(scheduleResponse?.status()).toBe(200);
             await expect(page.locator('a[href="/schedule/2026/schedule"]').first()).toBeVisible();

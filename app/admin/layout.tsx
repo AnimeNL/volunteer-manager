@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { AdminClientProviders } from './AdminClientProviders';
@@ -16,8 +17,9 @@ import { readUserSettings } from '@lib/UserSettings';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEvents } from '@lib/database';
 
-import { kDashboardPermissions } from './organisation/dashboard/DashboardPermissions';
 import { kAnyTeam } from '@lib/auth/access';
+import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
+import { kDashboardPermissions } from './organisation/dashboard/DashboardPermissions';
 
 /**
  * Layout of the administration section of the Volunteer Manager. The layout is the same for every
@@ -53,12 +55,16 @@ export default async function RootAdminLayout(props: LayoutProps<'/admin'>) {
 
     const enableOrganisation = checkPermission(access, kDashboardPermissions);
 
+    const requestHeaders = await headers();
+    const nonce = requestHeaders.get(kCspNonceHeader) ?? undefined;
+
     const palette = computePalette(themeColor || '#2196f3');
 
     return (
         <>
             <MuiLicense />
             <AdminClientProviders
+                nonce={nonce}
                 palette={palette}
                 context={{
                     allowSilentMutations: access.can('organisation.silent'),

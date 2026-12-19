@@ -49,6 +49,11 @@ interface AdminClientProvidersProps {
     context: Omit<TAdminClientContext, 'isMobile'>;
 
     /**
+     * Per-request CSP nonce forwarded to `<ThemeProvider>`.
+     */
+    nonce?: string;
+
+    /**
      * Colour palette that should be used for the administration interface.
      */
     palette: ColorPalette;
@@ -59,7 +64,7 @@ interface AdminClientProvidersProps {
  */
 export function AdminClientProviders(props: React.PropsWithChildren<AdminClientProvidersProps>) {
     return (
-        <ThemeProvider palette={props.palette}>
+        <ThemeProvider nonce={props.nonce} palette={props.palette}>
             <AdminClientContextProvider context={props.context}>
                 <LocalizationProvider dateAdapter={AdapterDayjs} dateLibInstance={dayjs}>
                     <NuqsAdapter>
