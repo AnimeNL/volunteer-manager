@@ -25,6 +25,15 @@ Importing directly from `next/link` fails at runtime with
 `Functions cannot be passed directly to Client Components` in Next.js 16+. Treat `@app/LinkProxy`
 as a block-1 import (as if it were `next/link`).
 
+## React Compiler
+
+The React Compiler is enabled (`reactCompiler: true` in `next.config.ts`) and handles memoization
+automatically. Do not add manual `useMemo()`, `useCallback()`, or `React.memo()` wrappers in new or
+modified code unless there is a concrete, verified reason the compiler cannot handle (such as a
+third-party library requiring a specific reference identity guarantee). Write idiomatic React that
+follows the Rules of React (no mutating props, state, or hook values during render) so the compiler
+can optimize components safely.
+
 ## Caching Strategy (`@lib/cache` over Next.js `'use cache'`)
 
 `@lib/cache` (`app/lib/cache/`) is the primary server-side caching layer for the Volunteer Manager.
