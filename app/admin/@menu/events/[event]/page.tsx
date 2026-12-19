@@ -22,7 +22,7 @@ import ScheduleIcon from '@mui/icons-material/Schedule';
 import SecurityIcon from '@mui/icons-material/Security';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 
-import type { NavigationTopLevelItem } from '@app/admin/layout/NavigationItem';
+import type { NavigationSection, NavigationTopLevelItem } from '@app/admin/layout/NavigationItem';
 import { Cache } from '@lib/cache';
 import { NavigationMenu } from '../../../layout/NavigationMenu';
 import { createTicketService, isTicketServiceConfigured } from '@lib/tickets';
@@ -38,7 +38,7 @@ import { kRegistrationStatus } from '@lib/database';
  * that are participating in that event. Rich, real-time information is conveyed.
  */
 export default async function EventMenu(props: PageProps<'/admin/events/[event]'>) {
-    const { access, event, user } = await requireAuthenticationWithEvent(props);
+    const { access, event, events, user } = await requireAuthenticationWithEvent(props);
 
     // TODO: Badge for "settings" when dates have not been published yet
 
@@ -264,10 +264,27 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
         },
     ];
 
+    let userTeams: ReadonlySet<string> | undefined = events.get(event.slug);
+    if (!event.published) {
+        const acceptedTeams = await db.selectFrom(tUsersEvents)
+            .innerJoin(tTeams)
+                .on(tTeams.teamId.equals(tUsersEvents.teamId)
+                    .and(tTeams.teamDeleted.isNull()))
+            .where(tUsersEvents.userId.equals(user.id)
+                .and(tUsersEvents.eventId.equals(event.id))
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
+            .selectOneColumn(tTeams.teamSlug)
+            .executeSelectMany();
+
+        userTeams = new Set(acceptedTeams);
+    }
+
+    const teamSections: NavigationSection[] = [];
     for (const team of context.teams) {
         const eventAndTeamScope = { event: event.slug, team: team.slug };
-        items.push({
+        teamSections.push({
             color: team.color,
+            defaultSelected: userTeams?.has(team.slug),
             header: team.name,
             id: `${event.slug}-${team.slug}`,
             items: [
@@ -375,6 +392,12 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
             ],
         });
     }
+
+    items.push({
+        id: `${event.slug}-teams`,
+        label: { plural: 'teams', singular: 'team' },
+        sections: teamSections,
+    });
 
     return (
         <NavigationMenu access={access} id="events" title={`AnimeCon ${event.slug}`} items={items}
