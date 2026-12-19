@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname } from 'next/navigation';
 
 import Badge from '@mui/material/Badge';
+import Checkbox from '@mui/material/Checkbox';
 import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -16,11 +17,16 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon, { listItemIconClasses } from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import ListSubheader from '@mui/material/ListSubheader';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
+import TuneIcon from '@mui/icons-material/Tune';
 import Typography from '@mui/material/Typography';
+import UnfoldMoreIcon from '@mui/icons-material/UnfoldMore';
 import { styled } from '@mui/material/styles';
 
-import type { NavigationItem, NavigationSection, NavigationTopLevelItem } from './NavigationItem';
+import type { NavigationItem, NavigationSection, NavigationSectionGroup, NavigationTopLevelItem }
+    from './NavigationItem';
 
 /**
  * Function to help determine whether the given `item` is currently active.
@@ -153,14 +159,9 @@ function NavigationTopLevelItemClient(props: {
     updateStateFn: UpdateStateServerAction,
 }) {
     if ('sections' in props.item) {
-        return (
-            <>
-                { props.item.sections.map(section =>
-                    <NavigationSectionClient
-                        key={section.id} section={section} path={props.path} state={props.state}
-                        updateStateFn={props.updateStateFn} /> ) }
-            </>
-        );
+        return <NavigationSectionGroupClient
+            key={props.item.id} group={props.item} path={props.path} state={props.state}
+            updateStateFn={props.updateStateFn} />;
     }
 
     if ('header' in props.item)
@@ -324,6 +325,195 @@ const NavigationSectionHeaderText = styled(ListSubheader)(({ theme }) => ([
         flexGrow: 1,
         fontWeight: 'normal',
         lineHeight: 'unset',
+    },
+    theme.applyStyles('light', {
+        '&[data-has-color]': {
+            color: 'oklch(from var(--section-color) min(l, 0.67) c h)',
+        },
+    }),
+    theme.applyStyles('dark', {
+        '&[data-has-color]': {
+            color: 'oklch(from var(--section-color) max(l, 0.75) c h)',
+        },
+    }),
+]));
+
+/**
+ * Computes the combined numeric badge (if any) for a `NavigationSection`, used to surface pending
+ * counts inside the multi-select dropdown menu.
+ */
+function getSectionBadge(section: NavigationSection)
+    : { severity?: 'error' | 'success' | 'warning'; value: number } | undefined
+{
+    let total = 0;
+    let severity: 'error' | 'success' | 'warning' | undefined;
+
+    for (const item of section.items) {
+        if (!item.badge || typeof item.badge.value !== 'number' || item.badge.value <= 0)
+            continue;
+
+        total += item.badge.value;
+        if (item.badge.severity === 'error' || !severity)
+            severity = item.badge.severity;
+        else if (item.badge.severity === 'warning' && severity !== 'error')
+            severity = 'warning';
+    }
+
+    return total > 0 ? { severity, value: total } : undefined;
+}
+
+/**
+ * Render component for a `NavigationSectionGroup`. Displays a themed selector button that lets the
+ * user toggle which sections appear below it, while keeping each rendered section identical to a
+ * standard <NavigationSectionClient>.
+ */
+function NavigationSectionGroupClient(props: {
+    group: NavigationSectionGroup,
+    path: string,
+    state: Record<string, boolean>,
+    updateStateFn: UpdateStateServerAction,
+}) {
+    const threshold = props.group.selectorThreshold ?? 3;
+
+    // biome-ignore lint/correctness/noUnusedVariables: update state intentionally ignored
+    const [ updating, startUpdate ] = useTransition();
+    const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
+    const [ selected, setSelected ] = useState<Record<string, boolean>>(() =>
+        Object.fromEntries(props.group.sections.map(section => [
+            section.id,
+            props.state[`select:${section.id}`] ?? !!section.defaultSelected,
+        ])));
+
+    if (props.group.sections.length < threshold) {
+        return (
+            <>
+                { props.group.sections.map(section =>
+                    <NavigationSectionClient
+                        key={section.id} section={section} path={props.path} state={props.state}
+                        updateStateFn={props.updateStateFn} /> ) }
+            </>
+        );
+    }
+
+    function handleToggleSelected(sectionId: string) {
+        const nextSelected = !selected[sectionId];
+        startUpdate(async () => props.updateStateFn(`select:${sectionId}`, nextSelected));
+        setSelected(existingState => ({
+            ...existingState,
+            [sectionId]: nextSelected,
+        }));
+    }
+
+    const totalCount = props.group.sections.length;
+    const selectedCount = props.group.sections.filter(section => !!selected[section.id]).length;
+    const summaryLabel = selectedCount === totalCount
+        ? `All ${totalCount} ${props.group.label.plural}`
+        : `${selectedCount} of ${totalCount} ${props.group.label.plural}`;
+
+    const visibleSections = props.group.sections.filter(section =>
+        !!selected[section.id] ||
+        section.items.some(item => isNavigationItemActive(props.path, item)));
+
+    return (
+        <>
+            <NavigationSectionDivider />
+            <NavigationSectionGroupButton
+                className={ anchorEl ? 'open' : undefined }
+                onClick={ event => setAnchorEl(event.currentTarget) }>
+                <NavigationMenuListItemIcon>
+                    <TuneIcon fontSize="small" />
+                </NavigationMenuListItemIcon>
+                <ListItemText>
+                    {summaryLabel}
+                </ListItemText>
+                <UnfoldMoreIcon color="action" fontSize="small" />
+            </NavigationSectionGroupButton>
+            <Menu
+                anchorEl={anchorEl} open={!!anchorEl} onClose={ () => setAnchorEl(null) }
+                slotProps={{ paper: { sx: { minWidth: 250 } } }}>
+                { props.group.sections.map(section => {
+                    const badge = getSectionBadge(section);
+                    return (
+                        <MenuItem
+                            key={section.id} dense selected={!!selected[section.id]}
+                            onClick={ () => handleToggleSelected(section.id) }>
+                            <Checkbox checked={!!selected[section.id]} size="small"
+                                      sx={{ p: 0.5, mr: 1 }} />
+                            <NavigationSectionGroupOptionText
+                                data-has-color={ !!section.color || undefined }
+                                style={
+                                    section.color
+                                        ? { '--section-color': section.color } as React.CSSProperties
+                                        : undefined }>
+                                {section.header}
+                            </NavigationSectionGroupOptionText>
+                            { !!badge &&
+                                <Badge badgeContent={badge.value} color={badge.severity}
+                                       sx={{ ml: 2, mr: 1 }} /> }
+                        </MenuItem>
+                    );
+                }) }
+            </Menu>
+            { visibleSections.map(section =>
+                <NavigationSectionClient
+                    key={section.id} section={section} path={props.path} state={props.state}
+                    updateStateFn={props.updateStateFn} /> ) }
+        </>
+    );
+}
+
+/**
+ * Full-width borderless selector button aligned identically to <NavigationMenuListItem>.
+ */
+const NavigationSectionGroupButton = styled(ListItemButton)(({ theme }) => ([
+    {
+        borderRadius: theme.vars?.shape.borderRadius,
+        color: theme.vars?.palette.text.primary,
+        padding: theme.spacing('5px', 1.75, '5px', 2),
+        margin: theme.spacing('1px', 0),
+
+        transition: theme.transitions.create('background-color', { duration: kTransitionDuration }),
+    },
+    theme.applyStyles('light', {
+        backgroundColor: theme.vars?.palette.background.paper,
+        boxShadow: '0 1px 2px rgba(0, 0, 0, 0.08)',
+
+        '&:hover, &.open': {
+            backgroundColor: theme.vars?.palette.grey[50],
+        },
+
+        '.MuiDrawer-paper &': {
+            backgroundColor: theme.vars?.palette.background.default,
+            boxShadow: 'none',
+        },
+
+        [`& .${listItemIconClasses.root}`]: {
+            color: theme.vars?.palette.primaryPalette[800],
+        },
+    }),
+    theme.applyStyles('dark', {
+        backgroundColor:
+            `color-mix(in oklch, ${theme.vars?.palette.primaryPalette[500]} 15%, transparent)`,
+
+        '&:hover, &.open': {
+            backgroundColor:
+                `color-mix(in oklch, ${theme.vars?.palette.primaryPalette[500]} 24%, transparent)`,
+        },
+
+        [`& .${listItemIconClasses.root}`]: {
+            color: theme.vars?.palette.primaryPalette[300],
+        },
+    }),
+]));
+
+/**
+ * Coloured section label rendered inside the <NavigationSectionGroupClient> dropdown menu.
+ */
+const NavigationSectionGroupOptionText = styled(Typography)(({ theme }) => ([
+    {
+        color: theme.vars?.palette.text.primary,
+        flexGrow: 1,
+        fontSize: '0.875rem',
     },
     theme.applyStyles('light', {
         '&[data-has-color]': {
