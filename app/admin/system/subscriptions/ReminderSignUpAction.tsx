@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
@@ -40,7 +40,7 @@ export function ReminderSignUpAction() {
 
     const [ selected, setSelected ] = useState<ReminderVolunteerCandidate | null>(null);
     const [ channel, setChannel ] = useState<ReminderDeliveryChannel>('email');
-    const [ submitting, setSubmitting ] = useState<boolean>(false);
+    const [ submitting, startSubmit ] = useTransition();
     const [ error, setError ] = useState<string | undefined>();
 
     useEffect(() => {
@@ -48,16 +48,15 @@ export function ReminderSignUpAction() {
             return;
 
         let cancelled = false;
-        const timer = setTimeout(async () => {
+        const timer = setTimeout(() => {
             setLoadingOptions(true);
-            try {
-                const result = await searchVolunteersForReminders(query);
+            void searchVolunteersForReminders(query).then(result => {
                 if (!cancelled && result.success && result.candidates)
                     setOptions(result.candidates);
-            } finally {
+            }).finally(() => {
                 if (!cancelled)
                     setLoadingOptions(false);
-            }
+            });
         }, query ? 200 : 0);
 
         return () => {
@@ -94,13 +93,12 @@ export function ReminderSignUpAction() {
         }
     }
 
-    async function handleSubmit() {
+    function handleSubmit() {
         if (!selected || submitting)
             return;
 
-        setSubmitting(true);
         setError(undefined);
-        try {
+        startSubmit(async () => {
             const result = await signUpVolunteerForReminders(selected.id, channel);
             if (result.success) {
                 setOpen(false);
@@ -108,9 +106,7 @@ export function ReminderSignUpAction() {
             } else {
                 setError(result.error ?? 'Unable to sign up volunteer for reminders.');
             }
-        } finally {
-            setSubmitting(false);
-        }
+        });
     }
 
     return (

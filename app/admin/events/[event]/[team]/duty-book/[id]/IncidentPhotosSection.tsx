@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState, useTransition } from 'react';
 
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined';
 import Alert from '@mui/material/Alert';
@@ -57,58 +57,53 @@ export function IncidentPhotosSection(props: IncidentPhotosSectionProps) {
     const [ activePhoto, setActivePhoto ] = useState<AdminIncidentPhoto | undefined>();
     const [ busyId, setBusyId ] = useState<number | null>(null);
     const [ error, setError ] = useState<string | undefined>();
-    const [ uploading, setUploading ] = useState(false);
+    const [ uploading, startUpload ] = useTransition();
 
-    const handleUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    function handleUpload(event: React.ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0];
         event.target.value = '';
         if (!file)
             return;
 
         setError(undefined);
-        setUploading(true);
-        try {
+        startUpload(async () => {
             const resized = await resizeImageToFullHd(file);
             const response = await uploadFn(resized);
             if (!response.success)
                 setError(response.error ?? 'Unable to upload photo.');
             else
                 router.refresh();
-        } finally {
-            setUploading(false);
-        }
-    }, [ router, uploadFn ]);
+        });
+    }
 
-    const handleToggleVisibility = useCallback(async (photo: AdminIncidentPhoto) => {
+    async function handleToggleVisibility(photo: AdminIncidentPhoto) {
         setError(undefined);
         setBusyId(photo.id);
-        try {
-            const response = await toggleVisibilityFn({
-                attachmentId: photo.id,
-                public: !photo.isPublic,
-            });
+        await toggleVisibilityFn({
+            attachmentId: photo.id,
+            public: !photo.isPublic,
+        }).then(response => {
             if (!response.success)
                 setError(response.error ?? 'Unable to update photo visibility.');
             else
                 router.refresh();
-        } finally {
+        }).finally(() => {
             setBusyId(null);
-        }
-    }, [ router, toggleVisibilityFn ]);
+        });
+    }
 
-    const handleDelete = useCallback(async (photo: AdminIncidentPhoto) => {
+    async function handleDelete(photo: AdminIncidentPhoto) {
         setError(undefined);
         setBusyId(photo.id);
-        try {
-            const response = await deleteFn({ attachmentId: photo.id });
+        await deleteFn({ attachmentId: photo.id }).then(response => {
             if (!response.success)
                 setError(response.error ?? 'Unable to delete photo.');
             else
                 router.refresh();
-        } finally {
+        }).finally(() => {
             setBusyId(null);
-        }
-    }, [ deleteFn, router ]);
+        });
+    }
 
     const headerAction = canUpdate ? (
         <>

@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, useTransition } from 'react';
 
 import AddIcon from '@mui/icons-material/Add';
 import Alert from '@mui/material/Alert';
@@ -83,7 +83,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
     const [ selectedStartMs, setSelectedStartMs ] = useState<number | undefined>(
         data.teams[0].slots[0]?.startMs);
     const [ error, setError ] = useState<string | undefined>();
-    const [ submitting, setSubmitting ] = useState(false);
+    const [ submitting, startSubmit ] = useTransition();
 
     const activeTeam = useMemo(
         () => data.teams.find(team => team.teamId === selectedTeamId) ?? data.teams[0],
@@ -126,13 +126,12 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
         setSelectedStartMs(nextTeam?.slots[0]?.startMs);
     }, [ data.teams ]);
 
-    const handleSubmit = useCallback(async () => {
+    function handleSubmit() {
         if (selectedStartMs === undefined)
             return;
 
         setError(undefined);
-        setSubmitting(true);
-        try {
+        startSubmit(async () => {
             const response = await offerBackupShift({
                 event: eventSlug,
                 startMs: selectedStartMs,
@@ -148,10 +147,8 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
             } else {
                 setError(response.error ?? 'Unable to offer backup availability.');
             }
-        } finally {
-            setSubmitting(false);
-        }
-    }, [ activeTeam.teamId, eventSlug, router, selectedStartMs ]);
+        });
+    }
 
     const hasSlots = activeTeam.slots.length > 0;
     const closeLabel = hasSlots ? 'Cancel' : 'Close';

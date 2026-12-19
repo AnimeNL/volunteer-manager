@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { parseAsString, useQueryState } from 'nuqs';
@@ -92,7 +92,7 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
     const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const [ photos, setPhotos ] = useState<ResizedPhotoPayload[]>([]);
-    const [ resizing, setResizing ] = useState(false);
+    const [ resizing, startResizing ] = useTransition();
     const [ , setActiveIncidentId ] = useQueryState('incident', parseAsString);
     const [ teamParam, setTeamParam ] = useQueryState('team', parseAsString);
 
@@ -114,7 +114,7 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
         () => ({ incident: '', team: initialTeamSlug }),
         [ initialTeamSlug ]);
 
-    const handleFilesSelected = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    function handleFilesSelected(event: React.ChangeEvent<HTMLInputElement>) {
         const files = Array.from(event.target.files ?? []);
         event.target.value = '';
         if (!files.length)
@@ -124,15 +124,12 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
         if (remaining <= 0)
             return;
 
-        setResizing(true);
-        try {
+        startResizing(async () => {
             const resized = await Promise.all(
                 files.slice(0, remaining).map(file => resizeImageToFullHd(file)));
             setPhotos(prev => [ ...prev, ...resized ].slice(0, kMaxPhotos));
-        } finally {
-            setResizing(false);
-        }
-    }, [ photos.length ]);
+        });
+    }
 
     const handleRemovePhoto = useCallback((index: number) => {
         setPhotos(prev => prev.filter((_, i) => i !== index));

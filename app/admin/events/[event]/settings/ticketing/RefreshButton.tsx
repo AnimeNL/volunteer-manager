@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useTransition } from 'react';
 
 import Button from '@mui/material/Button';
 import RefreshIcon from '@mui/icons-material/Refresh';
@@ -27,18 +27,14 @@ interface RefreshButtonProps {
  */
 export function RefreshButton(props: RefreshButtonProps) {
     const router = useRouter();
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, startTransition ] = useTransition();
 
-    async function handleRefresh() {
-        setLoading(true);
-        try {
+    function handleRefresh() {
+        startTransition(async () => {
             const result = await props.action();
             if (result.success && result.refresh)
                 router.refresh();
-
-        } finally {
-            setLoading(false);
-        }
+        });
     }
 
     return (

@@ -1,7 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { useCallback, useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
@@ -32,28 +32,22 @@ interface LostPasswordDialogProps {
 export function LostPasswordDialog(props: LostPasswordDialogProps) {
     const { onClose, onRequestPasswordReset } = props;
 
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, startPasswordReset ] = useTransition();
     const [ success, setSuccess ] = useState<boolean | undefined>(undefined);
 
-    const requestPasswordReset = useCallback(async () => {
-        setLoading(true);
+    function requestPasswordReset() {
+        startPasswordReset(async () => {
+            // In case the user already requested for their password to be reset, pretend like we're
+            // requesting it again but otherwise just ignore the request. They can reload.
+            if (success !== undefined) {
+                await new Promise(resolve => { setTimeout(resolve, 1500); });
+                return;
+            }
 
-        // In case the user already requested for their password to be reset, pretend like we're
-        // requesting it again but otherwise just ignore the request. They can reload.
-        if (success !== undefined) {
-            setTimeout(() => setLoading(false), 1500);
-            return;
-        }
-
-        let successfulRequest = false;
-        try {
-            successfulRequest = await onRequestPasswordReset();
-        } finally {
+            const successfulRequest = await onRequestPasswordReset().catch(() => false);
             setSuccess(successfulRequest);
-            setLoading(false);
-        }
-
-    }, [ onRequestPasswordReset, success ]);
+        });
+    }
 
     return (
         <>

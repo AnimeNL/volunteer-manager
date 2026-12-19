@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
 import Box from '@mui/material/Box';
@@ -58,7 +58,9 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
 
     const activeScope = `${eventSlug}:${hasTicket}:${searchEnabled}`;
     const activeScopeRef = useRef<string>(activeScope);
-    activeScopeRef.current = activeScope;
+    useLayoutEffect(() => {
+        activeScopeRef.current = activeScope;
+    });
 
     useEffect(() => {
         if (!searchEnabled) {
@@ -93,14 +95,13 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
             setLoading(true);
 
         const requestScope = `${eventSlug}:${hasTicket}:${searchEnabled}`;
-        try {
-            const fresh = await cache.ensure({ checkInRateSeconds, eventSlug, hasTicket });
+        await cache.ensure({ checkInRateSeconds, eventSlug, hasTicket }).then(fresh => {
             if (activeScopeRef.current === requestScope)
                 setSearchEngine(fresh);
-        } finally {
+        }).finally(() => {
             if (activeScopeRef.current === requestScope)
                 setLoading(false);
-        }
+        });
     }, [ checkInRateSeconds, eventSlug, hasTicket, searchEnabled ]);
 
     useEffect(() => {

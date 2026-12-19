@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Button from '@mui/material/Button';
@@ -26,20 +26,17 @@ interface ReconsiderApplicationButtonProps {
  * A button that moves a rejected application back to the pending stack.
  */
 export function ReconsiderApplicationButton(props: ReconsiderApplicationButtonProps) {
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, startTransition ] = useTransition();
 
     const router = useRouter();
 
-    const handleReconsider = useCallback(async () => {
-        setLoading(true);
-        try {
+    function handleReconsider() {
+        startTransition(async () => {
             const result = await props.action(new FormData);
             if (!!result.success)
                 router.refresh();
-        } finally {
-            setLoading(false);
-        }
-    }, [ props.action, router ]);
+        });
+    }
 
     return (
         <Tooltip title="Move them back to pending">

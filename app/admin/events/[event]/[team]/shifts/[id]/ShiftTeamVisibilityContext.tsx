@@ -3,7 +3,7 @@
 
 'use client';
 
-import { createContext, useCallback, useState } from 'react';
+import { createContext, useState, useTransition } from 'react';
 
 import Checkbox from '@mui/material/Checkbox';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -41,18 +41,15 @@ interface ShiftTeamVisibilityContextProps {
 export function ShiftTeamVisibilityContext(
     props: React.PropsWithChildren<ShiftTeamVisibilityContextProps>)
 {
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, startTransition ] = useTransition();
     const [ includeAllTeams, setIncludeAllTeams ] = useState<boolean>(!!props.includeAllTeams);
 
-    const handleChange = useCallback(async (event: unknown, visible: boolean) => {
-        setLoading(true);
+    function handleChange(event: unknown, visible: boolean) {
         setIncludeAllTeams(visible);
-        try {
+        startTransition(async () => {
             await props.action({ visible });
-        } finally {
-            setLoading(false);
-        }
-    }, [ props.action ]);
+        });
+    }
 
     return (
         <>

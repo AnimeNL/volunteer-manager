@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { browserSupportsWebAuthn } from '@simplewebauthn/browser';
-import { useCallback, useState } from 'react';
+import { useCallback, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
@@ -68,16 +68,12 @@ export function IdentityDialog(props: IdentityDialogProps) {
     // TODO: Badges
     // TODO: Refer to sign-up for future events?
 
-    const [ loading, setLoading ] = useState<boolean>(false);
-    const requestSignOut = useCallback(async () => {
-        setLoading(true);
-
-        try {
+    const [ loading, startSignOut ] = useTransition();
+    function requestSignOut() {
+        startSignOut(async () => {
             await onSignOut();
-        } finally {
-            setLoading(false);
-        }
-    }, [ onSignOut ]);
+        });
+    }
 
     const requestAvatarUpdate = useCallback(async (avatar: Blob) => {
         try {

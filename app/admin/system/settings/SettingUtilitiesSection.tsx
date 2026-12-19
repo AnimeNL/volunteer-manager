@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import BuildCircleOutlinedIcon from '@mui/icons-material/BuildCircleOutlined';
 import Button from '@mui/material/Button';
@@ -25,13 +25,13 @@ import { resetScheduleDryRunParticipants, resetScheduleOverviewTiles } from './S
 export function SettingUtilitiesSection() {
     const [ dateTimeOffset, setDateTimeOffset ] = useState<number | undefined>();
     const [ dryRunResetError, setDryRunResetError ] = useState<string | undefined>();
-    const [ dryRunResetLoading, setDryRunResetLoading ] = useState<boolean>(false);
+    const [ dryRunResetLoading, startDryRunReset ] = useTransition();
     const [ dryRunResetResult, setDryRunResetResult ] = useState<number | undefined>();
     const [ resetError, setResetError ] = useState<string | undefined>();
-    const [ resetLoading, setResetLoading ] = useState<boolean>(false);
+    const [ resetLoading, startReset ] = useTransition();
     const [ resetResult, setResetResult ] = useState<number | undefined>();
 
-    const handleDateTimePicked = useCallback((value: unknown) => {
+    function handleDateTimePicked(value: unknown) {
         if (!dayjs.isDayjs(value)) {
             setDateTimeOffset(undefined);
             return;
@@ -39,36 +39,29 @@ export function SettingUtilitiesSection() {
 
         const dayjsValue = value as dayjs.Dayjs;
         setDateTimeOffset(dayjsValue.diff(dayjs(), 'second'));
+    }
 
-    }, [ /* no dependencies */ ]);
-
-    const handleResetOverviewTiles = useCallback(async () => {
+    function handleResetOverviewTiles() {
         setResetError(undefined);
-        setResetLoading(true);
-        try {
+        startReset(async () => {
             const response = await resetScheduleOverviewTiles();
             if (response.success)
                 setResetResult(response.clearedCount);
             else
                 setResetError(response.error || 'Unable to clear dismissed tiles.');
-        } finally {
-            setResetLoading(false);
-        }
-    }, [ /* no dependencies */ ]);
+        });
+    }
 
-    const handleResetDryRunParticipants = useCallback(async () => {
+    function handleResetDryRunParticipants() {
         setDryRunResetError(undefined);
-        setDryRunResetLoading(true);
-        try {
+        startDryRunReset(async () => {
             const response = await resetScheduleDryRunParticipants();
             if (response.success)
                 setDryRunResetResult(response.clearedCount);
             else
                 setDryRunResetError(response.error || 'Unable to clear dry-run participants.');
-        } finally {
-            setDryRunResetLoading(false);
-        }
-    }, [ /* no dependencies */ ]);
+        });
+    }
 
     return (
         <Section icon={ <BuildCircleOutlinedIcon /> } title="Utilities">
