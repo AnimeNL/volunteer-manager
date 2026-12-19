@@ -21,8 +21,7 @@ import UndoIcon from '@mui/icons-material/Undo';
 import { useTheme } from '@mui/material/styles';
 
 import type { MapPoint, MapPolygon } from '@lib/map/MapPolygon';
-import type { MapViewportOverlayContext } from '@components/MapViewport';
-import { MapViewport } from '@components/MapViewport';
+import { MapViewport, useMapViewportOverlay } from '@components/MapViewport';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { formatSvgPoints } from '@lib/map/MapPolygon';
 
@@ -92,7 +91,6 @@ function MapPolygonEditorDialog(props: {
     });
 
     const dragIndexRef = useRef<number | null>(null);
-    const toNormalizedRef = useRef<MapViewportOverlayContext['toNormalizedPoint'] | null>(null);
 
     const siblingList = Object.entries(context.siblingPolygons ?? {})
         .filter(([ id ]) => Number(id) !== row.id)
@@ -115,10 +113,12 @@ function MapPolygonEditorDialog(props: {
         dragIndexRef.current = index;
     }
 
-    function handleHandlePointerMove(event: React.PointerEvent<SVGCircleElement>) {
+    function handleHandlePointerMove(
+        event: React.PointerEvent<SVGCircleElement>,
+        toNormalized: (clientX: number, clientY: number) => MapPoint)
+    {
         const index = dragIndexRef.current;
-        const toNormalized = toNormalizedRef.current;
-        if (index === null || !toNormalized)
+        if (index === null)
             return;
 
         event.stopPropagation();
@@ -220,56 +220,87 @@ function MapPolygonEditorDialog(props: {
             </Stack>
             <MapViewport
                 mapUrl={context.mapUrl} focusPolygons={initialFocus} height={420}
-                onMapClick={context.canEdit ? handleAddVertex : undefined}
-                overlay={({ height, scale, toNormalizedPoint, width }) => {
-                    toNormalizedRef.current = toNormalizedPoint;
-                    const handleRadius = 7 / Math.max(scale, 0.1);
-
-                    return (
-                        <>
-                            { siblingList.map(sibling => (
-                                <polygon
-                                    key={sibling.id}
-                                    points={formatSvgPoints(sibling.polygon, width, height)}
-                                    fill={palette.text.disabled} fillOpacity={0.08}
-                                    stroke={palette.text.disabled} strokeWidth={1}
-                                    vectorEffect="non-scaling-stroke" />
-                            )) }
-                            { !!parentPolygon &&
-                                <polygon
-                                    points={formatSvgPoints(parentPolygon, width, height)}
-                                    fill="none" stroke={palette.primary.main}
-                                    strokeDasharray="6 4" strokeOpacity={0.6} strokeWidth={1.5}
-                                    vectorEffect="non-scaling-stroke" /> }
-                            { draft.length >= 2 &&
-                                <polygon
-                                    points={formatSvgPoints(draft, width, height)}
-                                    fill={palette.primary.main}
-                                    fillOpacity={hasValidPolygon ? 0.22 : 0}
-                                    stroke={palette.primary.main} strokeLinejoin="round"
-                                    strokeWidth={2.5} vectorEffect="non-scaling-stroke" /> }
-                            { context.canEdit && draft.map(([ x, y ], index) => (
-                                <circle
-                                    key={index} data-map-interactive="true"
-                                    cx={x * width} cy={y * height} r={handleRadius}
-                                    fill={palette.background.paper} stroke={palette.primary.main}
-                                    strokeWidth={2.5} vectorEffect="non-scaling-stroke"
-                                    style={{ cursor: 'move' }}
-                                    onContextMenu={e => handleDeleteVertex(index, e)}
-                                    onPointerDown={e => handleHandlePointerDown(index, e)}
-                                    onPointerMove={handleHandlePointerMove}
-                                    onPointerUp={handleHandlePointerUp}
-                                    onPointerCancel={handleHandlePointerUp} />
-                            )) }
-                        </>
-                    );
-                }} />
+                onMapClick={context.canEdit ? handleAddVertex : undefined}>
+                <MapPolygonEditorOverlay
+                    canEdit={context.canEdit}
+                    draft={draft}
+                    hasValidPolygon={hasValidPolygon}
+                    onDeleteVertex={handleDeleteVertex}
+                    onHandlePointerDown={handleHandlePointerDown}
+                    onHandlePointerMove={handleHandlePointerMove}
+                    onHandlePointerUp={handleHandlePointerUp}
+                    palette={palette}
+                    parentPolygon={parentPolygon}
+                    siblingList={siblingList} />
+            </MapViewport>
             { context.canEdit &&
                 <Typography variant="caption" color="text.secondary">
                     Click the map to add vertices, drag handles to adjust, or right-click a handle
                     to remove it. Drag empty space to pan and scroll to zoom.
                 </Typography> }
         </ResponsiveDialog>
+    );
+}
+
+function MapPolygonEditorOverlay(props: {
+    canEdit: boolean;
+    draft: MapPolygon;
+    hasValidPolygon: boolean;
+    onDeleteVertex: (index: number, event: React.MouseEvent<SVGCircleElement>) => void;
+    onHandlePointerDown: (index: number, event: React.PointerEvent<SVGCircleElement>) => void;
+    onHandlePointerMove: (
+        event: React.PointerEvent<SVGCircleElement>,
+        toNormalized: (clientX: number, clientY: number) => MapPoint) => void;
+    onHandlePointerUp: (event: React.PointerEvent<SVGCircleElement>) => void;
+    palette: { background: { paper: string }; primary: { main: string }; text: { disabled: string } };
+    parentPolygon?: MapPolygon;
+    siblingList: readonly { id: string; polygon: MapPolygon }[];
+}) {
+    const {
+        canEdit, draft, hasValidPolygon, onDeleteVertex, onHandlePointerDown, onHandlePointerMove,
+        onHandlePointerUp, palette, parentPolygon, siblingList,
+    } = props;
+
+    const { height, scale, toNormalizedPoint, width } = useMapViewportOverlay();
+    const handleRadius = 7 / Math.max(scale, 0.1);
+
+    return (
+        <>
+            { siblingList.map(sibling => (
+                <polygon
+                    key={sibling.id}
+                    points={formatSvgPoints(sibling.polygon, width, height)}
+                    fill={palette.text.disabled} fillOpacity={0.08}
+                    stroke={palette.text.disabled} strokeWidth={1}
+                    vectorEffect="non-scaling-stroke" />
+            )) }
+            { !!parentPolygon &&
+                <polygon
+                    points={formatSvgPoints(parentPolygon, width, height)}
+                    fill="none" stroke={palette.primary.main}
+                    strokeDasharray="6 4" strokeOpacity={0.6} strokeWidth={1.5}
+                    vectorEffect="non-scaling-stroke" /> }
+            { draft.length >= 2 &&
+                <polygon
+                    points={formatSvgPoints(draft, width, height)}
+                    fill={palette.primary.main}
+                    fillOpacity={hasValidPolygon ? 0.22 : 0}
+                    stroke={palette.primary.main} strokeLinejoin="round"
+                    strokeWidth={2.5} vectorEffect="non-scaling-stroke" /> }
+            { canEdit && draft.map(([ x, y ], index) => (
+                <circle
+                    key={index} data-map-interactive="true"
+                    cx={x * width} cy={y * height} r={handleRadius}
+                    fill={palette.background.paper} stroke={palette.primary.main}
+                    strokeWidth={2.5} vectorEffect="non-scaling-stroke"
+                    style={{ cursor: 'move' }}
+                    onContextMenu={e => onDeleteVertex(index, e)}
+                    onPointerDown={e => onHandlePointerDown(index, e)}
+                    onPointerMove={e => onHandlePointerMove(e, toNormalizedPoint)}
+                    onPointerUp={onHandlePointerUp}
+                    onPointerCancel={onHandlePointerUp} />
+            )) }
+        </>
     );
 }
 

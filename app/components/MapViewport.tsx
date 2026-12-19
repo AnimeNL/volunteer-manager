@@ -4,7 +4,9 @@
 'use client';
 
 import type React from 'react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+    createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState,
+} from 'react';
 
 import AddIcon from '@mui/icons-material/Add';
 import Box from '@mui/material/Box';
@@ -60,16 +62,29 @@ export interface MapViewportOverlayContext {
     width: number;
 }
 
+const MapViewportOverlayReactContext = createContext<MapViewportOverlayContext | null>(null);
+
+/**
+ * Returns the active `<MapViewport>` overlay metrics and coordinate converter.
+ */
+export function useMapViewportOverlay(): MapViewportOverlayContext {
+    const context = useContext(MapViewportOverlayReactContext);
+    if (!context)
+        throw new Error('useMapViewportOverlay must be used within a <MapViewport> overlay');
+
+    return context;
+}
+
 /**
  * Props accepted by the `<MapViewport>` component.
  */
 interface MapViewportProps {
     alt?: string;
+    children?: React.ReactNode;
     focusPolygons?: readonly MapPolygon[];
     height?: number | string | Record<string, number | string>;
     mapUrl: string;
     onMapClick?: (point: MapPoint) => void;
-    overlay?: (context: MapViewportOverlayContext) => React.ReactNode;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -150,7 +165,7 @@ function getPinchState(pointers: Map<number, { x: number; y: number }>) {
  * Supports mouse drag, touch pan, pinch-to-zoom, wheel zoom, and optional auto-focus on polygons.
  */
 export function MapViewport(props: MapViewportProps) {
-    const { alt = 'Festival map', focusPolygons, height = 420, mapUrl, onMapClick, overlay } =
+    const { alt = 'Festival map', children, focusPolygons, height = 420, mapUrl, onMapClick } =
         props;
 
     const containerRef = useRef<HTMLDivElement | null>(null);
@@ -368,7 +383,7 @@ export function MapViewport(props: MapViewportProps) {
                         width: event.currentTarget.naturalWidth,
                     })}
                     sx={{ display: 'block', pointerEvents: 'none' }} />
-                { !!imageSize && !!overlay &&
+                { !!imageSize && !!children &&
                     <Box component="svg" viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
                          sx={{
                              height: imageSize.height,
@@ -378,12 +393,14 @@ export function MapViewport(props: MapViewportProps) {
                              top: 0,
                              width: imageSize.width,
                          }}>
-                        { overlay({
+                        <MapViewportOverlayReactContext.Provider value={{
                             height: imageSize.height,
                             scale: effectiveScale,
                             toNormalizedPoint,
                             width: imageSize.width,
-                        }) }
+                        }}>
+                            {children}
+                        </MapViewportOverlayReactContext.Provider>
                     </Box> }
             </Box>
 

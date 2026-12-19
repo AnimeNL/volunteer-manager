@@ -7,7 +7,7 @@ import Card from '@mui/material/Card';
 import { useTheme } from '@mui/material/styles';
 
 import type { MapPolygon } from '@lib/map/MapPolygon';
-import { MapViewport } from '@components/MapViewport';
+import { MapViewport, useMapViewportOverlay } from '@components/MapViewport';
 import { formatSvgPoints } from '@lib/map/MapPolygon';
 
 /**
@@ -18,6 +18,40 @@ interface ScheduleMapViewerProps {
     mapUrl: string;
     parentPolygon?: MapPolygon;
     polygons: readonly MapPolygon[];
+}
+
+function ScheduleMapOverlay(props: {
+    parentPolygon?: MapPolygon;
+    polygons: readonly MapPolygon[];
+    strokeColor: string;
+}) {
+    const { parentPolygon, polygons, strokeColor } = props;
+    const { height, width } = useMapViewportOverlay();
+
+    return (
+        <>
+            { !!parentPolygon &&
+                <polygon
+                    points={formatSvgPoints(parentPolygon, width, height)}
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeDasharray="6 4"
+                    strokeOpacity={0.45}
+                    strokeWidth={1.5}
+                    vectorEffect="non-scaling-stroke" /> }
+            { polygons.map((polygon, index) => (
+                <polygon
+                    key={index}
+                    points={formatSvgPoints(polygon, width, height)}
+                    fill={strokeColor}
+                    fillOpacity={0.22}
+                    stroke={strokeColor}
+                    strokeLinejoin="round"
+                    strokeWidth={2.5}
+                    vectorEffect="non-scaling-stroke" />
+            )) }
+        </>
+    );
 }
 
 /**
@@ -38,31 +72,12 @@ export function ScheduleMapViewer(props: ScheduleMapViewerProps) {
                 alt={alt}
                 focusPolygons={focusPolygons}
                 height={{ xs: 'calc(100dvh - 210px)', md: 580 }}
-                mapUrl={mapUrl}
-                overlay={({ height, width }) => (
-                    <>
-                        { !!parentPolygon &&
-                            <polygon
-                                points={formatSvgPoints(parentPolygon, width, height)}
-                                fill="none"
-                                stroke={palette.primary.main}
-                                strokeDasharray="6 4"
-                                strokeOpacity={0.45}
-                                strokeWidth={1.5}
-                                vectorEffect="non-scaling-stroke" /> }
-                        { polygons.map((polygon, index) => (
-                            <polygon
-                                key={index}
-                                points={formatSvgPoints(polygon, width, height)}
-                                fill={palette.primary.main}
-                                fillOpacity={0.22}
-                                stroke={palette.primary.main}
-                                strokeLinejoin="round"
-                                strokeWidth={2.5}
-                                vectorEffect="non-scaling-stroke" />
-                        )) }
-                    </>
-                )} />
+                mapUrl={mapUrl}>
+                <ScheduleMapOverlay
+                    parentPolygon={parentPolygon}
+                    polygons={polygons}
+                    strokeColor={palette.primary.main} />
+            </MapViewport>
         </Card>
     );
 }
