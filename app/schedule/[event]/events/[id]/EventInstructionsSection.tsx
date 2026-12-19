@@ -28,21 +28,24 @@ interface EventInstructionsSectionProps {
 export function EventInstructionsSection(props: EventInstructionsSectionProps) {
     const { eventSlug, eventTitle, instructions } = props;
 
-    const populated = instructions.filter(entry => !!entry.description);
-    const editable = instructions.filter(entry => entry.canEdit);
+    const populated: EventShiftInstruction[] = [];
+    const editable: EventShiftInstruction[] = [];
+    const seenTeamIds = new Set<number>();
+    let showShiftNames = false;
+
+    for (const entry of instructions) {
+        if (entry.description)
+            populated.push(entry);
+        if (entry.canEdit)
+            editable.push(entry);
+        if (seenTeamIds.has(entry.teamId))
+            showShiftNames = true;
+        else
+            seenTeamIds.add(entry.teamId);
+    }
 
     if (!populated.length && !editable.length)
         return null;
-
-    const seenTeamIds = new Set<number>();
-    let showShiftNames = false;
-    for (const entry of instructions) {
-        if (seenTeamIds.has(entry.teamId)) {
-            showShiftNames = true;
-            break;
-        }
-        seenTeamIds.add(entry.teamId);
-    }
 
     const showTeamHeaders = instructions.length > 1;
     const editor = editable.length > 0 ? (

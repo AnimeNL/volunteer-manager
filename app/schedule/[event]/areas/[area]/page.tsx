@@ -66,12 +66,16 @@ export default async function ScheduleAreaPage(
                     ? getSchedulePath(event.slug, `/events/${singleActivityId}`)
                     : getSchedulePath(event.slug, `/locations/${location.id}`));
 
-            const active = timeslots
-                .filter(slot => slot.startMs <= nowMs && slot.endMs > nowMs)
-                .sort((lhs, rhs) => lhs.endMs - rhs.endMs);
-            const upcoming = timeslots
-                .filter(slot => slot.startMs > nowMs)
-                .sort((lhs, rhs) => lhs.startMs - rhs.startMs);
+            const active = [];
+            const upcoming = [];
+            for (const slot of timeslots) {
+                if (slot.startMs > nowMs)
+                    upcoming.push(slot);
+                else if (slot.endMs > nowMs)
+                    active.push(slot);
+            }
+            if (active.length > 1)
+                active.sort((lhs, rhs) => lhs.endMs - rhs.endMs);
 
             const remainingSlots = Math.max(0, maxEvents - active.length);
             return {

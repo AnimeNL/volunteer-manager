@@ -43,7 +43,9 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
     const activeTotal = overview.main.length + overview.ongoing.length;
 
     const activeCountByArea = new Map<number, number>();
-    for (const entry of [ ...overview.main, ...overview.ongoing ])
+    for (const entry of overview.main)
+        activeCountByArea.set(entry.areaId, (activeCountByArea.get(entry.areaId) ?? 0) + 1);
+    for (const entry of overview.ongoing)
         activeCountByArea.set(entry.areaId, (activeCountByArea.get(entry.areaId) ?? 0) + 1);
 
     const areaRows = areas.map(area => {

@@ -178,16 +178,16 @@ describe('SearchIndexBuilder', () => {
     it('projects single-team role subtitles, permission-gated shortcuts, and ETags', async () => {
         seedSettings();
         Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'hotels' }, [
-            {
+        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'hotels' }, new Map([
+            [ 10, [ {
                 checkIn: Temporal.PlainDate.from('2026-06-12'),
                 checkOut: Temporal.PlainDate.from('2026-06-14'),
                 firstUserId: 10,
                 hotelName: 'Hotel',
                 id: 1,
                 roomName: '101',
-            },
-        ]);
+            } ] ],
+        ]));
         Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'vendors' }, [
             {
                 end: Temporal.ZonedDateTime.from('2026-06-13T16:00:00+02:00[Europe/Amsterdam]'),

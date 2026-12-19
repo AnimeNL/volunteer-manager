@@ -59,6 +59,7 @@ interface OverviewBackupContext {
 
 interface UpcomingCandidate {
     startMs: number;
+    team: EventTeam;
     volunteer: OverviewUpcomingBackupVolunteer;
 }
 
@@ -108,34 +109,33 @@ export class OverviewBackupSelector {
                 ...this.#projectUpcomingCandidates(team, upcoming, activeByUser));
         }
 
-        const upcoming = this.#selectEarliestWave(upcomingCandidates);
-        if (!active.length && !upcoming.length)
+        const earliestWave = this.#selectEarliestWave(upcomingCandidates);
+        if (!active.length && !earliestWave.length)
             return undefined;
 
         if (!active.length) {
-            const upcomingTeams = new Map<string, OverviewTeamSummary>();
-            for (const volunteer of upcoming) {
-                const existing = upcomingTeams.get(volunteer.teamName);
+            const upcomingTeams = new Map<number, OverviewTeamSummary>();
+            for (const { team } of earliestWave) {
+                const existing = upcomingTeams.get(team.id);
                 if (existing) {
                     existing.count++;
                 } else {
-                    const team = this.#eventState.volunteers.getTeams().find(
-                        candidate => candidate.name === volunteer.teamName);
-                    if (team) {
-                        upcomingTeams.set(team.name, {
-                            colourDark: team.colourDark,
-                            colourLight: team.colourLight,
-                            count: 1,
-                            name: team.name,
-                            slug: team.slug,
-                        });
-                    }
+                    upcomingTeams.set(team.id, {
+                        colourDark: team.colourDark,
+                        colourLight: team.colourLight,
+                        count: 1,
+                        name: team.name,
+                        slug: team.slug,
+                    });
                 }
             }
             teams.push(...upcomingTeams.values());
         }
 
         active.sort(OverviewBackupSelector.#compareVolunteers);
+        const upcoming = earliestWave
+            .map(candidate => candidate.volunteer)
+            .sort(OverviewBackupSelector.#compareVolunteers);
 
         return {
             active,
@@ -224,24 +224,20 @@ export class OverviewBackupSelector {
         activeByUser: ReadonlyMap<number, number>): UpcomingCandidate[]
     {
         const eventState = this.#eventState!;
-        const eligible = upcoming.filter(assignment => {
-            const activeEndMs = activeByUser.get(assignment.userId);
-            return activeEndMs === undefined || assignment.startMs > activeEndMs;
-        });
-
-        if (!eligible.length)
-            return [];
-
         let earliestStartMs = Infinity;
-        for (const assignment of eligible) {
-            if (assignment.startMs < earliestStartMs)
-                earliestStartMs = assignment.startMs;
-        }
-
         const byUser = new Map<number, EventShiftAssignment>();
-        for (const assignment of eligible) {
-            if (assignment.startMs !== earliestStartMs)
+
+        for (const assignment of upcoming) {
+            const activeEndMs = activeByUser.get(assignment.userId);
+            if (activeEndMs !== undefined && assignment.startMs <= activeEndMs)
                 continue;
+            if (assignment.startMs > earliestStartMs)
+                continue;
+
+            if (assignment.startMs < earliestStartMs) {
+                earliestStartMs = assignment.startMs;
+                byUser.clear();
+            }
 
             const existing = byUser.get(assignment.userId);
             if (!existing || assignment.endMs > existing.endMs)
@@ -256,6 +252,7 @@ export class OverviewBackupSelector {
 
             candidates.push({
                 startMs: assignment.startMs,
+                team,
                 volunteer: {
                     avatar: volunteer.avatar,
                     firstName: volunteer.firstName,
@@ -275,20 +272,21 @@ export class OverviewBackupSelector {
         return candidates;
     }
 
-    #selectEarliestWave(candidates: readonly UpcomingCandidate[]): OverviewUpcomingBackupVolunteer[] {
-        if (!candidates.length)
-            return [];
-
+    #selectEarliestWave(candidates: readonly UpcomingCandidate[]): UpcomingCandidate[] {
         let earliestStartMs = Infinity;
+        const wave: UpcomingCandidate[] = [];
+
         for (const candidate of candidates) {
-            if (candidate.startMs < earliestStartMs)
+            if (candidate.startMs > earliestStartMs)
+                continue;
+            if (candidate.startMs < earliestStartMs) {
                 earliestStartMs = candidate.startMs;
+                wave.length = 0;
+            }
+            wave.push(candidate);
         }
 
-        return candidates
-            .filter(candidate => candidate.startMs === earliestStartMs)
-            .map(candidate => candidate.volunteer)
-            .sort(OverviewBackupSelector.#compareVolunteers);
+        return wave;
     }
 
     static #compareVolunteers(

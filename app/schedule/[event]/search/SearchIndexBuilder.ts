@@ -232,6 +232,10 @@ export class SearchIndexBuilder {
         if (!eventState)
             return [];
 
+        const viewerShiftIds = new Set<number>();
+        for (const assignment of eventState.shifts.getAssignmentsForVolunteer(user.id))
+            viewerShiftIds.add(assignment.shiftId);
+
         const shifts: SearchIndexPayload['shifts'] = [];
         const seen = new Set<string>();
 
@@ -241,10 +245,7 @@ export class SearchIndexBuilder {
                 continue;
 
             const isVisibleTeam = volunteers.canSeeTeam(shift.teamId);
-            const isAssignedToViewer = !isVisibleTeam && eventState.shifts
-                .getAssignmentsForShift(shift.id)
-                .some(assignment => assignment.userId === user.id);
-            if (!isVisibleTeam && !isAssignedToViewer)
+            if (!isVisibleTeam && !viewerShiftIds.has(shift.id))
                 continue;
 
             const team = eventState.volunteers.getTeam(shift.teamId);
