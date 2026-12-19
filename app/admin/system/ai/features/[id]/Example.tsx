@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import Grid from '@mui/material/Grid';
 
@@ -36,19 +36,21 @@ interface ExampleProps {
 export function Example(props: ExampleProps) {
     const [ generatedText, setGeneratedText ] = useState<React.ReactNode | undefined>();
 
-    const handleClose = useCallback(() => setGeneratedText(undefined), [ /* no deps */ ]);
-    const handleSubmit = useCallback(async (formData: unknown) => {
+    function handleClose() {
+        setGeneratedText(undefined);
+    }
+
+    async function handleSubmit(formData: unknown) {
         const response = await props.action(formData);
         if (response.success && 'markdown' in response)
             setGeneratedText(response.markdown);
 
         return response;
+    }
 
-    }, [ props.action ]);
-
-    const defaultValues = useMemo(() => ({
+    const defaultValues = {
         id: props.id,
-    }), [ props.id ]);
+    };
 
     return (
         <>

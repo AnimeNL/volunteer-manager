@@ -4,7 +4,6 @@
 'use client';
 
 import { Inter } from 'next/font/google';
-import { useMemo } from 'react';
 
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider as MuiThemeProvider, createTheme, type Color } from '@mui/material/styles';
@@ -56,7 +55,7 @@ interface ThemeProviderProps {
  * and other settings associated wdith displaying this particular page.
  */
 export function ThemeProvider(props: React.PropsWithChildren<ThemeProviderProps>) {
-    const theme = useMemo(() => createTheme({
+    const theme = createTheme({
         colorSchemes: {
             dark: {
                 palette: {
@@ -107,7 +106,7 @@ export function ThemeProvider(props: React.PropsWithChildren<ThemeProviderProps>
         typography: {
             fontFamily: kInterFont.style.fontFamily,
         },
-    }), [ /* intentionally key on the main colour= */ props.palette[500] ]);
+    });
 
     return (
         <MuiThemeProvider theme={theme}>

@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useCallback } from 'react';
 
 import ExtensionIcon from '@mui/icons-material/Extension';
 import IconButton from '@mui/material/IconButton';
@@ -27,9 +26,9 @@ interface SubscriptionTestActionProps {
  * to test messages, regardless of messaging channel.
  */
 export function SubscriptionTestAction(props: SubscriptionTestActionProps) {
-    const handlePublish = useCallback(async () => {
+    async function handlePublish() {
         await props.testFn();
-    }, [ props.testFn ]);
+    }
 
     return (
         <IconButton size="small" onClick={handlePublish}>

@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
@@ -64,14 +64,14 @@ export function SidebarVolunteersButton(props: SidebarVolunteersButtonProps) {
 
     const [ anchorElement, setAnchorElement ] = useState<HTMLElement | null>(null);
 
-    const handleMenuClose = useCallback((event: React.MouseEvent<HTMLElement>, href: string) => {
+    function handleMenuClose(event: React.MouseEvent<HTMLElement>, href: string) {
         setAnchorElement(null);
         props.onClick?.(href);
-    }, [ props.onClick ]);
+    }
 
-    const handleMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
+    function handleMenuOpen(event: React.MouseEvent<HTMLElement>) {
         setAnchorElement(event.currentTarget);
-    }, [ /* no deps */ ]);
+    }
 
     return (
         <>

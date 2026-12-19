@@ -83,17 +83,14 @@ export function Navigation(props: NavigationProps) {
 
     const shouldDisplayUpdateTime = useMediaQuery(theme => theme.breakpoints.up('md'));
 
-    const updateTime = useMemo(() => {
-        if (!shouldDisplayUpdateTime || !activeSalesEvent?.updated)
-            return undefined;
+    let updateTime: string | undefined;
+    if (shouldDisplayUpdateTime && activeSalesEvent?.updated) {
+        const updatedAt = Temporal.ZonedDateTime.from(activeSalesEvent.updated);
+        const currentTime = Temporal.Now.zonedDateTimeISO(updatedAt.timeZoneId);
+        const difference = updatedAt.since(currentTime, { largestUnit: 'years' });
 
-        const updateTime = Temporal.ZonedDateTime.from(activeSalesEvent.updated);
-        const currentTime = Temporal.Now.zonedDateTimeISO(updateTime.timeZoneId);
-        const difference = updateTime.since(currentTime, { largestUnit: 'years' });
-
-        return formatDuration(difference);
-
-    }, [ activeSalesEvent?.updated, shouldDisplayUpdateTime ]);
+        updateTime = formatDuration(difference);
+    }
 
     const filter: FinancialFilter = useMemo(() => ({
         utmSource: searchParams.get('utm_source') || undefined,

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { SelectElement } from '@proxy/react-hook-form-mui';
 
@@ -55,21 +55,23 @@ interface ExampleProps {
 export function Example(props: ExampleProps) {
     const [ generatedMessage, setGeneratedMessage ] = useState<React.ReactNode | undefined>();
 
-    const handleClose = useCallback(() => setGeneratedMessage(undefined), [ /* no deps */ ]);
-    const handleSubmit = useCallback(async (formData: unknown) => {
+    function handleClose() {
+        setGeneratedMessage(undefined);
+    }
+
+    async function handleSubmit(formData: unknown) {
         const response = await props.action(formData);
         if (response.success && 'markdown' in response)
             setGeneratedMessage(response.markdown);
 
         return response;
+    }
 
-    }, [ props.action ]);
-
-    const defaultValues = useMemo(() => ({
+    const defaultValues = {
         id: props.id,
         language: 'English',
         personalisation: true,
-    }), [ props.id ]);
+    };
 
     return (
         <>

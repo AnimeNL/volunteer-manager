@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { TextareaAutosizeElement, useFormContext } from '@components/proxy/react-hook-form-mui';
 
@@ -53,9 +53,9 @@ export function ModelPlayground(props: ModelPlaygroundProps) {
     const [ generatedImage, setGeneratedImage ] = useState<unknown | undefined>();
     const [ generatedText, setGeneratedText ] = useState<string | undefined>();
 
-    const defaultValues = useMemo(() => ({ model: props.model }), [ props.model ]);
+    const defaultValues = { model: props.model };
 
-    const executeModel = useCallback(async (formData: unknown): Promise<ServerActionResult> => {
+    async function executeModel(formData: unknown): Promise<ServerActionResult> {
         const result = await props.serverAction(formData);
         if (!result.success)
             return result;
@@ -66,8 +66,7 @@ export function ModelPlayground(props: ModelPlaygroundProps) {
             setGeneratedText(result.generatedText);
 
         return { success: true };
-
-    }, [ props.serverAction ]);
+    }
 
     // biome-ignore-start lint/performance/noImgElement: intentional usage
     return (

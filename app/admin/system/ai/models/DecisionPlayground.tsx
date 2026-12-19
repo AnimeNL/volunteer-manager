@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { TextFieldElement, TextareaAutosizeElement } from '@components/proxy/react-hook-form-mui';
 
@@ -67,9 +67,9 @@ interface DecisionPlaygroundProps {
 export function DecisionPlayground(props: DecisionPlaygroundProps) {
     const [ state, setState ] = useState<DecisionPlaygroundState | undefined>();
 
-    const defaultValues = useMemo(() => ({ type: props.type }), [ props.type ]);
+    const defaultValues = { type: props.type };
 
-    const executeDecision = useCallback(async (formData: unknown): Promise<ServerActionResult> => {
+    async function executeDecision(formData: unknown): Promise<ServerActionResult> {
         const response = await props.serverAction(formData);
         if (!response.success)
             return response;
@@ -90,8 +90,7 @@ export function DecisionPlayground(props: DecisionPlaygroundProps) {
         }
 
         return { success: true };
-
-    }, [ props.serverAction ]);
+    }
 
     return (
         <>

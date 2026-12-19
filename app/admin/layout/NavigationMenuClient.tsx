@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname } from 'next/navigation';
 
 import Badge from '@mui/material/Badge';
@@ -233,12 +233,12 @@ function NavigationSectionClient(props: {
     const [ expanded, setExpanded ] = useState<boolean>(
         props.state[props.section.id] ?? props.section.defaultExpanded);
 
-    const handleToggleExpanded = useCallback(() => {
+    function handleToggleExpanded() {
         startUpdate(async () => props.updateStateFn(props.section.id, !expanded));
         setExpanded(existingState => {
             return !existingState;
         });
-    }, [ expanded, props.section.id, props.updateStateFn ]);
+    }
 
     return (
         <>

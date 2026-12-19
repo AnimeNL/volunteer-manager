@@ -191,7 +191,7 @@ export function VendorSchedule(props: VendorScheduleProps) {
 
      }, [ formContext ]);
 
-    const handleSubmit = useCallback(async () => {
+    async function handleSubmit() {
         return props.action({
             resources: resources.flatMap(
                 group => group.children!.map(
@@ -203,8 +203,7 @@ export function VendorSchedule(props: VendorScheduleProps) {
                 end: event.end,
             })),
         });
-
-    }, [ events, props.action, resources ]);
+    }
 
     // ---------------------------------------------------------------------------------------------
 

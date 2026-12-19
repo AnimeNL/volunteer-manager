@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Grid from '@mui/material/Grid';
 
@@ -76,8 +76,11 @@ interface ShiftDemandSectionProps {
 export function ShiftDemandSection(props: ShiftDemandSectionProps) {
     const [ entries, setEntries ] = useState<TimelineEvent[]>(props.demand);
 
-    const handleChange = useCallback((entries: TimelineEvent[]) => setEntries(entries), [ ]);
-    const handleSubmit = useCallback(async () => {
+    function handleChange(entries: TimelineEvent[]) {
+        setEntries(entries);
+    }
+
+    async function handleSubmit() {
         if (props.readOnly)
             return { success: false, error: 'Unable to edit a form in readonly mode' };
 
@@ -98,8 +101,7 @@ export function ShiftDemandSection(props: ShiftDemandSectionProps) {
         }
 
         return props.action({ demand: normalisedEntries });
-
-    }, [ entries, props.action, props.readOnly ]);
+    }
 
     return (
         <FormGrid action={handleSubmit}>

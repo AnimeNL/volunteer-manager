@@ -180,25 +180,23 @@ export function DataTableListViewRow(props: React.PropsWithChildren<DataTableLis
     // Mechanism to request deletion of rows on a mobile device
     // ---------------------------------------------------------------------------------------------
 
-    const handleDeleteClick = useCallback((event: React.MouseEvent) => {
+    function handleDeleteClick(event: React.MouseEvent) {
         setMenuAnchor(null);
         event.stopPropagation();
 
         props.onDelete?.(props.row);
-
-    }, [ props.onDelete, props.row ]);
+    }
 
     // ---------------------------------------------------------------------------------------------
     // Mechanism to request editing of rows on a mobile device
     // ---------------------------------------------------------------------------------------------
 
-    const handleEditClick = useCallback((event: React.MouseEvent) => {
+    function handleEditClick(event: React.MouseEvent) {
         setMenuAnchor(null);
         event.stopPropagation();
 
         props.onEdit?.(props.row);
-
-    }, [ props.onEdit, props.row ]);
+    }
 
     // ---------------------------------------------------------------------------------------------
 

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { TextFieldElement } from '@proxy/react-hook-form-mui';
@@ -37,10 +37,15 @@ export function ChangeSlugQuickAction(props: ChangeSlugQuickActionProps) {
 
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogClose = useCallback(() => setDialogOpen(false), []);
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), []);
+    function handleDialogClose() {
+        setDialogOpen(false);
+    }
 
-    const handleSubmit = useCallback(async (data: { slug: string }) => {
+    function handleDialogOpen() {
+        setDialogOpen(true);
+    }
+
+    async function handleSubmit(data: { slug: string }) {
         const result = await props.action(data);
         if (result.success) {
             // Redirect the user to the new settings page as opposed to closing the dialog, as the
@@ -49,10 +54,10 @@ export function ChangeSlugQuickAction(props: ChangeSlugQuickActionProps) {
         } else {
             throw new Error(result.error || 'Unable to change the slug of this event.');
         }
-    }, [ props.action, router ]);
+    }
 
-    const currentYear = useMemo(() => new Date().getFullYear(), [ /* no dependencies */ ]);
-    const defaultValues = useMemo(() => ({ slug: props.slug }), [ props.slug ]);
+    const currentYear = new Date().getFullYear();
+    const defaultValues = { slug: props.slug };
 
     return (
         <>

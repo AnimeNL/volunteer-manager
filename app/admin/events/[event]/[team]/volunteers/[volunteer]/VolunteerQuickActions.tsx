@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import { SelectElement, TextFieldElement } from '@proxy/react-hook-form-mui';
 
@@ -104,8 +104,8 @@ export function VolunteerQuickActions(props: VolunteerQuickActionsProps) {
     const [ reinstateDialogOpen, setReinstateDialogOpen ] = useState(false);
     const [ manageOverridesDialogOpen, setManageOverridesDialogOpen ] = useState(false);
 
-    const handleCancelSubmit = useCallback(async (subject?: string, message?: string)
-        : Promise<ServerActionResult> =>
+    async function handleCancelSubmit(subject?: string, message?: string)
+        : Promise<ServerActionResult>
     {
         if (!props.cancelFn)
             return { success: false, error: 'Unable to perform this action.' };
@@ -114,10 +114,10 @@ export function VolunteerQuickActions(props: VolunteerQuickActionsProps) {
             subject,
             message,
         });
-    }, [ props.cancelFn ]);
+    }
 
-    const handleReinstateSubmit = useCallback(async (subject?: string, message?: string)
-        : Promise<ServerActionResult> =>
+    async function handleReinstateSubmit(subject?: string, message?: string)
+        : Promise<ServerActionResult>
     {
         if (!props.reinstateFn)
             return { success: false, error: 'Unable to perform this action.' };
@@ -126,7 +126,7 @@ export function VolunteerQuickActions(props: VolunteerQuickActionsProps) {
             subject,
             message,
         });
-    }, [ props.reinstateFn ]);
+    }
 
     return (
         <>

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Button from '@mui/material/Button';
@@ -35,10 +35,15 @@ export function ChangeImageQuickAction(props: ChangeImageQuickActionProps) {
 
     const [ editorOpen, setEditorOpen ] = useState<boolean>(false);
 
-    const handleClose = useCallback(() => setEditorOpen(false), []);
-    const handleOpen = useCallback(() => setEditorOpen(true), []);
+    function handleClose() {
+        setEditorOpen(false);
+    }
 
-    const handleImage = useCallback(async (image: Blob) => {
+    function handleOpen() {
+        setEditorOpen(true);
+    }
+
+    async function handleImage(image: Blob) {
         const base64Header = 'data:image/png;base64,';
         const base64Image = await new Promise(resolve => {
             const reader = new FileReader();
@@ -52,8 +57,7 @@ export function ChangeImageQuickAction(props: ChangeImageQuickActionProps) {
             router.refresh();
 
         return result.success;
-
-    }, [ props.action, router ]);
+    }
 
     const imageSrc =
         props.imageHash ? `/blob/${props.imageHash}.png`
