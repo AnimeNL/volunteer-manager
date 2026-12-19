@@ -44,39 +44,11 @@ For every file changed in the current diff (`git diff --name-only`):
 * **Minimal exports**: Only export types, functions, classes, and constants when they are actually
   imported by another module. Keep the number of exports as small as possible without affecting
   code quality.
-
-You must match the coding and style conventions of the existing project. Some specific rules:
-
-* Lines must not exceed 100 characters in length. Exceptions are import statements and URLs in
-  comments. When wrapping lines, prefer the consistent and most readable approach. Files never have
-  more than a single consecutive blank line, and end with a single newline.
-* When it helps readability, occasionally a blank line is inserted before closing a block. This is
-  particularly common in (but not exclusive to) React hooks, `withContext()` and `withRowModel()`.
-* Prefer clear function, method and variable naming over comments.
-* Match comment use of existing code, but suggest to the user when it seems superfluous.
-* Avoid conditional ternary expressions (`condition ? (...) : (...)`) inside JSX children. Use
-  separate short-circuit `&&` blocks (`{ !!condition && ... }` / `{ !condition && ... }`) instead.
-
-Imports are always listed at the top of the file. They're organised in up to six separate blocks
-separated by an extra blank line:
-
-1. All other imports
-2. Imports from @app/components/proxy (such as `react-hook-form-mui`)
-3. Imports from MUI: Material UI, Material Icons and MUI X
-4. Imports from our own code
-5. Imports that exclusively pull in constants that start with a "k"
-6. Imports that exclusively pull in Server Actions
-
-THERE IS ONE EXCEPTION: Imports of `Link` from `@app/LinkProxy` should be treated as if they are
-an import from `next/link`. This is a workaround caused by a Next.js issue. Consider them block 1.
-
-All entries within a block are strictly alphabetised, with two exceptions: first, type-only imports
-in a block come before all others, and second, the import from "@lib/database", when it includes the
-`db` symbol, comes last in the block.
-
-When wrapping long import statements, pack as many specifiers onto each line as fit within ~100
-characters (continuing onto the next line indented by 4 spaces, or placing `from '...'` on the next
-line). Never format imports with one specifier per line.
+* **Style, architecture & tests**: Verify that all modified and newly added files follow the
+  **Coding Style & Architecture** and **Unit Testing Standards** sections of `AGENTS.md` (class
+  encapsulation over free-function modules, compact import/destructuring packing, 6-block import
+  ordering, formatting, naming, and no change-detector or low-value glue tests). Flag any
+  superfluous comments to the user.
 
 ## React, Next.js & Server-Boundary Checklist
 * **Per-request deduplication**: Wrap shared access and data loaders called across layouts and pages

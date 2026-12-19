@@ -8,6 +8,74 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Coding Style & Architecture
+
+### Class-Encapsulated Objects Over Free-Function Modules
+
+* When a set of operations shares context, state, or a cohesive domain concept (data loaders,
+  selectors, services, clients, directories), encapsulate them in a PascalCase class using ES
+  `#private` fields (e.g. `DutyBook`, `OpenShiftSelector`, `VolunteerDirectory`, `AccessControl`,
+  `WeeztixClient`) rather than creating a camelCase `*Data.ts` or `*Helpers.ts` file of exported
+  free functions that repeatedly thread the same context through every parameter list.
+* Reserve free functions for genuinely stateless, single-purpose utilities and `'use server'`
+  actions.
+
+### Compact Wrapping for Imports and Destructuring
+
+* Never wrap `import { ... }` or destructuring assignments (`const { ... } = ...`) with one
+  identifier per line (Prettier style). Pack as many identifiers onto each line as fit within 100
+  characters, continuing onto the next line indented by 4 spaces (or placing `from '...'` on the
+  next line):
+
+```ts
+// Good:
+import type { FinancialFilter, FinancialFilterOptions, OrderScanAction, ProviderProduct,
+    ProviderProductSales, Purchase } from './Types';
+import db, { kFileType, tDutyBook, tDutyBookAttachments, tStorage, tUsers }
+    from '@lib/database';
+
+const { action, additionalButtons, defaultValues, onSubmit, submitColor, submitLabel,
+    ...dialogProps } = props;
+
+// Avoid:
+import {
+    FinancialFilter,
+    FinancialFilterOptions,
+    OrderScanAction,
+} from './Types';
+
+const {
+    action,
+    additionalButtons,
+    defaultValues,
+} = props;
+```
+
+### Formatting, Naming & Imports
+
+* **Layout**: 4-space indentation, single quotes (double in JSX), 100-character line limit
+  (exceptions: import statements and URLs in comments), spaces inside non-empty brackets and
+  braces (`[ a, b ]`, `{ a, b }`), at most one consecutive blank line, single trailing newline.
+  A blank line may be inserted before closing a block when it aids readability (common in React
+  hooks, `withContext()`, and `withRowModel()`).
+* **Control flow & JSX**: Omit braces on single-line `if`/`for` bodies where consistent with
+  surrounding code, and place `{` on its own line when a multi-line `if (...)` condition or
+  function signature wraps. Avoid ternary expressions (`cond ? (...) : (...)`) inside JSX
+  children; use separate `{ !!cond && ... }` / `{ !cond && ... }` blocks instead.
+* **Naming & comments**: Prefix module/class constants with `k` (`kDefaultIntervalDays`). Prefer
+  clear function, method, and variable names over comments, and match comment density of adjacent
+  code.
+* **Import blocks**: List imports at the top of the file in up to six blocks separated by a blank
+  line:
+  1. External packages (plus `Link` from `@app/LinkProxy`, treated as `next/link`)
+  2. `@app/components/proxy` (e.g. `react-hook-form-mui`)
+  3. MUI (`@mui/material`, `@mui/icons-material`, `@mui/x-*`)
+  4. Internal project imports
+  5. Imports that exclusively pull in `k*` constants
+  6. Imports that exclusively pull in Server Actions
+  Alphabetise entries within each block, with two exceptions: type-only imports come first in
+  their block, and the `@lib/database` import containing `db` comes last in its block.
+
 ## Using Next.js `Link` with MUI Components in Server Components
 
 When passing Next.js `Link` to a MUI Client Component (such as `<MuiLink component={Link}>` or
@@ -101,18 +169,39 @@ Coolify's conventions and constraints into account.
 
 ## Unit Testing Standards
 
-* **Test invariants, not glue**: Write unit tests for security/authorization boundaries,
-  privacy/anti-leakage rules, XSS/URI sanitization, and non-trivial domain logic
-  (scheduling/clash/priority rules, DST/rollover boundaries, TOCTOU races, cooldowns, cache
-  invalidation, complex regexes).
-* **Skip low-value tests**: Do not unit-test trivial helpers (`groupBy`, one-line ternaries,
-  clamps, optional-chaining guards, DTO pass-throughs), re-test rules already covered by lower
-  layers (`ShiftIndex`, `VolunteerAccess`, `AccessControl`), echo mocked return values, or fake
-  browser layout/touch APIs in jsdom.
-* **Keep fixtures lean and real**: Use `app/lib/test/` (`buildTestEventState`, `buildTestEvent`,
-  `zdt`, `ms`, `spyOnRecordedLogs`, `spyOnAuthUser`, `spyOnInvalidateCache`) and pass real `EventState`/`AccessControl`/`VolunteerAccess`
-  instances instead of hand-rolling index constructors, `as unknown as EventState` stubs, or
-  copy-pasted `vi.mock` blocks. Extract 1-line local factories for repeated test rows/shifts.
+Prefer fewer, high-value tests that verify real invariants over large, mechanical test suites.
+Adding a thin HTTP client method, simple database query, Zod schema, or Server Action wrapper
+defaults to **no new unit test** unless it introduces non-trivial branching, transformation, or a
+security/privacy boundary.
+
+* **Core testing philosophy**:
+  * **Test behavior and invariants, not implementation details**: Test public APIs for security
+    and authorization boundaries, privacy/anti-leakage rules, XSS/URI sanitization, and
+    non-trivial domain logic (scheduling/clash/priority rules, DST/rollover boundaries, TOCTOU
+    races, cooldowns, cache invalidation, complex regexes).
+  * **Keep tests fast, deterministic, and focused**: Make failures obvious with clear test names
+    and targeted assertions that explain *why* a failure matters.
+  * **Minimize mocking**: Mock external services, network boundaries, or slow dependencies only
+    when necessary; do not mock internal business logic just to wire a test together.
+* **Patterns to prefer**:
+  * **One behavior per test**: Keep each test focused on a single scenario rather than cramming
+    unrelated assertions together.
+  * **Lean, real fixtures and factories**: Use `app/lib/test/` (`buildTestEventState`,
+    `buildTestEvent`, `zdt`, `ms`, `spyOnRecordedLogs`, `spyOnAuthUser`, `spyOnInvalidateCache`)
+    and pass real `EventState`/`AccessControl`/`VolunteerAccess` instances. Extract small local
+    factory functions for repeated test data instead of duplicating setup or casting with `as any`
+    / `as unknown as ...`.
+  * **Explicit async handling**: Always `await` promises and avoid dangling async callbacks.
+* **Anti-patterns to avoid**:
+  * **Change-detector / mirror tests**: Tests that mock `fetch`, `db`, or a collaborator to return
+    a fixture and then assert the method returned that fixture and called the mock with the exact
+    URL, headers, or SQL string.
+  * **Low-value glue tests**: Testing trivial helpers (`groupBy`, one-line ternaries, clamps,
+    optional-chaining guards, DTO pass-throughs), re-testing rules already covered by lower layers
+    (`ShiftIndex`, `VolunteerAccess`, `AccessControl`), testing private helpers directly, overusing
+    snapshots for complex objects/DOM, or faking browser layout/touch APIs in jsdom.
+  * **Flaky tests**: Tests depending on real wall-clock time, network access, or uncontrolled
+    global state.
 
 ## Writing Style
 
