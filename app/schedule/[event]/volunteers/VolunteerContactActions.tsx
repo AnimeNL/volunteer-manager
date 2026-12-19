@@ -17,6 +17,9 @@ interface VolunteerContactActionsProps {
     phoneNumber: string;
 }
 
+const kNonTelCharPattern = /[^\d+]/g;
+const kNonDigitPattern = /[^\d]/g;
+
 /**
  * Client-side contact action buttons (phone call and WhatsApp) for a volunteer's header. Kept in a
  * Client Component so MUI `<Tooltip>` clones its direct `<IconButton>` child on the client side
@@ -24,8 +27,8 @@ interface VolunteerContactActionsProps {
  */
 export function VolunteerContactActions(props: VolunteerContactActionsProps) {
     const { name, phoneNumber } = props;
-    const telNumber = phoneNumber.replace(/[^\d+]/g, '');
-    const whatsAppDigits = phoneNumber.replace(/[^\d]/g, '');
+    const telNumber = phoneNumber.replace(kNonTelCharPattern, '');
+    const whatsAppDigits = phoneNumber.replace(kNonDigitPattern, '');
 
     if (!telNumber && !whatsAppDigits)
         return null;

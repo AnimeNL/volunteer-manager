@@ -155,21 +155,45 @@ function SearchLeadingVisual(props: { item: SearchResultItem }) {
     }
 }
 
-function HighlightedText(props: { query: string; text: string }) {
-    const { text } = props;
-    const query = props.query.trim();
-    if (!query.length)
+const kWhitespacePattern = /\s+/;
+
+/**
+ * Pre-normalized search query metadata shared across rendered search rows to avoid re-normalizing
+ * and re-splitting per row.
+ */
+export interface HighlightQuery {
+    normalized: string;
+    rawLength: number;
+    tokens: readonly string[];
+}
+
+/**
+ * Pre-computes normalized text and highlight tokens for `rawQuery`, or `undefined` when empty.
+ */
+export function prepareHighlightQuery(rawQuery: string): HighlightQuery | undefined {
+    const trimmed = rawQuery.trim();
+    if (!trimmed.length)
+        return undefined;
+
+    const normalized = normalizeString(trimmed);
+    return {
+        normalized,
+        rawLength: trimmed.length,
+        tokens: normalized.split(kWhitespacePattern).filter(token => token.length >= 2),
+    };
+}
+
+function HighlightedText(props: { highlightQuery?: HighlightQuery; text: string }) {
+    const { highlightQuery, text } = props;
+    if (!highlightQuery)
         return text;
 
     const normalizedText = normalizeString(text);
-    const normalizedQuery = normalizeString(query);
-
-    let matchStart = normalizedText.indexOf(normalizedQuery);
-    let matchLength = matchStart !== -1 ? query.length : 0;
+    let matchStart = normalizedText.indexOf(highlightQuery.normalized);
+    let matchLength = matchStart !== -1 ? highlightQuery.rawLength : 0;
 
     if (matchStart === -1) {
-        const tokens = normalizedQuery.split(/\s+/).filter(token => token.length >= 2);
-        for (const token of tokens) {
+        for (const token of highlightQuery.tokens) {
             const index = normalizedText.indexOf(token);
             if (index !== -1 && token.length > matchLength) {
                 matchStart = index;
@@ -195,18 +219,18 @@ function HighlightedText(props: { query: string; text: string }) {
  */
 interface SearchResultRowProps {
     active: boolean;
+    highlightQuery?: HighlightQuery;
     id: string;
     item: SearchResultItem;
     onHover: () => void;
     onSelect: (href: string) => void;
-    query: string;
 }
 
 /**
  * Single ranked search result option rendered inside `<SearchOverlay>`.
  */
 export function SearchResultRow(props: SearchResultRowProps) {
-    const { active, id, item, onHover, onSelect, query } = props;
+    const { active, highlightQuery, id, item, onHover, onSelect } = props;
     const isAnswerMatch = item.matchSource === 'answer';
 
     return (
@@ -227,7 +251,7 @@ export function SearchResultRow(props: SearchResultRowProps) {
             <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
                     <Typography noWrap sx={{ lineHeight: 1.3 }} variant="subtitle2">
-                        <HighlightedText query={query} text={item.label} />
+                        <HighlightedText highlightQuery={highlightQuery} text={item.label} />
                     </Typography>
                     { !!item.hidden && <HiddenStatusIcon /> }
                     { !!item.limited &&
@@ -237,7 +261,8 @@ export function SearchResultRow(props: SearchResultRowProps) {
                             tone="warning" /> }
                 </Stack>
                 <Typography color="textSecondary" noWrap sx={{ lineHeight: 1.35 }} variant="body2">
-                    { isAnswerMatch && <HighlightedText query={query} text={item.subtitle} /> }
+                    { isAnswerMatch &&
+                        <HighlightedText highlightQuery={highlightQuery} text={item.subtitle} /> }
                     { !isAnswerMatch && item.subtitle }
                 </Typography>
             </Box>

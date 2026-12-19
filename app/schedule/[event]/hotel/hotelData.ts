@@ -6,6 +6,7 @@ import { cache } from 'react';
 
 import type { CachedEvent } from '@lib/cache';
 import { Cache } from '@lib/cache';
+import { isHttpUrl } from '../lib/format';
 import db, { tHotels, tHotelsBookings, tUsers } from '@lib/database';
 
 /**
@@ -40,8 +41,6 @@ interface CachedHotelBookingRow {
     thirdName?: string;
     thirdUserId?: number;
 }
-
-const kHttpUrlPattern = /^https?:\/\//i;
 
 /**
  * Loads confirmed, non-deleted hotel bookings for `eventId` indexed by participating `userId`,
@@ -99,8 +98,7 @@ const loadEventHotelBookings = cache(
                                 id: row.id,
                                 checkIn: row.checkIn,
                                 checkOut: row.checkOut,
-                                hotelLocation: row.hotelLocation &&
-                                    kHttpUrlPattern.test(row.hotelLocation)
+                                hotelLocation: isHttpUrl(row.hotelLocation)
                                     ? row.hotelLocation
                                     : undefined,
                                 hotelName: row.hotelName,

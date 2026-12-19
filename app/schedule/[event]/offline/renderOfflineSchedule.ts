@@ -20,16 +20,24 @@ export interface OfflineScheduleRenderInput {
     scheme: M3ColorScheme;
 }
 
+const kSafeHelpHrefPattern = /^(?:tel:|https?:)/i;
+const kTemplatePlaceholderPattern = /\/\*\s*\{\{(\w+)\}\}\s*\*\/|\{\{(\w+)\}\}/g;
+const kHtmlEscapePattern = /[&<>"']/g;
+const kHtmlEscapeMap: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+};
+
 /**
  * Renders the "Need help?" phone button when `emergencyHref` uses a safe `tel:`, `http:`, or
  * `https:` URI scheme, or an empty string otherwise.
  */
 function renderHelpButton(emergencyHref?: string): string {
     const trimmed = emergencyHref?.trim();
-    if (!trimmed)
-        return '';
-
-    if (!/^(?:tel:|https?:)/i.test(trimmed))
+    if (!trimmed || !kSafeHelpHrefPattern.test(trimmed))
         return '';
 
     return `<a class="help" href="${escapeHtml(trimmed)}">Need help? Call Operations</a>`;
@@ -40,12 +48,7 @@ function renderHelpButton(emergencyHref?: string): string {
  * and attribute values.
  */
 export function escapeHtml(value: string): string {
-    return value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
+    return value.replace(kHtmlEscapePattern, ch => kHtmlEscapeMap[ch]);
 }
 
 /**
@@ -130,7 +133,7 @@ function renderThemeStyles(scheme: M3ColorScheme): string {
  */
 function fillTemplate(template: string, values: Record<string, string>): string {
     return template.replace(
-        /\/\*\s*\{\{(\w+)\}\}\s*\*\/|\{\{(\w+)\}\}/g,
+        kTemplatePlaceholderPattern,
         (_, commentKey: string | undefined, plainKey: string | undefined) =>
             values[commentKey ?? plainKey ?? ''] ?? '');
 }

@@ -34,12 +34,14 @@ interface VolunteerCalendarMenuProps {
     subscriptionPath: string;
 }
 
+const kApplePlatformPattern = /iPhone|iPad|iPod|Macintosh/i;
+
 /**
  * Returns whether the current browser runs on an Apple platform (iOS, iPadOS, or macOS), where
  * `webcal://` links are handled natively by Apple Calendar.
  */
 function isApplePlatform(): boolean {
-    return /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent);
+    return kApplePlatformPattern.test(navigator.userAgent);
 }
 
 /**

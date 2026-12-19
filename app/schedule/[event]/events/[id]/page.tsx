@@ -32,7 +32,7 @@ import { formatHiddenVolunteerHint, selectEventVolunteerWindow, sortEventVolunte
     from './eventVolunteers';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { parsePositiveId } from '../../lib/format';
+import { isHttpUrl, parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 import db, { tActivities } from '@lib/database';
@@ -224,9 +224,7 @@ export default async function ScheduleEventPage(
     const description =
         activityDetails?.description?.trim() || activityDetails?.descriptionWeb?.trim() ||
         undefined;
-    const websiteUrl = activityDetails?.url && /^https?:\/\//i.test(activityDetails.url)
-        ? activityDetails.url
-        : undefined;
+    const websiteUrl = isHttpUrl(activityDetails?.url) ? activityDetails.url : undefined;
 
     const mapHref = event.mapUrl && mappedLocationIds.size > 0
         ? getSchedulePath(

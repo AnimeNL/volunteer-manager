@@ -1,15 +1,32 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+const kRegexSpecialPattern = /[.*+?^${}()|[\]\\]/g;
+const kDashPattern = /[-–—]/g;
+const kWhitespacePattern = /\s+/g;
+const kLeadingSeparatorPattern = /^[\s\-–—:,|/]+/;
+const kWrappedParensPattern = /^\(([^()]+)\)$/;
+const kLeadingOnPattern = /^on\s+/i;
+const kTrailingSeparatorPattern = /[\s\-–—:,|/]+$/;
+const kPositiveIntPattern = /^[1-9]\d*$/;
+const kHttpUrlPattern = /^https?:\/\//i;
+
+/**
+ * Returns whether `value` is a non-empty `http:` or `https:` URL string.
+ */
+export function isHttpUrl(value: string | undefined): value is string {
+    return !!value && kHttpUrlPattern.test(value);
+}
+
 /**
  * Builds a case-insensitive regular expression matching `title` on token boundaries, tolerating
- * differences in whitespace runs and dash characters (`-`, `–`, `—`).
+ * differences in whitespace runs and dash characters (`-`, `–`).
  */
 function buildTitlePattern(title: string): RegExp {
     const escaped = title
-        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/[-–—]/g, '[-–—]')
-        .replace(/\s+/g, '\\s+');
+        .replace(kRegexSpecialPattern, '\\$&')
+        .replace(kDashPattern, '[-–—]')
+        .replace(kWhitespacePattern, '\\s+');
 
     return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu');
 }
@@ -33,23 +50,23 @@ export function formatTicketProductName(productName: string, activityTitle: stri
 
     if (match) {
         const after = trimmedProduct.slice(match.index + match[0].length)
-            .replace(/^[\s\-–—:,|/]+/, '')
-            .replace(/^\(([^()]+)\)$/, '$1')
-            .replace(/^on\s+/i, '')
+            .replace(kLeadingSeparatorPattern, '')
+            .replace(kWrappedParensPattern, '$1')
+            .replace(kLeadingOnPattern, '')
             .trim();
 
         if (after)
             return after;
 
         const before = trimmedProduct.slice(0, match.index)
-            .replace(/[\s\-–—:,|/]+$/, '')
+            .replace(kTrailingSeparatorPattern, '')
             .trim();
 
         if (before)
             return before;
     }
 
-    return trimmedProduct.replace(/^on\s+/i, '').trim() || trimmedProduct;
+    return trimmedProduct.replace(kLeadingOnPattern, '').trim() || trimmedProduct;
 }
 
 /**
@@ -57,7 +74,7 @@ export function formatTicketProductName(productName: string, activityTitle: stri
  * `undefined` when the value is missing, non-numeric, or non-positive.
  */
 export function parsePositiveId(value: string): number | undefined {
-    if (!/^[1-9]\d*$/.test(value))
+    if (!kPositiveIntPattern.test(value))
         return undefined;
 
     const id = Number(value);

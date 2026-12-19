@@ -19,6 +19,14 @@ import { readSettings } from '@lib/Settings';
 import { kAnyTeam } from '@lib/auth/access';
 import { kSearchActivityHiddenFlag } from './searchTypes';
 
+const kWhitespacePattern = /\s+/g;
+const kCodeFencePattern = /```[^\n]*\n?/g;
+const kImagePattern = /!\[([^\]]*)\]\([^)]*\)/g;
+const kLinkPattern = /\[([^\]]+)\]\([^)]*\)/g;
+const kBlockPrefixPattern = /^[ \t]*(?:#{1,6}|>+|\d+\.|[-*+])[ \t]+/gm;
+const kInlineMarkdownPattern = /(\*\*|__|\*|_|`|~~)/g;
+const kWeakEtagPrefixPattern = /^W\//;
+
 type ActivityTuple = SearchIndexPayload['activities'][number];
 type AreaTuple = SearchIndexPayload['areas'][number];
 type LocationTuple = SearchIndexPayload['locations'][number];
@@ -149,7 +157,7 @@ export class SearchIndexBuilder {
             if (!team)
                 continue;
 
-            const normalizedText = entry.text.replace(/\s+/g, ' ').trim();
+            const normalizedText = entry.text.replace(kWhitespacePattern, ' ').trim();
             const label = entry.summary?.trim() || (
                 normalizedText.length > 80
                     ? `${normalizedText.slice(0, 79)}…`
@@ -423,12 +431,12 @@ export class SearchIndexBuilder {
 
     static #stripMarkdown(markdown: string): string {
         return markdown
-            .replace(/```[^\n]*\n?/g, ' ')
-            .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-            .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-            .replace(/^[ \t]*(?:#{1,6}|>+|\d+\.|[-*+])[ \t]+/gm, '')
-            .replace(/(\*\*|__|\*|_|`|~~)/g, '')
-            .replace(/\s+/g, ' ')
+            .replace(kCodeFencePattern, ' ')
+            .replace(kImagePattern, '$1')
+            .replace(kLinkPattern, '$1')
+            .replace(kBlockPrefixPattern, '')
+            .replace(kInlineMarkdownPattern, '')
+            .replace(kWhitespacePattern, ' ')
             .trim();
     }
 
@@ -531,7 +539,7 @@ export class SearchIndexBuilder {
             return false;
 
         for (const candidate of ifNoneMatch.split(',')) {
-            const normalized = candidate.trim().replace(/^W\//, '');
+            const normalized = candidate.trim().replace(kWeakEtagPrefixPattern, '');
             if (normalized === '*' || normalized === etag)
                 return true;
         }

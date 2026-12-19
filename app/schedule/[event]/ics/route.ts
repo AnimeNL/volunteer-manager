@@ -18,6 +18,15 @@ const kDefaultRefreshMinutes = 15;
 const kMaxCacheAgeSeconds = 300;
 const kMaxOctetsPerLine = 75;
 
+const kIcsUtcStripPattern = /[-:]/g;
+const kIcsUtcMillisPattern = /\.\d{3}/;
+const kIcsEscapePattern = /[\\;,]|\r?\n/g;
+const kIcsEscapeMap: Record<string, string> = {
+    '\\': '\\\\',
+    ';': '\\;',
+    ',': '\\,',
+};
+
 interface CalendarEventEntry {
     description?: string;
     endMs: number;
@@ -28,15 +37,13 @@ interface CalendarEventEntry {
 }
 
 function formatIcsUtc(epochMs: number): string {
-    return new Date(epochMs).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    return new Date(epochMs).toISOString()
+        .replace(kIcsUtcStripPattern, '')
+        .replace(kIcsUtcMillisPattern, '');
 }
 
 function escapeIcsText(value: string): string {
-    return value
-        .replace(/\\/g, '\\\\')
-        .replace(/;/g, '\\;')
-        .replace(/,/g, '\\,')
-        .replace(/\r?\n/g, '\\n');
+    return value.replace(kIcsEscapePattern, match => kIcsEscapeMap[match] ?? '\\n');
 }
 
 /**

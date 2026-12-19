@@ -126,7 +126,7 @@ export function groupEntriesByDay<T extends { endMs: number; isPast: boolean; st
     entries: readonly T[],
     timeZone: string): GroupedScheduleDay<T>[]
 {
-    const dayMap = new Map<string, { dateKey: string; entries: T[]; label: string }>();
+    const dayMap = new Map<string, GroupedScheduleDay<T>>();
 
     for (const entry of entries) {
         const logicalDate = getLogicalDate(toEventTime(entry.startMs, timeZone));
@@ -134,26 +134,32 @@ export function groupEntriesByDay<T extends { endMs: number; isPast: boolean; st
 
         let day = dayMap.get(dateKey);
         if (!day) {
-            day = { dateKey, entries: [], label: formatDate(logicalDate, 'dddd') };
+            day = {
+                dateKey,
+                entries: [],
+                isPast: false,
+                label: formatDate(logicalDate, 'dddd'),
+                showPastDivider: false,
+            };
             dayMap.set(dateKey, day);
         }
 
         day.entries.push(entry);
     }
 
-    const sorted = [ ...dayMap.values() ]
-        .map(day => {
-            day.entries.sort(compareTimeslots);
-            return { ...day, isPast: day.entries.every(entry => entry.isPast) };
-        })
-        .sort((lhs, rhs) =>
-            Number(lhs.isPast) - Number(rhs.isPast) ||
-            lhs.dateKey.localeCompare(rhs.dateKey));
+    const days = [ ...dayMap.values() ];
+    for (const day of days) {
+        day.entries.sort(compareTimeslots);
+        day.isPast = day.entries.every(entry => entry.isPast);
+    }
 
-    return sorted.map((day, index) => ({
-        ...day,
-        showPastDivider: index > 0 && day.isPast && !sorted[index - 1].isPast,
-    }));
+    days.sort((lhs, rhs) =>
+        Number(lhs.isPast) - Number(rhs.isPast) || lhs.dateKey.localeCompare(rhs.dateKey));
+
+    for (let i = 1; i < days.length; i++)
+        days[i].showPastDivider = days[i].isPast && !days[i - 1].isPast;
+
+    return days;
 }
 
 /**

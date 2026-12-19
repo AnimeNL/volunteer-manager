@@ -26,6 +26,8 @@ const kTypeScoreBonus: Record<SearchResultType, number> = {
     shortcut: -0.01,
 };
 
+const kWhitespacePattern = /\s+/;
+
 /**
  * Pre-normalized entry retained in memory on the client for zero-allocation keystroke scoring.
  */
@@ -77,9 +79,14 @@ export class SearchEngine {
             return [];
 
         const queryNormalized = normalizeString(query);
-        const tokens = queryNormalized.split(/\s+/).filter(Boolean);
+        const tokens = queryNormalized.split(kWhitespacePattern).filter(Boolean);
         const { fuzziness, limit, minimumScore } = this.#config;
-        const results: SearchResultItem[] = [];
+        const candidates: {
+            entry: IndexedSearchEntry;
+            matchSource: 'answer' | 'label';
+            score: number;
+            subtitle: string;
+        }[] = [];
 
         for (const entry of this.#entries) {
             const labelScore = this.#scoreLabel(entry, query, queryNormalized, tokens, fuzziness);
@@ -106,24 +113,26 @@ export class SearchEngine {
                 score -= 0.02;
             }
 
-            results.push({
-                avatar: entry.avatar,
-                hidden: entry.hidden,
-                href: entry.href,
-                icon: entry.icon,
-                id: entry.id,
-                label: entry.label,
-                limited: entry.limited,
-                matchSource,
-                score,
-                subtitle,
-                teamColour: entry.teamColour,
-                type: entry.type,
-            });
+            candidates.push({ entry, matchSource, score, subtitle });
         }
 
-        results.sort((lhs, rhs) => rhs.score - lhs.score || lhs.label.localeCompare(rhs.label));
-        return results.slice(0, limit);
+        candidates.sort((lhs, rhs) =>
+            rhs.score - lhs.score || lhs.entry.label.localeCompare(rhs.entry.label));
+
+        return candidates.slice(0, limit).map(({ entry, matchSource, score, subtitle }) => ({
+            avatar: entry.avatar,
+            hidden: entry.hidden,
+            href: entry.href,
+            icon: entry.icon,
+            id: entry.id,
+            label: entry.label,
+            limited: entry.limited,
+            matchSource,
+            score,
+            subtitle,
+            teamColour: entry.teamColour,
+            type: entry.type,
+        }));
     }
 
     #createEntry(

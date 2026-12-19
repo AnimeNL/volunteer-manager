@@ -17,7 +17,7 @@ import { styled } from '@mui/material/styles';
 
 import type { SearchResultItem } from './searchTypes';
 import { IconBadge } from '../components/IconBadge';
-import { SearchResultRow, getSearchOptionId } from './SearchResultRow';
+import { SearchResultRow, getSearchOptionId, prepareHighlightQuery } from './SearchResultRow';
 import { floatingPillShadow, mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
 
@@ -93,6 +93,7 @@ export function SearchOverlay(props: SearchOverlayProps) {
 
     const showOverlay = open && Boolean(anchorEl);
     const trimmedQuery = query.trim();
+    const highlightQuery = prepareHighlightQuery(query);
 
     return (
         <Popper
@@ -140,11 +141,11 @@ export function SearchOverlay(props: SearchOverlayProps) {
                                 <SearchResultRow
                                     key={item.id}
                                     active={index === activeIndex}
+                                    highlightQuery={highlightQuery}
                                     id={getSearchOptionId(listboxId, index)}
                                     item={item}
                                     onHover={() => onActiveIndexChange(index)}
-                                    onSelect={onSelect}
-                                    query={query} />
+                                    onSelect={onSelect} />
                             )) }
                         </ResultsList>
                         <OverlayFooter>
