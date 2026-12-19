@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import AddBoxOutlinedIcon from '@mui/icons-material/AddBoxOutlined';
 import Box from '@mui/material/Box';
@@ -144,21 +144,19 @@ export function CreateVolunteerTicketCell(props: {
 }) {
     const [ open, setOpen ] = useState(false);
 
-    const handleStopPropagation = useCallback((event: React.MouseEvent) => {
+    const handleStopPropagation = (event: React.MouseEvent) => {
         event.stopPropagation();
-    }, []);
+    };
 
-    const handleOpen = useCallback((event: React.MouseEvent) => {
+    const handleOpen = (event: React.MouseEvent) => {
         event.stopPropagation();
         setOpen(true);
-    }, []);
+    };
 
-    const handleClose = useCallback(() => setOpen(false), []);
+    const handleClose = () => setOpen(false);
 
     const eventSlug = props.context?.eventSlug;
-    const action = useMemo(
-        () => eventSlug ? createVolunteerTicket.bind(null, eventSlug, props.row.id) : undefined,
-        [ eventSlug, props.row.id ]);
+    const action = eventSlug ? createVolunteerTicket.bind(null, eventSlug, props.row.id) : undefined;
 
     if (!!props.row.order || !props.context || !action)
         return null;

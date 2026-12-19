@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { SelectElement, useFormContext } from '@proxy/react-hook-form-mui';
 
@@ -63,12 +63,12 @@ interface VolunteerChangeRoleQuickActionProps {
 export function VolunteerChangeRoleQuickAction(props: VolunteerChangeRoleQuickActionProps) {
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogClose = useCallback(() => setDialogOpen(false), []);
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), []);
+    const handleDialogClose = () => setDialogOpen(false);
+    const handleDialogOpen = () => setDialogOpen(true);
 
-    const defaultValues = useMemo(() => ({
+    const defaultValues = {
         role: props.currentRole,
-    }), [ props.currentRole ]);
+    };
 
     return (
         <>

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Button from '@mui/material/Button';
 import List from '@mui/material/List';
@@ -127,14 +127,14 @@ export function VolunteerChangeTeamQuickAction(props: VolunteerChangeTeamQuickAc
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
     const [ selectedTeam, setSelectedTeam ] = useState<TeamOption | undefined>();
 
-    const handleDialogClose = useCallback(() => {
+    const handleDialogClose = () => {
         setDialogOpen(false);
         setTimeout(() => setSelectedTeam(undefined), 300);
-    }, []);
+    };
 
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), []);
+    const handleDialogOpen = () => setDialogOpen(true);
 
-    const handleSubmit = useCallback(async (subject?: string, message?: string)
+    const handleSubmit = async (subject?: string, message?: string)
         : Promise<ServerActionResult> =>
     {
         if (!selectedTeam)
@@ -145,7 +145,7 @@ export function VolunteerChangeTeamQuickAction(props: VolunteerChangeTeamQuickAc
             subject,
             message,
         });
-    }, [ action, selectedTeam ]);
+    };
 
     return (
         <>

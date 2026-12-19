@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useForm } from '@app/components/proxy/react-hook-form-mui';
 
@@ -183,13 +183,12 @@ export function VendorSchedule(props: VendorScheduleProps) {
 
     const formContext = useForm();
 
-    const handleChange = useCallback((events: ScheduleEvent[]) => {
+    const handleChange = (events: ScheduleEvent[]) => {
         setEvents(events);
 
         // Trigger an invalidation in the form:
         formContext.setValue('_internal', 'none', { shouldDirty: true });
-
-     }, [ formContext ]);
+     };
 
     async function handleSubmit() {
         return props.action({

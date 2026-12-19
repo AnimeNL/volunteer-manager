@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { default as MuiLink } from '@mui/material/Link';
@@ -76,7 +76,7 @@ export function ShiftOfferRequestCard(props: ShiftOfferRequestCardProps) {
     const [ loading, setLoading ] = useState<boolean>(false);
     const [ error, setError ] = useState<string | undefined>();
 
-    const handleDecision = useCallback(async (approved: boolean) => {
+    const handleDecision = async (approved: boolean) => {
         setLoading(true);
         setError(undefined);
 
@@ -99,7 +99,7 @@ export function ShiftOfferRequestCard(props: ShiftOfferRequestCardProps) {
 
         setError(result.error ?? 'Could not update the shift offer request.');
         setLoading(false);
-    }, [ eventSlug, request.scheduleId, router, teamSlug ]);
+    };
 
     const avatarUrl = request.avatar ? `/blob/${request.avatar}.png` : undefined;
     const whatsAppDigits = request.phoneNumber?.replace(/[^\d]/g, '');

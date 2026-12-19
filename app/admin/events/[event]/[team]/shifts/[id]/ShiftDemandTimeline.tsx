@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 
 import { SelectElement, useFormContext } from '@proxy/react-hook-form-mui';
 
@@ -104,7 +104,7 @@ export function ShiftDemandTimeline(props: ShiftDemandTimelineProps) {
     const [ selectedShiftEntry, setSelectedShiftEntry ] = useState<TimelineEvent | undefined>();
     const [ selectedResolver, setSelectedResolver ] = useState<PromiseResolver | undefined>();
 
-    const handleSettings = useCallback(async (entry: TimelineEvent) => {
+    const handleSettings = async (entry: TimelineEvent) => {
         if (!entry.editable || !entry.volunteers || !entry.animeConLabel)
             return undefined;
 
@@ -112,21 +112,20 @@ export function ShiftDemandTimeline(props: ShiftDemandTimelineProps) {
             setSelectedShiftEntry(entry);
             setSelectedResolver(() => resolve);
         });
-    }, [ /* no deps */ ]);
+    };
 
     const handleSettingsClose =
-        useCallback(() => setSelectedShiftEntry(undefined), [ /* no deps */ ]);
+        () => setSelectedShiftEntry(undefined);
 
-    const handleSettingsDelete = useCallback(async () => {
+    const handleSettingsDelete = async () => {
         if (!selectedShiftEntry || !selectedResolver)
             return { error: <>I forgot which shift was selected, sorry!</> };
 
         selectedResolver({ delete: true });
         return { close: true } as const;
+    };
 
-    }, [ selectedResolver, selectedShiftEntry ]);
-
-    const handleSettingsUpdate = useCallback(async (data: any) => {
+    const handleSettingsUpdate = async (data: any) => {
         if (!selectedShiftEntry || !selectedResolver)
             throw new Error('Context is lost, please refresh the page.');
 
@@ -144,8 +143,7 @@ export function ShiftDemandTimeline(props: ShiftDemandTimelineProps) {
         });
 
         return { success: true, close: true };
-
-    }, [ selectedResolver, selectedShiftEntry ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 

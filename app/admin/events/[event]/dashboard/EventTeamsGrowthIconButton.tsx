@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import IconButton from '@mui/material/IconButton';
 import SsidChartIcon from '@mui/icons-material/SsidChart';
@@ -45,8 +45,8 @@ interface EventTeamsGrowthIconButtonProps {
 export function EventTeamsGrowthIconButton(props: EventTeamsGrowthIconButtonProps) {
     const [ open, setOpen ] = useState<boolean>(false);
 
-    const handleClose = useCallback(() => setOpen(false), [ ]);
-    const handleOpen = useCallback(() => setOpen(true), [ ]);
+    const handleClose = () => setOpen(false);
+    const handleOpen = () => setOpen(true);
 
     const fetchDataFn = fetchTeamGrowth.bind(
         null, props.eventId, props.eventSlug, [ props.teamId ]);

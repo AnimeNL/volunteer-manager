@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
@@ -62,26 +62,25 @@ export default function AvailabilityFormTimeline(props: AvailabilityFormTimeline
     const [ selectedResolver, setSelectedResolver ] =
         useState<(response?: TimelineEventMutation) => void | undefined>();
 
-    const handleSettings = useCallback(async (event: TimelineEvent) => {
+    const handleSettings = async (event: TimelineEvent) => {
         return new Promise<TimelineEventMutation | undefined>(resolve => {
             setSelectedEvent(event);
             setSelectedResolver(() => resolve);
         });
-    }, [ /* no deps */ ]);
+    };
 
     const handleSettingsClose =
-        useCallback(() => setSelectedEvent(undefined), [ /* no deps */ ]);
+        () => setSelectedEvent(undefined);
 
-    const handleSettingsDelete = useCallback(async () => {
+    const handleSettingsDelete = async () => {
         if (!selectedEvent || !selectedResolver)
             throw new Error('Context on the selected timeslot has been lost.');
 
         selectedResolver(/* delete= */ { delete: true });
         return { close: true } as const;
+    };
 
-    }, [ selectedResolver, selectedEvent ]);
-
-    const handleSettingsUpdate = useCallback(async (data: any) => {
+    const handleSettingsUpdate = async (data: any) => {
         if (!selectedEvent || !selectedResolver)
             return;
 
@@ -99,8 +98,7 @@ export default function AvailabilityFormTimeline(props: AvailabilityFormTimeline
         });
 
         setSelectedEvent(undefined);
-
-    }, [ selectedResolver, selectedEvent ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 

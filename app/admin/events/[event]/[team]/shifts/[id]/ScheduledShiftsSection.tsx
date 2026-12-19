@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useContext, useMemo } from 'react';
+import { useContext, } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Timeline, type TimelineEvent } from '@app/admin/components/Timeline';
@@ -52,10 +52,10 @@ export function ScheduledShiftsSection(props: ScheduledShiftsSectionProps) {
     const { event } = props;
 
     const includeAllTeams = useContext(VisibilityContext);
-    const shifts = useMemo(() => props.shifts.filter(shift => {
+    const shifts = props.shifts.filter(shift => {
         return includeAllTeams || shift.animeConTeamId === props.teamId;
 
-    }), [ includeAllTeams, props.shifts, props.teamId ]);
+    });
 
     const min = Temporal.ZonedDateTime.from(event.startTime)
         .withTimeZone(event.timezone).with({ hour: 6, minute: 0, second: 0 })

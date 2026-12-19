@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useContext, useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 
 import { SelectElement } from '@proxy/react-hook-form-mui';
 import { TimePickerElement } from '@proxy/react-hook-form-mui-date-pickers';
@@ -210,25 +210,24 @@ export function ScheduleImpl(props: ScheduleImplProps) {
     const [ dialogEvent, setDialogEvent ] = useState<ScheduleEvent | undefined>();
     const [ dialogResolver, setDialogResolver ] = useState<DialogResolver>();
 
-    const handleShiftDialogClose = useCallback(() => {
+    const handleShiftDialogClose = () => {
         setDialogEvent(undefined);
         if (!!dialogResolver) {
             dialogResolver(/* do nothing */);
             setDialogResolver(undefined);
         }
-    }, [ dialogResolver ]);
+    };
 
-    const handleShiftDialogDelete = useCallback(() => {
+    const handleShiftDialogDelete = () => {
         if (!dialogEvent || !dialogResolver)
             return;
 
         dialogResolver({ delete: true });
         setDialogResolver(undefined);
         setDialogEvent(undefined);
+    };
 
-    }, [ dialogEvent, dialogResolver ]);
-
-    const handleShiftDialogUpdate = useCallback(async (event: ScheduleEvent) => {
+    const handleShiftDialogUpdate = async (event: ScheduleEvent) => {
         if (!dialogEvent || !dialogResolver)
             return { success: false, error: 'Context on the selected shift has been lost.' };
 
@@ -261,15 +260,14 @@ export function ScheduleImpl(props: ScheduleImplProps) {
         }
 
         return { success: false, error: 'You need to select a shift to assign them to!' };
+    };
 
-    }, [ dialogEvent, dialogResolver, shifts ]);
-
-    const handleDoubleClick = useCallback(async (event: ScheduleEvent) => {
+    const handleDoubleClick = async (event: ScheduleEvent) => {
         return new Promise<ScheduleEventMutation | undefined>(resolve => {
             setDialogEvent(event);
             setDialogResolver(() => resolve);
         });
-    }, [ /* no dependencies */ ]);
+    };
 
     const dialogDefaultValues = useMemo(() => {
         if (!dialogEvent)
@@ -289,9 +287,9 @@ export function ScheduleImpl(props: ScheduleImplProps) {
 
     const [ historyDialogEvent, setHistoryDialogEvent ] = useState<ScheduleEvent | undefined>();
 
-    const handleHistoryDialogClose = useCallback(() => {
+    const handleHistoryDialogClose = () => {
         setHistoryDialogEvent(undefined);
-    }, [ /* no dependencies */ ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Interaction: right click -> recent shift context menu
@@ -303,16 +301,15 @@ export function ScheduleImpl(props: ScheduleImplProps) {
     const [ contextMenuPosition, setContextMenuPosition ] = useState<PopoverPosition | undefined>();
     const [ contextMenuResolver, setContextMenuResolver ] = useState<ContextMenuResolver>();
 
-    const handleRightClickMenuRemove = useCallback(() => {
+    const handleRightClickMenuRemove = () => {
         if (!contextMenuEvent || !contextMenuResolver)
             return;
 
         contextMenuResolver({ delete: true });
         setContextMenuEvent(undefined);
+    };
 
-    }, [ contextMenuEvent, contextMenuResolver ]);
-
-    const handleRightClickMenuDetails = useCallback(() => {
+    const handleRightClickMenuDetails = () => {
         if (!contextMenuEvent || !contextMenuResolver)
             return;
 
@@ -322,10 +319,9 @@ export function ScheduleImpl(props: ScheduleImplProps) {
             if (!!contextMenuResolver)
                 contextMenuResolver(mutation);
         });
+    };
 
-    }, [ contextMenuEvent, contextMenuResolver, handleDoubleClick ]);
-
-    const handleRightClickMenuHistory = useCallback(() => {
+    const handleRightClickMenuHistory = () => {
         if (!contextMenuEvent || !contextMenuResolver)
             return;
 
@@ -333,10 +329,9 @@ export function ScheduleImpl(props: ScheduleImplProps) {
 
         contextMenuResolver(/* do nothing */);
         setContextMenuEvent(undefined);
+    };
 
-    }, [ contextMenuEvent, contextMenuResolver ]);
-
-    const applyContextMenuUpdate = useCallback((patch: Partial<AdminScheduleEvent>) => {
+    const applyContextMenuUpdate = (patch: Partial<AdminScheduleEvent>) => {
         if (!contextMenuEvent || !contextMenuResolver)
             return;
 
@@ -351,26 +346,25 @@ export function ScheduleImpl(props: ScheduleImplProps) {
             } as ScheduleEventMutation['update'],
         });
         setContextMenuEvent(undefined);
+    };
 
-    }, [ contextMenuEvent, contextMenuResolver ]);
-
-    const handleRightClickMenuApproveOffer = useCallback(() => {
+    const handleRightClickMenuApproveOffer = () => {
         applyContextMenuUpdate({ available: true, offerRequested: false });
-    }, [ applyContextMenuUpdate ]);
+    };
 
-    const handleRightClickMenuDismissOffer = useCallback(() => {
+    const handleRightClickMenuDismissOffer = () => {
         applyContextMenuUpdate({ offerRequested: false });
-    }, [ applyContextMenuUpdate ]);
+    };
 
-    const handleRightClickMenuToggleAvailable = useCallback(() => {
+    const handleRightClickMenuToggleAvailable = () => {
         const current = contextMenuEvent as AdminScheduleEvent | undefined;
         if (!current)
             return;
 
         applyContextMenuUpdate({ available: !current.available });
-    }, [ applyContextMenuUpdate, contextMenuEvent ]);
+    };
 
-    const handleRightClickMenuSelect = useCallback((shiftId: number) => {
+    const handleRightClickMenuSelect = (shiftId: number) => {
         if (!contextMenuEvent || !contextMenuResolver)
             return;
 
@@ -389,18 +383,15 @@ export function ScheduleImpl(props: ScheduleImplProps) {
         }
 
         setContextMenuEvent(undefined);
+    };
 
-    }, [ contextMenuEvent, contextMenuResolver, shifts ]);
-
-    const handleRightClickMenuClose = useCallback(() => {
+    const handleRightClickMenuClose = () => {
         setContextMenuEvent(undefined);
         if (!!contextMenuResolver)
             contextMenuResolver(/* do nothing */);
+    };
 
-    }, [ contextMenuResolver ]);
-
-    const handleRightClick = useCallback(
-        async (event: ScheduleEvent, domEvent: React.MouseEvent<HTMLElement>) => {
+    const handleRightClick = async (event: ScheduleEvent, domEvent: React.MouseEvent<HTMLElement>) => {
             return new Promise<ScheduleEventMutation | undefined>(resolve => {
                 setContextMenuEvent(event);
                 setContextMenuPosition({
@@ -410,21 +401,20 @@ export function ScheduleImpl(props: ScheduleImplProps) {
 
                 setContextMenuResolver(() => resolve);
             });
-
-        }, [ /* no dependencies */ ]);
+        };
 
     // ---------------------------------------------------------------------------------------------
     // Interaction: Collapse and/or expand resources
     // ---------------------------------------------------------------------------------------------
 
-    const handleExpansionChange = useCallback((resource: ScheduleResource, expanded: boolean) => {
+    const handleExpansionChange = (resource: ScheduleResource, expanded: boolean) => {
         const updatedSections = { ...sections, [resource.originalName]: !expanded };
         setSections(updatedSections);
 
         updateScheduleSettings({ expandSections: JSON.stringify(updatedSections) }).catch(error => {
             console.error(`Unable to store user settings: ${error}`);
         });
-    }, [ sections ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 

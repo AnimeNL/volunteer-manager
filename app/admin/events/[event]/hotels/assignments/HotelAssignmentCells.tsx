@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import { default as MuiLink } from '@mui/material/Link';
 import Badge from '@mui/material/Badge';
@@ -175,15 +175,15 @@ export function HotelCommunicationCell(props: HotelCommunicationCellProps) {
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
     const [ openCounter, setOpenCounter ] = useState<number>(0);
 
-    const handleCloseMenu = useCallback(() => setMenuAnchor(null), [ /* no deps */ ]);
-    const handleCloseDialog = useCallback(() => setDialogOpen(false), [ /* no deps */ ]);
+    const handleCloseMenu = () => setMenuAnchor(null);
+    const handleCloseDialog = () => setDialogOpen(false);
 
-    const handleSelectRecipient = useCallback((recipient: HotelBookingRecipient) => {
+    const handleSelectRecipient = (recipient: HotelBookingRecipient) => {
         setMenuAnchor(null);
         setSelectedRecipient(recipient);
         setOpenCounter(n => n + 1);
         setDialogOpen(true);
-    }, [ /* no deps */ ]);
+    };
 
     const recipients: HotelBookingRecipient[] = [];
     if (props.row.hotelId) {

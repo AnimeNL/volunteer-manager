@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import DeleteIcon from '@mui/icons-material/Delete';
 import IconButton from '@mui/material/IconButton';
@@ -28,8 +28,8 @@ interface DeleteIncidentActionProps {
 export function DeleteIncidentAction(props: DeleteIncidentActionProps) {
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogClose = useCallback(() => setDialogOpen(false), [ ]);
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), [ ]);
+    const handleDialogClose = () => setDialogOpen(false);
+    const handleDialogOpen = () => setDialogOpen(true);
 
     return (
         <>

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Chip from '@mui/material/Chip';
@@ -34,8 +34,8 @@ interface ApplicationRestrictedChipProps {
 export function ApplicationRestrictedChip(props: ApplicationRestrictedChipProps) {
     const [ open, setOpen ] = useState<boolean>(false);
 
-    const handleDialogClose = useCallback(() => setOpen(false), [ ]);
-    const handleDialogOpen = useCallback(() => setOpen(true), [ ]);
+    const handleDialogClose = () => setOpen(false);
+    const handleDialogOpen = () => setOpen(true);
 
     return (
         <>

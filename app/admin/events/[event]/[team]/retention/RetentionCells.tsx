@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { TextFieldElement } from '@proxy/react-hook-form-mui';
@@ -222,13 +222,13 @@ export function RetentionActionsCell(props: {
 
     const router = useRouter();
 
-    const handleWhatsAppClose = useCallback(() => setWhatsAppOpen(false), [ ]);
-    const handleWhatsAppOpen = useCallback(() => {
+    const handleWhatsAppClose = () => setWhatsAppOpen(false);
+    const handleWhatsAppOpen = () => {
         setWhatsAppSuccessLink(undefined);
         setWhatsAppOpen(true);
-    }, []);
+    };
 
-    const handleWhatsAppSubmit = useCallback(async (data: { message: string }) => {
+    const handleWhatsAppSubmit = async (data: { message: string }) => {
         if (!props.context)
             return { success: false, error: 'Context is missing.' };
 
@@ -250,8 +250,7 @@ export function RetentionActionsCell(props: {
             success: true,
             message: 'Message prepared! Click the link below to open WhatsApp.',
         };
-
-    }, [ props.context, props.row.id, router ]);
+    };
 
     if (props.row.status !== 'Unknown' && props.row.status !== 'Contacting')
         return '···';

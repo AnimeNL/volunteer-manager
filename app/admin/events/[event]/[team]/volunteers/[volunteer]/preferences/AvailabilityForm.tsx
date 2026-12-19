@@ -4,7 +4,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { AutocompleteElement, SelectElement, TextFieldElement, useFormContext }
     from '@proxy/react-hook-form-mui';
@@ -188,9 +188,7 @@ export function AvailabilityForm(props: AvailabilityFormProps) {
     let tearDownDayAfter: string = 'No';
 
     const serialisedBuildUpTearDown = watch('buildUpTearDown');
-    const validatedBuildUpTearDown = useMemo(
-        () => parseAvailabilityBuildUpTearDown(serialisedBuildUpTearDown),
-        [ serialisedBuildUpTearDown ]);
+    const validatedBuildUpTearDown = parseAvailabilityBuildUpTearDown(serialisedBuildUpTearDown);
 
     if (validatedBuildUpTearDown) {
         buildUpDayBefore = validatedBuildUpTearDown.buildUpDayBefore;
@@ -199,7 +197,7 @@ export function AvailabilityForm(props: AvailabilityFormProps) {
         tearDownDayAfter = validatedBuildUpTearDown.tearDownDayAfter;
     }
 
-    const handleBuildUpTearDownChange = useCallback((field: string, event: unknown, value: any) => {
+    const handleBuildUpTearDownChange = (field: string, event: unknown, value: any) => {
         const buildUpTearDown =
             { buildUpDayBefore, buildUpOpening, tearDownClosing, tearDownDayAfter };
 
@@ -208,15 +206,12 @@ export function AvailabilityForm(props: AvailabilityFormProps) {
         setValue('buildUpTearDown', JSON.stringify(buildUpTearDown), {
             shouldDirty: true,
         });
-
-    }, [ buildUpDayBefore, buildUpOpening, setValue, tearDownClosing, tearDownDayAfter ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 
     const timeslotsDefaultValue = defaultValues?.timeslotsStr;
-    const timeslotsFieldNames = useMemo(() => {
-        return [ ...Array(props.timeslots.limit) ].map((_, index) => `timeslots.${index}`);
-    }, [ props.timeslots.limit ]);
+    const timeslotsFieldNames = [ ...Array(props.timeslots.limit) ].map((_, index) => `timeslots.${index}`);
 
     useEffect(() => {
         const timeslotsStr = getValues('timeslotsStr') || timeslotsDefaultValue;
@@ -253,7 +248,7 @@ export function AvailabilityForm(props: AvailabilityFormProps) {
         parseInitialAvailabilityExceptions(
             defaultValues?.exceptions, firstValidException, lastValidException));
 
-    const handleTimelineChange = useCallback((timeslots: TimelineEvent[]) => {
+    const handleTimelineChange = (timeslots: TimelineEvent[]) => {
         setTimeslots(timeslots);
         setValue('exceptions', JSON.stringify(timeslots.map(timeslot => {
             if (!timeslot.start || !timeslot.end || !timeslot.animeConState)
@@ -266,18 +261,17 @@ export function AvailabilityForm(props: AvailabilityFormProps) {
             };
 
         })), { shouldDirty: true });
-
-    }, [ setValue ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 
-    const changeHandlers = useMemo(() => ({
+    const changeHandlers = {
         buildUpDayBefore: handleBuildUpTearDownChange.bind(null, 'buildUpDayBefore'),
         buildUpOpening: handleBuildUpTearDownChange.bind(null, 'buildUpOpening'),
         tearDownClosing: handleBuildUpTearDownChange.bind(null, 'tearDownClosing'),
         tearDownDayAfter: handleBuildUpTearDownChange.bind(null, 'tearDownDayAfter'),
 
-    }), [ handleBuildUpTearDownChange ]);
+    };
 
     return (
         <>

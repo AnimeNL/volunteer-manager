@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useCallback, useMemo } from 'react';
 
 import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
 
@@ -19,11 +18,11 @@ import { FormProvider } from '@components/FormProvider';
  * the thousands of individual tickets created through our ticketing partners.
  */
 export function TicketSearchBar(props: { eventSlug: string; query?: string }) {
-    const defaultValues = useMemo(() => ({
+    const defaultValues = {
         query: props.query ?? '',
-    }), [ props.query ]);
+    };
 
-    const handleSubmit = useCallback(async (data: { query: string }) => {
+    const handleSubmit = async (data: { query: string }) => {
         if (!data.query)
             return { success: true };  // silently ignore
 
@@ -35,8 +34,7 @@ export function TicketSearchBar(props: { eventSlug: string; query?: string }) {
             success: true,
             redirect,
         };
-
-    }, [ props.eventSlug ]);
+    };
 
     return (
         <FormProvider action={handleSubmit} defaultValues={defaultValues}>

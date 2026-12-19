@@ -5,7 +5,7 @@
 
 import type React from 'react';
 import Link from '@app/LinkProxy';
-import { createContext, useCallback, useMemo, useState } from 'react';
+import { createContext, useMemo, useState } from 'react';
 import useSWR from 'swr';
 
 import Alert from '@mui/material/Alert';
@@ -182,21 +182,19 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
 
     // Called when the selected `date` has changed. The given `date` may either be a string when a
     // particular button has been selected, or `undefined` when all buttons have been unselected.
-    const handleDateChange = useCallback((event: unknown, date?: string) => {
+    const handleDateChange = (event: unknown, date?: string) => {
         setDate(date ?? undefined);
         updateScheduleSettings({ date: date || '' })
             .catch(error => console.error(`Unable to save a setting: ${error}`));
-
-    }, [ /* no dependencies */ ]);
+    };
 
     // Called when the inclusive shifts setting has changed. This means that shifts from other teams
     // can now be scheduled for volunteers in this team.
-    const handleInclusiveShiftsChange = useCallback((event: unknown, inclusiveShifts: boolean) => {
+    const handleInclusiveShiftsChange = (event: unknown, inclusiveShifts: boolean) => {
         setInclusiveShifts(!!inclusiveShifts);
         updateScheduleSettings({ inclusiveShifts })
             .catch(error => console.error(`Unable to save a setting: ${error}`));
-
-    }, [ /* no dependencies */ ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 
@@ -274,20 +272,19 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
     }
 
     // Closes the processing error that's shown, if any.
-    const doCloseError = useCallback(() => setProcessingError(undefined), [ /* no dependencies */ ])
+    const doCloseError = () => setProcessingError(undefined)
 
     // ---------------------------------------------------------------------------------------------
 
     const [ highlightDialogOpen, setHighlightDialogOpen ] = useState<boolean>(false);
 
-    const handleHighlightDialogClose = useCallback(() => setHighlightDialogOpen(false), []);
-    const handleHighlightDialogOpen = useCallback(() => setHighlightDialogOpen(true), []);
+    const handleHighlightDialogClose = () => setHighlightDialogOpen(false);
+    const handleHighlightDialogOpen = () => setHighlightDialogOpen(true);
 
-    const handleUpdateHighlightedShifts = useCallback(async (shiftIds: number[]) => {
+    const handleUpdateHighlightedShifts = async (shiftIds: number[]) => {
         setHighlightedShifts(shiftIds.join(','));
         await mutate();  // invalidate the `schedule`
-
-    }, [ mutate ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 

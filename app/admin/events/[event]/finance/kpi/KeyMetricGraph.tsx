@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useMemo } from 'react';
 
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
@@ -40,13 +39,10 @@ interface KeyMetricGraphProps {
  * of sales, optionally grouped by sale category.
  */
 export function KeyMetricGraph(props: KeyMetricGraphProps) {
-    const series = useMemo(() => {
-        return props.series.map(series => ({
+    const series = props.series.map(series => ({
             valueFormatter: (value: number | null) => formatMetric(value ?? 0, props.type),
             ...series,
         }));
-
-    }, [ props.series, props.type ]);
 
     return (
         <ChartsContainerPremium height={100} series={series}

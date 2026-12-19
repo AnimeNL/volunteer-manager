@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
@@ -34,8 +34,8 @@ interface TicketQrActionProps {
 export function TicketQrAction(props: TicketQrActionProps) {
     const [ open, setOpen ] = useState<boolean>(false);
 
-    const handleClose = useCallback(() => setOpen(false), []);
-    const handleOpen = useCallback(() => setOpen(true), []);
+    const handleClose = () => setOpen(false);
+    const handleOpen = () => setOpen(true);
 
     return (
         <>

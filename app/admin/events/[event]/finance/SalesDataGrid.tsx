@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { DataGridPremium, GRID_TREE_DATA_GROUPING_FIELD, type DataGridPremiumProps }
     from '@mui/x-data-grid-premium';
@@ -159,9 +159,9 @@ export function SalesDataGrid(props: SalesDataGridProps) {
     const [ salesAggregatesOpen, setSalesAggregatesOpen ] = useState<boolean>();
     const [ salesDialogRow, setSalesDialogRow ] = useState<SalesDataGridRow | null>();
 
-    const closeSalesDialog = useCallback(() => setSalesDialogRow(null), [ /* no dependencies */ ]);
+    const closeSalesDialog = () => setSalesDialogRow(null);
 
-    const columnDefinitions: DataGridPremiumProps<SalesDataGridRow>['columns'] = useMemo(() => [
+    const columnDefinitions: DataGridPremiumProps<SalesDataGridRow>['columns'] = [
         {
             field: 'product',
             headerName: 'Product',
@@ -259,7 +259,7 @@ export function SalesDataGrid(props: SalesDataGridProps) {
                     </IconButton>
                 </Tooltip>
         },
-    ], [ props.disableProductLinks ]);
+    ];
 
     // ---------------------------------------------------------------------------------------------
 
@@ -322,25 +322,16 @@ export function SalesDataGrid(props: SalesDataGridProps) {
 
     }, [ props.rows ]);
 
-    const [ columns, groupingColDef ] = useMemo(() => {
-        if (!requiresCategoryGrouping)
-            return [ columnDefinitions, undefined ];
+    const columns = requiresCategoryGrouping ? columnDefinitions.slice(1) : columnDefinitions;
+    const groupingColDef: DataGridPremiumProps['groupingColDef'] = requiresCategoryGrouping ? {
+        headerName: 'Product',
+        sortable: true,
+        flex: 3,
 
-        const [ _, ...columns ] = columnDefinitions;
-
-        const groupingColDef: DataGridPremiumProps['groupingColDef'] = {
-            headerName: 'Product',
-            sortable: true,
-            flex: 3,
-
-            renderCell: params =>
-                <SalesDataGridGroupingCell href={!props.disableProductLinks && params.row.href}
-                                           {...params} />,
-        };
-
-        return [ columns, groupingColDef ];
-
-    }, [ columnDefinitions, props.disableProductLinks, requiresCategoryGrouping ]);
+        renderCell: params =>
+            <SalesDataGridGroupingCell href={!props.disableProductLinks && params.row.href}
+                                       {...params} />,
+    } : undefined;
 
     // ---------------------------------------------------------------------------------------------
 

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
@@ -46,7 +46,7 @@ interface RemoteGraphDialogProps {
 export function RemoteGraphDialog(props: RemoteGraphDialogProps) {
     const [ cumulative, setCumulative ] = useState<boolean>(true);
 
-    const handleChangeCumulative = useCallback(() => setCumulative(v => !v), [ /* no deps */ ]);
+    const handleChangeCumulative = () => setCumulative(v => !v);
 
     const title = (
         <Stack direction="row" sx={{ justifyContent: 'space-between' }}>

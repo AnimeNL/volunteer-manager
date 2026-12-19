@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import Box from '@mui/material/Box';
@@ -59,7 +59,7 @@ export function FinanceFilterButton(props: FinanceFilterButtonProps) {
     if (filter.utmCampaign)
         activeFilterLabels.push(`utm_campaign: ${filter.utmCampaign}`);
 
-    const updateFilter = useCallback((next: FinancialFilter) => {
+    const updateFilter = (next: FinancialFilter) => {
         const params = new URLSearchParams(searchParams.toString());
         if (next.utmSource)
             params.set('utm_source', next.utmSource);
@@ -73,18 +73,18 @@ export function FinanceFilterButton(props: FinanceFilterButtonProps) {
 
         const query = params.toString();
         router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    }, [ pathname, router, searchParams ]);
+    };
 
-    const handleOpen = useCallback(() => {
+    const handleOpen = () => {
         setTooltipOpen(false);
         setAnchorEl(anchorRef.current);
-    }, []);
+    };
 
-    const handleClear = useCallback(() => {
+    const handleClear = () => {
         updateFilter({});
         setTooltipOpen(false);
         setAnchorEl(null);
-    }, [ updateFilter ]);
+    };
 
     return (
         <>

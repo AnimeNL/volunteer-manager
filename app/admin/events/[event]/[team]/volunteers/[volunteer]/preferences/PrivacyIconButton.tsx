@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import IconButton from '@mui/material/IconButton';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
@@ -17,8 +17,8 @@ import { ResponsiveDialog } from '@components/ResponsiveDialog';
 export function PrivacyIconButton() {
     const [ open, setOpen ] = useState<boolean>(false);
 
-    const handleClose = useCallback(() => setOpen(false), []);
-    const handleOpen = useCallback(() => setOpen(true), []);
+    const handleClose = () => setOpen(false);
+    const handleOpen = () => setOpen(true);
 
     return (
         <>

@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useMemo } from 'react';
 
 import { SelectElement } from '@proxy/react-hook-form-mui';
 
@@ -30,10 +29,10 @@ interface TrainingFormProps {
 export function TrainingForm(props: TrainingFormProps) {
     const { readOnly, trainings } = props;
 
-    const options = useMemo(() => [
+    const options = [
         { id: 0, label: 'No, I will skip this year' },
         ...trainings,
-    ], [ trainings ]);
+    ];
 
     return (
         <Grid size={{ xs: 12 }}>

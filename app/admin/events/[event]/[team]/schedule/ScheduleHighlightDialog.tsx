@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -153,9 +153,7 @@ export function ScheduleHighlightDialog(props: ScheduleHighlightDialogProps) {
     const [ isClearing, setIsClearing ] = useState<boolean>(false);
     const [ isUpdating, setIsUpdating ] = useState<boolean>(false);
 
-    const scopedShifts = useMemo(() => {
-        return props.shifts.filter(shift => shift.localTeam || props.inclusiveShifts);
-    }, [ props.inclusiveShifts, props.shifts ]);
+    const scopedShifts = props.shifts.filter(shift => shift.localTeam || props.inclusiveShifts);
 
     const counts = useMemo(() => {
         let attention = 0;
@@ -227,10 +225,10 @@ export function ScheduleHighlightDialog(props: ScheduleHighlightDialogProps) {
         setIsUpdating(false);
     }
 
-    const handleFilterChange = useCallback((_event: unknown, nextFilter: FilterMode | null) => {
+    const handleFilterChange = (_event: unknown, nextFilter: FilterMode | null) => {
         if (nextFilter !== null)
             setFilter(nextFilter);
-    }, []);
+    };
 
     // ---------------------------------------------------------------------------------------------
 

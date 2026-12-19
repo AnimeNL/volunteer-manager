@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useContext, useState } from 'react';
+import { useContext, useState } from 'react';
 
 import { SelectElement } from '@components/proxy/react-hook-form-mui';
 
@@ -199,11 +199,11 @@ export function Application(props: ApplicationProps) {
     const [ activeDialog, setActiveDialog ] = useState<ApplicationDialog>();
     const [ openedDialogs, setOpenedDialogs ] = useState<Set<ApplicationDialog>>(() => new Set());
 
-    const handleCloseDialog = useCallback(() => setActiveDialog(undefined), []);
-    const handleOpenDialog = useCallback((dialog: ApplicationDialog) => {
+    const handleCloseDialog = () => setActiveDialog(undefined);
+    const handleOpenDialog = (dialog: ApplicationDialog) => {
         setOpenedDialogs(prev => prev.has(dialog) ? prev : new Set(prev).add(dialog));
         setActiveDialog(dialog);
-    }, []);
+    };
 
     let accountAction: React.ReactNode;
     if (canAccessAccounts) {
