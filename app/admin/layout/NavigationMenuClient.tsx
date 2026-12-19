@@ -152,6 +152,17 @@ function NavigationTopLevelItemClient(props: {
     state: Record<string, boolean>,
     updateStateFn: UpdateStateServerAction,
 }) {
+    if ('sections' in props.item) {
+        return (
+            <>
+                { props.item.sections.map(section =>
+                    <NavigationSectionClient
+                        key={section.id} section={section} path={props.path} state={props.state}
+                        updateStateFn={props.updateStateFn} /> ) }
+            </>
+        );
+    }
+
     if ('header' in props.item)
         return <NavigationSectionClient section={props.item} path={props.path}
                                         state={props.state} updateStateFn={props.updateStateFn} />;

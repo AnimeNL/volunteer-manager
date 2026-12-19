@@ -77,6 +77,11 @@ export interface NavigationSection {
     defaultExpanded?: boolean;
 
     /**
+     * Whether the section should be selected by default when included in a `NavigationSectionGroup`.
+     */
+    defaultSelected?: boolean;
+
+    /**
      * Header describing what connects the items in this section.
      */
     header: string;
@@ -93,6 +98,38 @@ export interface NavigationSection {
 }
 
 /**
- * Either an individual item or a section to include at the top-level of a navigation menu.
+ * Group of sections that can be selectively shown or hidden by the user via a multi-select
+ * dropdown control rendered above the selected sections.
  */
-export type NavigationTopLevelItem = NavigationItem | NavigationSection;
+export interface NavigationSectionGroup {
+    /**
+     * Unique ID of this selectable group within its parent menu.
+     */
+    id: string;
+
+    /**
+     * Singular and plural noun used in the selector summary label (e.g. "team" / "teams").
+     */
+    label: {
+        plural: string;
+        singular: string;
+    };
+
+    /**
+     * Sections that the user can select to display below the selector.
+     */
+    sections: NavigationSection[];
+
+    /**
+     * Minimum number of visible sections required before displaying the selector control. When
+     * fewer sections remain after permission filtering, they render directly as regular sections.
+     * @default 3
+     */
+    selectorThreshold?: number;
+}
+
+/**
+ * Either an individual item, a section, or a selectable group of sections to include at the
+ * top-level of a navigation menu.
+ */
+export type NavigationTopLevelItem = NavigationItem | NavigationSection | NavigationSectionGroup;
