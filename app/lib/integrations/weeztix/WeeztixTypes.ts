@@ -182,6 +182,24 @@ export const kGetOrderResponse = z.object({
 export type GetOrderResponse = z.infer<typeof kGetOrderResponse>;
 
 /**
+ * Expected response for the /order/:guid/scanactions API.
+ * @see https://docs.weeztix.com/api/dashboard/get-order-scan-actions
+ */
+export const kGetOrderScanActionsResponse = z.array(z.object({
+    scanner_id: z.string().nonempty(),
+    scanner_insert_id: z.number().int().nullish(),
+    order_ticket_id: z.string().nullish(),
+    action: z.enum([ 'check', 'scan', 'unscan' ]),
+    submitted_at: z.iso.datetime({ offset: true }),
+    created_at: z.iso.datetime({ offset: true }),
+}));
+
+/**
+ * Expected response for the /order/:guid/scanactions API.
+ */
+export type GetOrderScanActionsResponse = z.infer<typeof kGetOrderScanActionsResponse>;
+
+/**
  * Expected response for the /scanner/{type?} API.
  * @see https://docs.weeztix.com/api/dashboard/get-scanners
  */

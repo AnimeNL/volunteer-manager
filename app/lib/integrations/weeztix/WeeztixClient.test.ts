@@ -623,4 +623,47 @@ describe('WeeztixClient', () => {
             await expect(client.scanBarcodeIn('UNKNOWN', 'scanner-guid-456'))
                 .rejects.toThrow('Received HTTP 404 response');
         });
+
+    it('lists order scan actions with generalised instrumentation paths', async () => {
+        const withContextSpy = vi.spyOn(Instrumentation, 'withContext');
+        const client = new WeeztixClient(createSettings(600));
+
+        const mockScanActions = [
+            {
+                scanner_id: 'scanner-guid-456',
+                scanner_insert_id: 1,
+                order_ticket_id: 'ticket-guid-1',
+                action: 'scan',
+                submitted_at: '2026-05-01T12:00:00+00:00',
+                created_at: '2026-05-01T12:00:01+00:00',
+            },
+            {
+                scanner_id: 'scanner-guid-456',
+                action: 'unscan',
+                submitted_at: '2026-05-01T12:05:00+00:00',
+                created_at: '2026-05-01T12:05:01+00:00',
+            },
+        ];
+
+        fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify(mockScanActions), {
+            status: 200,
+        }));
+
+        const actions = await client.listOrderScanActions('order-guid-789');
+        expect(actions).toEqual(mockScanActions);
+
+        expect(fetchSpy).toHaveBeenCalledWith(
+            'https://api.weeztix.com/order/order-guid-789/scanactions',
+            expect.objectContaining({
+                method: 'GET',
+                headers: {
+                    Authorization: 'Bearer initial-access-token',
+                },
+            }));
+
+        expect(withContextSpy).toHaveBeenCalledWith({
+            integration: 'Weeztix',
+            operation: 'https://api.weeztix.com/order/<Id>/scanactions',
+        });
+    });
 });

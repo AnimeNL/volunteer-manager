@@ -312,6 +312,21 @@ export class WeeztixClient {
     }
 
     /**
+     * Lists the scan actions recorded for the order identified by `orderGuid`.
+     *
+     * @see https://docs.weeztix.com/api/dashboard/get-order-scan-actions
+     * @throws An exception when the network request fails, or the response cannot be validated.
+     * @returns Array of scan actions recorded for the requested order.
+     */
+    async listOrderScanActions(orderGuid: string): Promise<weeztix.GetOrderScanActionsResponse> {
+        return this.issueRequest(weeztix.kGetOrderScanActionsResponse, {
+            api: `/order/${orderGuid}/scanactions`,
+            operation: '/order/<Id>/scanactions',
+            method: 'GET',
+        });
+    }
+
+    /**
      * Queries orders using the Weeztix Elasticsearch statistics API.
      *
      * @throws An exception when the network request fails, or the response cannot be validated.
