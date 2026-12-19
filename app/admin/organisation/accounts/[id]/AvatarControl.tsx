@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Alert from '@mui/material/Alert';
@@ -62,10 +62,10 @@ export function AvatarControl(props: AvatarControlProps) {
     const [ snackbarText, setSnackbarText ] = useState<string | undefined>();
     const [ snackbarType, setSnackbarType ] = useState<'error' | 'info' | 'success'>('info');
 
-    const handleCloseSnackbar = useCallback(() => setSnackbarOpen(false), [ /* no deps */ ]);
+    const handleCloseSnackbar = () => setSnackbarOpen(false);
 
-    const handleDeleteClose = useCallback(() => setDeleteOpen(false), [ /* no deps */ ]);
-    const handleDeleteOpen = useCallback(() => setDeleteOpen(true), [ /* no deps */ ]);
+    const handleDeleteClose = () => setDeleteOpen(false);
+    const handleDeleteOpen = () => setDeleteOpen(true);
 
     const { setDefaultFn } = props;
 

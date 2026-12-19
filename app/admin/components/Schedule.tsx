@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useColorScheme } from '@mui/material/styles';
 
 import Alert from '@mui/material/Alert';
@@ -50,8 +50,8 @@ export function Schedule(props: ScheduleProps) {
 
     // ---------------------------------------------------------------------------------------------
 
-    const handleErrorClose = useCallback(() => setSnackbarOpen(false), [ /* no dependencies */ ]);
-    const handleError = useCallback((action: 'create' | 'update', reason: 'invalid' | 'overlap') =>
+    const handleErrorClose = () => setSnackbarOpen(false);
+    const handleError = (action: 'create' | 'update', reason: 'invalid' | 'overlap') =>
     {
         setSnackbarSeverity('error');
 
@@ -70,31 +70,27 @@ export function Schedule(props: ScheduleProps) {
         }
 
         setSnackbarOpen(true);
-
-    }, [ subject ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 
-    const didCopy = useCallback((event: ScheduleEvent) => {
+    const didCopy = (event: ScheduleEvent) => {
         setSnackbarSeverity('info');
         setSnackbarMessage(`Copied the ${event.title} shift to your clipboard`);
         setSnackbarOpen(true);
+    };
 
-    }, [ /* no dependencies */ ]);
-
-    const didPaste = useCallback((event: ScheduleEvent, resource: ScheduleResource) => {
+    const didPaste = (event: ScheduleEvent, resource: ScheduleResource) => {
         setSnackbarSeverity('info');
         setSnackbarMessage(`Pasted the ${event.title} shift to ${resource.name}`);
         setSnackbarOpen(true);
+    };
 
-    }, [ /* no dependencies */ ]);
-
-    const didPasteFail = useCallback((event: ScheduleEvent) => {
+    const didPasteFail = (event: ScheduleEvent) => {
         setSnackbarSeverity('error');
         setSnackbarMessage(`Unable to paste the ${event.title} shift`);
         setSnackbarOpen(true);
-
-    }, [ /* no dependencies */ ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 

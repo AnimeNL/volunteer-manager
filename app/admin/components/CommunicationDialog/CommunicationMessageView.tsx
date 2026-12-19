@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Collapse from '@mui/material/Collapse';
@@ -59,13 +59,13 @@ export function CommunicationMessageView(props: CommunicationMessageViewProps) {
     // components whose state is owned by the <CommunicationDialog>.
     // ---------------------------------------------------------------------------------------------
 
-    const handleMessageChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleMessageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         onChangeMessage(event.target.value);
-    }, [ onChangeMessage ]);
+    };
 
-    const handleSubjectChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleSubjectChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         onChangeSubject(event.target.value);
-    }, [ onChangeSubject ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Ability to refresh the generated message in case the author does not like the output. There

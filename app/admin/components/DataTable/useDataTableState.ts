@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useQueryState, parseAsInteger, parseAsString } from 'nuqs';
 
 /**
@@ -82,7 +82,7 @@ export function useDataTableState(options: UseDataTableStateOptions) {
     // Unified setters
     // ---------------------------------------------------------------------------------------------
 
-    const setPage = useCallback((val: number | null) => {
+    const setPage = (val: number | null) => {
         if (disableQueryParams) {
             setStatePage(val ?? 0);
         } else {
@@ -90,40 +90,40 @@ export function useDataTableState(options: UseDataTableStateOptions) {
             if (targetPage !== page)
                 setQueryPage(val ? val + 1 : null);
         }
-    }, [ disableQueryParams, page, setQueryPage ]);
+    };
 
-    const setPageSize = useCallback((val: number) => {
+    const setPageSize = (val: number) => {
         if (disableQueryParams) {
             setStatePageSize(val);
         } else if (val !== pageSize) {
             setQueryPageSize(val === defaultPageSize ? null : val);
         }
-    }, [ defaultPageSize, disableQueryParams, pageSize, setQueryPageSize ]);
+    };
 
-    const setSortField = useCallback((val: string | null) => {
+    const setSortField = (val: string | null) => {
         const targetField = val ?? defaultSort.field;
         if (disableQueryParams) {
             setStateSortField(targetField);
         } else if (targetField !== sortField) {
             setQuerySortField(val === defaultSort.field ? null : val);
         }
-    }, [ defaultSort.field, disableQueryParams, setQuerySortField, sortField ]);
+    };
 
-    const setSortOrder = useCallback((val: 'asc' | 'desc' | null) => {
+    const setSortOrder = (val: 'asc' | 'desc' | null) => {
         if (disableQueryParams) {
             setStateSortOrder(val);
         } else if (val !== sortOrder) {
             setQuerySortOrder(val === defaultSort.sort ? null : val);
         }
-    }, [ defaultSort.sort, disableQueryParams, setQuerySortOrder, sortOrder ]);
+    };
 
-    const setSearch = useCallback((val: string) => {
+    const setSearch = (val: string) => {
         if (disableQueryParams) {
             setStateSearch(val);
         } else if (val !== search) {
             setQuerySearch(val || null);
         }
-    }, [ disableQueryParams, search, setQuerySearch ]);
+    };
 
     return {
         page, pageSize, sortField, sortOrder, search,

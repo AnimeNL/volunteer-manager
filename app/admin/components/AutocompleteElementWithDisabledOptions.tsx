@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useCallback } from 'react';
 
 import { AutocompleteElement, type AutocompleteElementProps }
     from '@components/proxy/react-hook-form-mui';
@@ -47,9 +46,9 @@ export function AutocompleteElementWithDisabledOptions<TValue extends Autocomple
 {
     const { autocompleteProps, ...restProps } = props;
 
-    const handleOptionDisabled = useCallback((option: any) => {
+    const handleOptionDisabled = (option: any) => {
         return !!option.disabled;
-    }, [ /* no dependencies */ ]);
+    };
 
     // `AutocompleteElementProps` from react-hook-form-mui wraps MUI's `AutocompleteProps`, which
     // takes five generic arguments. Spreading props and inferring types across this hierarchy is

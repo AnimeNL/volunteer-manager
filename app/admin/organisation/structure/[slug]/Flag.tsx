@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useCallback } from 'react';
 
 import { CheckboxElement, useFormContext } from '@components/proxy/react-hook-form-mui';
 
@@ -43,11 +42,10 @@ export interface FlagProps {
 export function Flag(props: FlagProps) {
     const { getValues, setValue } = useFormContext();
 
-    const handleClick = useCallback(() => {
+    const handleClick = () => {
         if (!props.readOnly)
             setValue(props.field, !getValues(props.field), { shouldDirty: true });
-
-    }, [ getValues, props.field, props.readOnly, setValue ]);
+    };
 
     return (
         <ListItemButton onClick={handleClick} sx={{ py: 0 }}>

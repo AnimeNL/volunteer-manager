@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useQueryState } from 'nuqs';
 
@@ -50,13 +50,13 @@ export function DocumentationButton(props: DocumentationButtonProps) {
     const [ error, setError ] = useState<string | undefined>(undefined);
     const [ loading, setLoading ] = useState<boolean>(false);
 
-    const handleCloseDocumentation = useCallback(() => {
+    const handleCloseDocumentation = () => {
         setActiveTopic(null);
-    }, [ setActiveTopic ]);
+    };
 
-    const handleOpenDocumentation = useCallback(() => {
+    const handleOpenDocumentation = () => {
         setActiveTopic(props.topic);
-    }, [ setActiveTopic, props.topic ]);
+    };
 
     const open = activeTopic === props.topic;
 

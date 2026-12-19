@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, } from 'react';
 
 import { useQueryState, parseAsInteger } from 'nuqs';
 
@@ -62,7 +62,7 @@ export function BirthdayCalendar(props: BirthdayCalendarProps) {
         setMounted(true);
     }, []);
 
-    const events = useMemo(() => props.birthdays.map(volunteer => ({
+    const events = props.birthdays.map(volunteer => ({
         id: volunteer.id,
         title: volunteer.name,
         allDay: true,
@@ -70,35 +70,35 @@ export function BirthdayCalendar(props: BirthdayCalendarProps) {
         end: `${volunteer.birthday}T00:00:00`,
         rrule: 'FREQ=YEARLY',
 
-    })), [ props.birthdays ]);
+    }));
 
     // ---------------------------------------------------------------------------------------------
     // Navigation
     // ---------------------------------------------------------------------------------------------
 
-    const visibleDate = useMemo(() => new Date(new Date().getFullYear(), month - 1, 1), [ month ]);
+    const visibleDate = new Date(new Date().getFullYear(), month - 1, 1);
 
-    const setVisibleDate = useCallback((fn: (prev: Date) => Date) => {
+    const setVisibleDate = (fn: (prev: Date) => Date) => {
         setMonth(prevMonth => {
             const prevDate = new Date(new Date().getFullYear(), prevMonth - 1, 1);
             const nextDate = fn(prevDate);
             return nextDate.getMonth() + 1;
         });
-    }, [ setMonth ]);
+    };
 
-    const handleDateChange = useCallback((date: Date) => {
+    const handleDateChange = (date: Date) => {
         setVisibleDate(() => date);
-    }, [ setVisibleDate ]);
+    };
 
-    const handlePrevious = useCallback(() => {
+    const handlePrevious = () => {
         setVisibleDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
-    }, [ setVisibleDate ]);
+    };
 
-    const handleNext = useCallback(() => {
+    const handleNext = () => {
         setVisibleDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
-    }, [ setVisibleDate ]);
+    };
 
-    const handleToday = useCallback(() => setVisibleDate(() => new Date()), [ setVisibleDate ]);
+    const handleToday = () => setVisibleDate(() => new Date());
 
     // ---------------------------------------------------------------------------------------------
 

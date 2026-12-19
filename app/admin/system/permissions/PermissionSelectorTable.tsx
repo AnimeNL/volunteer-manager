@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { CheckboxElement } from '@components/proxy/react-hook-form-mui';
 
@@ -121,15 +121,14 @@ export function PermissionSelectorTable(props: PermissionSelectorTableProps) {
     const [ learnMoreTitle, setLearnMoreTitle ] = useState<string | undefined>();
     const [ learnMoreText, setLearnMoreText ] = useState<string | undefined>();
 
-    const closeLearnMore = useCallback(() => setLearnMoreOpen(false), [ /* no dependencies */ ]);
-    const openLearnMore = useCallback((title: string, text: string) => {
+    const closeLearnMore = () => setLearnMoreOpen(false);
+    const openLearnMore = (title: string, text: string) => {
         setLearnMoreOpen(true);
         setLearnMoreTitle(title);
         setLearnMoreText(text);
+    };
 
-    }, [ /* no dependencies */ ]);
-
-    const columns = useMemo<GridColDef<PermissionSelectorStatus>[]>(() => [
+    const columns: GridColDef<PermissionSelectorStatus>[] = [
         {
             display: 'flex',
             field: 'description',
@@ -283,12 +282,11 @@ export function PermissionSelectorTable(props: PermissionSelectorTableProps) {
             renderCell: params =>
                 renderPermissionCheckbox('revokes', 'error', params.row, props.readOnly),
         },
-    ], [ openLearnMore, props.readOnly ]);
+    ];
 
-    const getTreeDataPath: DataGridPremiumProps['getTreeDataPath'] = useCallback((row: any) => {
+    const getTreeDataPath: DataGridPremiumProps['getTreeDataPath'] = (row: any) => {
         return row.id.split('.');
-
-    }, [ /* no dependencies */ ]);
+    };
 
     return (
         <>

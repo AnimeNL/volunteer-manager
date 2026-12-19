@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useCallback, useMemo } from 'react';
 
 import type { GridRowModel, GridSingleSelectColDef, GridValidRowModel }
     from '@mui/x-data-grid-premium';
@@ -61,13 +60,12 @@ export function DataTableRowEditor<RowModel extends GridValidRowModel = GridVali
 
     const subject = props.subject ?? 'item';
 
-    const visibleColumns = useMemo(() =>
-        props.columns.filter(col => !col.field.startsWith('__'))
-                     .filter(col => !!col.editable), [ props.columns ]);
+    const visibleColumns = props.columns.filter(col => !col.field.startsWith('__'))
+                     .filter(col => !!col.editable);
 
     // ----------------------------------------------------------------------------------------------
 
-    const handleSave = useCallback(async (data: FieldValues) => {
+    const handleSave = async (data: FieldValues) => {
         const coercedValues = { ...row, ...data };
         for (const column of visibleColumns) {
             if (column.type === 'number') {
@@ -81,8 +79,7 @@ export function DataTableRowEditor<RowModel extends GridValidRowModel = GridVali
         }
 
         await onSave(coercedValues);
-
-    }, [ onSave, row, visibleColumns ]);
+    };
 
     // ----------------------------------------------------------------------------------------------
 

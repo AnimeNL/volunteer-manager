@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueryState } from 'nuqs';
 
 import Alert from '@mui/material/Alert';
@@ -111,7 +111,7 @@ export function IntegrationPerformanceGraph(props: IntegrationPerformanceGraphPr
 
     const selectedKey = selectedPair ? encodePairKey(selectedPair) : '';
 
-    const handleSelectionChange = useCallback((event: SelectChangeEvent<string>) => {
+    const handleSelectionChange = (event: SelectChangeEvent<string>) => {
         const pair =
             props.operations.find(candidate => encodePairKey(candidate) === event.target.value);
 
@@ -124,8 +124,7 @@ export function IntegrationPerformanceGraph(props: IntegrationPerformanceGraphPr
 
         setQueryIntegration(isDefault ? null : pair.integration);
         setQueryOperation(isDefault ? null : pair.operation);
-
-    }, [ props.operations, setQueryIntegration, setQueryOperation ]);
+    };
 
     useEffect(() => {
         if (!selectedPair)

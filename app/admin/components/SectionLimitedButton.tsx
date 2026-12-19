@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import GppMaybeOutlinedIcon from '@mui/icons-material/GppMaybeOutlined';
 import IconButton from '@mui/material/IconButton';
@@ -19,8 +19,8 @@ import { ResponsiveDialog } from '@components/ResponsiveDialog';
 export function SectionLimitedButton() {
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogClose = useCallback(() => setDialogOpen(false), [ ]);
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), [ ]);
+    const handleDialogClose = () => setDialogOpen(false);
+    const handleDialogOpen = () => setDialogOpen(true);
 
     return (
         <>

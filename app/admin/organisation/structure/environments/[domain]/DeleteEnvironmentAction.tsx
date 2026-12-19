@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Button from '@mui/material/Button';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
@@ -34,8 +34,8 @@ export function DeleteEnvironmentAction(props: DeleteEnvironmentActionProps) {
 
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), [ /* no deps */ ]);
-    const handleDialogClose = useCallback(() => setDialogOpen(false), [ /* no deps */ ]);
+    const handleDialogOpen = () => setDialogOpen(true);
+    const handleDialogClose = () => setDialogOpen(false);
 
     return (
         <>

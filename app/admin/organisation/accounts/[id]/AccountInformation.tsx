@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import { SelectElement, TextFieldElement } from '@proxy/react-hook-form-mui';
 
@@ -57,10 +57,10 @@ interface AccountInformationProps {
 export function AccountInformation(props: AccountInformationProps) {
     const [ discordConfirmationOpen, setDiscordConfirmationOpen ] = useState<boolean>(false);
 
-    const handleCloseDiscord = useCallback(() => setDiscordConfirmationOpen(false), []);
-    const handleVerifyDiscord = useCallback(() => {
+    const handleCloseDiscord = () => setDiscordConfirmationOpen(false);
+    const handleVerifyDiscord = () => {
         setDiscordConfirmationOpen(true);
-    }, [ /* no dependencies */ ]);
+    };
 
     return (
         <>

@@ -4,7 +4,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -207,7 +207,7 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
     const contextString = JSON.stringify(props.context);
 
     const estimatedListViewRowHeight =
-        useMemo(() => calculateListViewRowHeight(props.listViewProps), [ props.listViewProps ]);
+        calculateListViewRowHeight(props.listViewProps);
 
     // ---------------------------------------------------------------------------------------------
     // Decide on the search mode that should be active for the <DataTable>. Subtle by default.
@@ -237,21 +237,21 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
 
     // ---------------------------------------------------------------------------------------------
 
-    const filterModel = useMemo((): GridFilterModel => ({
+    const filterModel = {
         items: [ /* we don't support manual filtering */ ],
         quickFilterValues: search ? [ search ] : [],
-    }), [ search ]);
+    };
 
-    const sortModel = useMemo((): GridSortModel => ([
+    const sortModel = [
         {
             field: sortField,
             sort: sortOrder,
         }
-    ]), [ sortField, sortOrder ]);
+    ];
 
     // ---------------------------------------------------------------------------------------------
 
-    const handlePaginationModelChange = useCallback((model: GridPaginationModel) => {
+    const handlePaginationModelChange = (model: GridPaginationModel) => {
         if (!isMountedRef.current)
             return;
 
@@ -267,10 +267,9 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
 
         if (model.pageSize !== pageSize)
             setPageSize(model.pageSize);
+    };
 
-    }, [ page, pageSize, setPage, setPageSize ]);
-
-    const handleSortModelChange = useCallback((model: GridSortModel) => {
+    const handleSortModelChange = (model: GridSortModel) => {
         if (!isMountedRef.current)
             return;
 
@@ -294,18 +293,9 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
             setSortOrder(nextOrder);
             setPage(null);
         }
+    };
 
-    }, [
-        props.defaultSort.field,
-        props.defaultSort.sort,
-        setSortField,
-        setSortOrder,
-        setPage,
-        sortField,
-        sortOrder
-    ]);
-
-    const handleFilterModelChange = useCallback((model: GridFilterModel) => {
+    const handleFilterModelChange = (model: GridFilterModel) => {
         if (!isMountedRef.current)
             return;
 
@@ -315,8 +305,7 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
             setSearch(newSearch);
             setPage(null);
         }
-
-    }, [ setSearch, setPage, search ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Ability to delete rows from the data table, when exposed by the source. Confirmation will be
@@ -327,8 +316,8 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
 
     const [ deleteCandidate, setDeleteCandidate ] = useState<GridRowModel | undefined>();
 
-    const handleDeleteClose = useCallback(() => setDeleteCandidate(undefined), []);
-    const handleDelete = useCallback(async () => {
+    const handleDeleteClose = () => setDeleteCandidate(undefined);
+    const handleDelete = async () => {
         if (deleteCandidate === undefined)
             return;
 
@@ -341,8 +330,7 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
 
         if (props.refreshOnMutation)
             router.refresh();
-
-    }, [ context, deleteCandidate, props.refreshOnMutation, props.source, router, subject ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Ability to create rows in the data table, when exposed by the source.
@@ -350,8 +338,8 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
 
     const [ createOpen, setCreateOpen ] = useState<boolean>(false);
 
-    const handleCreateClose = useCallback(() => setCreateOpen(false), []);
-    const handleCreateSave = useCallback(async (newRow: GridRowModel) => {
+    const handleCreateClose = () => setCreateOpen(false);
+    const handleCreateSave = async (newRow: GridRowModel) => {
         const result = await props.source.create!(context, newRow);
         if (!result)
             throw new Error(`Unable to create this ${subject}`);
@@ -361,8 +349,7 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
 
         if (props.refreshOnMutation)
             router.refresh();
-
-    }, [ context, props.refreshOnMutation, props.source, router, subject ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Ability to edit rows from the data table on a mobile device, when exposed by the source.
@@ -370,8 +357,8 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
 
     const [ editCandidate, setEditCandidate ] = useState<GridRowModel | undefined>();
 
-    const handleEditClose = useCallback(() => setEditCandidate(undefined), []);
-    const handleEditSave = useCallback(async (updatedRow: GridRowModel) => {
+    const handleEditClose = () => setEditCandidate(undefined);
+    const handleEditSave = async (updatedRow: GridRowModel) => {
         if (editCandidate === undefined)
             return;
 
@@ -384,12 +371,11 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
 
         if (props.refreshOnMutation)
             router.refresh();
+    };
 
-    }, [ context, editCandidate, props.refreshOnMutation, props.source, router, subject ]);
-
-    const isCellEditable = useCallback((params: GridCellParams) => {
+    const isCellEditable = (params: GridCellParams) => {
         return !isFrozenRow(params.row, props.frozenColumn);
-    }, [ props.frozenColumn ]);
+    };
 
     const [ error, setError ] = useState<string | undefined>();
 

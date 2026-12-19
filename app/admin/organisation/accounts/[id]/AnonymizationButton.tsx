@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Button from '@mui/material/Button';
 import LinkOffIcon from '@mui/icons-material/LinkOff';
@@ -33,8 +33,8 @@ interface AnonymizationButtonProps {
 export function AnonymizationButton(props: AnonymizationButtonProps) {
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), [ /* no dependencies */ ]);
-    const handleDialogClose = useCallback(() => setDialogOpen(false), [ /* no dependencies */ ]);
+    const handleDialogOpen = () => setDialogOpen(true);
+    const handleDialogClose = () => setDialogOpen(false);
 
     return (
         <>

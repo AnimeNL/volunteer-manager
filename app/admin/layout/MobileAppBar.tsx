@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { default as MuiAppBar } from '@mui/material/AppBar';
@@ -46,19 +46,18 @@ export function MobileAppBar(props: MobileAppBarProps) {
 
     const ignorePathnameChangeRef = useRef<boolean>(false);
 
-    const handleDrawerOpen = useCallback(() => setDrawerOpen(true), [ /* no deps */ ]);
-    const handleDrawerClose = useCallback(() => {
+    const handleDrawerOpen = () => setDrawerOpen(true);
+    const handleDrawerClose = () => {
         ignorePathnameChangeRef.current = false;
         setDrawerOpen(false);
-    }, [ /* no deps */ ]);
+    };
 
     // Handles cilcks on entries that should NOT lead to the menu closing. We want to kepe it open
     // for e.g. switches between the different areas of the administration area.
-    const handleEntryClick = useCallback((href?: string) => {
+    const handleEntryClick = (href?: string) => {
         if (href !== pathname)
             ignorePathnameChangeRef.current = true;
-
-    }, [ pathname ]);
+    };
 
     // Automatically close the menu when the page is being navigated. An alternative approach would
     // be to drill an `onClose` prop through several layers of components, but since the performance

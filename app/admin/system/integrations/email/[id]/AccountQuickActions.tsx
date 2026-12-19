@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -76,9 +76,9 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
     });
     const [ errorMessage, setErrorMessage ] = useState<string | undefined>();
 
-    const handleCloseError = useCallback(() => setErrorMessage(undefined), [ /* no deps */ ]);
+    const handleCloseError = () => setErrorMessage(undefined);
 
-    const runAction = useCallback(async (
+    const runAction = async (
         key: 'smtp' | 'test',
         action: ServerAction | undefined,
         fallbackError: string) =>
@@ -104,7 +104,7 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
             setStates(prev => ({ ...prev, [key]: 'error' }));
             setErrorMessage(result.error ?? fallbackError);
         }
-    }, [ /* no deps */ ]);
+    };
 
     const smtp = getConnectionAppearance(states.smtp);
 

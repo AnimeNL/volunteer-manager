@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import IconButton from '@mui/material/IconButton';
@@ -45,12 +45,12 @@ interface WeeztixAuthorizeButtonProps {
 export function WeeztixAuthorizeButton(props: WeeztixAuthorizeButtonProps) {
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleCloseDialog = useCallback(() => setDialogOpen(false), [ /* no dependencies */ ]);
-    const handleOpenDialog = useCallback(() => setDialogOpen(true), [ /* no dependencies */ ]);
+    const handleCloseDialog = () => setDialogOpen(false);
+    const handleOpenDialog = () => setDialogOpen(true);
 
     const router = useRouter();
 
-    const handleAuthorizationFlow = useCallback(async () => {
+    const handleAuthorizationFlow = async () => {
         const urlParams = new URLSearchParams();
         urlParams.set('client_id', props.settings.clientId);
         urlParams.set('redirect_uri', props.settings.redirectUrl);
@@ -61,7 +61,7 @@ export function WeeztixAuthorizeButton(props: WeeztixAuthorizeButtonProps) {
         const url = `${urlBase}?${urlParams.toString()}`;
 
         router.push(url);
-    }, [ props.settings.clientId, props.settings.redirectUrl, props.state, router ]);
+    };
 
     return (
         <>

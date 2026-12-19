@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Button from '@mui/material/Button';
 import UpdateDisabledIcon from '@mui/icons-material/UpdateDisabled';
@@ -28,8 +28,8 @@ interface ExpireExportQuickActionProps {
 export function ExpireExportQuickAction(props: ExpireExportQuickActionProps) {
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), [ /* no dependencies */ ]);
-    const handleDialogClose = useCallback(() => setDialogOpen(false), [ /* no dependencies */ ]);
+    const handleDialogOpen = () => setDialogOpen(true);
+    const handleDialogClose = () => setDialogOpen(false);
 
     return (
         <>

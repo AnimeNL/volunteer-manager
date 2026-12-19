@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import { default as MuiLink } from '@mui/material/Link';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
@@ -27,12 +27,12 @@ interface ShareableLinkProps {
 export function ShareableLink(props: ShareableLinkProps) {
     const [ copied, setCopied ] = useState<boolean>(false);
 
-    const handleCopyLinkAcknowledged = useCallback(() => setCopied(false), [ /* no deps */ ]);
-    const handleCopyLink = useCallback((event: React.MouseEvent) => {
+    const handleCopyLinkAcknowledged = () => setCopied(false);
+    const handleCopyLink = (event: React.MouseEvent) => {
         event.preventDefault();
         navigator.clipboard.writeText(props.href);
         setCopied(true);
-    }, [ props.href ]);
+    };
 
     return (
         <>

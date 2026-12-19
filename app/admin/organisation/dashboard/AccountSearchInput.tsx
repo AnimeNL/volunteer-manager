@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Box from '@mui/material/Box';
@@ -65,12 +65,10 @@ export function AccountSearchInput(props: AccountSearchInputProps) {
 
     // ---------------------------------------------------------------------------------------------
 
-    const handleSelectionChange = useCallback(
-        (event: unknown, value: AccountSearchInputProps['accounts'][number] | null) => {
+    const handleSelectionChange = (event: unknown, value: AccountSearchInputProps['accounts'][number] | null) => {
             if (!!value && !!value.id)
                 router.push(`/admin/organisation/accounts/${value.id}`);
-
-        }, [ router ]);
+        };
 
     // ---------------------------------------------------------------------------------------------
 

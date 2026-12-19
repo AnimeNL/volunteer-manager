@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useContext, useMemo, useState } from 'react';
+import { useContext, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Alert from '@mui/material/Alert';
@@ -170,14 +170,12 @@ export function CommunicationDialog<T extends CommunicationPromptId = Communicat
     const { allowSilentMutations, isMobile } = useContext(AdminClientContext);
 
     const router = useRouter();
-    const prompts = useMemo(() => {
-        return props.prompts ?? [
+    const prompts = props.prompts ?? [
             {
                 promptId: props.promptId,
                 promptParams: props.promptParams,
             }
         ];
-    }, [ props.promptId, props.promptParams, props.prompts ]);
 
     const [ errorOpen, setErrorOpen ] = useState<boolean>(false);
     const [ error, setError ] = useState<string | undefined>();
@@ -203,7 +201,7 @@ export function CommunicationDialog<T extends CommunicationPromptId = Communicat
     // be advanced in order to display the generated message automatically once completed.
     // ---------------------------------------------------------------------------------------------
 
-    const doExecuteCommunicationPrompt = useCallback(async (language: Language) => {
+    const doExecuteCommunicationPrompt = async (language: Language) => {
         if (!selectedPromptId)
             throw new Error('No prompt has been selected for execution');
 
@@ -222,14 +220,13 @@ export function CommunicationDialog<T extends CommunicationPromptId = Communicat
         setGeneratedSubject(response.subject);
 
         setDialogState('message');
-
-    }, [ prompts, props.recipientId, selectedPromptId ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Callbacks for the "prompt" state:
     // ---------------------------------------------------------------------------------------------
 
-    const handlePromptSelected = useCallback((promptId: CommunicationPromptId) => {
+    const handlePromptSelected = (promptId: CommunicationPromptId) => {
         setSelectedPromptId(promptId);
         for (const prompt of prompts) {
             if (prompt.promptId === promptId && 'title' in prompt)
@@ -237,14 +234,13 @@ export function CommunicationDialog<T extends CommunicationPromptId = Communicat
         }
 
         setDialogState('language');
-
-    }, [ prompts]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Callbacks for the "language" state:
     // ---------------------------------------------------------------------------------------------
 
-    const handleLanguageSelected = useCallback(async (language: CommunicationLanguage) => {
+    const handleLanguageSelected = async (language: CommunicationLanguage) => {
         switch (language) {
             case 'Dutch':
             case 'English':
@@ -260,8 +256,7 @@ export function CommunicationDialog<T extends CommunicationPromptId = Communicat
                 setDialogState('confirmSilent');
                 break
         }
-
-    }, [ doExecuteCommunicationPrompt ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Callbacks for the "confirmSilent" state:
@@ -310,21 +305,20 @@ export function CommunicationDialog<T extends CommunicationPromptId = Communicat
     // Callbacks for the "language" and "message" states:
     // ---------------------------------------------------------------------------------------------
 
-    const handleBackToPromptSelection = useCallback(() => {
+    const handleBackToPromptSelection = () => {
         setDialogTitle(props.title);
         setDialogState('prompt');
-    }, [ props.title ]);
+    };
 
-    const handleBackToLanguageSelection = useCallback(() => {
+    const handleBackToLanguageSelection = () => {
         setDialogState('language');
         setErrorOpen(false);
-    }, []);
+    };
 
-    const handleRefreshMessage = useCallback(async () => {
+    const handleRefreshMessage = async () => {
         if (!!selectedLanguage)
             await doExecuteCommunicationPrompt(selectedLanguage);
-
-    }, [ doExecuteCommunicationPrompt, selectedLanguage ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 

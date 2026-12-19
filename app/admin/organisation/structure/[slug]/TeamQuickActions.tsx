@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
 import Button from '@mui/material/Button';
@@ -49,14 +49,14 @@ export function TeamQuickActions(props: TeamQuickActionsProps) {
     const [ enableDialogOpen, setEnableDialogOpen ] = useState<boolean>(false);
     const [ resetKeyDialogOpen, setResetKeyDialogOpen ] = useState<boolean>(false);
 
-    const handleDisableOpen = useCallback(() => setDisableDialogOpen(true), [ /* no deps */ ]);
-    const handleDisableClose = useCallback(() => setDisableDialogOpen(false), [ /* no deps */ ]);
+    const handleDisableOpen = () => setDisableDialogOpen(true);
+    const handleDisableClose = () => setDisableDialogOpen(false);
 
-    const handleEnableOpen = useCallback(() => setEnableDialogOpen(true), [ /* no deps */ ]);
-    const handleEnableClose = useCallback(() => setEnableDialogOpen(false), [ /* no deps */ ]);
+    const handleEnableOpen = () => setEnableDialogOpen(true);
+    const handleEnableClose = () => setEnableDialogOpen(false);
 
-    const handleResetKeyOpen = useCallback(() => setResetKeyDialogOpen(true), [ /* no deps */ ]);
-    const handleResetKeyClose = useCallback(() => setResetKeyDialogOpen(false), [ /* no deps */ ]);
+    const handleResetKeyOpen = () => setResetKeyDialogOpen(true);
+    const handleResetKeyClose = () => setResetKeyDialogOpen(false);
 
     return (
         <>

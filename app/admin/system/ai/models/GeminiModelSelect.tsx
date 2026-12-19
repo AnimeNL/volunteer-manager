@@ -4,7 +4,6 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useMemo } from 'react';
 
 import { SelectElement, useFormContext } from '@components/proxy/react-hook-form-mui';
 
@@ -38,12 +37,10 @@ interface GeminiModelSelectProps {
 export function GeminiModelSelect(props: GeminiModelSelectProps) {
     const { watch } = useFormContext();
 
-    const options = useMemo(() => {
-        return Object.entries(kAiSupportedModels).map(([ identifier, information ]) => ({
+    const options = Object.entries(kAiSupportedModels).map(([ identifier, information ]) => ({
             id: identifier,
             label: information.name,
         }));
-    }, [ /* no dependencies */ ]);
 
     const value = watch(props.name);
     const model = kAiSupportedModels[value as keyof typeof kAiSupportedModels];

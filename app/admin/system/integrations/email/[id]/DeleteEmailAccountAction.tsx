@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import DeleteIcon from '@mui/icons-material/Delete';
 import IconButton from '@mui/material/IconButton';
@@ -41,8 +41,8 @@ export function DeleteEmailAccountAction(props: DeleteEmailAccountActionProps) {
 
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), [ /* no deps */ ]);
-    const handleDialogClose = useCallback(() => setDialogOpen(false), [ /* no deps */ ]);
+    const handleDialogOpen = () => setDialogOpen(true);
+    const handleDialogClose = () => setDialogOpen(false);
 
     return (
         <>

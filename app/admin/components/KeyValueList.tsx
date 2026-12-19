@@ -3,7 +3,7 @@
 
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 
 import Grid, { gridClasses } from '@mui/material/Grid';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -98,7 +98,7 @@ export function KeyValueList(props: KeyValueListProps) {
     const [ activeItem, setActiveItem ] =
         useState<{ key: React.ReactNode; description: string } | null>(null);
 
-    const handleCloseDialog = useCallback(() => setActiveItem(null), []);
+    const handleCloseDialog = () => setActiveItem(null);
 
     return (
         <>

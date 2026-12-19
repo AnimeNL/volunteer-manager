@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -36,11 +36,11 @@ export function AccountStatusButton(props: AccountStatusButtonProps) {
     const [ activationDialogOpen, setActivationDialogOpen ] = useState(false);
     const [ restrictedDialogOpen, setRestrictedDialogOpen ] = useState(false);
 
-    const handleActivationDialogClose = useCallback(() => setActivationDialogOpen(false), [ ]);
-    const handleActivationDialogOpen = useCallback(() => setActivationDialogOpen(true), [ ]);
+    const handleActivationDialogClose = () => setActivationDialogOpen(false);
+    const handleActivationDialogOpen = () => setActivationDialogOpen(true);
 
-    const handleRestrictedDialogClose = useCallback(() => setRestrictedDialogOpen(false), [ ]);
-    const handleRestrictedDialogOpen = useCallback(() => setRestrictedDialogOpen(true), [ ]);
+    const handleRestrictedDialogClose = () => setRestrictedDialogOpen(false);
+    const handleRestrictedDialogOpen = () => setRestrictedDialogOpen(true);
 
     return (
         <>

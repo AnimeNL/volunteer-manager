@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
@@ -28,7 +28,7 @@ export function GenerateButton() {
 
     }, [ formContext.result ]);
 
-    const closeError = useCallback(() => setErrorOpen(false), [ /* no dependencies */ ]);
+    const closeError = () => setErrorOpen(false);
 
     return (
         <>

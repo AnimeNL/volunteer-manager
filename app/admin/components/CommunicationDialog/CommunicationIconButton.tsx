@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Badge from '@mui/material/Badge';
 import EmailIcon from '@mui/icons-material/Email';
@@ -77,11 +77,11 @@ export function CommunicationIconButton<T extends CommunicationPromptId = Commun
     const [ openCounter, setOpenCounter ] = useState<number>(0);
     const [ open, setOpen ] = useState<boolean>(false);
 
-    const handleClose = useCallback(() => setOpen(false), [ /* no deps */ ]);
-    const handleOpen = useCallback(() => {
+    const handleClose = () => setOpen(false);
+    const handleOpen = () => {
         setOpenCounter(n => n + 1);
         setOpen(true);
-    }, [ /* no deps */ ]);
+    };
 
     return (
         <>

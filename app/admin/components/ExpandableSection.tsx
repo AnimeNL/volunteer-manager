@@ -3,7 +3,7 @@
 
 'use client';
 
-import { type default as React, useCallback, useContext } from 'react';
+import { type default as React, useContext } from 'react';
 
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
@@ -40,14 +40,13 @@ type ExpandableSectionProps = SectionHeaderProps & {
 export function ExpandableSection(props: React.PropsWithChildren<ExpandableSectionProps>) {
     const { children, defaultExpanded, ...sectionHeaderProps } = props;
 
-    const handleStoreSetting = useCallback((event: unknown, expanded: boolean) => {
+    const handleStoreSetting = (event: unknown, expanded: boolean) => {
         if (!props.setting)
             return;  // no setting to update
 
         updateExpandableSectionSetting(props.setting, expanded).catch(error =>
             console.warn(`Unable to store a user setting (${props.setting}): ${error}`));
-
-    }, [ props.setting ]);
+    };
 
     const { isMobile } = useContext(AdminClientContext);
     return (

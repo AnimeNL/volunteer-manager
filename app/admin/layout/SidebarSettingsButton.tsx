@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Button, { buttonClasses } from '@mui/material/Button';
@@ -60,7 +60,7 @@ export function SidebarSettingsButton(props: SidebarSettingsButtonProps) {
 
     const [ anchorElement, setAnchorElement ] = useState<HTMLElement | null>(null);
 
-    const handleChangeMode = useCallback((event: unknown, value: string) => {
+    const handleChangeMode = (event: unknown, value: string) => {
         switch (value) {
             case 'dark':
             case 'light':
@@ -71,24 +71,24 @@ export function SidebarSettingsButton(props: SidebarSettingsButtonProps) {
                 setMode(null);
                 break;
         }
-    }, [ setMode ]);
+    };
 
-    const handleMenuClose = useCallback(() => setAnchorElement(null), []);
-    const handleMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
+    const handleMenuClose = () => setAnchorElement(null);
+    const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorElement(event.currentTarget);
-    }, [ /* no deps */ ]);
+    };
 
-    const handleAboutDialogClose = useCallback(() => setAboutDialogOpen(false), []);
-    const handleAboutDialogOpen = useCallback(() => {
+    const handleAboutDialogClose = () => setAboutDialogOpen(false);
+    const handleAboutDialogOpen = () => {
         setAboutDialogEverOpen(true);
         setAboutDialogOpen(true);
         setAnchorElement(null);
-    }, [ /* no deps */ ]);
+    };
 
-    const handlePickColour = useCallback(async (colour?: string) => {
+    const handlePickColour = async (colour?: string) => {
         await updateUserColour(colour);
         router.refresh();
-    }, [ router ]);
+    };
 
     return (
         <>

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import type { DefaultValues, FieldValues } from '@proxy/react-hook-form-mui';
 
@@ -74,8 +74,8 @@ export function QuickActionButton<T extends FieldValues = FieldValues>(
 {
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogClose = useCallback(() => setDialogOpen(false), []);
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), []);
+    const handleDialogClose = () => setDialogOpen(false);
+    const handleDialogOpen = () => setDialogOpen(true);
 
     return (
         <>

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { type TextFieldElementProps, TextFieldElement } from '@proxy/react-hook-form-mui';
 
@@ -48,16 +48,16 @@ export function MaskedTextFieldElement(props: MaskedTextFieldElementProps) {
             clearTimeout(copyTimerRef.current);
     }, []);
 
-    const handleToggle = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+    const handleToggle = (event: React.MouseEvent<HTMLButtonElement>) => {
         setAnchorEl(current => current ? null : event.currentTarget);
-    }, []);
+    };
 
-    const handleClose = useCallback(() => {
+    const handleClose = () => {
         setAnchorEl(null);
         setCopied(false);
-    }, []);
+    };
 
-    const handleCopy = useCallback(async () => {
+    const handleCopy = async () => {
         if (!secretValue)
             return;
 
@@ -72,7 +72,7 @@ export function MaskedTextFieldElement(props: MaskedTextFieldElementProps) {
         } catch {
             // Clipboard API may be unavailable; ignore and let the user select the text manually.
         }
-    }, [ secretValue ]);
+    };
 
     if (!secretValue)
         return <TextFieldElement {...textFieldProps} type={type} slotProps={slotProps} />;

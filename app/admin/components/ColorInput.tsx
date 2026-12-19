@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useMemo } from 'react';
 
 import { Controller, useFormContext } from 'react-hook-form-mui';
 import { MuiColorInput, matchIsValidColor, type MuiColorInputProps, type MuiColorInputValue }
@@ -39,7 +38,7 @@ export function ColorInput(props: ColorInputProps) {
     const { control } = useFormContext();
     const { name, ...inputProps } = props;
 
-    const validate = useMemo(() => optionalColourValidator.bind(null, !!props.required), [ props.required ]);
+    const validate = optionalColourValidator.bind(null, !!props.required);
 
     return (
         <Controller name={name} control={control}

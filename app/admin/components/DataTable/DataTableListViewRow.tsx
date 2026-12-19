@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { GridRowModel } from '@mui/x-data-grid-premium';
@@ -147,13 +147,9 @@ interface DataTableListViewRowProps<RowModel extends object = any> {
  * date display. Note that individual components are able to provide their own row display.
  */
 export function DataTableListViewRow(props: React.PropsWithChildren<DataTableListViewRowProps>) {
-    const isFrozen = useMemo(() => isFrozenRow(props.row, props.frozenColumn), [
-        props.row, props.frozenColumn,
-    ]);
+    const isFrozen = isFrozenRow(props.row, props.frozenColumn);
 
-    const isProtected = useMemo(() => isProtectedRow(props.row, props.protectedColumn), [
-        props.row, props.protectedColumn,
-    ]);
+    const isProtected = isProtectedRow(props.row, props.protectedColumn);
 
     // ---------------------------------------------------------------------------------------------
     // Mechanism through which the overflow menu can be accessed
@@ -162,19 +158,17 @@ export function DataTableListViewRow(props: React.PropsWithChildren<DataTableLis
     const [ menuAnchor, setMenuAnchor ] = useState<null | HTMLElement>(null);
     const [ menuEverOpened, setMenuEverOpened ] = useState<boolean>(false);
 
-    const handleOpenMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+    const handleOpenMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
         setMenuAnchor(event.currentTarget);
         setMenuEverOpened(true);
+    };
 
-    }, [ /* no deps */ ]);
-
-    const handleCloseMenu = useCallback((event?: React.SyntheticEvent | object) => {
+    const handleCloseMenu = (event?: React.SyntheticEvent | object) => {
         setMenuAnchor(null);
         if (event && 'stopPropagation' in event && typeof event.stopPropagation === 'function')
             event.stopPropagation();
-
-    }, [ /* no deps */ ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Mechanism to request deletion of rows on a mobile device
@@ -293,12 +287,9 @@ export function DataTableListViewRow(props: React.PropsWithChildren<DataTableLis
  */
 export function DataTableListViewButtonRow(props: DataTableListViewRowProps) {
     const router = useRouter();
-    const href = useMemo(() => resolveTemplate(props.row, props.listViewProps.linkTemplate), [
-        props.listViewProps.linkTemplate,
-        props.row,
-    ]);
+    const href = resolveTemplate(props.row, props.listViewProps.linkTemplate);
 
-    const handleClick = useCallback(() => router.push(href), [ href, router ]);
+    const handleClick = () => router.push(href);
     return (
         <DataTableListViewRow onClick={handleClick} {...props}>
             <NavigateNextIcon color="primary" fontSize="small" />

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -53,11 +53,11 @@ export function ExportTile(props: React.PropsWithChildren<ExportTileProps>) {
     const [ dialogEverOpen, setDialogEverOpen ] = useState<boolean>(false);
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogClose = useCallback(() => setDialogOpen(false), [ /* no dependencies */ ]);
-    const handleDialogOpen = useCallback(() => {
+    const handleDialogClose = () => setDialogOpen(false);
+    const handleDialogOpen = () => {
         setDialogEverOpen(true);
         setDialogOpen(true);
-    }, [ /* no dependencies */ ]);
+    };
 
     return (
         <>

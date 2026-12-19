@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useCallback } from 'react';
 
 import type { GridSlotsComponentsProps } from '@mui/x-data-grid-premium';
 import { Toolbar, ToolbarButton, QuickFilter, QuickFilterControl, QuickFilterClear,
@@ -133,9 +132,9 @@ function DataTableResponsivePageSizeSelector() {
 
     const paginationModel = useGridSelector(apiRef, gridPaginationModelSelector);
 
-    const handlePageSizeChange = useCallback((event: SelectChangeEvent<number>) => {
+    const handlePageSizeChange = (event: SelectChangeEvent<number>) => {
         apiRef.current.setPageSize(event.target.value);
-    }, [ apiRef ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 
@@ -182,9 +181,9 @@ function DataTableResponsivePageNavigation(props: { isMobile: boolean }) {
         ? Math.min((start + paginationModel.pageSize) - 1, validRowCount)
         : 0;
 
-    const handlePageChange = useCallback((page: number) => {
+    const handlePageChange = (page: number) => {
         apiRef.current.setPage(page);
-    }, [ apiRef ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 

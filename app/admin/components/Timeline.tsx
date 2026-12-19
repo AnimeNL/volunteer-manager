@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useColorScheme } from '@mui/material/styles';
 
 import Alert from '@mui/material/Alert';
@@ -48,8 +48,8 @@ export function Timeline(props: TimelineProps) {
 
     useEffect(() => setMounted(true), [ /* no dependencies */ ]);
 
-    const handleErrorClose = useCallback(() => setErrorOpen(false), [ /* no dependencies */ ]);
-    const handleError = useCallback((action: 'create' | 'update', reason: 'invalid' | 'overlap') =>
+    const handleErrorClose = () => setErrorOpen(false);
+    const handleError = (action: 'create' | 'update', reason: 'invalid' | 'overlap') =>
     {
         switch (reason) {
             case 'invalid':
@@ -66,8 +66,7 @@ export function Timeline(props: TimelineProps) {
         }
 
         setErrorOpen(true);
-
-    }, [ subject ]);
+    };
 
     const theme = colorScheme.mode === 'system' ? colorScheme.systemMode : colorScheme.mode;
 
