@@ -121,20 +121,24 @@ export function ChangeMapQuickAction(props: ChangeMapQuickActionProps) {
         setError(undefined);
         setPendingAction(action);
 
+        let response;
         try {
-            const response = await props.action(await createPayload());
-            if (response.success) {
-                setOpen(false);
-                setSelectedFile(undefined);
-                router.refresh();
-            } else {
-                setError(response.error ?? fallbackError);
-            }
+            response = await props.action(await createPayload());
         } catch {
             setError(fallbackError);
-        } finally {
             setPendingAction(undefined);
+            return;
         }
+
+        if (response.success) {
+            setOpen(false);
+            setSelectedFile(undefined);
+            router.refresh();
+        } else {
+            setError(response.error ?? fallbackError);
+        }
+
+        setPendingAction(undefined);
     }
 
     const displayedSrc = previewUrl ?? props.mapUrl;

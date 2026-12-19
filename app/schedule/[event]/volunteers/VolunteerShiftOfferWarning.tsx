@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -41,25 +41,29 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
     const [ error, setError ] = useState<string | undefined>();
     const [ loading, setLoading ] = useState(false);
 
-    const handleCancel = useCallback(async () => {
+    async function handleCancel() {
         setError(undefined);
         setLoading(true);
+
+        let response;
         try {
-            const response = await cancelShiftOffer({
+            response = await cancelShiftOffer({
                 event: eventSlug,
                 scheduleId: assignmentId,
             });
-
-            if (response.success)
-                router.refresh();
-            else
-                setError(response.error ?? 'Unable to cancel this shift offer.');
         } catch {
             setError('Unable to cancel this shift offer.');
-        } finally {
             setLoading(false);
+            return;
         }
-    }, [ assignmentId, eventSlug, router ]);
+
+        if (response.success)
+            router.refresh();
+        else
+            setError(response.error ?? 'Unable to cancel this shift offer.');
+
+        setLoading(false);
+    }
 
     const isPending = offerStatus === 'pending';
     const heading = isPending

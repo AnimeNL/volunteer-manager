@@ -122,34 +122,45 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
             return;
 
         setResetting(true);
+        let response;
         try {
-            const response = await resetOverviewActionTiles();
-            if (response.success) {
-                setFeedback('Dashboard tiles restored');
-                router.refresh();
-            } else {
-                setFeedback(response.error ?? 'Unable to reset dashboard.');
-            }
+            response = await resetOverviewActionTiles();
         } catch {
             setFeedback('Unable to reset dashboard.');
-        } finally {
             setResetting(false);
+            return;
         }
+
+        if (response.success) {
+            setFeedback('Dashboard tiles restored');
+            router.refresh();
+        } else {
+            setFeedback(response.error ?? 'Unable to reset dashboard.');
+        }
+
+        setResetting(false);
     }
 
     async function handleSignOut() {
         setAnchorEl(null);
 
+        let response;
         try {
-            const response = await signOutAction();
-            if (response.success) {
-                SearchClientCache.getInstance().clear();
-                await clearOfflineScheduleCache();
-                window.location.href = response.returnUrl ?? '/';
-            } else {
-                setFeedback('Unable to sign out.');
-            }
+            response = await signOutAction();
         } catch {
+            setFeedback('Unable to sign out.');
+            return;
+        }
+
+        if (response.success) {
+            SearchClientCache.getInstance().clear();
+            try {
+                await clearOfflineScheduleCache();
+            } catch {
+                // Ignore offline cache cleanup failures during sign-out.
+            }
+            window.location.href = response.returnUrl ?? '/';
+        } else {
             setFeedback('Unable to sign out.');
         }
     }

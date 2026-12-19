@@ -155,24 +155,28 @@ function MapPolygonEditorDialog(props: {
         setError(undefined);
         setSaving(true);
 
+        const payloadPolygon = hasValidPolygon ? draft : null;
+
+        let response;
         try {
-            const payloadPolygon = hasValidPolygon ? draft : null;
-            const response = await updateProgramPolygon(context.eventSlug, {
+            response = await updateProgramPolygon(context.eventSlug, {
                 entityName, id: row.id, kind: context.kind, polygon: payloadPolygon,
             });
-
-            if (response.success) {
-                onSaved(payloadPolygon ?? undefined);
-                onClose();
-                router.refresh();
-            } else {
-                setError(response.error ?? 'Unable to save the map polygon.');
-            }
         } catch {
             setError('Unable to save the map polygon.');
-        } finally {
             setSaving(false);
+            return;
         }
+
+        if (response.success) {
+            onSaved(payloadPolygon ?? undefined);
+            onClose();
+            router.refresh();
+        } else {
+            setError(response.error ?? 'Unable to save the map polygon.');
+        }
+
+        setSaving(false);
     }
 
     const palette = (theme.vars || theme).palette;

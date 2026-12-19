@@ -47,23 +47,26 @@ export function EventFavouriteButton(props: EventFavouriteButtonProps) {
         setOptimistic({ forProp: props.initialFavourited, value: nextFavourited });
         setPending(true);
 
+        let response;
         try {
-            const response = await updateEventFavourite(
+            response = await updateEventFavourite(
                 props.eventSlug, props.activityId, nextFavourited);
-
-            if (response.success) {
-                setFeedback(nextFavourited ? 'Added to favourites' : 'Removed from favourites');
-                router.refresh();
-            } else {
-                setOptimistic(undefined);
-                setFeedback(response.error ?? 'Unable to update favourite status.');
-            }
         } catch {
             setOptimistic(undefined);
             setFeedback('Unable to update favourite status.');
-        } finally {
             setPending(false);
+            return;
         }
+
+        if (response.success) {
+            setFeedback(nextFavourited ? 'Added to favourites' : 'Removed from favourites');
+            router.refresh();
+        } else {
+            setOptimistic(undefined);
+            setFeedback(response.error ?? 'Unable to update favourite status.');
+        }
+
+        setPending(false);
     }
 
     const label = favourited ? 'Remove from favourites' : 'Add to favourites';

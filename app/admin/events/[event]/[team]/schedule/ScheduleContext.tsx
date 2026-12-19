@@ -226,11 +226,12 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
 
     // Called when the `change` has been made to the schedule. It will be communicated with the
     // server, after which the fetched schedule will be invalidated.
-    const processMutation = useCallback(async (events: unknown, change: ChangeEventContext) => {
+    async function processMutation(events: unknown, change: ChangeEventContext) {
         setProcessingChange(true);
         setProcessingError(undefined);
+
+        let response: { success: boolean; error?: string };
         try {
-            let response: { success: boolean; error?: string };
             if ('created' in change) {
                 response = await createScheduleEntry(props.event.slug, props.team.slug, {
                     userId: change.created.resource! as number,
@@ -253,19 +254,24 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                         end: updated.end,
                     });
             } else {
-                throw new Error(`Invalid change given: ${'' + change}`);
+                setProcessingError(`Invalid change given: ${'' + change}`);
+                setProcessingChange(false);
+                mutate();
+                return;
             }
-
-            if (!response.success)
-                setProcessingError(response.error ?? 'Unable to update the schedule');
-
         } catch (error: any) {
             setProcessingError(error?.message ?? 'Unable to update the schedule');
-        } finally {
             setProcessingChange(false);
-            mutate();  // invalidate the `schedule`
+            mutate();
+            return;
         }
-    }, [ mutate, props.event.slug, props.team.slug ]);
+
+        if (!response.success)
+            setProcessingError(response.error ?? 'Unable to update the schedule');
+
+        setProcessingChange(false);
+        mutate();  // invalidate the `schedule`
+    }
 
     // Closes the processing error that's shown, if any.
     const doCloseError = useCallback(() => setProcessingError(undefined), [ /* no dependencies */ ])
@@ -294,12 +300,11 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
     // The schedule context contains our local confirmation, as well as the schedule that has been
     // fetched from the server, when the data is ready. On top of that, we provide utility functions
     // for schedule mutations to be shared back with the server.
-    const scheduleContext: ScheduleInfo = useMemo(() => ({
+    const scheduleContext: ScheduleInfo = {
         inclusiveShifts,
         processMutation,
-        schedule: data
-
-    }), [ data, inclusiveShifts, processMutation ]);
+        schedule: data,
+    };
 
     const requestsHref =
         `/admin/events/${props.event.slug}/${props.team.slug}/schedule/requests`;

@@ -3,7 +3,7 @@
 
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 
 import type { MDXEditorMethods } from '@mdxeditor/editor';
@@ -98,35 +98,43 @@ export function ContentEditor(props: React.PropsWithChildren<ContentEditorProps>
     const [ loading, setLoading ] = useState<boolean>(false);
     const [ success, setSuccess ] = useState<string | undefined>();
 
-    const handleSave = useCallback(async (data: FieldValues): Promise<ServerActionResult> => {
+    async function handleSave(data: FieldValues): Promise<ServerActionResult> {
+        if (!ref?.current) {
+            const message = 'Cannot locate the Markdown content on this page';
+            setError(message);
+            setSuccess(undefined);
+            return { success: false, error: message };
+        }
+
         setLoading(true);
         setError(undefined);
         setSuccess(undefined);
+
+        const payload = {
+            categoryId: data.categoryId ?? undefined,
+            content: ref.current.getMarkdown(),
+            path: data.path ?? defaultValues?.path,
+            title: data.title,
+        };
+
+        let response;
         try {
-            if (!ref?.current)
-                throw new Error('Cannot locate the Markdown content on this page');
-
-            const response = await updateFn({
-                categoryId: data.categoryId ?? undefined,
-                content: ref.current.getMarkdown(),
-                path: data.path ?? defaultValues?.path,
-                title: data.title,
-            });
-
-            if (response.success)
-                setSuccess('The changes have been saved');
-            else
-                setError(response.error ?? 'The changes could not be saved');
-
-            return response;
+            response = await updateFn(payload);
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : String(error);
             setError(message);
-            return { success: false, error: message };
-        } finally {
             setLoading(false);
+            return { success: false, error: message };
         }
-    }, [ defaultValues, updateFn ]);
+
+        if (response.success)
+            setSuccess('The changes have been saved');
+        else
+            setError(response.error ?? 'The changes could not be saved');
+
+        setLoading(false);
+        return response;
+    }
 
     const [ contentProtected, setContentProtected ] = useState<boolean>(false);
     const [ markdown, setMarkdown ] = useState<string>();

@@ -197,7 +197,7 @@ export function ScheduleHighlightDialog(props: ScheduleHighlightDialogProps) {
 
     // ---------------------------------------------------------------------------------------------
 
-    const handleClear = useCallback(async () => {
+    async function handleClear() {
         setIsClearing(true);
         try {
             if (!!onChange)
@@ -205,12 +205,11 @@ export function ScheduleHighlightDialog(props: ScheduleHighlightDialogProps) {
 
         } catch (error: any) {
             console.error(`Unable to clear the highlighted shifts: ${error}`);
-        } finally {
-            setIsClearing(false);
         }
-    }, [ onChange ]);
+        setIsClearing(false);
+    }
 
-    const handleToggle = useCallback(async (shiftId: number) => {
+    async function handleToggle(shiftId: number) {
         setIsUpdating(true);
         try {
             if (!!onChange) {
@@ -224,10 +223,9 @@ export function ScheduleHighlightDialog(props: ScheduleHighlightDialogProps) {
             }
         } catch (error: any) {
             console.error(`Unable to change the highlighted shifts: ${error}`);
-        } finally {
-            setIsUpdating(false);
         }
-    }, [ highlightedSet, onChange ]);
+        setIsUpdating(false);
+    }
 
     const handleFilterChange = useCallback((_event: unknown, nextFilter: FilterMode | null) => {
         if (nextFilter !== null)

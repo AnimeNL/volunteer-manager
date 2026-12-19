@@ -137,26 +137,29 @@ export function IntegrationPerformanceGraph(props: IntegrationPerformanceGraphPr
             setError(undefined);
             setLoading(true);
 
+            let response;
             try {
-                const response = await props.action(pair);
-                if (cancelled)
-                    return;
-
-                if (!response.success) {
-                    setError(response.error ?? 'Unable to load integration performance data.');
-                    setPoints([ /* empty */ ]);
-                } else {
-                    setPoints(response.points);
-                }
-            } catch ( caughtError: any ) {
+                response = await props.action(pair);
+            } catch (caughtError: any) {
                 if (!cancelled) {
                     setError(caughtError?.message ?? 'Unable to load integration performance data.');
                     setPoints([ /* empty */ ]);
-                }
-            } finally {
-                if (!cancelled)
                     setLoading(false);
+                }
+                return;
             }
+
+            if (cancelled)
+                return;
+
+            if (!response.success) {
+                setError(response.error ?? 'Unable to load integration performance data.');
+                setPoints([ /* empty */ ]);
+            } else {
+                setPoints(response.points);
+            }
+
+            setLoading(false);
         }
 
         fetchPoints(selectedPair);

@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
@@ -35,26 +35,31 @@ export function RerunTaskButton(props: RerunTaskButtonProps) {
 
     const [ loading, setLoading ] = useState<boolean>(false);
 
-    const handleRetry = useCallback(async () => {
+    async function handleRetry() {
         setChildTaskId(undefined);
         setDisabled(false);
         setError(false);
         setLoading(true);
+
+        let result;
         try {
-            const result = await props.repeatFn();
-            if (!!result.success) {
-                setChildTaskId(result.taskId);
-                setDisabled(true);
-            } else {
-                setError(true);
-            }
+            result = await props.repeatFn();
         } catch (error: any) {
             console.error(error);
             setError(true);
-        } finally {
             setLoading(false);
+            return;
         }
-    }, [ props.repeatFn ]);
+
+        if (!!result.success) {
+            setChildTaskId(result.taskId);
+            setDisabled(true);
+        } else {
+            setError(true);
+        }
+
+        setLoading(false);
+    }
 
     return (
         <>

@@ -69,27 +69,35 @@ export function AvatarControl(props: AvatarControlProps) {
 
     const { setDefaultFn } = props;
 
-    const handleSetDefault = useCallback(async () => {
+    async function handleSetDefault() {
+        if (!setDefaultFn) {
+            setSnackbarText('No default action is available');
+            setSnackbarType('error');
+            setSnackbarOpen(true);
+            return;
+        }
+
+        let result;
         try {
-            if (!setDefaultFn)
-                throw new Error('No default action is available');
-
-            const result = await setDefaultFn(new FormData);
-            if (!result.success)
-                throw new Error(result.error ?? 'Unable to update the default avatar');
-
-            setSnackbarText('Selected avatar has been updated');
-            setSnackbarType('success');
-
-            router.refresh();
-
+            result = await setDefaultFn(new FormData);
         } catch (error: any) {
             setSnackbarText(error.message);
             setSnackbarType('error');
-        } finally {
             setSnackbarOpen(true);
+            return;
         }
-    }, [ setDefaultFn, router ]);
+
+        if (!result.success) {
+            setSnackbarText(result.error ?? 'Unable to update the default avatar');
+            setSnackbarType('error');
+        } else {
+            setSnackbarText('Selected avatar has been updated');
+            setSnackbarType('success');
+            router.refresh();
+        }
+
+        setSnackbarOpen(true);
+    }
 
     return (
         <>
