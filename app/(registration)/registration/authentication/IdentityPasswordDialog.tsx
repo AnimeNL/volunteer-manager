@@ -1,7 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { useCallback, useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import { type FieldValues, FormContainer, TextFieldElement } from '@proxy/react-hook-form-mui';
 
@@ -40,25 +40,28 @@ export function IdentityPasswordDialog(props: IdentityPasswordDialogProps) {
     const { onClose, onSubmit } = props;
 
     const [ error, setError ] = useState<string | undefined>(undefined);
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, startSubmit ] = useTransition();
     const [ success, setSuccess ] = useState<boolean>(false);
 
-    const handleSubmit = useCallback(async (data: FieldValues) => {
+    function handleSubmit(data: FieldValues) {
         setError(undefined);
-        setLoading(true);
         setSuccess(false);
 
-        try {
-            await onSubmit(data.currentPassword, data.updatedPassword)
-                ? setSuccess(true)
-                : setError('The server was not able to update your password.');
+        startSubmit(async () => {
+            let updated;
+            try {
+                updated = await onSubmit(data.currentPassword, data.updatedPassword);
+            } catch (error) {
+                setError((error as any)?.message);
+                return;
+            }
 
-        } catch (error) {
-            setError((error as any)?.message);
-        } finally {
-            setLoading(false);
-        }
-    }, [ onSubmit ]);
+            if (updated)
+                setSuccess(true);
+            else
+                setError('The server was not able to update your password.');
+        });
+    }
 
     return (
         <FormContainer onSuccess={handleSubmit}>

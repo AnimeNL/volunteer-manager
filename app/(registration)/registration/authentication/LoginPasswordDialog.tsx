@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import Link from '@app/LinkProxy';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import { type FieldValues, FormContainer, TextFieldElement } from '@proxy/react-hook-form-mui';
 
@@ -43,19 +43,17 @@ export function LoginPasswordDialog(props: LoginPasswordDialogProps) {
     const { onClose, onLostPassword, onSubmit } = props;
 
     const [ error, setError ] = useState<string | undefined>();
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, startSubmit ] = useTransition();
 
-    async function requestSubmit(data: FieldValues) {
+    function requestSubmit(data: FieldValues) {
         setError(undefined);
-        setLoading(true);
-
-        try {
-            await onSubmit(data.password);
-        } catch (error) {
-            setError((error as any)?.message);
-        } finally {
-            setLoading(false);
-        }
+        startSubmit(async () => {
+            try {
+                await onSubmit(data.password);
+            } catch (error) {
+                setError((error as any)?.message);
+            }
+        });
     }
 
     return (

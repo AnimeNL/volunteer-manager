@@ -1,7 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 
 import { type FieldValues, FormContainer } from '@proxy/react-hook-form-mui';
 
@@ -65,19 +65,17 @@ export function LostPasswordResetDialog(props: LostPasswordResetDialogProps) {
     // State associated with a successful verification, which allows the user to actually update
     // their password. The same sealed password request will be send back to the server again.
     const [ error, setError ] = useState<string | undefined>();
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, startSubmit ] = useTransition();
 
-    async function requestResetPassword(data: FieldValues) {
+    function requestResetPassword(data: FieldValues) {
         setError(undefined);
-        setLoading(true);
-
-        try {
-            await onPasswordReset(passwordResetRequest, data.password);
-        } catch (error) {
-            setError((error as any)?.message);
-        } finally {
-            setLoading(false);
-        }
+        startSubmit(async () => {
+            try {
+                await onPasswordReset(passwordResetRequest, data.password);
+            } catch (error) {
+                setError((error as any)?.message);
+            }
+        });
     }
 
     return (

@@ -1,7 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import { type FieldValues, FormContainer } from '@proxy/react-hook-form-mui';
 
@@ -39,19 +39,17 @@ export function LoginPasswordUpdateDialog(props: LoginPasswordUpdateDialogProps)
     const { onClose, onSubmit } = props;
 
     const [ error, setError ] = useState<string | undefined>();
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, startSubmit ] = useTransition();
 
-    async function requestSubmit(data: FieldValues) {
+    function requestSubmit(data: FieldValues) {
         setError(undefined);
-        setLoading(true);
-
-        try {
-            await onSubmit(data.password);
-        } catch (error) {
-            setError((error as any)?.message);
-        } finally {
-            setLoading(false);
-        }
+        startSubmit(async () => {
+            try {
+                await onSubmit(data.password);
+            } catch (error) {
+                setError((error as any)?.message);
+            }
+        });
     }
 
     return (

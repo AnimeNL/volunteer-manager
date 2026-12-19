@@ -1,7 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useTransition } from 'react';
 import { startRegistration } from '@simplewebauthn/browser';
 
 import AddCircleIcon from '@mui/icons-material/AddCircle';
@@ -69,10 +69,10 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
     const [ success, setSuccess ] = useState<string | undefined>();
 
     const [ creationConfirmOpen, setCreationConfirmOpen ] = useState<boolean>(false);
-    const [ creationLoading, setCreationLoading ] = useState<boolean>(false);
+    const [ creationLoading, startCreation ] = useTransition();
 
     const [ deletionCandidate, setDeletionCandidate ] = useState<number | undefined>();
-    const [ deletionLoading, setDeletionLoading ] = useState<boolean>(false);
+    const [ deletionLoading, startDeletion ] = useTransition();
 
     const handleStartCreatePasskey = useCallback(() => {
         setDeletionCandidate(undefined);
@@ -87,41 +87,51 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
         setCurrentPassword('');
     }, [ /* no dependencies */ ]);
 
-    const handleCreatePasskey = useCallback(async () => {
+    function handleCreatePasskey() {
         if (!currentPassword) {
             setError('Please enter your current password.');
             return;
         }
 
-        setCreationLoading(true);
         setError(undefined);
         setSuccess(undefined);
-        try {
-            const challenge = await createPasskeyChallengeAction({ currentPassword });
-            if (!challenge.success || !challenge.options)
-                throw new Error(challenge.error ?? 'Unable to create a passkey challenge');
+        startCreation(async () => {
+            let challenge;
+            try {
+                challenge = await createPasskeyChallengeAction({ currentPassword });
+            } catch (error: any) {
+                setError(error.message);
+                return;
+            }
 
-            const registration = await startRegistration(challenge.options);
-            const response = await registerPasskeyAction({
-                name: createFriendlyPasskeyName(),
-                registration,
-            });
+            if (!challenge.success || !challenge.options) {
+                setError(challenge.error ?? 'Unable to create a passkey challenge');
+                return;
+            }
 
-            if (!response.success)
-                throw new Error(response.error ?? 'Unable to register the passkey');
+            let response;
+            try {
+                const registration = await startRegistration(challenge.options);
+                response = await registerPasskeyAction({
+                    name: createFriendlyPasskeyName(),
+                    registration,
+                });
+            } catch (error: any) {
+                setError(error.message);
+                return;
+            }
+
+            if (!response.success) {
+                setError(response.error ?? 'Unable to register the passkey');
+                return;
+            }
 
             setCounter(oldValue => oldValue + 1);
             setCreationConfirmOpen(false);
             setCurrentPassword('');
             setSuccess('The new passkey was successfully created!');
-
-        } catch (error: any) {
-            setError(error.message);
-        } finally {
-            setCreationLoading(false);
-        }
-
-    }, [ currentPassword ]);
+        });
+    }
 
     const handleConfirmDeletePasskey = useCallback(async (passkeyId: number) => {
         setCreationConfirmOpen(false);
@@ -136,7 +146,7 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
         setCurrentPassword('');
     }, [ /* no dependencies */ ]);
 
-    const handleDeletePasskey = useCallback(async () => {
+    function handleDeletePasskey() {
         if (!deletionCandidate) {
             setError('We forgot which passkey you want to delete, sorry!');
             return;
@@ -146,29 +156,31 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
             return;
         }
 
-        setDeletionLoading(true);
         setError(undefined);
         setSuccess(undefined);
+        startDeletion(async () => {
+            let response;
+            try {
+                response = await deletePasskeyAction({
+                    id: deletionCandidate,
+                    currentPassword,
+                });
+            } catch (error: any) {
+                setError(error.message);
+                return;
+            }
 
-        try {
-            const response = await deletePasskeyAction({
-                id: deletionCandidate,
-                currentPassword,
-            });
-
-            if (!response.success)
-                throw new Error(response.error ?? 'Unable to delete the passkey');
+            if (!response.success) {
+                setError(response.error ?? 'Unable to delete the passkey');
+                return;
+            }
 
             setCounter(oldValue => oldValue + 1);
             setDeletionCandidate(undefined);
             setCurrentPassword('');
             setSuccess('The passkey has been deleted from your account.');
-        } catch (error: any) {
-            setError(error.message);
-        } finally {
-            setDeletionLoading(false);
-        }
-    }, [ currentPassword, deletionCandidate ]);
+        });
+    }
 
     const [ passkeysLoading, setPasskeysLoading ] = useState<boolean>(false);
     const [ passkeys, setPasskeys ] = useState<Passkeys>();

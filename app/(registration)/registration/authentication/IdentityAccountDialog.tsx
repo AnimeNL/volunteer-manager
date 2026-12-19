@@ -1,7 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { type FieldValues, FormContainer, useForm } from '@proxy/react-hook-form-mui';
@@ -41,36 +41,37 @@ export function IdentityAccountDialog(props: IdentityAccountDialogProps) {
     const router = useRouter();
 
     const [ error, setError ] = useState<string | undefined>(undefined);
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, startSubmit ] = useTransition();
     const [ success, setSuccess ] = useState<boolean>(false);
 
-    const handleSubmit = useCallback(async (data: FieldValues) => {
-        setLoading(true);
+    function handleSubmit(data: FieldValues) {
         setError(undefined);
         setSuccess(false);
-        try {
-            const response = await updateOwnAccountAction({
-                firstName: data.firstName,
-                lastName: data.lastName,
-                language: data.language,
-                gender: data.gender,
-                birthdate: dayjs(data.rawBirthdate).format('YYYY-MM-DD'),
-                phoneNumber: data.phoneNumber,
-                discordHandle: data.discordHandle,
-            });
+        startSubmit(async () => {
+            let response;
+            try {
+                response = await updateOwnAccountAction({
+                    firstName: data.firstName,
+                    lastName: data.lastName,
+                    language: data.language,
+                    gender: data.gender,
+                    birthdate: dayjs(data.rawBirthdate).format('YYYY-MM-DD'),
+                    phoneNumber: data.phoneNumber,
+                    discordHandle: data.discordHandle,
+                });
+            } catch (error: any) {
+                setError(error.message);
+                return;
+            }
 
-            if (!response.success)
-                throw new Error(response.error ?? 'Unable to update your account.');
-
-            router.refresh();
-            setSuccess(true);
-
-        } catch (error: any) {
-            setError(error.message);
-        } finally {
-            setLoading(false);
-        }
-    }, [ router ]);
+            if (!response.success) {
+                setError(response.error ?? 'Unable to update your account.');
+            } else {
+                router.refresh();
+                setSuccess(true);
+            }
+        });
+    }
 
     const [ loaded, setLoaded ] = useState<boolean>(false);
 

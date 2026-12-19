@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import Link from '@app/LinkProxy';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import { type FieldValues, CheckboxElement, FormContainer } from '@proxy/react-hook-form-mui';
 
@@ -59,11 +59,10 @@ export function RegisterDialog(props: RegisterDialogProps) {
     const { onClose, onSubmit, username } = props;
 
     const [ error, setError ] = useState<string | undefined>();
-    const [ loading, setLoading ] = useState<boolean>(false);
+    const [ loading, startSubmit ] = useTransition();
 
-    async function requestRegistration(data: FieldValues) {
+    function requestRegistration(data: FieldValues) {
         setError(undefined);
-        setLoading(true);
 
         // Separate the |password| from the |rest| of the data given that we want to hash it on the
         // client side to prevent sending it to the server altogether, the |rawBirthdate| because
@@ -75,13 +74,13 @@ export function RegisterDialog(props: RegisterDialogProps) {
         // write down a date. Also happens to be how we store it in the database.
         const birthdate = dayjs(rawBirthdate).format('YYYY-MM-DD');
 
-        try {
-            await onSubmit(password, { ...rest, birthdate } as PartialRegistrationRequest);
-        } catch (error) {
-            setError((error as any)?.message);
-        } finally {
-            setLoading(false);
-        }
+        startSubmit(async () => {
+            try {
+                await onSubmit(password, { ...rest, birthdate } as PartialRegistrationRequest);
+            } catch (error) {
+                setError((error as any)?.message);
+            }
+        });
     }
 
     // The user has to accept our GDPR and data sharing policies, which are common across the
