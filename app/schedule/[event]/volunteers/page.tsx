@@ -84,10 +84,11 @@ export default async function ScheduleVolunteersPage(
 {
     const { event: eventSlug } = await props.params;
     const scheduleContext = await requireScheduleAccess(eventSlug);
-    const { event } = scheduleContext;
+    const { event, eventState, volunteers } = scheduleContext;
 
-    const visibleTeams = (scheduleContext.eventState?.volunteers.getTeams() ?? [])
-        .filter(team => scheduleContext.volunteers.canSeeTeam(team.id));
+    const visibleTeams = (eventState?.volunteers.getTeams() ?? []).filter(team =>
+        volunteers.canSeeTeam(team.id) &&
+        (eventState?.volunteers.getVolunteers({ teamId: team.id }).length ?? 0) > 0);
     const directory = new VolunteerDirectory(scheduleContext);
     const singleTeam = visibleTeams.length === 1
         ? await directory.getTeamDetail(visibleTeams[0].slug)
@@ -116,12 +117,17 @@ export default async function ScheduleVolunteersPage(
                 volunteers={singleTeam.volunteers} />
         );
     } else {
-        const activeTotal = teams.reduce((sum, team) => sum + team.activeCount, 0);
+        let activeTotal = 0;
+        const userTeams: VolunteerTeamSummary[] = [];
+        const otherTeams: VolunteerTeamSummary[] = [];
+
+        for (const team of teams) {
+            activeTotal += team.activeCount;
+            (team.isUserTeam ? userTeams : otherTeams).push(team);
+        }
+
         const teamTotal = pluralize(teams.length, 'team');
         description = activeTotal > 0 ? `${teamTotal} · ${activeTotal} on shift` : teamTotal;
-
-        const userTeams = teams.filter(team => team.isUserTeam);
-        const otherTeams = teams.filter(team => !team.isUserTeam);
 
         const userTeamsLabel = userTeams.length === 1 ? 'Your team' : 'Your teams';
         const otherTeamsLabel = userTeams.length > 0 ? 'Other teams' : 'Teams';

@@ -316,11 +316,13 @@ describe('volunteerData', () => {
         const schedule = await new VolunteerDirectory(context).getSchedule(10);
         const entry = schedule?.days[0]?.entries[0];
         expect(entry?.type === 'shift' ? entry.shiftDetails.colleagues : undefined).toMatchObject([
-            { id: 30, isCrossTeam: false, teamColour: '#c2185b', teamName: 'Hosts' },
+            { id: 30, isCrossTeam: false, teamColour: '#c2185b' },
             { id: 20, isCrossTeam: true, teamColour: '#8bc34a', teamName: 'Stewards' },
             { id: 40, isCrossTeam: true, teamColour: '#8bc34a', teamName: 'Stewards' },
             { id: 50, isCrossTeam: true, teamColour: '#8bc34a', teamName: 'Stewards' },
         ]);
+        expect(entry?.type === 'shift' ? entry.shiftDetails.colleagues[0].teamName : 'x')
+            .toBeUndefined();
     });
 
     it('projects team-scoped volunteer notes based on read and update permissions', async () => {

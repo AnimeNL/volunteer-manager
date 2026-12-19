@@ -5,7 +5,7 @@ import 'server-only';
 
 import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
-import type { EventShift, EventShiftAssignment, EventState, EventStateAtTime, EventTeam,
+import type { EventShift, EventShiftAssignment, EventState, EventTeam,
     EventVolunteer, VolunteerStateAtTime } from '@lib/event';
 import type { VolunteerAccessResult } from '../lib/access';
 import { VolunteerAccess } from '../lib/access';
@@ -15,6 +15,8 @@ import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotT
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
 import { type Settings, readSettings } from '@lib/Settings';
+
+const kNameCollator = new Intl.Collator();
 
 /**
  * Colleague working alongside or continuing after a volunteer on a shift.
@@ -152,7 +154,7 @@ export interface VolunteerTeamSummary {
 /**
  * Full team detail including its roster of volunteers.
  */
-interface VolunteerTeamDetail extends VolunteerTeamSummary {
+interface VolunteerTeamDetail extends Omit<VolunteerTeamSummary, 'activeFirstNames'> {
     volunteers: VolunteerSummary[];
 }
 
@@ -279,16 +281,40 @@ export class VolunteerDirectory {
             return [];
 
         const { eventState, volunteerAccess } = state;
-        const stateAtTime = eventState.at(this.#context.currentTime);
+        const activeUserIds = new Set<number>();
+        for (const assignment of eventState.shifts.getActiveAssignmentsAt(
+            this.#context.currentTime.epochMilliseconds))
+        {
+            if (volunteerAccess.canSeeShift(assignment.id))
+                activeUserIds.add(assignment.userId);
+        }
+
         const summaries: VolunteerTeamSummary[] = [];
 
         for (const team of eventState.volunteers.getTeams()) {
             if (!volunteerAccess.canSeeTeam(team.id))
                 continue;
 
-            const summary = this.#buildTeamSummary(stateAtTime, volunteerAccess, team);
-            if (summary.totalCount > 0)
-                summaries.push(summary);
+            const members = eventState.volunteers.getVolunteers({ teamId: team.id });
+            if (!members.length)
+                continue;
+
+            const activeFirstNames: string[] = [];
+            for (const member of members) {
+                if (activeUserIds.has(member.id))
+                    activeFirstNames.push(member.firstName);
+            }
+            activeFirstNames.sort(kNameCollator.compare);
+
+            summaries.push({
+                activeCount: activeFirstNames.length,
+                activeFirstNames,
+                colour: team.colourLight,
+                isUserTeam: volunteerAccess.isMemberTeam(team.id),
+                name: team.name,
+                slug: team.slug,
+                totalCount: members.length,
+            });
         }
 
         return summaries;
@@ -391,18 +417,25 @@ export class VolunteerDirectory {
         volunteerAccess: VolunteerAccess,
         shiftTeamId: number): number
     {
-        if (volunteerAccess.canSeeTeam(shiftTeamId) &&
-            volunteer.participations.some(participation => participation.teamId === shiftTeamId))
-        {
-            return shiftTeamId;
+        let firstVisibleTeamId: number | undefined;
+        let hasShiftTeam = false;
+
+        for (const participation of volunteer.participations) {
+            if (participation.teamId === shiftTeamId) {
+                hasShiftTeam = true;
+                if (volunteerAccess.canSeeTeam(shiftTeamId))
+                    return shiftTeamId;
+            } else if (firstVisibleTeamId === undefined &&
+                volunteerAccess.canSeeTeam(participation.teamId))
+            {
+                firstVisibleTeamId = participation.teamId;
+            }
         }
 
-        const visibleParticipation = volunteer.participations.find(
-            participation => volunteerAccess.canSeeTeam(participation.teamId));
-        if (visibleParticipation)
-            return visibleParticipation.teamId;
+        if (firstVisibleTeamId !== undefined)
+            return firstVisibleTeamId;
 
-        if (volunteer.participations.some(participation => participation.teamId === shiftTeamId))
+        if (hasShiftTeam)
             return shiftTeamId;
 
         return volunteer.participations[0]?.teamId ?? shiftTeamId;
@@ -420,16 +453,17 @@ export class VolunteerDirectory {
 
         const teamId = this.#resolveVolunteerTeamId(
             volunteer, volunteerAccess, otherAssignment.teamId);
+        const isCrossTeam = teamId !== subjectAssignment.teamId;
         const team = eventState.volunteers.getTeam(teamId);
         return {
             from: timing === 'from' && otherAssignment.startMs > subjectAssignment.startMs
                 ? formatDate(toEventTime(otherAssignment.startMs, eventState.timeZone), 'HH:mm')
                 : undefined,
             id: volunteer.id,
-            isCrossTeam: teamId !== subjectAssignment.teamId,
+            isCrossTeam,
             name: volunteer.name,
             teamColour: team?.colourLight,
-            teamName: team?.name,
+            teamName: isCrossTeam ? team?.name : undefined,
             until: timing === 'until'
                 ? formatDate(toEventTime(otherAssignment.endMs, eventState.timeZone), 'HH:mm')
                 : undefined,
@@ -457,30 +491,13 @@ export class VolunteerDirectory {
             }
             return people.sort((lhs, rhs) =>
                 Number(lhs.isCrossTeam) - Number(rhs.isCrossTeam) ||
-                lhs.name.localeCompare(rhs.name));
+                kNameCollator.compare(lhs.name, rhs.name));
         };
 
         return {
             after: buildSortedPeople(after, 'until'),
             colleagues: buildSortedPeople(colleagues, 'from'),
         };
-    }
-
-    #resolveShiftOfferStatus(
-        assignment: EventShiftAssignment,
-        isFutureShift: boolean,
-        showOfferStatus: boolean): ShiftOfferStatus | undefined
-    {
-        if (!showOfferStatus || !isFutureShift)
-            return undefined;
-
-        if (assignment.available)
-            return 'approved';
-
-        if (assignment.offerRequestedMs !== undefined)
-            return 'pending';
-
-        return undefined;
     }
 
     #hasSelfContinuation(
@@ -507,6 +524,7 @@ export class VolunteerDirectory {
         const entries: VolunteerScheduleEntry[] = [];
         const assignments = eventState.shifts.getAssignmentsForVolunteer(targetUserId);
         const locationCache = new Map<number, VolunteerShiftDetails['location']>();
+        const cutoffMs = options.cutoffMinutes > 0 ? options.cutoffMinutes * 60 * 1000 : 0;
 
         for (const assignment of assignments) {
             if (!volunteerAccess.canSeeShift(assignment.id))
@@ -533,12 +551,25 @@ export class VolunteerDirectory {
 
             const isFutureShift = timingState === 'default' && !isPast;
             const canOffer = options.isSelf && options.offersEnabled && isFutureShift;
-            const team = eventState.volunteers.getTeam(assignment.teamId);
-            const cutoffMs = options.cutoffMinutes > 0 ? options.cutoffMinutes * 60 * 1000 : 0;
-            const requiresOfferApproval = canOffer
-                ? Boolean(team?.shiftOfferApproval) ||
-                    (cutoffMs > 0 && assignment.startMs - nowMs <= cutoffMs)
-                : undefined;
+            let requiresOfferApproval: boolean | undefined;
+            if (canOffer) {
+                requiresOfferApproval =
+                    (cutoffMs > 0 && assignment.startMs - nowMs <= cutoffMs) ||
+                    Boolean(eventState.volunteers.getTeam(assignment.teamId)?.shiftOfferApproval);
+            }
+
+            let offerStatus: ShiftOfferStatus | undefined;
+            if (options.isSelf && isFutureShift) {
+                if (assignment.available)
+                    offerStatus = 'approved';
+                else if (assignment.offerRequestedMs !== undefined)
+                    offerStatus = 'pending';
+            }
+
+            const hideNoRelief =
+                shift.isBackup || this.#hasSelfContinuation(assignment, assignments)
+                    ? true
+                    : undefined;
 
             entries.push({
                 activityId: scheduleProgram.getActivityIdForShift(shift.id),
@@ -547,16 +578,13 @@ export class VolunteerDirectory {
                 endMs: assignment.endMs,
                 fullTime: formatTimeRange(start, end, { includeDay: true }),
                 isPast,
-                offerStatus: this.#resolveShiftOfferStatus(
-                    assignment, isFutureShift, options.isSelf),
+                offerStatus,
                 progress,
                 requiresOfferApproval,
                 shiftDetails: {
                     after,
                     colleagues,
-                    hideNoRelief: shift.isBackup || this.#hasSelfContinuation(assignment, assignments)
-                        ? true
-                        : undefined,
+                    hideNoRelief,
                     location,
                 },
                 startMs: assignment.startMs,
@@ -637,22 +665,8 @@ export class VolunteerDirectory {
             });
         }
 
-        notes.sort((lhs, rhs) => lhs.teamName.localeCompare(rhs.teamName));
+        notes.sort((lhs, rhs) => kNameCollator.compare(lhs.teamName, rhs.teamName));
         return notes;
-    }
-
-    #formatUnavailableUntil(
-        availableAgainAtMs: number | undefined,
-        localCurrentDate: Temporal.PlainDate,
-        timeZone: string): string
-    {
-        if (availableAgainAtMs === undefined)
-            return 'indefinite';
-
-        const { sameLogicalDay, time: returnTime } = resolveTimeWithLogicalDay(
-            availableAgainAtMs, localCurrentDate, timeZone);
-
-        return formatDate(returnTime, sameLogicalDay ? 'HH:mm' : 'ddd HH:mm');
     }
 
     #buildVolunteerSummary(
@@ -663,25 +677,35 @@ export class VolunteerDirectory {
     {
         const { volunteer } = volunteerState;
         const role = eventState.volunteers.getVolunteerRole(volunteer.id, team.id);
-        const visibleActiveAssignments = volunteerState.activeAssignments.filter(
-            assignment => volunteerAccess.canSeeShift(assignment.id));
 
         let activeShift: string | undefined;
         let isBackup: boolean | undefined;
+        let sawVisibleActive = false;
 
-        if (visibleActiveAssignments.length > 0) {
-            activeShift = eventState.shifts.getShift(visibleActiveAssignments[0].shiftId)?.name;
-            if (visibleActiveAssignments.some(
-                assignment => eventState.shifts.getShift(assignment.shiftId)?.isBackup))
-            {
+        for (const assignment of volunteerState.activeAssignments) {
+            if (!volunteerAccess.canSeeShift(assignment.id))
+                continue;
+
+            const shift = eventState.shifts.getShift(assignment.shiftId);
+            if (!sawVisibleActive) {
+                sawVisibleActive = true;
+                activeShift = shift?.name;
+            }
+            if (shift?.isBackup) {
                 isBackup = true;
+                break;
             }
         }
 
         let unavailableUntil: string | undefined;
         if (!activeShift && volunteerState.status === 'unavailable') {
-            unavailableUntil = this.#formatUnavailableUntil(
-                volunteerState.availableAgainAtMs, localCurrentDate, eventState.timeZone);
+            if (volunteerState.availableAgainAtMs === undefined) {
+                unavailableUntil = 'indefinite';
+            } else {
+                const { sameLogicalDay, time: returnTime } = resolveTimeWithLogicalDay(
+                    volunteerState.availableAgainAtMs, localCurrentDate, eventState.timeZone);
+                unavailableUntil = formatDate(returnTime, sameLogicalDay ? 'HH:mm' : 'ddd HH:mm');
+            }
         }
 
         return {
@@ -696,62 +720,31 @@ export class VolunteerDirectory {
         };
     }
 
-    #finalizeTeamSummary(
-        volunteerAccess: VolunteerAccess,
-        team: EventTeam,
-        activeFirstNames: string[],
-        totalCount: number): VolunteerTeamSummary
-    {
-        activeFirstNames.sort((lhs, rhs) => lhs.localeCompare(rhs));
-
-        return {
-            activeCount: activeFirstNames.length,
-            activeFirstNames,
-            colour: team.colourLight,
-            isUserTeam: volunteerAccess.isMemberTeam(team.id),
-            name: team.name,
-            slug: team.slug,
-            totalCount,
-        };
-    }
-
-    #buildTeamSummary(
-        stateAtTime: EventStateAtTime,
-        volunteerAccess: VolunteerAccess,
-        team: EventTeam): VolunteerTeamSummary
-    {
-        const states = stateAtTime.volunteers({ teamId: team.id });
-        const activeFirstNames: string[] = [];
-
-        for (const volunteerState of states) {
-            const hasVisibleActiveShift = volunteerState.activeAssignments.some(
-                assignment => volunteerAccess.canSeeShift(assignment.id));
-            if (hasVisibleActiveShift)
-                activeFirstNames.push(volunteerState.volunteer.firstName);
-        }
-
-        return this.#finalizeTeamSummary(volunteerAccess, team, activeFirstNames, states.length);
-    }
-
     #buildTeamDetail(state: ResolvedVolunteerState, team: EventTeam): VolunteerTeamDetail {
         const { eventState, volunteerAccess } = state;
         const { currentTime } = this.#context;
         const states = eventState.at(currentTime).volunteers({ teamId: team.id });
         const localCurrentDate =
             getLogicalDate(toEventTime(currentTime.epochMilliseconds, eventState.timeZone));
-        const activeFirstNames: string[] = [];
+        let activeCount = 0;
         const volunteers: VolunteerSummary[] = [];
 
         for (const volunteerState of states) {
-            const summary = this.#buildVolunteerSummary(state, team, volunteerState, localCurrentDate);
+            const summary = this.#buildVolunteerSummary(
+                state, team, volunteerState, localCurrentDate);
             volunteers.push(summary);
 
             if (summary.activeShift !== undefined)
-                activeFirstNames.push(volunteerState.volunteer.firstName);
+                activeCount++;
         }
 
         return {
-            ...this.#finalizeTeamSummary(volunteerAccess, team, activeFirstNames, states.length),
+            activeCount,
+            colour: team.colourLight,
+            isUserTeam: volunteerAccess.isMemberTeam(team.id),
+            name: team.name,
+            slug: team.slug,
+            totalCount: states.length,
             volunteers,
         };
     }
