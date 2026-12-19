@@ -1,17 +1,14 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-'use client';
-
 import Divider from '@mui/material/Divider';
 import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
-import type { OverviewBackupData, OverviewUpcomingBackupVolunteer } from './OverviewBackupSelector';
+import type { OverviewBackupData } from './OverviewBackupSelector';
 import { OverviewCardFooterContent } from './OverviewCardFooterContent';
-import { OverviewExpandableCard, OverviewToggleRow, OverviewVolunteerRow,
-    formatVolunteerNames } from './OverviewExpandableCard';
+import { OverviewExpandableCard, OverviewVolunteerRow } from './OverviewExpandableCard';
+import { formatVolunteerNames } from '../lib/format';
 import { getSchedulePath } from '../lib/navigationTypes';
 
 /**
@@ -25,27 +22,6 @@ const kImminentThresholdMinutes = 15;
 interface OverviewBackupCardProps {
     data: OverviewBackupData;
     eventSlug: string;
-}
-
-function BackupUpNextFooter(props: {
-    onToggle: () => void;
-    upcoming: readonly OverviewUpcomingBackupVolunteer[];
-}) {
-    const { onToggle, upcoming } = props;
-    const earliest = upcoming[0];
-    const imminent = earliest.minutesUntil <= kImminentThresholdMinutes;
-
-    return (
-        <>
-            <Divider />
-            <FooterRow onClick={onToggle}>
-                <OverviewCardFooterContent
-                    imminent={imminent}
-                    timing={`at ${earliest.from}`}
-                    title={formatVolunteerNames(upcoming.map(volunteer => volunteer.firstName))} />
-            </FooterRow>
-        </>
-    );
 }
 
 /**
@@ -64,12 +40,16 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
     const activeNames = active.length > 0
         ? formatVolunteerNames(active.map(volunteer => volunteer.firstName))
         : 'None right now';
+    const earliest = upcoming[0];
 
     return (
         <OverviewExpandableCard
-            collapsedFooter={upcoming.length > 0
-                ? onToggle => <BackupUpNextFooter onToggle={onToggle} upcoming={upcoming} />
-                : undefined}
+            collapsedFooter={earliest ? (
+                <OverviewCardFooterContent
+                    imminent={earliest.minutesUntil <= kImminentThresholdMinutes}
+                    timing={`at ${earliest.from}`}
+                    title={formatVolunteerNames(upcoming.map(volunteer => volunteer.firstName))} />
+            ) : undefined}
             icon={ <HourglassBottomOutlinedIcon fontSize="small" /> }
             subtitle={activeNames}
             teams={teams}
@@ -111,7 +91,3 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
         </OverviewExpandableCard>
     );
 }
-
-const FooterRow = styled(OverviewToggleRow)(({ theme }) => ({
-    padding: theme.spacing(1, 1.5),
-}));

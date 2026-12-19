@@ -1,26 +1,19 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-'use client';
-
-import { useEffect, useRef, useState } from 'react';
-
-import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
-import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import EighteenUpRatingOutlinedIcon from '@mui/icons-material/EighteenUpRatingOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import LanguageOutlinedIcon from '@mui/icons-material/LanguageOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import Stack from '@mui/material/Stack';
-import SubjectOutlinedIcon from '@mui/icons-material/SubjectOutlined';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
+import { EventDescriptionRow } from './EventDescriptionRow';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
+import { pluralize } from '../../lib/format';
 
 /**
  * Props accepted by the `<EventDetailsSection>` component.
@@ -44,12 +37,12 @@ export function EventDetailsSection(props: EventDetailsSectionProps) {
 
     return (
         <ScheduleSection title="Details">
-            { !!description && <DescriptionRow description={description} /> }
+            { !!description && <EventDescriptionRow description={description} /> }
             { !!maxVisitors &&
                 <ScheduleListRow
                     leading={<GroupsOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />}
                     title="Capacity"
-                    trailing={maxVisitors === 1 ? '1 visitor' : `${maxVisitors} visitors`} /> }
+                    trailing={pluralize(maxVisitors, 'visitor')} /> }
             { !!adultsOnly &&
                 <ScheduleListRow
                     leading={<EighteenUpRatingOutlinedIcon fontSize="small" color="error" />}
@@ -60,10 +53,23 @@ export function EventDetailsSection(props: EventDetailsSectionProps) {
                         </Box>
                     } /> }
             { !!url &&
-                <WebsiteRowButton
+                <ButtonBase
                     component="a"
                     href={url}
                     rel="noopener noreferrer"
+                    sx={{
+                        alignItems: 'center',
+                        color: 'primary.main',
+                        display: 'flex',
+                        gap: 1.5,
+                        justifyContent: 'space-between',
+                        px: 1.5,
+                        py: 1.125,
+                        textDecoration: 'none',
+                        transition: 'background-color 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+                        width: '100%',
+                        '&:hover': { bgcolor: 'action.hover' },
+                    }}
                     target="_blank">
                     <Stack
                         direction="row"
@@ -75,130 +81,7 @@ export function EventDetailsSection(props: EventDetailsSectionProps) {
                         </Typography>
                     </Stack>
                     <OpenInNewIcon fontSize="small" />
-                </WebsiteRowButton> }
+                </ButtonBase> }
         </ScheduleSection>
     );
 }
-
-/**
- * Tappable description row clamping long descriptions to 3 lines with a subtle expand chevron.
- */
-function DescriptionRow(props: { description: string }) {
-    const { description } = props;
-
-    const [ expanded, setExpanded ] = useState(false);
-    const [ canExpand, setCanExpand ] = useState(false);
-    const textRef = useRef<HTMLParagraphElement | null>(null);
-
-    useEffect(() => {
-        const frame = requestAnimationFrame(() => {
-            const element = textRef.current;
-            if (element && !expanded)
-                setCanExpand(element.scrollHeight > element.clientHeight + 1);
-        });
-
-        return () => cancelAnimationFrame(frame);
-    }, [ expanded ]);
-
-    const isExpandable = canExpand || expanded;
-
-    const content = (
-        <>
-            <SubjectOutlinedIcon
-                fontSize="small"
-                sx={{ color: 'text.secondary', flexShrink: 0, mt: 0.25 }} />
-            <DescriptionText
-                ref={textRef}
-                color="textSecondary"
-                expanded={expanded}
-                variant="body2">
-                {description}
-            </DescriptionText>
-            { isExpandable &&
-                <ExpandChevron expanded={expanded} fontSize="small" /> }
-        </>
-    );
-
-    if (!isExpandable)
-        return <DescriptionRowStatic>{content}</DescriptionRowStatic>;
-
-    return (
-        <DescriptionRowButton
-            aria-expanded={expanded}
-            onClick={() => setExpanded(prev => !prev)}>
-            {content}
-        </DescriptionRowButton>
-    );
-}
-
-function descriptionRowStyles(theme: Theme) {
-    return {
-        alignItems: 'flex-start',
-        display: 'flex',
-        gap: theme.spacing(1.5),
-        padding: theme.spacing(1.125, 1.5),
-        width: '100%',
-    };
-}
-
-const DescriptionRowStatic = styled(Box)(({ theme }) => descriptionRowStyles(theme));
-
-const DescriptionRowButton = styled(ButtonBase)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        ...descriptionRowStyles(theme),
-        textAlign: 'left',
-        transition: theme.transitions.create('background-color', {
-            duration: theme.transitions.duration.shorter,
-        }),
-        '&:hover': {
-            backgroundColor: palette.action.hover,
-        },
-    };
-});
-
-const DescriptionText = styled(Typography, {
-    shouldForwardProp: prop => prop !== 'expanded',
-})<{ expanded: boolean }>(({ expanded }) => ({
-    flex: '1 1 auto',
-    minWidth: 0,
-    whiteSpace: expanded ? 'pre-line' : 'normal',
-    ...(!expanded ? {
-        display: '-webkit-box',
-        overflow: 'hidden',
-        WebkitBoxOrient: 'vertical',
-        WebkitLineClamp: 3,
-    } : undefined),
-}));
-
-const ExpandChevron = styled(KeyboardArrowDownIcon, {
-    shouldForwardProp: prop => prop !== 'expanded',
-})<{ expanded: boolean }>(({ expanded, theme }) => ({
-    color: (theme.vars || theme).palette.text.secondary,
-    flexShrink: 0,
-    marginTop: theme.spacing(0.125),
-    transform: expanded ? 'rotate(180deg)' : 'none',
-    transition: theme.transitions.create('transform', {
-        duration: theme.transitions.duration.shorter,
-    }),
-}));
-
-const WebsiteRowButton = styled(ButtonBase)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        alignItems: 'center',
-        color: palette.primary.main,
-        display: 'flex',
-        gap: theme.spacing(1.5),
-        justifyContent: 'space-between',
-        padding: theme.spacing(1.125, 1.5),
-        textDecoration: 'none',
-        transition: theme.transitions.create('background-color', {
-            duration: theme.transitions.duration.shorter,
-        }),
-        width: '100%',
-        '&:hover': {
-            backgroundColor: palette.action.hover,
-        },
-    };
-}) as ExtendButtonBase<ButtonBaseTypeMap<object>>;

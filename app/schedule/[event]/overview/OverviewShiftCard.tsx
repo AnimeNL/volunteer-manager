@@ -9,7 +9,7 @@ import Card from '@mui/material/Card';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { keyframes, styled, useTheme } from '@mui/material/styles';
+import { styled } from '@mui/material/styles';
 
 import type { OverviewShifts } from './overviewShifts';
 import { InteractiveSurface } from '../components/InteractiveSurface';
@@ -92,7 +92,7 @@ function ShiftHeroRow(props: {
                     variant="subtitle2">
                     {title}
                 </Typography>
-                { location && (
+                { !!location && (
                     <Typography
                         color="textSecondary"
                         component="div"
@@ -116,8 +116,6 @@ function ShiftHeroRow(props: {
 export function OverviewShiftCard(props: OverviewShiftCardProps) {
     const { eventSlug, shifts } = props;
     const { active, upcoming } = shifts;
-    const theme = useTheme();
-    const palette = (theme.vars || theme).palette;
 
     if (!active && !upcoming)
         return null;
@@ -126,7 +124,8 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
 
     return (
         <Card sx={{
-            bgcolor: mixColor(palette.secondary.main, 42, palette.background.paper),
+            bgcolor: mixColor(
+                'var(--mui-palette-secondary-main)', 42, 'var(--mui-palette-background-paper)'),
             overflow: 'hidden',
         }}>
             { !!active &&
@@ -166,7 +165,7 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                                 leading={
                                     <Box sx={{
                                         alignItems: 'center',
-                                        bgcolor: mixColor(palette.primary.main, 20),
+                                        bgcolor: mixColor('var(--mui-palette-primary-main)', 20),
                                         borderRadius: '50%',
                                         color: 'primary.main',
                                         display: 'flex',
@@ -200,8 +199,6 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
  * Radial progress ring with a subtle pulsing live indicator at its centre.
  */
 function ProgressRing(props: { progress: number }) {
-    const theme = useTheme();
-    const palette = (theme.vars || theme).palette;
     const clamped = clampProgress(props.progress);
     const dashOffset = kRingCircumference * (1 - clamped / 100);
 
@@ -226,14 +223,14 @@ function ProgressRing(props: { progress: number }) {
                     cy="18"
                     fill="none"
                     r={kRingRadius}
-                    stroke={mixColor(palette.primary.main, 24)}
+                    stroke={mixColor('var(--mui-palette-primary-main)', 24)}
                     strokeWidth="2.75" />
                 <circle
                     cx="18"
                     cy="18"
                     fill="none"
                     r={kRingRadius}
-                    stroke={palette.primary.main}
+                    stroke="var(--mui-palette-primary-main)"
                     strokeDasharray={kRingCircumference.toFixed(1)}
                     strokeDashoffset={dashOffset.toFixed(1)}
                     strokeLinecap="round"
@@ -243,11 +240,6 @@ function ProgressRing(props: { progress: number }) {
         </Box>
     );
 }
-
-const kPulseDot = keyframes`
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.45; transform: scale(0.82); }
-`;
 
 const ActiveShiftRow = styled(InteractiveSurface)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
@@ -311,7 +303,7 @@ const UpcomingShiftRow = styled(InteractiveSurface, {
 });
 
 const LiveDot = styled('span')(({ theme }) => ({
-    animation: `${kPulseDot} 2.2s ease-in-out infinite`,
+    animation: 'schedule-pulse-dot 2.2s ease-in-out infinite',
     backgroundColor: (theme.vars || theme).palette.primary.main,
     borderRadius: '50%',
     height: 8,

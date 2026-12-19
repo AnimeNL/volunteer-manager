@@ -1,15 +1,12 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-'use client';
-
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocationOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { keyframes, styled } from '@mui/material/styles';
 
 import type { PendingHelpRequestSummary } from '../help-requests/HelpRequests';
 import { IconBadge } from '../components/IconBadge';
@@ -43,14 +40,12 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
         : requests.map(request => `${request.display} (${request.targetLabel})`).join(' · ');
 
     return (
-        <Card sx={theme => {
-            const palette = (theme.vars || theme).palette;
-            return {
-                backgroundColor: mixColor(palette.error.main, 16, palette.m3.sheet),
-                ...theme.applyStyles('dark', {
-                    backgroundColor: mixColor(palette.error.main, 22, palette.m3.sheet),
-                }),
-            };
+        <Card sx={{
+            bgcolor: mixColor('var(--mui-palette-error-main)', 16, 'var(--mui-palette-m3-sheet)'),
+            '.dark &': {
+                bgcolor: mixColor(
+                    'var(--mui-palette-error-main)', 22, 'var(--mui-palette-m3-sheet)'),
+            },
         }}>
             <InteractiveSurface
                 href={getSchedulePath(eventSlug, '/help-requests')}
@@ -64,7 +59,30 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
                         <IconBadge size="sm" tone="error">
                             <NotListedLocationOutlinedIcon fontSize="small" />
                         </IconBadge>
-                        <LiveDot aria-hidden="true" />
+                        <Box
+                            aria-hidden="true"
+                            component="span"
+                            sx={{
+                                bgcolor: 'var(--mui-palette-error-main)',
+                                borderRadius: '50%',
+                                height: 8,
+                                position: 'absolute',
+                                right: -2,
+                                top: -2,
+                                width: 8,
+                                '&::after': {
+                                    animation: 'schedule-pulse-ring 1.8s ' +
+                                        'cubic-bezier(0.24, 0, 0.38, 1) infinite',
+                                    bgcolor: 'var(--mui-palette-error-main)',
+                                    borderRadius: '50%',
+                                    content: '""',
+                                    inset: 0,
+                                    position: 'absolute',
+                                },
+                                '@media (prefers-reduced-motion: reduce)': {
+                                    '&::after': { animation: 'none' },
+                                },
+                            }} />
                     </Box>
 
                     <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
@@ -108,34 +126,3 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
         </Card>
     );
 }
-
-const kPulseRing = keyframes({
-    '0%': { opacity: 0.75, transform: 'scale(0.95)' },
-    '70%': { opacity: 0, transform: 'scale(1.9)' },
-    '100%': { opacity: 0, transform: 'scale(1.9)' },
-});
-
-const LiveDot = styled('span')(({ theme }) => {
-    const errorColor = (theme.vars || theme).palette.error.main;
-
-    return {
-        backgroundColor: errorColor,
-        borderRadius: '50%',
-        height: 8,
-        position: 'absolute',
-        right: -2,
-        top: -2,
-        width: 8,
-        '&::after': {
-            animation: `${kPulseRing} 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite`,
-            backgroundColor: errorColor,
-            borderRadius: '50%',
-            content: '""',
-            inset: 0,
-            position: 'absolute',
-        },
-        '@media (prefers-reduced-motion: reduce)': {
-            '&::after': { animation: 'none' },
-        },
-    };
-});

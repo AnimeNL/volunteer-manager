@@ -3,15 +3,17 @@
 
 import { notFound } from 'next/navigation';
 
+import Box from '@mui/material/Box';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 
+import { ExpandableScheduleGroup, ExpandableScheduleRow }
+    from '../../components/ExpandableScheduleRow';
 import { Header } from '../../components/Header';
 import { KnowledgeBaseIcon } from '@components/KnowledgeBaseIcon';
-import { KnowledgeQuestionItem, KnowledgeQuestionList } from './KnowledgeQuestionList';
 import { Markdown } from '@components/Markdown';
 import { Page } from '../../components/Page';
-import { RestrictedBadge } from '../RestrictedBadge';
 import { ScheduleSection } from '../../components/ScheduleSection';
+import { StatusIcon } from '../../components/ScheduleRowPrimitives';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getKnowledgeBaseCategory } from '../knowledgeData';
 import { pluralize } from '../../lib/format';
@@ -37,27 +39,41 @@ export default async function ScheduleKnowledgeCategoryPage(
                 <Header
                     actions={
                         category.limited ? (
-                            <RestrictedBadge
+                            <StatusIcon
                                 icon={ <LockOutlinedIcon fontSize="small" /> }
                                 mx={0.75}
-                                title="Access is limited" />
+                                title="Access is limited"
+                                tone="warning" />
                         ) : undefined
                     }
                     description={category.description}
                     icon={ <KnowledgeBaseIcon variant={category.icon} /> }
                     title={category.title} />
             }>
-            <KnowledgeQuestionList>
+            <ExpandableScheduleGroup queryParam="q">
                 <ScheduleSection title={countLabel}>
                     { category.questions.map(({ answer, id, question }) =>
-                        <KnowledgeQuestionItem
+                        <ExpandableScheduleRow
                             key={id}
                             id={id}
-                            question={question}>
-                            <Markdown content={answer} variant="body2" />
-                        </KnowledgeQuestionItem> ) }
+                            queryValue={id}
+                            title={
+                                <Box component="span" sx={{ whiteSpace: 'normal' }}>
+                                    {question}
+                                </Box>
+                            }>
+                            <Box sx={{ px: 1.5, pb: 1.75, pt: 0.25 }}>
+                                <Box sx={{
+                                    borderLeft: '2px solid',
+                                    borderColor: 'primary.main',
+                                    pl: 1.5,
+                                }}>
+                                    <Markdown content={answer} variant="body2" />
+                                </Box>
+                            </Box>
+                        </ExpandableScheduleRow> ) }
                 </ScheduleSection>
-            </KnowledgeQuestionList>
+            </ExpandableScheduleGroup>
         </Page>
     );
 }

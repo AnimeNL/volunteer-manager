@@ -15,10 +15,10 @@ import Typography from '@mui/material/Typography';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 
 import type { OverviewUnseenShiftsData } from './OverviewUnseenShiftsSelector';
-import { OverviewExpandableCard, OverviewVolunteerRow,
-    formatVolunteerNames } from './OverviewExpandableCard';
+import { OverviewExpandableCard, OverviewVolunteerRow } from './OverviewExpandableCard';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { TeamLabel } from '../components/TeamDot';
+import { formatVolunteerNames } from '../lib/format';
 import { getSchedulePath } from '../lib/navigationTypes';
 
 import { muteUnseenShiftWarning } from './OverviewUnseenShiftsActions';

@@ -65,6 +65,21 @@ export function parsePositiveId(value: string): number | undefined {
 }
 
 /**
+ * List formatter joining volunteer first names as English prose (e.g. "A, B and C").
+ */
+const kNameFormatter = new Intl.ListFormat('en-GB', {
+    style: 'long',
+    type: 'conjunction',
+});
+
+/**
+ * Formats an array of volunteer first names as English prose (e.g. "Emma and Lucas").
+ */
+export function formatVolunteerNames(firstNames: readonly string[]): string {
+    return kNameFormatter.format(firstNames);
+}
+
+/**
  * Formats a count with a singular or plural noun label (e.g. `1 ticket` or `3 tickets`).
  */
 export function pluralize(

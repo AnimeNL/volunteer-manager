@@ -13,17 +13,10 @@ import Typography from '@mui/material/Typography';
 import type { VendorTeam } from '@lib/database';
 import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
+import { formatVolunteerNames } from '../lib/format';
 import { getSchedulePath } from '../lib/navigationTypes';
 
 import { kVendorPresentation } from '../vendors/vendorPresentation';
-
-/**
- * List formatter joining on-site vendor names as English prose (e.g. "A, B and C").
- */
-const kVendorNameFormatter = new Intl.ListFormat('en-GB', {
-    style: 'long',
-    type: 'conjunction',
-});
 
 /**
  * Entry describing a single on-site vendor team row in `<OverviewVendorCard>`.
@@ -64,7 +57,7 @@ interface OverviewVendorCardProps {
  * Formats an ordered list of on-site personnel names as prose (e.g. "A, B and C").
  */
 function formatVendorNames(names: string[]): string {
-    return names.length ? kVendorNameFormatter.format(names) : 'Nobody is currently on site';
+    return names.length ? formatVolunteerNames(names) : 'Nobody is currently on site';
 }
 
 /**

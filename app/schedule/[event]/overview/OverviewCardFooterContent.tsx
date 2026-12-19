@@ -1,14 +1,11 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-'use client';
-
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 /**
  * Props accepted by `<OverviewCardFooterContent>`.
@@ -41,9 +38,16 @@ export function OverviewCardFooterContent(props: OverviewCardFooterContentProps)
             direction="row"
             spacing={1.5}
             sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
-            <FooterIconSlot>
+            <Box sx={{
+                alignItems: 'center',
+                color: 'text.secondary',
+                display: 'flex',
+                flexShrink: 0,
+                justifyContent: 'center',
+                width: 32,
+            }}>
                 <ArrowForwardIcon fontSize="small" />
-            </FooterIconSlot>
+            </Box>
             <Typography
                 color="textPrimary"
                 noWrap
@@ -68,12 +72,3 @@ export function OverviewCardFooterContent(props: OverviewCardFooterContentProps)
         </Stack>
     );
 }
-
-const FooterIconSlot = styled(Box)(({ theme }) => ({
-    alignItems: 'center',
-    color: (theme.vars || theme).palette.text.secondary,
-    display: 'flex',
-    flexShrink: 0,
-    justifyContent: 'center',
-    width: 32,
-}));

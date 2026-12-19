@@ -27,21 +27,6 @@ import { pluralize } from '../lib/format';
 import { kCollapseTimeoutMs } from '../Constants';
 
 /**
- * List formatter joining volunteer first names as English prose (e.g. "A, B and C").
- */
-const kNameFormatter = new Intl.ListFormat('en-GB', {
-    style: 'long',
-    type: 'conjunction',
-});
-
-/**
- * Formats an array of volunteer first names as English prose (e.g. "Emma and Lucas").
- */
-export function formatVolunteerNames(firstNames: readonly string[]): string {
-    return kNameFormatter.format(firstNames);
-}
-
-/**
  * Per-team volunteer count summary rendered as right-hand pills in `<OverviewExpandableCard>`.
  */
 export interface OverviewTeamSummary {
@@ -160,7 +145,7 @@ interface OverviewExpandableCardProps {
     /**
      * Optional footer rendered beneath the header row while the card is collapsed.
      */
-    collapsedFooter?: (onToggle: () => void) => React.ReactNode;
+    collapsedFooter?: React.ReactNode;
 
     /**
      * Leading icon rendered inside the tonal `<IconBadge>`.
@@ -260,7 +245,10 @@ export function OverviewExpandableCard(
 
             { !!collapsedFooter &&
                 <Collapse in={!expanded} timeout={kCollapseTimeoutMs}>
-                    {collapsedFooter(handleToggle)}
+                    <Divider />
+                    <OverviewToggleRow onClick={handleToggle} sx={{ px: 1.5, py: 1 }}>
+                        {collapsedFooter}
+                    </OverviewToggleRow>
                 </Collapse> }
 
             <Collapse id={drawerId} in={expanded} timeout={kCollapseTimeoutMs}>
