@@ -137,16 +137,17 @@ async function buildScheduleAccessContext(
 {
     const { access, user } = authenticationContext;
     const wallClockNow = Temporal.Now.zonedDateTimeISO();
-    const eventState = await getEventState(event);
+    const [ eventState, { currentTime, globalDryRunTime, hasTimeOffset, timeOffsetSource } ] =
+        await Promise.all([
+            getEventState(event),
+            resolveScheduleClock(access, user, event, wallClockNow),
+        ]);
 
     if (!ignoreAvailabilityWindow &&
         !canAccessSchedulePortal(authenticationContext, event, eventState, wallClockNow))
     {
         return undefined;
     }
-
-    const { currentTime, globalDryRunTime, hasTimeOffset, timeOffsetSource } =
-        await resolveScheduleClock(access, user, event, wallClockNow);
 
     if (!hasTimeOffset && eventState?.volunteers.getVolunteer(user.id))
         recordScheduleSeen(user.id, wallClockNow.epochMilliseconds);
@@ -163,18 +164,15 @@ async function buildScheduleAccessContext(
     };
 }
 
-/**
- * Request-cached resolver shared by `getScheduleAccess()` and `requireScheduleAccess()` so layout
- * chrome and page content never duplicate auth, `EventState`, or database lookups in the same
- * render.
- */
-export const resolveScheduleAccess = cache(
-    async (slug: string, ignoreAvailabilityWindow = false): Promise<ScheduleAccessResult> => {
-        const authenticationContext = await getAuthenticationContext();
+const resolveScheduleAccessCached = cache(
+    async (slug: string, ignoreAvailabilityWindow: boolean): Promise<ScheduleAccessResult> => {
+        const [ authenticationContext, event ] = await Promise.all([
+            getAuthenticationContext(),
+            getEvent(slug),
+        ]);
         if (!authenticationContext.user)
             return { status: 'unauthorized' };
 
-        const event = await getEvent(slug);
         if (!event)
             return { status: 'not-found' };
 
@@ -193,6 +191,17 @@ export const resolveScheduleAccess = cache(
 
         return { context, status: 'ok' };
     });
+
+/**
+ * Request-cached resolver shared by `getScheduleAccess()` and `requireScheduleAccess()` so layout
+ * chrome and page content never duplicate auth, `EventState`, or database lookups in the same
+ * render.
+ */
+export function resolveScheduleAccess(
+    slug: string, ignoreAvailabilityWindow = false): Promise<ScheduleAccessResult>
+{
+    return resolveScheduleAccessCached(slug, ignoreAvailabilityWindow);
+}
 
 function isAuthenticationContext(value: unknown): value is AuthenticationContext {
     return typeof value === 'object' && value !== null && 'access' in value && 'user' in value;
