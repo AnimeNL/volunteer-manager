@@ -14,7 +14,7 @@ import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotT
     groupEntriesByDay, resolveTimeWithLogicalDay, toEventTime } from '../lib/programTime';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
-import { readSettings } from '@lib/Settings';
+import { type Settings, readSettings } from '@lib/Settings';
 
 /**
  * Colleague working alongside or continuing after a volunteer on a shift.
@@ -188,7 +188,16 @@ export class VolunteerDirectory {
      * Returns a volunteer's base profile and day-grouped schedule (shifts plus favourited events
      * when viewing oneself), enforcing `VolunteerAccess` visibility tiers.
      */
-    async getSchedule(targetUserId: number): Promise<VolunteerScheduleData | undefined> {
+    async getSchedule(
+        targetUserId: number,
+        options?: {
+            offerSettings?: Partial<Pick<
+                Settings,
+                'schedule-enable-shift-offers' | 'schedule-shift-offer-approval-cutoff-minutes'
+            >>;
+        },
+    ): Promise<VolunteerScheduleData | undefined>
+    {
         const { currentTime, event, user } = this.#context;
         const isSelf = targetUserId === user.id;
 
@@ -196,10 +205,10 @@ export class VolunteerDirectory {
             this.#resolveState(),
             isSelf ? getFavouritedActivityIds(event.id, targetUserId) : Promise.resolve(undefined),
             isSelf
-                ? readSettings([
+                ? (options?.offerSettings ?? readSettings([
                     'schedule-enable-shift-offers',
                     'schedule-shift-offer-approval-cutoff-minutes',
-                ])
+                ]))
                 : Promise.resolve(undefined),
         ]);
 

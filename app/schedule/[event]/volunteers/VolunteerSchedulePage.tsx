@@ -16,11 +16,13 @@ import { VolunteerSchedule } from './VolunteerSchedule';
 import { createCalendarSubscriptionToken } from '../ics/icsToken';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { parsePositiveId } from '../lib/format';
-import { readReminderSettings } from '@lib/reminders/ReminderSettings';
 import { readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import { requireScheduleAccess } from '../lib/access';
+import { resolveReminderSettings } from '@lib/reminders/ReminderSettings';
 import db, { tUsers } from '@lib/database';
+
+import { kReminderSettingsKeys } from '@lib/reminders/ReminderSettings';
 
 /**
  * Route parameters accepted by `<VolunteerSchedulePage>`. When `id` is omitted, the signed-in
@@ -32,52 +34,11 @@ interface VolunteerScheduleParams {
 }
 
 /**
- * Loads the signed-in volunteer's reminder configuration when the feature is enabled and the
- * volunteer has eligible shifts (or favourited events when included).
- */
-async function loadVolunteerRemindersConfig(
-    userId: number,
-    hasEmail: boolean,
-    hasPhoneNumber: boolean,
-    hasShifts: boolean,
-    hasFavourites: boolean): Promise<VolunteerRemindersConfig | undefined>
-{
-    const {
-        emailEnabled, enabledChannels, includeFavourites, leadMinutes, smsEnabled, whatsappEnabled,
-    } = await readReminderSettings();
-
-    const isEligible = hasShifts || (includeFavourites && hasFavourites);
-    if (!enabledChannels.size || !isEligible)
-        return undefined;
-
-    const userSettings = await readUserSettings(userId, [
-        'user-schedule-reminder-channel',
-    ], /* disableFallback= */ true);
-
-    const storedChannel = userSettings['user-schedule-reminder-channel'];
-    const channel = storedChannel && enabledChannels.has(storedChannel)
-        ? storedChannel
-        : 'off';
-
-    return {
-        channel,
-        emailEnabled,
-        hasEmail,
-        hasPhoneNumber,
-        includeFavourites,
-        leadMinutes,
-        smsEnabled,
-        whatsappEnabled,
-    };
-}
-
-/**
  * Shared page shell rendering a volunteer's profile header and day-grouped schedule, used by both
  * `/volunteers/[id]` and `/schedule` (for the signed-in volunteer).
  */
 export async function VolunteerSchedulePage(props: { params: Promise<VolunteerScheduleParams> }) {
     const { event: eventSlug, id } = await props.params;
-    const scheduleContext = await requireScheduleAccess(eventSlug);
 
     let volunteerId: number | undefined;
     if (id !== undefined) {
@@ -86,33 +47,72 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
             notFound();
     }
 
+    const scheduleContext = await requireScheduleAccess(eventSlug);
     const targetUserId = volunteerId ?? scheduleContext.user.id;
-    const schedule = await new VolunteerDirectory(scheduleContext).getSchedule(targetUserId);
+    const isSelf = targetUserId === scheduleContext.user.id;
+
+    const settings = isSelf
+        ? await readSettings([
+            ...kReminderSettingsKeys,
+            'schedule-enable-backup-offers',
+            'schedule-enable-calendar-subscription',
+            'schedule-enable-open-shifts',
+            'schedule-enable-shift-offers',
+            'schedule-shift-offer-approval-cutoff-minutes',
+        ])
+        : undefined;
+
+    const reminderSettings = settings ? resolveReminderSettings(settings) : undefined;
+    const backupOffersEnabled = !!settings?.['schedule-enable-backup-offers'];
+    const calendarEnabled = !!settings?.['schedule-enable-calendar-subscription'];
+    const openShiftsEnabled = !!settings?.['schedule-enable-open-shifts'];
+
+    const [ schedule, reminderUserSettings, sessionToken ] = await Promise.all([
+        new VolunteerDirectory(scheduleContext).getSchedule(
+            targetUserId, isSelf ? { offerSettings: settings } : undefined),
+        isSelf && (reminderSettings?.enabledChannels.size ?? 0) > 0
+            ? readUserSettings(scheduleContext.user.id, [
+                'user-schedule-reminder-channel',
+            ], /* disableFallback= */ true)
+            : Promise.resolve(undefined),
+        isSelf && calendarEnabled
+            ? db.selectFrom(tUsers)
+                .where(tUsers.userId.equals(scheduleContext.user.id))
+                .selectOneColumn(tUsers.sessionToken)
+                .executeSelectNoneOrOne()
+            : Promise.resolve(null),
+    ]);
+
     if (!schedule)
         notFound();
 
-    const [ settings, openShiftCount, reminders, sessionToken ] = schedule.isSelf
-        ? await Promise.all([
-            readSettings([
-                'schedule-enable-backup-offers',
-                'schedule-enable-calendar-subscription',
-            ]),
-            new OpenShiftSelector(scheduleContext).countOpenShifts(),
-            loadVolunteerRemindersConfig(
-                scheduleContext.user.id,
-                !!scheduleContext.user.username,
-                !!schedule.phoneNumber,
-                schedule.hasShifts,
-                schedule.hasFavourites),
-            db.selectFrom(tUsers)
-                .where(tUsers.userId.equals(scheduleContext.user.id))
-                .selectOneColumn(tUsers.sessionToken)
-                .executeSelectNoneOrOne(),
-        ])
-        : [ undefined, 0, undefined, null ];
+    const openShiftCount = isSelf && openShiftsEnabled
+        ? new OpenShiftSelector(scheduleContext).countOpenShifts()
+        : 0;
 
-    const backupOffersEnabled = !!settings?.['schedule-enable-backup-offers'];
-    const calendarEnabled = !!settings?.['schedule-enable-calendar-subscription'];
+    let reminders: VolunteerRemindersConfig | undefined;
+    if (isSelf && reminderSettings && reminderSettings.enabledChannels.size > 0) {
+        const isEligible = schedule.hasShifts ||
+            (reminderSettings.includeFavourites && schedule.hasFavourites);
+
+        if (isEligible) {
+            const storedChannel = reminderUserSettings?.['user-schedule-reminder-channel'];
+            const channel = storedChannel && reminderSettings.enabledChannels.has(storedChannel)
+                ? storedChannel
+                : 'off';
+
+            reminders = {
+                channel,
+                emailEnabled: reminderSettings.emailEnabled,
+                hasEmail: !!scheduleContext.user.username,
+                hasPhoneNumber: !!schedule.phoneNumber,
+                includeFavourites: reminderSettings.includeFavourites,
+                leadMinutes: reminderSettings.leadMinutes,
+                smsEnabled: reminderSettings.smsEnabled,
+                whatsappEnabled: reminderSettings.whatsappEnabled,
+            };
+        }
+    }
 
     const calendarPath = calendarEnabled && sessionToken !== null
         ? `${getSchedulePath(scheduleContext.event.slug, '/ics')}?u=${scheduleContext.user.id}` +

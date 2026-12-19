@@ -8,7 +8,6 @@ import type { ScheduleAccessContext } from '../../lib/access';
 import { formatDate } from '@lib/Temporal';
 import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, groupEntriesByDay,
     toEventTime } from '../../lib/programTime';
-import { readSetting } from '@lib/Settings';
 
 /**
  * Maximum number of volunteers on backup in a 1-hour slot before it is considered well-covered.
@@ -173,10 +172,11 @@ export class OpenShiftSelector {
 
     /**
      * Returns the number of future open shifts available for the signed-in volunteer's teams.
+     * Callers must check the `schedule-enable-open-shifts` setting before displaying the count.
      */
-    async countOpenShifts(): Promise<number> {
+    countOpenShifts(): number {
         const { currentTime, eventState, user } = this.#context;
-        if (!eventState || !await readSetting('schedule-enable-open-shifts'))
+        if (!eventState)
             return 0;
 
         const teamIds = OpenShiftSelector.getEligibleTeamIds(eventState, user.id);
