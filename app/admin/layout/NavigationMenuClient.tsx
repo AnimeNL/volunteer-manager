@@ -430,15 +430,21 @@ function NavigationSectionGroupClient(props: {
             </NavigationSectionGroupButton>
             <Menu
                 anchorEl={anchorEl} open={!!anchorEl} onClose={ () => setAnchorEl(null) }
-                slotProps={{ paper: { sx: { minWidth: 250 } } }}>
+                anchorOrigin={{ horizontal: 'left', vertical: 'bottom' }}
+                transformOrigin={{ horizontal: 'left', vertical: 'top' }}
+                slotProps={{
+                    list: { sx: { py: 0 } },
+                    paper: { sx: { minWidth: 250, mt: 0.5 } },
+                }}>
                 { props.group.sections.map(section => {
                     const badge = getSectionBadge(section);
                     return (
                         <MenuItem
                             key={section.id} dense selected={!!selected[section.id]}
-                            onClick={ () => handleToggleSelected(section.id) }>
+                            onClick={ () => handleToggleSelected(section.id) }
+                            sx={{ pl: 1.5 }}>
                             <Checkbox checked={!!selected[section.id]} size="small"
-                                      sx={{ p: 0.5, mr: 1 }} />
+                                      sx={{ p: 0.5, mr: 1.5 }} />
                             <NavigationSectionGroupOptionText
                                 data-has-color={ !!section.color || undefined }
                                 style={
@@ -485,6 +491,10 @@ const NavigationSectionGroupButton = styled(ListItemButton)(({ theme }) => ([
         '.MuiDrawer-paper &': {
             backgroundColor: theme.vars?.palette.background.default,
             boxShadow: 'none',
+
+            '&:hover, &.open': {
+                backgroundColor: theme.vars?.palette.grey[200],
+            },
         },
 
         [`& .${listItemIconClasses.root}`]: {
@@ -498,6 +508,16 @@ const NavigationSectionGroupButton = styled(ListItemButton)(({ theme }) => ([
         '&:hover, &.open': {
             backgroundColor:
                 `color-mix(in oklch, ${theme.vars?.palette.primaryPalette[500]} 24%, transparent)`,
+        },
+
+        '.MuiDrawer-paper &': {
+            backgroundColor:
+                `color-mix(in oklch, ${theme.vars?.palette.primaryPalette[500]} 20%, transparent)`,
+
+            '&:hover, &.open': {
+                backgroundColor:
+                    `color-mix(in oklch, ${theme.vars?.palette.primaryPalette[500]} 28%, transparent)`,
+            },
         },
 
         [`& .${listItemIconClasses.root}`]: {
