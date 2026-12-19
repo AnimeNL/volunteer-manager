@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
@@ -39,22 +39,17 @@ export function DutyBookList(props: DutyBookListProps) {
     const reportedReadRef = useRef<Set<number>>(new Set());
 
     const showTeams = teams.length > 1;
-    const activeTeamSlug = useMemo(() => {
-        if (!showTeams || !teamParam)
-            return null;
+    const activeTeamSlug = showTeams && teamParam && teams.some(team => team.slug === teamParam)
+        ? teamParam
+        : null;
 
-        return teams.some(team => team.slug === teamParam) ? teamParam : null;
-    }, [ showTeams, teamParam, teams ]);
-
-    const incidentsById = new Map(incidents.map(incident => [ incident.id, incident ]));
-
-    const recordIncidentRead = useCallback((incidentId: number) => {
-        const incident = incidentsById.get(incidentId);
-        if (!incident || incident.read || incident.redacted)
+    const recordIncidentRead = useEffectEvent((incidentId: number) => {
+        const incident = incidents.find(entry => entry.id === incidentId);
+        if (!incident || incident.read || incident.redacted ||
+            reportedReadRef.current.has(incidentId))
+        {
             return;
-
-        if (reportedReadRef.current.has(incidentId))
-            return;
+        }
 
         reportedReadRef.current.add(incidentId);
         setSessionReadIds(previous => {
@@ -66,7 +61,7 @@ export function DutyBookList(props: DutyBookListProps) {
         void markIncidentAsRead({ event: eventSlug, id: incidentId }).catch(error => {
             console.error('Unable to record Duty Book read receipt:', error);
         });
-    }, [ eventSlug, incidentsById ]);
+    });
 
     useEffect(() => {
         if (!activeIncidentId)
@@ -75,27 +70,15 @@ export function DutyBookList(props: DutyBookListProps) {
         const parsedId = Number(activeIncidentId);
         if (Number.isInteger(parsedId) && parsedId > 0)
             recordIncidentRead(parsedId);
-    }, [ activeIncidentId, recordIncidentRead ]);
+    }, [ activeIncidentId ]);
 
-    const handleActiveChange = (nextValue: string | null) => {
-        if (!nextValue)
-            return;
-
-        const parsedId = Number(nextValue);
-        if (Number.isInteger(parsedId) && parsedId > 0)
-            recordIncidentRead(parsedId);
-    };
-
-    const filteredIncidents = useMemo(() => {
-        if (!activeTeamSlug)
-            return incidents;
-
-        return incidents.filter(incident => incident.teamSlug === activeTeamSlug);
-    }, [ activeTeamSlug, incidents ]);
+    const filteredIncidents = activeTeamSlug
+        ? incidents.filter(incident => incident.teamSlug === activeTeamSlug)
+        : incidents;
 
     const days = groupScheduleEntries(
-            filteredIncidents,
-            incident => ({ key: incident.dateKey, label: incident.dayLabel }));
+        filteredIncidents,
+        incident => ({ key: incident.dateKey, label: incident.dayLabel }));
 
     const expandedIncidentId = activeIncidentId ? Number(activeIncidentId) : undefined;
 
@@ -124,7 +107,6 @@ export function DutyBookList(props: DutyBookListProps) {
                 emptyDescription="Perhaps everything is going to plan this year?"
                 emptyTitle="No incidents reported yet"
                 groups={days}
-                onActiveChange={handleActiveChange}
                 queryParam="incident"
                 renderItem={incident => (
                     <DutyBookIncidentRow

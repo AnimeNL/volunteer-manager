@@ -29,6 +29,8 @@ interface ScheduleOfflineSyncProps {
     eventSlug: string;
 }
 
+let swRegistrationPromise: Promise<ServiceWorkerRegistration> | undefined;
+
 /**
  * Renderless client leaf mounted only for signed-in volunteers. Registers the root service worker
  * (`public/sw.js`) and requests background refreshes of the volunteer's pure-HTML offline schedule
@@ -49,7 +51,7 @@ export function ScheduleOfflineSync(props: ScheduleOfflineSyncProps) {
 
             try {
                 const registration = await navigator.serviceWorker.ready;
-                if (registration.active) {
+                if (!cancelled && registration.active) {
                     registration.active.postMessage({
                         eventSlug,
                         force,
@@ -63,10 +65,14 @@ export function ScheduleOfflineSync(props: ScheduleOfflineSyncProps) {
 
         async function initialise() {
             try {
-                await navigator.serviceWorker.register('/sw.js', {
+                swRegistrationPromise ??= navigator.serviceWorker.register('/sw.js', {
                     scope: '/',
                     updateViaCache: 'none',
+                }).catch(error => {
+                    swRegistrationPromise = undefined;
+                    throw error;
                 });
+                await swRegistrationPromise;
                 await refreshSnapshot(/* force= */ false);
             } catch {
                 // Service workers may be disabled (e.g. private browsing); degrade silently.

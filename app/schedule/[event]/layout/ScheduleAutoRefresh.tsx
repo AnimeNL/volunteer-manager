@@ -3,7 +3,7 @@
 
 'use client';
 
-import { startTransition, useEffect, useRef } from 'react';
+import { startTransition, useEffect, useEffectEvent, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { kDefaultCheckInRateSeconds, kMaxCheckInRateSeconds,
@@ -42,6 +42,17 @@ export function ScheduleAutoRefresh(props: ScheduleAutoRefreshProps) {
     const intervalMs = clampIntervalSeconds(props.intervalSeconds) * 1000;
     const minFocusGapMs = intervalMs / 2;
 
+    const triggerRefresh = useEffectEvent(() => {
+        if (navigator.onLine === false)
+            return false;
+
+        lastRefreshAtRef.current = Date.now();
+        startTransition(() => {
+            router.refresh();
+        });
+        return true;
+    });
+
     useEffect(() => {
         if (lastRefreshAtRef.current === null)
             lastRefreshAtRef.current = Date.now();
@@ -56,17 +67,6 @@ export function ScheduleAutoRefresh(props: ScheduleAutoRefreshProps) {
                 clearTimeout(timerId);
                 timerId = undefined;
             }
-        };
-
-        const triggerRefresh = () => {
-            if (navigator.onLine === false)
-                return false;
-
-            lastRefreshAtRef.current = Date.now();
-            startTransition(() => {
-                router.refresh();
-            });
-            return true;
         };
 
         const scheduleNext = (delayMs: number) => {
@@ -123,7 +123,7 @@ export function ScheduleAutoRefresh(props: ScheduleAutoRefreshProps) {
             window.removeEventListener('online', handleOnline);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, [ intervalMs, minFocusGapMs, router ]);
+    }, [ intervalMs, minFocusGapMs ]);
 
     return null;
 }

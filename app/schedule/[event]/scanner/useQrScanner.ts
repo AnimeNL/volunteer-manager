@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 
 import { type QrDetector, getQrDetector } from './createQrDetector';
 
@@ -35,6 +35,15 @@ const kInitialScannerState: ScannerState = {
     status: 'initializing',
     torchEnabled: false,
 };
+
+function subscribeVisibility(onStoreChange: () => void): () => void {
+    document.addEventListener('visibilitychange', onStoreChange);
+    return () => document.removeEventListener('visibilitychange', onStoreChange);
+}
+
+function getVisibilitySnapshot(): boolean {
+    return document.visibilityState === 'visible';
+}
 
 /**
  * Maps a `getUserMedia()` error to a user-facing `ScannerStatus` and optional message.
@@ -164,12 +173,12 @@ async function listVideoInputs(): Promise<MediaDeviceInfo[]> {
  */
 function startFramePolling(options: {
     detector: QrDetector;
-    lastScanRef: React.RefObject<{ barcode: string; timestamp: number }>;
     onDetect: (barcode: string) => void;
     videoRef: React.RefObject<HTMLVideoElement | null>;
 }): () => void {
-    const { detector, lastScanRef, onDetect, videoRef } = options;
+    const { detector, onDetect, videoRef } = options;
 
+    let lastScan = { barcode: '', timestamp: 0 };
     let stopped = false;
     let timerId: ReturnType<typeof setTimeout> | undefined;
 
@@ -186,11 +195,10 @@ function startFramePolling(options: {
                 const rawValue = await detector.detect(video);
                 if (!stopped && rawValue) {
                     const now = Date.now();
-                    const previous = lastScanRef.current;
-                    if (rawValue !== previous.barcode ||
-                            now - previous.timestamp >= kDuplicateCooldownMs)
+                    if (rawValue !== lastScan.barcode ||
+                            now - lastScan.timestamp >= kDuplicateCooldownMs)
                     {
-                        lastScanRef.current = { barcode: rawValue, timestamp: now };
+                        lastScan = { barcode: rawValue, timestamp: now };
                         onDetect(rawValue);
                     }
                 }
@@ -219,60 +227,31 @@ function startFramePolling(options: {
 export function useQrScanner(options: { onScan: (barcode: string) => void }) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
-    const onScanRef = useRef(options.onScan);
-    const terminalErrorRef = useRef(false);
-    const lastAttemptRef = useRef(-1);
+    const failedAttemptRef = useRef<number | null>(null);
 
-    useEffect(() => {
-        onScanRef.current = options.onScan;
-    }, [ options.onScan ]);
-
-    const lastScanRef = useRef<{ barcode: string; timestamp: number }>({
-        barcode: '',
-        timestamp: 0,
-    });
+    const handleScan = useEffectEvent(options.onScan);
 
     const [ scannerState, setScannerState ] = useState<ScannerState>(kInitialScannerState);
     const [ videoDevices, setVideoDevices ] = useState<MediaDeviceInfo[]>([]);
     const [ session, setSession ] = useState<{ attempt: number; deviceId?: string }>({
         attempt: 0,
     });
-    const [ pageVisible, setPageVisible ] = useState<boolean>(
-        () => (typeof document === 'undefined' ? true : document.visibilityState === 'visible'));
+    const pageVisible = useSyncExternalStore(
+        subscribeVisibility, getVisibilitySnapshot, () => true);
 
     useEffect(() => {
-        function handleVisibilityChange() {
-            setPageVisible(document.visibilityState === 'visible');
-        }
-
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-    }, []);
-
-    useEffect(() => {
-        if (scannerState.status === 'scanning' && streamRef.current)
-            void attachStreamToVideo(videoRef.current, streamRef.current);
-    }, [ scannerState.status ]);
-
-    useEffect(() => {
-        if (!pageVisible)
+        if (!pageVisible || failedAttemptRef.current === session.attempt)
             return;
 
-        if (terminalErrorRef.current && session.attempt === lastAttemptRef.current)
-            return;
-
-        lastAttemptRef.current = session.attempt;
-        terminalErrorRef.current = false;
+        failedAttemptRef.current = null;
 
         const { deviceId } = session;
         let cancelled = false;
         let stopPolling: (() => void) | undefined;
 
         async function startScanner() {
-            setScannerState(kInitialScannerState);
-
             if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-                terminalErrorRef.current = true;
+                failedAttemptRef.current = session.attempt;
                 setScannerState({
                     ...kInitialScannerState,
                     errorMessage:
@@ -291,7 +270,7 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
                 if (cancelled)
                     return;
 
-                terminalErrorRef.current = true;
+                failedAttemptRef.current = session.attempt;
                 const classified = classifyCameraError(error);
                 setScannerState({
                     ...kInitialScannerState,
@@ -327,12 +306,7 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
                     setVideoDevices(devices);
             });
 
-            stopPolling = startFramePolling({
-                detector,
-                lastScanRef,
-                onDetect: barcode => onScanRef.current(barcode),
-                videoRef,
-            });
+            stopPolling = startFramePolling({ detector, onDetect: handleScan, videoRef });
         }
 
         void startScanner();
@@ -346,6 +320,7 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
     }, [ pageVisible, session ]);
 
     const retry = () => {
+        setScannerState(kInitialScannerState);
         setSession(current => ({ attempt: current.attempt + 1 }));
     };
 
@@ -359,6 +334,7 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
         const nextDevice = videoDevices[(currentIndex + 1) % videoDevices.length];
 
         if (nextDevice) {
+            setScannerState(kInitialScannerState);
             setSession(current => ({
                 attempt: current.attempt + 1,
                 deviceId: nextDevice.deviceId,
@@ -382,21 +358,11 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
         }
     };
 
-    const scanFile = async (file: File): Promise<string | undefined> => {
-        const detector = await getQrDetector();
-        const barcode = await detector.detect(file);
-        if (barcode)
-            onScanRef.current(barcode);
-
-        return barcode;
-    };
-
     return {
         canSwitchCamera: videoDevices.length > 1,
         errorMessage: scannerState.errorMessage,
         hasTorch: scannerState.hasTorch,
         retry,
-        scanFile,
         status: scannerState.status,
         switchCamera,
         toggleTorch,

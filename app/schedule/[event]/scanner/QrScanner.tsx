@@ -18,6 +18,7 @@ import { styled } from '@mui/material/styles';
 
 import { IconBadge } from '../components/IconBadge';
 import { ScannerViewfinder } from './ScannerViewfinder';
+import { getQrDetector } from './createQrDetector';
 import { useQrScanner } from './useQrScanner';
 
 import { recordScannedBarcode } from './ScannerActions';
@@ -101,8 +102,11 @@ export function QrScanner(props: QrScannerProps) {
             return;
 
         try {
-            const barcode = await scanner.scanFile(file);
-            if (!barcode)
+            const detector = await getQrDetector();
+            const barcode = await detector.detect(file);
+            if (barcode)
+                void handleScan(barcode);
+            else
                 setFeedback({ error: 'No QR code was found in the selected image.' });
         } catch {
             setFeedback({ error: 'Unable to read the selected image.' });
