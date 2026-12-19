@@ -110,6 +110,17 @@ Coolify's conventions and constraints into account.
 Do not use em-dashes in documentation, code comments, UI copy, or responses. Use commas,
 parentheses, colons, or separate sentences instead.
 
+## Specialised Skills
+
+Project-specific skills live in `.agents/skills/`. Load and follow the matching skill whenever a
+request fits its trigger:
+
+* **`visualise-ui-proposals`** (`.agents/skills/visualise-ui-proposals/SKILL.md`): Use whenever
+  proposing new UI, redesigning existing components, or when the user asks to visualise design
+  variants or options before implementation. Produces interactive HTML mockups via `generative_ui`
+  matching the target design system with realistic domain data and per-variant complexity
+  estimates, then waits for selection.
+
 <!-- BEGIN:nextjs-agent-upgrade -->
 
 ## Next.js upgrade reminders
