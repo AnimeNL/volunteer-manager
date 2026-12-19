@@ -363,11 +363,11 @@ async function updateEventSettings<T extends ZodType>(
  */
 const kEventFeaturesData = z.object({
     availabilityStatus: z.enum(kEventAvailabilityStatus),
-    hotelEnabled: z.literal([ 0, 1 ]),
-    refundEnabled: z.literal([ 0, 1 ]),
-    trainingEnabled: z.literal([ 0, 1 ]),
-    availabilityBuildUp: z.literal([ 0, 1 ]),
-    availabilityTearDown: z.literal([ 0, 1 ]),
+    hotelEnabled: z.boolean(),
+    refundEnabled: z.boolean(),
+    trainingEnabled: z.boolean(),
+    availabilityBuildUp: z.boolean(),
+    availabilityTearDown: z.boolean(),
 });
 
 /**
@@ -379,11 +379,11 @@ export async function updateEventFeatures(eventSlug: string, formData: unknown) 
         schema: kEventFeaturesData,
     }, data => ({
         eventAvailabilityStatus: data.availabilityStatus,
-        hotelEnabled: !!data.hotelEnabled,
-        refundEnabled: !!data.refundEnabled,
-        trainingEnabled: !!data.trainingEnabled,
-        availabilityBuildUp: !!data.availabilityBuildUp,
-        availabilityTearDown: !!data.availabilityTearDown,
+        hotelEnabled: data.hotelEnabled,
+        refundEnabled: data.refundEnabled,
+        trainingEnabled: data.trainingEnabled,
+        availabilityBuildUp: data.availabilityBuildUp,
+        availabilityTearDown: data.availabilityTearDown,
     }));
 }
 
@@ -392,7 +392,7 @@ export async function updateEventFeatures(eventSlug: string, formData: unknown) 
  */
 const kEventIdentityData = z.object({
     endTime: kTemporalZonedDateTime,
-    eventTimingPublished: z.literal([ 0, 1 ]),
+    eventTimingPublished: z.boolean(),
     location: z.string().nullish(),
     name: z.string().nonempty(),
     shortName: z.string().nonempty(),
@@ -415,7 +415,7 @@ export async function updateEventIdentity(eventSlug: string, formData: unknown) 
         eventShortName: data.shortName,
         eventStartTime: data.startTime,
         eventTimezone: data.timezone,
-        eventTimingPublished: !!data.eventTimingPublished,
+        eventTimingPublished: data.eventTimingPublished,
     }));
 }
 
@@ -547,7 +547,7 @@ export async function updateEventTicketingYtp(eventSlug: string, formData: unkno
  * Data that needs to be available to update an event's ticketing automation toggle.
  */
 const kEventTicketingAutomationToggleData = z.object({
-    enabled: z.literal([ 0, 1 ]),
+    enabled: z.boolean(),
 });
 
 /**
@@ -560,6 +560,6 @@ export async function updateEventTicketingAutomationToggle(
         logType: 'ticketing',
         schema: kEventTicketingAutomationToggleData,
     }, data => type === 'autoGrant'
-        ? { ticketsAutoGrantEnabled: !!data.enabled }
-        : { ticketsAutoRevokeEnabled: !!data.enabled });
+        ? { ticketsAutoGrantEnabled: data.enabled }
+        : { ticketsAutoRevokeEnabled: data.enabled });
 }

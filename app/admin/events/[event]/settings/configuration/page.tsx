@@ -17,6 +17,7 @@ import Typography from '@mui/material/Typography';
 
 import type { EventAvailabilityStatus } from '@lib/database';
 import { ActionBar } from '@app/admin/components/ActionBar';
+import { type BooleanSelectOption, BooleanSelectElement } from '@components/BooleanSelectElement';
 import { ChangeImageQuickAction } from './ChangeImageQuickAction';
 import { ChangeMapQuickAction } from './ChangeMapQuickAction';
 import { ChangeSlugQuickAction } from './ChangeSlugQuickAction';
@@ -55,19 +56,19 @@ const kAvailabilityStatusOptions = [
  * Options that can be presented regarding publishing event timing information.
  */
 const kEventTimingPublishedOptions = [
-    { id: 0, label: 'Date announcement is still pending…' },
-    { id: 1, label: 'Event dates have been announced' },
+    { id: false, label: 'Date announcement is still pending…' },
+    { id: true, label: 'Event dates have been announced' },
 
-] satisfies { id: number; label: string }[];
+] satisfies BooleanSelectOption[];
 
 /**
  * Options that can be presented regarding availability of the Volunteer Manager's services.
  */
 const kServiceStatusOptions = [
-    { id: 0, label: 'Disabled for this event' },
-    { id: 1, label: 'Enabled for this event' },
+    { id: false, label: 'Disabled for this event' },
+    { id: true, label: 'Enabled for this event' },
 
-] satisfies { id: number; label: string }[];
+] satisfies BooleanSelectOption[];
 
 /**
  * Page through which the primary configuration associated with a particular event can be adjusted.
@@ -182,8 +183,9 @@ export default async function EventSettingsConfigurationPage(
                 </Grid>
                 <EventSettingsForm />
                 <Grid size={{ xs: 12 }}>
-                    <SelectElement name="eventTimingPublished" label="Publish event timing"
-                                   fullWidth size="small" options={kEventTimingPublishedOptions} />
+                    <BooleanSelectElement name="eventTimingPublished" label="Publish event timing"
+                                          fullWidth size="small"
+                                          options={kEventTimingPublishedOptions} />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
                     <TextFieldElement name="location" label="Location" fullWidth size="small" />
@@ -205,25 +207,26 @@ export default async function EventSettingsConfigurationPage(
                                    fullWidth size="small" options={kAvailabilityStatusOptions} />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
-                    <SelectElement name="hotelEnabled" label="Hotel management"
-                                   fullWidth size="small" options={kServiceStatusOptions} />
+                    <BooleanSelectElement name="hotelEnabled" label="Hotel management"
+                                          fullWidth size="small" options={kServiceStatusOptions} />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
-                    <SelectElement name="refundEnabled" label="Refund management"
-                                   fullWidth size="small" options={kServiceStatusOptions} />
+                    <BooleanSelectElement name="refundEnabled" label="Refund management"
+                                          fullWidth size="small" options={kServiceStatusOptions} />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
-                    <SelectElement name="trainingEnabled" label="Training management"
-                                   fullWidth size="small" options={kServiceStatusOptions} />
+                    <BooleanSelectElement name="trainingEnabled" label="Training management"
+                                          fullWidth size="small" options={kServiceStatusOptions} />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
-                    <SelectElement name="availabilityBuildUp" label="Solicit build-up availability"
-                                   fullWidth size="small" options={kServiceStatusOptions} />
+                    <BooleanSelectElement name="availabilityBuildUp"
+                                          label="Solicit build-up availability"
+                                          fullWidth size="small" options={kServiceStatusOptions} />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
-                    <SelectElement name="availabilityTearDown"
-                                   label="Solicit tear-down availability"
-                                   fullWidth size="small" options={kServiceStatusOptions} />
+                    <BooleanSelectElement name="availabilityTearDown"
+                                          label="Solicit tear-down availability"
+                                          fullWidth size="small" options={kServiceStatusOptions} />
                 </Grid>
             </FormGridSection>
             <FormGridSection icon={ <ApiIcon />} title="AnPlan"

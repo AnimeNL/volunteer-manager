@@ -10,6 +10,7 @@ import Alert from '@mui/material/Alert';
 import Grid from '@mui/material/Grid';
 import LocalActivityIcon from '@mui/icons-material/LocalActivity';
 
+import { type BooleanSelectOption, BooleanSelectElement } from '@components/BooleanSelectElement';
 import { Cache } from '@lib/cache';
 import { CmComIcon } from '@app/admin/components/icons/CmComIcon';
 import { FormGridSection } from '@app/admin/components/FormGridSection';
@@ -29,9 +30,9 @@ import * as actions from '../SettingsActions';
 /**
  * Options available for the user to select whether the automation should be enabled.
  */
-const kEnableAutomationOptions = [
-    { id: 0, label: 'Disabled' },
-    { id: 1, label: 'Enabled' },
+const kEnableAutomationOptions: BooleanSelectOption[] = [
+    { id: false, label: 'Disabled' },
+    { id: true, label: 'Enabled' },
 ];
 
 /**
@@ -272,8 +273,9 @@ export default async function EventSettingsTicketingPage(
                                 Automatically grant volunteer tickets when volunteers are approved.
                             </SectionIntroduction>
                             <Grid size={{ xs: 12 }}>
-                                <SelectElement name="enabled" label="Status" required fullWidth
-                                               size="small" options={kEnableAutomationOptions} />
+                                <BooleanSelectElement name="enabled" label="Status" required
+                                                      fullWidth size="small"
+                                                      options={kEnableAutomationOptions} />
                             </Grid>
                         </FormGridSection>
                     </Grid>
@@ -288,8 +290,9 @@ export default async function EventSettingsTicketingPage(
                                 Automatically revoke volunteer tickets when volunteers cancel.
                             </SectionIntroduction>
                             <Grid size={{ xs: 12 }}>
-                                <SelectElement name="enabled" label="Status" required fullWidth
-                                               size="small" options={kEnableAutomationOptions} />
+                                <BooleanSelectElement name="enabled" label="Status" required
+                                                      fullWidth size="small"
+                                                      options={kEnableAutomationOptions} />
                             </Grid>
                         </FormGridSection>
                     </Grid>

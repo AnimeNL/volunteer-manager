@@ -6,14 +6,14 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { AvailabilityToggleIndicator } from './AvailabilityToggleIndicator';
-import { SelectElement } from '@proxy/react-hook-form-mui';
+import { type BooleanSelectOption, BooleanSelectElement } from '@components/BooleanSelectElement';
 
 /**
  * Options available to the `<AvailabilityToggle>` component.
  */
-const kAvailabilityToggleOptions = [
-    { id: 0, label: 'Publish to Senior and Staff volunteers' },
-    { id: 1, label: 'Publish to everyone' },
+const kAvailabilityToggleOptions: BooleanSelectOption[] = [
+    { id: false, label: 'Publish to Senior and Staff volunteers' },
+    { id: true, label: 'Publish to everyone' },
 ];
 
 /**
@@ -42,8 +42,8 @@ export function AvailabilityToggle(props: AvailabilityToggleProps) {
                 <Typography variant="body2" sx={{ flexShrink: 0, width: '150px' }}>
                     {props.label}:
                 </Typography>
-                <SelectElement name={props.name} options={kAvailabilityToggleOptions}
-                               fullWidth size="small" />
+                <BooleanSelectElement name={props.name} options={kAvailabilityToggleOptions}
+                                      fullWidth size="small" />
                 <AvailabilityToggleIndicator field={props.name} />
             </Stack>
         </Grid>

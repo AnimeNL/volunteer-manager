@@ -23,7 +23,7 @@ const kHotelConfigurationData = z.object({
     /**
      * Whether hotel information should be published on the registration portal.
      */
-    hotelInformationPublished: z.coerce.number(),
+    hotelInformationPublished: z.boolean(),
 
     /**
      * Moment in time, if any, at which we'll start to accept hotel room preferences.
@@ -104,7 +104,7 @@ export async function updateHotelConfiguration(eventSlug: string, formData: unkn
 
         const affectedRows = await db.update(tEvents)
             .set({
-                hotelInformationPublished: !!data.hotelInformationPublished,
+                hotelInformationPublished: data.hotelInformationPublished,
                 hotelPreferencesStart: data.hotelPreferencesStart,
                 hotelPreferencesEnd: data.hotelPreferencesEnd,
             })
@@ -117,7 +117,7 @@ export async function updateHotelConfiguration(eventSlug: string, formData: unkn
             .withSeverity('Warning')
             .record({
                 event: event.shortName,
-                published: !!data.hotelInformationPublished ? 'Published' : 'Unpublished',
+                published: data.hotelInformationPublished ? 'Published' : 'Unpublished',
                 type: 'hotel',
             });
 

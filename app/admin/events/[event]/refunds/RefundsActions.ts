@@ -20,7 +20,7 @@ const kRefundConfigurationData = z.object({
     /**
      * Whether refund information should be published on the registration portal.
      */
-    refundInformationPublished: z.coerce.number(),
+    refundInformationPublished: z.boolean(),
 
     /**
      * Moment in time, if any, at which we'll start to accept refund requests.
@@ -47,7 +47,7 @@ export async function updateRefundConfiguration(eventSlug: string, formData: unk
 
         const affectedRows = await db.update(tEvents)
             .set({
-                refundInformationPublished: !!data.refundInformationPublished,
+                refundInformationPublished: data.refundInformationPublished,
                 refundRequestsStart: data.refundRequestsStart,
                 refundRequestsEnd: data.refundRequestsEnd,
             })
@@ -60,7 +60,7 @@ export async function updateRefundConfiguration(eventSlug: string, formData: unk
             .withSeverity('Warning')
             .record({
                 event: event.shortName,
-                published: !!data.refundInformationPublished ? 'Published' : 'Unpublished',
+                published: data.refundInformationPublished ? 'Published' : 'Unpublished',
                 type: 'refund',
             });
 

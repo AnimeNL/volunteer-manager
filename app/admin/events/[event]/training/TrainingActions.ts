@@ -23,7 +23,7 @@ const kTrainingConfigurationData = z.object({
     /**
      * Whether training information should be published on the registration portal.
      */
-    trainingInformationPublished: z.coerce.number(),
+    trainingInformationPublished: z.boolean(),
 
     /**
      * Moment in time, if any, at which we'll start to accept training preferences.
@@ -102,7 +102,7 @@ export async function updateTrainingConfiguration(eventSlug: string, formData: u
 
         const affectedRows = await db.update(tEvents)
             .set({
-                trainingInformationPublished: !!data.trainingInformationPublished,
+                trainingInformationPublished: data.trainingInformationPublished,
                 trainingPreferencesStart: data.trainingPreferencesStart,
                 trainingPreferencesEnd: data.trainingPreferencesEnd,
             })
@@ -115,7 +115,7 @@ export async function updateTrainingConfiguration(eventSlug: string, formData: u
             .withSeverity('Warning')
             .record({
                 event: event.shortName,
-                published: !!data.trainingInformationPublished ? 'Published' : 'Unpublished',
+                published: data.trainingInformationPublished ? 'Published' : 'Unpublished',
                 type: 'training',
             });
 
