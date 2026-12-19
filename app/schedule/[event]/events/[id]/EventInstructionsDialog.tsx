@@ -3,7 +3,6 @@
 
 'use client';
 
-
 import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
 
 import Stack from '@mui/material/Stack';
@@ -62,13 +61,13 @@ export function EventInstructionsDialog(props: EventInstructionsDialogProps) {
     const minRows = editableInstructions.length === 1 ? 4 : 2;
 
     async function handleSubmit(data: Record<string, string>) {
-        const changedUpdates = editableInstructions
-            .map(entry => ({
-                description: (data[String(entry.shiftId)] ?? '').trim(),
-                shiftId: entry.shiftId,
-            }))
-            .filter(update =>
-                update.description !== (defaultValues[String(update.shiftId)] ?? '').trim());
+        const changedUpdates: { description: string; shiftId: number }[] = [];
+        for (const entry of editableInstructions) {
+            const key = String(entry.shiftId);
+            const description = (data[key] ?? '').trim();
+            if (description !== (defaultValues[key] ?? '').trim())
+                changedUpdates.push({ description, shiftId: entry.shiftId });
+        }
 
         if (!changedUpdates.length)
             return { close: true, success: true };

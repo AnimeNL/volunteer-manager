@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { DefaultValues, FieldValues, SubmitHandler, UseFormReturn }
@@ -92,27 +92,36 @@ export function ResponsiveFormDialog<T extends FieldValues = FieldValues>(
     const [ loading, setLoading ] = useState<boolean>(false);
 
     const submitButtonRef = useRef<HTMLButtonElement>(null);
+    const wasOpenRef = useRef(false);
 
     const formContext = useForm<T>({ defaultValues: defaultValues ?? {} as DefaultValues<T> });
     const formContextReset = formContext.reset;
 
     const router = useRouter();
 
-    useEffect(() => {
-        if (!props.open)
-            return;
-
+    const resetOnOpen = useEffectEvent(() => {
         formContextReset(defaultValues ? { ...defaultValues } : {} as DefaultValues<T>);
 
         setConfirmation(undefined);
         setError(undefined);
         setLoading(false);
+    });
+
+    useEffect(() => {
+        if (!props.open) {
+            wasOpenRef.current = false;
+            return;
+        }
+
+        if (!wasOpenRef.current) {
+            wasOpenRef.current = true;
+            resetOnOpen();
+        }
 
         // Attempt to force focus on the submit button after a slight delay:
         const timer = setTimeout(() => submitButtonRef.current?.focus(), 150);
         return () => clearTimeout(timer);
-
-    }, [ defaultValues, formContextReset, props.open ]);
+    }, [ props.open ]);
 
     // ---------------------------------------------------------------------------------------------
 

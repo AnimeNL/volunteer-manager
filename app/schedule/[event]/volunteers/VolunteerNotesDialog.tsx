@@ -3,7 +3,6 @@
 
 'use client';
 
-
 import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
 
 import Stack from '@mui/material/Stack';
@@ -48,12 +47,12 @@ export function VolunteerNotesDialog(props: VolunteerNotesDialogProps) {
     const minRows = editableNotes.length === 1 ? 4 : 2;
 
     async function handleSubmit(data: Record<string, string>) {
-        const changedUpdates = editableNotes
-            .map(entry => ({
-                notes: (data[entry.teamSlug] ?? '').trim(),
-                team: entry.teamSlug,
-            }))
-            .filter(update => update.notes !== (defaultValues[update.team] ?? '').trim());
+        const changedUpdates: { notes: string; team: string }[] = [];
+        for (const entry of editableNotes) {
+            const notes = (data[entry.teamSlug] ?? '').trim();
+            if (notes !== (defaultValues[entry.teamSlug] ?? '').trim())
+                changedUpdates.push({ notes, team: entry.teamSlug });
+        }
 
         if (!changedUpdates.length)
             return { close: true, success: true };
