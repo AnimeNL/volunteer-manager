@@ -138,6 +138,17 @@ the new request is not an obvious iteration or follow-up on the current step, as
 confirmation of their intentions (e.g., whether they meant to commit first or want to combine the
 changes) before proceeding.
 
+## Security-Sensitive Changes (Ask First)
+
+Ask for explicit confirmation from the user before implementing changes that expand the security
+or privacy surface, including:
+
+* Adding or modifying authentication flows, session handling, or authorization logic.
+* Storing or collecting new categories of personal or sensitive data (PII, financial data).
+* Adding new external service or third-party API integrations (especially those receiving PII).
+* Adding file upload handlers or changing CORS, CSP, or rate-limiting configuration.
+* Granting elevated permissions, roles, or broadening existing permission scopes.
+
 ## Planning & Iteration Granularity
 
 When writing a technical plan for multi-part work:

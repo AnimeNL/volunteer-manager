@@ -17,7 +17,8 @@ following analysis must be performed:
   to our project's coding style guidelines?
 * **Efficiency**: Are there any obvious performance bottlenecks or resource inefficiencies
   introduced by the changes? Consider that this system generally is very low usage.
-* **Security**: Are there any potential security vulnerabilities or insecure coding practices?
+* **Security & Privacy**: Are there any potential security vulnerabilities, insecure coding
+  practices, unintended PII/secret logging, or internal error leaks?
 * **Edge Cases and Error Handling**: Does the code appropriately handle edge cases and potential
   errors?
 * **Build-time vs. runtime `process.env` boundary**: Flag any new top-level (module-scope)
@@ -31,7 +32,10 @@ following analysis must be performed:
 
 You must prioritise readability and maintainability. Simple, readable code with a low degree of
 complexity is strongly preferred. Duplication is frowned upon for this reason, but deduplication
-leading to a lot of considtionals is frowned upon more. Suggest opportunities to the user.
+leading to a lot of conditionals is frowned upon more. Optimise for comprehension speed rather than
+line count: avoid dense nested ternaries or chained `.reduce()` calls where an `if` chain or `Map`
+loop is clearer, and do not inline a helper that gives a domain concept a useful name. Suggest
+opportunities to the user.
 
 For every file changed in the current diff (`git diff --name-only`):
 
@@ -41,14 +45,21 @@ For every file changed in the current diff (`git diff --name-only`):
 * **Ratcheting down hotspots**: If you modify an existing high-complexity function, prefer
   extracting small, single-purpose helpers or using early returns to reduce its complexity so the
   project-wide `maxAllowedComplexity` threshold in `biome.json` can be lowered over time.
+* **Safe simplification**: Before removing or simplifying unusual code, check `git blame` / commit
+  history so you do not undo a past bug fix, edge-case guard, or platform workaround (Chesterton's
+  Fence). A pure simplification (`faff:`) pass should not require modifying existing tests; if a
+  test breaks, treat it as a signal that behavior changed rather than updating the test.
 * **Minimal exports**: Only export types, functions, classes, and constants when they are actually
   imported by another module. Keep the number of exports as small as possible without affecting
   code quality.
+* **Code smells & naming**: Flag boolean parameter flags (prefer an options object or separate
+  functions), misleading names (such as a `get*` helper that mutates state), and redundant `as`
+  type assertions where TypeScript already infers the type. Keep comments that explain *why*, and
+  flag or remove superfluous comments that merely restate *what* the code does.
 * **Style, architecture & tests**: Verify that all modified and newly added files follow the
   **Coding Style & Architecture** and **Unit Testing Standards** sections of `AGENTS.md` (class
   encapsulation over free-function modules, compact import/destructuring packing, 6-block import
-  ordering, formatting, naming, and no change-detector or low-value glue tests). Flag any
-  superfluous comments to the user.
+  ordering, formatting, and no change-detector or low-value glue tests).
 
 ## React, Next.js & Server-Boundary Checklist
 * **Per-request deduplication**: Wrap shared access and data loaders called across layouts and pages

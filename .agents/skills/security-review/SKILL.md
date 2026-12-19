@@ -83,7 +83,19 @@ security boundary:
   pages, avoids exposing server-only helpers as public `'use server'` endpoints, and justifies any
   `allowVisitors: true`, `allowUnauthenticated()`, or non-`executeServerAction()` usage.
 
-### 5. Keep this skill up-to-date
+### 5. Privacy, PII hygiene & error disclosure
+Verify that personal data and internal failures are handled defensively across server boundaries:
+* **Logs & telemetry**: secrets, tokens, credentials, and unnecessary PII are not written to server
+  logs, audit records, or error telemetry.
+* **Third-party & LLM sharing**: personal data sent to external services or AI/LLM providers is
+  intentional, minimized, and appropriately scoped.
+* **Error responses**: Route Handlers, Server Actions, and `<DataTable>` endpoints return generic
+  client-facing errors without leaking stack traces, SQL/schema details, or internal paths.
+* **Deletion & retention completeness**: account or data deletion flows actually erase or anonymize
+  personal data across database tables, caches, and stored attachments rather than only flipping a
+  flag or leaving orphaned copies.
+
+### 6. Keep this skill up-to-date
 Audit `.agents/skills/security-review/SKILL.md` itself against the current repository: verify its
 references and assumptions are still accurate, identify any new security-sensitive categories or
 attack surfaces it should cover, and propose concrete updates (keeping them category-level rather
@@ -121,4 +133,4 @@ Present findings concisely in four sections:
 2. **Findings**: Ordered by severity with file links/lines, impact, and recommended fix.
 3. **Verified Exceptions**: Intentionally public entry points, `allowVisitors: true` actions, and
    sensitive client sinks checked and confirmed safe.
-4. **Skill Freshness**: Suggested updates to this skill from Goal 5 (apply only if asked).
+4. **Skill Freshness**: Suggested updates to this skill from Goal 6 (apply only if asked).

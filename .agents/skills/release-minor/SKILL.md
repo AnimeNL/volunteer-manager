@@ -42,8 +42,14 @@ release commit message:
 4. End-to-end tests (`npm run test:e2e`). Record the passed/total test counts and elapsed time.
 5. Unused code check (`npx.cmd --yes knip`). Record the elapsed time.
 6. Circular dependency check (`npm run circular`). Record the elapsed time.
+7. Dependency audit (`npm.cmd audit`). Triage any `high` or `critical` findings by reachability
+   (runtime vs. build/test) and actionability. Ignore findings that are low/moderate, unreachable
+   in production, or not actionable (e.g., transitive dependencies with no safe upstream fix); a
+   non-zero exit code from `npm audit` only blocks the release when an actionable, reachable
+   `high` or `critical` vulnerability is present. Never run `npm audit fix --force` automatically.
 
-If any step fails, stop immediately and report the exact failure output to the caller. Do **not**
+If steps 1 through 6 fail, or step 7 finds an actionable, reachable `high` or `critical`
+vulnerability, stop immediately and report the exact failure output to the caller. Do **not**
 bump the version, commit, or create a tag.
 
 ### 3. Bump, Commit, and Tag
