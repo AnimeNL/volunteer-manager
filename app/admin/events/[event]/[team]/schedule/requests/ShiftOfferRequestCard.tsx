@@ -80,22 +80,24 @@ export function ShiftOfferRequestCard(props: ShiftOfferRequestCardProps) {
         setLoading(true);
         setError(undefined);
 
+        let result;
         try {
-            const result = await decideShiftOfferRequest(eventSlug, teamSlug, {
+            result = await decideShiftOfferRequest(eventSlug, teamSlug, {
                 scheduleId: request.scheduleId,
                 approved,
             });
-
-            if (result.success) {
-                router.refresh();
-                return;
-            }
-
-            setError(result.error ?? 'Could not update the shift offer request.');
         } catch {
             setError('An unexpected error occurred while updating the request.');
+            setLoading(false);
+            return;
         }
 
+        if (result.success) {
+            router.refresh();
+            return;
+        }
+
+        setError(result.error ?? 'Could not update the shift offer request.');
         setLoading(false);
     }, [ eventSlug, request.scheduleId, router, teamSlug ]);
 

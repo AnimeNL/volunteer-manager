@@ -37,19 +37,21 @@ export function DryRunParticipationForm(props: DryRunParticipationFormProps) {
         setParticipating(checked);
 
         startTransition(async () => {
+            let response;
             try {
-                const response = await updateDryRunParticipation(
+                response = await updateDryRunParticipation(
                     props.eventSlug, { participating: checked });
-
-                if (response.success) {
-                    router.refresh();
-                } else {
-                    setParticipating(!checked);
-                    setError(response.error ?? 'Unable to update dry-run participation.');
-                }
             } catch {
                 setParticipating(!checked);
                 setError('Unable to update dry-run participation.');
+                return;
+            }
+
+            if (response.success) {
+                router.refresh();
+            } else {
+                setParticipating(!checked);
+                setError(response.error ?? 'Unable to update dry-run participation.');
             }
         });
     }

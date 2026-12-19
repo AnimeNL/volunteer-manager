@@ -49,15 +49,18 @@ export function TimeOffsetForm(props: TimeOffsetFormProps) {
     function handleReset() {
         setResetError(undefined);
         startReset(async () => {
+            let response;
             try {
-                const response = await action({ dateTime: null });
-                if (response.success)
-                    router.refresh();
-                else
-                    setResetError(response.error ?? 'Unable to reset the simulated time.');
+                response = await action({ dateTime: null });
             } catch {
                 setResetError('Unable to reset the simulated time.');
+                return;
             }
+
+            if (response.success)
+                router.refresh();
+            else
+                setResetError(response.error ?? 'Unable to reset the simulated time.');
         });
     }
 

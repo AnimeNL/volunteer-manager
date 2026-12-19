@@ -32,8 +32,10 @@ export function useSelectElementText<Type extends HTMLElement>(): SelectElementR
             const selection = document.getSelection();
             try {
                 range.selectNodeContents(elementRef.current);
-                selection?.removeAllRanges();
-                selection?.addRange(range);
+                if (selection) {
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                }
             } catch (error) {
                 console.error('Unable to select all table content:', error);
             }

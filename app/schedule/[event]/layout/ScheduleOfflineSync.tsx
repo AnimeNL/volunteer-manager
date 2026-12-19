@@ -49,11 +49,13 @@ export function ScheduleOfflineSync(props: ScheduleOfflineSyncProps) {
 
             try {
                 const registration = await navigator.serviceWorker.ready;
-                registration.active?.postMessage({
-                    eventSlug,
-                    force,
-                    type: 'REFRESH_OFFLINE_SCHEDULE',
-                });
+                if (registration.active) {
+                    registration.active.postMessage({
+                        eventSlug,
+                        force,
+                        type: 'REFRESH_OFFLINE_SCHEDULE',
+                    });
+                }
             } catch {
                 // Ignore service worker messaging failures when unavailable.
             }

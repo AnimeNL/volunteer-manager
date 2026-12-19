@@ -124,6 +124,52 @@ interface AvailabilityFormProps {
     };
 }
 
+function parseInitialAvailabilityExceptions(
+    exceptions: string | undefined,
+    firstValidException: Temporal.ZonedDateTime,
+    lastValidException: Temporal.ZonedDateTime): TimelineEvent[]
+{
+    const initialTimeslots: TimelineEvent[] = [];
+    if (!exceptions || exceptions.length <= 2)
+        return initialTimeslots;
+
+    try {
+        const unverifiedTimeslots = JSON.parse(exceptions);
+        for (const timeslot of unverifiedTimeslots) {
+            const start = Temporal.ZonedDateTime.from(timeslot.start);
+            const end = Temporal.ZonedDateTime.from(timeslot.end);
+
+            if (isAfter(firstValidException, end))
+                continue;
+            if (isBefore(lastValidException, start))
+                continue;
+
+            let state: keyof typeof kAvailabilityTimelineTitles = 'unavailable';
+            switch (timeslot.state) {
+                case 'available':
+                case 'avoid':
+                case 'unavailable':
+                    state = timeslot.state;
+                    break;
+            }
+
+            initialTimeslots.push({
+                id: `anime/${initialTimeslots.length}`,
+                start: start.toString({ timeZoneName: 'never' }),
+                end: end.toString({ timeZoneName: 'never' }),
+                title: kAvailabilityTimelineTitles[state],
+                color: kAvailabilityTimelineColours[state],
+
+                animeConState: state,
+            });
+        }
+    } catch (error: any) {
+        console.error('Unable to parse availability exceptions:', error);
+    }
+
+    return initialTimeslots;
+}
+
 /**
  * Form to manage volunteer availability preferences.
  */
@@ -203,46 +249,9 @@ export function AvailabilityForm(props: AvailabilityFormProps) {
     const lastValidException = Temporal.ZonedDateTime.from(props.event.endTime)
         .withTimeZone(props.event.timeZone).with({ hour: 22, minute: 0, second: 0 });
 
-    const [ timeslots, setTimeslots ] = useState<TimelineEvent[]>(() => {
-        const initialTimeslots: TimelineEvent[] = [];
-        if (defaultValues?.exceptions && defaultValues.exceptions.length > 2) {
-            try {
-                const unverifiedTimeslots = JSON.parse(defaultValues.exceptions);
-                for (const timeslot of unverifiedTimeslots) {
-                    const start = Temporal.ZonedDateTime.from(timeslot.start);
-                    const end = Temporal.ZonedDateTime.from(timeslot.end);
-
-                    if (isAfter(firstValidException, end))
-                        continue;
-                    if (isBefore(lastValidException, start))
-                        continue;
-
-                    let state: keyof typeof kAvailabilityTimelineTitles = 'unavailable';
-                    switch (timeslot.state) {
-                        case 'available':
-                        case 'avoid':
-                        case 'unavailable':
-                            state = timeslot.state;
-                            break;
-                    }
-
-                    initialTimeslots.push({
-                        id: `anime/${initialTimeslots.length}`,
-                        start: start.toString({ timeZoneName: 'never' }),
-                        end: end.toString({ timeZoneName: 'never' }),
-                        title: kAvailabilityTimelineTitles[state],
-                        color: kAvailabilityTimelineColours[state],
-
-                        animeConState: state,
-                    });
-                }
-            } catch (error: any) {
-                console.error('Unable to parse availability exceptions:', error);
-            }
-        }
-
-        return initialTimeslots;
-    });
+    const [ timeslots, setTimeslots ] = useState<TimelineEvent[]>(() =>
+        parseInitialAvailabilityExceptions(
+            defaultValues?.exceptions, firstValidException, lastValidException));
 
     const handleTimelineChange = useCallback((timeslots: TimelineEvent[]) => {
         setTimeslots(timeslots);

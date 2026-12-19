@@ -89,17 +89,20 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
         setStates(prev => ({ ...prev, [key]: 'loading' }));
         setErrorMessage(undefined);
 
+        let result;
         try {
-            const result = await action({ /* no arguments */ });
-            if (result.success) {
-                setStates(prev => ({ ...prev, [key]: 'success' }));
-            } else {
-                setStates(prev => ({ ...prev, [key]: 'error' }));
-                setErrorMessage(result.error ?? fallbackError);
-            }
+            result = await action({ /* no arguments */ });
         } catch (error: any) {
             setStates(prev => ({ ...prev, [key]: 'error' }));
             setErrorMessage(error?.message || fallbackError);
+            return;
+        }
+
+        if (result.success) {
+            setStates(prev => ({ ...prev, [key]: 'success' }));
+        } else {
+            setStates(prev => ({ ...prev, [key]: 'error' }));
+            setErrorMessage(result.error ?? fallbackError);
         }
     }, [ /* no deps */ ]);
 

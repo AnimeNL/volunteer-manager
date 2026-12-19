@@ -68,24 +68,27 @@ export function QrScanner(props: QrScannerProps) {
 
         setFeedback({ barcode, pending: true });
 
+        let response;
         try {
-            const response = await recordScannedBarcode(eventSlug, barcode);
-            if (sequence !== scanSequenceRef.current)
-                return;
-
-            if (response.success) {
-                setFeedback({ barcode });
-            } else {
-                setFeedback({
-                    barcode,
-                    error: response.error ?? 'Unable to record the scanned code.',
-                });
-            }
+            response = await recordScannedBarcode(eventSlug, barcode);
         } catch {
             if (sequence !== scanSequenceRef.current)
                 return;
 
             setFeedback({ barcode, error: 'Unable to record the scanned code.' });
+            return;
+        }
+
+        if (sequence !== scanSequenceRef.current)
+            return;
+
+        if (response.success) {
+            setFeedback({ barcode });
+        } else {
+            setFeedback({
+                barcode,
+                error: response.error ?? 'Unable to record the scanned code.',
+            });
         }
     }, [ eventSlug ]);
 

@@ -157,15 +157,18 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
         setError(undefined);
 
         startTransition(async () => {
+            let result;
             try {
-                const result = await updateReminderChannel(eventSlug, nextChannel);
-                if (!result.success) {
-                    setChannel(previousChannel);
-                    setError(result.error ?? 'Unable to update your reminder preference.');
-                }
+                result = await updateReminderChannel(eventSlug, nextChannel);
             } catch {
                 setChannel(previousChannel);
                 setError('Unable to update your reminder preference.');
+                return;
+            }
+
+            if (!result.success) {
+                setChannel(previousChannel);
+                setError(result.error ?? 'Unable to update your reminder preference.');
             }
         });
     }
