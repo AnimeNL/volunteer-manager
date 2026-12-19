@@ -13,6 +13,7 @@ import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
+import { styled } from '@mui/material/styles';
 
 import type { ShiftOfferStatus } from './VolunteerDirectory';
 import { mixColor } from '../lib/scheduleStyles';
@@ -71,19 +72,7 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
 
     return (
         <Stack>
-            <Stack
-                direction="row"
-                spacing={1.5}
-                sx={{
-                    alignItems: 'center',
-                    bgcolor: mixColor(
-                        'var(--mui-palette-warning-main)', 14, 'var(--mui-palette-m3-sheet)'),
-                    borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
-                    color: 'warning.main',
-                    justifyContent: 'space-between',
-                    px: 1.5,
-                    py: 1.25,
-                }}>
+            <WarningBanner direction="row" spacing={1.5}>
                 <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
                     { isPending &&
                         <ScheduleOutlinedIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} /> }
@@ -101,25 +90,10 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
                         </Typography>
                     </Stack>
                 </Stack>
-                <Button
-                    disabled={loading}
-                    onClick={handleCancel}
-                    size="small"
-                    sx={{
-                        bgcolor: mixColor('var(--mui-palette-warning-main)', 22),
-                        color: 'warning.main',
-                        flexShrink: 0,
-                        minWidth: 0,
-                        px: 1.5,
-                        py: 0.375,
-                        typography: 'caption',
-                        '&:hover': {
-                            bgcolor: mixColor('var(--mui-palette-warning-main)', 32),
-                        },
-                    }}>
+                <CancelOfferButton disabled={loading} onClick={handleCancel} size="small">
                     Cancel
-                </Button>
-            </Stack>
+                </CancelOfferButton>
+            </WarningBanner>
             <Collapse in={!!error} unmountOnExit>
                 <Alert severity="error" onClose={() => setError(undefined)} sx={{ mt: 1 }}>
                     {error}
@@ -128,3 +102,28 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
         </Stack>
     );
 }
+
+const WarningBanner = styled(Stack)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        alignItems: 'center',
+        backgroundColor: mixColor(palette.warning.main, 14, palette.m3.sheet),
+        borderRadius: kIconBadgeSmBorderRadiusPx,
+        color: palette.warning.main,
+        justifyContent: 'space-between',
+        padding: theme.spacing(1.25, 1.5),
+    };
+});
+
+const CancelOfferButton = styled(Button)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        ...theme.typography.caption,
+        backgroundColor: mixColor(palette.warning.main, 22),
+        color: palette.warning.main,
+        flexShrink: 0,
+        minWidth: 0,
+        padding: theme.spacing(0.375, 1.5),
+        '&:hover': { backgroundColor: mixColor(palette.warning.main, 32) },
+    };
+});

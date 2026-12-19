@@ -106,20 +106,24 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
 
         setError(undefined);
         startSubmit(async () => {
-            const response = await offerBackupShift({
-                event: eventSlug,
-                startMs: selectedStartMs,
-                teamId: activeTeam.teamId,
-            });
+            try {
+                const response = await offerBackupShift({
+                    event: eventSlug,
+                    startMs: selectedStartMs,
+                    teamId: activeTeam.teamId,
+                });
 
-            if (response.success) {
-                setOpen(false);
-                if (response.redirect)
-                    router.push(response.redirect);
-                else
-                    router.refresh();
-            } else {
-                setError(response.error ?? 'Unable to offer backup availability.');
+                if (response.success) {
+                    setOpen(false);
+                    if (response.redirect)
+                        router.push(response.redirect);
+                    else
+                        router.refresh();
+                } else {
+                    setError(response.error ?? 'Unable to offer backup availability.');
+                }
+            } catch {
+                setError('Unable to offer backup availability.');
             }
         });
     }
@@ -130,15 +134,15 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
 
     return (
         <>
-            <HeaderOfferButton
+            <Button
                 color="primary"
-                disableElevation
                 onClick={handleOpen}
                 size="small"
                 startIcon={ <AddIcon fontSize="small" /> }
+                sx={{ whiteSpace: 'nowrap' }}
                 variant="contained">
                 Offer backup
-            </HeaderOfferButton>
+            </Button>
 
             <ResponsiveDialog
                 additionalButtons={
@@ -293,13 +297,6 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
         </>
     );
 }
-
-const HeaderOfferButton = styled(Button)({
-    borderRadius: kPillBorderRadius,
-    fontWeight: 600,
-    textTransform: 'none',
-    whiteSpace: 'nowrap',
-});
 
 const NoCoverBadge = styled(Typography)(({ theme }) => {
     const palette = (theme.vars || theme).palette;

@@ -305,7 +305,6 @@ const ActiveCardSurface = styled(Box, {
         backgroundColor: pending
             ? mixColor(palette.error.main, 16, palette.m3.sheet)
             : palette.background.paper,
-        border: `1px solid ${pending ? mixColor(palette.error.main, 32) : palette.divider}`,
         borderRadius: kCardBorderRadiusPx,
         outline: highlighted ? `2px solid ${palette.primary.main}` : undefined,
         outlineOffset: highlighted ? 1 : undefined,

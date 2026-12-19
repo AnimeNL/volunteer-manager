@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { parseAsString, useQueryState } from 'nuqs';
@@ -11,20 +11,21 @@ import { parseAsString, useQueryState } from 'nuqs';
 import { TextFieldElement, useController } from 'react-hook-form-mui';
 
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined';
-import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { styled } from '@mui/material/styles';
 
 import type { DutyBookTeam } from './DutyBook';
 import type { ResizedPhotoPayload } from '@lib/resizeImageToFullHd';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { TeamFilterChip } from './TeamFilterChip';
+import { mixColor } from '../lib/scheduleStyles';
 import { resizeImageToFullHd } from '@lib/resizeImageToFullHd';
 
-import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../Constants';
+import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
 import { reportIncident } from './DutyBookActions';
 
@@ -103,12 +104,9 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
         };
     }, [ /* unmount cleanup */ ]);
 
-    const initialTeamSlug = useMemo(() => {
-        if (teamParam && teams.some(team => team.slug === teamParam))
-            return teamParam;
-
-        return defaultTeamSlug;
-    }, [ defaultTeamSlug, teamParam, teams ]);
+    const initialTeamSlug = teamParam && teams.some(team => team.slug === teamParam)
+        ? teamParam
+        : defaultTeamSlug;
 
     const defaultValues: ReportIncidentFormValues = { incident: '', team: initialTeamSlug };
 
@@ -123,9 +121,14 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
             return;
 
         startResizing(async () => {
-            const resized = await Promise.all(
+            const outcomes = await Promise.allSettled(
                 files.slice(0, remaining).map(file => resizeImageToFullHd(file)));
-            setPhotos(prev => [ ...prev, ...resized ].slice(0, kMaxPhotos));
+            const resized = outcomes
+                .filter((outcome): outcome is PromiseFulfilledResult<ResizedPhotoPayload> =>
+                    outcome.status === 'fulfilled')
+                .map(outcome => outcome.value);
+            if (resized.length > 0)
+                setPhotos(prev => [ ...prev, ...resized ].slice(0, kMaxPhotos));
         });
     }
 
@@ -204,21 +207,13 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
 
             <Stack spacing={1} useFlexGap>
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }} useFlexGap>
-                    <Button
+                    <AddPhotoButton
                         disabled={resizing || photos.length >= kMaxPhotos}
                         onClick={() => fileInputRef.current?.click()}
                         size="small"
-                        startIcon={ <AddPhotoAlternateOutlinedIcon fontSize="small" /> }
-                        sx={{
-                            bgcolor: 'm3.sheet',
-                            borderRadius: `${kPillBorderRadius}px`,
-                            color: 'text.primary',
-                            fontWeight: 500,
-                            px: 1.5,
-                            textTransform: 'none',
-                        }}>
+                        startIcon={ <AddPhotoAlternateOutlinedIcon fontSize="small" /> }>
                         { resizing ? 'Resizing…' : `Add photos (${photos.length}/${kMaxPhotos})` }
-                    </Button>
+                    </AddPhotoButton>
                     { photos.length > 0 &&
                         <Typography
                             color="textSecondary"
@@ -231,43 +226,52 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
                 { photos.length > 0 &&
                     <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
                         { photos.map((photo, index) => (
-                            <Box
-                                key={`${index}-${photo.base64.slice(0, 16)}`}
-                                sx={{
-                                    borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
-                                    height: 64,
-                                    overflow: 'hidden',
-                                    position: 'relative',
-                                    width: 64,
-                                }}>
-                                <Box
+                            <PhotoPreview key={`${index}-${photo.base64.slice(0, 16)}`}>
+                                <img
                                     alt={`Attachment ${index + 1}`}
-                                    component="img"
-                                    src={`data:${photo.mimeType};base64,${photo.base64}`}
-                                    sx={{
-                                        height: '100%',
-                                        objectFit: 'cover',
-                                        width: '100%',
-                                    }} />
-                                <IconButton
+                                    src={`data:${photo.mimeType};base64,${photo.base64}`} />
+                                <RemovePhotoButton
                                     aria-label={`Remove photo ${index + 1}`}
                                     onClick={() => handleRemovePhoto(index)}
-                                    size="small"
-                                    sx={{
-                                        bgcolor: 'rgba(0, 0, 0, 0.6)',
-                                        color: 'common.white',
-                                        p: 0.25,
-                                        position: 'absolute',
-                                        right: 4,
-                                        top: 4,
-                                        '&:hover': { bgcolor: 'rgba(0, 0, 0, 0.8)' },
-                                    }}>
+                                    size="small">
                                     <CloseIcon sx={{ fontSize: 14 }} />
-                                </IconButton>
-                            </Box>
+                                </RemovePhotoButton>
+                            </PhotoPreview>
                         )) }
                     </Stack> }
             </Stack>
         </ResponsiveFormDialog>
     );
 }
+
+const AddPhotoButton = styled(Button)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        backgroundColor: palette.m3.sheet,
+        color: palette.text.primary,
+        fontWeight: 500,
+        paddingInline: theme.spacing(1.5),
+    };
+});
+
+const PhotoPreview = styled('div')({
+    borderRadius: kIconBadgeSmBorderRadiusPx,
+    height: 64,
+    overflow: 'hidden',
+    position: 'relative',
+    width: 64,
+    '& > img': { height: '100%', objectFit: 'cover', width: '100%' },
+});
+
+const RemovePhotoButton = styled(IconButton)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        backgroundColor: mixColor(palette.common.black, 60),
+        color: palette.common.white,
+        padding: theme.spacing(0.25),
+        position: 'absolute',
+        right: 4,
+        top: 4,
+        '&:hover': { backgroundColor: mixColor(palette.common.black, 80) },
+    };
+});

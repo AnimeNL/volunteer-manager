@@ -9,6 +9,7 @@ import Button, { buttonClasses } from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
+import { styled } from '@mui/material/styles';
 
 import type { ShiftOfferStatus } from './VolunteerDirectory';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
@@ -27,24 +28,6 @@ interface VolunteerShiftOfferButtonProps {
     requiresOfferApproval?: boolean;
     title: string;
 }
-
-const kOfferButtonSx = {
-    bgcolor: mixColor('var(--mui-palette-m3-sheet)', 45),
-    color: 'text.primary',
-    flexShrink: 0,
-    fontWeight: 500,
-    minWidth: 0,
-    px: 1.375,
-    py: 0.375,
-    typography: 'caption',
-    '&:hover': {
-        bgcolor: mixColor('var(--mui-palette-m3-sheet)', 65),
-    },
-    [`&.${buttonClasses.disabled}`]: {
-        bgcolor: mixColor('var(--mui-palette-m3-sheet)', 30),
-        color: 'text.disabled',
-    },
-};
 
 /**
  * Compact tonal pill button allowing a volunteer to offer an assigned future shift for lead
@@ -67,14 +50,13 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
 
     return (
         <>
-            <Button
+            <OfferButton
                 disabled={!!offerStatus}
                 onClick={() => setOpen(true)}
                 size="small"
-                startIcon={ <SwapHorizIcon fontSize="small" /> }
-                sx={kOfferButtonSx}>
+                startIcon={ <SwapHorizIcon fontSize="small" /> }>
                 Offer
-            </Button>
+            </OfferButton>
 
             <ResponsiveConfirmationDialog
                 action={handleOffer}
@@ -105,3 +87,21 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
         </>
     );
 }
+
+const OfferButton = styled(Button)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        ...theme.typography.caption,
+        backgroundColor: mixColor(palette.m3.sheet, 45),
+        color: palette.text.primary,
+        flexShrink: 0,
+        fontWeight: 500,
+        minWidth: 0,
+        padding: theme.spacing(0.375, 1.375),
+        '&:hover': { backgroundColor: mixColor(palette.m3.sheet, 65) },
+        [`&.${buttonClasses.disabled}`]: {
+            backgroundColor: mixColor(palette.m3.sheet, 30),
+            color: palette.text.disabled,
+        },
+    };
+});
