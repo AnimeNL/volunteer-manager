@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Alert from '@mui/material/Alert';
@@ -69,22 +69,20 @@ function CurrentTime(props: { timezone?: string }) {
 function DisplayHeaderMenuBrightness() {
     const [ value, setValue ] = useState<number>(getBrightnessValue());
 
-    const handleChange = useCallback((event: unknown, value: number | number[]) => {
+    const handleChange = (event: unknown, value: number | number[]) => {
         if (typeof value !== 'number')
             return;  // make TypeScript happy
 
         setBrightnessValue(value);
         setValue(value);
+    };
 
-    }, [ /* no dependencies */ ]);
-
-    const handleChangeCommitted = useCallback((event: unknown, value: number | number[]) => {
+    const handleChangeCommitted = (event: unknown, value: number | number[]) => {
         if (typeof value !== 'number')
             return;  // make TypeScript happy
 
         device.setBrightness(value);
-
-    }, [ /* no dependencies */ ]);
+    };
 
     return (
         <Box sx={{ pt: 2 }}>
@@ -104,16 +102,15 @@ function DisplayHeaderMenuBrightness() {
 function DisplayHeaderMenuVolume(props: { confirmVolumeChanges?: boolean }) {
     const [ value, setValue ] = useState<number>(getVolumeValue());
 
-    const handleChange = useCallback((event: unknown, value: number | number[]) => {
+    const handleChange = (event: unknown, value: number | number[]) => {
         if (typeof value !== 'number')
             return;  // make TypeScript happy
 
         setVolumeValue(value);
         setValue(value);
+    };
 
-    }, [ /* no dependencies */ ]);
-
-    const handleChangeCommitted = useCallback((event: unknown, value: number | number[]) => {
+    const handleChangeCommitted = (event: unknown, value: number | number[]) => {
         if (typeof value !== 'number')
             return;  // make TypeScript happy
 
@@ -121,8 +118,7 @@ function DisplayHeaderMenuVolume(props: { confirmVolumeChanges?: boolean }) {
             if (!!props.confirmVolumeChanges)
                 audio.play('ping');
         });
-
-    }, [ props.confirmVolumeChanges ]);
+    };
 
     return (
         <Box>
@@ -143,18 +139,18 @@ function DisplayHeaderMenuIpAddresses() {
     const [ anchorEl, setAnchorEl ] = useState<HTMLButtonElement | undefined>();
     const [ ipAddresses, setIpAddresses ] = useState<string[]>([ /* empty state */ ]);
 
-    const handleClose = useCallback(() => {
+    const handleClose = () => {
         setAnchorEl(undefined);
         setTimeout(() => setIpAddresses([ ]), 300);
-    }, [ /* no dependencies */ ]);
+    };
 
-    const handleOpen = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+    const handleOpen = (event: React.MouseEvent<HTMLButtonElement>) => {
         setAnchorEl(event.currentTarget);
         device.getIpAddresses().then(ipAddresses => {
             if (!!ipAddresses)
                 setIpAddresses(ipAddresses.sort());
         });
-    }, [ /* no dependencies */ ]);
+    };
 
     return (
         <>
@@ -187,8 +183,8 @@ function DisplayHeaderMenuIpAddresses() {
 function DisplayHeaderMenuLockedIcon() {
     const [ open, setOpen ] = useState<boolean>(false);
 
-    const handleOpen = useCallback(() => setOpen(true), [ /* no dependencies */ ]);
-    const handleClose = useCallback(() => setOpen(false), [ /* no dependencies */ ]);
+    const handleOpen = () => setOpen(true);
+    const handleClose = () => setOpen(false);
 
     return (
         <>
@@ -337,8 +333,8 @@ export function DisplayHeader() {
 
     const [ menuOpen, setMenuOpen ] = useState<boolean>(false);
 
-    const handleCloseMenu = useCallback(() => setMenuOpen(false), [ /* no dependencies */ ]);
-    const handleOpenMenu = useCallback(() => setMenuOpen(true), [ /* no dependencies */ ]);
+    const handleCloseMenu = () => setMenuOpen(false);
+    const handleOpenMenu = () => setMenuOpen(true);
 
     return (
         <>

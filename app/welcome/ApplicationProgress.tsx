@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { SxProps } from '@mui/system';
@@ -123,9 +123,9 @@ interface ApplicationProgressProps {
 function ApplicationProgressAccepted(props: ApplicationProgressProps) {
     const router = useRouter();
 
-    const navigateToApplication = useCallback(() => {
+    const navigateToApplication = () => {
         router.push(`/registration/${props.event.slug}/application`);
-    }, [ props.event, router ]);
+    };
 
     return (
         <Paper sx={deepmerge(kStyles.containerAccepted, kStyles.root)} elevation={1} square={true}

@@ -73,14 +73,12 @@ export function VolunteersDialog(props: VolunteersDialogProps) {
 
     }, [ schedule ]);
 
-    const { min, max } = useMemo(() => {
-        return {
+    const { min, max } = {
             min: Temporal.ZonedDateTime.from(event.start).withTimeZone(timezone)
                 .with({ hour: 0, minute: 0, second: 0 }).toString({ timeZoneName: 'never' }),
             max: Temporal.ZonedDateTime.from(event.end).withTimeZone(timezone)
                 .with({ hour: 23, minute: 59, second: 59 }).toString({ timeZoneName: 'never' }),
         };
-    }, [ event, timezone ]);
 
     return (
         <Dialog open={!!open} onClose={onClose} fullWidth maxWidth="md"

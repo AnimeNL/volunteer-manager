@@ -3,7 +3,7 @@
 
 'use client';
 
-import { type RefObject, useCallback, useRef } from 'react';
+import { type RefObject, useRef } from 'react';
 
 /**
  * Result returned by the `useSelectElementText` function.
@@ -26,7 +26,7 @@ interface SelectElementResult<Type extends HTMLElement> {
  */
 export function useSelectElementText<Type extends HTMLElement>(): SelectElementResult<Type> {
     const elementRef = useRef<Type>(null);
-    const handleSelect = useCallback(() => {
+    const handleSelect = () => {
         if (elementRef.current && !!document.createRange) {
             const range = document.createRange();
             const selection = document.getSelection();
@@ -40,7 +40,7 @@ export function useSelectElementText<Type extends HTMLElement>(): SelectElementR
                 console.error('Unable to select all table content:', error);
             }
         }
-    }, [ /* no deps */ ]);
+    };
 
     return { elementRef, handleSelect };
 }

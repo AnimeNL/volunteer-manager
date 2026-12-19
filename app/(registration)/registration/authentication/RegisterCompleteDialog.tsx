@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import Link from '@app/LinkProxy';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { default as MuiLink } from '@mui/material/Link';
 import Button from '@mui/material/Button';
@@ -61,9 +61,9 @@ export function RegisterCompleteDialog(props: RegisterCompleteDialogProps) {
 
     // Proxies the `onClose` callback to include the `redirectUrl`, which enables the user to be
     // automatically forwarded back to the URL they were on when registering their account.
-    const onRequestClose = useCallback(() => {
+    const onRequestClose = () => {
         onClose(redirectUrl);
-    }, [ onClose, redirectUrl ]);
+    };
 
     // Verify the registration request through the authentication endpoint, which will also tell
     // us about the user's first name to display in the dialog and signs the user in.

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import CardActionArea from '@mui/material/CardActionArea';
@@ -86,8 +86,8 @@ export function FutureVolunteersCard(props: FutureVolunteersCardProps) {
 
     const [ dialogOpen, setDialogOpen ] = useState<boolean>(false);
 
-    const handleDialogClose = useCallback(() => setDialogOpen(false), [ /* no dependencies */ ]);
-    const handleDialogOpen = useCallback(() => setDialogOpen(true), [ /* no dependencies */ ]);
+    const handleDialogClose = () => setDialogOpen(false);
+    const handleDialogOpen = () => setDialogOpen(true);
 
     // ---------------------------------------------------------------------------------------------
 

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useEffect, } from 'react';
 import useSWR from 'swr';
 
 import type { DisplayConfiguration } from './DisplayActions';
@@ -99,20 +99,17 @@ export function DisplayController(props: React.PropsWithChildren) {
 
     // Requests for the schedule to be refreshed. Will resolve without value when successful, or
     // throw an exception when the update could not be processed. Wrapped to avoid leaking internals
-    const handleRefresh = useCallback(async () => {
+    const handleRefresh = async () => {
         await mutate();
-
-    }, [ mutate ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 
-    const context: DisplayContextInfo = useMemo(() => {
-        return {
+    const context: DisplayContextInfo = {
             context: data,
             isLoading,
             refresh: handleRefresh,
         };
-    }, [ data, handleRefresh, isLoading ]);
 
     return (
         <DisplayTheme>

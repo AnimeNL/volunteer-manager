@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { browserSupportsWebAuthn } from '@simplewebauthn/browser';
-import { useCallback, useTransition } from 'react';
+import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
@@ -75,7 +75,7 @@ export function IdentityDialog(props: IdentityDialogProps) {
         });
     }
 
-    const requestAvatarUpdate = useCallback(async (avatar: Blob) => {
+    const requestAvatarUpdate = async (avatar: Blob) => {
         try {
             const formData = new FormData();
             formData.set('avatar', avatar);
@@ -91,8 +91,7 @@ export function IdentityDialog(props: IdentityDialogProps) {
         }
 
         return false;
-
-    }, [ router ]);
+    };
 
     return (
         <>

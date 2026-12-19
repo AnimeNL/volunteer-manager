@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useContext, useState } from 'react';
+import { useContext, useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -103,19 +103,18 @@ export function RequestHelpCard(props: RequestHelpCardProps) {
     const [ error, setError ] = useState<string | undefined>();
     const [ loading, setLoading ] = useState<boolean>(false);
 
-    const handleOpen = useCallback(() => {
+    const handleOpen = () => {
         if (!!status)
             return;  // a help request is already in progress
 
         setDialogOpen(true);
+    };
 
-    }, [ status ]);
-
-    const handleClose = useCallback(() => {
+    const handleClose = () => {
         setDialogOpen(false);
         setError(undefined);
         setLoading(false);
-    }, [ /* no dependencies */ ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 

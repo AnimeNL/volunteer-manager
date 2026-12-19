@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/browser';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { SxProps } from '@mui/system';
@@ -147,7 +147,7 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
     // ---------------------------------------------------------------------------------------------
     // Supporting callbacks for any state:
     // ---------------------------------------------------------------------------------------------
-    const onRequestClose = useCallback((forceState?: AuthenticationFlowState) => {
+    const onRequestClose = (forceState?: AuthenticationFlowState) => {
         // Reset the authentication flow state back to the initial state, but don't rely on the
         // `initialState` member in case the flow included a sign in or sign out operation.
         const newState = typeof forceState === 'string' ? forceState
@@ -155,10 +155,9 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
 
         setTimeout(() => setAuthFlowState(newState), 500);
         onClose();
+    };
 
-    }, [ onClose, user ]);
-
-    const onRequestCloseWithRedirect = useCallback((redirectUrl?: string) => {
+    const onRequestCloseWithRedirect = (redirectUrl?: string) => {
         router.refresh();  // make sure that cookies are applied
 
         if (redirectUrl)
@@ -167,13 +166,12 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
             router.replace('/');
 
         onRequestClose(/* forceState= */ 'identity');
-
-    }, [ onRequestClose, router ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Supporting callbacks for the 'username' state:
     // ---------------------------------------------------------------------------------------------
-    const onSubmitUsername = useCallback(async (username: string) => {
+    const onSubmitUsername = async (username: string) => {
         const response = await confirmIdentityAction({ username });
         if (response.error)
             throw new Error(response.error);
@@ -206,14 +204,14 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
         } else {
             setAuthFlowState('register');
         }
-    }, [ onRequestClose, router ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Supporting callbacks for the 'login-password' and 'login-password-update' state:
     // ---------------------------------------------------------------------------------------------
-    const onLostPassword = useCallback(() => setAuthFlowState('lost-password'), [ /* no deps */ ]);
+    const onLostPassword = () => setAuthFlowState('lost-password');
 
-    const onSubmitPassword = useCallback(async (plaintextPassword: string) => {
+    const onSubmitPassword = async (plaintextPassword: string) => {
         const response = await signInPasswordAction({
             username: username!,
             password: plaintextPassword,
@@ -234,10 +232,9 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
 
         router.refresh();
         onRequestClose(/* forceState= */ 'identity');
+    };
 
-    }, [ onRequestClose, router, username ]);
-
-    const onSubmitUpdatePassword = useCallback(async (plaintextPassword: string) => {
+    const onSubmitUpdatePassword = async (plaintextPassword: string) => {
         const response = await signInPasswordUpdateAction({
             password: plaintextPassword,
             passwordResetRequest: passwordUpdateToken!,
@@ -248,22 +245,20 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
 
         router.refresh();
         onRequestClose(/* forceState= */ 'identity');
-
-    }, [ onRequestClose, passwordUpdateToken, router ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Supporting callbacks for the 'lost-password' and 'lost-password-reset' states:
     // ---------------------------------------------------------------------------------------------
-    const onRequestPasswordReset = useCallback(async () => {
+    const onRequestPasswordReset = async () => {
         const response = await requestPasswordResetAction({
             username: username!,
         });
 
         return response.success;
+    };
 
-    }, [ username ]);
-
-    const onPasswordReset = useCallback(async (request: string, plaintextPassword: string) => {
+    const onPasswordReset = async (request: string, plaintextPassword: string) => {
         validatePassword(plaintextPassword, /* throwOnFailure= */ true);
 
         const response = await completePasswordResetAction({
@@ -279,14 +274,13 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
         router.refresh();
         router.replace('/');
         onRequestClose(/* forceState= */ 'identity');
-
-    }, [ onRequestClose, router ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Supporting callbacks for the 'register' state:
     // ---------------------------------------------------------------------------------------------
     const onRegistrationRequest
-        = useCallback(async (plaintextPassword: string, request: PartialRegistrationRequest) =>
+        = async (plaintextPassword: string, request: PartialRegistrationRequest) =>
         {
             validatePassword(plaintextPassword, /* throwOnFailure= */ true);
             const response = await registerAction({
@@ -304,18 +298,16 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
 
             setAuthFlowState('register-confirm');
             setFirstName(request.firstName);
-
-        }, [ registrationRedirectUrl, username ]);
+        };
 
     // ---------------------------------------------------------------------------------------------
     // Supporting callbacks for the 'identity' state:
     // ---------------------------------------------------------------------------------------------
-    const onRequestAccount = useCallback(() => setAuthFlowState('identity-account'), []);
-    const onRequestPasskeys = useCallback(() => setAuthFlowState('identity-passkeys'), []);
-    const onRequestPassword = useCallback(() => setAuthFlowState('identity-password'), []);
+    const onRequestAccount = () => setAuthFlowState('identity-account');
+    const onRequestPasskeys = () => setAuthFlowState('identity-passkeys');
+    const onRequestPassword = () => setAuthFlowState('identity-password');
 
-    const onRequestPasswordChange = useCallback(
-        async (currentPlaintextPassword: string, newPlaintextPassword: string) => {
+    const onRequestPasswordChange = async (currentPlaintextPassword: string, newPlaintextPassword: string) => {
             validatePassword(newPlaintextPassword, /* throwOnFailure= */ true);
             const response = await changePasswordAction({
                 currentPassword: currentPlaintextPassword,
@@ -323,9 +315,9 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
             });
 
             return !!response.success;
-        }, [ /* no dependencies */ ]);
+        };
 
-    const onRequestSignOut = useCallback(async () => {
+    const onRequestSignOut = async () => {
         const response = await signOutAction();
         if (!response.success)
             return;
@@ -335,8 +327,7 @@ function AuthenticationFlow(props: AuthenticationFlowProps) {
             window.location.href = response.returnUrl;
         else
             window.location.reload();
-
-    }, [ /* no dependencies */ ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 

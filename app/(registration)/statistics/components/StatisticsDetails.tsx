@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -36,8 +36,8 @@ interface StatisticsDetailsProps {
 export function StatisticsDetails(props: StatisticsDetailsProps) {
     const [ open, setOpen ] = useState<boolean>(false);
 
-    const handleClose = useCallback(() => setOpen(false), [ /* no dependencies */ ]);
-    const handleOpen = useCallback(() => setOpen(true), [ /* no dependencies */ ]);
+    const handleClose = () => setOpen(false);
+    const handleOpen = () => setOpen(true);
 
     return (
         <>

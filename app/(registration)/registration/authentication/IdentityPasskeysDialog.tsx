@@ -1,7 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { useCallback, useEffect, useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { startRegistration } from '@simplewebauthn/browser';
 
 import AddCircleIcon from '@mui/icons-material/AddCircle';
@@ -74,18 +74,18 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
     const [ deletionCandidate, setDeletionCandidate ] = useState<number | undefined>();
     const [ deletionLoading, startDeletion ] = useTransition();
 
-    const handleStartCreatePasskey = useCallback(() => {
+    const handleStartCreatePasskey = () => {
         setDeletionCandidate(undefined);
         setCreationConfirmOpen(true);
         setCurrentPassword('');
         setError(undefined);
         setSuccess(undefined);
-    }, [ /* no dependencies */ ]);
+    };
 
-    const handleCancelCreatePasskey = useCallback(() => {
+    const handleCancelCreatePasskey = () => {
         setCreationConfirmOpen(false);
         setCurrentPassword('');
-    }, [ /* no dependencies */ ]);
+    };
 
     function handleCreatePasskey() {
         if (!currentPassword) {
@@ -133,18 +133,18 @@ export function IdentityPasskeysDialog(props: IdentityPasskeysDialogProps) {
         });
     }
 
-    const handleConfirmDeletePasskey = useCallback(async (passkeyId: number) => {
+    const handleConfirmDeletePasskey = async (passkeyId: number) => {
         setCreationConfirmOpen(false);
         setDeletionCandidate(passkeyId);
         setCurrentPassword('');
         setError(undefined);
         setSuccess(undefined);
-    }, [ /* no dependencies */ ]);
+    };
 
-    const handleCancelDeletePasskey = useCallback(() => {
+    const handleCancelDeletePasskey = () => {
         setDeletionCandidate(undefined);
         setCurrentPassword('');
-    }, [ /* no dependencies */ ]);
+    };
 
     function handleDeletePasskey() {
         if (!deletionCandidate) {

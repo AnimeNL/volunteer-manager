@@ -253,7 +253,7 @@ export function MapViewport(props: MapViewportProps) {
 
     const effectiveScale = (isReady ? getBaseScale(viewport, imageSize!) : 1) * transform.zoom;
 
-    const toNormalizedPoint = useCallback((clientX: number, clientY: number): MapPoint => {
+    const toNormalizedPoint = (clientX: number, clientY: number): MapPoint => {
         const rect = containerRef.current?.getBoundingClientRect();
         if (!rect || !imageSize || !viewport.width || !viewport.height)
             return [ 0, 0 ];
@@ -263,7 +263,7 @@ export function MapViewport(props: MapViewportProps) {
         const x = (clientX - rect.left - current.tx) / (imageSize.width * scale);
         const y = (clientY - rect.top - current.ty) / (imageSize.height * scale);
         return [ clamp(x, 0, 1), clamp(y, 0, 1) ];
-    }, [ imageSize, viewport ]);
+    };
 
     function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
         const target = event.target as Element | null;

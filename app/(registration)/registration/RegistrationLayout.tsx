@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy'
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { default as MuiLink } from '@mui/material/Link';
 import Box from '@mui/material/Box';
@@ -64,9 +64,8 @@ interface RegistrationLayoutProps {
 export function RegistrationLayout(props: React.PropsWithChildren<RegistrationLayoutProps>) {
     const { environment } = props;
 
-    const year = useMemo(() => (new Date).getFullYear(), [ /* no dependencies */ ]);
-    const logoColor = useMemo(
-        () => darken(environment.colours.light, .3), [ environment.colours.light ]);
+    const year = (new Date).getFullYear();
+    const logoColor = darken(environment.colours.light, .3);
 
     const [ authenticationContext ] = useState(new AuthenticationContextManager);
 

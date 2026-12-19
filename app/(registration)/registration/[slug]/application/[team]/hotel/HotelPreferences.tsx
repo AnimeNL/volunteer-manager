@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useContext, useState } from 'react';
+import { useContext, useState } from 'react';
 
 import { useFormContext } from '@components/proxy/react-hook-form-mui';
 
@@ -41,8 +41,8 @@ export function HotelPreferences(props: HotelFormProps) {
     const formError = !!formResult && !formResult.success;
     const formSuccess = !!formResult?.success && !!formResult.message;
 
-    const requestConfirmationClose = useCallback(() => setConfirmationOpen(false), []);
-    const requestConfirmation = useCallback(async (event: React.MouseEvent<HTMLButtonElement>) => {
+    const requestConfirmationClose = () => setConfirmationOpen(false);
+    const requestConfirmation = async (event: React.MouseEvent<HTMLButtonElement>) => {
         const parentForm = event.currentTarget.form;
         if (!parentForm)
             return;
@@ -57,15 +57,14 @@ export function HotelPreferences(props: HotelFormProps) {
         } else {
             parentForm.requestSubmit();
         }
-    }, [ form ]);
+    };
 
-    const requestSubmit = useCallback(() => {
+    const requestSubmit = () => {
         if (!!formElement)
             formElement.requestSubmit();
 
         setConfirmationOpen(false);
-
-    }, [ formElement ]);
+    };
 
     return (
         <>

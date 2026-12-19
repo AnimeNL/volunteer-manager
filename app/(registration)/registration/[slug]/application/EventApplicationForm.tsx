@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useContext, useState } from 'react';
+import { useContext, useState } from 'react';
 
 import { CheckboxElement, SelectElement } from '@proxy/react-hook-form-mui';
 
@@ -117,9 +117,9 @@ export function EventApplicationForm(props: EventApplicationFormProps) {
 
     const authenticationContext = useContext(AuthenticationContext);
 
-    const requestAuthenticationFlow = useCallback(() => {
+    const requestAuthenticationFlow = () => {
         authenticationContext.requestAuthenticationFlow(props.redirectUrl);
-    }, [ authenticationContext, props.redirectUrl ])
+    }
 
     const [ availabilityWarning, setAvailabilityWarning ] = useState<boolean>(false);
 

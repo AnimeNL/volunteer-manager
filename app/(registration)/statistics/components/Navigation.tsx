@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 import Button from '@mui/material/Button';
@@ -65,10 +65,10 @@ export function Navigation(props: NavigationProps) {
 
     const [ salesAnchorEl, setSalesAnchorEl ] = useState<HTMLElement | null>(null);
 
-    const closeSalesMenu = useCallback(() => setSalesAnchorEl(null), [ /* no dependencies */ ]);
-    const openSalesMenu = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+    const closeSalesMenu = () => setSalesAnchorEl(null);
+    const openSalesMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
         setSalesAnchorEl(event.currentTarget);
-    }, [ /* no dependencies */ ]);
+    };
 
     // ---------------------------------------------------------------------------------------------
 
@@ -92,10 +92,10 @@ export function Navigation(props: NavigationProps) {
         updateTime = formatDuration(difference);
     }
 
-    const filter: FinancialFilter = useMemo(() => ({
+    const filter: FinancialFilter = {
         utmSource: searchParams.get('utm_source') || undefined,
         utmCampaign: searchParams.get('utm_campaign') || undefined,
-    }), [ searchParams ]);
+    };
 
     const filterOptions = activeSalesEvent?.filterOptions;
     const shouldDisplayFilter = !!filterOptions && (

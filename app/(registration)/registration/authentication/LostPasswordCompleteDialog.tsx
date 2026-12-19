@@ -1,7 +1,6 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 
 import Button from '@mui/material/Button';
@@ -18,11 +17,10 @@ import DialogContentText from '@mui/material/DialogContentText';
 export function LostPasswordCompleteDialog() {
     const pathname = usePathname();
 
-    const onClose = useCallback(() => {
+    const onClose = () => {
         if (typeof document !== 'undefined')
             document.location.href = document.location.origin + pathname;
-
-    }, [ pathname ]);
+    };
 
     return (
         <>
