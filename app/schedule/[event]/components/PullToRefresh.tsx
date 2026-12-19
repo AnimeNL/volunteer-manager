@@ -34,6 +34,7 @@ export function PullToRefresh() {
             aria-label={refreshing ? 'Refreshing schedule' : undefined}
             dragging={dragging}
             ref={indicatorRef}
+            refreshing={refreshing}
             role={refreshing ? 'status' : undefined}>
             { refreshing && <CircularProgress color="primary" size={20} thickness={4.5} /> }
             { !refreshing &&
@@ -53,8 +54,8 @@ export function PullToRefresh() {
  * Elevated M3 Expressive circular indicator pill anchored at the top centre of the mobile sheet.
  */
 const IndicatorHost = styled(Box, {
-    shouldForwardProp: prop => prop !== 'active' && prop !== 'dragging',
-})<{ active: boolean; dragging: boolean }>(({ theme }) => {
+    shouldForwardProp: prop => prop !== 'active' && prop !== 'dragging' && prop !== 'refreshing',
+})<{ active: boolean; dragging: boolean; refreshing: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -87,6 +88,13 @@ const IndicatorHost = styled(Box, {
                 props: { active: true },
                 style: {
                     transform: 'translate(-50%, var(--ptr-translate-y, -44px)) scale(1)',
+                },
+            },
+            {
+                props: { refreshing: true },
+                style: {
+                    opacity: 1,
+                    transform: 'translate(-50%, 12px) scale(1)',
                 },
             },
             {

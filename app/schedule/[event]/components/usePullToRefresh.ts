@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 /**
@@ -25,11 +25,6 @@ const kMaxPullDistancePx = 104;
  * Minimum time (in milliseconds) the spinner remains visible so fast refreshes feel deliberate.
  */
 const kMinRefreshDisplayMs = 450;
-
-/**
- * Resting vertical offset (in pixels) where the indicator hovers while a refresh is in flight.
- */
-const kRefreshingOffsetPx = 56;
 
 /**
  * Returns whether any ancestor between `target` and `boundary` is already scrolled down or owns its
@@ -65,8 +60,6 @@ function computePullDistance(deltaY: number): number {
  */
 export function usePullToRefresh() {
     const router = useRouter();
-    const routerRef = useRef(router);
-
     const [ isPending, startTransition ] = useTransition();
 
     const indicatorRef = useRef<HTMLDivElement>(null);
@@ -77,28 +70,20 @@ export function usePullToRefresh() {
     const [ minDisplayActive, setMinDisplayActive ] = useState<boolean>(false);
 
     const refreshing = isPending || minDisplayActive;
-    const refreshingRef = useRef<boolean>(refreshing);
+    const isRefreshing = useEffectEvent(() => refreshing);
+    const onRefresh = useEffectEvent(() => {
+        startTransition(() => {
+            router.refresh();
+        });
+    });
 
     useEffect(() => {
-        routerRef.current = router;
-        refreshingRef.current = refreshing;
-    }, [ refreshing, router ]);
-
-    useEffect(() => {
-        const indicator = indicatorRef.current;
-        if (!indicator)
+        if (typeof window.matchMedia === 'function' &&
+            window.matchMedia('(min-width: 840px)').matches)
+        {
             return;
-
-        if (refreshing) {
-            indicator.style.setProperty('--ptr-opacity', '1');
-            indicator.style.setProperty('--ptr-translate-y', `${kRefreshingOffsetPx - 44}px`);
-        } else if (!dragging) {
-            indicator.style.removeProperty('--ptr-opacity');
-            indicator.style.removeProperty('--ptr-translate-y');
         }
-    }, [ dragging, refreshing ]);
 
-    useEffect(() => {
         const container = indicatorRef.current?.parentElement;
         if (!container)
             return;
@@ -131,7 +116,10 @@ export function usePullToRefresh() {
             gestureState = 'idle';
             currentPull = 0;
             setDragging(false);
-            applyDragStyles(0);
+            setActive(false);
+            setArmed(false);
+            indicatorRef.current?.style.removeProperty('--ptr-opacity');
+            indicatorRef.current?.style.removeProperty('--ptr-translate-y');
         };
 
         const triggerRefresh = () => {
@@ -141,14 +129,11 @@ export function usePullToRefresh() {
             setMinDisplayActive(true);
             clearTimeout(minDisplayTimer);
             minDisplayTimer = setTimeout(() => setMinDisplayActive(false), kMinRefreshDisplayMs);
-
-            startTransition(() => {
-                routerRef.current.refresh();
-            });
+            onRefresh();
         };
 
         const handleTouchStart = (event: TouchEvent) => {
-            if (refreshingRef.current || event.touches.length !== 1 || container.scrollTop > 0)
+            if (isRefreshing() || event.touches.length !== 1 || container.scrollTop > 0)
                 return;
 
             const overflowY = getComputedStyle(container).overflowY;
