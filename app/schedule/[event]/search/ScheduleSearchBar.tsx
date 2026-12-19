@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
 import Box from '@mui/material/Box';
@@ -32,10 +32,6 @@ interface ScheduleSearchBarProps {
     timeOffsetMs?: number;
 }
 
-const kInputBaseSx = {
-    [`& .${inputBaseClasses.input}`]: { p: 0 },
-};
-
 /**
  * Full-pill M3 Expressive search bar with `Ctrl+F` shortcut, keyboard navigation, and detached
  * `<SearchOverlay>` results popover.
@@ -48,89 +44,79 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
     const listboxId = useId();
     const inputRef = useRef<HTMLInputElement>(null);
 
+    const activeScope = `${eventSlug}:${hasTicket}:${searchEnabled}`;
+    const cachedEngine = searchEnabled
+        ? SearchClientCache.getInstance().get(eventSlug, hasTicket)
+        : undefined;
+
     const [ dockElement, setDockElement ] = useState<HTMLElement | null>(null);
     const [ query, setQuery ] = useState<string>('');
     const [ focused, setFocused ] = useState<boolean>(false);
     const [ activeIndex, setActiveIndex ] = useState<number>(0);
-    const [ loading, setLoading ] = useState<boolean>(false);
-    const [ searchEngine, setSearchEngine ] = useState<SearchEngine | undefined>(() =>
-        searchEnabled ? SearchClientCache.getInstance().get(eventSlug, hasTicket) : undefined);
+    const [ loadingScope, setLoadingScope ] = useState<string | undefined>();
+    const [ prevPathname, setPrevPathname ] = useState<string>(pathname);
+    const [ engineState, setEngineState ] = useState<{
+        engine?: SearchEngine;
+        scope: string;
+    }>(() => ({ engine: cachedEngine, scope: activeScope }));
 
-    const activeScope = `${eventSlug}:${hasTicket}:${searchEnabled}`;
-    const activeScopeRef = useRef<string>(activeScope);
-    useLayoutEffect(() => {
-        activeScopeRef.current = activeScope;
-    });
-
-    useEffect(() => {
-        if (!searchEnabled) {
-            setSearchEngine(undefined);
-            setLoading(false);
-            return;
-        }
-
-        setSearchEngine(SearchClientCache.getInstance().get(eventSlug, hasTicket));
-    }, [ eventSlug, hasTicket, searchEnabled ]);
-
-    const prevPathnameRef = useRef<string>(pathname);
-    useEffect(() => {
-        if (prevPathnameRef.current === pathname)
-            return;
-
-        prevPathnameRef.current = pathname;
+    if (pathname !== prevPathname) {
+        setPrevPathname(pathname);
         setFocused(false);
         setQuery('');
         setActiveIndex(0);
-    }, [ pathname ]);
+    }
 
-    const warmSearchIndex = useCallback(async () => {
+    const searchEngine = searchEnabled
+        ? (engineState.scope === activeScope ? engineState.engine : cachedEngine)
+        : undefined;
+    const loading = searchEnabled && loadingScope === activeScope;
+
+    async function warmSearchIndex() {
         if (!searchEnabled)
             return;
 
         const cache = SearchClientCache.getInstance();
         const cached = cache.get(eventSlug, hasTicket);
-        if (cached)
-            setSearchEngine(cached);
-        else
-            setLoading(true);
+        const requestScope = activeScope;
 
-        const requestScope = `${eventSlug}:${hasTicket}:${searchEnabled}`;
-        await cache.ensure({ checkInRateSeconds, eventSlug, hasTicket }).then(fresh => {
-            if (activeScopeRef.current === requestScope)
-                setSearchEngine(fresh);
-        }).finally(() => {
-            if (activeScopeRef.current === requestScope)
-                setLoading(false);
-        });
-    }, [ checkInRateSeconds, eventSlug, hasTicket, searchEnabled ]);
+        if (cached)
+            setEngineState({ engine: cached, scope: requestScope });
+        else
+            setLoadingScope(requestScope);
+
+        try {
+            const fresh = await cache.ensure({ checkInRateSeconds, eventSlug, hasTicket });
+            setEngineState({ engine: fresh, scope: requestScope });
+        } finally {
+            setLoadingScope(current => current === requestScope ? undefined : current);
+        }
+    }
+
+    const handleDocumentKeyDown = useEffectEvent((event: KeyboardEvent) => {
+        if (event.defaultPrevented || event.altKey || event.shiftKey)
+            return;
+        if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'f')
+            return;
+
+        event.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+        void warmSearchIndex();
+    });
 
     useEffect(() => {
         if (!searchEnabled)
             return;
 
-        function handleDocumentKeyDown(event: KeyboardEvent) {
-            if (event.defaultPrevented || event.altKey || event.shiftKey)
-                return;
-            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'f')
-                return;
-
-            event.preventDefault();
-            inputRef.current?.focus();
-            inputRef.current?.select();
-            void warmSearchIndex();
-        }
-
         document.addEventListener('keydown', handleDocumentKeyDown);
         return () => document.removeEventListener('keydown', handleDocumentKeyDown);
-    }, [ searchEnabled, warmSearchIndex ]);
+    }, [ searchEnabled ]);
 
     const deferredQuery = useDeferredValue(query);
-    const results = useMemo(() => {
-        if (!searchEnabled || !searchEngine)
-            return [];
-
-        return searchEngine.search(deferredQuery, Date.now() + timeOffsetMs);
-    }, [ deferredQuery, searchEnabled, searchEngine, timeOffsetMs ]);
+    const results = searchEnabled && searchEngine
+        ? searchEngine.search(deferredQuery, Date.now() + timeOffsetMs)
+        : [];
 
     const overlayOpen = searchEnabled && focused && deferredQuery.trim().length > 0;
     const safeActiveIndex = results.length > 0 ? Math.min(activeIndex, results.length - 1) : -1;
@@ -231,7 +217,7 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
                     onFocus={handleInputFocus}
                     onKeyDown={handleInputKeyDown}
                     placeholder="Search shifts, events, volunteers…"
-                    sx={kInputBaseSx}
+                    sx={{ [`& .${inputBaseClasses.input}`]: { p: 0 } }}
                     value={query} />
                 { query.length > 0 &&
                     <IconButton

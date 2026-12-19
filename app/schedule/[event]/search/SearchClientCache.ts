@@ -23,6 +23,7 @@ export class SearchClientCache {
 
     readonly #entries = new Map<string, CachedSearchEntry>();
     readonly #inFlight = new Map<string, Promise<SearchEngine | undefined>>();
+    #generation = 0;
 
     /**
      * Returns the shared singleton cache used across the schedule portal shell.
@@ -38,6 +39,7 @@ export class SearchClientCache {
      * Clears all cached search engines and in-flight requests (e.g. on sign-out).
      */
     clear(): void {
+        this.#generation++;
         this.#entries.clear();
         this.#inFlight.clear();
     }
@@ -80,7 +82,8 @@ export class SearchClientCache {
             return inFlight;
 
         const promise = this.#fetch({ eventSlug, existing, hasTicket }).finally(() => {
-            this.#inFlight.delete(eventSlug);
+            if (this.#inFlight.get(eventSlug) === promise)
+                this.#inFlight.delete(eventSlug);
         });
 
         this.#inFlight.set(eventSlug, promise);
@@ -93,6 +96,7 @@ export class SearchClientCache {
         hasTicket: boolean;
     }): Promise<SearchEngine | undefined> {
         const { eventSlug, existing, hasTicket } = params;
+        const generation = this.#generation;
 
         try {
             const response = await fetch(getSchedulePath(eventSlug, '/search'), {
@@ -100,6 +104,8 @@ export class SearchClientCache {
                 credentials: 'same-origin',
                 headers: existing?.etag ? { 'If-None-Match': existing.etag } : undefined,
             });
+            if (generation !== this.#generation)
+                return undefined;
 
             if (response.status === 304 && existing) {
                 existing.fetchedAt = Date.now();
@@ -115,6 +121,9 @@ export class SearchClientCache {
                 return this.get(eventSlug, hasTicket);
 
             const payload = await response.json() as SearchIndexPayload;
+            if (generation !== this.#generation)
+                return undefined;
+
             const engine = new SearchEngine(payload, eventSlug, { hasTicket });
             this.#entries.set(eventSlug, {
                 engine,
@@ -126,7 +135,7 @@ export class SearchClientCache {
 
             return engine;
         } catch {
-            return this.get(eventSlug, hasTicket);
+            return generation === this.#generation ? this.get(eventSlug, hasTicket) : undefined;
         }
     }
 }
