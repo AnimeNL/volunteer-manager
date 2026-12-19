@@ -31,7 +31,7 @@ import { hashPassword } from '../Password';
 import { mockCookieJar, resetAuthActionTestState, signInTestUser } from './ActionTestHelpers';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { kAuthRateLimits } from '../RateLimit';
+import { kAuthRateLimits } from '../Constants';
 import { kAuthType } from '@lib/database';
 import { kLogSeverity } from '@lib/ErrorLog';
 

@@ -8,12 +8,12 @@ vi.mock('@lib/database/BlobStore', () => ({
     storeBlobData: (...args: any[]) => (mockStoreBlobData as any)(...args),
 }));
 
-import { checkRateLimit } from '../RateLimit';
+import { checkRateLimit } from '@lib/RateLimit';
 import { getOwnAccountAction, updateAvatarAction, updateOwnAccountAction } from './ProfileActions';
 import { resetAuthActionTestState, signInTestUser } from './ActionTestHelpers';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { kAuthRateLimits } from '../RateLimit';
+import { kAuthRateLimits } from '../Constants';
 
 describe('ProfileActions', () => {
     const mockConnection = useMockConnection();

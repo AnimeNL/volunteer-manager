@@ -6,7 +6,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod/v4';
 
-import { checkRateLimit } from '@lib/auth';
+import { checkRateLimit } from '@lib/RateLimit';
 import { createTwilioClient } from '@lib/integrations/twilio';
 import { executeServerAction } from '@lib/serverAction';
 import { readRcsStaticMessage } from '@lib/reminders/readRcsStaticMessage';

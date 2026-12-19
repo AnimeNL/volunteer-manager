@@ -11,7 +11,7 @@ import { LogBuilder } from '@lib/log';
 import { Publish, kSubscriptionType } from '@lib/subscriptions';
 import { RecordErrorLog, kLogSeverity } from '@lib/ErrorLog';
 import { SendEmailTask } from '@lib/scheduler/tasks/SendEmailTask';
-import { checkRateLimit, resetRateLimit } from '../RateLimit';
+import { checkRateLimit, resetRateLimit } from '@lib/RateLimit';
 import { completePasswordUpdateWithToken, getAuthRequestMetadata, parseBirthdate }
     from './ActionHelpers';
 import { createAccountWithPassword, findActiveUser, isUsernameAvailable, setUserPassword,
@@ -26,7 +26,7 @@ import { sealPasswordResetRequest, sealRegistrationRequest, unsealPasswordResetR
 import { validatePasswordStrength } from '../Password';
 import db, { tUsers } from '@lib/database';
 
-import { kAuthRateLimits } from '../RateLimit';
+import { kAuthRateLimits } from '../Constants';
 
 const kEmailSenderName = 'AnimeCon Volunteering Teams';
 

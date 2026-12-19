@@ -4,7 +4,7 @@
 import type { useMockConnection } from '@lib/database/ConnectionMock';
 import { Cache } from '@lib/cache';
 import { clearConsumedPasskeyChallenges } from '../PasskeyChallenge';
-import { clearRateLimits } from '../RateLimit';
+import { clearRateLimits } from '@lib/RateLimit';
 import { expectAuthenticationQuery } from '../AuthenticationTestHelpers';
 import { getMockHeaders, mockCookieJar, setMockHeaders } from '@lib/test/nextMocks';
 import { hashSessionSecret } from '../SessionStore';

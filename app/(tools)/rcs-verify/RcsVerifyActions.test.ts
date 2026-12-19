@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { AccessControl } from '@lib/auth/access';
-import { clearRateLimits } from '@lib/auth/RateLimit';
+import { clearRateLimits } from '@lib/RateLimit';
 import { sendRcsVerificationMessage, verifyAccessCode } from './RcsVerifyActions';
 
 const mockGetStaticContent = vi.fn();

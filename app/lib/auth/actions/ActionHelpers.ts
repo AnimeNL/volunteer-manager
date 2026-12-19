@@ -7,7 +7,7 @@ import { cookies, headers } from 'next/headers';
 import { LogBuilder } from '@lib/log';
 import { createAndWriteUserSessionCookie } from '../SessionStore';
 import { findActiveUser, setUserPassword } from '../AccountStore';
-import { normalizeClientIp } from '../RateLimit';
+import { normalizeClientIp } from '@lib/RateLimit';
 import { unsealPasswordResetRequest } from '../Tokens';
 import { validatePasswordStrength } from '../Password';
 

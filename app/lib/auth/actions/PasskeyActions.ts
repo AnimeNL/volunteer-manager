@@ -15,7 +15,7 @@ import type { AuthActionResult } from './ActionHelpers';
 import type { User } from '../User';
 import { LogBuilder } from '@lib/log';
 import { RecordErrorLog, kLogSeverity } from '@lib/ErrorLog';
-import { checkRateLimit, resetRateLimit } from '../RateLimit';
+import { checkRateLimit, resetRateLimit } from '@lib/RateLimit';
 import { consumePasskeyChallengeCookie, writePasskeyChallengeCookie } from '../PasskeyChallenge';
 import { deleteUserPasskey, retrieveUserPasskeys, storeUserPasskey } from '../PasskeyStore';
 import { determineEnvironment } from '@lib/Environment';
@@ -24,7 +24,7 @@ import { getAuthRequestMetadata } from './ActionHelpers';
 import { requireAuthenticationContext } from '../AuthenticationContext';
 import { verifyUserCredentials } from '../AccountStore';
 
-import { kAuthRateLimits } from '../RateLimit';
+import { kAuthRateLimits } from '../Constants';
 
 const kCreatePasskeyChallengeInput = z.object({
     currentPassword: z.string().min(1).max(128),

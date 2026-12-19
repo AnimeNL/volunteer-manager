@@ -25,9 +25,9 @@ interface RateLimitEntry {
 }
 
 /**
- * Distinct rate limit buckets for authentication flows.
+ * Distinct rate limit buckets across the application.
  */
-type RateLimitBucket =
+export type RateLimitBucket =
     'avatar-upload-user' |
     'confirm-identity-ip' |
     'error-report-ip' |
@@ -45,7 +45,7 @@ type RateLimitBucket =
 /**
  * Sliding-window rate limit configuration.
  */
-interface RateLimitPolicy {
+export interface RateLimitPolicy {
     /**
      * Maximum number of requests allowed within `windowSeconds`.
      */
@@ -60,32 +60,9 @@ interface RateLimitPolicy {
 /**
  * Result of evaluating a rate limit check.
  */
-interface RateLimitResult {
-    /**
-     * Whether the request is permitted to proceed.
-     */
-    allowed: boolean;
-
-    /**
-     * When `allowed` is false, the number of seconds until a slot becomes available again.
-     */
-    retryAfterSeconds?: number;
-}
-
-/**
- * Predefined rate limit policies for authentication flows. Per-IP limits are sized to accommodate
- * multiple volunteers sharing convention Wi-Fi NAT while blocking automated abuse.
- */
-export const kAuthRateLimits = {
-    avatarUploadByUser: { limit: 20, windowSeconds: 60 * 60 },
-    confirmIdentityByIp: { limit: 30, windowSeconds: 15 * 60 },
-    passwordChangeByUser: { limit: 10, windowSeconds: 15 * 60 },
-    passwordResetByAccount: { limit: 5, windowSeconds: 60 * 60 },
-    passwordResetByIp: { limit: 15, windowSeconds: 60 * 60 },
-    registerByIp: { limit: 10, windowSeconds: 60 * 60 },
-    signInByAccount: { limit: 10, windowSeconds: 15 * 60 },
-    signInByIp: { limit: 30, windowSeconds: 15 * 60 },
-} satisfies Record<string, RateLimitPolicy>;
+export type RateLimitResult =
+    { allowed: true } |
+    { allowed: false; retryAfterSeconds: number };
 
 /**
  * Returns the shared in-process rate limit store.

@@ -11,7 +11,6 @@ export { and, or, requireAuthentication, requireAuthenticationWithEvent,
     requireAuthenticationWithEventAndTeam, requireVolunteerAuthentication,
     requireVolunteerAuthenticationWithEvent, requireVolunteerAuthenticationWithEventAndTeam }
     from './RequireAuthentication';
-export { checkRateLimit } from './RateLimit';
 export { createPasswordResetToken, createUserAccessCode, isUsernameAvailable } from './AccountStore';
 export { getAuthenticationContext, getAuthenticationContextForUserId, impersonateUser,
     requireAuthenticationContext } from './AuthenticationContext';

@@ -29,7 +29,7 @@ import { SendEmailTask } from '@lib/scheduler/tasks/SendEmailTask';
 import { changePasswordAction, completePasswordResetAction, registerAction,
     registerActivateAction, requestPasswordResetAction, verifyPasswordResetAction }
     from './AccountAuthActions';
-import { checkRateLimit } from '../RateLimit';
+import { checkRateLimit } from '@lib/RateLimit';
 import { expectSetUserPassword, getMockHeaders, mockCookieJar, resetAuthActionTestState,
     signInTestUser } from './ActionTestHelpers';
 import { hashPassword } from '../Password';
@@ -38,7 +38,7 @@ import { sanitizeRelativeRedirectUrl } from '../SessionStore';
 import { sealPasswordResetRequest, sealRegistrationRequest } from '../Tokens';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { kAuthRateLimits } from '../RateLimit';
+import { kAuthRateLimits } from '../Constants';
 import { kAuthType } from '@lib/database';
 
 describe('AccountAuthActions', () => {

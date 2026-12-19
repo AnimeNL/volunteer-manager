@@ -8,14 +8,14 @@ import { z } from 'zod/v4';
 
 import type { AuthActionResult } from './ActionHelpers';
 import { LogBuilder } from '@lib/log';
-import { checkRateLimit } from '../RateLimit';
+import { checkRateLimit } from '@lib/RateLimit';
 import { formatDate } from '@lib/Temporal';
 import { invalidateCache } from '@lib/cache';
 import { parseBirthdate } from './ActionHelpers';
 import { requireAuthenticationContext } from '../AuthenticationContext';
 import db, { storeBlobData, tUsers } from '@lib/database';
 
-import { kAuthRateLimits } from '../RateLimit';
+import { kAuthRateLimits } from '../Constants';
 import { kCommunicationLanguage, kFileType } from '@lib/database';
 
 /**

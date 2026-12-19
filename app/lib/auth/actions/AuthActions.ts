@@ -15,7 +15,7 @@ import type { AuthActionResult } from './ActionHelpers';
 import type { StoredPasskeyCredential } from '../PasskeyStore';
 import { LogBuilder } from '@lib/log';
 import { RecordErrorLog, kLogSeverity } from '@lib/ErrorLog';
-import { checkRateLimit, resetRateLimit } from '../RateLimit';
+import { checkRateLimit, resetRateLimit } from '@lib/RateLimit';
 import { clearUserAccessCode, createPasswordResetToken, isValidActivatedUser,
     verifyUserCredentials } from '../AccountStore';
 import { completePasswordUpdateWithToken, getAuthRequestMetadata } from './ActionHelpers';
@@ -24,7 +24,7 @@ import { createAndWriteUserSessionCookie, revokeAndClearCurrentSessionCookie }
     from '../SessionStore';
 import { retrieveUserPasskeys, updatePasskeyCounter } from '../PasskeyStore';
 
-import { kAuthRateLimits } from '../RateLimit';
+import { kAuthRateLimits } from '../Constants';
 
 const kConfirmIdentityInput = z.object({
     username: z.string().trim().pipe(z.email()),

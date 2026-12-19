@@ -8,7 +8,7 @@ import { z } from 'zod/v4';
 
 import type { LogSeverity } from '@lib/ErrorLog';
 import { RecordErrorLog } from '@lib/ErrorLog';
-import { checkRateLimit } from '@lib/auth';
+import { checkRateLimit } from '@lib/RateLimit';
 import { executeServerAction } from '@lib/serverAction';
 
 import { kErrorSource } from '@lib/database';

@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import { validateRequest as validateTwilioRequest } from 'twilio';
 
 import type { TwilioWebhookEndpoint } from '@lib/database';
-import { checkRateLimit } from '@lib/auth';
+import { checkRateLimit } from '@lib/RateLimit';
 import { readSecret } from '@lib/Secrets';
 import db, { tTwilioWebhookCalls } from '@lib/database';
 

@@ -21,7 +21,7 @@ import { executeAccessCheck } from './access/PermissionCheck';
 import { getSessionFromCookieStore } from './Session';
 import { initialisePasskeyPermissions } from './access/PasskeyPermissions';
 import { initialisePermissionRoles } from './access/PermissionRoles';
-import { normalizeClientIp } from './RateLimit';
+import { normalizeClientIp } from '@lib/RateLimit';
 import db, { getBlobUrl, tEvents, tRoles, tStorage, tTeams, tUsers, tUsersEvents }
     from '@lib/database';
 

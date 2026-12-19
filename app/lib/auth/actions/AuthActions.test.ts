@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { checkRateLimit } from '../RateLimit';
+import { checkRateLimit } from '@lib/RateLimit';
 import { confirmIdentityAction, signInPasskeyAction, signInPasswordAction,
     signInPasswordUpdateAction, signOutAction } from './AuthActions';
 import { expectSetUserPassword, getMockHeaders, mockCookieJar, resetAuthActionTestState }
@@ -12,7 +12,7 @@ import { kSessionCookieName, unsealSession } from '../Session';
 import { sealPasswordResetRequest, unsealPasswordResetRequest } from '../Tokens';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { kAuthRateLimits } from '../RateLimit';
+import { kAuthRateLimits } from '../Constants';
 import { kAuthType } from '@lib/database';
 
 describe('AuthActions', () => {
