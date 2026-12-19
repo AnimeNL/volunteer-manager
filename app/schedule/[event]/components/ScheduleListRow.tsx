@@ -95,10 +95,16 @@ function RowLink(props: RowSurfaceProps & {
     href: string;
 }) {
     const { children, href, ...surfaceProps } = props;
-    const rippleKey = useActivityRippleKey();
+    const { markInteracted, rippleKey } = useActivityRippleKey();
 
     return (
-        <RowButton {...surfaceProps} key={rippleKey} component={Link} href={href}>
+        <RowButton
+            {...surfaceProps}
+            key={rippleKey}
+            component={Link}
+            href={href}
+            onKeyDown={markInteracted}
+            onPointerDown={markInteracted}>
             {children}
         </RowButton>
     );

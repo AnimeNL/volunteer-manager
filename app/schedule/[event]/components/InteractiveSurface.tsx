@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
 import type { SxProps, Theme } from '@mui/material/styles';
@@ -14,14 +14,28 @@ import { styled } from '@mui/material/styles';
 import { cardHoverSurface } from '../lib/scheduleStyles';
 
 /**
- * Returns a key that increments when a route is hidden via Next.js `<Activity mode="hidden">`,
- * remounting MUI `<TouchRipple>` surfaces so in-flight ripples are not stranded and replayed on
- * back navigation.
+ * Returns a key that increments when a route is hidden via Next.js `<Activity mode="hidden">`
+ * after the surface was interacted with, remounting MUI `<TouchRipple>` surfaces so in-flight
+ * ripples are not stranded and replayed on back navigation.
  */
-export function useActivityRippleKey(): number {
+export function useActivityRippleKey(): {
+    markInteracted: () => void;
+    rippleKey: number;
+} {
+    const interactedRef = useRef(false);
     const [ rippleKey, setRippleKey ] = useState<number>(0);
-    useEffect(() => () => setRippleKey(key => key + 1), []);
-    return rippleKey;
+
+    useEffect(() => () => {
+        if (interactedRef.current) {
+            interactedRef.current = false;
+            setRippleKey(key => key + 1);
+        }
+    }, []);
+
+    return {
+        markInteracted: () => { interactedRef.current = true; },
+        rippleKey,
+    };
 }
 
 /**
@@ -62,12 +76,12 @@ interface InteractiveSurfaceProps {
  */
 export function InteractiveSurface(props: React.PropsWithChildren<InteractiveSurfaceProps>) {
     const { children, className, href, surface = 'transparent', sx } = props;
-    const rippleKey = useActivityRippleKey();
+    const { markInteracted, rippleKey } = useActivityRippleKey();
 
     return (
         <SurfaceButton
             key={rippleKey} className={className} component={Link} href={href}
-            surface={surface} sx={sx}>
+            onKeyDown={markInteracted} onPointerDown={markInteracted} surface={surface} sx={sx}>
             {children}
         </SurfaceButton>
     );
