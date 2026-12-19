@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import { default as MuiLink } from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
@@ -43,73 +43,79 @@ export function RcsVerifyClient() {
     const [ error, setError ] = useState<string | undefined>();
     const [ statusMessage, setStatusMessage ] = useState<string | undefined>();
 
-    const handleVerifySubmit = useCallback(async (event: React.FormEvent) => {
+    async function handleVerifySubmit(event: React.FormEvent) {
         event.preventDefault();
         setError(undefined);
         setStatusMessage(undefined);
         setPendingAction('verify');
 
+        let response;
         try {
-            const response = await verifyAccessCode({ code: verificationCode });
-            if (response.success) {
-                setVerified(true);
-            } else {
-                setError(response.error ?? 'Unable to verify access code.');
-            }
+            response = await verifyAccessCode({ code: verificationCode });
         } catch (err: any) {
             setError(err?.message ?? 'Unable to verify access code.');
-        } finally {
             setPendingAction(undefined);
+            return;
         }
-    }, [ verificationCode ]);
 
-    const sendVerificationAction = useCallback(async (
+        if (response.success)
+            setVerified(true);
+        else
+            setError(response.error ?? 'Unable to verify access code.');
+
+        setPendingAction(undefined);
+    }
+
+    async function sendVerificationAction(
         action: 'opt-in' | 'example' | 'opt-out',
         successPrefix: string,
         fallbackError: string,
-        nextOptedIn?: boolean) =>
+        nextOptedIn?: boolean)
     {
         setError(undefined);
         setStatusMessage(undefined);
         setPendingAction(action);
 
+        let response;
         try {
-            const response = await sendRcsVerificationMessage({
+            response = await sendRcsVerificationMessage({
                 code: verificationCode,
                 phoneNumber,
                 action,
             });
-
-            if (response.success) {
-                if (nextOptedIn !== undefined)
-                    setOptedIn(nextOptedIn);
-
-                setStatusMessage(`${successPrefix} sent to ${phoneNumber.trim()}.`);
-            } else {
-                setError(response.error ?? fallbackError);
-            }
         } catch (err: any) {
             setError(err?.message ?? fallbackError);
-        } finally {
             setPendingAction(undefined);
+            return;
         }
-    }, [ phoneNumber, verificationCode ]);
 
-    const handleOptInSubmit = useCallback(async (event: React.FormEvent) => {
+        if (response.success) {
+            if (nextOptedIn !== undefined)
+                setOptedIn(nextOptedIn);
+
+            setStatusMessage(`${successPrefix} sent to ${phoneNumber.trim()}.`);
+        } else {
+            setError(response.error ?? fallbackError);
+        }
+
+        setPendingAction(undefined);
+    }
+
+    async function handleOptInSubmit(event: React.FormEvent) {
         event.preventDefault();
         await sendVerificationAction(
             'opt-in', 'Opt-in confirmation message', 'Unable to send opt-in message.', true);
-    }, [ sendVerificationAction ]);
+    }
 
-    const handleSendReminder = useCallback(async () => {
+    async function handleSendReminder() {
         await sendVerificationAction(
             'example', 'Reminder message', 'Unable to send reminder message.');
-    }, [ sendVerificationAction ]);
+    }
 
-    const handleOptOut = useCallback(async () => {
+    async function handleOptOut() {
         await sendVerificationAction(
             'opt-out', 'Opt-out confirmation message', 'Unable to send opt-out message.', false);
-    }, [ sendVerificationAction ]);
+    }
 
     const isBusy = pendingAction !== undefined;
 

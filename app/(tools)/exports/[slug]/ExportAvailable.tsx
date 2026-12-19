@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -85,31 +85,35 @@ export function ExportAvailable(props: ExportAvailableProps) {
     const [ error, setError ] = useState<string | undefined>();
     const [ loading, setLoading ] = useState<boolean>(false);
 
-    const handleAccessData = useCallback(async () => {
+    async function handleAccessData() {
         setLoading(true);
+
+        let response;
         try {
-            const response = await accessExport({
+            response = await accessExport({
                 slug: metadata.slug,
             });
-
-            if (response.success) {
-                setBuildUp(response.buildUp);
-                setCredits(response.credits);
-                setDiscord(response.discord);
-                setRefunds(response.refunds);
-                setTearDown(response.tearDown);
-                setTrainings(response.trainings);
-                setVolunteers(response.volunteers);
-                setWhatsapp(response.whatsapp);
-            } else {
-                setError(response.error ?? 'Unable to retrieve the data from our server');
-            }
         } catch (error: any) {
             setError(error.message);
-        } finally {
-            setLoading(false)
+            setLoading(false);
+            return;
         }
-    }, [ metadata.slug ]);
+
+        if (response.success) {
+            setBuildUp(response.buildUp);
+            setCredits(response.credits);
+            setDiscord(response.discord);
+            setRefunds(response.refunds);
+            setTearDown(response.tearDown);
+            setTrainings(response.trainings);
+            setVolunteers(response.volunteers);
+            setWhatsapp(response.whatsapp);
+        } else {
+            setError(response.error ?? 'Unable to retrieve the data from our server');
+        }
+
+        setLoading(false);
+    }
 
     return (
         <>

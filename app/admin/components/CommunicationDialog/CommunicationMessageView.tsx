@@ -76,7 +76,7 @@ export function CommunicationMessageView(props: CommunicationMessageViewProps) {
     const [ refreshErrorOpen, setRefreshErrorOpen ] = useState<boolean>(false);
     const [ refreshing, setRefreshing ] = useState<boolean>(false);
 
-    const handleRefresh = useCallback(async () => {
+    async function handleRefresh() {
         setRefreshErrorOpen(false);
         setRefreshing(true);
         try {
@@ -84,10 +84,9 @@ export function CommunicationMessageView(props: CommunicationMessageViewProps) {
         } catch (error: any) {
             setRefreshErrorOpen(true);
             setRefreshError(error.message);
-        } finally {
-            setRefreshing(false);
         }
-    }, [ onRefresh ]);
+        setRefreshing(false);
+    }
 
     // ---------------------------------------------------------------------------------------------
 

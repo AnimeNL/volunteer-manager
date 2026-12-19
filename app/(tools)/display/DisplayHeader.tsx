@@ -238,7 +238,7 @@ function DisplayHeaderMenu(props: { display: DisplayContextInfo }) {
     const [ refreshColor, setRefreshColor ] = useState<ButtonProps['color']>('secondary');
     const [ refreshLoading, setRefreshLoading ] = useState<boolean>(false);
 
-    const handleRefresh = useCallback(async () => {
+    async function handleRefresh() {
         setRefreshLoading(true);
         try {
             if (!!display.refresh)
@@ -249,12 +249,11 @@ function DisplayHeaderMenu(props: { display: DisplayContextInfo }) {
         } catch (error: any) {
             console.warn('Exception when refreshing the header:', error);
             setRefreshColor('error');
-
-        } finally {
-            setTimeout(() => setRefreshColor('secondary'), 3000);
-            setRefreshLoading(false);
         }
-    }, [ display ]);
+
+        setTimeout(() => setRefreshColor('secondary'), 3000);
+        setRefreshLoading(false);
+    }
 
     const [ devEnvironmentDisabled, setDevEnvironmentDisabled ] = useState<boolean>(false);
     useEffect(() => {
@@ -274,11 +273,10 @@ function DisplayHeaderMenu(props: { display: DisplayContextInfo }) {
         }
     }, [ context ]);
 
-    const navigateToDevEnvironment = useCallback(() => {
+    function navigateToDevEnvironment() {
         if (!!context?.config.devEnvironment)
             router.push(context.config.devEnvironment);
-
-    }, [ context?.config.devEnvironment, router ]);
+    }
 
     return (
         <Stack direction="column" sx={{ justifyContent: 'space-between', height: '100%' }}>

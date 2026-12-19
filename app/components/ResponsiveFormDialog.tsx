@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { DefaultValues, FieldValues, SubmitHandler, UseFormReturn }
@@ -116,43 +116,52 @@ export function ResponsiveFormDialog<T extends FieldValues = FieldValues>(
 
     // ---------------------------------------------------------------------------------------------
 
-    const handleSuccess = useCallback(async (data: FieldValues) => {
+    async function handleSuccess(data: FieldValues) {
         setError(undefined);
         setLoading(true);
+
+        let response;
         try {
             const typedData = data as T;
-            const response = !!action ? await action(typedData)
-                                      : await onSubmit?.(typedData);
-
-            if (!!response) {
-                if (!response.success)
-                    throw new Error(response.error);
-
-                if (!!response.close)
-                    props.onClose?.();
-
-                if (!!response.message)
-                    setConfirmation(response.message);
-
-                if (!!response.redirect)
-                    router.push(response.redirect);
-
-                if (!!response.refresh)
-                    router.refresh();
-            }
+            if (!!action)
+                response = await action(typedData);
+            else if (!!onSubmit)
+                response = await onSubmit(typedData);
         } catch (error: any) {
             setError(error.message || 'An internal error has occurred');
-        } finally {
             setLoading(false);
+            return;
         }
-    }, [ action, onSubmit, props.onClose, router ]);
+
+        if (!!response) {
+            if (!response.success) {
+                setError(response.error || 'An internal error has occurred');
+                setLoading(false);
+                return;
+            }
+
+            if (!!response.close)
+                props.onClose?.();
+
+            if (!!response.message)
+                setConfirmation(response.message);
+
+            if (!!response.redirect)
+                router.push(response.redirect);
+
+            if (!!response.refresh)
+                router.refresh();
+        }
+
+        setLoading(false);
+    }
 
     // ---------------------------------------------------------------------------------------------
 
-    const ContainerProps = useMemo(() => ({
+    const ContainerProps = {
         formContext: formContext,
         onSuccess: handleSuccess,
-    }), [ formContext, handleSuccess ]);
+    };
 
     return (
         <ResponsiveDialog closeLabel="Cancel"

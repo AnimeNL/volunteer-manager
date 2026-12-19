@@ -4,7 +4,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -391,11 +391,21 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
         return !isFrozenRow(params.row, props.frozenColumn);
     }, [ props.frozenColumn ]);
 
+    const [ error, setError ] = useState<string | undefined>();
+
+    const sourceRef = useRef(props.source);
+    const contextRef = useRef(context);
+
+    useLayoutEffect(() => {
+        sourceRef.current = props.source;
+        contextRef.current = context;
+    });
+
     // ---------------------------------------------------------------------------------------------
     // Ability to reorder rows in the data table, when exposed by the source.
     // ---------------------------------------------------------------------------------------------
 
-    const handleReorder = useCallback(async (params: GridRowOrderChangeParams) => {
+    async function handleReorder(params: GridRowOrderChangeParams) {
         if (!props.source.reorder)
             return;
 
@@ -413,19 +423,24 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
 
         loadedRowIdsRef.current = rowIds;
 
+        let result;
         try {
-            const result = await props.source.reorder(contextRef.current, rowIds);
-            if (!result)
-                throw new Error(`Unable to update the row order for these ${subject}s`);
-
-            if (props.refreshOnMutation)
-                router.refresh();
-
+            result = await props.source.reorder(contextRef.current, rowIds);
         } catch (error: unknown) {
             setError(error instanceof Error ? error.message : String(error));
             setRefreshTrigger(prev => prev + 1);
+            return;
         }
-    }, [ props.refreshOnMutation, props.source.reorder, router, subject ]);
+
+        if (!result) {
+            setError(`Unable to update the row order for these ${subject}s`);
+            setRefreshTrigger(prev => prev + 1);
+            return;
+        }
+
+        if (props.refreshOnMutation)
+            router.refresh();
+    }
 
     // ---------------------------------------------------------------------------------------------
     // Compose the columns. Various common, canonical column types have templates to avoid having to
@@ -517,12 +532,6 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
     // Compose the `GridDataSource` based on the available Server Actions in the `props`.
     // ---------------------------------------------------------------------------------------------
 
-    const sourceRef = useRef(props.source);
-    sourceRef.current = props.source;
-
-    const contextRef = useRef(context);
-    contextRef.current = context;
-
     const dataSource = useMemo((): GridDataSource => {
         (void contextString);     // silence the Biome warning
         (void props.refreshKey);  // silence the Biome warning
@@ -561,8 +570,6 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
     // ---------------------------------------------------------------------------------------------
     // Mess:
 
-    const [ error, setError ] = useState<string | undefined>();
-
     const handleDataSourceError = (error: Error) => {
         setError(error.message);
     };
@@ -579,7 +586,7 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
                 dataSource={dataSource}
                 dataSourceKeepPreviousData
 
-                editMode={sourceRef.current.update ? 'row' : undefined}
+                editMode={props.source.update ? 'row' : undefined}
                 isCellEditable={props.frozenColumn ? isCellEditable : undefined}
 
                 rowReordering={!isMobile && enableReorder}

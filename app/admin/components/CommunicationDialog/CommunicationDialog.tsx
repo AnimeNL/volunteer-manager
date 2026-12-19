@@ -267,40 +267,44 @@ export function CommunicationDialog<T extends CommunicationPromptId = Communicat
     // Callbacks for the "confirmSilent" state:
     // ---------------------------------------------------------------------------------------------
 
-    const handleCommitAction = useCallback(async () => {
+    async function handleCommitAction() {
         setCommitLoading(true);
         setErrorOpen(false);
 
+        let response: Awaited<ReturnType<CommunicationDialogProps<T>['action']>>;
         try {
-            let response: Awaited<ReturnType<CommunicationDialogProps<T>['action']>>;
             if (!!props.prompts)
                 response = await props.action(selectedPromptId!, generatedSubject, generatedMessage);
             else
                 response = await props.action(generatedSubject, generatedMessage);
-
-            if (!response.success)
-                throw new Error(response.error);
-
-            if (response.refresh)
-                router.refresh();
-
-            if (response.redirect) {
-                router.push(response.redirect);
-            } else if (response.close) {
-                props.onClose();
-            } else {
-                setConfirmationMessage(response.message);
-                setDialogState('confirmation');
-            }
         } catch (error: any) {
             setError(error.message);
             setErrorOpen(true);
-        } finally {
             setCommitLoading(false);
+            return;
         }
-    }, [ generatedMessage, generatedSubject, props.action, props.onClose, props.prompts, router,
-         selectedPromptId
-     ]);
+
+        if (!response.success) {
+            setError(response.error);
+            setErrorOpen(true);
+            setCommitLoading(false);
+            return;
+        }
+
+        if (response.refresh)
+            router.refresh();
+
+        if (response.redirect) {
+            router.push(response.redirect);
+        } else if (response.close) {
+            props.onClose();
+        } else {
+            setConfirmationMessage(response.message);
+            setDialogState('confirmation');
+        }
+
+        setCommitLoading(false);
+    }
 
     // ---------------------------------------------------------------------------------------------
     // Callbacks for the "language" and "message" states:

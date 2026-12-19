@@ -119,32 +119,48 @@ export function RequestHelpCard(props: RequestHelpCardProps) {
 
     // ---------------------------------------------------------------------------------------------
 
-    const sendHelpRequest = useCallback(async (target: DisplayHelpRequestTarget) => {
+    async function sendHelpRequest(target: DisplayHelpRequestTarget) {
         setError(undefined);
         setLoading(true);
-        try {
-            const response = await requestHelp({ target });
-            if (response.success) {
-                if (!!display.refresh)
-                    await display.refresh();
 
-                handleClose();
-            } else {
-                setError(response.error || 'The help request could not be issued');
-            }
+        let response;
+        try {
+            response = await requestHelp({ target });
         } catch (error: any) {
             setError(error.message || 'The help request could not be issued');
-        } finally {
             setLoading(false);
+            return;
         }
-    }, [ display, handleClose ]);
 
-    const handleRequestCrew =
-        useCallback(() => sendHelpRequest('Crew'), [ sendHelpRequest ]);
-    const handleRequestNardo =
-        useCallback(() => sendHelpRequest('Nardo'), [ sendHelpRequest ]);
-    const handleRequestStewards =
-        useCallback(() => sendHelpRequest('Stewards'), [ sendHelpRequest ]);
+        if (response.success) {
+            if (!!display.refresh) {
+                try {
+                    await display.refresh();
+                } catch (error: any) {
+                    setError(error.message || 'The help request could not be issued');
+                    setLoading(false);
+                    return;
+                }
+            }
+            handleClose();
+        } else {
+            setError(response.error || 'The help request could not be issued');
+        }
+
+        setLoading(false);
+    }
+
+    function handleRequestCrew() {
+        void sendHelpRequest('Crew');
+    }
+
+    function handleRequestNardo() {
+        void sendHelpRequest('Nardo');
+    }
+
+    function handleRequestStewards() {
+        void sendHelpRequest('Stewards');
+    }
 
     // ---------------------------------------------------------------------------------------------
 

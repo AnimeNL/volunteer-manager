@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -63,7 +63,7 @@ export function CommunicationLanguageView(props: CommunicationLanguageViewProps)
     const [ loadingErrorOpen, setLoadingErrorOpen ] = useState<boolean>(false);
     const [ loadingLanguage, setLoadingLanguage ] = useState<CommunicationLanguage | undefined>();
 
-    const selectLanguage = useCallback(async (language: CommunicationLanguage) => {
+    async function selectLanguage(language: CommunicationLanguage) {
         setLoadingErrorOpen(false);
         setLoadingLanguage(language);
         try {
@@ -71,14 +71,21 @@ export function CommunicationLanguageView(props: CommunicationLanguageViewProps)
         } catch (error: any) {
             setLoadingErrorOpen(true);
             setLoadingError(error.message);
-        } finally {
-            setLoadingLanguage(undefined);
         }
-    }, [ props.onLanguageSelected ]);
+        setLoadingLanguage(undefined);
+    }
 
-    const handleSelectDutch = useCallback(() => selectLanguage('Dutch'), [ selectLanguage ]);
-    const handleSelectEnglish = useCallback(() => selectLanguage('English'), [ selectLanguage ]);
-    const handleSelectSilent = useCallback(() => selectLanguage('Silent'), [ selectLanguage ]);
+    function handleSelectDutch() {
+        void selectLanguage('Dutch');
+    }
+
+    function handleSelectEnglish() {
+        void selectLanguage('English');
+    }
+
+    function handleSelectSilent() {
+        void selectLanguage('Silent');
+    }
 
     return (
         <>

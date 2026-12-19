@@ -66,16 +66,21 @@ export function DocumentationButton(props: DocumentationButtonProps) {
 
         const fetchDocumentationFromServer = async () => {
             setLoading(true);
+            let response;
             try {
-                const response = await fetchDocumentation(props.topic);
-                response.success ? setContent(response.markdown)
-                                 : setError(response.error ?? 'Unable to load the documentation');
-
+                response = await fetchDocumentation(props.topic);
             } catch (error: any) {
                 setError(error.message ?? 'Unable to load the documentation');
-            } finally {
                 setLoading(false);
+                return;
             }
+
+            if (response.success)
+                setContent(response.markdown);
+            else
+                setError(response.error ?? 'Unable to load the documentation');
+
+            setLoading(false);
         };
 
         fetchDocumentationFromServer();
