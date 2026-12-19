@@ -179,8 +179,8 @@ export async function decideApplication(
  */
 const kCreateApplicationData = z.object({
     userId: z.number(),
-    includeCreditReel: z.literal([ 0, 1 ]),
-    includeSocialMedia: z.literal([ 0, 1 ]),
+    includeCreditReel: z.boolean(),
+    includeSocialMedia: z.boolean(),
     tshirtSize: z.enum(kShirtSize),
     tshirtFit: z.enum(kShirtFit),
     serviceHours: kServiceHoursProperty,
@@ -279,8 +279,8 @@ export async function createApplication(eventSlug: string, teamSlug: string, for
                     preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: true,
                     preferenceVersionUserId: props.user.id,
-                    participationIncludeCreditReel: !!data.includeCreditReel,
-                    participationIncludeSocialMedia: !!data.includeSocialMedia,
+                    participationIncludeCreditReel: data.includeCreditReel,
+                    participationIncludeSocialMedia: data.includeSocialMedia,
                     participationTshirtFit: data.tshirtFit,
                     participationTshirtSize: data.tshirtSize,
                 })

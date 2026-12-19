@@ -225,9 +225,9 @@ export async function updateAvailabilityPreferences(
  * Validates the data required to update hotel preferences.
  */
 const kHotelPreferencesSchema = z.object({
-    interested: z.literal(0),
+    interested: z.literal(false),
 }).or(z.object({
-    interested: z.literal(1),
+    interested: z.literal(true),
     roomId: z.number(),
     occupants: z.number(),
     preferences: z.string(),
@@ -269,7 +269,7 @@ export async function updateHotelPreferences(
             if (!canOverride && hotelContext.accessState !== 'editable')
                 forbidden();
 
-            if (data.interested === 1) {
+            if (data.interested) {
                 if (!hotelContext.settings.eligible)
                     forbidden();
 
@@ -297,7 +297,7 @@ export async function updateHotelPreferences(
                 if (!existing.interested && !data.interested)
                     return false;  // no updates - still uninterested
 
-                if (existing.interested && !!data.interested &&
+                if (existing.interested && data.interested &&
                     existing.roomId === data.roomId &&
                     existing.occupants === data.occupants &&
                     existing.preferences === data.preferences &&
@@ -324,7 +324,7 @@ export async function updateHotelPreferences(
                     preferenceVersion: tx.currentZonedDateTime(),
                     preferenceVersionIsLatest: true,
                     preferenceVersionUserId: props.user.id,
-                    hotelInterested: !!data.interested,
+                    hotelInterested: data.interested,
                     hotelRoomId: data.interested ? data.roomId : null,
                     hotelRoomOccupants: data.interested ? data.occupants : null,
                     hotelRoomPreferences: data.interested ? data.preferences : null,
@@ -361,8 +361,8 @@ export async function updateHotelPreferences(
  */
 const kParticipationPreferencesSchema = z.object({
     dietary: z.string().nullish(),
-    includeCreditReel: z.union([ z.literal(0), z.literal(1) ]),
-    includeSocialMedia: z.union([ z.literal(0), z.literal(1) ]),
+    includeCreditReel: z.boolean(),
+    includeSocialMedia: z.boolean(),
     tshirtFit: z.enum(kShirtFit),
     tshirtSize: z.enum(kShirtSize),
 });
@@ -407,8 +407,8 @@ export async function updateParticipationPreferences(
 
             if (existing &&
                 existingDietary === updatedDietary &&
-                existing.includeCreditReel === !!data.includeCreditReel &&
-                existing.includeSocialMedia === !!data.includeSocialMedia &&
+                existing.includeCreditReel === data.includeCreditReel &&
+                existing.includeSocialMedia === data.includeSocialMedia &&
                 existing.tshirtFit === data.tshirtFit &&
                 existing.tshirtSize === data.tshirtSize)
             {
@@ -433,8 +433,8 @@ export async function updateParticipationPreferences(
                     preferenceVersionIsLatest: true,
                     preferenceVersionUserId: props.user.id,
                     participationDietary: data.dietary || null,
-                    participationIncludeCreditReel: !!data.includeCreditReel,
-                    participationIncludeSocialMedia: !!data.includeSocialMedia,
+                    participationIncludeCreditReel: data.includeCreditReel,
+                    participationIncludeSocialMedia: data.includeSocialMedia,
                     participationTshirtFit: data.tshirtFit,
                     participationTshirtSize: data.tshirtSize,
                 })

@@ -9,6 +9,7 @@ import { SelectElement, TextFieldElement, useFormContext } from '@proxy/react-ho
 
 import Grid from '@mui/material/Grid';
 
+import { type BooleanSelectOption, BooleanSelectElement } from '@components/BooleanSelectElement';
 import { CollapsableGrid } from '@components/CollapsableGrid';
 import { LocalDatePickerElement } from '@components/LocalDatePickerElement';
 import { dayjs } from '@lib/DateTime';
@@ -17,9 +18,9 @@ import { formatDate } from '@lib/Temporal';
 /**
  * Options indicating whether the volunteer needs a hotel room.
  */
-const kInterestedOptions = [
-    { id: 0, label: 'No, I don\'t need a hotel room' },
-    { id: 1, label: 'Yes, I would like a hotel room' },
+const kInterestedOptions: BooleanSelectOption[] = [
+    { id: false, label: 'No, I don\'t need a hotel room' },
+    { id: true, label: 'Yes, I would like a hotel room' },
 ];
 
 /**
@@ -77,9 +78,9 @@ export function HotelForm(props: HotelFormProps) {
     return (
         <>
             <Grid size={{ xs: 12 }}>
-                <SelectElement name="interested" label="Would you like a hotel room?"
-                               options={kInterestedOptions} fullWidth size="small" required
-                               slotProps={{ input: { readOnly } }} />
+                <BooleanSelectElement name="interested" label="Would you like a hotel room?"
+                                      options={kInterestedOptions} fullWidth size="small" required
+                                      slotProps={{ input: { readOnly } }} />
             </Grid>
 
             <CollapsableGrid size={{ xs: 12 }} in={interested}>

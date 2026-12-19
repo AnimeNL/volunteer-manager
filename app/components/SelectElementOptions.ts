@@ -1,14 +1,15 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { BooleanSelectOption } from '@components/BooleanSelectElement';
 import type { ShirtFit, ShirtSize } from '@lib/database';
 
 /**
- * Options for a <SelectElement> for binary answers.
+ * Options for a <BooleanSelectElement> for binary answers.
  */
-export const kBooleanOptions = [
-    { id: 1, label: 'Yes' },
-    { id: 0, label: 'No' },
+export const kBooleanOptions: BooleanSelectOption[] = [
+    { id: true, label: 'Yes' },
+    { id: false, label: 'No' },
 ];
 
 /**

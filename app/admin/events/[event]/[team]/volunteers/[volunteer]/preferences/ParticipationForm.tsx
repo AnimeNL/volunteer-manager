@@ -5,6 +5,8 @@ import { SelectElement, TextFieldElement } from '@proxy/react-hook-form-mui';
 
 import Grid from '@mui/material/Grid';
 
+import { BooleanSelectElement } from '@components/BooleanSelectElement';
+
 import { kBooleanOptions, kTShirtFitOptions, kTShirtSizeOptions }
     from '@components/SelectElementOptions';
 
@@ -41,14 +43,14 @@ export function ParticipationForm(props: ParticipationFormProps) {
                                slotProps={{ input: { readOnly } }} />
             </Grid>
             <Grid size={{ xs: 6 }}>
-                <SelectElement name="includeCreditReel" label="Include in credit reel?" required
-                               options={kBooleanOptions} size="small" fullWidth
-                               slotProps={{ input: { readOnly } }} />
+                <BooleanSelectElement name="includeCreditReel" label="Include in credit reel?"
+                                      required options={kBooleanOptions} size="small" fullWidth
+                                      slotProps={{ input: { readOnly } }} />
             </Grid>
             <Grid size={{ xs: 6 }}>
-                <SelectElement name="includeSocialMedia" label="Include on social media?"
-                               options={kBooleanOptions} size="small" fullWidth required
-                               slotProps={{ input: { readOnly } }} />
+                <BooleanSelectElement name="includeSocialMedia" label="Include on social media?"
+                                      options={kBooleanOptions} size="small" fullWidth required
+                                      slotProps={{ input: { readOnly } }} />
             </Grid>
             { !props.disableDietary &&
                 <Grid size={{ xs: 12 }}>

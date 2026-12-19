@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 
-import { SelectElement, TextFieldElement } from '@proxy/react-hook-form-mui';
+import { TextFieldElement } from '@proxy/react-hook-form-mui';
 
 import Button from '@mui/material/Button';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
@@ -14,16 +14,17 @@ import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
 
 import type { CommunicationLanguage } from '@lib/database';
 import type { ServerAction, ServerActionResult } from '@lib/serverAction';
+import { type BooleanSelectOption, BooleanSelectElement } from '@components/BooleanSelectElement';
 import { CommunicationDialog } from '@app/admin/components/CommunicationDialog';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 
 /**
  * Options available in the hotel and training eligibility override select.
  */
-const kEligibilityOptions = [
+const kEligibilityOptions: BooleanSelectOption[] = [
     { id: '', label: '(default)' },
-    { id: 1, label: 'Yes, they are eligible' },
-    { id: 0, label: 'No, they are not eligible' },
+    { id: true, label: 'Yes, they are eligible' },
+    { id: false, label: 'No, they are not eligible' },
 ];
 
 /**
@@ -52,12 +53,12 @@ interface VolunteerQuickActionsProps {
         /**
          * The volunteer's non-default hotel room eligibility.
          */
-        hotelEligible?: number;
+        hotelEligible?: boolean;
 
         /**
          * The volunteer's non-default training eligibility.
          */
-        trainingEligible?: number;
+        trainingEligible?: boolean;
     };
 
     /**
@@ -167,11 +168,11 @@ export function VolunteerQuickActions(props: VolunteerQuickActionsProps) {
                     <TextFieldElement name="timeslotLimit" label="Allowed # of events to attend"
                                       size="small" fullWidth type="number" />
 
-                    <SelectElement name="hotelEligible" label="Eligible for a hotel room?"
-                                   options={kEligibilityOptions} size="small" fullWidth />
+                    <BooleanSelectElement name="hotelEligible" label="Eligible for a hotel room?"
+                                          options={kEligibilityOptions} size="small" fullWidth />
 
-                    <SelectElement name="trainingEligible" label="Eligible for training?"
-                                   options={kEligibilityOptions} size="small" fullWidth />
+                    <BooleanSelectElement name="trainingEligible" label="Eligible for training?"
+                                          options={kEligibilityOptions} size="small" fullWidth />
 
                 </ResponsiveFormDialog> }
 

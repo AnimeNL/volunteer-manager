@@ -203,17 +203,7 @@ export default async function EventTeamVolunteerPage(
                             </Suspense> }
                         <VolunteerQuickActions cancelFn={cancelFn}
                                                eventId={event.id}
-                                               manageOverrides={volunteer.overrides && {
-                                                   timeslotLimit: volunteer.overrides.timeslotLimit,
-                                                   hotelEligible:
-                                                       volunteer.overrides.hotelEligible !== undefined
-                                                           ? Number(volunteer.overrides.hotelEligible)
-                                                           : undefined,
-                                                   trainingEligible:
-                                                       volunteer.overrides.trainingEligible !== undefined
-                                                           ? Number(volunteer.overrides.trainingEligible)
-                                                           : undefined,
-                                               }}
+                                               manageOverrides={volunteer.overrides}
                                                manageOverridesFn={manageOverridesFn}
                                                reinstateFn={reinstateFn}
                                                teamId={team.id}

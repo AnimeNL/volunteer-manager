@@ -10,6 +10,7 @@ import { SelectElement } from '@proxy/react-hook-form-mui';
 import Grid from '@mui/material/Grid';
 
 import type { ServerAction } from '@lib/serverAction';
+import { BooleanSelectElement } from '@components/BooleanSelectElement';
 import { FormGrid } from '@components/FormGrid';
 import { GenerateButton } from '../../GenerateButton';
 import { HiddenInput } from '@components/HiddenInput';
@@ -87,12 +88,13 @@ export function Example(props: ExampleProps) {
                                    options={ kLanguages.map(label => ({ id: label, label }))} />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
-                    <SelectElement name="personalisation" label="Personalisation" size="small"
-                                   fullWidth sx={{ backgroundColor: 'background.paper' }}
-                                   options={[
-                                       { id: true, label: 'Use your example messages' },
-                                       { id: false, label: 'Use generic example messages' },
-                                   ]} />
+                    <BooleanSelectElement name="personalisation" label="Personalisation"
+                                          size="small" fullWidth
+                                          sx={{ backgroundColor: 'background.paper' }}
+                                          options={[
+                                              { id: true, label: 'Use your example messages' },
+                                              { id: false, label: 'Use generic example messages' },
+                                          ]} />
                 </Grid>
             </FormGrid>
             <ResponsiveDialog open={!!generatedMessage} onClose={handleClose}

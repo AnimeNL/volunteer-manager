@@ -338,8 +338,8 @@ export async function updateNotes(
  */
 const kUpdateOverridesSchema = z.object({
     timeslotLimit: z.number().min(0).max(99).nullish(),
-    hotelEligible: z.literal([ 0, 1, /* reset= */ '' ]).nullish(),
-    trainingEligible: z.literal([ 0, 1, /* reset= */ '' ]).nullish(),
+    hotelEligible: z.boolean().or(z.literal(/* reset= */ '')).nullish(),
+    trainingEligible: z.boolean().or(z.literal(/* reset= */ '')).nullish(),
 });
 
 /**
@@ -353,11 +353,11 @@ export async function updateOverrides(
             props.authenticationContext, eventSlug, teamSlug, 'volunteers.participation-overrides');
 
         const availabilityEventLimit = data.timeslotLimit ?? null;
-        const hotelEligible = typeof data.hotelEligible === 'number'
-            ? !!data.hotelEligible
+        const hotelEligible = typeof data.hotelEligible === 'boolean'
+            ? data.hotelEligible
             : null;
-        const trainingEligible = typeof data.trainingEligible === 'number'
-            ? !!data.trainingEligible
+        const trainingEligible = typeof data.trainingEligible === 'boolean'
+            ? data.trainingEligible
             : null;
 
         const affectedRows = await db.update(tUsersEvents)
