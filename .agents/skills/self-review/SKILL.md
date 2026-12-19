@@ -77,3 +77,24 @@ in a block come before all others, and second, the import from "@lib/database", 
 When wrapping long import statements, pack as many specifiers onto each line as fit within ~100
 characters (continuing onto the next line indented by 4 spaces, or placing `from '...'` on the next
 line). Never format imports with one specifier per line.
+
+## React, Next.js & Server-Boundary Checklist
+* **Per-request deduplication**: Wrap shared access and data loaders called across layouts and pages
+  in `React.cache()` using primitive arguments so lookups run once per render.
+* **Parallel work & deferred side effects**: Run independent server reads concurrently with
+  `Promise.all()`, and defer non-blocking post-response work (notifications, SMS, analytics, audit
+  persistence) with `next/server` `after()`.
+* **Minimal RSC serialization**: Never pass internal IDs, hidden records, or unused fields across
+  the Server-to-Client boundary. Keep filtering, sorting, and windowing on the server, and avoid
+  `'use client'` on stateless components.
+* **Avoid client barrels & scope heavy widgets**: Do not re-export client components through barrel
+  files that pull unrelated modules into client bundles. Dynamically import heavy third-party client
+  widgets (such as calendars or schedulers) strictly on routes that render them.
+* **React 19 hooks & effects**: Derive values during render rather than syncing state in effects.
+  Use `useEffectEvent` for callbacks inside subscriptions or timers, `useSyncExternalStore` for
+  browser or external stores, `useOptimistic` with `useTransition` for immediate mutation feedback,
+  narrow primitive effect dependencies, and direct `<Context>` providers (not `<Context.Provider>`).
+* **Rendering, state & hot-path hygiene**: Defer mounting collapsed drawers with `mountOnEnter` or
+  conditional rendering, avoid resetting open forms during background refreshes, animate transforms
+  on HTML wrappers instead of `<svg>` nodes, hoist hot-path regexes, index lookups with `Map`/`Set`
+  to avoid quadratic scans, and guard non-boolean `&&` JSX expressions with `!!`.
