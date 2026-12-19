@@ -79,6 +79,7 @@ describe('Secrets', () => {
 
     it('encrypts values on write and deletes undefined entries in a transaction', async () => {
         let deletedParams: unknown[] | undefined;
+        let insertedQuery: string | undefined;
         let insertedParams: unknown[] | undefined;
 
         mockConnection.expect('beginTransaction');
@@ -86,7 +87,8 @@ describe('Secrets', () => {
             deletedParams = params;
             return 1;
         });
-        mockConnection.expect('insert', (_query, params) => {
+        mockConnection.expect('insert', (query, params) => {
+            insertedQuery = query;
             insertedParams = params;
             return 1;
         });
@@ -98,6 +100,8 @@ describe('Secrets', () => {
         });
 
         expect(deletedParams).toEqual([ 'ai-setting-gemini-api-key' ]);
+        expect(insertedQuery).toMatch(/secret_value = value\(secret_value\)/i);
+        expect(insertedQuery).toMatch(/secret_updated = value\(secret_updated\)/i);
         expect(insertedParams).toHaveLength(2);
         expect(insertedParams![0]).toBe('integration-google-apikey');
         expect(Buffer.isBuffer(insertedParams![1])).toBe(true);

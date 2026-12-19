@@ -55,6 +55,7 @@ describe('Settings', () => {
         });
 
         mockConnection.expect('insert', (query, params) => {
+            expect(query).toMatch(/setting_value = value\(setting_value\)/i);
             expect(params).toContain('display-check-in-rate-seconds');
             expect(params).toContain('120');
             return 1;

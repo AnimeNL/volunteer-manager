@@ -317,9 +317,11 @@ export async function writeSettings<T extends keyof Settings>(
 
         // Insert new rows for stored settings that do have a value.
         if (keysToInsert.length) {
+            const tSettingsForInsert = tSettings.valuesForInsert();
+
             await tx.insertInto(tSettings)
                 .values(keysToInsert)
-                .onConflictDoUpdateSet({ settingValue: tSettings.settingValue })
+                .onConflictDoUpdateSet({ settingValue: tSettingsForInsert.settingValue })
                 .executeInsert();
         }
     });

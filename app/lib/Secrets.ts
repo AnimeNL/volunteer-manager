@@ -104,11 +104,13 @@ export async function writeSecrets<T extends keyof Secrets>(
         }
 
         if (rowsToUpsert.length) {
+            const tSecretsForInsert = tSecrets.valuesForInsert();
+
             await tx.insertInto(tSecrets)
                 .values(rowsToUpsert)
                 .onConflictDoUpdateSet({
-                    secretValue: tSecrets.secretValue,
-                    secretUpdated: tSecrets.secretUpdated,
+                    secretValue: tSecretsForInsert.secretValue,
+                    secretUpdated: tSecretsForInsert.secretUpdated,
                 })
                 .executeInsert();
         }
