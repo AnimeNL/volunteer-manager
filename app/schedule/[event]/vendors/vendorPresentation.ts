@@ -9,12 +9,6 @@ import type { IconBadgeTone } from '../components/IconBadge';
 import type { VendorTeam } from '@lib/database';
 
 /**
- * Full 24-hour natural height (89px day header + 24 * 46px hour rows, plus buffer) so the
- * vendor schedule grid renders without an internal scrollbar.
- */
-export const kVendorCalendarHeightPx = 1225;
-
-/**
  * Human-readable titles for each supported vendor team.
  */
 export const kVendorTitles: Record<VendorTeam, string> = {

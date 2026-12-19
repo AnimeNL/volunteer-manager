@@ -3,7 +3,8 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
 
 import type { SchedulerEvent, SchedulerEventColor, SchedulerResource }
     from '@mui/x-scheduler-premium/models';
@@ -13,15 +14,25 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
-import { StandaloneCompactDayViewPremium }
-    from '@mui/x-scheduler-premium/compact-day-view-premium';
 import Typography from '@mui/material/Typography';
 
 import type { VendorScheduleDay } from '../vendorScheduleDays';
 import type { VendorScheduleMember, VendorScheduleShift } from '../VendorSchedule';
 import { MuiLicense } from '@components/MuiLicense';
 
-import { kVendorCalendarHeightPx } from '../vendorPresentation';
+/**
+ * Full 24-hour natural height (89px day header + 24 * 46px hour rows, plus buffer) so the
+ * vendor schedule grid renders without an internal scrollbar.
+ */
+const kVendorCalendarHeightPx = 1225;
+
+/**
+ * Lazily loads the MUI X Scheduler Premium day view so non-scheduler routes avoid its bundle.
+ */
+const StandaloneCompactDayViewPremium = dynamic(
+    () => import('@mui/x-scheduler-premium/compact-day-view-premium')
+        .then(module => module.StandaloneCompactDayViewPremium),
+    { ssr: false });
 
 /**
  * Distinct MUI scheduler colour palettes cycled across vendor resources.
@@ -78,27 +89,23 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
     const activeDayIndex = Math.min(Math.max(selectedDayIndex, 0), Math.max(days.length - 1, 0));
     const activeDay = days[activeDayIndex];
 
-    const { events, resources } = useMemo(() => {
-        const vendorNames = new Map<number, string>();
-        const resources: SchedulerResource[] = vendors.map((vendor, index) => {
-            vendorNames.set(vendor.id, vendor.name);
-            return {
-                eventColor: kResourceColors[index % kResourceColors.length],
-                id: `${vendor.id}`,
-                title: vendor.name,
-            };
-        });
+    const vendorNames = new Map<number, string>();
+    const resources: SchedulerResource[] = vendors.map((vendor, index) => {
+        vendorNames.set(vendor.id, vendor.name);
+        return {
+            eventColor: kResourceColors[index % kResourceColors.length],
+            id: `${vendor.id}`,
+            title: vendor.name,
+        };
+    });
 
-        const events: SchedulerEvent[] = shifts.map(shift => ({
-            end: shift.end,
-            id: shift.id,
-            resource: `${shift.vendorId}`,
-            start: shift.start,
-            title: vendorNames.get(shift.vendorId) ?? '',
-        }));
-
-        return { events, resources };
-    }, [ shifts, vendors ]);
+    const events: SchedulerEvent[] = shifts.map(shift => ({
+        end: shift.end,
+        id: shift.id,
+        resource: `${shift.vendorId}`,
+        start: shift.start,
+        title: vendorNames.get(shift.vendorId) ?? '',
+    }));
 
     const visibleDate = new Date(activeDay.date);
 
