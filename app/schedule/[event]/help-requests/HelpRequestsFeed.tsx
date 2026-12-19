@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { parseAsString, useQueryState } from 'nuqs';
 
-import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
+import { TextFieldElement } from 'react-hook-form-mui';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -32,7 +32,7 @@ import { mixColor } from '../lib/scheduleStyles';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
 import { kCardBorderRadiusPx } from '../Constants';
-import { kHelpRequestColours } from '@app/admin/organisation/displays/requests/HelpRequestColours';
+import { kHelpRequestColours } from '@lib/displays/HelpRequestColours';
 
 import { updateHelpRequest } from './HelpRequestActions';
 

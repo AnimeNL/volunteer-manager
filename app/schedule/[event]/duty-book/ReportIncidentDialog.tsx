@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
-import { TextFieldElement, useController } from '@components/proxy/react-hook-form-mui';
+import { TextFieldElement, useController } from 'react-hook-form-mui';
 
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined';
 import Box from '@mui/material/Box';

@@ -6,7 +6,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
+import { TextFieldElement } from 'react-hook-form-mui';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';

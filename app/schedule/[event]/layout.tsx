@@ -14,7 +14,6 @@ import { ApplicationBar } from './layout/ApplicationBar';
 import { DesktopNavigation } from './layout/DesktopNavigation';
 import { EventTickets } from './events/EventTickets';
 import { MobileNavigation } from './layout/MobileNavigation';
-import { MuiLicense } from '@components/MuiLicense';
 import { ScheduleAutoRefresh } from './layout/ScheduleAutoRefresh';
 import { ScheduleOfflineSync } from './layout/ScheduleOfflineSync';
 import { ScheduleTheme } from './ScheduleTheme';
@@ -139,7 +138,6 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule/[even
     return (
         <ScheduleTheme nonce={nonce} scheme={scheme} themeColor={themeColor}>
             <NuqsAdapter>
-                <MuiLicense />
                 <ScheduleAutoRefresh intervalSeconds={configuredCheckInRateSeconds} />
                 <Stack direction="row" sx={{
                     flex: '1 1 auto',

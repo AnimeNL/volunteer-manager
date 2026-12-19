@@ -3,7 +3,7 @@
 
 'use client';
 
-import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
+import { TextFieldElement } from 'react-hook-form-mui';
 
 import Stack from '@mui/material/Stack';
 

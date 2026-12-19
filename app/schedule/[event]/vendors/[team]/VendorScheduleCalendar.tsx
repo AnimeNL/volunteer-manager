@@ -19,6 +19,7 @@ import Typography from '@mui/material/Typography';
 
 import type { VendorScheduleDay } from '../vendorScheduleDays';
 import type { VendorScheduleMember, VendorScheduleShift } from '../VendorSchedule';
+import { MuiLicense } from '@components/MuiLicense';
 
 import { kVendorCalendarHeightPx } from '../vendorPresentation';
 
@@ -111,6 +112,7 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
 
     return (
         <>
+            <MuiLicense />
             { days.length > 1 &&
                 <Card sx={{ px: 0.75, py: 0.5 }}>
                     <Stack direction="row" sx={{

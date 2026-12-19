@@ -9,7 +9,7 @@ import Chip from '@mui/material/Chip';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import Tooltip from '@mui/material/Tooltip';
 
-import { kHelpRequestColours } from './HelpRequestColours';
+import { kHelpRequestColours } from '@lib/displays/HelpRequestColours';
 
 /**
  * Component that renders the target category label with appropriate background and foreground
