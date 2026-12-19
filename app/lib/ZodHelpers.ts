@@ -41,13 +41,6 @@ export const kTemporalPlainDateTime = createTemporalTransformer(
     value => `Only plain date-times are accepted (YYYY-MM-DDTHH:mm), got "${value}"`);
 
 /**
- * Zod type validating that the input conforms to `Temporal.PlainTime` constraints.
- */
-export const kTemporalPlainTime = createTemporalTransformer(
-    value => Temporal.PlainTime.from(value),
-    value => `Only plain times are accepted (HH:mm:ss), got "${value}"`);
-
-/**
  * Zod type validating that the input conforms to `Temporal.ZonedDateTime` constraints.
  */
 export const kTemporalZonedDateTime = createTemporalTransformer(

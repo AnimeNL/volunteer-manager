@@ -6,7 +6,6 @@ export type { EventAvailabilityException, EventShift, EventShiftAssignment,
     from './Types';
 export type { RequestedProgramTimeslot } from './AvailabilityTimeline';
 export type { EventState } from './EventState';
-export type { EventStateAtTime } from './EventStateAtTime';
 export type { ScheduleProgram } from './ScheduleProgram';
 
 export { AvailabilityTimeline } from './AvailabilityTimeline';

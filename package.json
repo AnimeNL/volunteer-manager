@@ -107,6 +107,7 @@
       "app/lib/database/scheme/**"
     ],
     "ignoreDependencies": [
+      "@codemirror/view",
       "@mui/utils",
       "@mui/x-charts",
       "@swc/core",

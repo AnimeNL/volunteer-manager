@@ -140,7 +140,7 @@ export {
     kTargetType as kReminderTargetType,
 } from './scheme/ScheduleRemindersTable';
 export { kShiftDemandOverlap } from './scheme/ShiftsTable';
-export { type FileType, kFileType } from './scheme/StorageTable';
+export { kFileType } from './scheme/StorageTable';
 export {
     type TaskInvocationResult as TaskResult,
     kTaskInvocationResult as kTaskResult,
