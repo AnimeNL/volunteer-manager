@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState, useTransition } from 'react';
 
 import type SvgIcon from '@mui/material/SvgIcon';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -140,6 +140,8 @@ export function OverviewTiles(props: OverviewTilesProps) {
     const { eventSlug } = props;
     const router = useRouter();
     const [ dismissed, setDismissed ] = useState<ReadonlySet<OverviewTileId>>(() => new Set());
+    const [ , startTransition ] = useTransition();
+    const inFlightRef = useRef<Set<OverviewTileId>>(new Set());
 
     function restoreTile(tileId: DismissibleOverviewActionTileId) {
         setDismissed(current => {
@@ -149,26 +151,42 @@ export function OverviewTiles(props: OverviewTilesProps) {
         });
     }
 
-    async function handleDismiss(tileId: DismissibleOverviewActionTileId) {
+    function handleDismiss(tileId: DismissibleOverviewActionTileId) {
+        if (inFlightRef.current.has(tileId))
+            return;
+
+        inFlightRef.current.add(tileId);
         setDismissed(current => new Set([ ...current, tileId ]));
 
-        try {
-            const response = await dismissOverviewActionTile(tileId);
-            if (response.success)
-                router.refresh();
-            else
+        startTransition(async () => {
+            try {
+                const response = await dismissOverviewActionTile(tileId);
+                if (response.success)
+                    router.refresh();
+                else
+                    restoreTile(tileId);
+            } catch {
                 restoreTile(tileId);
-        } catch {
-            restoreTile(tileId);
-        }
+            } finally {
+                inFlightRef.current.delete(tileId);
+            }
+        });
     }
 
-    const visibleIds = props.tiles.filter(id => !dismissed.has(id));
-    if (!visibleIds.length)
+    let showTicket = false;
+    const supportingIds: OverviewTileId[] = [];
+    for (const id of props.tiles) {
+        if (dismissed.has(id))
+            continue;
+        if (id === 'ticket')
+            showTicket = true;
+        else
+            supportingIds.push(id);
+    }
+
+    if (!showTicket && !supportingIds.length)
         return null;
 
-    const showTicket = visibleIds.includes('ticket');
-    const supportingIds = visibleIds.filter(id => id !== 'ticket');
     const supportingGridSize = supportingIds.length > 3 ? { xs: 6, sm: 'grow' as const } : 'grow';
 
     function getTileProps(tileId: OverviewTileId) {

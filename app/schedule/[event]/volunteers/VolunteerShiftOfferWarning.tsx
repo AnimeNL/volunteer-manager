@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -39,30 +39,24 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
 
     const router = useRouter();
     const [ error, setError ] = useState<string | undefined>();
-    const [ loading, setLoading ] = useState(false);
+    const [ loading, startTransition ] = useTransition();
 
-    async function handleCancel() {
+    function handleCancel() {
         setError(undefined);
-        setLoading(true);
-
-        let response;
-        try {
-            response = await cancelShiftOffer({
-                event: eventSlug,
-                scheduleId: assignmentId,
-            });
-        } catch {
-            setError('Unable to cancel this shift offer.');
-            setLoading(false);
-            return;
-        }
-
-        if (response.success)
-            router.refresh();
-        else
-            setError(response.error ?? 'Unable to cancel this shift offer.');
-
-        setLoading(false);
+        startTransition(async () => {
+            try {
+                const response = await cancelShiftOffer({
+                    event: eventSlug,
+                    scheduleId: assignmentId,
+                });
+                if (response.success)
+                    router.refresh();
+                else
+                    setError(response.error ?? 'Unable to cancel this shift offer.');
+            } catch {
+                setError('Unable to cancel this shift offer.');
+            }
+        });
     }
 
     const isPending = offerStatus === 'pending';

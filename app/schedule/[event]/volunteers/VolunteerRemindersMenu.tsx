@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useId, useOptimistic, useState, useTransition } from 'react';
 
 import AlarmOffOutlinedIcon from '@mui/icons-material/AlarmOffOutlined';
 import AlarmOutlinedIcon from '@mui/icons-material/AlarmOutlined';
@@ -27,6 +27,7 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import {
     type ReminderChannel, getReminderChannelLabel, isPhoneReminderChannel,
 } from '@lib/reminders/ReminderChannels';
+import { pluralize } from '../lib/format';
 
 import { updateReminderChannel } from './VolunteerReminderActions';
 
@@ -52,66 +53,36 @@ interface VolunteerRemindersMenuProps {
     eventSlug: string;
 }
 
-interface ChannelOption {
-    disabled: boolean;
+const kChannelDescriptors: readonly {
+    Icon: typeof AlarmOffOutlinedIcon;
     label: string;
     missingHint?: string;
+    requires?: 'email' | 'phone';
     value: ReminderChannel;
-}
-
-/**
- * Icon representing a reminder delivery channel inside the picker menu.
- */
-function ChannelIcon(props: { channel: ReminderChannel }) {
-    switch (props.channel) {
-        case 'email':
-            return <EmailOutlinedIcon fontSize="small" />;
-        case 'sms':
-            return <SmsOutlinedIcon fontSize="small" />;
-        case 'whatsapp':
-            return <WhatsAppIcon fontSize="small" />;
-        case 'off':
-            return <AlarmOffOutlinedIcon fontSize="small" />;
-    }
-}
-
-/**
- * Builds the ordered list of selectable reminder channel menu options based on enabled settings.
- */
-function buildChannelOptions(config: VolunteerRemindersConfig): ChannelOption[] {
-    const options: ChannelOption[] = [
-        { disabled: false, label: 'Off', value: 'off' },
-    ];
-
-    if (config.emailEnabled) {
-        options.push({
-            disabled: !config.hasEmail,
-            label: 'E-mail',
-            missingHint: 'No e-mail address on file',
-            value: 'email',
-        });
-    }
-
-    if (config.smsEnabled) {
-        options.push({
-            disabled: !config.hasPhoneNumber,
-            label: 'SMS',
-            missingHint: 'No phone number on file',
-            value: 'sms',
-        });
-    }
-
-    if (config.whatsappEnabled) {
-        options.push({
-            disabled: !config.hasPhoneNumber,
-            label: 'WhatsApp',
-            missingHint: 'No phone number on file',
-            value: 'whatsapp',
-        });
-    }
-
-    return options;
-}
+}[] = [
+    { Icon: AlarmOffOutlinedIcon, label: 'Off', value: 'off' },
+    {
+        Icon: EmailOutlinedIcon,
+        label: 'E-mail',
+        missingHint: 'No e-mail address on file',
+        requires: 'email',
+        value: 'email',
+    },
+    {
+        Icon: SmsOutlinedIcon,
+        label: 'SMS',
+        missingHint: 'No phone number on file',
+        requires: 'phone',
+        value: 'sms',
+    },
+    {
+        Icon: WhatsAppIcon,
+        label: 'WhatsApp',
+        missingHint: 'No phone number on file',
+        requires: 'phone',
+        value: 'whatsapp',
+    },
+];
 
 /**
  * Header icon button and anchored channel-picker menu allowing the signed-in volunteer to opt in
@@ -122,14 +93,22 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
 
     const menuId = useId();
     const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
-    const [ channel, setChannel ] = useState<ReminderChannel>(config.channel);
+    const [ channel, setOptimisticChannel ] = useOptimistic(config.channel);
     const [ error, setError ] = useState<string | undefined>();
     const [ isPending, startTransition ] = useTransition();
 
     const menuOpen = !!anchorEl;
-    const options = buildChannelOptions(config);
+    const options = menuOpen
+        ? kChannelDescriptors
+            .filter(item => item.value === 'off' || config[`${item.value}Enabled`])
+            .map(item => ({
+                ...item,
+                disabled: item.requires === 'email'
+                    ? !config.hasEmail
+                    : (item.requires === 'phone' ? !config.hasPhoneNumber : false),
+            }))
+        : [];
 
-    const minuteLabel = config.leadMinutes === 1 ? 'minute' : 'minutes';
     const scopeLabel = config.includeFavourites
         ? 'shifts and favourited events'
         : 'assigned shifts';
@@ -152,23 +131,15 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
         if (nextChannel === channel || isPending)
             return;
 
-        const previousChannel = channel;
-        setChannel(nextChannel);
         setError(undefined);
-
         startTransition(async () => {
-            let result;
+            setOptimisticChannel(nextChannel);
             try {
-                result = await updateReminderChannel(eventSlug, nextChannel);
+                const result = await updateReminderChannel(eventSlug, nextChannel);
+                if (!result.success)
+                    setError(result.error ?? 'Unable to update your reminder preference.');
             } catch {
-                setChannel(previousChannel);
                 setError('Unable to update your reminder preference.');
-                return;
-            }
-
-            if (!result.success) {
-                setChannel(previousChannel);
-                setError(result.error ?? 'Unable to update your reminder preference.');
             }
         });
     }
@@ -216,7 +187,7 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
                         Reminders
                     </Typography>
                     <Typography color="textSecondary" component="div" variant="caption">
-                        {config.leadMinutes} {minuteLabel} before {scopeLabel}.
+                        {pluralize(config.leadMinutes, 'minute')} before {scopeLabel}.
                     </Typography>
                     { channel !== 'off' && !hasDestination &&
                         <Typography
@@ -230,19 +201,19 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
 
                 <Divider sx={{ mb: 0.5 }} />
 
-                { options.map(option => (
+                { options.map(({ Icon, disabled, label, missingHint, value }) => (
                     <MenuItem
-                        disabled={option.disabled}
-                        key={option.value}
-                        onClick={() => handleSelectChannel(option.value)}
-                        selected={channel === option.value}>
+                        disabled={disabled}
+                        key={value}
+                        onClick={() => handleSelectChannel(value)}
+                        selected={channel === value}>
                         <ListItemIcon>
-                            <ChannelIcon channel={option.value} />
+                            <Icon fontSize="small" />
                         </ListItemIcon>
                         <ListItemText
-                            primary={option.label}
-                            secondary={option.disabled ? option.missingHint : undefined} />
-                        { channel === option.value &&
+                            primary={label}
+                            secondary={disabled ? missingHint : undefined} />
+                        { channel === value &&
                             <CheckIcon color="primary" fontSize="small" sx={{ ml: 1.5 }} /> }
                     </MenuItem>
                 )) }

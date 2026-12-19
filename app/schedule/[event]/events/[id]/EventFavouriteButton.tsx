@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import IconButton from '@mui/material/IconButton';
 import Snackbar from '@mui/material/Snackbar';
@@ -33,40 +33,35 @@ export function EventFavouriteButton(props: EventFavouriteButtonProps) {
     const [ optimistic, setOptimistic ] =
         useState<{ forProp: boolean; value: boolean } | undefined>();
     const [ feedback, setFeedback ] = useState<string | undefined>();
-    const [ pending, setPending ] = useState<boolean>(false);
+    const [ isPending, startTransition ] = useTransition();
 
     const favourited = optimistic?.forProp === props.initialFavourited
         ? optimistic.value
         : props.initialFavourited;
 
-    async function handleToggle() {
-        if (pending)
+    function handleToggle() {
+        if (isPending)
             return;
 
         const nextFavourited = !favourited;
         setOptimistic({ forProp: props.initialFavourited, value: nextFavourited });
-        setPending(true);
 
-        let response;
-        try {
-            response = await updateEventFavourite(
-                props.eventSlug, props.activityId, nextFavourited);
-        } catch {
-            setOptimistic(undefined);
-            setFeedback('Unable to update favourite status.');
-            setPending(false);
-            return;
-        }
-
-        if (response.success) {
-            setFeedback(nextFavourited ? 'Added to favourites' : 'Removed from favourites');
-            router.refresh();
-        } else {
-            setOptimistic(undefined);
-            setFeedback(response.error ?? 'Unable to update favourite status.');
-        }
-
-        setPending(false);
+        startTransition(async () => {
+            try {
+                const response = await updateEventFavourite(
+                    props.eventSlug, props.activityId, nextFavourited);
+                if (response.success) {
+                    setFeedback(nextFavourited ? 'Added to favourites' : 'Removed from favourites');
+                    router.refresh();
+                } else {
+                    setOptimistic(undefined);
+                    setFeedback(response.error ?? 'Unable to update favourite status.');
+                }
+            } catch {
+                setOptimistic(undefined);
+                setFeedback('Unable to update favourite status.');
+            }
+        });
     }
 
     const label = favourited ? 'Remove from favourites' : 'Add to favourites';

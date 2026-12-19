@@ -5,7 +5,7 @@
 
 import Link from '@app/LinkProxy';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import Box from '@mui/material/Box';
 import CodeIcon from '@mui/icons-material/Code';
@@ -109,60 +109,59 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
 
     const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
     const [ feedback, setFeedback ] = useState<string | undefined>();
-    const [ resetting, setResetting ] = useState<boolean>(false);
+    const [ isPending, startTransition ] = useTransition();
 
     function handleInstall() {
         setAnchorEl(null);
         void install();
     }
 
-    async function handleResetDashboard() {
+    function handleResetDashboard() {
         setAnchorEl(null);
-        if (resetting)
+        if (isPending)
             return;
 
-        setResetting(true);
-        let response;
-        try {
-            response = await resetOverviewActionTiles();
-        } catch {
-            setFeedback('Unable to reset dashboard.');
-            setResetting(false);
-            return;
-        }
-
-        if (response.success) {
-            setFeedback('Dashboard tiles restored');
-            router.refresh();
-        } else {
-            setFeedback(response.error ?? 'Unable to reset dashboard.');
-        }
-
-        setResetting(false);
+        startTransition(async () => {
+            try {
+                const response = await resetOverviewActionTiles();
+                if (response.success) {
+                    setFeedback('Dashboard tiles restored');
+                    router.refresh();
+                } else {
+                    setFeedback(response.error ?? 'Unable to reset dashboard.');
+                }
+            } catch {
+                setFeedback('Unable to reset dashboard.');
+            }
+        });
     }
 
-    async function handleSignOut() {
+    function handleSignOut() {
         setAnchorEl(null);
-
-        let response;
-        try {
-            response = await signOutAction();
-        } catch {
-            setFeedback('Unable to sign out.');
+        if (isPending)
             return;
-        }
 
-        if (response.success) {
-            SearchClientCache.getInstance().clear();
+        startTransition(async () => {
+            let response;
             try {
-                await clearOfflineScheduleCache();
+                response = await signOutAction();
             } catch {
-                // Ignore offline cache cleanup failures during sign-out.
+                setFeedback('Unable to sign out.');
+                return;
             }
-            window.location.href = response.returnUrl ?? '/';
-        } else {
-            setFeedback('Unable to sign out.');
-        }
+
+            if (response.success) {
+                SearchClientCache.getInstance().clear();
+                try {
+                    await clearOfflineScheduleCache();
+                } catch {
+                    // Ignore offline cache cleanup failures during sign-out.
+                }
+                window.location.href = response.returnUrl ?? '/';
+            } else {
+                setFeedback('Unable to sign out.');
+            }
+        });
     }
 
     const personalItems: EventMenuItem[] = [];
@@ -238,7 +237,7 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                 <Divider sx={{ my: 1 }} />
                 { !!eventSlug && personalItems.map(item => renderEventMenuItem(eventSlug, item)) }
                 { !!eventSlug && personalItems.length > 0 && <Divider sx={{ my: 1 }} /> }
-                { showUtilitySection && canInstall && (
+                { canInstall && (
                     <MenuItem onClick={handleInstall}>
                         <ListItemIcon>
                             <InstallMobileIcon fontSize="small" />
@@ -246,8 +245,8 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                         <ListItemText primary="Install app…" />
                     </MenuItem>
                 ) }
-                { showUtilitySection && showResetDashboard && (
-                    <MenuItem disabled={resetting} onClick={handleResetDashboard}>
+                { showResetDashboard && (
+                    <MenuItem disabled={isPending} onClick={handleResetDashboard}>
                         <ListItemIcon>
                             <RestartAltIcon fontSize="small" />
                         </ListItemIcon>
@@ -257,7 +256,7 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                 { showUtilitySection && <Divider sx={{ my: 1 }} /> }
                 { !!eventSlug && portalItems.map(item => renderEventMenuItem(eventSlug, item)) }
                 { signedIn && (
-                    <MenuItem onClick={handleSignOut}>
+                    <MenuItem disabled={isPending} onClick={handleSignOut}>
                         <ListItemIcon>
                             <LogoutIcon fontSize="small" />
                         </ListItemIcon>
