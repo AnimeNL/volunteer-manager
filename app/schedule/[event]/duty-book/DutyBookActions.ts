@@ -88,11 +88,13 @@ export async function markIncidentAsRead(formData: unknown) {
     });
 }
 
+const kMaxPhotoBase64Length = Math.ceil(kMaxPhotoBytes / 3) * 4 + 16;
+
 /**
  * Zod schema describing an optional resized photo attached to a Duty Book incident.
  */
 const kIncidentPhotoData = z.object({
-    base64: z.string().min(1),
+    base64: z.string().min(1).max(kMaxPhotoBase64Length),
     mimeType: z.enum([ 'image/jpeg', 'image/png', 'image/webp' ]),
 });
 
@@ -167,39 +169,37 @@ export async function reportIncident(formData: unknown) {
             .returningLastInsertedId()
             .executeInsert();
 
-        for (let index = 0; index < decodedPhotos.length; index++) {
-            const photo = decodedPhotos[index];
-            const fileId = await storeBlobData({
+        const uploadedFileIds = await Promise.all(decodedPhotos.map(photo =>
+            storeBlobData({
                 bytes: photo.bytes,
                 mimeType: photo.mimeType,
                 type: kFileType.DutyBookPhoto,
                 userId: user.id,
-            });
-            if (!fileId)
-                continue;
+            })));
 
-            await db.insertInto(tDutyBookAttachments)
+        const attachmentRows = uploadedFileIds.flatMap((fileId, index) => fileId ? [{
+            dutyBookId: incidentId,
+            fileId,
+            attachmentOrder: index,
+            attachmentPublic: false,
+        }] : []);
+
+        await Promise.all([
+            attachmentRows.length > 0
+                ? db.insertInto(tDutyBookAttachments).values(attachmentRows).executeInsert()
+                : Promise.resolve(),
+            db.insertInto(tDutyBookViewers)
                 .values({
                     dutyBookId: incidentId,
-                    fileId,
-                    attachmentOrder: index,
-                    attachmentPublic: false,
+                    dutyBookViewerUserId: user.id,
+                    dutyBookViewerDate: db.currentZonedDateTime(),
                 })
-                .executeInsert();
-        }
-
-        await db.insertInto(tDutyBookViewers)
-            .values({
-                dutyBookId: incidentId,
-                dutyBookViewerUserId: user.id,
-                dutyBookViewerDate: db.currentZonedDateTime(),
-            })
-            .onConflictDoNothing()
-            .executeInsert();
-
-        await DutyBookSummaryTask.Schedule({
-            id: incidentId,
-        });
+                .onConflictDoNothing()
+                .executeInsert(),
+            DutyBookSummaryTask.Schedule({
+                id: incidentId,
+            }),
+        ]);
 
         invalidateCache('event.duty-book', { eventId: event.id });
 

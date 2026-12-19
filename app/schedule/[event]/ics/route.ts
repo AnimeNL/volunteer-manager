@@ -116,10 +116,12 @@ export async function GET(
     request: NextRequest,
     context: RouteContext<'/schedule/[event]/ics'>): Promise<Response>
 {
-    const { event: eventSlug } = await context.params;
-    const settings = await readSettings([
-        'schedule-calendar-refresh-minutes',
-        'schedule-enable-calendar-subscription',
+    const [ { event: eventSlug }, settings ] = await Promise.all([
+        context.params,
+        readSettings([
+            'schedule-calendar-refresh-minutes',
+            'schedule-enable-calendar-subscription',
+        ]),
     ]);
 
     if (!settings['schedule-enable-calendar-subscription'])
@@ -133,12 +135,16 @@ export async function GET(
     if (!userId || !token)
         return new Response(null, { status: 401 });
 
-    const sessionToken = await db.selectFrom(tUsers)
-        .where(tUsers.userId.equals(userId)
-            .and(tUsers.activated.equals(true))
-            .and(tUsers.anonymized.isNull()))
-        .selectOneColumn(tUsers.sessionToken)
-        .executeSelectNoneOrOne();
+    const [ sessionToken, event, authenticationContext ] = await Promise.all([
+        db.selectFrom(tUsers)
+            .where(tUsers.userId.equals(userId)
+                .and(tUsers.activated.equals(true))
+                .and(tUsers.anonymized.isNull()))
+            .selectOneColumn(tUsers.sessionToken)
+            .executeSelectNoneOrOne(),
+        getEvent(eventSlug),
+        getAuthenticationContextForUserId(userId),
+    ]);
 
     if (sessionToken === null ||
         !verifyCalendarSubscriptionToken(eventSlug, userId, sessionToken, token))
@@ -146,11 +152,9 @@ export async function GET(
         return new Response(null, { status: 401 });
     }
 
-    const event = await getEvent(eventSlug);
     if (!event)
         return new Response(null, { status: 404 });
 
-    const authenticationContext = await getAuthenticationContextForUserId(userId);
     if (!authenticationContext.user)
         return new Response(null, { status: 401 });
 
@@ -161,7 +165,11 @@ export async function GET(
     if (!hasScheduleAccessOverride && !hasEventMembership)
         return new Response(null, { status: 403 });
 
-    const eventState = await getEventState(event);
+    const [ eventState, favouriteIds ] = await Promise.all([
+        getEventState(event),
+        includeFavourites ? getFavouritedActivityIds(event.id, userId) : Promise.resolve(undefined),
+    ]);
+
     const wallClockNow = Temporal.Now.zonedDateTimeISO();
     const canViewPortal = canAccessSchedulePortal(
         authenticationContext, event, eventState, wallClockNow);
@@ -183,8 +191,7 @@ export async function GET(
             });
         }
 
-        if (includeFavourites) {
-            const favouriteIds = await getFavouritedActivityIds(event.id, userId);
+        if (favouriteIds) {
             const program = eventState.scheduleProgram;
 
             for (const activityId of favouriteIds) {

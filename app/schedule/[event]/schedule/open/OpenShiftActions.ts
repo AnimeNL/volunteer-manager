@@ -34,10 +34,12 @@ type ClaimTransactionResult =
  */
 export async function claimOpenShift(formData: unknown) {
     return executeServerAction(formData, kClaimOpenShiftData, async (data, props) => {
-        const { currentTime, event, eventState, user } = await requireScheduleAccess(
-            props.authenticationContext, data.event);
+        const [ { currentTime, event, eventState, user }, openShiftsEnabled ] = await Promise.all([
+            requireScheduleAccess(props.authenticationContext, data.event),
+            readSetting('schedule-enable-open-shifts'),
+        ]);
 
-        if (!eventState || !await readSetting('schedule-enable-open-shifts'))
+        if (!eventState || !openShiftsEnabled)
             return { success: false, error: 'Open shifts are not enabled for this event.' };
 
         const eligibleTeamIds = OpenShiftSelector.getEligibleTeamIds(eventState, user.id);

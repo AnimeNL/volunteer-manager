@@ -14,11 +14,13 @@ import db, { tDutyBook, tEvents, tTeams } from '@lib/database';
 export default async function EventlessDutyBookPageWithId(
     props: PageProps<'/schedule/duty-book/[id]'>)
 {
-    const { user } = await getAuthenticationContext();
+    const [ { user }, params ] = await Promise.all([
+        getAuthenticationContext(),
+        props.params,
+    ]);
     if (!user)
         redirect('/');
 
-    const params = await props.params;
     const incidentId = parsePositiveId(params.id);
     if (!incidentId)
         notFound();

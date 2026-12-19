@@ -16,43 +16,46 @@ import { kRegistrationStatus } from '@lib/database';
 export default async function EventlessHelpRequestPageWithId(
     props: PageProps<'/schedule/help-request/[id]'>)
 {
-    const { access, user } = await getAuthenticationContext();
+    const [ { access, user }, params ] = await Promise.all([
+        getAuthenticationContext(),
+        props.params,
+    ]);
     if (!user)
         redirect('/');
 
-    const params = await props.params;
     const requestId = parsePositiveId(params.id);
     if (!requestId)
         notFound();
 
-    const event = await db.selectFrom(tDisplaysRequests)
+    const usersEventsJoin = tUsersEvents.forUseInLeftJoin();
+    const teamsJoin = tTeams.forUseInLeftJoin();
+
+    const row = await db.selectFrom(tDisplaysRequests)
         .innerJoin(tEvents)
             .on(tEvents.eventId.equals(tDisplaysRequests.requestEventId))
+        .leftJoin(usersEventsJoin)
+            .on(usersEventsJoin.eventId.equals(tEvents.eventId)
+                .and(usersEventsJoin.userId.equals(user.id))
+                .and(usersEventsJoin.registrationStatus.equals(kRegistrationStatus.Accepted)))
+        .leftJoin(teamsJoin)
+            .on(teamsJoin.teamId.equals(usersEventsJoin.teamId))
         .where(tDisplaysRequests.requestId.equals(requestId))
-        .selectOneColumn(tEvents.eventSlug)
-        .executeSelectNoneOrOne();
-
-    if (!event)
-        notFound();
-
-    if (!access.can('event.help-requests', { event }))
-        redirect('/');
-
-    const environment = await db.selectFrom(tEvents)
-        .innerJoin(tUsersEvents)
-            .on(tUsersEvents.eventId.equals(tEvents.eventId)
-                .and(tUsersEvents.userId.equals(user.id))
-                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
-        .innerJoin(tTeams)
-            .on(tTeams.teamId.equals(tUsersEvents.teamId))
-        .where(tEvents.eventSlug.equals(event))
-        .selectOneColumn(tTeams.teamEnvironment)
+        .select({
+            environment: teamsJoin.teamEnvironment,
+            event: tEvents.eventSlug,
+        })
         .limit(1)
         .executeSelectNoneOrOne();
 
-    const target = `/schedule/${event}/help-requests/${requestId}`;
-    if (environment)
-        redirect(`https://${environment}${target}`);
+    if (!row)
+        notFound();
+
+    if (!access.can('event.help-requests', { event: row.event }))
+        redirect('/');
+
+    const target = `/schedule/${row.event}/help-requests/${requestId}`;
+    if (row.environment)
+        redirect(`https://${row.environment}${target}`);
     else
         redirect(target);
 }

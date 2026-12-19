@@ -27,12 +27,13 @@ import { requireScheduleAccess } from '../../lib/access';
  */
 export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]/schedule/open'>) {
     const { event: eventSlug } = await props.params;
-    const scheduleContext = await requireScheduleAccess(eventSlug);
-
-    const settings = await readSettings([
-        'schedule-backup-offers-daily-limit',
-        'schedule-enable-backup-offers',
-        'schedule-enable-open-shifts',
+    const [ scheduleContext, settings ] = await Promise.all([
+        requireScheduleAccess(eventSlug),
+        readSettings([
+            'schedule-backup-offers-daily-limit',
+            'schedule-enable-backup-offers',
+            'schedule-enable-open-shifts',
+        ]),
     ]);
 
     const openShiftsEnabled = !!settings['schedule-enable-open-shifts'];

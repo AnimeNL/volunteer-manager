@@ -168,50 +168,48 @@ export class DutyBook {
      * accessible Duty Books for this event.
      */
     async getPageData(): Promise<DutyBookPageData | undefined> {
-        const { access, event, user, volunteers } = this.#context;
+        const { event, user, volunteers } = this.#context;
         const teams = this.#getAccessibleTeams();
         if (!teams.length)
             return undefined;
 
+        const teamIds = teams.map(team => team.id);
         const teamsById = new Map(teams.map(team => [ team.id, team ]));
-        const adminReadableTeamIds = new Set<number>();
-        for (const team of teams) {
-            if (access.can('event.duty-book', 'read', { event: event.slug, team: team.slug }))
-                adminReadableTeamIds.add(team.id);
-        }
-
         const dutyBookViewersJoin = tDutyBookViewers.forUseInLeftJoin();
 
-        const rows = await db.selectFrom(tDutyBook)
-            .innerJoin(tUsers)
-                .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
-            .leftJoin(dutyBookViewersJoin)
-                .on(dutyBookViewersJoin.dutyBookId.equals(tDutyBook.dutyBookId)
-                    .and(dutyBookViewersJoin.dutyBookViewerUserId.equals(user.id)))
-            .where(tDutyBook.dutyBookEventId.equals(event.id)
-                .and(tDutyBook.dutyBookTeamId.in(teams.map(team => team.id)))
-                .and(tDutyBook.dutyBookDeleted.isNull()))
-            .select({
-                authorName: tUsers.name,
-                authorUserId: tUsers.userId,
-                created: tDutyBook.dutyBookCreated,
-                hidden: tDutyBook.dutyBookHidden.isNotNull(),
-                id: tDutyBook.dutyBookId,
-                read: dutyBookViewersJoin.dutyBookViewerDate.isNotNull(),
-                summary: tDutyBook.dutyBookAiSummary,
-                teamId: tDutyBook.dutyBookTeamId,
-                text: tDutyBook.dutyBookIncident,
-            })
-            .orderBy(tDutyBook.dutyBookCreated, 'desc')
-            .executeSelectMany();
-
-        const attachmentRows = rows.length > 0
-            ? await db.selectFrom(tDutyBookAttachments)
+        const [ rows, attachmentRows ] = await Promise.all([
+            db.selectFrom(tDutyBook)
+                .innerJoin(tUsers)
+                    .on(tUsers.userId.equals(tDutyBook.dutyBookUserId))
+                .leftJoin(dutyBookViewersJoin)
+                    .on(dutyBookViewersJoin.dutyBookId.equals(tDutyBook.dutyBookId)
+                        .and(dutyBookViewersJoin.dutyBookViewerUserId.equals(user.id)))
+                .where(tDutyBook.dutyBookEventId.equals(event.id)
+                    .and(tDutyBook.dutyBookTeamId.in(teamIds))
+                    .and(tDutyBook.dutyBookDeleted.isNull()))
+                .select({
+                    authorName: tUsers.name,
+                    authorUserId: tUsers.userId,
+                    created: tDutyBook.dutyBookCreated,
+                    hidden: tDutyBook.dutyBookHidden.isNotNull(),
+                    id: tDutyBook.dutyBookId,
+                    read: dutyBookViewersJoin.dutyBookViewerDate.isNotNull(),
+                    summary: tDutyBook.dutyBookAiSummary,
+                    teamId: tDutyBook.dutyBookTeamId,
+                    text: tDutyBook.dutyBookIncident,
+                })
+                .orderBy(tDutyBook.dutyBookCreated, 'desc')
+                .executeSelectMany(),
+            db.selectFrom(tDutyBookAttachments)
+                .innerJoin(tDutyBook)
+                    .on(tDutyBook.dutyBookId.equals(tDutyBookAttachments.dutyBookId)
+                        .and(tDutyBook.dutyBookEventId.equals(event.id))
+                        .and(tDutyBook.dutyBookTeamId.in(teamIds))
+                        .and(tDutyBook.dutyBookDeleted.isNull()))
                 .innerJoin(tStorage)
                     .on(tStorage.fileId.equals(tDutyBookAttachments.fileId)
                         .and(tStorage.fileType.equals(kFileType.DutyBookPhoto)))
-                .where(tDutyBookAttachments.dutyBookId.in(rows.map(row => row.id))
-                    .and(tDutyBookAttachments.attachmentDeleted.isNull()))
+                .where(tDutyBookAttachments.attachmentDeleted.isNull())
                 .select({
                     dutyBookId: tDutyBookAttachments.dutyBookId,
                     hash: tStorage.fileHash,
@@ -219,8 +217,8 @@ export class DutyBook {
                 })
                 .orderBy(tDutyBookAttachments.attachmentOrder, 'asc')
                 .orderBy(tDutyBookAttachments.dutyBookAttachmentId, 'asc')
-                .executeSelectMany()
-            : [];
+                .executeSelectMany(),
+        ]);
 
         const attachmentsByIncident = new Map<number, typeof attachmentRows>();
         for (const attachment of attachmentRows) {
@@ -236,8 +234,8 @@ export class DutyBook {
                 continue;
 
             const isSelf = row.authorUserId === user.id;
-            const canAccessContent = this.#canReadEntry(team.id, row.authorUserId, row.hidden);
-            const hasAdminAccess = adminReadableTeamIds.has(team.id);
+            const hasAdminAccess = volunteers.canReadHiddenDutyBook(team.id);
+            const canAccessContent = isSelf || !row.hidden || hasAdminAccess;
 
             const localTime = row.created.withTimeZone(event.timeZone);
             const logicalDate = getLogicalDate(localTime);

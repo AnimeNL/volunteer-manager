@@ -24,10 +24,11 @@ export async function recordScannedBarcode(event: string, barcode: string) {
     return executeServerAction(
         { barcode, event }, kRecordScannedBarcodeData, async (data, props) =>
     {
-        const { event } = await requireScheduleAccess(
-            props.authenticationContext, data.event);
+        const [ { event }, scannerEnabled ] = await Promise.all([
+            requireScheduleAccess(props.authenticationContext, data.event),
+            readSetting('schedule-enable-scanner'),
+        ]);
 
-        const scannerEnabled = await readSetting('schedule-enable-scanner');
         if (!scannerEnabled)
             return { success: false, error: 'The scanner is currently disabled.' };
 

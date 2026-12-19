@@ -8,6 +8,8 @@ import { getScheduleAccess } from '../../../../lib/access';
 import { parsePositiveId } from '../../../../lib/format';
 import db, { kFileType, tDutyBook, tDutyBookAttachments, tStorage } from '@lib/database';
 
+const kBlobHashPattern = /^[A-Za-z0-9_-]{12}$/;
+
 /**
  * Serves an authenticated Duty Book photo attachment after verifying both parent incident access
  * and per-photo visibility (public, uploader, or admin Duty Book read access).
@@ -18,14 +20,14 @@ export async function GET(
 {
     const { event: eventSlug, hash, id } = await context.params;
     const incidentId = parsePositiveId(id);
-    if (!incidentId || !hash)
+    if (!incidentId || !kBlobHashPattern.test(hash))
         notFound();
 
     const scheduleContext = await getScheduleAccess(eventSlug);
     if (!scheduleContext)
         return new Response('Unauthorized', { status: 401 });
 
-    const { access, event, eventState, user, volunteers } = scheduleContext;
+    const { event, user, volunteers } = scheduleContext;
 
     const attachment = await db.selectFrom(tDutyBookAttachments)
         .innerJoin(tDutyBook)
@@ -52,18 +54,10 @@ export async function GET(
         notFound();
 
     const isSelf = attachment.authorUserId === user.id;
-    const canAccessIncident =
-        isSelf || !attachment.hidden || volunteers.canReadHiddenDutyBook(attachment.teamId);
+    const hasAdminAccess = volunteers.canReadHiddenDutyBook(attachment.teamId);
+    const canAccessIncident = isSelf || !attachment.hidden || hasAdminAccess;
 
-    if (!canAccessIncident)
-        notFound();
-
-    const team = eventState?.volunteers.getTeam(attachment.teamId);
-    const hasAdminAccess = team
-        ? access.can('event.duty-book', 'read', { event: event.slug, team: team.slug })
-        : false;
-
-    if (!attachment.isPublic && !isSelf && !hasAdminAccess)
+    if (!canAccessIncident || (!attachment.isPublic && !isSelf && !hasAdminAccess))
         notFound();
 
     return new Response(attachment.bytes, {

@@ -40,12 +40,12 @@ type BackupOfferResult =
  */
 export async function offerBackupShift(formData: unknown) {
     return executeServerAction(formData, kOfferBackupShiftData, async (data, props) => {
-        const { currentTime, event, eventState, user } = await requireScheduleAccess(
-            props.authenticationContext, data.event);
-
-        const settings = await readSettings([
-            'schedule-backup-offers-daily-limit',
-            'schedule-enable-backup-offers',
+        const [ { currentTime, event, eventState, user }, settings ] = await Promise.all([
+            requireScheduleAccess(props.authenticationContext, data.event),
+            readSettings([
+                'schedule-backup-offers-daily-limit',
+                'schedule-enable-backup-offers',
+            ]),
         ]);
 
         if (!eventState || !settings['schedule-enable-backup-offers'])
