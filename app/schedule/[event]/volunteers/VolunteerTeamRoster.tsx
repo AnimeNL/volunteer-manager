@@ -42,6 +42,26 @@ function renderVolunteerTitle(volunteer: VolunteerSummary): React.ReactNode {
 }
 
 /**
+ * Renders an inline-flex subtitle line with a leading icon and single-line truncated text.
+ */
+function renderIconSubtitle(icon: React.ReactNode, text?: string, color?: string): React.ReactNode {
+    return (
+        <Stack
+            component="span"
+            direction="row"
+            spacing={0.75}
+            sx={{ alignItems: 'center', color, display: 'inline-flex', maxWidth: '100%' }}>
+            {icon}
+            <Box
+                component="span"
+                sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {text}
+            </Box>
+        </Stack>
+    );
+}
+
+/**
  * Builds the concise supporting line for a volunteer row based on their current availability.
  */
 function renderVolunteerSubtitle(
@@ -53,43 +73,12 @@ function renderVolunteerSubtitle(
             ? 'Available to help'
             : `${volunteer.role} · Available to help`;
 
-        return (
-            <Stack
-                component="span"
-                direction="row"
-                spacing={0.75}
-                sx={{
-                    alignItems: 'center',
-                    color: 'info.main',
-                    display: 'inline-flex',
-                    maxWidth: '100%',
-                }}>
-                <HourglassBottomOutlinedIcon fontSize="inherit" />
-                <Box
-                    component="span"
-                    sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {label}
-                </Box>
-            </Stack>
-        );
+        return renderIconSubtitle(
+            <HourglassBottomOutlinedIcon fontSize="inherit" />, label, 'info.main');
     }
 
-    if (section === 'onShift') {
-        return (
-            <Stack
-                component="span"
-                direction="row"
-                spacing={0.75}
-                sx={{ alignItems: 'center', display: 'inline-flex', maxWidth: '100%' }}>
-                <TeamDot size={6} />
-                <Box
-                    component="span"
-                    sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {volunteer.activeShift}
-                </Box>
-            </Stack>
-        );
-    }
+    if (section === 'onShift')
+        return renderIconSubtitle(<TeamDot size={6} />, volunteer.activeShift);
 
     if (section === 'unavailable') {
         const availability = volunteer.unavailableUntil === 'indefinite'
@@ -132,7 +121,8 @@ function renderRosterSection(
                         </Box>
                     }
                     subtitle={renderVolunteerSubtitle(volunteer, section)}
-                    title={renderVolunteerTitle(volunteer)} />
+                    title={renderVolunteerTitle(volunteer)}
+                    virtualizeHeight={60} />
             )) }
         </ScheduleSection>
     );

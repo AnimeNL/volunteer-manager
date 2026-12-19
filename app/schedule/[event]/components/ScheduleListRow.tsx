@@ -84,6 +84,12 @@ interface ScheduleListRowProps {
      * Optional adornment rendered immediately before `trailing`.
      */
     trailingAdornment?: React.ReactNode;
+
+    /**
+     * Optional intrinsic row height in pixels enabling `content-visibility: auto` for long flat
+     * lists. Do not apply to expandable rows.
+     */
+    virtualizeHeight?: number;
 }
 
 /**
@@ -93,6 +99,7 @@ function RowLink(props: RowSurfaceProps & {
     children: React.ReactNode;
     'data-active'?: true;
     href: string;
+    style?: React.CSSProperties;
 }) {
     const { children, href, ...surfaceProps } = props;
     const { markInteracted, rippleKey } = useActivityRippleKey();
@@ -128,6 +135,7 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
         title,
         trailing,
         trailingAdornment,
+        virtualizeHeight,
     } = props;
 
     const segmented = useScheduleListVariant() === 'segmented';
@@ -149,12 +157,17 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
             trailingAdornment={trailingAdornment} />
     );
 
+    const virtualizeStyle: React.CSSProperties | undefined = virtualizeHeight
+        ? { containIntrinsicSize: `auto ${virtualizeHeight}px`, contentVisibility: 'auto' }
+        : undefined;
+
     const surfaceProps = {
         'data-active': state === 'active' || undefined,
         hasSubtitle: !!subtitle,
         isHidden: striped,
         rowState: state,
         segmented,
+        style: virtualizeStyle,
     };
 
     if (href) {

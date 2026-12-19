@@ -3,7 +3,8 @@
 
 'use client';
 
-import type { Theme } from '@mui/material/styles';
+import type { SvgIconProps } from '@mui/material/SvgIcon';
+import type { SxProps, Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
@@ -447,9 +448,38 @@ const RowTrailing = styled(Typography, {
 });
 
 /**
- * Rotating chevron indicator shared by expandable schedule rows and collapsible overview cards.
+ * Props accepted by `<ExpandChevron>`.
  */
-export const ExpandChevron = styled(KeyboardArrowDownIcon, {
+interface ExpandChevronProps {
+    expanded: boolean;
+    fontSize?: SvgIconProps['fontSize'];
+    highlighted?: boolean;
+    isActive?: boolean;
+    isPast?: boolean;
+    sx?: SxProps<Theme>;
+}
+
+/**
+ * Rotating chevron indicator shared by expandable schedule rows and collapsible overview cards.
+ * Animates the transform on an HTML wrapper so compositing avoids repainting the SVG layer.
+ */
+export function ExpandChevron(props: ExpandChevronProps) {
+    const { expanded, fontSize, highlighted, isActive, isPast, sx } = props;
+
+    return (
+        <ExpandChevronWrapper
+            aria-hidden="true"
+            expanded={expanded}
+            highlighted={highlighted}
+            isActive={isActive}
+            isPast={isPast}
+            sx={sx}>
+            <KeyboardArrowDownIcon fontSize={fontSize} />
+        </ExpandChevronWrapper>
+    );
+}
+
+const ExpandChevronWrapper = styled('span', {
     shouldForwardProp: prop =>
         prop !== 'expanded' && prop !== 'highlighted' && prop !== 'isActive' && prop !== 'isPast',
 })<{ expanded: boolean; highlighted?: boolean; isActive?: boolean; isPast?: boolean }>(
@@ -457,8 +487,11 @@ export const ExpandChevron = styled(KeyboardArrowDownIcon, {
         const palette = (theme.vars || theme).palette;
 
         return {
+            alignItems: 'center',
             color: palette.text.secondary,
+            display: 'inline-flex',
             flexShrink: 0,
+            justifyContent: 'center',
             transform: 'rotate(0deg)',
             transition: theme.transitions.create([ 'color', 'transform' ], {
                 duration: theme.transitions.duration.short,
@@ -469,27 +502,19 @@ export const ExpandChevron = styled(KeyboardArrowDownIcon, {
             variants: [
                 {
                     props: { isActive: true },
-                    style: {
-                        color: palette.primary.main,
-                    },
+                    style: { color: palette.primary.main },
                 },
                 {
                     props: { expanded: true },
-                    style: {
-                        transform: 'rotate(180deg)',
-                    },
+                    style: { transform: 'rotate(180deg)' },
                 },
                 {
                     props: { expanded: true, highlighted: true },
-                    style: {
-                        color: palette.secondary.contrastText,
-                    },
+                    style: { color: palette.secondary.contrastText },
                 },
                 {
                     props: { isPast: true },
-                    style: {
-                        color: palette.text.disabled,
-                    },
+                    style: { color: palette.text.disabled },
                 },
             ],
         };

@@ -82,7 +82,8 @@ export default async function ScheduleEventTicketHoldersPage(
                                 ) : undefined
                             }
                             title={holder.name}
-                            trailing={holder.orderNumber} /> ) }
+                            trailing={holder.orderNumber}
+                            virtualizeHeight={44} /> ) }
                 </ScheduleSection> }
         </Page>
     );
