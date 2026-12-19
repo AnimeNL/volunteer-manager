@@ -73,3 +73,24 @@ export async function updateMenuState(
         return { success: true };
     });
 }
+
+/**
+ * Ensures the given `sectionId` is selected in `menuId` for `userId` when they already have
+ * persisted admin menu state, avoiding creating settings rows for non-admin volunteers while
+ * overriding any previous explicit deselection when an admin joins or moves to a team.
+ */
+export async function selectMenuSectionForUser(
+    userId: number, menuId: NavigationMenuId, sectionId: string): Promise<void>
+{
+    const existingSetting = await readUserSetting(userId, 'user-admin-menu-state');
+    if (!existingSetting)
+        return;
+
+    const existingState = await fetchMenuStateFromDatabase(userId);
+    const key = `${menuId}/select:${sectionId}`;
+    if (existingState[key] === true)
+        return;
+
+    existingState[key] = true;
+    await writeUserSetting(userId, 'user-admin-menu-state', JSON.stringify(existingState));
+}

@@ -12,6 +12,7 @@ import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
+import { selectMenuSectionForUser } from '@app/admin/layout/NavigationMenuState';
 import { sendOptionalCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tTeams, tTeamsRoles, tUsers, tUsersEvents, tUsersEventsPreferencesAvailability,
     tUsersEventsPreferencesParticipation } from '@lib/database';
@@ -146,6 +147,8 @@ export async function decideApplication(
 
                 const ticketManager = new VolunteerTicketManager(event);
                 await ticketManager.maybeAutoGrant(data.userId, props.user.id);
+                await selectMenuSectionForUser(
+                    data.userId, 'events', `${event.slug}-${team.slug}`);
             } else {
                 invalidateCache('user.auth', { userId: data.userId });
             }

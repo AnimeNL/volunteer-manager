@@ -11,6 +11,7 @@ import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { executeServerAction } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
+import { selectMenuSectionForUser } from '@app/admin/layout/NavigationMenuState';
 import { sendOptionalCommunication } from '@app/admin/components/CommunicationDialog/sendCommunication';
 import db, { tRoles, tTeamsRoles, tUsersEvents } from '@lib/database';
 
@@ -93,10 +94,13 @@ export async function updateVolunteerStatus(
 
         if (!!affectedRows) {
             const ticketManager = new VolunteerTicketManager(event);
-            if (isCancelled)
+            if (isCancelled) {
                 await ticketManager.maybeAutoRevoke(parsedArgs.data.userId, props.user.id);
-            else
+            } else {
                 await ticketManager.maybeAutoGrant(parsedArgs.data.userId, props.user.id);
+                await selectMenuSectionForUser(
+                    parsedArgs.data.userId, 'events', `${event.slug}-${team.slug}`);
+            }
         }
 
         LogBuilder.for('UpdateVolunteerStatus')
@@ -267,6 +271,7 @@ export async function changeTeam(
 
             const ticketManager = new VolunteerTicketManager(event);
             await ticketManager.onTeamChanged(userId, currentTeam.id, targetTeam.id);
+            await selectMenuSectionForUser(userId, 'events', `${event.slug}-${targetTeam.slug}`);
         }
 
         LogBuilder.for('UpdateVolunteerTeam')
