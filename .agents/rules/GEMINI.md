@@ -18,10 +18,11 @@ Prior to checking in at the end of an iteration, or considering a task complete,
    * `faff: Simplify the code by removing redundant checks`
    * `perf: Improve the Next.js build time by 12% through improved inline caches`
    * `feat: Add a new section on the finance page displaying total revenue`
+   * `ui: Show a compact relative sync chip for finance update times`
 
    Never use `refactor:` as a commit prefix—it is nondescriptive. Prefer `faff:` for cleanup,
-   restructuring, and internal improvements, or a more specific prefix (`fix:`, `feat:`, `perf:`,
-   `chore:`) when applicable.
+   restructuring, and internal improvements, or a more specific prefix (`fix:`, `feat:`, `ui:`,
+   `perf:`, `chore:`) when applicable.
 
    For `perf:` commit messages, include measured performance gains (e.g. percentage or wall-clock
    deltas) whenever possible.

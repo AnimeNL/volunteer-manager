@@ -76,7 +76,8 @@ export default async function EventFinancePage(props: PageProps<'/admin/events/[
                          { label: 'Finances' },
                      ]}
                      headerAction={
-                         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+                         <Stack direction="row" spacing={{ xs: 1, sm: 2 }}
+                                sx={{ alignItems: 'center' }}>
                              {headerActions}
                          </Stack>
                      }>

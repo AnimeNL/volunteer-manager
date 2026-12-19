@@ -229,39 +229,60 @@ export function formatDate(dateTime: any, format: string): string {
 
 /**
  * The units that will be considered for the difference, in order. Each unit must be a valid
- * member of the `Temporal.Duration` type.
+ * member of the `Temporal.Duration` type, mapped to `[longName, compactSuffix]`.
  */
-const kDurationUnits: { [K in keyof Temporal.DurationLikeObject]?: string } = {
-    'years': 'year',
-    'months': 'month',
-    'weeks': 'week',
-    'days': 'day',
-    'hours': 'hour',
-    'minutes': 'minute',
-    'seconds': 'second',
+const kDurationUnits: { [K in keyof Temporal.DurationLikeObject]?: [ string, string ] } = {
+    'years': [ 'year', 'y' ],
+    'months': [ 'month', 'mo' ],
+    'weeks': [ 'week', 'w' ],
+    'days': [ 'day', 'd' ],
+    'hours': [ 'hour', 'h' ],
+    'minutes': [ 'minute', 'm' ],
+    'seconds': [ 'second', 's' ],
 };
+
+/**
+ * Options accepted by `formatDuration()`.
+ */
+interface FormatDurationOptions {
+    /**
+     * Whether to use compact unit suffixes (e.g. "7h ago" instead of "7 hours ago").
+     */
+    compact?: boolean;
+
+    /**
+     * Whether the "in " prefix for future durations should be omitted.
+     */
+    noPrefix?: boolean;
+}
 
 /**
  * Formats the given `duration`. The duration will be rounded to the largest unit, and will either
  * be prefixed or suffixed based on whether it happened in the past, or will happen in the future.
  *
- * @example 1 year ago, in 2 years
- * @example 1 month ago, in 11 months
- * @example 1 week ago, in 3 weeks
- * @example 1 day ago, in 6 days
- * @example 1 hour ago, in 21 hours
- * @example 1 minute ago, in 51 minutes
- * @example 1 second ago, in 30 seconds
+ * @example 1 year ago, in 2 years (compact: 1y ago, in 2y)
+ * @example 1 month ago, in 11 months (compact: 1mo ago, in 11mo)
+ * @example 1 week ago, in 3 weeks (compact: 1w ago, in 3w)
+ * @example 1 day ago, in 6 days (compact: 1d ago, in 6d)
+ * @example 1 hour ago, in 21 hours (compact: 1h ago, in 21h)
+ * @example 1 minute ago, in 51 minutes (compact: 1m ago, in 51m)
+ * @example 1 second ago, in 30 seconds (compact: 1s ago, in 30s)
  * @example now
  */
-export function formatDuration(duration: Temporal.Duration, noPrefix?: boolean): string {
+export function formatDuration(
+    duration: Temporal.Duration,
+    options?: boolean | FormatDurationOptions): string
+{
     if (duration.blank)
         return 'now';
 
-    const prefix = !!noPrefix ? '' : (duration.sign > 0 ? 'in ' : '');
+    const compact = typeof options === 'object' && !!options.compact;
+    const noPrefix = typeof options === 'boolean' ? options : !!options?.noPrefix;
+
+    const prefix = noPrefix ? '' : (duration.sign > 0 ? 'in ' : '');
     const suffix = duration.sign < 0 ? ' ago' : '';
 
-    for (const [ unit, name ] of Object.entries(kDurationUnits)) {
+    for (const [ unit, [ longName, shortName ] ] of Object.entries(kDurationUnits)) {
         if (!duration[unit as keyof Temporal.Duration])
             continue;
 
@@ -270,8 +291,11 @@ export function formatDuration(duration: Temporal.Duration, noPrefix?: boolean):
         // seem to support the optional `relativeTo` property.
         const value = duration.abs()[unit as keyof Temporal.Duration];
 
+        if (compact)
+            return `${prefix}${value}${shortName}${suffix}`;
+
         const plural = value !== 1 ? 's' : '';
-        return `${prefix}${value} ${name}${plural}${suffix}`;
+        return `${prefix}${value} ${longName}${plural}${suffix}`;
     }
 
     return 'now';  // fallback for millisecond, microsecond and nanosecond differences

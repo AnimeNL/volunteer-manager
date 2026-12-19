@@ -14,12 +14,10 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import useMediaQuery from '@mui/material/useMediaQuery';
 
 import type { FinancialFilter, FinancialFilterOptions } from '@lib/tickets/Types';
 import { FinanceFilterButton } from '@app/admin/events/[event]/finance/FinanceFilterButton';
-import { formatDuration } from '@lib/Temporal';
+import { FinanceUpdatedChip } from '@app/admin/events/[event]/finance/FinanceUpdatedChip';
 
 /**
  * Props accepted by the <StatisticsLayout> component.
@@ -81,16 +79,7 @@ export function Navigation(props: NavigationProps) {
 
     }, [ pathname, props.enableSales ]);
 
-    const shouldDisplayUpdateTime = useMediaQuery(theme => theme.breakpoints.up('md'));
-
-    let updateTime: string | undefined;
-    if (shouldDisplayUpdateTime && activeSalesEvent?.updated) {
-        const updatedAt = Temporal.ZonedDateTime.from(activeSalesEvent.updated);
-        const currentTime = Temporal.Now.zonedDateTimeISO(updatedAt.timeZoneId);
-        const difference = updatedAt.since(currentTime, { largestUnit: 'years' });
-
-        updateTime = formatDuration(difference);
-    }
+    const updatedAt = activeSalesEvent?.updated;
 
     const filter: FinancialFilter = {
         utmSource: searchParams.get('utm_source') || undefined,
@@ -131,13 +120,10 @@ export function Navigation(props: NavigationProps) {
                     </Menu>
                 </> }
             { /* TODO: Volunteers */ }
-            { (!!updateTime || shouldDisplayFilter) &&
-                <Stack direction="row" spacing={2}
+            { (!!updatedAt || shouldDisplayFilter) &&
+                <Stack direction="row" spacing={{ xs: 1, sm: 2 }}
                        sx={{ alignItems: 'center', marginLeft: 'auto !important' }}>
-                    { !!updateTime &&
-                        <Typography color="textDisabled">
-                            updated {updateTime}
-                        </Typography> }
+                    { !!updatedAt && <FinanceUpdatedChip updated={updatedAt} /> }
                     { shouldDisplayFilter &&
                         <FinanceFilterButton filter={filter} options={filterOptions} /> }
                 </Stack> }

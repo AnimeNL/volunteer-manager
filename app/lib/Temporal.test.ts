@@ -175,20 +175,22 @@ describe('Temporal', () => {
     });
 
     test.each([
-        [ 'P1Y', 'in 1 year' ],
-        [ '-P1Y', '1 year ago' ],
-        [ 'P2Y', 'in 2 years' ],
-        [ 'P1Y363D', 'in 1 year' ],  // FIXME
-        [ '-P1Y360D', '1 year ago' ],  // FIXME
-        [ 'P11M', 'in 11 months' ],
-        [ 'P3W', 'in 3 weeks' ],
-        [ 'P20D', 'in 20 days' ],
-        [ 'PT8H', 'in 8 hours' ],
-        [ 'PT25M', 'in 25 minutes' ],
-        [ 'PT1S', 'in 1 second' ],
-        [ 'PT0.25S', 'now' ],
-        [ 'P0D', 'now' ],
-    ])('it is able to format durations (%s)', (duration, expected) => {
-        expect(formatDuration(Temporal.Duration.from(duration))).toEqual(expected);
+        [ 'P1Y', 'in 1 year', 'in 1y' ],
+        [ '-P1Y', '1 year ago', '1y ago' ],
+        [ 'P2Y', 'in 2 years', 'in 2y' ],
+        [ 'P1Y363D', 'in 1 year', 'in 1y' ],  // FIXME
+        [ '-P1Y360D', '1 year ago', '1y ago' ],  // FIXME
+        [ 'P11M', 'in 11 months', 'in 11mo' ],
+        [ 'P3W', 'in 3 weeks', 'in 3w' ],
+        [ 'P20D', 'in 20 days', 'in 20d' ],
+        [ 'PT8H', 'in 8 hours', 'in 8h' ],
+        [ 'PT25M', 'in 25 minutes', 'in 25m' ],
+        [ 'PT1S', 'in 1 second', 'in 1s' ],
+        [ 'PT0.25S', 'now', 'now' ],
+        [ 'P0D', 'now', 'now' ],
+    ])('it is able to format durations (%s)', (duration, expected, expectedCompact) => {
+        const parsed = Temporal.Duration.from(duration);
+        expect(formatDuration(parsed)).toEqual(expected);
+        expect(formatDuration(parsed, { compact: true })).toEqual(expectedCompact);
     });
 });
