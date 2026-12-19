@@ -4,29 +4,16 @@
 import { redirect } from 'next/navigation';
 
 import { getAuthenticationContext } from '@lib/auth';
-import db, { tEvents } from '@lib/database';
+import { resolveLatestEventSlug } from './resolveLatestEventSlug';
 
 /**
  * Redirects signed-in volunteers to the overview page of the most recent visible event they are
  * participating in, or to the homepage otherwise.
  */
 export default async function EventlessSchedulePage() {
-    const authenticationContext = await getAuthenticationContext();
-    if (authenticationContext.user) {
-        const participatingEvents = [ ...authenticationContext.events.keys() ];
-        if (participatingEvents.length > 0) {
-            const eventSlug = await db.selectFrom(tEvents)
-                .where(tEvents.eventHidden.equals(false)
-                    .and(tEvents.eventSlug.in(participatingEvents)))
-                .selectOneColumn(tEvents.eventSlug)
-                .orderBy(tEvents.eventStartTime, 'desc')
-                .limit(1)
-                .executeSelectNoneOrOne();
-
-            if (eventSlug)
-                redirect(`/schedule/${eventSlug}`);
-        }
-    }
+    const eventSlug = await resolveLatestEventSlug(await getAuthenticationContext());
+    if (eventSlug)
+        redirect(`/schedule/${eventSlug}`);
 
     redirect('/');
 }

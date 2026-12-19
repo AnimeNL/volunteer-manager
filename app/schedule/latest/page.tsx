@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 
 import { determineEnvironment } from '@lib/Environment';
 import { getAuthenticationContext } from '@lib/auth';
-import db, { tEvents } from '@lib/database';
+import { resolveLatestEventSlug } from '../resolveLatestEventSlug';
 
 /**
  * Redirects signed-in volunteers to their schedule for the most recent visible event they have
@@ -16,19 +16,9 @@ import db, { tEvents } from '@lib/database';
 export default async function LatestSchedulePage() {
     const authenticationContext = await getAuthenticationContext();
     if (authenticationContext.user) {
-        const participatingEvents = [ ...authenticationContext.events.keys() ];
-        if (participatingEvents.length > 0) {
-            const eventSlug = await db.selectFrom(tEvents)
-                .where(tEvents.eventHidden.equals(false)
-                    .and(tEvents.eventSlug.in(participatingEvents)))
-                .selectOneColumn(tEvents.eventSlug)
-                .orderBy(tEvents.eventStartTime, 'desc')
-                .limit(1)
-                .executeSelectNoneOrOne();
-
-            if (eventSlug)
-                redirect(`/schedule/${eventSlug}/schedule`);
-        }
+        const eventSlug = await resolveLatestEventSlug(authenticationContext);
+        if (eventSlug)
+            redirect(`/schedule/${eventSlug}/schedule`);
 
         redirect('/');
     }

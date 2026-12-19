@@ -40,22 +40,20 @@ export async function updateVolunteerNotesAction(formData: unknown) {
         if (!eventState || accessResult?.level !== 'full')
             forbidden();
 
-        const authorizedUpdates: { notes: string; team: { id: number; title: string } }[] = [];
+        const updatesByTeamId =
+            new Map<number, { notes: string; team: { id: number; title: string } }>();
         for (const update of data.updates) {
             const team = eventState.volunteers.getTeam(update.team);
             if (!team || !accessResult.editableNoteTeamIds.has(team.id))
                 forbidden();
 
-            authorizedUpdates.push({
-                notes: update.notes.trim(),
-                team,
-            });
+            updatesByTeamId.set(team.id, { notes: update.notes.trim(), team });
         }
 
         const updatedTeams: string[] = [];
 
         await db.transaction(async tx => {
-            for (const { notes, team } of authorizedUpdates) {
+            for (const { notes, team } of updatesByTeamId.values()) {
                 const affectedRows = await tx.update(tUsersEvents)
                     .set({
                         registrationNotes: notes.length ? notes : null,

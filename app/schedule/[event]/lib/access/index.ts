@@ -5,5 +5,5 @@ export type { ScheduleAccessContext } from './getScheduleAccess';
 export type { VolunteerAccessResult } from './VolunteerAccess';
 
 export { VolunteerAccess } from './VolunteerAccess';
-export { canAccessSchedulePortal, getScheduleAccess, requireScheduleAccess,
-    resolveScheduleAccess } from './getScheduleAccess';
+export { canAccessSchedulePortal, createScheduleAccessErrorResponse, getScheduleAccess,
+    requireScheduleAccess, resolveScheduleAccess } from './getScheduleAccess';

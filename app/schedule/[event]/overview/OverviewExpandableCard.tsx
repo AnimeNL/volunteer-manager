@@ -16,6 +16,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
+import type { OverviewTeamSummary } from './overviewTeamSummaries';
 import { Avatar } from '@components/Avatar';
 import { ExpandChevron } from '../components/ScheduleRowPrimitives';
 import { IconBadge } from '../components/IconBadge';
@@ -25,16 +26,6 @@ import { mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
 
 import { kCollapseTimeoutMs } from '../Constants';
-
-/**
- * Per-team volunteer count summary rendered as right-hand pills in `<OverviewExpandableCard>`.
- */
-export interface OverviewTeamSummary {
-    colourDark: string;
-    colourLight: string;
-    count: number;
-    name: string;
-}
 
 /**
  * Props accepted by `<OverviewVolunteerRow>`.
@@ -120,7 +111,7 @@ function TeamCountChip(props: { team: OverviewTeamSummary; unitLabel: string }) 
 function TotalCountChip(props: {
     count: number;
     teamCount: number;
-    tone: 'default' | 'error' | 'warning';
+    tone: 'default' | 'error';
     unitLabel: string;
 }) {
     const { count, teamCount, tone, unitLabel } = props;
@@ -170,7 +161,7 @@ interface OverviewExpandableCardProps {
     /**
      * Surface tone of the card. Defaults to `'default'`.
      */
-    tone?: 'default' | 'error' | 'warning';
+    tone?: 'default' | 'error';
 
     /**
      * Singular noun used in team count chip tooltips and aria labels. Defaults to `'volunteer'`.
@@ -260,20 +251,11 @@ export function OverviewExpandableCard(
 
 const ExpandableCardRoot = styled(Card, {
     shouldForwardProp: prop => prop !== 'cardTone',
-})<{ cardTone: 'default' | 'error' | 'warning' }>(({ theme }) => {
+})<{ cardTone: 'default' | 'error' }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
         variants: [
-            {
-                props: { cardTone: 'warning' },
-                style: {
-                    backgroundColor: mixColor(palette.warning.main, 22, palette.m3.sheet),
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: mixColor(palette.warning.main, 24, palette.m3.sheet),
-                    }),
-                },
-            },
             {
                 props: { cardTone: 'error' },
                 style: {
@@ -314,7 +296,7 @@ const StyledTeamChip = styled(Chip, {
 
 const StyledTotalChip = styled(Chip, {
     shouldForwardProp: prop => prop !== 'cardTone',
-})<{ cardTone: 'default' | 'error' | 'warning' }>(({ theme }) => {
+})<{ cardTone: 'default' | 'error' }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -329,17 +311,6 @@ const StyledTotalChip = styled(Chip, {
                     ...theme.applyStyles('dark', {
                         backgroundColor: mixColor(palette.info.main, 18),
                         color: palette.info.light,
-                    }),
-                },
-            },
-            {
-                props: { cardTone: 'warning' },
-                style: {
-                    backgroundColor: mixColor(palette.warning.main, 16),
-                    color: palette.warning.dark,
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: mixColor(palette.warning.main, 20),
-                        color: palette.warning.light,
                     }),
                 },
             },

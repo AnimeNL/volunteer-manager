@@ -2,8 +2,9 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { EventState, EventTeam } from '@lib/event';
-import type { OverviewTeamSummary } from './OverviewExpandableCard';
+import type { OverviewTeamSummary } from './overviewTeamSummaries';
 import type { VolunteerAccess } from '../lib/access';
+import { buildOverviewTeamSummaries } from './overviewTeamSummaries';
 import { formatTimeRange, toEventTime } from '../lib/programTime';
 
 /**
@@ -90,18 +91,5 @@ export function selectOverviewShiftOffers(
     if (!offers.length)
         return undefined;
 
-    const teams: OverviewTeamSummary[] = [];
-    for (const team of leadTeams) {
-        const count = teamCounts.get(team.id) ?? 0;
-        if (count > 0) {
-            teams.push({
-                colourDark: team.colourDark,
-                colourLight: team.colourLight,
-                count,
-                name: team.name,
-            });
-        }
-    }
-
-    return { offers, teams };
+    return { offers, teams: buildOverviewTeamSummaries(leadTeams, teamCounts) };
 }

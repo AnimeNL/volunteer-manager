@@ -44,7 +44,7 @@ export interface EventTicketSalesEntry {
 /**
  * Details of a volunteer's valid festival ticket for display in the schedule portal.
  */
-export interface VolunteerTicketDetails {
+interface VolunteerTicketDetails {
     barcode: string;
     orderNumber: string;
 }

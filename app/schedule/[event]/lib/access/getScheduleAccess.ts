@@ -203,6 +203,24 @@ export function resolveScheduleAccess(
     return resolveScheduleAccessCached(slug, ignoreAvailabilityWindow);
 }
 
+const kAccessErrorStatus: Record<Exclude<ScheduleAccessResult['status'], 'ok'>, number> = {
+    forbidden: 403,
+    'not-found': 404,
+    unauthorized: 401,
+};
+
+/**
+ * Builds an uncached empty HTTP error response matching a failed `resolveScheduleAccess()` status.
+ */
+export function createScheduleAccessErrorResponse(
+    status: Exclude<ScheduleAccessResult['status'], 'ok'>): Response
+{
+    return new Response(null, {
+        status: kAccessErrorStatus[status],
+        headers: { 'Cache-Control': 'private, no-store' },
+    });
+}
+
 function isAuthenticationContext(value: unknown): value is AuthenticationContext {
     return typeof value === 'object' && value !== null && 'access' in value && 'user' in value;
 }

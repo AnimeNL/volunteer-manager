@@ -41,7 +41,10 @@ export function EventTicketSalesSection(props: EventTicketSalesSectionProps) {
                     ? ` · ${formatEuroPrice(entry.price)}`
                     : '';
 
-                const trailing = entry.limit !== undefined ? (
+                const suffix = entry.limit !== undefined
+                    ? ` / ${entry.limit}${price}`
+                    : ` sold${price}`;
+                const trailing = (
                     <>
                         <Box
                             component="span"
@@ -51,14 +54,7 @@ export function EventTicketSalesSection(props: EventTicketSalesSectionProps) {
                             }}>
                             {entry.sold}
                         </Box>
-                        {` / ${entry.limit}${price}`}
-                    </>
-                ) : (
-                    <>
-                        <Box component="span" sx={{ color: 'text.primary', fontWeight: 500 }}>
-                            {entry.sold}
-                        </Box>
-                        {` sold${price}`}
+                        {suffix}
                     </>
                 );
 

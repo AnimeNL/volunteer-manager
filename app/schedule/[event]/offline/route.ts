@@ -8,17 +8,13 @@ import { computeM3ColorScheme, resolveThemeColor } from '../lib/m3ColorScheme';
 import { formatDate } from '@lib/Temporal';
 import { readSettings } from '@lib/Settings';
 import { renderOfflineSchedule } from './renderOfflineSchedule';
-import { resolveScheduleAccess } from '../lib/access';
+import { createScheduleAccessErrorResponse, resolveScheduleAccess } from '../lib/access';
 
 import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
 
 const kNoStoreHeaders = {
     'Cache-Control': 'private, no-store',
 };
-
-function emptyResponse(status: number): Response {
-    return new Response(null, { status, headers: kNoStoreHeaders });
-}
 
 /**
  * Serves a self-contained pure-HTML schedule snapshot for the signed-in volunteer, intended to be
@@ -31,13 +27,8 @@ export async function GET(
     const { event: eventSlug } = await context.params;
 
     const accessResult = await resolveScheduleAccess(eventSlug);
-    if (accessResult.status !== 'ok') {
-        const status = accessResult.status === 'unauthorized'
-            ? 401
-            : accessResult.status === 'not-found' ? 404 : 403;
-
-        return emptyResponse(status);
-    }
+    if (accessResult.status !== 'ok')
+        return createScheduleAccessErrorResponse(accessResult.status);
 
     const scheduleContext = accessResult.context;
 
@@ -47,7 +38,7 @@ export async function GET(
     ]);
 
     if (!schedule)
-        return emptyResponse(404);
+        return new Response(null, { status: 404, headers: kNoStoreHeaders });
 
     const emergencyHref = settings['schedule-emergency-phone-number']?.trim() || undefined;
     const nonce = request.headers.get(kCspNonceHeader) ?? undefined;

@@ -10,7 +10,7 @@ import offlineScheduleTemplate from './offlineSchedule.html?raw';
 /**
  * Inputs required to render the self-contained offline schedule HTML page.
  */
-export interface OfflineScheduleRenderInput {
+interface OfflineScheduleRenderInput {
     emergencyHref?: string;
     eventName: string;
     eventSlug: string;

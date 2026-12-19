@@ -41,7 +41,7 @@ export function DesktopNavigationList(props: { data?: NavigationData; eventSlug:
                 icon={ <HomeOutlinedIcon fontSize="small" /> }
                 label="Overview"
                 selected={isNavigationPathActive(relativePathname, '')} />
-            { data &&
+            { !!data &&
                 <VolunteerNavigationItems data={data} relativePathname={relativePathname} /> }
         </List>
     );

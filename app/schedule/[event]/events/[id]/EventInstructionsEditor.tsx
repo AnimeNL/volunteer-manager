@@ -3,23 +3,22 @@
 
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import type { TeamMarkdownField } from '../../components/TeamMarkdownDialog';
+import { TeamMarkdownEditor } from '../../components/TeamMarkdownEditor';
 
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
-
-import type { EditableShiftInstruction } from './EventInstructionsDialog';
-
-const EventInstructionsDialog = dynamic(
-    () => import('./EventInstructionsDialog').then(m => m.EventInstructionsDialog),
-    { ssr: false },
-);
+import { updateEventShiftInstructionsAction } from './EventInstructionsActions';
 
 /**
- * Props accepted by the `<EventInstructionsEditor>` component.
+ * Minimal editable shift instruction entry passed to the client editor dialog.
  */
+export interface EditableShiftInstruction {
+    description?: string;
+    shiftId: number;
+    shiftName: string;
+    teamColour?: string;
+    teamName: string;
+}
+
 interface EventInstructionsEditorProps {
     editableInstructions: readonly EditableShiftInstruction[];
     eventSlug: string;
@@ -29,43 +28,34 @@ interface EventInstructionsEditorProps {
 }
 
 /**
- * Left-aligned edit icon button that lazily loads `<EventInstructionsDialog>` when first opened.
+ * Left-aligned edit button for team-scoped shift instructions.
  */
 export function EventInstructionsEditor(props: EventInstructionsEditorProps) {
-    const [ hasOpened, setHasOpened ] = useState(false);
-    const [ open, setOpen ] = useState(false);
-
-    const handleOpen = () => {
-        setHasOpened(true);
-        setOpen(true);
-    };
-
-    const handleClose = () => {
-        setOpen(false);
-    };
-
-    const actionLabel = props.hasExistingInstructions ? 'Edit instructions' : 'Add instructions';
+    const fields: TeamMarkdownField[] = props.editableInstructions.map(entry => {
+        const label = props.showShiftNames
+            ? `${entry.teamName} · ${entry.shiftName}`
+            : entry.teamName;
+        return {
+            ariaLabel: `Instructions for ${label}`,
+            initialValue: entry.description,
+            key: String(entry.shiftId),
+            label,
+            placeholder: `Instructions for ${label}…`,
+            teamColour: entry.teamColour,
+        };
+    });
 
     return (
-        <>
-            <Tooltip title={actionLabel}>
-                <IconButton
-                    aria-label={actionLabel}
-                    color="primary"
-                    onClick={handleOpen}
-                    size="small"
-                    sx={{ flexShrink: 0, m: -0.625 }}>
-                    <EditOutlinedIcon fontSize="small" />
-                </IconButton>
-            </Tooltip>
-            { hasOpened &&
-                <EventInstructionsDialog
-                    editableInstructions={props.editableInstructions}
-                    eventSlug={props.eventSlug}
-                    eventTitle={props.eventTitle}
-                    onClose={handleClose}
-                    open={open}
-                    showShiftNames={props.showShiftNames} /> }
-        </>
+        <TeamMarkdownEditor
+            actionLabel={props.hasExistingInstructions ? 'Edit instructions' : 'Add instructions'}
+            buttonSx={{ flexShrink: 0, m: -0.625 }}
+            description="Visible to volunteers in this team. Markdown works; leave blank to clear."
+            fields={fields}
+            onSave={changes => updateEventShiftInstructionsAction({
+                event: props.eventSlug,
+                updates: changes.map(({ key, value }) => (
+                    { description: value, shiftId: Number(key) })),
+            })}
+            title={`Instructions for ${props.eventTitle}`} />
     );
 }

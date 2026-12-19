@@ -38,7 +38,7 @@ export function ScheduleList(props: React.PropsWithChildren<ScheduleListProps>) 
     const { children, muted = false, variant = 'conjoined' } = props;
 
     return (
-        <ScheduleListVariantContext.Provider value={variant}>
+        <ScheduleListVariantContext value={variant}>
             { variant === 'segmented' &&
                 <SegmentedListRoot spacing={0.375}>
                     {children}
@@ -47,7 +47,7 @@ export function ScheduleList(props: React.PropsWithChildren<ScheduleListProps>) 
                 <ConjoinedListRoot muted={muted}>
                     {children}
                 </ConjoinedListRoot> }
-        </ScheduleListVariantContext.Provider>
+        </ScheduleListVariantContext>
     );
 }
 

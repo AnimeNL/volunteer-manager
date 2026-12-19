@@ -33,6 +33,12 @@ type BackupOfferResult =
     | { status: 'daily-limit' }
     | { status: 'full' };
 
+const kBackupOfferErrors: Record<Exclude<BackupOfferResult['status'], 'created'>, string> = {
+    clash: 'That window overlaps with another shift on your schedule.',
+    'daily-limit': 'You’ve already reached the daily limit for extra backup shifts.',
+    full: 'Enough volunteers have already signed up for that window.',
+};
+
 /**
  * Server Action allowing a volunteer to assign themselves to an available 1-hour backup window on
  * one of their eligible teams. Validates eligibility, whole-hour alignment, non-overlap, daily
@@ -87,9 +93,11 @@ export async function offerBackupShift(formData: unknown) {
         const teamBackupShiftIds = eventState.shifts.getShifts({ teamId: data.teamId })
             .filter(candidate => candidate.isBackup)
             .map(candidate => candidate.id);
-        const allBackupShiftIds = eventState.shifts.getShifts()
-            .filter(candidate => candidate.isBackup)
-            .map(candidate => candidate.id);
+        const allBackupShiftIds = dailyLimit > 0
+            ? eventState.shifts.getShifts()
+                .filter(candidate => candidate.isBackup)
+                .map(candidate => candidate.id)
+            : [];
 
         const result: BackupOfferResult = await db.transaction(async tx => {
             const overlappingId = await tx.selectFrom(tSchedule)
@@ -117,9 +125,13 @@ export async function offerBackupShift(formData: unknown) {
                     .selectOneColumn(tSchedule.scheduleTimeStart)
                     .executeSelectMany();
 
-                const dayCount = existingBackups.filter(existingStart =>
-                    getLogicalDate(toEventTime(existingStart.epochMilliseconds, eventState.timeZone))
-                        .equals(targetLogicalDay)).length;
+                let dayCount = 0;
+                for (const existingStart of existingBackups) {
+                    const existingDay = getLogicalDate(
+                        toEventTime(existingStart.epochMilliseconds, eventState.timeZone));
+                    if (existingDay.equals(targetLogicalDay))
+                        dayCount++;
+                }
 
                 if (dayCount >= dailyLimit)
                     return { status: 'daily-limit' };
@@ -165,26 +177,8 @@ export async function offerBackupShift(formData: unknown) {
             return { status: 'created', scheduleId };
         });
 
-        if (result.status === 'clash') {
-            return {
-                success: false,
-                error: 'That window overlaps with another shift on your schedule.',
-            };
-        }
-
-        if (result.status === 'daily-limit') {
-            return {
-                success: false,
-                error: 'You’ve already reached the daily limit for extra backup shifts.',
-            };
-        }
-
-        if (result.status === 'full') {
-            return {
-                success: false,
-                error: 'Enough volunteers have already signed up for that window.',
-            };
-        }
+        if (result.status !== 'created')
+            return { success: false, error: kBackupOfferErrors[result.status] };
 
         invalidateCache('event.schedule', { eventId: event.id });
 

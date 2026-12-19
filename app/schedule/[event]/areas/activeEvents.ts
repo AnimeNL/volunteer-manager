@@ -38,7 +38,7 @@ export interface ActiveProgramEntry {
 /**
  * Partitioned active and upcoming-soon program events at a point in time.
  */
-export interface ActiveProgramOverview {
+interface ActiveProgramOverview {
     main: ActiveProgramEntry[];
     ongoing: ActiveProgramEntry[];
     upcomingSoon: ActiveProgramEntry[];
@@ -47,7 +47,7 @@ export interface ActiveProgramOverview {
 /**
  * Visibility and deprioritisation options for `getActiveProgramOverview()`.
  */
-export interface ActiveProgramOptions {
+interface ActiveProgramOptions {
     includeHidden?: boolean;
     includeSynthetic?: boolean;
     ongoingThresholdMinutes?: number;

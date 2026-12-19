@@ -85,7 +85,7 @@ interface CachedDutyBookSearchRow {
 /**
  * Viewer-scoped Duty Book incident entry exposed to the schedule search index.
  */
-export interface DutyBookSearchEntry {
+interface DutyBookSearchEntry {
     hidden: boolean;
     id: number;
     summary?: string;

@@ -6,7 +6,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { EditableShiftInstruction } from './EventInstructionsDialog';
+import type { EditableShiftInstruction } from './EventInstructionsEditor';
 import { EventInstructionsEditor } from './EventInstructionsEditor';
 import { Markdown } from '@components/Markdown';
 import { ScheduleSection } from '../../components/ScheduleSection';

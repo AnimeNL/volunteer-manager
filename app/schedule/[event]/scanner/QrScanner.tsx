@@ -148,7 +148,7 @@ export function QrScanner(props: QrScannerProps) {
                 type="file" />
 
             <Stack spacing={2} useFlexGap>
-                { blockedState &&
+                { !!blockedState &&
                     <BlockedStateRoot spacing={2}>
                         <IconBadge size="xl">
                             {blockedState.icon}
@@ -192,12 +192,12 @@ export function QrScanner(props: QrScannerProps) {
                         torchEnabled={scanner.torchEnabled}
                         videoRef={scanner.videoRef} /> }
 
-                { feedback?.error &&
+                { !!feedback?.error &&
                     <Alert severity="error" onClose={() => setFeedback(undefined)}>
                         {feedback.error}
                     </Alert> }
 
-                { feedback?.barcode && !feedback.error &&
+                { !!feedback?.barcode && !feedback.error &&
                     <Alert severity={feedback.pending ? 'info' : 'success'}
                            onClose={() => setFeedback(undefined)}>
                         <Typography component="span" variant="body2">

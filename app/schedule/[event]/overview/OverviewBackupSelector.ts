@@ -2,8 +2,9 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { EventShiftAssignment, EventState, EventTeam } from '@lib/event';
-import type { OverviewTeamSummary } from './OverviewExpandableCard';
+import type { OverviewTeamSummary } from './overviewTeamSummaries';
 import type { VolunteerAccess } from '../lib/access';
+import { buildOverviewTeamSummaries } from './overviewTeamSummaries';
 import { formatDate } from '@lib/Temporal';
 import { toEventTime } from '../lib/programTime';
 
@@ -33,7 +34,7 @@ interface OverviewBackupVolunteer {
 /**
  * Upcoming backup volunteer entry displayed in the "Up next" footer and expanded drawer.
  */
-export interface OverviewUpcomingBackupVolunteer extends OverviewBackupVolunteer {
+interface OverviewUpcomingBackupVolunteer extends OverviewBackupVolunteer {
     from: string;
     minutesUntil: number;
 }
@@ -85,22 +86,18 @@ export class OverviewBackupSelector {
         if (!this.#eventState || !this.#volunteers.hasLeadTeams())
             return undefined;
 
+        const leadTeams = this.#volunteers.getLeadTeams();
         const active: OverviewBackupVolunteer[] = [];
-        const teams: OverviewTeamSummary[] = [];
+        const activeCounts = new Map<number, number>();
         const upcomingCandidates: UpcomingCandidate[] = [];
 
-        for (const team of this.#volunteers.getLeadTeams()) {
+        for (const team of leadTeams) {
             const { activeByUser, upcoming } = this.#collectTeamAssignments(team.id);
             const teamActive = this.#projectActiveVolunteers(team, activeByUser);
 
             if (teamActive.length > 0) {
                 active.push(...teamActive);
-                teams.push({
-                    colourDark: team.colourDark,
-                    colourLight: team.colourLight,
-                    count: teamActive.length,
-                    name: team.name,
-                });
+                activeCounts.set(team.id, teamActive.length);
             }
 
             upcomingCandidates.push(
@@ -111,23 +108,12 @@ export class OverviewBackupSelector {
         if (!active.length && !earliestWave.length)
             return undefined;
 
+        const teamCounts = active.length > 0 ? activeCounts : new Map<number, number>();
         if (!active.length) {
-            const upcomingTeams = new Map<number, OverviewTeamSummary>();
-            for (const { team } of earliestWave) {
-                const existing = upcomingTeams.get(team.id);
-                if (existing) {
-                    existing.count++;
-                } else {
-                    upcomingTeams.set(team.id, {
-                        colourDark: team.colourDark,
-                        colourLight: team.colourLight,
-                        count: 1,
-                        name: team.name,
-                    });
-                }
-            }
-            teams.push(...upcomingTeams.values());
+            for (const { team } of earliestWave)
+                teamCounts.set(team.id, (teamCounts.get(team.id) ?? 0) + 1);
         }
+        const teams = buildOverviewTeamSummaries(leadTeams, teamCounts);
 
         active.sort(OverviewBackupSelector.#compareVolunteers);
         const upcoming = earliestWave

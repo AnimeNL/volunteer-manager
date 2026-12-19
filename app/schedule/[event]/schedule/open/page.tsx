@@ -78,78 +78,57 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
                                 const timeAndLocation = entry.location
                                     ? `${entry.time} · ${entry.location}`
                                     : entry.time;
-
-                                if (entry.isOwnOffer) {
-                                    return (
-                                        <ScheduleListRow
-                                            key={entry.id}
-                                            leading={ <TeamDot color={entry.teamColour} muted /> }
-                                            state="past"
-                                            subtitle={timeAndLocation}
-                                            title={entry.title}
-                                            trailing={
-                                                <Typography
-                                                    color="textSecondary"
-                                                    sx={{ flexShrink: 0, fontWeight: 500 }}
-                                                    variant="caption">
-                                                    Offered by you
-                                                </Typography>
-                                            } />
-                                    );
-                                }
-
-                                if (entry.clash) {
-                                    return (
-                                        <ScheduleListRow
-                                            key={entry.id}
-                                            leading={ <TeamDot color={entry.teamColour} muted /> }
-                                            state="past"
-                                            title={entry.title}
-                                            subtitle={
-                                                <Box
-                                                    component="span"
-                                                    sx={{
-                                                        display: 'block',
-                                                        whiteSpace: 'normal',
-                                                    }}>
-                                                    <Box component="span" sx={{ display: 'block' }}>
-                                                        {timeAndLocation}
-                                                    </Box>
-                                                    <Box
-                                                        component="span"
-                                                        sx={{
-                                                            alignItems: 'center',
-                                                            color: 'warning.main',
-                                                            display: 'inline-flex',
-                                                            gap: 0.5,
-                                                            mt: 0.25,
-                                                        }}>
-                                                        <EventBusyOutlinedIcon
-                                                            sx={{ fontSize: 14 }} />
-                                                        <span>
-                                                            Clashes with {entry.clash.title} (
-                                                            {entry.clash.time})
-                                                        </span>
-                                                    </Box>
-                                                </Box>
-                                            } />
-                                    );
-                                }
+                                const isMuted = entry.isOwnOffer || !!entry.clash;
+                                const subtitle = entry.clash ? (
+                                    <Box
+                                        component="span"
+                                        sx={{ display: 'block', whiteSpace: 'normal' }}>
+                                        <Box component="span" sx={{ display: 'block' }}>
+                                            {timeAndLocation}
+                                        </Box>
+                                        <Box
+                                            component="span"
+                                            sx={{
+                                                alignItems: 'center',
+                                                color: 'warning.main',
+                                                display: 'inline-flex',
+                                                gap: 0.5,
+                                                mt: 0.25,
+                                            }}>
+                                            <EventBusyOutlinedIcon sx={{ fontSize: 14 }} />
+                                            <span>
+                                                Clashes with {entry.clash.title} (
+                                                {entry.clash.time})
+                                            </span>
+                                        </Box>
+                                    </Box>
+                                ) : timeAndLocation;
+                                const trailing = entry.isOwnOffer ? (
+                                    <Typography
+                                        color="textSecondary"
+                                        sx={{ flexShrink: 0, fontWeight: 500 }}
+                                        variant="caption">
+                                        Offered by you
+                                    </Typography>
+                                ) : !entry.clash ? (
+                                    <ClaimShiftButton
+                                        eventSlug={eventSlug}
+                                        fullTime={entry.fullTime}
+                                        scheduleId={entry.id}
+                                        teamName={entry.teamName}
+                                        title={entry.title} />
+                                ) : undefined;
 
                                 return (
                                     <ScheduleListRow
                                         key={entry.id}
-                                        leading={ <TeamDot color={entry.teamColour} /> }
-                                        subtitle={timeAndLocation}
+                                        leading={
+                                            <TeamDot color={entry.teamColour} muted={isMuted} />
+                                        }
+                                        state={isMuted ? 'past' : undefined}
+                                        subtitle={subtitle}
                                         title={entry.title}
-                                        trailing={
-                                            <ClaimShiftButton
-                                                eventSlug={eventSlug}
-                                                fullTime={entry.fullTime}
-                                                scheduleId={entry.id}
-                                                teamName={entry.teamName}
-                                                title={entry.title} />
-                                        } />
+                                        trailing={trailing} />
                                 );
                             }) }
                         </ScheduleSection>

@@ -4,11 +4,7 @@
 import type { NextRequest } from 'next/server';
 
 import { SearchIndexBuilder } from './SearchIndexBuilder';
-import { resolveScheduleAccess } from '../lib/access';
-
-const kErrorHeaders = {
-    'Cache-Control': 'private, no-store',
-};
+import { createScheduleAccessErrorResponse, resolveScheduleAccess } from '../lib/access';
 
 /**
  * Serves the compact, permission-scoped schedule search index with `ETag` / `304 Not Modified`
@@ -21,13 +17,8 @@ export async function GET(
     const { event: eventSlug } = await context.params;
 
     const accessResult = await resolveScheduleAccess(eventSlug);
-    if (accessResult.status !== 'ok') {
-        const status = accessResult.status === 'unauthorized'
-            ? 401
-            : accessResult.status === 'not-found' ? 404 : 403;
-
-        return new Response(null, { status, headers: kErrorHeaders });
-    }
+    if (accessResult.status !== 'ok')
+        return createScheduleAccessErrorResponse(accessResult.status);
 
     const builder = new SearchIndexBuilder(accessResult.context);
     const { etag, payload } = await builder.build({

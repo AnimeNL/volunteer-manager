@@ -3,7 +3,7 @@
 
 'use client';
 
-import { createContext, useContext, useId, } from 'react';
+import { createContext, useContext, useId } from 'react';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
@@ -34,11 +34,6 @@ const ExpandableScheduleGroupContext =
  */
 interface ExpandableScheduleGroupProps {
     /**
-     * Optional callback invoked whenever the user toggles a row's expansion state.
-     */
-    onChange?: (value: string | null) => void;
-
-    /**
      * URL query parameter name storing the currently expanded row's value.
      */
     queryParam: string;
@@ -51,21 +46,19 @@ interface ExpandableScheduleGroupProps {
 export function ExpandableScheduleGroup(
     props: React.PropsWithChildren<ExpandableScheduleGroupProps>)
 {
-    const { onChange, queryParam } = props;
+    const { queryParam } = props;
     const [ activeValue, setActiveValue ] = useQueryState(queryParam, parseAsString);
 
     const toggleValue = (value: string) => {
-        const nextValue = activeValue === value ? null : value;
-        onChange?.(nextValue);
-        void setActiveValue(nextValue);
+        void setActiveValue(activeValue === value ? null : value);
     };
 
     const contextValue = { activeValue, toggleValue };
 
     return (
-        <ExpandableScheduleGroupContext.Provider value={contextValue}>
+        <ExpandableScheduleGroupContext value={contextValue}>
             {props.children}
-        </ExpandableScheduleGroupContext.Provider>
+        </ExpandableScheduleGroupContext>
     );
 }
 

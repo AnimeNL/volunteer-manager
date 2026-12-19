@@ -92,19 +92,10 @@ function renderOpenShiftsButton(eventSlug: string, count: number): React.ReactNo
  * when shifts and favourited events appear together).
  */
 function renderEntryIcon(entry: VolunteerScheduleEntry): React.ReactNode {
-    if (entry.type === 'favourite') {
-        return (
-            <StarIcon
-                fontSize="small"
-                sx={{ color: entry.isPast ? 'text.disabled' : 'text.secondary' }} />
-        );
-    }
-
-    return (
-        <EventNoteOutlinedIcon
-            fontSize="small"
-            sx={{ color: entry.isPast ? 'text.disabled' : 'primary.main' }} />
-    );
+    const isFavourite = entry.type === 'favourite';
+    const Icon = isFavourite ? StarIcon : EventNoteOutlinedIcon;
+    const color = entry.isPast ? 'text.disabled' : (isFavourite ? 'text.secondary' : 'primary.main');
+    return <Icon fontSize="small" sx={{ color }} />;
 }
 
 /**
@@ -135,21 +126,10 @@ function renderOfferStatusAdornment(status?: ShiftOfferStatus): React.ReactNode 
     if (!status)
         return undefined;
 
-    if (status === 'pending') {
-        return (
-            <StatusIcon
-                icon={ <ScheduleOutlinedIcon sx={{ fontSize: 16 }} /> }
-                title="Waiting for lead approval"
-                tone="warning" />
-        );
-    }
-
-    return (
-        <StatusIcon
-            icon={ <SwapHorizIcon sx={{ fontSize: 16 }} /> }
-            title="Approved, awaiting reassignment"
-            tone="warning" />
-    );
+    const isPending = status === 'pending';
+    const Icon = isPending ? ScheduleOutlinedIcon : SwapHorizIcon;
+    const title = isPending ? 'Waiting for lead approval' : 'Approved, awaiting reassignment';
+    return <StatusIcon icon={ <Icon sx={{ fontSize: 16 }} /> } title={title} tone="warning" />;
 }
 
 /**

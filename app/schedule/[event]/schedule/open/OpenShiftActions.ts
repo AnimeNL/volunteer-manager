@@ -28,6 +28,11 @@ type ClaimTransactionResult =
     | { status: 'clash' }
     | { status: 'unavailable' };
 
+const kClaimShiftErrors: Record<Exclude<ClaimTransactionResult['status'], 'claimed'>, string> = {
+    clash: 'This shift overlaps with another shift on your schedule.',
+    unavailable: 'This shift is no longer available. Someone else may have just claimed it.',
+};
+
 /**
  * Server Action allowing a volunteer to claim an available open shift on their team. Validates
  * eligibility, future start time, and schedule non-overlap atomically inside a transaction.
@@ -125,19 +130,8 @@ export async function claimOpenShift(formData: unknown) {
             };
         });
 
-        if (result.status === 'clash') {
-            return {
-                success: false,
-                error: 'This shift overlaps with another shift on your schedule.',
-            };
-        }
-
-        if (result.status === 'unavailable') {
-            return {
-                success: false,
-                error: 'This shift is no longer available. Someone else may have just claimed it.',
-            };
-        }
+        if (result.status !== 'claimed')
+            return { success: false, error: kClaimShiftErrors[result.status] };
 
         invalidateCache('event.schedule', { eventId: event.id });
 

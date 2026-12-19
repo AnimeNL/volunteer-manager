@@ -56,15 +56,6 @@ interface OpenShiftEntry {
 }
 
 /**
- * Logical festival day grouping open shifts on `/schedule/[event]/schedule/open`.
- */
-export interface OpenShiftsDay {
-    dateKey: string;
-    entries: OpenShiftEntry[];
-    label: string;
-}
-
-/**
  * Reason why a team has zero eligible backup offer slots for the signed-in volunteer.
  */
 export type BackupOfferEmptyReason = 'all-clash' | 'limit-reached' | 'well-covered';
@@ -200,7 +191,7 @@ export class OpenShiftSelector {
      * and grouped by logical festival day, annotated with any clashing shift on the volunteer's
      * schedule.
      */
-    selectOpenShifts(): OpenShiftsDay[] {
+    selectOpenShifts() {
         const { currentTime, eventState, user } = this.#context;
         if (!eventState)
             return [];
@@ -273,12 +264,7 @@ export class OpenShiftSelector {
             });
         }
 
-        return groupEntriesByDay(entries, timeZone).map(
-            ({ dateKey, entries: dayEntries, label }) => ({
-                dateKey,
-                entries: dayEntries,
-                label,
-            }));
+        return groupEntriesByDay(entries, timeZone);
     }
 
     /**
@@ -401,12 +387,12 @@ export class OpenShiftSelector {
             });
         }
 
-        return [ ...groups.values() ]
-            .sort((lhs, rhs) => lhs.dayKey.localeCompare(rhs.dayKey))
-            .map(group => ({
-                ...group,
-                slots: group.slots.sort((lhs, rhs) => lhs.startMs - rhs.startMs),
-            }));
+        const sortedGroups = [ ...groups.values() ].sort(
+            (lhs, rhs) => lhs.dayKey.localeCompare(rhs.dayKey));
+        for (const group of sortedGroups)
+            group.slots.sort((lhs, rhs) => lhs.startMs - rhs.startMs);
+
+        return sortedGroups;
     }
 
     #selectTeamBackupOffers(

@@ -60,11 +60,6 @@ interface GroupedExpandableFeedProps<T> {
     groups: readonly ScheduleEntryGroup<T>[];
 
     /**
-     * Optional callback invoked whenever the active expanded row changes.
-     */
-    onActiveChange?: (value: string | null) => void;
-
-    /**
      * URL query parameter name backing `<ExpandableScheduleGroup>`.
      */
     queryParam: string;
@@ -85,7 +80,6 @@ export function GroupedExpandableFeed<T>(props: GroupedExpandableFeedProps<T>) {
         emptyDescription,
         emptyTitle,
         groups,
-        onActiveChange,
         queryParam,
         renderItem,
     } = props;
@@ -94,7 +88,7 @@ export function GroupedExpandableFeed<T>(props: GroupedExpandableFeedProps<T>) {
         return <EmptyStateCard description={emptyDescription} title={emptyTitle} />;
 
     return (
-        <ExpandableScheduleGroup onChange={onActiveChange} queryParam={queryParam}>
+        <ExpandableScheduleGroup queryParam={queryParam}>
             { groups.map(group => (
                 <ScheduleSection key={group.key} title={group.label} variant="segmented">
                     { group.items.map(renderItem) }

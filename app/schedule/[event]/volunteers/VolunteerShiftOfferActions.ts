@@ -47,6 +47,18 @@ type CancelTransactionResult =
     | { status: 'past-or-active' }
     | { status: 'unavailable' };
 
+const kOfferErrors: Record<Exclude<OfferTransactionResult['status'], 'ok'>, string> = {
+    'past-or-active': 'This shift has already started or finished.',
+    'already-offered': 'An offer has already been requested for this shift.',
+    unavailable: 'This shift is no longer assigned to you.',
+};
+
+const kCancelOfferErrors: Record<Exclude<CancelTransactionResult['status'], 'ok'>, string> = {
+    'past-or-active': 'This shift has already started or finished.',
+    'not-offered': 'This shift does not have an active offer request.',
+    unavailable: 'This shift is no longer assigned to you. Someone may have claimed it.',
+};
+
 type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function selectShiftOfferRow(
@@ -177,26 +189,8 @@ export async function offerShift(formData: unknown) {
             };
         });
 
-        if (result.status === 'past-or-active') {
-            return {
-                success: false,
-                error: 'This shift has already started or finished.',
-            };
-        }
-
-        if (result.status === 'already-offered') {
-            return {
-                success: false,
-                error: 'An offer has already been requested for this shift.',
-            };
-        }
-
-        if (result.status === 'unavailable') {
-            return {
-                success: false,
-                error: 'This shift is no longer assigned to you.',
-            };
-        }
+        if (result.status !== 'ok')
+            return { success: false, error: kOfferErrors[result.status] };
 
         invalidateCache('event.schedule', { eventId: event.id });
 
@@ -292,26 +286,8 @@ export async function cancelShiftOffer(formData: unknown) {
             };
         });
 
-        if (result.status === 'past-or-active') {
-            return {
-                success: false,
-                error: 'This shift has already started or finished.',
-            };
-        }
-
-        if (result.status === 'not-offered') {
-            return {
-                success: false,
-                error: 'This shift does not have an active offer request.',
-            };
-        }
-
-        if (result.status === 'unavailable') {
-            return {
-                success: false,
-                error: 'This shift is no longer assigned to you. Someone may have claimed it.',
-            };
-        }
+        if (result.status !== 'ok')
+            return { success: false, error: kCancelOfferErrors[result.status] };
 
         invalidateCache('event.schedule', { eventId: event.id });
 

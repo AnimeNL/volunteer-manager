@@ -3,23 +3,12 @@
 
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useState } from 'react';
-
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
-
+import type { TeamMarkdownField } from '../components/TeamMarkdownDialog';
 import type { VolunteerTeamNote } from './VolunteerDirectory';
+import { TeamMarkdownEditor } from '../components/TeamMarkdownEditor';
 
-const VolunteerNotesDialog = dynamic(
-    () => import('./VolunteerNotesDialog').then(m => m.VolunteerNotesDialog),
-    { ssr: false },
-);
+import { updateVolunteerNotesAction } from './VolunteerNotesActions';
 
-/**
- * Props accepted by the `<VolunteerNotesEditor>` component.
- */
 interface VolunteerNotesEditorProps {
     editableNotes: readonly VolunteerTeamNote[];
     eventSlug: string;
@@ -29,43 +18,29 @@ interface VolunteerNotesEditorProps {
 }
 
 /**
- * Card-level edit icon button that lazily loads `<VolunteerNotesDialog>` when first opened.
+ * Card-level edit button for team-scoped volunteer notes.
  */
 export function VolunteerNotesEditor(props: VolunteerNotesEditorProps) {
-    const [ hasOpened, setHasOpened ] = useState(false);
-    const [ open, setOpen ] = useState(false);
-
-    const handleOpen = () => {
-        setHasOpened(true);
-        setOpen(true);
-    };
-
-    const handleClose = () => {
-        setOpen(false);
-    };
-
-    const actionLabel = props.hasExistingNotes ? 'Edit notes' : 'Add notes';
+    const fields: TeamMarkdownField[] = props.editableNotes.map(entry => ({
+        ariaLabel: `Notes for ${entry.teamName}`,
+        initialValue: entry.notes,
+        key: entry.teamSlug,
+        label: entry.teamName,
+        placeholder: `Notes for ${entry.teamName}…`,
+        teamColour: entry.teamColour,
+    }));
 
     return (
-        <>
-            <Tooltip title={actionLabel}>
-                <IconButton
-                    aria-label={actionLabel}
-                    color="primary"
-                    onClick={handleOpen}
-                    size="small"
-                    sx={{ flexShrink: 0, mr: -0.5 }}>
-                    <EditOutlinedIcon fontSize="small" />
-                </IconButton>
-            </Tooltip>
-            { hasOpened &&
-                <VolunteerNotesDialog
-                    editableNotes={props.editableNotes}
-                    eventSlug={props.eventSlug}
-                    onClose={handleClose}
-                    open={open}
-                    userId={props.userId}
-                    volunteerName={props.volunteerName} /> }
-        </>
+        <TeamMarkdownEditor
+            actionLabel={props.hasExistingNotes ? 'Edit notes' : 'Add notes'}
+            buttonSx={{ flexShrink: 0, mr: -0.5 }}
+            description="Visible to team leads. Markdown works; leave blank to clear."
+            fields={fields}
+            onSave={changes => updateVolunteerNotesAction({
+                event: props.eventSlug,
+                updates: changes.map(({ key, value }) => ({ notes: value, team: key })),
+                userId: props.userId,
+            })}
+            title={`Notes for ${props.volunteerName}`} />
     );
 }

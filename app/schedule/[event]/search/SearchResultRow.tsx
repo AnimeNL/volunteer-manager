@@ -161,7 +161,7 @@ const kWhitespacePattern = /\s+/;
  * Pre-normalized search query metadata shared across rendered search rows to avoid re-normalizing
  * and re-splitting per row.
  */
-export interface HighlightQuery {
+interface HighlightQuery {
     normalized: string;
     rawLength: number;
     tokens: readonly string[];

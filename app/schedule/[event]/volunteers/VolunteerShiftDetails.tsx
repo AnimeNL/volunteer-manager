@@ -77,6 +77,35 @@ function NoReliefIndicator(props: { variant: 'inline' | 'pill' }) {
     );
 }
 
+function ShiftDetailTile(props: React.PropsWithChildren<{
+    halfWidth: boolean;
+    heading: React.ReactNode;
+    trailing?: React.ReactNode;
+}>) {
+    return (
+        <Grid size={{ xs: 12, md: props.halfWidth ? 6 : 12 }}>
+            <Stack spacing={0.75} sx={{
+                bgcolor: 'm3.sheet',
+                borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
+                px: 1.5,
+                py: 1.25,
+            }}>
+                <Stack direction="row" spacing={1} sx={{
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    minWidth: 0,
+                }}>
+                    <Typography color="textSecondary" variant="overline">
+                        {props.heading}
+                    </Typography>
+                    {props.trailing}
+                </Stack>
+                {props.children}
+            </Stack>
+        </Grid>
+    );
+}
+
 /**
  * Renders the expanded operational details for a shift: location, high-contrast "View details" CTA,
  * cross-team colleagues, and post-shift coverage or minimal relief notice.
@@ -104,6 +133,26 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     const showNoReliefPill = !hasColleagues && showNoRelief;
     const showHeaderRow = !!location || showSoloLabel || showNoReliefPill || showOfferButton ||
         activityId !== undefined;
+    const locationNode = location && (
+        location.id !== undefined ? (
+            <MuiLink
+                component={Link}
+                href={getSchedulePath(eventSlug, `/locations/${location.id}`)}
+                noWrap
+                sx={{ color: 'secondary.contrastText', minWidth: 0 }}
+                underline="hover"
+                variant="body2">
+                {location.label}
+            </MuiLink>
+        ) : (
+            <Typography
+                noWrap
+                sx={{ color: 'secondary.contrastText', minWidth: 0 }}
+                variant="body2">
+                {location.label}
+            </Typography>
+        )
+    );
 
     return (
         <Stack spacing={1.5} sx={{ px: 1.5, pb: 1.5, pt: 0.25 }} useFlexGap>
@@ -119,23 +168,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                             <PlaceOutlinedIcon
                                 fontSize="small"
                                 sx={{ color: 'primary.main', flexShrink: 0 }} />
-                            { location.id !== undefined &&
-                                <MuiLink
-                                    component={Link}
-                                    href={getSchedulePath(eventSlug, `/locations/${location.id}`)}
-                                    noWrap
-                                    sx={{ color: 'secondary.contrastText', minWidth: 0 }}
-                                    underline="hover"
-                                    variant="body2">
-                                    {location.label}
-                                </MuiLink> }
-                            { location.id === undefined &&
-                                <Typography
-                                    noWrap
-                                    sx={{ color: 'secondary.contrastText', minWidth: 0 }}
-                                    variant="body2">
-                                    {location.label}
-                                </Typography> }
+                            {locationNode}
                         </Stack> }
                     { !location && showSoloLabel &&
                         <Typography color="textSecondary" variant="caption">
@@ -182,55 +215,27 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
             { (hasColleagues || hasAfter) &&
                 <Grid container spacing={1.5}>
                     { hasColleagues &&
-                        <Grid size={{ xs: 12, md: hasAfter ? 6 : 12 }}>
-                            <Stack spacing={0.75} sx={{
-                                bgcolor: 'm3.sheet',
-                                borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
-                                px: 1.5,
-                                py: 1.25,
-                            }}>
-                                <Stack direction="row" spacing={1} sx={{
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    minWidth: 0,
-                                }}>
-                                    <Typography color="textSecondary" variant="overline">
-                                        Working with · {colleagues.length}
-                                    </Typography>
-                                    { showNoRelief &&
-                                        <NoReliefIndicator variant="inline" /> }
-                                </Stack>
-                                <ShiftPersonList eventSlug={eventSlug} people={colleagues} />
-                            </Stack>
-                        </Grid> }
+                        <ShiftDetailTile
+                            halfWidth={hasAfter}
+                            heading={`Working with · ${colleagues.length}`}
+                            trailing={showNoRelief && <NoReliefIndicator variant="inline" />}>
+                            <ShiftPersonList eventSlug={eventSlug} people={colleagues} />
+                        </ShiftDetailTile> }
 
                     { hasAfter &&
-                        <Grid size={{ xs: 12, md: hasColleagues ? 6 : 12 }}>
-                            <Stack spacing={0.75} sx={{
-                                bgcolor: 'm3.sheet',
-                                borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
-                                px: 1.5,
-                                py: 1.25,
-                            }}>
-                                <Stack direction="row" spacing={1} sx={{
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                }}>
-                                    <Typography color="textSecondary" variant="overline">
-                                        {isSelf ? 'After your shift' : 'After this shift'}
-                                    </Typography>
-                                    { !hasColleagues &&
-                                        <Typography color="textSecondary" variant="caption">
-                                            Solo shift
-                                        </Typography> }
-                                </Stack>
-                                <ShiftPersonList
-                                    eventSlug={eventSlug}
-                                    mobileMaxVisible={kMaxVisibleAfterMobile}
-                                    people={after}
-                                    showUntil />
-                            </Stack>
-                        </Grid> }
+                        <ShiftDetailTile
+                            halfWidth={hasColleagues}
+                            heading={isSelf ? 'After your shift' : 'After this shift'}
+                            trailing={!hasColleagues &&
+                                <Typography color="textSecondary" variant="caption">
+                                    Solo shift
+                                </Typography>}>
+                            <ShiftPersonList
+                                eventSlug={eventSlug}
+                                mobileMaxVisible={kMaxVisibleAfterMobile}
+                                people={after}
+                                showUntil />
+                        </ShiftDetailTile> }
                 </Grid> }
             { isSelf && !!offerStatus &&
                 <VolunteerShiftOfferWarning

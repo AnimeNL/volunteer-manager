@@ -2,8 +2,9 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { EventState, EventTeam } from '@lib/event';
-import type { OverviewTeamSummary } from './OverviewExpandableCard';
+import type { OverviewTeamSummary } from './overviewTeamSummaries';
 import type { VolunteerAccess } from '../lib/access';
+import { buildOverviewTeamSummaries } from './overviewTeamSummaries';
 
 /**
  * Lookahead window (30 minutes) before a shift starts during which unseen-schedule warnings apply.
@@ -131,18 +132,5 @@ export function selectOverviewUnseenShifts(
         lhs.firstName.localeCompare(rhs.firstName) ||
         lhs.name.localeCompare(rhs.name));
 
-    const teams: OverviewTeamSummary[] = [];
-    for (const team of leadTeams) {
-        const count = teamCounts.get(team.id);
-        if (count) {
-            teams.push({
-                colourDark: team.colourDark,
-                colourLight: team.colourLight,
-                count,
-                name: team.name,
-            });
-        }
-    }
-
-    return { teams, volunteers: flagged };
+    return { teams: buildOverviewTeamSummaries(leadTeams, teamCounts), volunteers: flagged };
 }

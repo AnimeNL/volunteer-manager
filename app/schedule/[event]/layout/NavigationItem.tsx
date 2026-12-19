@@ -37,11 +37,11 @@ const NavigationSheetContext = createContext<boolean>(false);
  */
 export function NavigationSheetList(props: React.PropsWithChildren) {
     return (
-        <NavigationSheetContext.Provider value={true}>
+        <NavigationSheetContext value={true}>
             <List disablePadding>
                 {props.children}
             </List>
-        </NavigationSheetContext.Provider>
+        </NavigationSheetContext>
     );
 }
 
@@ -95,13 +95,12 @@ interface NavigationLinkProps {
  */
 export function NavigationLink(props: NavigationLinkProps) {
     const sheet = useContext(NavigationSheetContext);
+    const icon = props.selected && props.activeIcon ? props.activeIcon : props.icon;
 
     return (
         <NavigationPill component={Link} hasAction={props.hasAction} href={props.href}
                         onClick={props.onClick} selected={props.selected} sheet={sheet}>
-            <ListItemIcon>
-                { props.selected && props.activeIcon ? props.activeIcon : props.icon }
-            </ListItemIcon>
+            <ListItemIcon>{icon}</ListItemIcon>
             <ListItemText primary={props.label} slotProps={{ primary: { variant: 'body2' } }} />
             { props.trailing }
         </NavigationPill>
@@ -111,7 +110,7 @@ export function NavigationLink(props: NavigationLinkProps) {
 /**
  * Sub-item rendered inside an <ExpandableNavigationSection>.
  */
-export interface NavigationSubItem {
+interface NavigationSubItem {
     href: string;
     key: string | number;
     label: string;
