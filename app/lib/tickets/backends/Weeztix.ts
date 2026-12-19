@@ -2,10 +2,10 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { EventTicketCategory, EventTicketProvider } from '@lib/database';
-import type { FinancialFilter, FinancialFilterOptions, ProviderProduct, ProviderProductSales,
-    Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketFinancialSummary,
-    TicketSearchRequest, TicketSearchResults, TicketSearchSortField, TicketStatistics, TicketType,
-    VolunteerTicket } from '../Types';
+import type { FinancialFilter, FinancialFilterOptions, OrderScanAction, ProviderProduct,
+    ProviderProductSales, Purchase, PurchaseDetails, Ticket, TicketConfiguration,
+    TicketFinancialSummary, TicketSearchRequest, TicketSearchResults, TicketSearchSortField,
+    TicketStatistics, TicketType, VolunteerTicket } from '../Types';
 import type { TicketService, TicketServiceCapabilities } from '../TicketService';
 import { Cache } from '@lib/cache';
 import { computeWeeztixTicketCapacity, createWeeztixClient } from '@lib/integrations/weeztix';
@@ -128,14 +128,17 @@ function compareTicketSearchResults(
 export class Weeztix implements TicketService {
     #companyId: string | undefined;
     #eventId: string;
+    #scannerGuid: string | undefined;
     #shopId: string | undefined;
     #volunteerTicketGuid: string | undefined;
 
     constructor(
-        eventId: string, companyId?: string, volunteerTicketGuid?: string, shopId?: string)
+        eventId: string, companyId?: string, volunteerTicketGuid?: string, shopId?: string,
+        scannerGuid?: string)
     {
         this.#eventId = eventId;
         this.#companyId = companyId;
+        this.#scannerGuid = scannerGuid;
         this.#shopId = shopId;
         this.#volunteerTicketGuid = volunteerTicketGuid;
     }
@@ -155,6 +158,7 @@ export class Weeztix implements TicketService {
             canFetchOrderDetails: true,
             canManageVolunteerTickets: !!this.#volunteerTicketGuid,
             canResendConfirmation: true,
+            canScanBarcodes: !!this.#scannerGuid,
             canUpdateOrder: true,
         } as const;
     }
@@ -450,6 +454,25 @@ export class Weeztix implements TicketService {
         return hasWeeztixSales(this.#eventId);
     }
 
+    async listOrderScanActions(purchaseId: number | string)
+        : Promise<OrderScanAction[] | undefined>
+    {
+        try {
+            const client = await createWeeztixClient(/* optionalMetadataFields= */ true);
+            const actions = await client.listOrderScanActions(String(purchaseId));
+
+            return actions.map(entry => ({
+                action: entry.action,
+                ticketId: entry.order_ticket_id ?? undefined,
+                submittedAt: Temporal.Instant.from(entry.submitted_at).toZonedDateTimeISO('UTC'),
+                createdAt: Temporal.Instant.from(entry.created_at).toZonedDateTimeISO('UTC'),
+            }));
+        } catch (error) {
+            console.error('Unable to list Weeztix order scan actions:', error);
+            return undefined;
+        }
+    }
+
     async listTicketConfigurations(eventId: number): Promise<TicketConfiguration[]> {
         return listTicketConfigurationsByProvider(eventId, 'Weeztix');
     }
@@ -600,6 +623,32 @@ export class Weeztix implements TicketService {
         }
 
         return tickets;
+    }
+
+    async scanBarcodeIn(barcode: string): Promise<boolean> {
+        if (!this.#scannerGuid)
+            return false;
+
+        try {
+            const client = await createWeeztixClient(/* optionalMetadataFields= */ true);
+            return await client.scanBarcodeIn(barcode, this.#scannerGuid);
+        } catch (error) {
+            console.error('Unable to scan Weeztix barcode in:', error);
+            return false;
+        }
+    }
+
+    async scanBarcodeOut(barcode: string): Promise<boolean> {
+        if (!this.#scannerGuid)
+            return false;
+
+        try {
+            const client = await createWeeztixClient(/* optionalMetadataFields= */ true);
+            return await client.scanBarcodeOut(barcode, this.#scannerGuid);
+        } catch (error) {
+            console.error('Unable to scan Weeztix barcode out:', error);
+            return false;
+        }
     }
 
     async searchTickets(request: TicketSearchRequest): Promise<TicketSearchResults> {

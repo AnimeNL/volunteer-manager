@@ -48,7 +48,8 @@ export async function createTicketService(eventIdentifier: number | string)
                     event.integrations.weeztixEventId,
                     weeztixCompanyId,
                     event.tickets?.weeztixVolunteerTicketGuid ?? event.tickets?.volunteerTicketId,
-                    event.tickets?.weeztixShopGuid);
+                    event.tickets?.weeztixShopGuid,
+                    event.tickets?.weeztixScannerGuid);
             }
 
             break;

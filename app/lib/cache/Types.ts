@@ -142,6 +142,11 @@ export interface CachedEvent {
         volunteerTicketId?: string;
 
         /**
+         * GUID of the Weeztix scanner type used for barcode scanning.
+         */
+        weeztixScannerGuid?: string;
+
+        /**
          * GUID of the Weeztix shop used for ticket automation.
          */
         weeztixShopGuid?: string;

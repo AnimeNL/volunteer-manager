@@ -4,6 +4,31 @@
 import type { EventTicketCategory } from '@lib/database';
 
 /**
+ * Action recorded against an order's tickets by a scanner.
+ */
+export interface OrderScanAction {
+    /**
+     * Action that took place (`check`, `scan`, or `unscan`).
+     */
+    action: 'check' | 'scan' | 'unscan';
+
+    /**
+     * Provider-specific identifier of the ticket within the order, when available.
+     */
+    ticketId?: string;
+
+    /**
+     * Timestamp when the scan action was originally submitted on the scanner.
+     */
+    submittedAt: Temporal.ZonedDateTime;
+
+    /**
+     * Timestamp when the scan action was persisted by the ticketing provider.
+     */
+    createdAt: Temporal.ZonedDateTime;
+}
+
+/**
  * Interface that describes a singular purchase, that may contain multiple individual tickets.
  */
 export interface Purchase {

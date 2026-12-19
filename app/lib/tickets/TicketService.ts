@@ -2,10 +2,10 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { EventTicketCategory, EventTicketProvider } from '@lib/database';
-import type { FinancialFilter, FinancialFilterOptions, ProviderProduct, ProviderProductSales,
-    Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketFinancialSummary,
-    TicketSearchRequest, TicketSearchResults, TicketStatistics, TicketType, VolunteerTicket }
-    from './Types';
+import type { FinancialFilter, FinancialFilterOptions, OrderScanAction, ProviderProduct,
+    ProviderProductSales, Purchase, PurchaseDetails, Ticket, TicketConfiguration,
+    TicketFinancialSummary, TicketSearchRequest, TicketSearchResults, TicketStatistics, TicketType,
+    VolunteerTicket } from './Types';
 
 /**
  * Capabilities exposed by a `TicketService` implementation, used to gate UI controls and server
@@ -36,6 +36,11 @@ export interface TicketServiceCapabilities {
      * Whether this ticket service supports re-sending order confirmation e-mails.
      */
     readonly canResendConfirmation: boolean;
+
+    /**
+     * Whether this ticket service supports scanning barcodes in and out.
+     */
+    readonly canScanBarcodes: boolean;
 
     /**
      * Whether this ticket service supports updating order and ticket details.
@@ -136,6 +141,12 @@ export interface TicketService {
     hasSales(): Promise<boolean>;
 
     /**
+     * Lists the scan actions recorded for the purchase identified by `purchaseId`, or `undefined`
+     * when scan actions cannot be fetched or are unsupported by this provider.
+     */
+    listOrderScanActions(purchaseId: number | string): Promise<OrderScanAction[] | undefined>;
+
+    /**
      * Lists the ticket configurations that exist for the given `eventId`.
      */
     listTicketConfigurations(eventId: number): Promise<TicketConfiguration[]>;
@@ -156,6 +167,16 @@ export interface TicketService {
      */
     listVolunteerTickets(
         eventId: number, userIds?: number[]): Promise<Map<number, VolunteerTicket>>;
+
+    /**
+     * Scans `barcode` in using the configured scanner for this event.
+     */
+    scanBarcodeIn(barcode: string): Promise<boolean>;
+
+    /**
+     * Scans `barcode` out using the configured scanner for this event.
+     */
+    scanBarcodeOut(barcode: string): Promise<boolean>;
 
     /**
      * Searches for tickets matching the given `request`.

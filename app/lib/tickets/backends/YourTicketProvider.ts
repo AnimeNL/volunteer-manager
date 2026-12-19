@@ -2,10 +2,10 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { EventTicketCategory, EventTicketProvider } from '@lib/database';
-import type { FinancialFilter, FinancialFilterOptions, ProviderProduct, ProviderProductSales,
-    Purchase, PurchaseDetails, Ticket, TicketConfiguration, TicketFinancialSummary,
-    TicketSearchRequest, TicketSearchResults, TicketStatistics, TicketType, VolunteerTicket }
-    from '../Types';
+import type { FinancialFilter, FinancialFilterOptions, OrderScanAction, ProviderProduct,
+    ProviderProductSales, Purchase, PurchaseDetails, Ticket, TicketConfiguration,
+    TicketFinancialSummary, TicketSearchRequest, TicketSearchResults, TicketStatistics, TicketType,
+    VolunteerTicket } from '../Types';
 import type { TicketService, TicketServiceCapabilities } from '../TicketService';
 import { fetchYourTicketProviderProductSales, fetchYourTicketProviderProducts,
     hasYourTicketProviderSales } from './YourTicketProviderFinancialData';
@@ -43,6 +43,7 @@ export class YourTicketProvider implements TicketService {
             canFetchOrderDetails: false,
             canManageVolunteerTickets: false,
             canResendConfirmation: false,
+            canScanBarcodes: false,
             canUpdateOrder: false,
         } as const;
     }
@@ -198,6 +199,12 @@ export class YourTicketProvider implements TicketService {
         return hasYourTicketProviderSales(this.#eventId);
     }
 
+    async listOrderScanActions(_purchaseId: number | string)
+        : Promise<OrderScanAction[] | undefined>
+    {
+        return undefined;
+    }
+
     async listTicketConfigurations(eventId: number): Promise<TicketConfiguration[]> {
         return listTicketConfigurationsByProvider(eventId, 'YourTicketProvider');
     }
@@ -278,6 +285,14 @@ export class YourTicketProvider implements TicketService {
         }
 
         return tickets;
+    }
+
+    async scanBarcodeIn(_barcode: string): Promise<boolean> {
+        throw new Error('Not implemented');
+    }
+
+    async scanBarcodeOut(_barcode: string): Promise<boolean> {
+        throw new Error('Not implemented');
     }
 
     async searchTickets(request: TicketSearchRequest): Promise<TicketSearchResults> {

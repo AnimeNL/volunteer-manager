@@ -67,6 +67,7 @@ export async function getEvent(event: number | string): Promise<CachedEvent | un
                 enableAutoGrant: tEvents.ticketsAutoGrantEnabled,
                 enableAutoRevoke: tEvents.ticketsAutoRevokeEnabled,
                 volunteerTicketId: tEvents.ticketsAutoGrantTicketId,
+                weeztixScannerGuid: tEvents.eventWeeztixScannerGuid,
                 weeztixShopGuid: tEvents.eventWeeztixShopGuid,
                 weeztixVolunteerTicketGuid: tEvents.eventWeeztixVolunteerTicketGuid,
             },
