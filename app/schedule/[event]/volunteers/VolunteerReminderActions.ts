@@ -3,6 +3,7 @@
 
 'use server';
 
+import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod/v4';
 
@@ -49,21 +50,26 @@ async function maybeSendSmsWelcome(userId: number, phoneNumber: string): Promise
     if (lastWelcomeTime !== undefined && now - lastWelcomeTime < kSmsWelcomeCooldownMs)
         return;
 
-    const body = await readRcsStaticMessage('opt-in');
+    const [ body, configuredSourceUserId ] = await Promise.all([
+        readRcsStaticMessage('opt-in'),
+        readSetting('system-role-account-user-id'),
+    ]);
     if (!body)
         return;
 
-    const sourceUserId = (await readSetting('system-role-account-user-id')) ?? 1;
+    const sourceUserId = configuredSourceUserId ?? 1;
 
-    await writeUserSetting(userId, 'user-schedule-reminder-sms-welcome-time', now);
-    await SendSmsTask.Schedule({
-        to: phoneNumber,
-        message: body,
-        attribution: {
-            sourceUserId,
-            targetUserId: userId,
-        },
-    });
+    await Promise.all([
+        writeUserSetting(userId, 'user-schedule-reminder-sms-welcome-time', now),
+        SendSmsTask.Schedule({
+            to: phoneNumber,
+            message: body,
+            attribution: {
+                sourceUserId,
+                targetUserId: userId,
+            },
+        }),
+    ]);
 }
 
 /**
@@ -86,10 +92,11 @@ export async function updateReminderChannel(event: string, channel: ReminderChan
     return executeServerAction(
         { channel, event }, kUpdateReminderChannelData, async (data, props) =>
     {
-        const { event } = await requireScheduleAccess(
-            props.authenticationContext, data.event);
+        const [ { event }, { enabledChannels } ] = await Promise.all([
+            requireScheduleAccess(props.authenticationContext, data.event),
+            readReminderSettings(),
+        ]);
 
-        const { enabledChannels } = await readReminderSettings();
         if (!enabledChannels.size)
             return { success: false, error: 'Reminders are currently disabled.' };
 
@@ -133,7 +140,7 @@ export async function updateReminderChannel(event: string, channel: ReminderChan
             data.channel === 'off' ? undefined : data.channel);
 
         if (data.channel === 'sms' && phoneNumber)
-            await maybeSendSmsWelcome(props.user.id, phoneNumber);
+            after(() => maybeSendSmsWelcome(props.user.id, phoneNumber));
 
         if (data.channel !== 'off') {
             const recipient = data.channel === 'email' ? props.user.username! : phoneNumber!;
@@ -145,18 +152,21 @@ export async function updateReminderChannel(event: string, channel: ReminderChan
                     recipient,
                 });
         } else if (previousChannel) {
-            const recipient = previousChannel === 'email'
-                ? props.user.username
-                : await loadUserPhoneNumber(props.user.id);
+            const user = props.user;
+            after(async () => {
+                const recipient = previousChannel === 'email'
+                    ? user.username
+                    : await loadUserPhoneNumber(user.id);
 
-            LogBuilder.for('ReminderOptOut')
-                .withInitiatorUser(props.user)
-                .withAffectedUser(props.user)
-                .record({
-                    channel: previousChannel,
-                    recipient: recipient ?? '',
-                    suffix: '',
-                });
+                await LogBuilder.for('ReminderOptOut')
+                    .withInitiatorUser(user)
+                    .withAffectedUser(user)
+                    .recordImmediately({
+                        channel: previousChannel,
+                        recipient: recipient ?? '',
+                        suffix: '',
+                    });
+            });
         }
 
         revalidatePath(getSchedulePath(event.slug, '/schedule'));

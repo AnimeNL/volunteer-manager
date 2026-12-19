@@ -1,10 +1,17 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { mockAfter } from '@lib/test/nextMocks';
 import { spyOnAuthUser } from '@lib/test/authMock';
+import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { updateReminderChannel } from './VolunteerReminderActions';
+
+async function flushAfter() {
+    for (const [ fn ] of mockAfter.mock.calls.splice(0))
+        await fn();
+}
 
 const mockGetStaticContent = vi.fn();
 const mockReadSetting = vi.fn();
@@ -14,6 +21,7 @@ const mockRequireAuth = vi.fn();
 const mockScheduleSms = vi.fn();
 const mockWriteUserSetting = vi.fn();
 spyOnAuthUser();
+spyOnRecordedLogs();
 
 vi.mock('../lib/access', () => ({
     requireScheduleAccess: (...args: unknown[]) => mockRequireAuth(...args),
@@ -75,6 +83,7 @@ describe('VolunteerReminderActions', () => {
 
         mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
         await updateReminderChannel('2026', 'sms');
+        await flushAfter();
         expect(mockScheduleSms).toHaveBeenCalledTimes(1);
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-sms-welcome-time', firstTimestamp);
@@ -86,6 +95,7 @@ describe('VolunteerReminderActions', () => {
         });
         mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
         await updateReminderChannel('2026', 'sms');
+        await flushAfter();
         expect(mockScheduleSms).toHaveBeenCalledTimes(1);
 
         // After 10 minutes: welcome message should be sent again.
@@ -95,6 +105,7 @@ describe('VolunteerReminderActions', () => {
         });
         mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
         await updateReminderChannel('2026', 'sms');
+        await flushAfter();
         expect(mockScheduleSms).toHaveBeenCalledTimes(2);
     });
 

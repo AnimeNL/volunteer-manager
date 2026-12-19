@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import 'server-only';
+import { after } from 'next/server';
 import { cache } from 'react';
 
 import type { CachedEvent } from '@lib/cache';
@@ -9,8 +10,8 @@ import type { EventShiftAssignment, EventState } from '@lib/event';
 import type { User } from '@lib/auth';
 import { Cache } from '@lib/cache';
 import { LogBuilder } from '@lib/log';
-import { PromptExecutor } from '@lib/ai/PromptExecutor';
 import { PromptFactory } from '@lib/ai/PromptFactory';
+import { createAiClient } from '@lib/integrations/genai';
 import { formatDate } from '@lib/Temporal';
 import { toEventTime } from '../lib/programTime';
 import db, { tNardo, tNardoPersonalised, tUsersEvents } from '@lib/database';
@@ -193,11 +194,16 @@ async function generatePersonalisedAdvice(params: {
 }): Promise<string> {
     const { currentTime, entry, event, eventState, user } = params;
 
-    const tenure = await db.selectFrom(tUsersEvents)
-        .where(tUsersEvents.userId.equals(user.id)
-            .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
-        .selectOneColumn(db.countDistinct(tUsersEvents.eventId))
-        .executeSelectOne();
+    const prompt = PromptFactory.createById('nardo-personalised-advice');
+    const [ tenure, , client ] = await Promise.all([
+        db.selectFrom(tUsersEvents)
+            .where(tUsersEvents.userId.equals(user.id)
+                .and(tUsersEvents.registrationStatus.equals(kRegistrationStatus.Accepted)))
+            .selectOneColumn(db.countDistinct(tUsersEvents.eventId))
+            .executeSelectOne(),
+        prompt.template,
+        createAiClient(),
+    ]);
 
     const currentLocalDate = formatDate(
         currentTime.withTimeZone(event.timeZone), 'dddd, MMMM Do, YYYY [at] HH:mm');
@@ -206,10 +212,7 @@ async function generatePersonalisedAdvice(params: {
     const endDate = formatDate(
         event.endTime.withTimeZone(event.timeZone), 'dddd, MMMM Do, YYYY [at] h:mm A');
 
-    const prompt = PromptFactory.createById('nardo-personalised-advice');
-    const executor = PromptExecutor.forPrompt(prompt);
-
-    const parameters: Parameters<typeof executor.execute>[0] = {
+    const nardoPersonalisedInput = await prompt.evaluate({
         additionalContext: buildVolunteerShiftContext(
             eventState, event.timeZone, user.id, currentTime),
         advice: entry.advice,
@@ -224,31 +227,36 @@ async function generatePersonalisedAdvice(params: {
             name: event.name,
             startDate,
         },
-    };
+    });
 
-    const nardoPersonalisedInput = await prompt.evaluate(parameters);
-    const response = await executor.execute(parameters);
+    const response = await client.safeGenerateText({
+        complexity: prompt.complexity,
+        prompt: nardoPersonalisedInput,
+        systemPrompt: prompt.systemPrompt,
+    });
     if (!response.success)
         throw new AdviceGenerationError(response.error);
 
     const nardoPersonalisedOutput = response.text;
 
-    const insertId = await db.insertInto(tNardoPersonalised)
-        .set({
-            nardoPersonalisedDate: db.currentZonedDateTime(),
-            nardoPersonalisedInput,
-            nardoPersonalisedOutput,
-            nardoPersonalisedUserId: user.id,
-        })
-        .returningLastInsertedId()
-        .executeInsert();
+    after(async () => {
+        const insertId = await db.insertInto(tNardoPersonalised)
+            .set({
+                nardoPersonalisedDate: db.currentZonedDateTime(),
+                nardoPersonalisedInput,
+                nardoPersonalisedOutput,
+                nardoPersonalisedUserId: user.id,
+            })
+            .returningLastInsertedId()
+            .executeInsert();
 
-    LogBuilder.for('CreateNardoPersonalisedAdvice')
-        .withCondition(!!insertId)
-        .withInitiatorUser(user)
-        .record({
-            id: insertId,
-        });
+        await LogBuilder.for('CreateNardoPersonalisedAdvice')
+            .withCondition(!!insertId)
+            .withInitiatorUser(user)
+            .recordImmediately({
+                id: insertId,
+            });
+    });
 
     return nardoPersonalisedOutput;
 }

@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { mockAfter } from '@lib/test/nextMocks';
 import { spyOnAuthUser } from '@lib/test/authMock';
 import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
@@ -8,6 +9,11 @@ import { zdt } from '@lib/test/eventState';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { cancelShiftOffer, offerShift } from './VolunteerShiftOfferActions';
+
+async function flushAfter() {
+    for (const [ fn ] of mockAfter.mock.calls.splice(0))
+        await fn();
+}
 
 const mockInvalidateCache = spyOnInvalidateCache();
 const mockLogRecord = spyOnRecordedLogs();
@@ -82,6 +88,7 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('commit');
 
         const result = await offerShift({ event: '2026', scheduleId: 101 });
+        await flushAfter();
         expect(result).toEqual({ close: true, refresh: true, success: true });
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
         expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({
@@ -111,6 +118,7 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('commit');
 
         const result = await offerShift({ event: '2026', scheduleId: 101 });
+        await flushAfter();
         expect(result).toEqual({ close: true, refresh: true, success: true });
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
         expect(mockPublish).not.toHaveBeenCalled();
@@ -132,6 +140,7 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('commit');
 
         const result = await offerShift({ event: '2026', scheduleId: 101 });
+        await flushAfter();
         expect(result).toEqual({ close: true, refresh: true, success: true });
         expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({
             type: 'ShiftOffer',

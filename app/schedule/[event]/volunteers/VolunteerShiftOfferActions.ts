@@ -3,6 +3,7 @@
 
 'use server';
 
+import { after } from 'next/server';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
@@ -108,12 +109,12 @@ async function insertShiftOfferLog(
  */
 export async function offerShift(formData: unknown) {
     return executeServerAction(formData, kShiftOfferData, async (data, props) => {
-        const { currentTime, event, eventState, user } = await requireScheduleAccess(
-            props.authenticationContext, data.event);
-
-        const settings = await readSettings([
-            'schedule-enable-shift-offers',
-            'schedule-shift-offer-approval-cutoff-minutes',
+        const [ { currentTime, event, eventState, user }, settings ] = await Promise.all([
+            requireScheduleAccess(props.authenticationContext, data.event),
+            readSettings([
+                'schedule-enable-shift-offers',
+                'schedule-shift-offer-approval-cutoff-minutes',
+            ]),
         ]);
 
         if (!eventState || !settings['schedule-enable-shift-offers'])
@@ -213,7 +214,7 @@ export async function offerShift(formData: unknown) {
                 toEventTime(result.endMs, event.timeZone),
                 { includeDay: true });
 
-            await Publish({
+            after(() => Publish({
                 type: kSubscriptionType.ShiftOffer,
                 typeId: result.teamId,
                 sourceUserId: user.id,
@@ -227,7 +228,7 @@ export async function offerShift(formData: unknown) {
                     time: formattedTime,
                     userId: user.id,
                 },
-            });
+            }));
         }
 
         return { close: true, refresh: true, success: true };
