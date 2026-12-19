@@ -140,16 +140,24 @@ describe('OpenShiftSelector', () => {
 
         const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 2 });
         expect(data?.teams).toHaveLength(1);
-        expect(data?.teams[0].slots.map(s => ({
-            day: s.dayLabel,
-            noCover: s.noCover,
-            period: s.periodLabel,
-            time: s.timeLabel,
+        expect(data?.teams[0].defaultStartMs).toBe(h12);
+        expect(data?.teams[0].dayGroups.map(group => ({
+            day: group.dayLabel,
+            slots: group.slots.map(s => ({
+                noCover: s.noCover,
+                period: s.periodLabel,
+                time: s.timeLabel,
+            })),
         }))).toEqual([
-            { day: 'Saturday', noCover: true, period: 'Afternoon', time: '12:00–13:00' },
-            { day: 'Saturday', noCover: true, period: 'Afternoon', time: '14:00–15:00' },
-            { day: 'Saturday', noCover: false, period: 'Morning', time: '10:00–11:00' },
-            { day: 'Saturday', noCover: false, period: 'Afternoon', time: '13:00–14:00' },
+            {
+                day: 'Saturday',
+                slots: [
+                    { noCover: false, period: 'Morning', time: '10:00–11:00' },
+                    { noCover: true, period: 'Afternoon', time: '12:00–13:00' },
+                    { noCover: false, period: 'Afternoon', time: '13:00–14:00' },
+                    { noCover: true, period: 'Afternoon', time: '14:00–15:00' },
+                ],
+            },
         ]);
     });
 
@@ -161,7 +169,8 @@ describe('OpenShiftSelector', () => {
         });
 
         const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 1 });
-        expect(data?.teams[0].slots).toEqual([]);
+        expect(data?.teams[0].dayGroups).toEqual([]);
+        expect(data?.teams[0].defaultStartMs).toBeUndefined();
         expect(data?.teams[0].emptyReason).toBe('limit-reached');
         expect(data?.teams[0].cappedDays).toEqual([ 'Saturday' ]);
     });
@@ -174,7 +183,8 @@ describe('OpenShiftSelector', () => {
         });
 
         const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 2 });
-        expect(data?.teams[0].slots).toEqual([]);
+        expect(data?.teams[0].dayGroups).toEqual([]);
+        expect(data?.teams[0].defaultStartMs).toBeUndefined();
         expect(data?.teams[0].emptyReason).toBe('all-clash');
     });
 
@@ -190,7 +200,8 @@ describe('OpenShiftSelector', () => {
         });
 
         const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 2 });
-        expect(data?.teams[0].slots).toEqual([]);
+        expect(data?.teams[0].dayGroups).toEqual([]);
+        expect(data?.teams[0].defaultStartMs).toBeUndefined();
         expect(data?.teams[0].emptyReason).toBe('well-covered');
     });
 
@@ -202,13 +213,21 @@ describe('OpenShiftSelector', () => {
         });
 
         const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 2 });
-        expect(data?.teams[0].slots.map(s => ({
-            day: s.dayLabel,
-            period: s.periodLabel,
-            time: s.timeLabel,
+        expect(data?.teams[0].dayGroups.map(group => ({
+            day: group.dayLabel,
+            slots: group.slots.map(s => ({
+                period: s.periodLabel,
+                time: s.timeLabel,
+            })),
         }))).toEqual([
-            { day: 'Saturday', period: 'Night', time: '01:00–02:00' },
-            { day: 'Sunday', period: 'Morning', time: '08:00–09:00' },
+            {
+                day: 'Saturday',
+                slots: [ { period: 'Night', time: '01:00–02:00' } ],
+            },
+            {
+                day: 'Sunday',
+                slots: [ { period: 'Morning', time: '08:00–09:00' } ],
+            },
         ]);
     });
 });

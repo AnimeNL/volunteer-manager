@@ -72,9 +72,7 @@ export type BackupOfferEmptyReason = 'all-clash' | 'limit-reached' | 'well-cover
 /**
  * Single suggested 1-hour backup window for a volunteer to claim.
  */
-export interface BackupOfferSlot {
-    dayKey: string;
-    dayLabel: string;
+interface BackupOfferSlot {
     noCover: boolean;
     periodLabel: string;
     startMs: number;
@@ -82,12 +80,22 @@ export interface BackupOfferSlot {
 }
 
 /**
+ * Logical festival day grouping suggested backup offer slots for a team.
+ */
+interface BackupOfferDayGroup {
+    dayKey: string;
+    dayLabel: string;
+    slots: BackupOfferSlot[];
+}
+
+/**
  * Backup offer suggestions and cap state for one eligible team.
  */
 interface BackupOfferTeamData {
     cappedDays: string[];
+    dayGroups: BackupOfferDayGroup[];
+    defaultStartMs?: number;
     emptyReason?: BackupOfferEmptyReason;
-    slots: BackupOfferSlot[];
     teamColour: string;
     teamId: number;
     teamName: string;
@@ -103,12 +111,9 @@ export interface BackupOffersData {
 
 interface CandidateSlot {
     coverageCount: number;
-    dayKey: string;
-    dayLabel: string;
-    noCover: boolean;
-    periodLabel: string;
+    logicalDate: Temporal.PlainDate;
     startMs: number;
-    timeLabel: string;
+    startTime: Temporal.ZonedDateTime;
 }
 
 /**
@@ -163,11 +168,12 @@ export class OpenShiftSelector {
      * backup shift configured.
      */
     static resolveTeamBackupShiftId(eventState: EventState, teamId: number): number | undefined {
-        const backupShifts = eventState.shifts.getShifts({ teamId })
-            .filter(shift => shift.isBackup)
-            .sort((lhs, rhs) => lhs.id - rhs.id);
-
-        return backupShifts[0]?.id;
+        let minId: number | undefined;
+        for (const shift of eventState.shifts.getShifts({ teamId })) {
+            if (shift.isBackup && (minId === undefined || shift.id < minId))
+                minId = shift.id;
+        }
+        return minId;
     }
 
     /**
@@ -213,6 +219,7 @@ export class OpenShiftSelector {
         const timeZone = eventState.timeZone;
         const myAssignments = eventState.shifts.getAssignmentsForVolunteer(user.id);
         const entries: OpenShiftEntry[] = [];
+        let assignmentCursor = 0;
 
         for (const openShift of openShifts) {
             const shift = eventState.shifts.getShift(openShift.shiftId);
@@ -224,9 +231,20 @@ export class OpenShiftSelector {
             const end = toEventTime(openShift.endMs, timeZone);
 
             const isOwnOffer = openShift.userId === user.id;
-            const clashing = isOwnOffer
-                ? undefined
-                : OpenShiftSelector.findClashingAssignment(openShift, myAssignments);
+            let clashing: EventShiftAssignment | undefined;
+            if (!isOwnOffer) {
+                while (assignmentCursor < myAssignments.length &&
+                    myAssignments[assignmentCursor].endMs <= openShift.startMs)
+                {
+                    assignmentCursor++;
+                }
+                if (assignmentCursor < myAssignments.length &&
+                    myAssignments[assignmentCursor].startMs < openShift.endMs)
+                {
+                    clashing = myAssignments[assignmentCursor];
+                }
+            }
+
             const clashingShift = clashing
                 ? eventState.shifts.getShift(clashing.shiftId)
                 : undefined;
@@ -277,17 +295,16 @@ export class OpenShiftSelector {
         if (!eligibleTeamIds.size)
             return undefined;
 
-        const eligibleTeams = eventState.volunteers.getTeams()
-            .filter(team =>
-                eligibleTeamIds.has(team.id) &&
-                OpenShiftSelector.resolveTeamBackupShiftId(eventState, team.id) !== undefined)
-            .sort((lhs, rhs) => lhs.name.localeCompare(rhs.name));
+        const eligibleTeams = eventState.volunteers.getTeams().filter(team =>
+            eligibleTeamIds.has(team.id) &&
+            OpenShiftSelector.resolveTeamBackupShiftId(eventState, team.id) !== undefined);
 
         if (!eligibleTeams.length)
             return undefined;
 
         const volunteerAssignments = eventState.shifts.getAssignmentsForVolunteer(user.id);
-        const backupCountsByDay = this.#countVolunteerBackupsByDay(eventState, user.id);
+        const backupCountsByDay = this.#countVolunteerBackupsByDay(
+            eventState, volunteerAssignments);
 
         return {
             dailyLimit: options.dailyLimit,
@@ -307,9 +324,12 @@ export class OpenShiftSelector {
         return 'Evening';
     }
 
-    #countVolunteerBackupsByDay(eventState: EventState, userId: number): Map<string, number> {
+    #countVolunteerBackupsByDay(
+        eventState: EventState,
+        assignments: readonly EventShiftAssignment[]): Map<string, number>
+    {
         const counts = new Map<string, number>();
-        for (const assignment of eventState.shifts.getAssignmentsForVolunteer(userId)) {
+        for (const assignment of assignments) {
             const shift = eventState.shifts.getShift(assignment.shiftId);
             if (!shift?.isBackup)
                 continue;
@@ -321,15 +341,72 @@ export class OpenShiftSelector {
         return counts;
     }
 
-    #collectTeamBackupAssignments(
-        eventState: EventState, teamId: number): EventShiftAssignment[]
+    #buildHourlyCoverage(
+        eventState: EventState,
+        teamId: number,
+        firstStartMs: number,
+        slotCount: number): Uint16Array
     {
-        const assignments: EventShiftAssignment[] = [];
+        const coverage = new Uint16Array(slotCount);
+        const rangeEndMs = firstStartMs + slotCount * kBackupSlotDurationMs;
+
         for (const shift of eventState.shifts.getShifts({ teamId })) {
-            if (shift.isBackup)
-                assignments.push(...eventState.shifts.getAssignmentsForShift(shift.id));
+            if (!shift.isBackup)
+                continue;
+
+            for (const assignment of eventState.shifts.getAssignmentsForShift(shift.id)) {
+                if (assignment.endMs <= assignment.startMs ||
+                    assignment.endMs <= firstStartMs ||
+                    assignment.startMs >= rangeEndMs)
+                {
+                    continue;
+                }
+
+                const startIdx = Math.max(
+                    0, Math.floor((assignment.startMs - firstStartMs) / kBackupSlotDurationMs));
+                const endIdx = Math.min(
+                    slotCount,
+                    Math.ceil((assignment.endMs - firstStartMs) / kBackupSlotDurationMs));
+                for (let idx = startIdx; idx < endIdx; idx++)
+                    coverage[idx]++;
+            }
         }
-        return assignments;
+
+        return coverage;
+    }
+
+    #groupTopSlotsByDay(
+        topCandidates: readonly CandidateSlot[],
+        timeZone: string): BackupOfferDayGroup[]
+    {
+        const groups = new Map<string, BackupOfferDayGroup>();
+        for (const slot of topCandidates) {
+            const dayKey = slot.logicalDate.toString();
+            let group = groups.get(dayKey);
+            if (!group) {
+                group = {
+                    dayKey,
+                    dayLabel: formatDate(slot.logicalDate, 'dddd'),
+                    slots: [],
+                };
+                groups.set(dayKey, group);
+            }
+
+            const endTime = toEventTime(slot.startMs + kBackupSlotDurationMs, timeZone);
+            group.slots.push({
+                noCover: slot.coverageCount === 0,
+                periodLabel: this.#formatTimeOfDayLabel(slot.startTime.hour),
+                startMs: slot.startMs,
+                timeLabel: `${formatDate(slot.startTime, 'HH:mm')}–${formatDate(endTime, 'HH:mm')}`,
+            });
+        }
+
+        return [ ...groups.values() ]
+            .sort((lhs, rhs) => lhs.dayKey.localeCompare(rhs.dayKey))
+            .map(group => ({
+                ...group,
+                slots: group.slots.sort((lhs, rhs) => lhs.startMs - rhs.startMs),
+            }));
     }
 
     #selectTeamBackupOffers(
@@ -346,75 +423,66 @@ export class OpenShiftSelector {
         const firstStartMs = Math.max(
             eventStartMs,
             Math.ceil((nowMs + 1) / kBackupSlotDurationMs) * kBackupSlotDurationMs);
+        const slotCount = Math.max(
+            0, Math.floor((eventEndMs - firstStartMs) / kBackupSlotDurationMs));
 
-        const teamBackupAssignments = this.#collectTeamBackupAssignments(eventState, team.id);
-        const cappedDaysSet = new Set<string>();
+        const coverage = slotCount > 0
+            ? this.#buildHourlyCoverage(eventState, team.id, firstStartMs, slotCount)
+            : undefined;
+        const cappedDays = new Map<string, string>();
         const candidates: CandidateSlot[] = [];
 
+        let assignmentCursor = 0;
         let sawUncappedHour = false;
         let sawUncappedUnderTarget = false;
 
-        for (let startMs = firstStartMs;
-            startMs + kBackupSlotDurationMs <= eventEndMs;
-            startMs += kBackupSlotDurationMs)
-        {
+        for (let idx = 0; idx < slotCount; idx++) {
+            const startMs = firstStartMs + idx * kBackupSlotDurationMs;
             const endMs = startMs + kBackupSlotDurationMs;
             const startTime = toEventTime(startMs, eventState.timeZone);
             if (OpenShiftSelector.isDuringBackupClosedHours(startTime))
                 continue;
 
-            const endTime = toEventTime(endMs, eventState.timeZone);
             const logicalDate = getLogicalDate(startTime);
             const dayKey = logicalDate.toString();
-            const dayLabel = formatDate(logicalDate, 'dddd');
-            const periodLabel = this.#formatTimeOfDayLabel(startTime.hour);
 
             if (dailyLimit > 0 && (backupCountsByDay.get(dayKey) ?? 0) >= dailyLimit) {
-                cappedDaysSet.add(dayLabel);
+                if (!cappedDays.has(dayKey))
+                    cappedDays.set(dayKey, formatDate(logicalDate, 'dddd'));
                 continue;
             }
 
             sawUncappedHour = true;
 
-            const coverageCount = teamBackupAssignments.filter(
-                assignment => assignment.startMs < endMs && assignment.endMs > startMs).length;
-
+            const coverageCount = coverage![idx];
             if (coverageCount >= kBackupCoverageTarget)
                 continue;
 
             sawUncappedUnderTarget = true;
 
-            if (OpenShiftSelector.findClashingAssignment({ startMs, endMs }, volunteerAssignments))
+            while (assignmentCursor < volunteerAssignments.length &&
+                volunteerAssignments[assignmentCursor].endMs <= startMs)
+            {
+                assignmentCursor++;
+            }
+            if (assignmentCursor < volunteerAssignments.length &&
+                volunteerAssignments[assignmentCursor].startMs < endMs)
+            {
                 continue;
+            }
 
-            candidates.push({
-                coverageCount,
-                dayKey,
-                dayLabel,
-                noCover: coverageCount === 0,
-                periodLabel,
-                startMs,
-                timeLabel: `${formatDate(startTime, 'HH:mm')}–${formatDate(endTime, 'HH:mm')}`,
-            });
+            candidates.push({ coverageCount, logicalDate, startMs, startTime });
         }
 
         candidates.sort((lhs, rhs) =>
-            Number(rhs.noCover) - Number(lhs.noCover) ||
-            lhs.coverageCount - rhs.coverageCount ||
-            lhs.startMs - rhs.startMs);
+            lhs.coverageCount - rhs.coverageCount || lhs.startMs - rhs.startMs);
 
-        const slots: BackupOfferSlot[] = candidates.slice(0, kMaxSuggestedSlots).map(slot => ({
-            dayKey: slot.dayKey,
-            dayLabel: slot.dayLabel,
-            noCover: slot.noCover,
-            periodLabel: slot.periodLabel,
-            startMs: slot.startMs,
-            timeLabel: slot.timeLabel,
-        }));
+        const topCandidates = candidates.slice(0, kMaxSuggestedSlots);
+        const dayGroups = this.#groupTopSlotsByDay(topCandidates, eventState.timeZone);
 
         let emptyReason: BackupOfferEmptyReason | undefined;
-        if (!slots.length) {
-            if (!sawUncappedHour && cappedDaysSet.size > 0)
+        if (!topCandidates.length) {
+            if (!sawUncappedHour && cappedDays.size > 0)
                 emptyReason = 'limit-reached';
             else if (sawUncappedUnderTarget)
                 emptyReason = 'all-clash';
@@ -423,9 +491,10 @@ export class OpenShiftSelector {
         }
 
         return {
-            cappedDays: [ ...cappedDaysSet ],
+            cappedDays: [ ...cappedDays.values() ],
+            dayGroups,
+            defaultStartMs: topCandidates[0]?.startMs,
             emptyReason,
-            slots,
             teamColour: team.colourLight,
             teamId: team.id,
             teamName: team.name,

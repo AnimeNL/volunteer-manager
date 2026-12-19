@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
 import AddIcon from '@mui/icons-material/Add';
 import Alert from '@mui/material/Alert';
@@ -20,7 +20,7 @@ import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { BackupOfferEmptyReason, BackupOfferSlot, BackupOffersData } from './OpenShiftSelector';
+import type { BackupOfferEmptyReason, BackupOffersData } from './OpenShiftSelector';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { TeamFilterChip } from '../../duty-book/TeamFilterChip';
 import { mixColor } from '../../lib/scheduleStyles';
@@ -81,39 +81,15 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
     const [ open, setOpen ] = useState(false);
     const [ selectedTeamId, setSelectedTeamId ] = useState<number>(data.teams[0].teamId);
     const [ selectedStartMs, setSelectedStartMs ] = useState<number | undefined>(
-        data.teams[0].slots[0]?.startMs);
+        data.teams[0].defaultStartMs);
     const [ error, setError ] = useState<string | undefined>();
     const [ submitting, startSubmit ] = useTransition();
 
     const activeTeam = data.teams.find(team => team.teamId === selectedTeamId) ?? data.teams[0];
 
-    const dayGroups = useMemo(() => {
-        const groups = new Map<string, {
-            dayKey: string;
-            dayLabel: string;
-            slots: BackupOfferSlot[];
-        }>();
-
-        for (const slot of activeTeam.slots) {
-            let group = groups.get(slot.dayKey);
-            if (!group) {
-                group = { dayKey: slot.dayKey, dayLabel: slot.dayLabel, slots: [] };
-                groups.set(slot.dayKey, group);
-            }
-            group.slots.push(slot);
-        }
-
-        return [ ...groups.values() ]
-            .sort((lhs, rhs) => lhs.dayKey.localeCompare(rhs.dayKey))
-            .map(group => ({
-                ...group,
-                slots: group.slots.sort((lhs, rhs) => lhs.startMs - rhs.startMs),
-            }));
-    }, [ activeTeam.slots ]);
-
     const handleOpen = () => {
         setError(undefined);
-        setSelectedStartMs(activeTeam.slots[0]?.startMs);
+        setSelectedStartMs(activeTeam.defaultStartMs);
         setOpen(true);
     };
 
@@ -121,7 +97,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
         setError(undefined);
         setSelectedTeamId(teamId);
         const nextTeam = data.teams.find(team => team.teamId === teamId);
-        setSelectedStartMs(nextTeam?.slots[0]?.startMs);
+        setSelectedStartMs(nextTeam?.defaultStartMs);
     };
 
     function handleSubmit() {
@@ -148,7 +124,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
         });
     }
 
-    const hasSlots = activeTeam.slots.length > 0;
+    const hasSlots = activeTeam.dayGroups.length > 0;
     const closeLabel = hasSlots ? 'Cancel' : 'Close';
     const emptyCopy = getEmptyStateCopy(activeTeam.emptyReason, data.dailyLimit);
 
@@ -226,7 +202,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                 </Stack> }
 
                             <Stack spacing={1.5} useFlexGap>
-                                { dayGroups.map(group => (
+                                { activeTeam.dayGroups.map(group => (
                                     <Stack key={group.dayKey} spacing={0.75} useFlexGap>
                                         <Typography
                                             color="textSecondary"
