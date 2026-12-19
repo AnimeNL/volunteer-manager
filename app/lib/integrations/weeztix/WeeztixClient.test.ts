@@ -574,4 +574,53 @@ describe('WeeztixClient', () => {
 
         expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
+
+    it('scans barcodes in and out scoped to a scanner type with generalised instrumentation',
+        async () => {
+            const withContextSpy = vi.spyOn(Instrumentation, 'withContext');
+            const client = new WeeztixClient(createSettings(600));
+
+            fetchSpy.mockResolvedValueOnce(new Response(null, { status: 204 }));
+            await expect(client.scanBarcodeIn('BARCODE-123', 'scanner-guid-456'))
+                .resolves.toBe(true);
+
+            expect(fetchSpy).toHaveBeenNthCalledWith(
+                1,
+                'https://api.weeztix.com/order/scanbarcode/BARCODE-123/scannertype/' +
+                    'scanner-guid-456',
+                expect.objectContaining({
+                    method: 'POST',
+                    headers: {
+                        Authorization: 'Bearer initial-access-token',
+                    },
+                }));
+
+            expect(withContextSpy).toHaveBeenCalledWith({
+                integration: 'Weeztix',
+                operation: 'https://api.weeztix.com/order/scanbarcode/<Id>/scannertype/<Id>',
+            });
+
+            fetchSpy.mockResolvedValueOnce(new Response(null, { status: 204 }));
+            await expect(client.scanBarcodeOut('BARCODE/123?x=1', 'scanner-guid-456'))
+                .resolves.toBe(true);
+
+            expect(fetchSpy).toHaveBeenNthCalledWith(
+                2,
+                'https://api.weeztix.com/order/scanbarcode/BARCODE%2F123%3Fx%3D1/scannertype/' +
+                    'scanner-guid-456',
+                expect.objectContaining({
+                    method: 'DELETE',
+                    headers: {
+                        Authorization: 'Bearer initial-access-token',
+                    },
+                }));
+
+            fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({
+                error_code: 'not_found',
+                error_description: 'Ticket with barcode not found.',
+            }), { status: 404 }));
+
+            await expect(client.scanBarcodeIn('UNKNOWN', 'scanner-guid-456'))
+                .rejects.toThrow('Received HTTP 404 response');
+        });
 });

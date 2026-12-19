@@ -397,6 +397,42 @@ export class WeeztixClient {
     }
 
     /**
+     * Scans `barcode` in using the scanner type identified by `scannerTypeGuid`. `barcode` is
+     * URL-encoded because it may originate from arbitrary scanned QR input containing reserved
+     * URL characters (such as `/`, `?`, or `#`).
+     *
+     * @see https://docs.weeztix.com/api/dashboard/scan-in-barcode-on-scanner-type-order
+     * @throws An exception when the network request fails or Weeztix rejects the scan.
+     * @returns `true` when the barcode was scanned in successfully.
+     */
+    async scanBarcodeIn(barcode: string, scannerTypeGuid: string): Promise<boolean> {
+        const encodedBarcode = encodeURIComponent(barcode);
+        return this.issueRequest(/* no response schema= */ undefined, {
+            api: `/order/scanbarcode/${encodedBarcode}/scannertype/${scannerTypeGuid}`,
+            operation: '/order/scanbarcode/<Id>/scannertype/<Id>',
+            method: 'POST',
+        });
+    }
+
+    /**
+     * Scans `barcode` out using the scanner type identified by `scannerTypeGuid`. `barcode` is
+     * URL-encoded because it may originate from arbitrary scanned QR input containing reserved
+     * URL characters (such as `/`, `?`, or `#`).
+     *
+     * @see https://docs.weeztix.com/api/dashboard/scan-out-barcode-on-scanner-type-order
+     * @throws An exception when the network request fails or Weeztix rejects the scan.
+     * @returns `true` when the barcode was scanned out successfully.
+     */
+    async scanBarcodeOut(barcode: string, scannerTypeGuid: string): Promise<boolean> {
+        const encodedBarcode = encodeURIComponent(barcode);
+        return this.issueRequest(/* no response schema= */ undefined, {
+            api: `/order/scanbarcode/${encodedBarcode}/scannertype/${scannerTypeGuid}`,
+            operation: '/order/scanbarcode/<Id>/scannertype/<Id>',
+            method: 'DELETE',
+        });
+    }
+
+    /**
      * Updates the receiver information (e.g. e-mail address, name, or locale) for the order
      * identified by `orderGuid`.
      *
