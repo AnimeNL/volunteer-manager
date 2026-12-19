@@ -4,7 +4,7 @@
 'use client';
 
 import { Inter } from 'next/font/google';
-import { useEffect, } from 'react';
+import { useEffect } from 'react';
 
 import type { Components, PaletteOptions, Theme } from '@mui/material/styles';
 import { alertClasses } from '@mui/material/Alert';
@@ -95,8 +95,8 @@ const kModeStorageKey = 'schedule-mode';
  * Provides the SSR-safe MUI theme and background container for the schedule App Shell.
  */
 export function ScheduleTheme(props: React.PropsWithChildren<ScheduleThemeProps>) {
-    const { scheme } = props;
-    const theme = createScheduleTheme(scheme);
+    const { scheme, themeColor } = props;
+    const theme = createScheduleTheme(themeColor, scheme);
 
     return (
         <>
@@ -118,6 +118,7 @@ export function ScheduleTheme(props: React.PropsWithChildren<ScheduleThemeProps>
  * Attribute marking the client-managed `<meta name="theme-color">` override tag.
  */
 const kThemeColorOverrideAttr = 'data-schedule-theme-color';
+const kThemeColorMetaSelector = `meta[name="theme-color"][${kThemeColorOverrideAttr}]`;
 
 /**
  * Keeps `<meta name="theme-color">` aligned with the active colour scheme, including Light / System
@@ -126,16 +127,19 @@ const kThemeColorOverrideAttr = 'data-schedule-theme-color';
 function ScheduleThemeColorSync(props: { darkColor: string; lightColor: string }) {
     const { mode, systemMode } = useColorScheme();
 
+    useEffect(() => () => {
+        document.head.querySelector(kThemeColorMetaSelector)?.remove();
+    }, []);
+
     useEffect(() => {
         const resolvedMode = mode === 'system' ? systemMode : mode;
-        const selector = `meta[name="theme-color"][${kThemeColorOverrideAttr}]`;
 
         if (resolvedMode !== 'dark' && resolvedMode !== 'light') {
-            document.head.querySelector(selector)?.remove();
+            document.head.querySelector(kThemeColorMetaSelector)?.remove();
             return;
         }
 
-        let meta = document.head.querySelector<HTMLMetaElement>(selector);
+        let meta = document.head.querySelector<HTMLMetaElement>(kThemeColorMetaSelector);
         if (!meta) {
             meta = document.createElement('meta');
             meta.name = 'theme-color';
@@ -144,10 +148,6 @@ function ScheduleThemeColorSync(props: { darkColor: string; lightColor: string }
         }
 
         meta.content = resolvedMode === 'dark' ? props.darkColor : props.lightColor;
-
-        return () => {
-            document.head.querySelector(selector)?.remove();
-        };
     }, [ mode, systemMode, props.darkColor, props.lightColor ]);
 
     return null;
@@ -210,214 +210,220 @@ function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOpt
     } as PaletteOptions;
 }
 
+const kThemeComponents: Partial<Components<Theme>> = {
+    MuiAlert: {
+        defaultProps: {
+            iconMapping: {
+                error: <ErrorOutlineOutlinedIcon fontSize="small" />,
+                info: <InfoOutlinedIcon fontSize="small" />,
+                success: <CheckCircleOutlinedIcon fontSize="small" />,
+                warning: <WarningAmberOutlinedIcon fontSize="small" />,
+            },
+        },
+        styleOverrides: {
+            root: ({ ownerState, theme }) => {
+                const palette = (theme.vars || theme).palette;
+                const severity = ownerState.severity ?? 'info';
+                return {
+                    alignItems: 'center',
+                    backgroundColor: mixColor(palette[severity].main, 22, palette.m3.sheet),
+                    borderRadius: theme.shape.borderRadius,
+                    color: palette.text.primary,
+                    padding: theme.spacing(1.5),
+                    [`&:has(.${alertTitleClasses.root})`]: {
+                        alignItems: 'flex-start',
+                    },
+                    ...theme.applyStyles('dark', {
+                        backgroundColor: mixColor(palette[severity].main, 24, palette.m3.sheet),
+                    }),
+                };
+            },
+            icon: ({ ownerState, theme }) => {
+                const palette = (theme.vars || theme).palette;
+                const severity = ownerState.severity ?? 'info';
+                const mix = severity === 'success' || severity === 'warning' ? 16 : 14;
+                return {
+                    alignItems: 'center',
+                    backgroundColor: mixColor(palette[severity].main, mix),
+                    borderRadius: kIconBadgeSmBorderRadiusPx,
+                    color: palette[severity].main,
+                    display: 'inline-flex',
+                    flexShrink: 0,
+                    height: 32,
+                    justifyContent: 'center',
+                    marginRight: theme.spacing(1.5),
+                    opacity: 1,
+                    padding: 0,
+                    width: 32,
+                };
+            },
+            message: ({ theme }) => ({
+                ...theme.typography.body2,
+                padding: 0,
+            }),
+        },
+    },
+    MuiAlertTitle: {
+        styleOverrides: {
+            root: ({ theme }) => ({
+                ...theme.typography.subtitle2,
+                marginBottom: theme.spacing(0.25),
+                marginTop: 0,
+                [`.${alertClasses.standard}.${alertClasses.colorError} &`]: {
+                    color: (theme.vars || theme).palette.error.main,
+                },
+                [`.${alertClasses.standard}.${alertClasses.colorInfo} &`]: {
+                    color: (theme.vars || theme).palette.info.main,
+                },
+                [`.${alertClasses.standard}.${alertClasses.colorSuccess} &`]: {
+                    color: (theme.vars || theme).palette.success.main,
+                },
+                [`.${alertClasses.standard}.${alertClasses.colorWarning} &`]: {
+                    color: (theme.vars || theme).palette.warning.main,
+                },
+            }),
+        },
+    },
+    MuiButton: {
+        defaultProps: {
+            disableElevation: true,
+        },
+        styleOverrides: {
+            root: {
+                borderRadius: kPillBorderRadius,
+                fontWeight: 600,
+                textTransform: 'none',
+            },
+        },
+    },
+    MuiCard: {
+        defaultProps: {
+            elevation: 0,
+        },
+    },
+    MuiCardContent: {
+        styleOverrides: {
+            root: ({ theme }) => ({
+                padding: theme.spacing(1.5),
+                '&:last-child': {
+                    paddingBottom: theme.spacing(1.5),
+                },
+            }),
+        },
+    },
+    MuiChip: {
+        styleOverrides: {
+            root: ({ theme }) => ({
+                ...theme.typography.caption,
+                borderRadius: kPillBorderRadius,
+                fontVariantNumeric: 'tabular-nums',
+                fontWeight: 600,
+                height: 22,
+                minWidth: 22,
+            }),
+            sizeSmall: ({ theme }) => ({
+                height: 19,
+                minWidth: 20,
+                [`& .${chipClasses.label}`]: {
+                    paddingLeft: theme.spacing(0.625),
+                    paddingRight: theme.spacing(0.625),
+                },
+                [`& .${chipClasses.icon}`]: {
+                    fontSize: 'inherit',
+                    marginLeft: theme.spacing(0.5),
+                    marginRight: theme.spacing(-0.25),
+                },
+            }),
+            label: ({ theme }) => ({
+                paddingLeft: theme.spacing(0.75),
+                paddingRight: theme.spacing(0.75),
+            }),
+            colorPrimary: ({ theme }) => ({
+                backgroundColor: (theme.vars || theme).palette.primary.main,
+                color: (theme.vars || theme).palette.primary.contrastText,
+                fontWeight: 700,
+            }),
+            colorSecondary: ({ theme }) => ({
+                backgroundColor: (theme.vars || theme).palette.secondary.main,
+                color: (theme.vars || theme).palette.secondary.contrastText,
+            }),
+        },
+    },
+    MuiDrawer: {
+        styleOverrides: {
+            paper: ({ ownerState, theme }) => ownerState.anchor === 'bottom' ? {
+                backgroundColor: (theme.vars || theme).palette.background.default,
+                backgroundImage: 'none',
+                borderTopLeftRadius: kSheetBorderRadiusPx,
+                borderTopRightRadius: kSheetBorderRadiusPx,
+            } : {},
+        },
+    },
+    MuiInputBase: {
+        styleOverrides: {
+            sizeSmall: ({ theme }) => ({
+                ...theme.typography.body2,
+            }),
+        },
+    },
+    MuiLinearProgress: {
+        styleOverrides: {
+            bar: {
+                borderRadius: kPillBorderRadius,
+            },
+            root: {
+                borderRadius: kPillBorderRadius,
+            },
+        },
+    },
+    MuiListItemIcon: {
+        styleOverrides: {
+            root: {
+                minWidth: 36,
+            },
+        },
+    },
+    MuiMenu: {
+        styleOverrides: {
+            paper: ({ theme }) => ({
+                backgroundColor: (theme.vars || theme).palette.m3.dock,
+                marginTop: theme.spacing(1),
+            }),
+        },
+    },
+    MuiPaper: {
+        styleOverrides: {
+            root: {
+                backgroundImage: 'none',
+            },
+        },
+    },
+    MuiTooltip: {
+        styleOverrides: {
+            arrow: ({ theme }) => ({
+                color: (theme.vars || theme).palette.primary.main,
+            }),
+            tooltip: ({ theme }) => ({
+                backgroundColor: (theme.vars || theme).palette.primary.main,
+                color: (theme.vars || theme).palette.primary.contrastText,
+            }),
+        },
+    },
+};
+
+let kLastThemeColor: string | undefined;
+let kLastTheme: Theme | undefined;
+
 /**
  * Builds the SSR-safe Material Design 3 Expressive MUI theme configured with CSS variables and
  * `class`-based colour schemes so the App Shell prerenders cleanly on the server and pairs with
  * the root `<InitColorSchemeScript />`.
  */
-function createScheduleTheme(scheme: M3ColorScheme) {
-    const components: Partial<Components<Theme>> = {
-        MuiAlert: {
-            defaultProps: {
-                iconMapping: {
-                    error: <ErrorOutlineOutlinedIcon fontSize="small" />,
-                    info: <InfoOutlinedIcon fontSize="small" />,
-                    success: <CheckCircleOutlinedIcon fontSize="small" />,
-                    warning: <WarningAmberOutlinedIcon fontSize="small" />,
-                },
-            },
-            styleOverrides: {
-                root: ({ ownerState, theme }) => {
-                    const palette = (theme.vars || theme).palette;
-                    const severity = ownerState.severity ?? 'info';
-                    return {
-                        alignItems: 'center',
-                        backgroundColor: mixColor(palette[severity].main, 22, palette.m3.sheet),
-                        borderRadius: theme.shape.borderRadius,
-                        color: palette.text.primary,
-                        padding: theme.spacing(1.5),
-                        [`&:has(.${alertTitleClasses.root})`]: {
-                            alignItems: 'flex-start',
-                        },
-                        ...theme.applyStyles('dark', {
-                            backgroundColor: mixColor(palette[severity].main, 24, palette.m3.sheet),
-                        }),
-                    };
-                },
-                icon: ({ ownerState, theme }) => {
-                    const palette = (theme.vars || theme).palette;
-                    const severity = ownerState.severity ?? 'info';
-                    const mix = severity === 'success' || severity === 'warning' ? 16 : 14;
-                    return {
-                        alignItems: 'center',
-                        backgroundColor: mixColor(palette[severity].main, mix),
-                        borderRadius: kIconBadgeSmBorderRadiusPx,
-                        color: palette[severity].main,
-                        display: 'inline-flex',
-                        flexShrink: 0,
-                        height: 32,
-                        justifyContent: 'center',
-                        marginRight: theme.spacing(1.5),
-                        opacity: 1,
-                        padding: 0,
-                        width: 32,
-                    };
-                },
-                message: ({ theme }) => ({
-                    ...theme.typography.body2,
-                    padding: 0,
-                }),
-            },
-        },
-        MuiAlertTitle: {
-            styleOverrides: {
-                root: ({ theme }) => ({
-                    ...theme.typography.subtitle2,
-                    marginBottom: theme.spacing(0.25),
-                    marginTop: 0,
-                    [`.${alertClasses.standard}.${alertClasses.colorError} &`]: {
-                        color: (theme.vars || theme).palette.error.main,
-                    },
-                    [`.${alertClasses.standard}.${alertClasses.colorInfo} &`]: {
-                        color: (theme.vars || theme).palette.info.main,
-                    },
-                    [`.${alertClasses.standard}.${alertClasses.colorSuccess} &`]: {
-                        color: (theme.vars || theme).palette.success.main,
-                    },
-                    [`.${alertClasses.standard}.${alertClasses.colorWarning} &`]: {
-                        color: (theme.vars || theme).palette.warning.main,
-                    },
-                }),
-            },
-        },
-        MuiButton: {
-            defaultProps: {
-                disableElevation: true,
-            },
-            styleOverrides: {
-                root: {
-                    borderRadius: kPillBorderRadius,
-                    fontWeight: 600,
-                    textTransform: 'none',
-                },
-            },
-        },
-        MuiCard: {
-            defaultProps: {
-                elevation: 0,
-            },
-        },
-        MuiCardContent: {
-            styleOverrides: {
-                root: ({ theme }) => ({
-                    padding: theme.spacing(1.5),
-                    '&:last-child': {
-                        paddingBottom: theme.spacing(1.5),
-                    },
-                }),
-            },
-        },
-        MuiChip: {
-            styleOverrides: {
-                root: ({ theme }) => ({
-                    ...theme.typography.caption,
-                    borderRadius: kPillBorderRadius,
-                    fontVariantNumeric: 'tabular-nums',
-                    fontWeight: 600,
-                    height: 22,
-                    minWidth: 22,
-                }),
-                sizeSmall: ({ theme }) => ({
-                    height: 19,
-                    minWidth: 20,
-                    [`& .${chipClasses.label}`]: {
-                        paddingLeft: theme.spacing(0.625),
-                        paddingRight: theme.spacing(0.625),
-                    },
-                    [`& .${chipClasses.icon}`]: {
-                        fontSize: 'inherit',
-                        marginLeft: theme.spacing(0.5),
-                        marginRight: theme.spacing(-0.25),
-                    },
-                }),
-                label: ({ theme }) => ({
-                    paddingLeft: theme.spacing(0.75),
-                    paddingRight: theme.spacing(0.75),
-                }),
-                colorPrimary: ({ theme }) => ({
-                    backgroundColor: (theme.vars || theme).palette.primary.main,
-                    color: (theme.vars || theme).palette.primary.contrastText,
-                    fontWeight: 700,
-                }),
-                colorSecondary: ({ theme }) => ({
-                    backgroundColor: (theme.vars || theme).palette.secondary.main,
-                    color: (theme.vars || theme).palette.secondary.contrastText,
-                }),
-            },
-        },
-        MuiDrawer: {
-            styleOverrides: {
-                paper: ({ ownerState, theme }) => ownerState.anchor === 'bottom' ? {
-                    backgroundColor: (theme.vars || theme).palette.background.default,
-                    backgroundImage: 'none',
-                    borderTopLeftRadius: kSheetBorderRadiusPx,
-                    borderTopRightRadius: kSheetBorderRadiusPx,
-                } : {},
-            },
-        },
-        MuiInputBase: {
-            styleOverrides: {
-                sizeSmall: ({ theme }) => ({
-                    ...theme.typography.body2,
-                }),
-            },
-        },
-        MuiLinearProgress: {
-            styleOverrides: {
-                bar: {
-                    borderRadius: kPillBorderRadius,
-                },
-                root: {
-                    borderRadius: kPillBorderRadius,
-                },
-            },
-        },
-        MuiListItemIcon: {
-            styleOverrides: {
-                root: {
-                    minWidth: 36,
-                },
-            },
-        },
-        MuiMenu: {
-            styleOverrides: {
-                paper: ({ theme }) => ({
-                    backgroundColor: (theme.vars || theme).palette.m3.dock,
-                    marginTop: theme.spacing(1),
-                }),
-            },
-        },
-        MuiPaper: {
-            styleOverrides: {
-                root: {
-                    backgroundImage: 'none',
-                },
-            },
-        },
-        MuiTooltip: {
-            styleOverrides: {
-                arrow: ({ theme }) => ({
-                    color: (theme.vars || theme).palette.primary.main,
-                }),
-                tooltip: ({ theme }) => ({
-                    backgroundColor: (theme.vars || theme).palette.primary.main,
-                    color: (theme.vars || theme).palette.primary.contrastText,
-                }),
-            },
-        },
-    };
+function createScheduleTheme(themeColor: string, scheme: M3ColorScheme): Theme {
+    if (kLastThemeColor === themeColor && kLastTheme)
+        return kLastTheme;
 
-    return createTheme({
+    const theme = createTheme({
         breakpoints: {
             values: {
                 xs: 0,
@@ -431,7 +437,7 @@ function createScheduleTheme(scheme: M3ColorScheme) {
             dark: { palette: createSchemePalette(scheme.dark, /* dark= */ true) },
             light: { palette: createSchemePalette(scheme.light, /* dark= */ false) },
         },
-        components: components as Components<Theme>,
+        components: kThemeComponents as Components<Theme>,
         cssVariables: {
             colorSchemeSelector: 'class',
         },
@@ -448,6 +454,10 @@ function createScheduleTheme(scheme: M3ColorScheme) {
             overline: { fontWeight: 600, lineHeight: 1.5 },
         },
     });
+
+    kLastThemeColor = themeColor;
+    kLastTheme = theme;
+    return theme;
 }
 
 /**
