@@ -34,7 +34,10 @@ export default async function ScheduleAreaPage(
     if (!areaId)
         notFound();
 
-    const { currentTime, event, eventState, user } = await requireScheduleAccess(eventSlug);
+    const [ { currentTime, event, eventState, user }, listLimit ] = await Promise.all([
+        requireScheduleAccess(eventSlug),
+        readSetting('schedule-activity-list-limit'),
+    ]);
     const program = eventState?.scheduleProgram;
     const areaRecord = program?.getArea(areaId);
     if (!program || !areaRecord)
@@ -44,9 +47,8 @@ export default async function ScheduleAreaPage(
     if (!programLocations.length)
         notFound();
 
-    const [ favouritedActivityIds, listLimit, ticketedActivityIds ] = await Promise.all([
+    const [ favouritedActivityIds, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
-        readSetting('schedule-activity-list-limit'),
         new EventTickets(event).getTicketedActivityIds(),
     ]);
 

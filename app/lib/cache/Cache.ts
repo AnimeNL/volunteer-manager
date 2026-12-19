@@ -5,7 +5,7 @@ import type { CacheContents, CacheDescriptor, CacheParameters, CacheType } from 
 import { kCacheDescriptor } from './CacheDescriptors';
 
 declare namespace globalThis {
-    let animeConCacheStorage: Map<CacheType, Map<string, any>> | undefined;
+    let animeConCacheStorage: Map<CacheType, CacheStore<any>> | undefined;
 }
 
 /**
@@ -57,6 +57,39 @@ interface CacheEntry<T extends CacheType> extends Omit<CacheEntryMetadata, 'byte
      * Time at which this cache entry expires.
      */
     expiresAt: number | null;
+}
+
+/**
+ * Tracks an active `getOrInsert()` population so concurrent misses coalesce and invalidations
+ * prevent stale writes once the pending promise settles.
+ */
+interface InFlightEntry<T extends CacheType> {
+    invalidated: boolean;
+    params: CacheParameters<T>;
+    promise: Promise<CacheContents<T> | null>;
+}
+
+/**
+ * Shared per-cache storage retained across `Cache.getInstance()` wrappers.
+ */
+interface CacheStore<T extends CacheType> {
+    entries: Map<string, CacheEntry<T>>;
+    inFlight: Map<string, InFlightEntry<T>>;
+}
+
+/**
+ * Checks whether `entryParams` matches a partial or primitive `delete()` selector.
+ */
+function matchesDeleteParams(entryParams: unknown, selector: unknown): boolean {
+    if (typeof selector !== 'object' || selector === null)
+        return entryParams === selector;
+
+    return selector === entryParams || (
+        typeof entryParams === 'object' && entryParams !== null &&
+        Object.keys(selector).every(key =>
+            (entryParams as Record<string, unknown>)[key] ===
+                (selector as Record<string, unknown>)[key])
+    );
 }
 
 /**
@@ -181,16 +214,24 @@ export class Cache<T extends CacheType> {
 
     #descriptor: CacheDescriptor<T>;
     #entries: Map<string, CacheEntry<T>>;
+    #inFlight: Map<string, InFlightEntry<T>>;
 
     private constructor(descriptor: CacheDescriptor<T>) {
         this.#descriptor = descriptor;
 
         globalThis.animeConCacheStorage ??= new Map();
 
-        if (!globalThis.animeConCacheStorage.has(descriptor.name))
-            globalThis.animeConCacheStorage.set(descriptor.name, new Map());
+        let store = globalThis.animeConCacheStorage.get(descriptor.name);
+        if (!store) {
+            store = {
+                entries: new Map(),
+                inFlight: new Map(),
+            };
+            globalThis.animeConCacheStorage.set(descriptor.name, store);
+        }
 
-        this.#entries = globalThis.animeConCacheStorage.get(descriptor.name)!;
+        this.#entries = store.entries;
+        this.#inFlight = store.inFlight;
     }
 
     /**
@@ -201,7 +242,13 @@ export class Cache<T extends CacheType> {
     /**
      * Removes all elements from this cache.
      */
-    clear() { this.#entries.clear(); }
+    clear() {
+        for (const pending of this.#inFlight.values())
+            pending.invalidated = true;
+
+        this.#inFlight.clear();
+        this.#entries.clear();
+    }
 
     /**
      * Removes all elements from this cache that match the |params|.
@@ -213,18 +260,25 @@ export class Cache<T extends CacheType> {
             if (this.#entries.get(key)?.params === params)
                 this.#entries.delete(key);
 
+            const pending = this.#inFlight.get(key);
+            if (pending && pending.params === params) {
+                pending.invalidated = true;
+                this.#inFlight.delete(key);
+            }
+
             return;
         }
 
         for (const [ key, entry ] of this.#entries) {
-            const entryParams = entry.params;
-            const matches = params === entryParams || (
-                typeof entryParams === 'object' && entryParams !== null &&
-                Object.keys(params).every(k => (entryParams as any)[k] === params[k])
-            );
-
-            if (matches)
+            if (matchesDeleteParams(entry.params, params))
                 this.#entries.delete(key);
+        }
+
+        for (const [ key, pending ] of this.#inFlight) {
+            if (matchesDeleteParams(pending.params, params)) {
+                pending.invalidated = true;
+                this.#inFlight.delete(key);
+            }
         }
     }
 
@@ -283,10 +337,10 @@ export class Cache<T extends CacheType> {
 
     /**
      * Returns the value corresponding to the given |params|, or populates the cache with the given
-     * |populateFn|.
+     * |populateFn|. Concurrent misses for the same key coalesce into a single `populateFn` call.
      */
     getOrInsert<Result = CacheContents<T>>(...args: CacheGetOrInsertArgs<T>): Promise<Result | null>;
-    async getOrInsert(paramsOrPopulateFn: any, maybePopulateFn?: any, maybeSkipCache?: boolean)
+    getOrInsert(paramsOrPopulateFn: any, maybePopulateFn?: any, maybeSkipCache?: boolean)
         : Promise<any>
     {
         let params: any;
@@ -303,20 +357,46 @@ export class Cache<T extends CacheType> {
             skipCache = maybePopulateFn;
         }
 
-        if (!skipCache) {
-            const key = serializeParams(params);
-            const entry = this.getValidEntry(key);
-
-            if (entry) {
-                this.touchEntry(key, entry);
-                return entry.contents;
-            }
+        if (skipCache) {
+            return (async () => {
+                const contents = await populateFn(params);
+                this.set(...[ params, contents ] as CacheSetArgs<T>);
+                return contents;
+            })();
         }
 
-        const contents = await populateFn(params);
-        this.set(...[ params, contents ] as CacheSetArgs<T>);
+        const key = serializeParams(params);
+        const entry = this.getValidEntry(key);
+        if (entry) {
+            this.touchEntry(key, entry);
+            return Promise.resolve(entry.contents);
+        }
 
-        return contents;
+        const existing = this.#inFlight.get(key);
+        if (existing)
+            return existing.promise;
+
+        const record: InFlightEntry<T> = {
+            invalidated: false,
+            params,
+            promise: undefined as unknown as Promise<CacheContents<T> | null>,
+        };
+
+        record.promise = (async () => {
+            try {
+                const contents = await populateFn(params);
+                if (!record.invalidated)
+                    this.set(...[ params, contents ] as CacheSetArgs<T>);
+
+                return contents;
+            } finally {
+                if (this.#inFlight.get(key) === record)
+                    this.#inFlight.delete(key);
+            }
+        })();
+
+        this.#inFlight.set(key, record);
+        return record.promise;
     }
 
     /**
@@ -347,6 +427,12 @@ export class Cache<T extends CacheType> {
         const contents = maybeContents === undefined ? paramsOrContents : maybeContents;
 
         const key = serializeParams(params);
+        const pending = this.#inFlight.get(key);
+        if (pending) {
+            pending.invalidated = true;
+            this.#inFlight.delete(key);
+        }
+
         const descriptor = this.#descriptor;
 
         this.#entries.delete(key);

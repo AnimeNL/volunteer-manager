@@ -204,6 +204,13 @@ interface CacheDescriptorMap {
         Contents: any;  // portal-specific
     };
 
+    ScheduleEventTickets: {
+        Parameters:
+            | { eventId: number; type: 'configurations' }
+            | { eventId: number; type: 'volunteer-ticket'; userId: number };
+        Contents: any;  // ticket configurations or volunteer ticket details
+    };
+
     ScheduleLastSeen: {
         Parameters: undefined;
         Contents: Map<number, number>;  // userId -> lastSeenMs
@@ -743,6 +750,26 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
             },
             'user.profile': (cache) => {
                 cache.delete({ type: 'hotels' });
+            },
+        },
+    },
+
+    ScheduleEventTickets: {
+        name: 'ScheduleEventTickets',
+        description: 'TTL-cached ticket configurations and volunteer tickets for the portal.',
+        type: 'ttl',
+        ttl: 300,  // 5 minutes
+        maxSize: 1000,
+        invalidation: {
+            'event': (cache, { eventId }) => {
+                if (eventId !== undefined)
+                    cache.delete({ eventId });
+            },
+            'event.tickets': (cache, { eventId }) => {
+                if (eventId !== undefined)
+                    cache.delete({ eventId });
+                else
+                    cache.clear();
             },
         },
     },

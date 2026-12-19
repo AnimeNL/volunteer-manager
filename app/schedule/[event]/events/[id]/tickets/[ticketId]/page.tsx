@@ -27,13 +27,13 @@ export default async function ScheduleEventTicketHoldersPage(
     props: PageProps<'/schedule/[event]/events/[id]/tickets/[ticketId]'>)
 {
     const { event: eventSlug, id, ticketId: ticketIdParam } = await props.params;
-    const { event, eventState } = await requireScheduleAccess(
-        eventSlug, { permission: { operation: 'read', permission: 'event.tickets' } });
-
     const activityId = parsePositiveId(id);
     const eventTicketId = parsePositiveId(ticketIdParam);
     if (!activityId || !eventTicketId)
         notFound();
+
+    const { event, eventState } = await requireScheduleAccess(
+        eventSlug, { permission: { operation: 'read', permission: 'event.tickets' } });
 
     const activity = eventState?.program.getActivity(activityId);
     if (!activity || activity.type !== kActivityType.Program)

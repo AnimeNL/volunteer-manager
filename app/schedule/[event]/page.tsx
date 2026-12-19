@@ -6,7 +6,6 @@ import type { OverviewTileId } from './overview/OverviewTiles';
 import type { OverviewVendorEntry } from './overview/OverviewVendorCard';
 import type { ScheduleAccessContext } from './lib/access';
 import { DutyBook } from './duty-book/DutyBook';
-import { EventTickets } from './events/EventTickets';
 import { HelpRequests } from './help-requests/HelpRequests';
 import { MobileEventBanner } from './layout/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
@@ -28,10 +27,9 @@ import { getNardoAdvice } from './advice/adviceData';
 import { getOverviewShifts } from './overview/overviewShifts';
 import { getScheduleLastSeenMap } from './lib/scheduleLastSeen';
 import { getSchedulePath } from './lib/navigationTypes';
-import { getVolunteerHotelBookings } from './hotel/hotelData';
+import { getVolunteerOverviewTileStatus } from './overview/overviewTileStatus';
 import { hasKnowledgeBaseAccess } from './knowledge/knowledgeData';
-import { readSetting, readSettings } from '@lib/Settings';
-import { readUserSettings } from '@lib/UserSettings';
+import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from './lib/access';
 import { selectOverviewShiftOffers } from './overview/OverviewShiftOffersSelector';
 import { selectOverviewUnseenShifts } from './overview/OverviewUnseenShiftsSelector';
@@ -42,20 +40,16 @@ import { kDefaultUnseenShiftWarningHours, kDismissibleOverviewTileSettings } fro
 /**
  * Renders the volunteer's actionable CTA tiles.
  */
-async function OverviewActions(props: { context: ScheduleAccessContext }) {
+async function OverviewActions(props: {
+    context: ScheduleAccessContext;
+    scannerEnabled: boolean;
+}) {
     const { currentTime, event, user } = props.context;
 
-    const [ dutyBookSummary, hotelBookings, scannerEnabled, ticket, userSettings ] =
-        await Promise.all([
-            new DutyBook(props.context).getUnreadSummary(),
-            getVolunteerHotelBookings(event, user.id),
-            readSetting('schedule-enable-scanner'),
-            new EventTickets(event).getVolunteerTicket(user.id),
-            readUserSettings(user.id, [
-                kDismissibleOverviewTileSettings.hotel,
-                kDismissibleOverviewTileSettings.ticket,
-            ], /* disableFallback= */ true),
-        ]);
+    const [ dutyBookSummary, { hotelBookings, ticket, userSettings } ] = await Promise.all([
+        new DutyBook(props.context).getUnreadSummary(),
+        getVolunteerOverviewTileStatus(event, user.id),
+    ]);
 
     const dutyBookUnread = dutyBookSummary?.unreadCount ?? 0;
     const dutyBookSubtitle =
@@ -69,7 +63,7 @@ async function OverviewActions(props: { context: ScheduleAccessContext }) {
         tiles.push('ticket');
     if (hotelBookings.length > 0 && !userSettings[kDismissibleOverviewTileSettings.hotel])
         tiles.push('hotel');
-    if (scannerEnabled)
+    if (props.scannerEnabled)
         tiles.push('scanner');
     if (dutyBookSummary)
         tiles.push('duty-book');
@@ -168,24 +162,21 @@ async function OverviewResources(props: { context: ScheduleAccessContext }) {
 /**
  * Renders the rotating Del a Rie Advies banner card when enabled in portal settings.
  */
-async function OverviewAdvice(props: { context: ScheduleAccessContext }) {
+async function OverviewAdvice(props: {
+    context: ScheduleAccessContext;
+    enabled: boolean;
+    genaiEnabled: boolean;
+    timeLimitMinutes: number;
+}) {
     const { currentTime, event } = props.context;
-
-    const settings = await readSettings([
-        'schedule-del-a-rie-advies',
-        'schedule-del-a-rie-advies-genai',
-        'schedule-del-a-rie-advies-time-limit',
-    ]);
-
-    if (!settings['schedule-del-a-rie-advies'])
+    if (!props.enabled)
         return null;
 
-    const advice = await getNardoAdvice(
-        settings['schedule-del-a-rie-advies-time-limit'] ?? 5, currentTime);
+    const advice = await getNardoAdvice(props.timeLimitMinutes, currentTime);
     if (!advice)
         return null;
 
-    const href = settings['schedule-del-a-rie-advies-genai']
+    const href = props.genaiEnabled
         ? getSchedulePath(event.slug, '/advice')
         : undefined;
 
@@ -245,21 +236,20 @@ function OverviewAnnouncementsSection(props: { context: ScheduleAccessContext })
  * Renders an expandable warning card for team leads when volunteers have a contribution shift
  * starting within 30 minutes and have not opened the schedule portal recently.
  */
-async function OverviewUnseenShifts(props: { context: ScheduleAccessContext }) {
+async function OverviewUnseenShifts(props: {
+    context: ScheduleAccessContext;
+    thresholdHours: number;
+}) {
     const { currentTime, event, eventState, hasTimeOffset, user, volunteers } = props.context;
-    if (!volunteers.hasLeadTeams())
+    if (!eventState || !volunteers.hasLeadTeams() || props.thresholdHours <= 0)
         return null;
 
-    const [ lastSeenByUser, configuredHours ] = await Promise.all([
-        getScheduleLastSeenMap({ dryRun: hasTimeOffset }),
-        readSetting('schedule-unseen-shift-warning-hours'),
-    ]);
-
+    const lastSeenByUser = await getScheduleLastSeenMap({ dryRun: hasTimeOffset });
     const data = selectOverviewUnseenShifts({
         eventState,
         lastSeenByUser,
         nowMs: currentTime.epochMilliseconds,
-        thresholdHours: configuredHours ?? kDefaultUnseenShiftWarningHours,
+        thresholdHours: props.thresholdHours,
         viewerUserId: user.id,
         volunteers,
     });
@@ -274,9 +264,12 @@ async function OverviewUnseenShifts(props: { context: ScheduleAccessContext }) {
  * Renders an expandable warning card for team leads when volunteers have offered up an assigned
  * future shift for approval, linking strictly to the admin schedule.
  */
-async function OverviewShiftOffers(props: { context: ScheduleAccessContext }) {
+function OverviewShiftOffers(props: {
+    context: ScheduleAccessContext;
+    enabled: boolean;
+}) {
     const { currentTime, event, eventState, volunteers } = props.context;
-    if (!volunteers.hasLeadTeams() || !await readSetting('schedule-enable-shift-offers'))
+    if (!volunteers.hasLeadTeams() || !props.enabled)
         return null;
 
     const data = selectOverviewShiftOffers({
@@ -317,20 +310,43 @@ async function OverviewHelpRequests(props: { context: ScheduleAccessContext }) {
  */
 export default async function ScheduleLandingPage(props: PageProps<'/schedule/[event]'>) {
     const { event: eventSlug } = await props.params;
-    const context = await requireScheduleAccess(eventSlug);
+    const [ context, settings ] = await Promise.all([
+        requireScheduleAccess(eventSlug),
+        readSettings([
+            'schedule-del-a-rie-advies',
+            'schedule-del-a-rie-advies-genai',
+            'schedule-del-a-rie-advies-time-limit',
+            'schedule-enable-scanner',
+            'schedule-enable-shift-offers',
+            'schedule-unseen-shift-warning-hours',
+        ]),
+    ]);
 
     return (
         <Page banner={ <MobileEventBanner eventSlug={context.event.slug} /> }>
-            <OverviewActions context={context} />
+            <OverviewActions
+                context={context}
+                scannerEnabled={!!settings['schedule-enable-scanner']} />
             <OverviewShifts context={context} />
             <OverviewHelpRequests context={context} />
             <OverviewAnnouncementsSection context={context} />
-            <OverviewShiftOffers context={context} />
-            <OverviewUnseenShifts context={context} />
+            <OverviewShiftOffers
+                context={context}
+                enabled={!!settings['schedule-enable-shift-offers']} />
+            <OverviewUnseenShifts
+                context={context}
+                thresholdHours={
+                    settings['schedule-unseen-shift-warning-hours'] ??
+                    kDefaultUnseenShiftWarningHours
+                } />
             <OverviewBackup context={context} />
             <OverviewVendors context={context} />
             <OverviewResources context={context} />
-            <OverviewAdvice context={context} />
+            <OverviewAdvice
+                context={context}
+                enabled={!!settings['schedule-del-a-rie-advies']}
+                genaiEnabled={!!settings['schedule-del-a-rie-advies-genai']}
+                timeLimitMinutes={settings['schedule-del-a-rie-advies-time-limit'] ?? 5} />
         </Page>
     );
 }

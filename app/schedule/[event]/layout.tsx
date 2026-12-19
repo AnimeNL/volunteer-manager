@@ -12,7 +12,6 @@ import Stack from '@mui/material/Stack';
 import { AccountMenuButton } from './layout/AccountMenuButton';
 import { ApplicationBar } from './layout/ApplicationBar';
 import { DesktopNavigation } from './layout/DesktopNavigation';
-import { EventTickets } from './events/EventTickets';
 import { MobileNavigation } from './layout/MobileNavigation';
 import { ScheduleAutoRefresh } from './layout/ScheduleAutoRefresh';
 import { ScheduleOfflineSync } from './layout/ScheduleOfflineSync';
@@ -21,9 +20,8 @@ import { computeM3ColorScheme, resolveThemeColor } from './lib/m3ColorScheme';
 import { formatDate } from '@lib/Temporal';
 import { getAuthenticationContext } from '@lib/auth';
 import { getScheduleAccess } from './lib/access';
-import { getVolunteerHotelBookings } from './hotel/hotelData';
+import { getVolunteerOverviewTileStatus } from './overview/overviewTileStatus';
 import { readSetting } from '@lib/Settings';
-import { readUserSettings } from '@lib/UserSettings';
 
 import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
 import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx, kDesktopMenuWidthPx,
@@ -36,16 +34,9 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
     const scheduleContext = await getScheduleAccess(props.eventSlug);
     const user = scheduleContext?.user ?? (await getAuthenticationContext()).user;
 
-    const [ hotelBookings, ticket, userSettings ] = scheduleContext
-        ? await Promise.all([
-            getVolunteerHotelBookings(scheduleContext.event, scheduleContext.user.id),
-            new EventTickets(scheduleContext.event).getVolunteerTicket(scheduleContext.user.id),
-            readUserSettings(scheduleContext.user.id, [
-                kDismissibleOverviewTileSettings.hotel,
-                kDismissibleOverviewTileSettings.ticket,
-            ], /* disableFallback= */ true),
-        ])
-        : [ [], undefined, undefined ];
+    const { hotelBookings, ticket, userSettings } = scheduleContext
+        ? await getVolunteerOverviewTileStatus(scheduleContext.event, scheduleContext.user.id)
+        : { hotelBookings: [], ticket: undefined, userSettings: undefined };
 
     const hasDevelopment =
         scheduleContext?.access.can('event.settings', { event: scheduleContext.event.slug }) ??

@@ -517,6 +517,83 @@ describe('Cache', () => {
         });
     });
 
+    describe('in-flight coalescing', () => {
+        it('should coalesce concurrent misses across Cache.getInstance handles', async () => {
+            const cacheA = Cache.getInstance('TestCacheWithParams');
+            const cacheB = Cache.getInstance('TestCacheWithParams');
+            const params = { a: 7, b: 'coalesce' };
+
+            let calls = 0;
+            let resolveFn!: (value: string) => void;
+            const populateFn = () => {
+                calls++;
+                return new Promise<string>(resolve => {
+                    resolveFn = resolve;
+                });
+            };
+
+            const first = cacheA.getOrInsert(params, populateFn);
+            const second = cacheB.getOrInsert(params, populateFn);
+            expect(calls).toBe(1);
+
+            resolveFn('shared-result');
+            expect(await Promise.all([ first, second ])).toEqual([
+                'shared-result',
+                'shared-result',
+            ]);
+            expect(cacheA.get(params)).toBe('shared-result');
+        });
+
+        it('should propagate rejections and allow retries', async () => {
+            const cacheA = Cache.getInstance('TestCacheWithParams');
+            const cacheB = Cache.getInstance('TestCacheWithParams');
+            const params = { a: 8, b: 'reject' };
+
+            let rejectFn!: (reason: Error) => void;
+            const first = cacheA.getOrInsert(params, () => new Promise<string>((_, reject) => {
+                rejectFn = reject;
+            }));
+            const second = cacheB.getOrInsert(params, async () => 'unexpected');
+
+            rejectFn(new Error('boom'));
+            await expect(first).rejects.toThrow('boom');
+            await expect(second).rejects.toThrow('boom');
+            expect(cacheA.has(params)).toBe(false);
+
+            const retry = await cacheA.getOrInsert(params, async () => 'recovered');
+            expect(retry).toBe('recovered');
+        });
+
+        it('should discard stale writes if clear() or delete() runs while in flight', async () => {
+            const cacheA = Cache.getInstance('TestCacheWithParams');
+            const cacheB = Cache.getInstance('TestCacheWithParams');
+            const params = { a: 9, b: 'stale' };
+
+            let resolveFirst!: (value: string) => void;
+            const first = cacheA.getOrInsert(params, () => new Promise<string>(resolve => {
+                resolveFirst = resolve;
+            }));
+
+            cacheB.delete({ a: 9 });
+            const second = await cacheB.getOrInsert(params, async () => 'fresh');
+            expect(second).toBe('fresh');
+
+            resolveFirst('stale');
+            expect(await first).toBe('stale');
+            expect(cacheA.get(params)).toBe('fresh');
+
+            let resolveCleared!: (value: string) => void;
+            const thirdParams = { a: 10, b: 'cleared' };
+            const third = cacheA.getOrInsert(thirdParams, () => new Promise<string>(resolve => {
+                resolveCleared = resolve;
+            }));
+            cacheB.clear();
+            resolveCleared('stale-cleared');
+            expect(await third).toBe('stale-cleared');
+            expect(cacheA.has(thirdParams)).toBe(false);
+        });
+    });
+
     describe('getAll()', () => {
         it('should return all non-internal cache instances', () => {
             const caches = Cache.getAll();

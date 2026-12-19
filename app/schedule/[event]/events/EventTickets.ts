@@ -6,6 +6,7 @@ import { cache } from 'react';
 
 import type { CachedEvent } from '@lib/cache';
 import type { TicketConfiguration } from '@lib/tickets/Types';
+import { Cache } from '@lib/cache';
 import { createTicketService, isTicketServiceConfigured } from '@lib/tickets';
 import { formatTicketProductName } from '../lib/format';
 
@@ -58,8 +59,15 @@ export class EventTickets {
 
     static readonly #loadConfigurations = cache(
         async (eventId: number): Promise<TicketConfiguration[]> => {
-            const service = await EventTickets.#getService(eventId);
-            return service ? service.listTicketConfigurations(eventId) : [];
+            const cached = await Cache.getInstance('ScheduleEventTickets')
+                .getOrInsert<TicketConfiguration[]>(
+                    { eventId, type: 'configurations' },
+                    async () => {
+                        const service = await EventTickets.#getService(eventId);
+                        return service ? service.listTicketConfigurations(eventId) : [];
+                    });
+
+            return cached ?? [];
         });
 
     static readonly #loadHolders = cache(
@@ -117,19 +125,26 @@ export class EventTickets {
 
     static readonly #loadVolunteerTicket = cache(
         async (eventId: number, userId: number): Promise<VolunteerTicketDetails | undefined> => {
-            const service = await EventTickets.#getService(eventId);
-            if (!service)
-                return undefined;
+            const cached = await Cache.getInstance('ScheduleEventTickets')
+                .getOrInsert<VolunteerTicketDetails>(
+                    { eventId, type: 'volunteer-ticket', userId },
+                    async () => {
+                        const service = await EventTickets.#getService(eventId);
+                        if (!service)
+                            return null;
 
-            const tickets = await service.listVolunteerTickets(eventId, [ userId ]);
-            const ticket = tickets.get(userId);
-            if (!ticket || ticket.cancelled || !ticket.barcode)
-                return undefined;
+                        const tickets = await service.listVolunteerTickets(eventId, [ userId ]);
+                        const ticket = tickets.get(userId);
+                        if (!ticket || ticket.cancelled || !ticket.barcode)
+                            return null;
 
-            return {
-                barcode: ticket.barcode,
-                orderNumber: service.formatPurchaseId(ticket.purchaseId),
-            };
+                        return {
+                            barcode: ticket.barcode,
+                            orderNumber: service.formatPurchaseId(ticket.purchaseId),
+                        };
+                    });
+
+            return cached ?? undefined;
         });
 
     readonly #event: Pick<CachedEvent, 'id' | 'integrations' | 'tickets'>;

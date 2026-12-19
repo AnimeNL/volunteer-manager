@@ -33,10 +33,10 @@ type PersonalisedAdviceResult =
     | { error: string; success: false };
 
 /**
- * In-flight personalised advice generations keyed by `${eventId}:${nardoId}:${userId}` so
- * concurrent requests for the same volunteer coalesce into a single GenAI call and database write.
+ * Internal sentinel thrown inside `Cache.getOrInsert()` when generation fails so failed responses
+ * are never stored in `NardoPersonalisedAdvice`.
  */
-const kInFlightPersonalisedAdvice = new Map<string, Promise<PersonalisedAdviceResult>>();
+class AdviceGenerationError extends Error {}
 
 /**
  * Cached query selecting a single visible piece of Del a Rie Advies, deterministically rotated
@@ -163,43 +163,34 @@ export async function getPersonalisedAdvice(params: {
     if (!entry)
         return { error: 'No advice is currently available.', success: false };
 
-    const adviceCache = Cache.getInstance('NardoPersonalisedAdvice');
     const cacheKey = { eventId: event.id, nardoId: entry.id, userId: user.id };
-    const cached = adviceCache.get(cacheKey);
-    if (cached)
-        return { advice: cached, success: true };
-
-    const inFlightKey = `${event.id}:${entry.id}:${user.id}`;
-    const existing = kInFlightPersonalisedAdvice.get(inFlightKey);
-    if (existing)
-        return await existing;
-
-    const generation = generatePersonalisedAdvice(
-        { currentTime, entry, event, eventState, user }, adviceCache, cacheKey);
-
-    kInFlightPersonalisedAdvice.set(inFlightKey, generation);
     try {
-        return await generation;
-    } finally {
-        kInFlightPersonalisedAdvice.delete(inFlightKey);
+        const advice = await Cache.getInstance('NardoPersonalisedAdvice').getOrInsert(
+            cacheKey,
+            () => generatePersonalisedAdvice({ currentTime, entry, event, eventState, user }));
+
+        if (!advice)
+            return { error: 'No advice is currently available.', success: false };
+
+        return { advice, success: true };
+    } catch (error) {
+        if (error instanceof AdviceGenerationError)
+            return { error: error.message, success: false };
+
+        throw error;
     }
 }
 
 /**
- * Generates, persists, and caches a personalised Del a Rie Advies response for `user`.
+ * Generates and persists a personalised Del a Rie Advies response for `user`.
  */
-async function generatePersonalisedAdvice(
-    params: {
-        currentTime: Temporal.ZonedDateTime;
-        entry: NardoAdviceEntry;
-        event: CachedEvent;
-        eventState?: EventState;
-        user: User;
-    },
-    adviceCache: ReturnType<typeof Cache.getInstance<'NardoPersonalisedAdvice'>>,
-    cacheKey: { eventId: number; nardoId: number; userId: number },
-): Promise<PersonalisedAdviceResult>
-{
+async function generatePersonalisedAdvice(params: {
+    currentTime: Temporal.ZonedDateTime;
+    entry: NardoAdviceEntry;
+    event: CachedEvent;
+    eventState?: EventState;
+    user: User;
+}): Promise<string> {
     const { currentTime, entry, event, eventState, user } = params;
 
     const tenure = await db.selectFrom(tUsersEvents)
@@ -238,7 +229,7 @@ async function generatePersonalisedAdvice(
     const nardoPersonalisedInput = await prompt.evaluate(parameters);
     const response = await executor.execute(parameters);
     if (!response.success)
-        return { error: response.error, success: false };
+        throw new AdviceGenerationError(response.error);
 
     const nardoPersonalisedOutput = response.text;
 
@@ -259,7 +250,5 @@ async function generatePersonalisedAdvice(
             id: insertId,
         });
 
-    adviceCache.set(cacheKey, nardoPersonalisedOutput);
-
-    return { advice: nardoPersonalisedOutput, success: true };
+    return nardoPersonalisedOutput;
 }
