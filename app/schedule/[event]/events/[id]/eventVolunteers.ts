@@ -1,6 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import 'server-only';
+
 import type { ScheduleListRowState } from '../../components/ScheduleListContext';
 
 /**
@@ -14,6 +16,7 @@ const kMaxFocusedVolunteers = 10;
 export interface EventVolunteerShift {
     canViewVolunteer: boolean;
     endMs: number;
+    href?: string;
     id: number;
     isOwnTeam: boolean;
     name: string;
@@ -44,7 +47,7 @@ interface EventVolunteerWindow {
 export function sortEventVolunteerShifts(
     shifts: readonly EventVolunteerShift[]): EventVolunteerShift[]
 {
-    return [ ...shifts ].sort((lhs, rhs) =>
+    return shifts.toSorted((lhs, rhs) =>
         (lhs.startMs - rhs.startMs) ||
         (lhs.endMs - rhs.endMs) ||
         (Number(rhs.isOwnTeam) - Number(lhs.isOwnTeam)) ||
@@ -73,14 +76,33 @@ function selectFocusedIds(
             upcoming.push(shift);
     }
 
-    past.sort((lhs, rhs) =>
-        (rhs.endMs - lhs.endMs) ||
-        (rhs.startMs - lhs.startMs) ||
-        (Number(rhs.isOwnTeam) - Number(lhs.isOwnTeam)) ||
-        lhs.name.localeCompare(rhs.name));
+    if (activeOwn.length + activeOther.length + upcoming.length < maxFocused) {
+        past.sort((lhs, rhs) =>
+            (rhs.endMs - lhs.endMs) ||
+            (rhs.startMs - lhs.startMs) ||
+            (Number(rhs.isOwnTeam) - Number(lhs.isOwnTeam)) ||
+            lhs.name.localeCompare(rhs.name));
+    }
 
     const prioritized = [ ...activeOwn, ...activeOther, ...upcoming, ...past ];
     return new Set<number>(prioritized.slice(0, maxFocused).map(shift => shift.id));
+}
+
+/**
+ * Formats a compact directional count hint for hidden shifts outside the focused window.
+ */
+export function formatHiddenVolunteerHint(
+    hiddenEarlier: number, hiddenActive: number, hiddenLater: number): string
+{
+    const parts: string[] = [];
+    if (hiddenEarlier > 0)
+        parts.push(`↑ ${hiddenEarlier} earlier`);
+    if (hiddenActive > 0)
+        parts.push(`${hiddenActive} more active`);
+    if (hiddenLater > 0)
+        parts.push(`↓ ${hiddenLater} later`);
+
+    return parts.join(' · ');
 }
 
 /**

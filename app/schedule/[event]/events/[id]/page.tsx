@@ -10,6 +10,7 @@ import Stack from '@mui/material/Stack';
 import type { AccessControl } from '@lib/auth/access';
 import type { EventShiftInstruction } from './EventInstructionsEditor';
 import type { EventState } from '@lib/event';
+import type { EventVolunteerRow } from './EventVolunteersSection';
 import type { EventVolunteerShift } from './eventVolunteers';
 import type { VolunteerAccess } from '../../lib/access';
 import { EventDetailsSection } from './EventDetailsSection';
@@ -23,15 +24,17 @@ import { MapLinkButton } from '../../components/MapLinkButton';
 import { Page } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
+import { TeamDot } from '../../components/TeamDot';
 import { compareTimeslots, formatProgramLocationLabel, formatTimeRange, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
+import { formatHiddenVolunteerHint, selectEventVolunteerWindow, sortEventVolunteerShifts }
+    from './eventVolunteers';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { parsePositiveId } from '../../lib/format';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
-import { sortEventVolunteerShifts } from './eventVolunteers';
 import db, { tActivities } from '@lib/database';
 
 /**
@@ -40,6 +43,7 @@ import db, { tActivities } from '@lib/database';
 function resolveEventVolunteerShifts(
     eventState: EventState,
     volunteerAccess: VolunteerAccess,
+    eventSlug: string,
     activityId: number,
     timeZone: string,
     nowMs: number): EventVolunteerShift[]
@@ -59,10 +63,14 @@ function resolveEventVolunteerShifts(
         const end = toEventTime(assignment.endMs, timeZone);
         const { progress, state } = getTimeslotTiming(assignment.startMs, assignment.endMs, nowMs);
         const team = eventState.volunteers.getTeam(assignment.teamId);
+        const canViewVolunteer = volunteerAccess.queryVolunteer(assignment.userId) !== undefined;
 
         shifts.push({
-            canViewVolunteer: volunteerAccess.queryVolunteer(assignment.userId) !== undefined,
+            canViewVolunteer,
             endMs: assignment.endMs,
+            href: canViewVolunteer
+                ? getSchedulePath(eventSlug, `/volunteers/${assignment.userId}`)
+                : undefined,
             id: assignment.id,
             isOwnTeam: volunteerAccess.isMemberTeam(assignment.teamId),
             name: volunteer.name,
@@ -232,7 +240,28 @@ export default async function ScheduleEventPage(
     const shiftInstructions = resolveEventShiftInstructions(
         eventState, access, volunteerAccess, event.slug, activityId);
     const volunteerShifts = resolveEventVolunteerShifts(
-        eventState, volunteerAccess, activityId, event.timeZone, nowMs);
+        eventState, volunteerAccess, event.slug, activityId, event.timeZone, nowMs);
+    const volunteerWindow = selectEventVolunteerWindow(volunteerShifts, /* expanded= */ false);
+    const allVolunteersPast = volunteerShifts.every(shift => shift.state === 'past');
+    const focusedVolunteerIds = volunteerWindow.hasOverflow
+        ? new Set(volunteerWindow.visible.map(shift => shift.id))
+        : undefined;
+    const volunteerRows: EventVolunteerRow[] = volunteerShifts.map(shift => ({
+        focused: focusedVolunteerIds?.has(shift.id),
+        href: shift.href,
+        id: shift.id,
+        name: shift.name,
+        progress: shift.progress,
+        state: shift.state,
+        teamColour: shift.teamColour,
+        time: shift.time,
+    }));
+    const hiddenVolunteersHint = volunteerWindow.hasOverflow
+        ? formatHiddenVolunteerHint(
+            volunteerWindow.hiddenEarlier,
+            volunteerWindow.hiddenActive,
+            volunteerWindow.hiddenLater)
+        : '';
     const allPast = timeslots.every(timeslot => timeslot.isPast);
     const headerDescription = activityDetails?.adultsOnly ? (
         <>
@@ -289,10 +318,31 @@ export default async function ScheduleEventPage(
                     eventSlug={event.slug}
                     eventTitle={activity.title}
                     instructions={shiftInstructions} />
-                <EventVolunteersSection
-                    key={activityId}
-                    eventSlug={event.slug}
-                    shifts={volunteerShifts} />
+                { volunteerRows.length > 0 && !volunteerWindow.hasOverflow &&
+                    <ScheduleSection muted={allVolunteersPast} title="Volunteers">
+                        { volunteerRows.map(shift => (
+                            <ScheduleListRow
+                                key={shift.id}
+                                chevron={!!shift.href}
+                                href={shift.href}
+                                leading={
+                                    <TeamDot
+                                        color={shift.teamColour}
+                                        muted={shift.state === 'past'} />
+                                }
+                                progress={shift.progress}
+                                state={shift.state}
+                                title={shift.name}
+                                trailing={shift.time} />
+                        )) }
+                    </ScheduleSection> }
+                { volunteerWindow.hasOverflow &&
+                    <EventVolunteersSection
+                        key={activityId}
+                        allPast={allVolunteersPast}
+                        hiddenHint={hiddenVolunteersHint}
+                        shifts={volunteerRows}
+                        totalHidden={volunteerWindow.totalHidden} /> }
             </Stack>
         </Page>
     );
