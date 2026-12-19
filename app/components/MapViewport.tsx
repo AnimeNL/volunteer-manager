@@ -4,7 +4,7 @@
 'use client';
 
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import AddIcon from '@mui/icons-material/Add';
 import Box from '@mui/material/Box';
@@ -164,10 +164,12 @@ export function MapViewport(props: MapViewportProps) {
     const isReady = Boolean(imageSize && viewport.width && viewport.height);
 
     const transformRef = useRef(transform);
-    transformRef.current = transform;
-
     const focusPolygonsRef = useRef(focusPolygons);
-    focusPolygonsRef.current = focusPolygons;
+
+    useLayoutEffect(() => {
+        transformRef.current = transform;
+        focusPolygonsRef.current = focusPolygons;
+    });
 
     const fittedUrlRef = useRef<string | undefined>(undefined);
     const gestureRef = useRef<{

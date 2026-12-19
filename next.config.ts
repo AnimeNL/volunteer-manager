@@ -66,6 +66,7 @@ const nextConfig: NextConfig = {
         staleTimes: {
             dynamic: 60,
         },
+        turbopackRustReactCompiler: true,
     },
     headers: async () => ([
         {
@@ -120,6 +121,7 @@ const nextConfig: NextConfig = {
     output: isProductionBuild ? 'standalone' : undefined,
     partialPrefetching: false,
     poweredByHeader: false,
+    reactCompiler: true,
     reactStrictMode: true,
     redirects: async() => ([
         {

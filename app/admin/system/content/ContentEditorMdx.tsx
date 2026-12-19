@@ -40,7 +40,7 @@ interface ContentEditorMdxProps {
  * The <ContentEditorMdx> component is our implementation of the MDXEditor component, with all the
  * plugins loaded that we require. It's designed to be embedded within the <ContentEditor>.
  */
-export default function ContentEditorMdx(props: ContentEditorMdxProps) {
+export default function ContentEditorMdx({ innerRef, markdown }: ContentEditorMdxProps) {
     const jsxComponentDescriptors: JsxComponentDescriptor[] = [
         {
             name: 'RemoteContent',
@@ -60,14 +60,14 @@ export default function ContentEditorMdx(props: ContentEditorMdxProps) {
         <Box sx={{ '& [contenteditable="true"]': { fontFamily: 'Roboto', padding: 0 },
                    '& .cm-content': { whiteSpace: 'normal !important' } }}>
             <MDXEditor contentEditableClassName=""
-                       ref={props.innerRef}
-                       markdown={props.markdown ?? ''}
+                       ref={innerRef}
+                       markdown={markdown ?? ''}
                        plugins={[
                            diffSourcePlugin({
                                codeMirrorExtensions: nonce
                                    ? [ EditorView.cspNonce.of(nonce) ]
                                    : undefined,
-                               diffMarkdown: props.markdown,
+                               diffMarkdown: markdown,
                            }),
                            directivesPlugin({
                                directiveDescriptors: [
