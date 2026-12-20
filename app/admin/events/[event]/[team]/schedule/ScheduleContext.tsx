@@ -17,6 +17,10 @@ import DoneAllIcon from '@mui/icons-material/DoneAll';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import NotificationsOffOutlinedIcon from '@mui/icons-material/NotificationsOffOutlined';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
@@ -200,6 +204,7 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
         useState<{ id: number; name: string } | undefined>();
     const [ markAllOpen, setMarkAllOpen ] = useState<boolean>(false);
     const [ markAllLoading, setMarkAllLoading ] = useState<boolean>(false);
+    const [ notifMenuAnchor, setNotifMenuAnchor ] = useState<HTMLElement | null>(null);
     const [ date, setDate ] = useState<string | undefined>(() => {
         for (const { date } of availableDays) {
             if (date === props.defaultContext.date)
@@ -432,24 +437,19 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                                      </IconButton>
                                  </Tooltip> }
                              { !props.readOnly &&
-                                 <Tooltip title={ muteNotifications
-                                     ? 'Show shift change indicators'
-                                     : 'Mute shift change indicators' }>
+                                 <Tooltip title="Shift change notifications">
                                      <Badge badgeContent={ muteNotifications ? 0 : pendingNotificationCount }
                                             overlap="circular" color="warning">
-                                         <IconButton onClick={handleToggleMuteNotifications}>
+                                         <IconButton
+                                             onClick={event =>
+                                                 setNotifMenuAnchor(event.currentTarget)
+                                             }>
                                              { !!muteNotifications &&
                                                  <NotificationsOffOutlinedIcon fontSize="small" /> }
                                              { !muteNotifications &&
                                                  <NotificationsActiveOutlinedIcon fontSize="small" /> }
                                          </IconButton>
                                      </Badge>
-                                 </Tooltip> }
-                             { (!props.readOnly && pendingNotificationCount > 0) &&
-                                 <Tooltip title="Mark all volunteers as aware">
-                                     <IconButton onClick={() => setMarkAllOpen(true)}>
-                                         <DoneAllIcon fontSize="small" />
-                                     </IconButton>
                                  </Tooltip> }
                              <ToggleButtonGroup exclusive value={date} size="small"
                                                 onChange={handleDateChange}>
@@ -478,6 +478,42 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                 volunteer={notifyVolunteer}
                 onClose={() => setNotifyVolunteer(undefined)}
                 onUpdated={() => mutate()} />
+
+            <Menu
+                open={!!notifMenuAnchor}
+                anchorEl={notifMenuAnchor}
+                onClose={() => setNotifMenuAnchor(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+                <MenuItem onClick={handleToggleMuteNotifications}>
+                    <ListItemIcon>
+                        { !!muteNotifications &&
+                            <NotificationsOffOutlinedIcon fontSize="small" /> }
+                        { !muteNotifications &&
+                            <NotificationsActiveOutlinedIcon fontSize="small" /> }
+                    </ListItemIcon>
+                    <ListItemText
+                        primary="Mute change indicators"
+                        secondary="Only hides highlights for you" />
+                    <Switch size="small" edge="end" checked={muteNotifications} sx={{ ml: 2 }} />
+                </MenuItem>
+                <Divider />
+                <MenuItem
+                    disabled={pendingNotificationCount === 0}
+                    onClick={() => {
+                        setNotifMenuAnchor(null);
+                        setMarkAllOpen(true);
+                    }}>
+                    <ListItemIcon>
+                        <DoneAllIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText
+                        primary={ pendingNotificationCount > 0
+                            ? `Mark all as aware (${pendingNotificationCount})`
+                            : 'Mark all as aware' }
+                        secondary="Clears pending indicators for everyone" />
+                </MenuItem>
+            </Menu>
 
             <ResponsiveDialog open={markAllOpen} onClose={() => setMarkAllOpen(false)}
                               title="Mark all volunteers as aware"
