@@ -44,8 +44,6 @@ interface VolunteerScheduleProps {
  * are available or backup offers are enabled for the signed-in volunteer.
  */
 function renderOpenShiftsButton(eventSlug: string, count: number): React.ReactNode {
-    const badgeLabel = count > 0 ? `${count} open` : 'Offer backup';
-
     return (
         <Button
             component={Link}
@@ -69,20 +67,21 @@ function renderOpenShiftsButton(eventSlug: string, count: number): React.ReactNo
                 <AddIcon fontSize="small" />
                 <span>Up for another shift?</span>
             </Stack>
-            <Typography
-                component="span"
-                variant="caption"
-                sx={{
-                    bgcolor: 'm3.tileAccentC.iconBackground',
-                    borderRadius: `${kPillBorderRadius}px`,
-                    color: 'm3.tileAccentC.icon',
-                    flexShrink: 0,
-                    fontWeight: 600,
-                    px: 1.25,
-                    py: 0.25,
-                }}>
-                {badgeLabel}
-            </Typography>
+            { count > 0 &&
+                <Typography
+                    component="span"
+                    variant="caption"
+                    sx={{
+                        bgcolor: 'm3.tileAccentC.iconBackground',
+                        borderRadius: `${kPillBorderRadius}px`,
+                        color: 'm3.tileAccentC.icon',
+                        flexShrink: 0,
+                        fontWeight: 600,
+                        px: 1.25,
+                        py: 0.25,
+                    }}>
+                    {count} open
+                </Typography> }
         </Button>
     );
 }
