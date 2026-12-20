@@ -139,6 +139,7 @@ const MobilePageWrapper = styled(Stack)(({ theme }) => ({
  */
 export function ResponsiveLayout(props: LayoutProps) {
     const { isMobile } = useContext(AdminClientContext);
-    return isMobile ? MobileLayout(props)
-                    : DesktopLayout(props);
+    return isMobile
+        ? <MobileLayout {...props} />
+        : <DesktopLayout {...props} />;
 }

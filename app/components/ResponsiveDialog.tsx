@@ -170,6 +170,7 @@ function ResponsiveDialogMobile(props: React.PropsWithChildren<ResponsiveDialogP
  */
 export function ResponsiveDialog(props: React.PropsWithChildren<ResponsiveDialogProps>) {
     const isMobile = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'));
-    return isMobile ? ResponsiveDialogMobile(props)
-                    : ResponsiveDialogDesktop(props);
+    return isMobile
+        ? <ResponsiveDialogMobile {...props} />
+        : <ResponsiveDialogDesktop {...props} />;
 }
