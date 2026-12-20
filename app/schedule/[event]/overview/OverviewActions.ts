@@ -3,65 +3,33 @@
 
 'use server';
 
-import { z } from 'zod/v4';
-
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { requireVolunteerAuthentication } from '@lib/auth';
-import { writeUserSetting, writeUserSettings } from '@lib/UserSettings';
+import { writeUserSetting } from '@lib/UserSettings';
 
-import { kDismissibleOverviewTileSettings } from '../Constants';
-
-/**
- * Identifier of a dismissible action tile on the schedule overview page.
- */
-export type DismissibleOverviewActionTileId = keyof typeof kDismissibleOverviewTileSettings;
+import { kHideArrivalCardSetting } from '../Constants';
 
 /**
- * Zod schema describing the data accepted by `dismissOverviewActionTile`.
+ * Server Action persisting dismissal of the pre-arrival card (Ticket and Hotel) for the signed-in
+ * volunteer.
  */
-const kDismissOverviewActionTileData = z.object({
-    tile: z.enum(
-        Object.keys(kDismissibleOverviewTileSettings) as [
-            DismissibleOverviewActionTileId,
-            ...DismissibleOverviewActionTileId[],
-        ]),
-});
-
-/**
- * Server Action persisting dismissal of a single overview action tile for the signed-in volunteer.
- */
-export async function dismissOverviewActionTile(tile: DismissibleOverviewActionTileId) {
-    return executeServerAction(
-        { tile }, kDismissOverviewActionTileData, async (data, props) =>
-    {
+export async function dismissOverviewArrivalCard() {
+    return executeServerAction({}, kNoDataRequired, async (_data, props) => {
         await requireVolunteerAuthentication(props.authenticationContext);
-        await writeUserSetting(
-            props.user.id, kDismissibleOverviewTileSettings[data.tile], /* hidden= */ true);
+        await writeUserSetting(props.user.id, kHideArrivalCardSetting, /* hidden= */ true);
 
         return { success: true };
     });
 }
 
 /**
- * Zod schema describing the data accepted by `resetOverviewActionTiles`.
+ * Server Action restoring the dismissed pre-arrival card for the signed-in volunteer.
  */
-const kResetOverviewActionTilesData = z.object({});
-
-/**
- * Server Action clearing all overview action tile dismissal settings for the signed-in volunteer.
- */
-export async function resetOverviewActionTiles() {
-    return executeServerAction({}, kResetOverviewActionTilesData, async (_data, props) => {
+export async function resetOverviewArrivalCard() {
+    return executeServerAction({}, kNoDataRequired, async (_data, props) => {
         await requireVolunteerAuthentication(props.authenticationContext);
+        await writeUserSetting(props.user.id, kHideArrivalCardSetting, undefined);
 
-        const settings = Object.fromEntries(
-            Object.values(kDismissibleOverviewTileSettings).map(setting => [ setting, undefined ]),
-        ) as Record<
-            (typeof kDismissibleOverviewTileSettings)[keyof typeof kDismissibleOverviewTileSettings],
-            undefined
-        >;
-
-        await writeUserSettings(props.user.id, settings);
         return { success: true };
     });
 }

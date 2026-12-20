@@ -21,17 +21,13 @@ import type { TileAccentKey } from './OverviewTile';
 import { OverviewTile } from './OverviewTile';
 import { getSchedulePath } from '../lib/navigationTypes';
 
-import type { DismissibleOverviewActionTileId } from './OverviewActions';
-import { kDismissibleOverviewTileSettings } from '../Constants';
-
-import { dismissOverviewActionTile } from './OverviewActions';
+import { dismissOverviewArrivalCard } from './OverviewActions';
 
 /**
  * Identifier of an actionable tile on the schedule overview page.
  */
 export type OverviewTileId =
-    DismissibleOverviewActionTileId | 'duty-book' | 'feedback' | 'knowledge' | 'scanner'
-    | 'schedule';
+    'duty-book' | 'feedback' | 'hotel' | 'knowledge' | 'scanner' | 'schedule' | 'ticket';
 
 /**
  * Static metadata describing each actionable overview tile.
@@ -48,8 +44,8 @@ interface OverviewTileMetadata {
 /**
  * Returns whether the given `tileId` can be dismissed by the volunteer.
  */
-function isDismissibleTile(tileId: OverviewTileId): tileId is DismissibleOverviewActionTileId {
-    return tileId in kDismissibleOverviewTileSettings;
+function isDismissibleTile(tileId: OverviewTileId): boolean {
+    return tileId === 'hotel' || tileId === 'ticket';
 }
 
 /**
@@ -143,7 +139,7 @@ export function OverviewTiles(props: OverviewTilesProps) {
     const [ , startTransition ] = useTransition();
     const inFlightRef = useRef<Set<OverviewTileId>>(new Set());
 
-    function restoreTile(tileId: DismissibleOverviewActionTileId) {
+    function restoreTile(tileId: OverviewTileId) {
         setDismissed(current => {
             const next = new Set(current);
             next.delete(tileId);
@@ -151,7 +147,7 @@ export function OverviewTiles(props: OverviewTilesProps) {
         });
     }
 
-    function handleDismiss(tileId: DismissibleOverviewActionTileId) {
+    function handleDismiss(tileId: OverviewTileId) {
         if (inFlightRef.current.has(tileId))
             return;
 
@@ -160,7 +156,7 @@ export function OverviewTiles(props: OverviewTilesProps) {
 
         startTransition(async () => {
             try {
-                const response = await dismissOverviewActionTile(tileId);
+                const response = await dismissOverviewArrivalCard();
                 if (response.success)
                     router.refresh();
                 else

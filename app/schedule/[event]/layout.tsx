@@ -25,7 +25,7 @@ import { readSetting } from '@lib/Settings';
 
 import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
 import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx, kDesktopMenuWidthPx,
-    kDismissibleOverviewTileSettings, kSheetBorderRadiusPx } from './Constants';
+    kSheetBorderRadiusPx } from './Constants';
 
 /**
  * Loads event access and renders `<ApplicationBar>` alongside the user's account menu.
@@ -34,18 +34,16 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
     const scheduleContext = await getScheduleAccess(props.eventSlug);
     const user = scheduleContext?.user ?? (await getAuthenticationContext()).user;
 
-    const { hotelBookings, ticket, userSettings } = scheduleContext
+    const { arrivalCardDismissed, hotelBookings, ticket } = scheduleContext
         ? await getVolunteerOverviewTileStatus(scheduleContext.event, scheduleContext.user.id)
-        : { hotelBookings: [], ticket: undefined, userSettings: undefined };
+        : { arrivalCardDismissed: false, hotelBookings: [], ticket: undefined };
 
     const hasDevelopment =
         scheduleContext?.access.can('event.settings', { event: scheduleContext.event.slug }) ??
         false;
     const hasHotelRoom = hotelBookings.length > 0;
     const hasTicket = !!ticket;
-    const hasDismissedTiles =
-        (hasHotelRoom && !!userSettings?.[kDismissibleOverviewTileSettings.hotel]) ||
-        (hasTicket && !!userSettings?.[kDismissibleOverviewTileSettings.ticket]);
+    const hasDismissedTiles = (hasHotelRoom || hasTicket) && arrivalCardDismissed;
     const simulatedTime = scheduleContext && scheduleContext.timeOffsetSource !== 'none'
         ? {
             label: formatDate(scheduleContext.currentTime, 'ddd HH:mm'),

@@ -35,7 +35,7 @@ import { selectOverviewShiftOffers } from './overview/OverviewShiftOffersSelecto
 import { selectOverviewUnseenShifts } from './overview/OverviewUnseenShiftsSelector';
 
 import { kAnyTeam } from '@lib/auth/access';
-import { kDefaultUnseenShiftWarningHours, kDismissibleOverviewTileSettings } from './Constants';
+import { kDefaultUnseenShiftWarningHours } from './Constants';
 
 /**
  * Renders the volunteer's actionable CTA tiles.
@@ -46,7 +46,7 @@ async function OverviewActions(props: {
 }) {
     const { currentTime, event, user } = props.context;
 
-    const [ dutyBookSummary, { hotelBookings, ticket, userSettings } ] = await Promise.all([
+    const [ dutyBookSummary, { arrivalCardDismissed, hotelBookings, ticket } ] = await Promise.all([
         new DutyBook(props.context).getUnreadSummary(),
         getVolunteerOverviewTileStatus(event, user.id),
     ]);
@@ -59,9 +59,9 @@ async function OverviewActions(props: {
             : undefined;
 
     const tiles: OverviewTileId[] = [];
-    if (!!ticket && !userSettings[kDismissibleOverviewTileSettings.ticket])
+    if (!!ticket && !arrivalCardDismissed)
         tiles.push('ticket');
-    if (hotelBookings.length > 0 && !userSettings[kDismissibleOverviewTileSettings.hotel])
+    if (hotelBookings.length > 0 && !arrivalCardDismissed)
         tiles.push('hotel');
     if (props.scannerEnabled)
         tiles.push('scanner');

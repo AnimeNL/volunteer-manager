@@ -53,8 +53,7 @@ export type UserSettingsMap = {
 
     'user-schedule-dry-run-participant': boolean;
     'user-schedule-expand-events': boolean;
-    'user-schedule-hide-hotel-tile': boolean;
-    'user-schedule-hide-ticket-tile': boolean;
+    'user-schedule-hide-arrival-card': boolean;
     'user-schedule-last-seen-ms': number;
     'user-schedule-reminder-channel': ReminderDeliveryChannel;
     'user-schedule-reminder-sms-welcome-time': number;

@@ -9,11 +9,11 @@ import { EventTickets } from '../events/EventTickets';
 import { getVolunteerHotelBookings } from '../hotel/hotelData';
 import { readUserSettings } from '@lib/UserSettings';
 
-import { kDismissibleOverviewTileSettings } from '../Constants';
+import { kHideArrivalCardSetting } from '../Constants';
 
 /**
- * Request-cached status of dismissible overview tiles (hotel booking and festival ticket) shared
- * between the schedule layout app bar and the overview landing page.
+ * Request-cached status of the pre-arrival card (hotel booking and festival ticket) shared between
+ * the schedule layout app bar and the overview landing page.
  */
 export const getVolunteerOverviewTileStatus = cache(
     async (event: CachedEvent, userId: number) => {
@@ -21,10 +21,13 @@ export const getVolunteerOverviewTileStatus = cache(
             getVolunteerHotelBookings(event, userId),
             new EventTickets(event).getVolunteerTicket(userId),
             readUserSettings(userId, [
-                kDismissibleOverviewTileSettings.hotel,
-                kDismissibleOverviewTileSettings.ticket,
+                kHideArrivalCardSetting,
             ], /* disableFallback= */ true),
         ]);
 
-        return { hotelBookings, ticket, userSettings };
+        return {
+            arrivalCardDismissed: !!userSettings[kHideArrivalCardSetting],
+            hotelBookings,
+            ticket,
+        };
     });
