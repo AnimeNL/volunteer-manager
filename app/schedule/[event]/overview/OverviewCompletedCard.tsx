@@ -29,25 +29,22 @@ interface OverviewCompletedCardProps {
 }
 
 /**
- * Formats a shift count and total minutes into concise prose and badge labels.
+ * Formats a total duration in minutes into compact badge (`6h 18m`) and prose
+ * (`6 hours and 18 minutes`) labels.
  */
-function formatContributionSummary(summary: OverviewCompletedSummary) {
-    const { shiftCount, totalMinutes } = summary;
-    const shiftLabel = pluralize(shiftCount, 'shift');
+function formatContributionDuration(totalMinutes: number) {
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
 
-    if (totalMinutes < 60) {
-        return {
-            compactDurationLabel: `${totalMinutes} min`,
-            durationLabel: pluralize(totalMinutes, 'minute'),
-            shiftLabel,
-        };
-    }
+    if (hours === 0)
+        return { compact: `${minutes}m`, prose: pluralize(minutes, 'minute') };
 
-    const hours = Math.round((totalMinutes / 60) * 10) / 10;
+    if (minutes === 0)
+        return { compact: `${hours}h`, prose: pluralize(hours, 'hour') };
+
     return {
-        compactDurationLabel: pluralize(hours, 'hr', 'hrs'),
-        durationLabel: pluralize(hours, 'hour'),
-        shiftLabel,
+        compact: `${hours}h ${minutes}m`,
+        prose: `${pluralize(hours, 'hour')} and ${pluralize(minutes, 'minute')}`,
     };
 }
 
@@ -57,12 +54,12 @@ function formatContributionSummary(summary: OverviewCompletedSummary) {
  */
 export function OverviewCompletedCard(props: OverviewCompletedCardProps) {
     const { eventName, firstName, summary } = props;
-    const { compactDurationLabel, durationLabel, shiftLabel } = formatContributionSummary(summary);
+    const duration = formatContributionDuration(summary.totalMinutes);
     const heading = firstName ? `That’s a wrap, ${firstName}!` : 'That’s a wrap!';
 
     return (
         <OverviewBanner
-            badge={`${shiftLabel} · ${compactDurationLabel}`}
+            badge={`${pluralize(summary.shiftCount, 'shift')} · ${duration.compact}`}
             badgeSx={{ fontVariantNumeric: 'tabular-nums' }}
             contentPt={7}
             imageSrc="/images/theme/job-completed.jpg">
@@ -71,8 +68,7 @@ export function OverviewCompletedCard(props: OverviewCompletedCardProps) {
                     {heading}
                 </BannerHeading>
                 <BannerSubtitle surface="dark" variant="body2">
-                    {shiftLabel} and {durationLabel} later, you’re officially off the clock. Go
-                    enjoy the rest of {eventName}, you’ve earned it!
+                    Off the clock after {duration.prose}. Enjoy the rest of {eventName}!
                 </BannerSubtitle>
             </Stack>
         </OverviewBanner>
