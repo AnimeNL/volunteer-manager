@@ -1,15 +1,17 @@
 ---
 name: release-minor
-description: Bumps the project's minor version, runs full verification including E2E tests, commits, and tags the new minor release.
+description: >-
+  Bumps the project's minor version, runs full verification including E2E tests and dependency
+  audit, commits, and tags the new minor release. Only invoke after explicit user confirmation.
 ---
 
 # Skill Name: Release a new minor version
 
 ## Instructions & Core Logic
 Use this skill to cut a new weekly minor release (`<major>.<minor>.0`) after the user confirms they
-want to tag one. When running commands in PowerShell on Windows, always invoke `npm.cmd` and
-`npx.cmd` instead of `npm` and `npx` because PowerShell's script execution policy blocks `npm.ps1`
-and `npx.ps1`.
+want to tag one. In Windows PowerShell, invoke `npm.cmd` and `npx.cmd` instead of `npm` and `npx`
+because PowerShell's script execution policy blocks `npm.ps1` and `npx.ps1`; in Linux or WSL bash,
+use `npm` and `npx` directly.
 
 ### 1. Pre-flight Checks
 Before running tests or modifying any files, verify all of the following:
@@ -31,34 +33,31 @@ Before running tests or modifying any files, verify all of the following:
 
 ### 2. Full Verification
 Run the full verification suite **before** bumping the version so the working tree stays clean if
-anything fails, and record each step's elapsed time (`M:SS` format, e.g. `0:20`) and counts for the
-release commit message:
+anything fails:
 
-1. Build (`npx next build --experimental-build-mode compile`) and type-check
-   (`npx tsc --noEmit`) sequentially. Record the combined build/type-check
-   elapsed time and the number of routes printed in Next.js's `Route (app)` output table.
-2. Lint (`npm run lint`). Record the number of files checked and elapsed time.
-3. Unit tests (`npm run test`). Record the number of passed tests and elapsed time.
-4. End-to-end tests (`npm run test:e2e`). Record the passed/total test counts and elapsed time.
-5. Unused code check (`npx.cmd --yes knip`). Record the elapsed time.
-6. Circular dependency check (`npm run circular`). Record the elapsed time.
-7. Dependency audit (`npm.cmd audit`). Triage any `high` or `critical` findings by reachability
-   (runtime vs. build/test) and actionability. Ignore findings that are low/moderate, unreachable
-   in production, or not actionable (e.g., transitive dependencies with no safe upstream fix); a
-   non-zero exit code from `npm audit` only blocks the release when an actionable, reachable
-   `high` or `critical` vulnerability is present. Never run `npm audit fix --force` automatically.
+1. **Static checks, unit tests, and E2E tests**: Run `npm run verify -- --with-e2e`
+   (`npm.cmd run verify -- --with-e2e` in PowerShell). This runs `next build --experimental-build-mode compile`,
+   `tsc --noEmit`, `npm run lint`, `npm run test`, `npm run circular`, `npx --yes knip`, and
+   `npm run test:e2e`, and prints the formatted `Release commit statistics` block (`M:SS` durations
+   and comma-separated counts).
+2. **Dependency audit**: Run `npm audit` (`npm.cmd audit` in PowerShell). Triage any `high` or
+   `critical` findings by reachability (runtime vs. build/test) and actionability. Ignore findings
+   that are low/moderate, unreachable in production, or not actionable (e.g., transitive
+   dependencies with no safe upstream fix); a non-zero exit code from `npm audit` only blocks the
+   release when an actionable, reachable `high` or `critical` vulnerability is present. Never run
+   `npm audit fix --force` automatically.
 
-If steps 1 through 6 fail, or step 7 finds an actionable, reachable `high` or `critical`
-vulnerability, stop immediately and report the exact failure output to the caller. Do **not**
-bump the version, commit, or create a tag.
+If step 1 fails, or step 2 finds an actionable, reachable `high` or `critical` vulnerability, stop
+immediately and report the exact failure output to the caller. Do **not** bump the version, commit,
+or create a tag.
 
 ### 3. Bump, Commit, and Tag
 Only after every verification step passes:
 
 1. Bump `package.json` and `package-lock.json` without creating a tag yet:
    `npm version <major>.<expectedMinor>.0 --no-git-tag-version`
-2. Stage `package.json` and `package-lock.json` and commit with the verification statistics in the
-   commit message body (using comma-separated counts and `M:SS` durations):
+2. Stage `package.json` and `package-lock.json` and commit using the statistics printed by
+   `npm run verify -- --with-e2e`:
 
    ```text
    faff: Release v<major>.<expectedMinor>.0

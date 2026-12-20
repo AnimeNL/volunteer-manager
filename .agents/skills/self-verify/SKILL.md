@@ -1,46 +1,57 @@
 ---
 name: self-verify
-description: Explains how to verify changes prior to considering a task complete.
+description: >-
+  Mandatory pre-check-in verification workflow. Run after finishing code edits in every iteration
+  (and re-run after any post-review edit) before proposing a commit message or committing.
 ---
 
 # Skill Name: Verify code changes
 
 ## Instructions & Core Logic
-You must always verify code changes before considering a task complete. In this project, three steps
-are mandatory, one step is optional.
+Always verify changes before considering an iteration or task complete. In Windows PowerShell,
+invoke `npm.cmd` and `npx.cmd` instead of `npm` and `npx` because PowerShell's script execution
+policy blocks `npm.ps1` and `npx.ps1`; in Linux or WSL bash, use `npm` and `npx` directly.
 
-When running commands in PowerShell on Windows, always invoke `npm.cmd` and `npx.cmd` instead of
-`npm` and `npx` (e.g. `npm.cmd run test`, `npx.cmd tsc ...`) because PowerShell's script execution
-policy blocks `npm.ps1` and `npx.ps1`.
+### 1. Unified Static & Unit Verification (Mandatory)
+Run `npm run verify` (`npm.cmd run verify` in PowerShell). [`scripts/verify.mjs`](../../../scripts/verify.mjs)
+executes four concurrent verification tracks across Windows and Linux and records a passing
+working-tree fingerprint in `.git/last-verify.json`:
 
-1. You must build (`npx next build --experimental-build-mode compile`) and type-check
-   (`npx tsc --noEmit`, which includes test and E2E files) the code sequentially, and verify that
-   both complete successfully. This is expected to take approximately 10 seconds.
-2. You must test the code (`npm run test`) and verify that there are no tests that have started
-   failing due to your changes. This is expected to take approximately 10 seconds.
-3. You must lint the code (`npm run lint`) and verify that there are no lint failures due to your
-   changes. This includes Biome's `complexity/noExcessiveCognitiveComplexity` check configured in
-   `biome.json` (currently capped at `141` and ratcheted down over time). This is expected to take
-   approximately 5 seconds.
-4. Inspect the files touched in your change (`git diff --name-only`) for cognitive complexity:
-   ensure you did not push any modified function closer to the `biome.json` limit, and aim to keep
-   newly added or refactored functions simple (ideally <= 15).
+1. **Build & Type-check** (sequential): `npx next build --experimental-build-mode compile` followed
+   by `npx tsc --noEmit` (including test and E2E files). These two steps run sequentially because
+   `next build` generates `.next/types/**/*.ts` included by `tsconfig.json`.
+2. **Lint**: `npm run lint` (Biome rules, restricted import checks, and
+   `complexity/noExcessiveCognitiveComplexity` capped by `maxAllowedComplexity` in `biome.json`).
+3. **Unit & component tests**: `npm run test` (Vitest).
+4. **Module boundaries & unused code**: `npm run circular` (`dependency-cruiser`) followed by
+   `npx --yes knip`.
 
-These three steps may run in parallel.
+If `/self-review` prompts any follow-up code edits after `npm run verify` passed, you **must**
+re-run `npm run verify` so `.git/last-verify.json` matches the final working tree.
 
-When you've made substantial changes to a React component or something that may affect rendering of
-the page, it's imperative that you also confirm the page loads successfully in a browser. In this
-case, you must run the development server (`npm run dev`) if it's not running already, which will
-serve the application on "http://localhost:3000". Load the appropriate page, and use Chrome's MCP to
-confirm that no (client) errors are seen.
+### 2. Diff Complexity Check (Mandatory)
+Inspect the files touched in your change (`git diff --name-only`) for cognitive complexity: ensure
+you did not push any modified function closer to `maxAllowedComplexity` in `biome.json`, and keep
+newly added or refactored functions simple (ideally `<= 15`).
+
+### 3. Live Browser Rendering Check (Conditional)
+When you make substantial changes to a React component or route that affect visual rendering:
+
+1. Check whether `.env.development` and a reachable development database are available. If running
+   in an unseeded remote VM without a local database, state clearly in your check-in that live
+   browser verification could not run.
+2. Otherwise, start `npm run dev` with `IsDaemon: true` (if not already running on
+   `http://localhost:3000`) and delegate to Antigravity's built-in `browser` subagent to load the
+   affected page and confirm no client or hydration errors occur.
 
 ## Conditional Docker Build Verification
 When the diff touches `Dockerfile`, `.dockerignore`, `next.config.ts`, `tsconfig.json`,
-`package.json`, `package-lock.json`, `healthcheck.mjs`, or top-level (module-scope) `process.env`
-reads:
+`package.json`, `package-lock.json`, `scripts/healthcheck.mjs`, or top-level (module-scope)
+`process.env` reads:
 
-1. Run `wsl docker buildx build --progress=plain .` (add `--no-cache` when `Dockerfile` itself
-   changed).
+1. Run `docker buildx build --progress=plain .` on Linux/WSL, or
+   `wsl docker buildx build --progress=plain .` from Windows PowerShell (add `--no-cache` when
+   `Dockerfile` itself changed).
 2. Confirm the build exits `0`, does **not** print `reconfigured your tsconfig.json`, and
    completes full `next build` (compilation, TypeScript, page-data collection, and standalone
    output).
@@ -49,18 +60,10 @@ reads:
    temporary image tags created during verification.
 
 ## Periodic Minor Release Check
-At most once per UTC day, check whether the project is due for a weekly minor release:
-
-1. Check `.git/last-release-prompt`. If it exists and contains today's UTC date (`YYYY-MM-DD`),
-   skip the rest of this section.
-2. Read `"version"` (`<major>.<currentMinor>.0`) from `package.json` and look up the tag date of
-   `v<major>.0.0` via:
-   `git for-each-ref --format="%(creatordate:iso-strict)" refs/tags/v<major>.0.0`
-3. Compute `expectedMinor = floor((now - tagDate) / 7 days)`.
-4. If `expectedMinor > currentMinor` and there are commits since the latest `v<major>.*` tag:
-   * Write today's UTC date (`YYYY-MM-DD`) to `.git/last-release-prompt` so the user is not prompted
-     again today.
-   * At the end of your response (alongside the proposed commit message), ask the user whether they
-     would like to tag `v<major>.<expectedMinor>.0` once their current changes are committed (and/or
-     all planned iterations are finished).
-   * If the user confirms, spawn a sub-agent (`self`) to execute the `release-minor` skill.
+In Antigravity sessions, the `SessionStart` lifecycle hook in `.agents/hooks.json` automatically
+checks `.git/last-release-prompt` once per UTC day and injects a system reminder when a weekly
+minor release is due. If that reminder was injected (or if `.git/last-release-prompt` does not yet
+contain today's UTC `YYYY-MM-DD` date), check whether `expectedMinor > currentMinor` (`floor((now -
+v<major>.0.0 tagDate) / 7 days)` with commits since the latest `v<major>.*` tag), record today's
+UTC date in `.git/last-release-prompt`, and ask the user alongside your check-in whether they would
+like to tag `v<major>.<expectedMinor>.0` via a `self` subagent running `release-minor`.

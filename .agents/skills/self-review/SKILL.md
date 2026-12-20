@@ -1,13 +1,16 @@
 ---
 name: self-review
-description: Explains how to self-review changes prior to considering a task complete.
+description: >-
+  Mandatory pre-check-in code review workflow. Run on every iteration's git diff alongside
+  /self-verify before proposing a commit message or committing.
 ---
 
 # Skill Name: Self-review code changes
 
 ## Instructions & Core Logic
-You must always self review your code before considering a task complete. In this project, the
-following analysis must be performed:
+You must always self-review your diff before considering an iteration or task complete. If this
+review prompts any code edits after `/self-verify` already ran, re-run `npm run verify` afterwards
+before checking in. Perform the following analysis:
 
 * **Correctness**: Does the code achieve its stated purpose without bugs or logical errors?
 * **Maintainability**: Is the code clean, well-structured, and easy to understand and modify in the

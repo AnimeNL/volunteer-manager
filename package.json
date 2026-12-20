@@ -14,7 +14,8 @@
     "lint:fix": "biome lint --write",
     "test": "cross-env NODE_OPTIONS=--no-webstorage vitest run",
     "test:e2e": "node e2e/fixtures/DatabaseSchema.ts && playwright test",
-    "test:watch": "cross-env NODE_OPTIONS=--no-webstorage vitest"
+    "test:watch": "cross-env NODE_OPTIONS=--no-webstorage vitest",
+    "verify": "node scripts/verify.mjs"
   },
   "repository": {
     "type": "git",
