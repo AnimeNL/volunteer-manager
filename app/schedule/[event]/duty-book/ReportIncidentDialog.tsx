@@ -14,6 +14,7 @@ import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternate
 import Button from '@mui/material/Button';
 import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
+import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
@@ -89,6 +90,7 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
     const { defaultTeamSlug, eventSlug, onClose, open, teams } = props;
 
     const router = useRouter();
+    const cameraInputRef = useRef<HTMLInputElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -204,24 +206,43 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
                 multiple
                 onChange={handleFilesSelected}
                 type="file" />
+            <input
+                ref={cameraInputRef}
+                accept="image/*"
+                capture="environment"
+                hidden
+                onChange={handleFilesSelected}
+                type="file" />
 
             <Stack spacing={1} useFlexGap>
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }} useFlexGap>
+                <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+                    useFlexGap>
                     <AddPhotoButton
                         disabled={resizing || photos.length >= kMaxPhotos}
                         onClick={() => fileInputRef.current?.click()}
                         size="small"
                         startIcon={ <AddPhotoAlternateOutlinedIcon fontSize="small" /> }>
-                        { resizing ? 'Resizing…' : `Add photos (${photos.length}/${kMaxPhotos})` }
+                        { resizing ? 'Resizing…' : `Gallery (${photos.length}/${kMaxPhotos})` }
                     </AddPhotoButton>
-                    { photos.length > 0 &&
-                        <Typography
-                            color="textSecondary"
-                            sx={{ fontSize: '0.8125rem' }}
-                            variant="body2">
-                            Visible to you and team leads by default.
-                        </Typography> }
+                    <AddPhotoButton
+                        disabled={resizing || photos.length >= kMaxPhotos}
+                        onClick={() => cameraInputRef.current?.click()}
+                        size="small"
+                        startIcon={ <PhotoCameraOutlinedIcon fontSize="small" /> }>
+                        Camera
+                    </AddPhotoButton>
                 </Stack>
+
+                { photos.length > 0 &&
+                    <Typography
+                        color="textSecondary"
+                        sx={{ fontSize: '0.8125rem' }}
+                        variant="body2">
+                        Visible to you and team leads by default.
+                    </Typography> }
 
                 { photos.length > 0 &&
                     <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
