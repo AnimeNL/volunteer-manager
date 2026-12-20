@@ -12,11 +12,12 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { ShiftOfferStatus, VolunteerShiftDetails as VolunteerShiftDetailsData }
-    from './VolunteerDirectory';
+import type { PendingShiftSwap, ShiftOfferStatus, ShiftSwapState,
+    VolunteerShiftDetails as VolunteerShiftDetailsData } from './VolunteerDirectory';
 import { ShiftPersonList } from './ShiftPersonList';
 import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
 import { VolunteerShiftOfferWarning } from './VolunteerShiftOfferWarning';
+import { VolunteerShiftSwapBanner, VolunteerShiftSwapButton } from './VolunteerShiftSwapButton';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
@@ -39,7 +40,10 @@ interface VolunteerShiftDetailsProps {
     fullTime?: string;
     isSelf: boolean;
     offerStatus?: ShiftOfferStatus;
+    pendingSwap?: PendingShiftSwap;
     requiresOfferApproval?: boolean;
+    swapState?: ShiftSwapState;
+    targetName?: string;
     title: string;
 }
 
@@ -120,7 +124,10 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
         fullTime,
         isSelf,
         offerStatus,
+        pendingSwap,
         requiresOfferApproval,
+        swapState,
+        targetName,
         title,
     } = props;
     const { after, colleagues, hideNoRelief = false, location } = details;
@@ -128,11 +135,12 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     const hasColleagues = colleagues.length > 0;
     const hasAfter = after.length > 0;
     const showOfferButton = isSelf && (canOffer || !!offerStatus);
+    const showSwapButton = !isSelf && !!swapState;
     const showSoloLabel = !location && !hasColleagues;
     const showNoRelief = !hasAfter && !hideNoRelief;
     const showNoReliefPill = !hasColleagues && showNoRelief;
     const showHeaderRow = !!location || showSoloLabel || showNoReliefPill || showOfferButton ||
-        activityId !== undefined;
+        showSwapButton || activityId !== undefined;
     const locationNode = location && (
         location.id !== undefined ? (
             <MuiLink
@@ -187,6 +195,14 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 offerStatus={offerStatus}
                                 requiresOfferApproval={requiresOfferApproval}
                                 title={title} /> }
+                        { showSwapButton &&
+                            <VolunteerShiftSwapButton
+                                assignmentId={assignmentId}
+                                eventSlug={eventSlug}
+                                fullTime={fullTime}
+                                swapState={swapState}
+                                targetName={targetName ?? 'your teammate'}
+                                title={title} /> }
                         { activityId !== undefined &&
                             <MuiLink
                                 component={Link}
@@ -211,6 +227,11 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                             </MuiLink> }
                     </Stack>
                 </Stack> }
+
+            { showSwapButton && !swapState.eligible &&
+                <Typography color="textSecondary" sx={{ mt: -0.75, px: 0.25 }} variant="caption">
+                    Cannot swap: {swapState.reason}
+                </Typography> }
 
             { (hasColleagues || hasAfter) &&
                 <Grid container spacing={1.5}>
@@ -242,6 +263,10 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                     assignmentId={assignmentId}
                     eventSlug={eventSlug}
                     offerStatus={offerStatus} /> }
+            { isSelf && !!pendingSwap &&
+                <VolunteerShiftSwapBanner
+                    eventSlug={eventSlug}
+                    pendingSwap={pendingSwap} /> }
         </Stack>
     );
 }

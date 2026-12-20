@@ -1,0 +1,386 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button, { buttonClasses } from '@mui/material/Button';
+import Collapse from '@mui/material/Collapse';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import ShareIcon from '@mui/icons-material/Share';
+import Stack from '@mui/material/Stack';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
+import Typography from '@mui/material/Typography';
+import { styled } from '@mui/material/styles';
+
+import type { PendingShiftSwap, ShiftSwapState } from './VolunteerDirectory';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
+import { mixColor } from '../lib/scheduleStyles';
+
+import { kIconBadgeSmBorderRadiusPx } from '../Constants';
+
+import { cancelShiftSwap, createShiftSwap } from './VolunteerShiftSwapActions';
+
+/**
+ * Props accepted by `<VolunteerShiftSwapButton>`.
+ */
+interface VolunteerShiftSwapButtonProps {
+    assignmentId: number;
+    eventSlug: string;
+    fullTime?: string;
+    swapState: ShiftSwapState;
+    targetName: string;
+    title: string;
+}
+
+/**
+ * Compact tonal pill button rendered on a same-team colleague's shift details, opening a 1-step
+ * picker dialog to create a shareable shift-swap invite link.
+ */
+export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
+    const { assignmentId, eventSlug, fullTime, swapState, targetName, title } = props;
+
+    const router = useRouter();
+    const [ copied, setCopied ] = useState(false);
+    const [ error, setError ] = useState<string | undefined>();
+    const [ open, setOpen ] = useState(false);
+    const [ selectedId, setSelectedId ] = useState<number | undefined>();
+    const [ swapUrl, setSwapUrl ] = useState<string | undefined>();
+    const [ loading, startTransition ] = useTransition();
+
+    const firstCompatible = swapState.eligible
+        ? swapState.candidates.find(candidate => !candidate.clash)?.assignmentId
+        : undefined;
+    const activeSelection = selectedId ?? firstCompatible;
+
+    function handleClose() {
+        setOpen(false);
+        setCopied(false);
+        setError(undefined);
+        if (swapUrl) {
+            setSwapUrl(undefined);
+            router.refresh();
+        }
+    }
+
+    function handleCreate() {
+        if (!activeSelection)
+            return;
+
+        setError(undefined);
+        startTransition(async () => {
+            try {
+                const response = await createShiftSwap({
+                    event: eventSlug,
+                    requesterScheduleId: activeSelection,
+                    targetScheduleId: assignmentId,
+                });
+                if (response.success && 'swapUrl' in response && response.swapUrl) {
+                    setSwapUrl(response.swapUrl);
+                } else {
+                    setError(!response.success
+                        ? response.error
+                        : 'Unable to create this swap link.');
+                }
+            } catch {
+                setError('Unable to create this swap link.');
+            }
+        });
+    }
+
+    async function handleCopy(url: string) {
+        try {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+        } catch {
+            setError('Unable to copy link automatically.');
+        }
+    }
+
+    async function handleShare(url: string) {
+        if (typeof navigator !== 'undefined' && navigator.share) {
+            try {
+                await navigator.share({
+                    title: `Swap shifts (${title})`,
+                    text: `Want to swap shifts with me for ${title}?`,
+                    url,
+                });
+                return;
+            } catch {
+                // User cancelled or share failed; fall back to copy.
+            }
+        }
+        await handleCopy(url);
+    }
+
+    return (
+        <>
+            <SwapPillButton
+                disabled={!swapState.eligible}
+                onClick={() => setOpen(true)}
+                size="small"
+                startIcon={ <SwapHorizIcon fontSize="small" /> }>
+                Swap
+            </SwapPillButton>
+
+            { swapState.eligible &&
+                <ResponsiveDialog
+                    additionalButtons={
+                        !swapUrl &&
+                        <Button
+                            disabled={loading || !activeSelection}
+                            loading={loading}
+                            onClick={handleCreate}
+                            variant="contained">
+                            Create swap link
+                        </Button>
+                    }
+                    closeLabel={swapUrl ? 'Done' : 'Cancel'}
+                    onClose={handleClose}
+                    open={open}
+                    title={swapUrl ? `Share swap link with ${targetName}` : `Swap with ${targetName}?`}>
+                    { !swapUrl &&
+                        <Stack spacing={1.5} useFlexGap>
+                            <Typography color="textSecondary" variant="body2">
+                                Choose one of your shifts to trade for{' '}
+                                <strong>{title}</strong>{fullTime ? ` (${fullTime})` : ''}.
+                            </Typography>
+                            <Stack spacing={1}>
+                                { swapState.candidates.map(candidate => {
+                                    const selected = !candidate.clash &&
+                                        activeSelection === candidate.assignmentId;
+                                    return (
+                                        <CandidateRow
+                                            key={candidate.assignmentId}
+                                            disabled={candidate.clash}
+                                            onClick={() => setSelectedId(candidate.assignmentId)}
+                                            selected={selected}
+                                            type="button">
+                                            <Box sx={{ minWidth: 0, textAlign: 'left' }}>
+                                                <Typography
+                                                    noWrap
+                                                    sx={{ fontWeight: 600 }}
+                                                    variant="body2">
+                                                    {candidate.title}
+                                                </Typography>
+                                                <Typography color="textSecondary" variant="caption">
+                                                    {candidate.time}
+                                                </Typography>
+                                            </Box>
+                                            <Typography
+                                                color={selected ? 'primary' : 'textSecondary'}
+                                                sx={{
+                                                    flexShrink: 0,
+                                                    fontWeight: selected ? 600 : 400,
+                                                }}
+                                                variant="caption">
+                                                { candidate.clash
+                                                    ? `Clashes for ${targetName}`
+                                                    : (selected ? 'Selected' : 'Select') }
+                                            </Typography>
+                                        </CandidateRow>
+                                    );
+                                }) }
+                            </Stack>
+                            <Typography color="textSecondary" variant="caption">
+                                No notification is sent automatically. Share the link with{' '}
+                                {targetName} to confirm; nothing changes until they accept.
+                            </Typography>
+                        </Stack> }
+
+                    { !!swapUrl &&
+                        <Stack spacing={1.5} useFlexGap>
+                            <Typography color="textSecondary" variant="body2">
+                                Send this link to <strong>{targetName}</strong>. Only they can
+                                accept it, and nothing changes until they do.
+                            </Typography>
+                            <Box sx={{
+                                bgcolor: 'm3.sheet',
+                                borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
+                                color: 'primary.main',
+                                fontFamily: 'monospace',
+                                fontSize: '0.75rem',
+                                overflow: 'hidden',
+                                px: 1.5,
+                                py: 1,
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                            }}>
+                                {swapUrl}
+                            </Box>
+                            <Stack direction="row" spacing={1}>
+                                <Button
+                                    fullWidth
+                                    onClick={() => handleCopy(swapUrl)}
+                                    startIcon={ <ContentCopyIcon fontSize="small" /> }
+                                    variant="contained">
+                                    { copied ? 'Link copied' : 'Copy link' }
+                                </Button>
+                                { typeof navigator !== 'undefined' && 'share' in navigator &&
+                                    <Button
+                                        onClick={() => handleShare(swapUrl)}
+                                        startIcon={ <ShareIcon fontSize="small" /> }
+                                        variant="outlined">
+                                        Share
+                                    </Button> }
+                            </Stack>
+                        </Stack> }
+
+                    <Collapse in={!!error} unmountOnExit>
+                        <Alert severity="error" onClose={() => setError(undefined)} sx={{ mt: 1.5 }}>
+                            {error}
+                        </Alert>
+                    </Collapse>
+                </ResponsiveDialog> }
+        </>
+    );
+}
+
+/**
+ * Compact tonal banner rendered on the requester's own shift details when an outgoing swap invite
+ * is pending, allowing them to re-copy the invite link or cancel it.
+ */
+export function VolunteerShiftSwapBanner(props: {
+    eventSlug: string;
+    pendingSwap: PendingShiftSwap;
+}) {
+    const { eventSlug, pendingSwap } = props;
+
+    const router = useRouter();
+    const [ copied, setCopied ] = useState(false);
+    const [ error, setError ] = useState<string | undefined>();
+    const [ loading, startTransition ] = useTransition();
+
+    async function handleCopy() {
+        try {
+            await navigator.clipboard.writeText(pendingSwap.swapUrl);
+            setCopied(true);
+        } catch {
+            setError('Unable to copy link automatically.');
+        }
+    }
+
+    function handleCancel() {
+        setError(undefined);
+        startTransition(async () => {
+            try {
+                const response = await cancelShiftSwap({
+                    event: eventSlug,
+                    swapId: pendingSwap.swapId,
+                });
+                if (response.success)
+                    router.refresh();
+                else
+                    setError(response.error ?? 'Unable to cancel this swap invite.');
+            } catch {
+                setError('Unable to cancel this swap invite.');
+            }
+        });
+    }
+
+    return (
+        <Stack>
+            <SwapBanner spacing={1}>
+                <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+                    <SwapHorizIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} />
+                    <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+                        <Typography color="inherit" sx={{ fontWeight: 600 }} variant="caption">
+                            Swap invite pending with {pendingSwap.targetName}
+                        </Typography>
+                        <Typography
+                            color="inherit"
+                            sx={{ lineHeight: 1.35, opacity: 0.9 }}
+                            variant="caption">
+                            Trading for {pendingSwap.targetShiftLabel}. Until they accept, this
+                            shift is still yours.
+                        </Typography>
+                    </Stack>
+                </Stack>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                    <BannerButton onClick={handleCopy} size="small">
+                        { copied ? 'Copied' : 'Copy link' }
+                    </BannerButton>
+                    <BannerButton disabled={loading} onClick={handleCancel} size="small">
+                        Cancel
+                    </BannerButton>
+                </Stack>
+            </SwapBanner>
+            <Collapse in={!!error} unmountOnExit>
+                <Alert severity="error" onClose={() => setError(undefined)} sx={{ mt: 1 }}>
+                    {error}
+                </Alert>
+            </Collapse>
+        </Stack>
+    );
+}
+
+const SwapPillButton = styled(Button)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        ...theme.typography.caption,
+        backgroundColor: mixColor(palette.m3.sheet, 45),
+        color: palette.text.primary,
+        flexShrink: 0,
+        fontWeight: 500,
+        minWidth: 0,
+        padding: theme.spacing(0.375, 1.375),
+        '&:hover': { backgroundColor: mixColor(palette.m3.sheet, 65) },
+        [`&.${buttonClasses.disabled}`]: {
+            backgroundColor: mixColor(palette.m3.sheet, 30),
+            color: palette.text.disabled,
+        },
+    };
+});
+
+const CandidateRow = styled('button', {
+    shouldForwardProp: prop => prop !== 'selected',
+})<{ selected: boolean }>(({ selected, theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        alignItems: 'center',
+        backgroundColor: palette.m3.sheet,
+        border: selected
+            ? `2px solid ${palette.primary.main}`
+            : '2px solid transparent',
+        borderRadius: kIconBadgeSmBorderRadiusPx,
+        color: palette.text.primary,
+        cursor: 'pointer',
+        display: 'flex',
+        fontFamily: 'inherit',
+        gap: theme.spacing(1.5),
+        justifyContent: 'space-between',
+        padding: theme.spacing(1, 1.5),
+        width: '100%',
+        '&:disabled': {
+            cursor: 'not-allowed',
+            opacity: 0.45,
+        },
+    };
+});
+
+const SwapBanner = styled(Stack)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        backgroundColor: palette.m3.tileAccentC.background,
+        borderRadius: kIconBadgeSmBorderRadiusPx,
+        color: palette.m3.tileAccentC.text,
+        padding: theme.spacing(1.25, 1.5),
+    };
+});
+
+const BannerButton = styled(Button)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        ...theme.typography.caption,
+        backgroundColor: palette.m3.tileAccentC.iconBackground,
+        color: palette.m3.tileAccentC.text,
+        flexShrink: 0,
+        minWidth: 0,
+        padding: theme.spacing(0.375, 1.5),
+        '&:hover': { opacity: 0.9 },
+    };
+});

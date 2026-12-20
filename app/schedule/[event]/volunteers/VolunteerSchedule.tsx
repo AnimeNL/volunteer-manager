@@ -204,7 +204,10 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                                 fullTime={entry.fullTime}
                                 isSelf={isSelf}
                                 offerStatus={entry.offerStatus}
+                                pendingSwap={entry.pendingSwap}
                                 requiresOfferApproval={entry.requiresOfferApproval}
+                                swapState={entry.swapState}
+                                targetName={name}
                                 title={entry.title} />
                         </ExpandableScheduleRow>
                     );
