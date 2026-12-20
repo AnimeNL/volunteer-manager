@@ -3,7 +3,7 @@
 
 import { headers } from 'next/headers';
 
-import type { PaletteMode } from '@mui/material';
+import type { PaletteMode } from '@mui/material/styles';
 
 import type { EnvironmentPurpose } from '@lib/database';
 

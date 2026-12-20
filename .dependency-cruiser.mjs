@@ -27,6 +27,55 @@ const config = {
                 pathNot: '^app/lib/auth/(index|User|access/index|actions/index)\\.ts$',
             },
         },
+        {
+            name: 'no-log-deep-imports',
+            severity: 'error',
+            comment: 'Import @lib/log through its public barrel (app/lib/log/index.ts).',
+            from: {
+                pathNot: [ '^app/lib/log/', '^app/lib/test/', '\\.test\\.tsx?$' ],
+            },
+            to: {
+                path: '^app/lib/log/',
+                pathNot: '^app/lib/log/index\\.ts$',
+            },
+        },
+        {
+            name: 'no-schedule-cross-app-imports',
+            severity: 'error',
+            comment:
+                'app/schedule/ may only import @app/LinkProxy, @components, @lib, or app/schedule/.',
+            from: {
+                path: '^app/schedule/',
+            },
+            to: {
+                path: '^app/',
+                pathNot: '^app/(components/|lib/|schedule/|LinkProxy\\.ts$)',
+            },
+        },
+        {
+            name: 'no-lib-upward-imports',
+            severity: 'error',
+            comment:
+                'app/lib/ must stay self-contained and not import routes or UI components.',
+            from: {
+                path: '^app/lib/',
+                // TODO: Ratchet this legacy allowlist down to empty as older pre-encapsulation
+                // modules move their shared domain logic into `app/lib/`.
+                pathNot: [
+                    '\\.test\\.tsx?$',
+                    '^app/lib/Content\\.tsx$',
+                    '^app/lib/ai/Actions\\.ts$',
+                    '^app/lib/integrations/smtp/SmtpMessage\\.ts$',
+                    '^app/lib/reminders/ReminderPublisher\\.ts$',
+                    '^app/lib/scheduler/tasks/(Weeztix|YourTicketProvider)ImportTask\\.ts$',
+                    '^app/lib/subscriptions/Driver\\.ts$',
+                ],
+            },
+            to: {
+                path: '^app/',
+                pathNot: '^app/lib/',
+            },
+        },
     ],
     options: {
         doNotFollow: {

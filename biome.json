@@ -28,7 +28,10 @@
                             "level": "error",
                             "options": {
                                 "paths": {
-                                    "next/link": "Import Link from '@app/LinkProxy' instead of 'next/link'."
+                                    "@mui/icons-material": "Import icons from their direct subpath (e.g. '@mui/icons-material/Add') instead of '@mui/icons-material'.",
+                                    "@mui/material": "Import MUI components and types from direct subpaths (e.g. '@mui/material/Box', '@mui/material/styles') instead of '@mui/material'.",
+                                    "next/link": "Import Link from '@app/LinkProxy' instead of 'next/link'.",
+                                    "zod": "Import from 'zod/v4' instead of 'zod'."
                                 }
                             }
                         }
@@ -143,11 +146,14 @@
                     "level": "error",
                     "options": {
                         "paths": {
-                            "next/link": "Import Link from '@app/LinkProxy' instead of 'next/link'.",
                             "@lib/Settings": {
                                 "importNames": ["readCachedSetting"],
                                 "message": "readCachedSetting() is reserved for prerendered layout.tsx routes; use readSetting() or readSettings() instead."
-                            }
+                            },
+                            "@mui/icons-material": "Import icons from their direct subpath (e.g. '@mui/icons-material/Add') instead of '@mui/icons-material'.",
+                            "@mui/material": "Import MUI components and types from direct subpaths (e.g. '@mui/material/Box', '@mui/material/styles') instead of '@mui/material'.",
+                            "next/link": "Import Link from '@app/LinkProxy' instead of 'next/link'.",
+                            "zod": "Import from 'zod/v4' instead of 'zod'."
                         }
                     }
                 },

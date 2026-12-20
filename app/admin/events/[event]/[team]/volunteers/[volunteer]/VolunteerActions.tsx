@@ -6,7 +6,7 @@
 import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
-import { LogBuilder } from '@lib/log/LogBuilder';
+import { LogBuilder } from '@lib/log';
 import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { executeServerAction } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';

@@ -3,9 +3,9 @@
 
 'use client';
 
-import type { PaletteMode } from '@mui/material';
 import CssBaseline from '@mui/material/CssBaseline';
-import { type Theme, type ThemeOptions, ThemeProvider, createTheme, lighten } from '@mui/material/styles';
+import { type PaletteMode, type Theme, type ThemeOptions, ThemeProvider, createTheme, lighten }
+    from '@mui/material/styles';
 import { deepmerge } from '@mui/utils';
 import { grey } from '@mui/material/colors';
 import useMediaQuery from '@mui/material/useMediaQuery';
