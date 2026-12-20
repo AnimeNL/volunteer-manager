@@ -1,47 +1,79 @@
 ---
 name: create-data-table
-description: Explains how to introduce new usage of the <DataTable> component. Trigger this skill with "implement <DataTable>"
+description: >-
+  Explains how to introduce or substantially modify an admin <DataTable>, createDataSource()
+  definition, or custom *Cells.tsx cell component.
 ---
 
-# Skill Name: Create a new <DataTable>
+# Skill Name: Create or modify a `<DataTable>`
 
 ## Instructions & Core Logic
-Your objective is to implement a new usage of the <DataTable> component. The following capabilities
-are available, and you need to understand the requirements:
+Your objective is to implement or update an admin `<DataTable>` component and its backing
+`createDataSource()` definition. When any requirement is unclear, ask the user for confirmation
+before writing code.
 
-1. The context (`withContext()`) is used when the <DataTable> can have multiple data tenants, for
-   example multiple events, or multiple event+team tuples. Always use transformers such as the
-   `kEventTransformer` or `kTemporalZonedDateTime` when applicable.
-2. Authorization (`authorize()`) is always required. You must use `requireAuthentication*()` matching
-   the same permission as the page that embeds the <DataTable>. Use the `operations` parameter when
-   a CRUD permission is used.
-3. Listing data (`list()`) is always required. This operation supports pagination and search
-   capabilities, which are usually required, but may be omitted for data tables with fewer (less
-   than 50) entries. Ask the user when uncertain. Searching must always be case insensitive.
-4. Creating data (`create()`), deleting data (`delete()`) and updating data (`update()`) may be
-   considered. When used, these should always write a log entry. We exclusively use soft deletes,
-   so the use of `DBConnection.delete()` is prohibited.
+### 1. Implementing the Data Source (`createDataSource()`)
+Co-locate `createDataSource()` in the embedding `page.tsx` unless it is shared across multiple
+pages or components (ask for confirmation before extracting a standalone `*DataSource.ts` file).
 
-When any of the requirements are not clear, ask the user for confirmation.
+* **Barrel selection**:
+  * Inside `page.tsx`: import `{ DataTable, createDataSource, withContext, withRowModel }` and
+    `type { Column, ExtractRowModel }` from `@app/admin/components/DataTable`.
+  * Inside a standalone `*DataSource.ts`: import `{ createDataSource, kEventTransformer,
+    kTeamTransformer, withContext, withRowModel }` and `type { ExtractRowModel }` from
+    `@app/admin/components/DataTable/server` so client table code is excluded.
+* **Formatting & naming**: Keep the variable name short (`dataSource` or `<short>DataSource`) so
+  `createDataSource('...', withRowModel({` or `withContext({` fits on a single line; if a longer
+  identifier or path is unavoidable, extract `const kRowModel = withRowModel({ ... })` (or
+  `kContext`) above `createDataSource()`. Add multi-line `/** ... */` JSDoc above every field in
+  `withContext()` and `withRowModel()`.
+* **Context (`withContext()`)**: Use when the table spans multiple tenants (such as `event` or
+  `event` + `team`). Always use `kEventTransformer`, `kTeamTransformer`, and `@lib/ZodHelpers`
+  transformers (`kTemporalPlainDate`, `kTemporalZonedDateTime`) where applicable.
+* **Authorization (`authorize()`)**: Always required. Call `requireAuthentication*()` from
+  `@lib/auth` matching the embedding page's permission, passing `operation` when a CRUD permission
+  is used.
+* **Listing (`list()`)**: Always required. Filter soft-deleted rows with `*Deleted.isNull()`.
+  Pagination (`.limit(params.page.limit).offset(params.page.offset).executeSelectPage()`) and
+  case-insensitive search (`.containsInsensitiveIfValue(params.search)`) are usually required,
+  though they may be omitted for tables guaranteed to stay under 50 rows (ask when uncertain).
+* **Mutations (`create()`, `update()`, `delete()`, `reorder()`)**:
+  * Exclusively use soft deletes (`*Deleted: db.currentZonedDateTime()`); `db.deleteFrom()` is
+    prohibited.
+  * Call `invalidateCache(...)` from `@lib/cache` whenever cached domain state changes.
+  * Wrap multi-row `reorder()` updates in `db.transaction(async tx => ...)`.
+  * Record a `LogBuilder` entry (using `.withCondition(...)`) on `create()`, `update()`, and
+    `delete()`.
 
-You first implement the data source (using `createDataSource`). Do this in the same file as the page
-that embeds it, unless there are reasons this is not possible, for example because the data source
-has to be used by multiple pages. Ask the user for confirmation if so. Keep the variable name short
-(e.g. `dataSource` or `<short>DataSource`) so the `createDataSource('...', withRowModel({` or
-`withContext({` header fits on one line without introducing an extra level of indentation; if a
-longer identifier or path is unavoidable, extract `const kRowModel = withRowModel({ ... })` (or
-`kContext`) above `createDataSource()` instead of wrapping its arguments.
+### 2. Configuring `<DataTable>` Columns & Mobile View
+1. **Match existing columns**: Reuse existing column widths, ordering, and shared cells across the
+   admin area. Tell the user whenever a column pattern appears three or more times with inconsistent
+   widths/positions or custom cells that could be generalised.
+2. **Use built-in templates (`renderCell` and `renderHeader` are prohibited)**: Prefer the seven
+   built-in `template` values from `ColumnTemplates.tsx` before considering custom components:
+   * `'text'`: supports `template` (`"{title} ({author})"`), `href` (`"./{id}"`), `prefix`,
+     `field`, and `defaultValue` (`"···"`). Covers most formatted text and row-link columns.
+   * `'date'`: renders a `Temporal` ZDT via `<LocalDateTime>` (`width: 185`; supports `format`,
+     `defaultValue`, and `href`).
+   * `'boolean'`: fixed `width: 50` centred icon column (`tooltips: { header, truthyValue,
+     falsyValue, undefinedValue }`).
+   * `'account'`: linked user account via `<InlineAccountLink>` (`noAccountLabel`).
+   * `'number'`: numeric value with optional `/ limit` suffix (`limit` field name or number).
+   * `'severity'`: fixed `width: 50` severity icon column.
+   * `'component'`: renders a custom `'use client'` component (`{ component, headerComponent?,
+     componentContext? }`).
+3. **Ask before adding custom cell components**: Never create a custom cell component without
+   explicit user confirmation. When approved, place it in a `'use client'` `FeatureCells.tsx` file
+   (with the 2-line MIT license header) accepting `(props: { context?: ..., listView?: boolean,
+   row: ... })` so it renders compactly when reused in mobile `listViewProps`.
+4. **Column widths**: Date columns must use `width: 185`. Icon-only (`'boolean'`, `'severity'`, or
+   compact icon `'component'`) columns must use `width: 50`. All other columns must define `flex`.
+5. **Mobile `listViewProps`**: Always configure `listViewProps` (`primaryField` or
+   `primaryTemplate`, plus selective `secondaryField` / `secondaryTemplate`, `dateField`,
+   `startComponent`, `endComponent`, or `linkTemplate`) focused strictly on the most relevant
+   fields for mobile screens.
 
-You then implement the `<DataTable>` component. There are a few considerations here:
-
-1. Try to match existing columns in the system when you can. If you notice that a particular column
-   type and content is used three or more times, tell me when (a) they use different width or
-   positions, or (b) they use custom components that could be generalised.
-2. `renderCell` and `renderHeader` must not be used, and custom components are necessary for those.
-   DO NOT ADD CUSTOM COMPONENTS WITHOUT ASKING. Use the templates when available, or ask for
-   confirmation to add one. When adding a new component, create a new file "FeatureCells.tsx" (where
-   "Feature" is something applicable) that has a 'use client' directive at the top.
-3. Date columns must have a width of 185. Icon-only columns a width of 50. All other columns must
-   have a "flex" width defined.
-4. Think carefully about relevant `listViewProps` for the mobile display. Mobile users should see
-   less information, so display must focus on the key, relevant data.
+## Reference Examples
+Read [CanonicalExamples.md](./references/CanonicalExamples.md) when you need a concrete reference
+for an inline `page.tsx` table, a standalone `withContext()` `*DataSource.ts`, or a `listView`-aware
+`*Cells.tsx` component.
