@@ -67,6 +67,11 @@ RUN --mount=type=secret,id=APP_ANALYTICS \
 
 FROM node:${NODE_VERSION} AS runner
 
+# Install curl for lightweight container healthchecks (cached across code rebuilds)
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+  apt-get update && apt-get install -y --no-install-recommends curl
+
 # Set working directory
 WORKDIR /app
 
@@ -85,7 +90,6 @@ RUN mkdir -p .next && chown node:node .next
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
-COPY --from=builder --chown=node:node /app/scripts/healthcheck.mjs ./healthcheck.mjs
 
 # Switch to non-root user for security best practices
 USER node
@@ -95,7 +99,7 @@ EXPOSE 3000
 
 # Verify the standalone server responds cleanly on /statusz
 HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=3 \
-  CMD ["node", "healthcheck.mjs"]
+  CMD ["curl", "-fsS", "http://127.0.0.1:3000/statusz"]
 
 # Start Next.js standalone server
 CMD ["node", "server.js"]

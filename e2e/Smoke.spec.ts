@@ -4,28 +4,22 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Smoke checks', () => {
-    test('renders /statusz with build metadata and no runtime errors', async ({ page }) => {
-        const pageErrors: string[] = [];
-        const consoleErrors: string[] = [];
+    test('returns /statusz JSON metadata with version and dependency details', async ({ request }) => {
+        const response = await request.get('/statusz');
+        expect(response.status()).toBe(200);
+        expect(response.headers()['content-type']).toContain('application/json');
 
-        page.on('pageerror', error => pageErrors.push(error.message));
-        page.on('console', message => {
-            if (message.type() === 'error')
-                consoleErrors.push(message.text());
-        });
+        const body = await response.json();
+        const expectedHash = process.env.SOURCE_COMMIT?.substring(0, 7) || 'dev';
 
-        const response = await page.goto('/statusz');
-        expect(response?.status()).toBe(200);
+        expect(body.version).toMatch(/^\d+\.\d+\.\d+/);
+        expect(body.revision).toBe(expectedHash);
+        expect(typeof body.date).toBe('string');
+        expect(body.date.length).toBeGreaterThan(0);
 
-        const expectedHash = `[${process.env.SOURCE_COMMIT?.substring(0, 7) || 'dev'}]`;
-
-        await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
-        await expect(page.getByText(expectedHash, { exact: false })).toBeVisible();
-        await expect(page.getByText('Next.js version')).toBeVisible();
-        await expect(page.getByText('Node.js version')).toBeVisible();
-        await expect(page.getByText('React version')).toBeVisible();
-
-        expect(pageErrors).toEqual([]);
-        expect(consoleErrors).toEqual([]);
+        for (const dependency of [ 'mui', 'mui-x', 'next', 'node', 'react' ]) {
+            expect(typeof body.dependencies?.[dependency]).toBe('string');
+            expect(body.dependencies[dependency].length).toBeGreaterThan(0);
+        }
     });
 });

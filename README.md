@@ -88,9 +88,8 @@ More detailed design notes live alongside the core subsystems:
 
 Production runs as a single-container Next.js standalone image built from [Dockerfile](Dockerfile)
 (deployed on Coolify), with the task scheduler running in-process and MariaDB managed separately.
-Application secrets are injected strictly at runtime, and
-[`scripts/healthcheck.mjs`](scripts/healthcheck.mjs) verifies `/statusz` before traffic switches to
-a newly deployed container. See [CONTRIBUTE.md](CONTRIBUTE.md#deployment) for build-time vs.
+Application secrets are injected strictly at runtime, and the Docker `HEALTHCHECK` probes
+`/statusz` via `curl` before traffic switches to a newly deployed container. See [CONTRIBUTE.md](CONTRIBUTE.md#deployment) for build-time vs.
 runtime configuration and BuildKit secret details.
 
 ## Security

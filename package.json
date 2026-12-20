@@ -102,7 +102,6 @@
     "entry": [
       ".agents/hooks/*.mjs",
       "app/components/proxy/volunteer-manager-timeline.tsx",
-      "scripts/healthcheck.mjs",
       "public/sw.js"
     ],
     "ignore": [

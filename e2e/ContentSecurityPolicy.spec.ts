@@ -82,15 +82,15 @@ test.describe('Content Security Policy', () => {
             const firstNonce = extractNonce(cspHeader ?? '');
             expect(firstNonce).toBeTruthy();
 
-            const statusResponse = await page.goto('/statusz');
-            expect(statusResponse?.status()).toBe(200);
+            const secondResponse = await page.goto('/');
+            expect(secondResponse?.status()).toBe(200);
 
-            const statusHeaders = statusResponse?.headers() ?? {};
-            const statusCsp =
-                statusHeaders['content-security-policy'] ??
-                statusHeaders['content-security-policy-report-only'];
+            const secondHeaders = secondResponse?.headers() ?? {};
+            const secondCsp =
+                secondHeaders['content-security-policy'] ??
+                secondHeaders['content-security-policy-report-only'];
 
-            const secondNonce = extractNonce(statusCsp ?? '');
+            const secondNonce = extractNonce(secondCsp ?? '');
             expect(secondNonce).toBeTruthy();
             expect(secondNonce).not.toBe(firstNonce);
 

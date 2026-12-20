@@ -48,8 +48,8 @@ $ npm run dev-with-scheduler  # Local dev server with the background scheduler e
 
 Deployment of the AnimeCon Volunteer Manager happens via a multi-stage standalone Next.js Docker
 image defined in our [Dockerfile](Dockerfile). The container serves the application on port
-`3000`, exposes a `/statusz` health check endpoint (used by
-[`scripts/healthcheck.mjs`](scripts/healthcheck.mjs)), and requires runtime environment variables
+`3000`, exposes a `/statusz` JSON health check endpoint (probed via `curl` by the Docker
+`HEALTHCHECK` directive), and requires runtime environment variables
 matching [`.env.production.sample`](.env.production.sample).
 
 - **Build-time vs. runtime configuration**: All `APP_*` secrets (database credentials, token
