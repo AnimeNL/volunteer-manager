@@ -512,21 +512,25 @@ export function ScheduleImpl(props: ScheduleImplProps) {
             '& .acon-sidebar-hours.ideal': { color: theme.palette.success.main },
             '& .acon-sidebar-hours.surplus': { color: theme.palette.warning.dark },
             '& .acon-sidebar-hours.excessive': { color: theme.palette.error.main },
+            '& .mbsc-timeline-resource': {
+                position: 'relative',
+            },
             '& .mbsc-timeline-resource.acon-timeline-new-volunteer': {
                 boxShadow: 'inset 3px 0 0 #00b8d4',
             },
             '& .acon-resource-notify': {
                 position: 'absolute',
-                marginLeft: '-24px',
-                marginTop: '-3px',
+                left: '8px',
+                top: '50%',
+                transform: 'translateY(-50%)',
                 padding: '2px',
             },
             '& .acon-resource-notify-idle': {
-                opacity: 0,
+                opacity: 0.28,
                 transition: 'opacity 120ms ease',
             },
             '& .mbsc-timeline-resource:hover .acon-resource-notify-idle, & .mbsc-timeline-resource:focus-within .acon-resource-notify-idle': {
-                opacity: 0.7,
+                opacity: 0.9,
             },
             '& .mbsc-material.mbsc-eventcalendar .acon-timeline-open-shifts':
                 createOpenShiftsGroupStyles('#0288d1', 10, 16, '65%, #000'),
