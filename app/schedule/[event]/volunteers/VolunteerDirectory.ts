@@ -477,7 +477,9 @@ export class VolunteerDirectory {
         colleagues: VolunteerShiftPerson[];
     } {
         const { after, colleagues } = state.eventState.shifts.getColleaguesAndRelief(
-            assignment, other => state.volunteerAccess.canSeeShift(other.id));
+            assignment,
+            other => state.volunteerAccess.canSeeShift(other.id) &&
+                !state.eventState.shifts.getShift(other.shiftId)?.hideColleagues);
 
         const buildSortedPeople = (
             entries: readonly EventShiftAssignment[],
@@ -547,7 +549,9 @@ export class VolunteerDirectory {
             const end = toEventTime(assignment.endMs, eventState.timeZone);
             const { isPast, progress, state: timingState } = getTimeslotTiming(
                 assignment.startMs, assignment.endMs, nowMs);
-            const { after, colleagues } = this.#collectShiftColleaguesAndRelief(state, assignment);
+            const { after, colleagues } = shift.hideColleagues
+                ? { after: [], colleagues: [] }
+                : this.#collectShiftColleaguesAndRelief(state, assignment);
 
             const isFutureShift = timingState === 'default' && !isPast;
             const canOffer = options.isSelf && options.offersEnabled && isFutureShift;
@@ -567,7 +571,8 @@ export class VolunteerDirectory {
             }
 
             const hideNoRelief =
-                shift.isBackup || this.#hasSelfContinuation(assignment, assignments)
+                shift.isBackup || shift.hideColleagues ||
+                    this.#hasSelfContinuation(assignment, assignments)
                     ? true
                     : undefined;
 

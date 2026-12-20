@@ -5353,6 +5353,10 @@ tables:
   - name: shift_excitement
     type: double
     nullable: false
+  - name: shift_hide_colleagues
+    type: tinyint(1) unsigned
+    nullable: false
+    default: "0"
   - name: shift_deleted
     type: datetime
     nullable: true
@@ -5413,6 +5417,7 @@ tables:
       `shift_demand` text DEFAULT NULL,
       `shift_demand_overlap` enum('None','Partial','Cover') NOT NULL DEFAULT 'Cover',
       `shift_excitement` double NOT NULL,
+      `shift_hide_colleagues` tinyint(1) unsigned NOT NULL DEFAULT 0,
       `shift_deleted` datetime DEFAULT NULL,
       PRIMARY KEY (`shift_id`),
       KEY `event_id` (`event_id`,`team_id`),

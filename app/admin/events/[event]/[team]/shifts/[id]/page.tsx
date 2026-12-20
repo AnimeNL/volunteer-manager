@@ -3,7 +3,8 @@
 
 import { notFound, redirect } from 'next/navigation';
 
-import { SelectElement, TextareaAutosizeElement } from '@proxy/react-hook-form-mui';
+import { CheckboxElement, SelectElement, TextareaAutosizeElement }
+    from '@proxy/react-hook-form-mui';
 
 import Grid from '@mui/material/Grid';
 import MoreTimeOutlinedIcon from '@mui/icons-material/MoreTimeOutlined';
@@ -126,6 +127,7 @@ export default async function EventTeamShiftInformationPage(
             overlap: tShifts.shiftDemandOverlap,
             demand: tShifts.shiftDemand,
             excitement: tShifts.shiftExcitement,
+            hideColleagues: tShifts.shiftHideColleagues,
         })
         .executeSelectNoneOrOne();
 
@@ -298,6 +300,12 @@ export default async function EventTeamShiftInformationPage(
                 <Grid size={{ xs: 12 }}>
                     <SelectElement name="overlap" label="Timeslot overlap" fullWidth required
                                    options={kOverlapOptions} size="small" disabled={readOnly} />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                    <CheckboxElement
+                        name="hideColleagues"
+                        label="Hide colleagues and relief (for shared events such as the group picture)"
+                        size="small" disabled={readOnly} />
                 </Grid>
                 <Grid size={{ xs: 12 }}>
                     <TextareaAutosizeElement name="description" label="Description" multiline

@@ -419,4 +419,34 @@ describe('volunteerData', () => {
             { id: 602, hideNoRelief: true },
         ]);
     });
+
+    it('omits colleagues, relief, and no-relief warnings for hideColleagues shifts', async () => {
+        mockReadSetting.mockResolvedValue(true);
+
+        const context = makeContext({
+            shifts: [
+                { id: 70, teamId: 1, name: 'Group Picture', hideColleagues: true },
+            ],
+            assignments: [
+                { id: 700, shiftId: 70, userId: 10, startMs: kSat('12:00'), endMs: kSat('13:00') },
+                { id: 701, shiftId: 70, userId: 20, startMs: kSat('12:00'), endMs: kSat('13:00') },
+                { id: 702, shiftId: 70, userId: 30, startMs: kSat('13:00'), endMs: kSat('14:00') },
+            ],
+            teams: [ { id: 1, slug: 'crew', name: 'Crew', enableDutyBook: true } ],
+            volunteers: [
+                { id: 10, participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 20, participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 30, participations: [ { teamId: 1, roleId: 1 } ] },
+            ],
+        }, { currentTime: zdt('2026-06-06T09:00:00+02:00') });
+
+        const schedule = await new VolunteerDirectory(context).getSchedule(10);
+        const entry = schedule?.days[0]?.entries[0];
+        expect(entry?.type === 'shift' ? entry.shiftDetails : undefined).toEqual({
+            after: [],
+            colleagues: [],
+            hideNoRelief: true,
+            location: undefined,
+        });
+    });
 });

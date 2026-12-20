@@ -161,6 +161,7 @@ export interface EventShift {
     readonly locationId?: number;
     readonly areaId?: number;
     readonly isBackup: boolean;
+    readonly hideColleagues: boolean;
 }
 
 /**

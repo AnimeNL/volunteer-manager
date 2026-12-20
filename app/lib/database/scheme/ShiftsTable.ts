@@ -35,6 +35,7 @@ export class ShiftsTable extends Table<DBConnection, 'ShiftsTable'> {
     shiftDemand = this.optionalColumnWithDefaultValue('shift_demand', 'string');
     shiftDemandOverlap = this.columnWithDefaultValue('shift_demand_overlap', kShiftDemandOverlapType);
     shiftExcitement = this.column('shift_excitement', 'double');
+    shiftHideColleagues = this.columnWithDefaultValue('shift_hide_colleagues', 'boolean');
     shiftDeleted = this.optionalColumnWithDefaultValue('shift_deleted', UtcZonedDateTimeType);
 
     constructor() {

@@ -278,9 +278,14 @@ export class VolunteerAccess {
         for (const viewerShift of this.#eventState.shifts.getAssignmentsForVolunteer(
             this.#viewerUserId))
         {
+            if (this.#eventState.shifts.getShift(viewerShift.shiftId)?.hideColleagues)
+                continue;
+
             for (const other of this.#eventState.shifts.getTouchingOrOverlappingAssignments(
                 viewerShift))
             {
+                if (this.#eventState.shifts.getShift(other.shiftId)?.hideColleagues)
+                    continue;
                 if (!this.#eventState.volunteers.getVolunteer(other.userId))
                     continue;
 

@@ -19,6 +19,7 @@ export interface ShiftsSlice {
         readonly description?: string;
         readonly colour?: string;
         readonly excitement: number;
+        readonly hideColleagues?: boolean;
         readonly activityId?: number;
         readonly locationId?: number;
     }[];
@@ -397,6 +398,7 @@ export class ShiftIndex {
                 locationId,
                 areaId,
                 isBackup: rawShift.name.startsWith('Backup'),
+                hideColleagues: !!rawShift.hideColleagues,
             };
 
             this.#shifts.set(shift.id, shift);

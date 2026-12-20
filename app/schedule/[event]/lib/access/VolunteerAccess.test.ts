@@ -25,13 +25,16 @@ interface ShiftSpec {
     startMs: number;
     endMs: number;
     activityId?: number;
+    hideColleagues?: boolean;
 }
 
 function shift(
     scheduleId: number, userId: number, shiftId: number, shiftTeamId: number,
-    startMs: number, endMs: number, activityId?: number): ShiftSpec
+    startMs: number, endMs: number, activityId?: number, hideColleagues?: boolean): ShiftSpec
 {
-    return { scheduleId, userId, shiftId, shiftTeamId, startMs, endMs, activityId };
+    return {
+        scheduleId, userId, shiftId, shiftTeamId, startMs, endMs, activityId, hideColleagues,
+    };
 }
 
 interface PolicyOverrides {
@@ -81,6 +84,7 @@ function createPolicy(overrides: PolicyOverrides = {}): VolunteerAccess {
         teamId: number;
         name: string;
         activityId?: number;
+        hideColleagues?: boolean;
     }>();
     for (const entry of shifts) {
         if (!shiftDefs.has(entry.shiftId)) {
@@ -89,6 +93,7 @@ function createPolicy(overrides: PolicyOverrides = {}): VolunteerAccess {
                 teamId: entry.shiftTeamId,
                 name: `Shift ${entry.shiftId}`,
                 activityId: entry.activityId,
+                hideColleagues: entry.hideColleagues,
             });
         }
     }
@@ -468,6 +473,59 @@ describe('VolunteerAccess', () => {
                 canEditAvatar: false,
                 canViewPhoneNumber: false,
             });
+        });
+
+        it('does not elevate co-shift visibility for shifts marked hideColleagues', () => {
+            const policy = createPolicy({
+                viewerUserId: 1,
+                participations: [
+                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
+                    { userId: 2, teamId: kTeamHosts.id, isLeader: true },
+                    { userId: 3, teamId: kTeamCrew.id, isLeader: false },
+                ],
+                shifts: [
+                    shift(100, 1, 50, kTeamCrew.id, hour(10), hour(11), undefined, true),
+                    shift(200, 2, 50, kTeamCrew.id, hour(10), hour(11), undefined, true),
+                    shift(300, 3, 50, kTeamCrew.id, hour(10), hour(11), undefined, true),
+                ],
+            });
+
+            expect(policy.queryVolunteer(2)).toBeUndefined();
+            expect(policy.canSeeShift(200)).toBe(false);
+            expect(policy.canSeeShift(100)).toBe(true);
+            expect(policy.canSeeShift(300)).toBe(true);
+        });
+
+        it('does not bridge hidden teams across a shared activityId when either shift sets hideColleagues', () => {
+            const viewerHidden = createPolicy({
+                viewerUserId: 1,
+                participations: [
+                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
+                    { userId: 2, teamId: kTeamHosts.id, isLeader: true },
+                ],
+                shifts: [
+                    shift(100, 1, 50, kTeamCrew.id, hour(10), hour(11), 500, true),
+                    shift(200, 2, 51, kTeamHosts.id, hour(10), hour(11), 500, false),
+                ],
+            });
+
+            expect(viewerHidden.queryVolunteer(2)).toBeUndefined();
+            expect(viewerHidden.canSeeShift(200)).toBe(false);
+
+            const otherHidden = createPolicy({
+                viewerUserId: 1,
+                participations: [
+                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
+                    { userId: 2, teamId: kTeamHosts.id, isLeader: true },
+                ],
+                shifts: [
+                    shift(100, 1, 50, kTeamCrew.id, hour(10), hour(11), 500, false),
+                    shift(200, 2, 51, kTeamHosts.id, hour(10), hour(11), 500, true),
+                ],
+            });
+
+            expect(otherHidden.queryVolunteer(2)).toBeUndefined();
+            expect(otherHidden.canSeeShift(200)).toBe(false);
         });
     });
 

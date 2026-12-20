@@ -256,6 +256,7 @@ export class EventStateLoader implements EventStateDataSource {
                 description: tShifts.shiftDescription,
                 colour: tShifts.shiftColour,
                 excitement: tShifts.shiftExcitement,
+                hideColleagues: tShifts.shiftHideColleagues,
                 activityId: tShifts.shiftActivityId,
                 locationId: tShifts.shiftLocationId,
             })

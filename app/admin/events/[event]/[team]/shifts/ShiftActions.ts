@@ -114,6 +114,7 @@ const kUpdateShiftData = z.object({
     colour: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullish(),
     description: z.string().optional().nullable(),
     excitement: z.number().min(0).max(1),
+    hideColleagues: z.boolean().optional(),
     overlap: z.enum(kShiftDemandOverlap),
 });
 
@@ -146,6 +147,7 @@ export async function updateShift(
                 shiftDescription: data.description || null,
                 shiftDemandOverlap: data.overlap,
                 shiftExcitement: data.excitement,
+                shiftHideColleagues: !!data.hideColleagues,
             })
             .where(tShifts.shiftId.equals(shiftId)
                 .and(tShifts.eventId.equals(event.id))
