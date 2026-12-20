@@ -105,6 +105,15 @@ const nextConfig: NextConfig = {
             ],
         },
         {
+            source: '/statusz',
+            headers: [
+                {
+                    key: 'Cross-Origin-Resource-Policy',
+                    value: 'cross-origin',
+                },
+            ],
+        },
+        {
             source: '/sw.js',
             headers: [
                 {

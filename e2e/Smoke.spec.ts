@@ -8,6 +8,14 @@ test.describe('Smoke checks', () => {
         const response = await request.get('/statusz');
         expect(response.status()).toBe(200);
         expect(response.headers()['content-type']).toContain('application/json');
+        expect(response.headers()['access-control-allow-origin']).toBe('*');
+        expect(response.headers()['cross-origin-resource-policy']).toBe('cross-origin');
+        expect(response.headers()['cache-control']).toBe('no-store');
+
+        const preflight = await request.fetch('/statusz', { method: 'OPTIONS' });
+        expect(preflight.status()).toBe(204);
+        expect(preflight.headers()['access-control-allow-origin']).toBe('*');
+        expect(preflight.headers()['access-control-allow-methods']).toContain('GET');
 
         const body = await response.json();
         const expectedHash = process.env.SOURCE_COMMIT?.substring(0, 7) || 'dev';

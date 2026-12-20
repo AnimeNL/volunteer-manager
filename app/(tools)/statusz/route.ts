@@ -12,6 +12,16 @@ import { getBuildHash } from '@lib/BuildHash';
 export const dynamic = 'force-dynamic';
 
 /**
+ * Headers allowing any origin to `fetch()` `/statusz` directly without caching.
+ */
+const kStatuszHeaders = {
+    'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+};
+
+/**
  * Returns lightweight JSON status metadata for healthchecks and deployment verification.
  */
 export function GET() {
@@ -29,9 +39,17 @@ export function GET() {
             },
         },
         {
-            headers: {
-                'Cache-Control': 'no-store',
-            },
+            headers: kStatuszHeaders,
         },
     );
+}
+
+/**
+ * Responds to CORS preflight requests for `/statusz`.
+ */
+export function OPTIONS() {
+    return new NextResponse(null, {
+        status: 204,
+        headers: kStatuszHeaders,
+    });
 }
