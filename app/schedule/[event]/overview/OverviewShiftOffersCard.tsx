@@ -18,7 +18,7 @@ interface OverviewShiftOffersCardProps {
 /**
  * Displays an expandable warning card on the schedule overview for team leads when volunteers have
  * offered up an assigned future shift for approval. Every row links strictly to the admin
- * schedule for that team.
+ * schedule requests overview for that team.
  */
 export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
     const { data, eventSlug } = props;
@@ -45,7 +45,7 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                 <OverviewVolunteerRow
                     key={offer.assignmentId}
                     avatar={offer.avatar}
-                    href={`/admin/events/${eventSlug}/${offer.teamSlug}/schedule`}
+                    href={`/admin/events/${eventSlug}/${offer.teamSlug}/schedule/requests`}
                     name={offer.name}
                     showTeam={isMultiTeam}
                     subtitle={`${offer.shiftName} · ${offer.shiftTimeLabel}`}
