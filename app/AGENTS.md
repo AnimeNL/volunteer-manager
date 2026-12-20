@@ -1,9 +1,10 @@
 # Agent Guidelines (`app`)
 
 ## Use of React Server Components
-Pages and layouts should be React Server Components (no `'use client'` at the top). Each page and
-layout must begin with an access check, unless it's a public page (for example in the `/welcome`
-directory).
+Pages and layouts should be React Server Components (no `'use client'` at the top). Type page and
+layout signatures with Next.js 16's global `PageProps<'/route'>` and `LayoutProps<'/route'>`
+helpers rather than hand-written `params` interfaces. Each page and layout must begin with an
+access check, unless it's a public page (for example in the `/welcome` directory).
 
 ## Route Areas & Authentication
 Choose the authentication entry point that matches the route tree:
@@ -53,7 +54,9 @@ directly via `Cache.getInstance(...).clear()` or `.delete()`. Every cache descri
 Convention is to add a local `FeatureActions.ts` (where "Feature" is the name of the page you're
 editing) with a top-level `'use server';` directive. Each Server Action should:
 
-1. Have a clear Zod-based validation protocol, using transformers where applicable.
+1. Define an unexported `const k<ActionName>Data = z.object({ ... })` schema from `'zod/v4'`
+   immediately above the action (using `@lib/ZodHelpers` transformers where applicable, or
+   `kNoDataRequired` from `@lib/serverAction` when no input payload is expected).
 2. Wrap the Server Action implementation itself in `executeServerAction()` to run our access and
    security checks.
 3. Lead the implementation with an applicable authentication check.

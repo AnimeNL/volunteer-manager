@@ -70,28 +70,58 @@ const {
 
 ### Formatting, Naming & Imports
 
+* **License header**: Begin every new `.ts`, `.tsx`, and `.mjs` source file with the two-line MIT
+  copyright header (`// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.` and
+  `// Use of this source code is governed by a MIT license that can be found in the LICENSE file.`),
+  followed by a blank line.
 * **Layout**: 4-space indentation, single quotes (double in JSX), 100-character line limit
   (exceptions: import statements and URLs in comments), spaces inside non-empty brackets and
   braces (`[ a, b ]`, `{ a, b }`), at most one consecutive blank line, single trailing newline.
   A blank line may be inserted before closing a block when it aids readability (common in React
-  hooks, `withContext()`, and `withRowModel()`).
-* **Control flow & JSX**: Omit braces on single-line `if`/`for` bodies where consistent with
-  surrounding code, and place `{` on its own line when a multi-line `if (...)` condition or
-  function signature wraps. Avoid ternary expressions (`cond ? (...) : (...)`) inside JSX
-  children; use separate `{ !!cond && ... }` / `{ !cond && ... }` blocks instead.
-* **Naming & comments**: Prefix module/class constants with `k` (`kDefaultIntervalDays`). Prefer
-  clear function, method, and variable names over comments, and match comment density of adjacent
-  code.
+  hooks, `withContext()`, and `withRowModel()`). Use 100-column `// ----...` dividers when
+  separating major logical sections inside large modules.
+* **TypeScript & loops**: Do not use TypeScript `enum` (`noEnum` in `biome.json`) or constructor
+  parameter properties (`erasableSyntaxOnly` in `tsconfig.json`); use `as const` objects or string
+  literal unions and explicit `#private` fields instead. Prefer `for (let index = 0;
+  index < items.length; ++index)` over `i++`.
+* **Control flow, components & JSX**: Omit braces on single-line `if`/`for` bodies where consistent
+  with surrounding code, and place `{` on its own line when a multi-line `if (...)` condition or
+  function signature wraps. Accept React component props as a single `(props: ComponentNameProps)`
+  parameter (destructuring compactly inside the body when helpful rather than inline in the
+  parameter list). In JSX attributes, add spaces inside braces when passing a JSX element
+  (`icon={ <SyncIcon /> }`), omit spaces for variables or expressions (`label={relativeTime}`),
+  pack short attributes within 100 columns (indentation of wrapped attribute lines is flexible),
+  and keep self-closing `/>` at the end of the final attribute line. Avoid ternary expressions
+  (`cond ? (...) : (...)`) inside JSX children; use separate `{ !!cond && ... }` / `{ !cond && ... }`
+  blocks instead.
+* **Naming, JSDoc & inline comments**: Prefix module/class constants with `k`
+  (`kDefaultIntervalDays`). Add multi-line `/** ... */` JSDoc above interfaces, functions,
+  components, and every property inside interfaces or `withRowModel()` / `withContext()` models
+  (referring to React components in angle brackets, e.g. `<DataTable>`). Annotate positional
+  boolean, numeric, or ambiguous literal call arguments with inline parameter comments
+  (`/* allowVisitors= */ true`, `/* radix= */ 10`) and intentional empty arrays with
+  `[ /* none */ ]`. Prefer clear identifiers over comments that restate *what* code does.
 * **Import blocks**: List imports at the top of the file in up to six blocks separated by a blank
   line:
-  1. External packages (plus `Link` from `@app/LinkProxy`, treated as `next/link`)
-  2. `@app/components/proxy` (e.g. `react-hook-form-mui`)
-  3. MUI (`@mui/material`, `@mui/icons-material`, `@mui/x-*`)
-  4. Internal project imports
-  5. Imports that exclusively pull in `k*` constants
+  1. External packages (`import 'server-only'` first when present; `node:` protocol required for
+     Node built-ins; `import { z } from 'zod/v4'`; `Link` from `@app/LinkProxy`, treated as
+     `next/link`; and `'react-hook-form-mui'` directly inside `'use client'` modules to avoid
+     client proxy barrels)
+  2. `@proxy/*` (e.g. `@proxy/react-hook-form-mui` and `@proxy/react-hook-form-mui-date-pickers`
+     when imported directly from React Server Components)
+  3. MUI via direct subpath imports (`@mui/material/Box`, `@mui/icons-material/Add`, `@mui/x-*`;
+     never barrel-import from `@mui/material` or `@mui/icons-material`). When targeting MUI slots
+     in CSS selectors, import exported `*Classes` objects (`chipClasses.icon`) rather than
+     hardcoding `.Mui*` class strings
+  4. Internal project imports (`@app/*`, `@components/*`, `@lib/*`, and relative `./` or `../`
+     paths). When a module is already imported in Block 4, combine its `k*` constants onto that
+     same import rather than splitting the module across Block 4 and Block 5
+  5. Imports from modules whose **only** imported bindings are `k*` constants
   6. Imports that exclusively pull in Server Actions
-  Alphabetise entries within each block, with two exceptions: type-only imports come first in
-  their block, and the `@lib/database` import containing `db` comes last in its block.
+  Sort entries within each block in **case-sensitive ASCII order (`A-Z` before `a-z`) by the first
+  imported binding name** (not by the `from '...'` path), and order named specifiers inside `{ ... }`
+  with PascalCase before camelCase, with two block-level exceptions: `import type` lines come first
+  in their block, and the `@lib/database` import containing `db` comes last in Block 4.
 
 ## Using Next.js `Link` with MUI Components in Server Components
 
@@ -109,6 +139,19 @@ import MuiLink from '@mui/material/Link';
 Importing directly from `next/link` fails at runtime with
 `Functions cannot be passed directly to Client Components` in Next.js 16+. Treat `@app/LinkProxy`
 as a block-1 import (as if it were `next/link`).
+
+## Dates, Forms & Validation
+
+* **`Temporal` for dates and times**: Use the global `Temporal` API (`Temporal.ZonedDateTime`,
+  `Temporal.PlainDate`, `Temporal.Instant`, `Temporal.Now`) and `@lib/Temporal` helpers across
+  server and client code. Reserve `dayjs` strictly for MUI X Date Picker adapters, and avoid
+  `new Date()` for domain logic.
+* **Zod v4 & Temporal schemas**: Always import Zod from `'zod/v4'` (never `'zod'`), and use
+  `kTemporalPlainDate`, `kTemporalPlainDateTime`, and `kTemporalZonedDateTime` from
+  `@lib/ZodHelpers` when validating `Temporal` inputs.
+* **Boolean form selects**: Always use `<BooleanSelectElement>` from
+  `@components/BooleanSelectElement` instead of `react-hook-form-mui`'s `<SelectElement>` for
+  boolean dropdown fields.
 
 ## React Compiler
 
@@ -137,7 +180,13 @@ from v1. Before writing non-trivial queries, custom fragments, custom data types
 handling, consult the version-matched documentation bundled in `node_modules/ts-sql-query/AGENTS.md`
 and its task-focused MariaDB guides in `node_modules/ts-sql-query/llms/` (such as
 `llms-queries-mariadb.txt`, `llms-aggregates-mariadb.txt`, `llms-mutations-mariadb.txt`, and
-`llms-errors.txt`) rather than relying on training data.
+`llms-errors.txt`) rather than relying on training data:
+
+* Table definitions under `app/lib/database/scheme/` are generated from `ts-sql.scheme.yaml`
+  (`node scripts/ts-sql.build.mjs --from-schema`). Ask before modifying `ts-sql.scheme.yaml`, and
+  never hand-edit generated scheme files directly.
+* In MariaDB `onConflictDoUpdateSet` upserts, reference inserted column values via
+  `valuesForInsert()`.
 
 ## Git Commit Identity (Remote Agents)
 
