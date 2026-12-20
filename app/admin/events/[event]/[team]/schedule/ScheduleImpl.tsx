@@ -16,16 +16,20 @@ import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import Divider from '@mui/material/Divider';
+import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import Grid from '@mui/material/Grid';
 import HistoryIcon from '@mui/icons-material/History';
+import IconButton from '@mui/material/IconButton';
 import InfoIcon from '@mui/icons-material/Info';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import Paper from '@mui/material/Paper';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
 import Skeleton from '@mui/material/Skeleton';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
+import Tooltip from '@mui/material/Tooltip';
 
 import type { AdminScheduleEvent } from './ScheduleContext';
 import type { ExtractContext } from '@app/admin/components/DataTable';
@@ -162,6 +166,10 @@ export function ScheduleImpl(props: ScheduleImplProps) {
             for (const resource of context.schedule.resources) {
                 resources.push({
                     ...resource,
+                    children: resource.children.map(child => ({
+                        ...child,
+                        cssClass: child.new ? 'acon-timeline-new-volunteer' : undefined,
+                    })),
                     collapsed: sections[resource.name] ?? resource.collapsed,
                     cssClass:
                         resource.id === 'open-shifts' ? 'acon-timeline-open-shifts' : undefined,
@@ -457,6 +465,45 @@ export function ScheduleImpl(props: ScheduleImplProps) {
             height = maximumScheduleHeight;
     }
 
+    const renderResource = (resource: ScheduleResource) => {
+        if (resource.isParent || typeof resource.id !== 'number' || resource.id === 0 || readOnly)
+            return <span>{resource.name}</span>;
+
+        const unnotified =
+            typeof resource.unnotifiedChanges === 'number' ? resource.unnotifiedChanges : 0;
+        const muted = Boolean(resource.notificationsMuted) || context.muteNotifications;
+        const showHighlight = !muted && unnotified > 0;
+        const hasAutoChannel = Boolean(resource.reminderChannel);
+        const tooltip = showHighlight
+            ? `${unnotified} unnotified shift change${unnotified === 1 ? '' : 's'}: click to notify`
+            : `Notify ${resource.name} of schedule changes`;
+
+        const resourceId = resource.id;
+        return (
+            <>
+                <Tooltip title={tooltip} arrow>
+                    <IconButton
+                        size="small"
+                        className={ showHighlight
+                            ? 'acon-resource-notify'
+                            : 'acon-resource-notify acon-resource-notify-idle' }
+                        color={ showHighlight ? 'warning' : 'default' }
+                        onClick={event => {
+                            event.stopPropagation();
+                            context.openNotifyDialog?.({ id: resourceId, name: resource.name });
+                        }}
+                        aria-label={tooltip}>
+                        { !!hasAutoChannel &&
+                            <NotificationsActiveOutlinedIcon sx={{ fontSize: 15 }} /> }
+                        { !hasAutoChannel &&
+                            <EmailOutlinedIcon sx={{ fontSize: 15 }} /> }
+                    </IconButton>
+                </Tooltip>
+                <span>{resource.name}</span>
+            </>
+        );
+    };
+
     return (
         <Paper sx={theme => ({
             overflow: 'hidden',
@@ -465,6 +512,22 @@ export function ScheduleImpl(props: ScheduleImplProps) {
             '& .acon-sidebar-hours.ideal': { color: theme.palette.success.main },
             '& .acon-sidebar-hours.surplus': { color: theme.palette.warning.dark },
             '& .acon-sidebar-hours.excessive': { color: theme.palette.error.main },
+            '& .mbsc-timeline-resource.acon-timeline-new-volunteer': {
+                boxShadow: 'inset 3px 0 0 #00b8d4',
+            },
+            '& .acon-resource-notify': {
+                position: 'absolute',
+                marginLeft: '-24px',
+                marginTop: '-3px',
+                padding: '2px',
+            },
+            '& .acon-resource-notify-idle': {
+                opacity: 0,
+                transition: 'opacity 120ms ease',
+            },
+            '& .mbsc-timeline-resource:hover .acon-resource-notify-idle, & .mbsc-timeline-resource:focus-within .acon-resource-notify-idle': {
+                opacity: 0.7,
+            },
             '& .mbsc-material.mbsc-eventcalendar .acon-timeline-open-shifts':
                 createOpenShiftsGroupStyles('#0288d1', 10, 16, '65%, #000'),
             '& .mbsc-material-dark.mbsc-eventcalendar .acon-timeline-open-shifts':
@@ -494,6 +557,7 @@ export function ScheduleImpl(props: ScheduleImplProps) {
                       onChange={context.processMutation} onRightClick={handleRightClick}
                       onResourceExpansionChange={handleExpansionChange} height={height}
                       onDoubleClick={handleDoubleClick} markers={markers} resources={resources}
+                      renderResource={renderResource}
                       displayTimezone={context.schedule.timezone} subject="shift" renderSidebar />
 
             <ResponsiveFormDialog defaultValues={dialogDefaultValues}
