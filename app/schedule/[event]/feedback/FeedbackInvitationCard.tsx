@@ -72,10 +72,10 @@ export function FeedbackInvitationCard(props: FeedbackInvitationCardProps) {
                 useFlexGap>
                 <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                     <Typography color="inherit" variant="subtitle1">
-                        We’d love to hear from you
+                        Got something to share?
                     </Typography>
                     <Typography color="inherit" sx={{ mt: 0.25, opacity: 0.88 }} variant="body2">
-                        Every submission gets a personal reply from the team.
+                        We read every note and reply personally.
                     </Typography>
                 </Box>
                 <ShareButton

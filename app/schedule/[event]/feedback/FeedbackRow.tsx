@@ -1,7 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Chip from '@mui/material/Chip';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
@@ -57,13 +56,6 @@ export function FeedbackRow(props: FeedbackRowProps) {
                 tone="disabled" />
         );
 
-    const statusChip = (
-        <Chip
-            color={response ? 'secondary' : 'default'}
-            label={response ? 'Replied' : 'Awaiting reply'}
-            size="small" />
-    );
-
     return (
         <ExpandableScheduleRow
             highlightOnExpand={false}
@@ -77,7 +69,6 @@ export function FeedbackRow(props: FeedbackRowProps) {
                         Submitted {entry.fullDate}
                     </Typography>
                 }
-                headerAction={statusChip}
                 spacing={1}>
                 <Typography sx={{ whiteSpace: 'pre-line' }} variant="body2">
                     {entry.text}
