@@ -454,8 +454,7 @@ export function NotifyScheduleChangeDialog(props: NotifyScheduleChangeDialogProp
 
                     { !hasChanges &&
                         <Alert severity="info">
-                            No unnotified shift changes since the event started. You can still send
-                            a manual message below.
+                            Up to date on shift changes. Still need to reach out?
                         </Alert> }
 
                     <Stack spacing={1.5}>
