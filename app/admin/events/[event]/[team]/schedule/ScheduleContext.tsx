@@ -480,24 +480,19 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                 onUpdated={() => mutate()} />
 
             <ResponsiveDialog open={markAllOpen} onClose={() => setMarkAllOpen(false)}
-                              title="Mark all volunteers as aware">
-                <Stack spacing={2}>
-                    <Typography variant="body2">
-                        This clears all {pendingNotificationCount} pending shift change
-                        indicator{pendingNotificationCount === 1 ? '' : 's'} for{' '}
-                        {props.team.title} without sending any messages.
-                    </Typography>
-                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                        <Button size="small" variant="outlined" disabled={markAllLoading}
-                                onClick={() => setMarkAllOpen(false)}>
-                            Cancel
-                        </Button>
-                        <Button size="small" variant="contained" disabled={markAllLoading}
-                                onClick={handleMarkAllAware}>
-                            Mark all aware
-                        </Button>
-                    </Stack>
-                </Stack>
+                              title="Mark all volunteers as aware"
+                              closeLabel="Cancel"
+                              additionalButtons={
+                                  <Button size="small" variant="contained" disabled={markAllLoading}
+                                          onClick={handleMarkAllAware}>
+                                      Mark all aware
+                                  </Button>
+                              }>
+                <Typography variant="body2">
+                    This clears all {pendingNotificationCount} pending shift change
+                    indicator{pendingNotificationCount === 1 ? '' : 's'} for{' '}
+                    {props.team.title} without sending any messages.
+                </Typography>
             </ResponsiveDialog>
 
             <Snackbar autoHideDuration={3000} onClose={doCloseError} open={!!processingError}>

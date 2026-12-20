@@ -8,12 +8,13 @@ import { useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
+import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
-import Divider from '@mui/material/Divider';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
+import NotificationsOffOutlinedIcon from '@mui/icons-material/NotificationsOffOutlined';
 import Stack from '@mui/material/Stack';
-import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -164,7 +165,6 @@ export function NotifyScheduleChangeDialog(props: NotifyScheduleChangeDialogProp
     const [ manualChannel, setManualChannel ] = useState<ManualChannel>('email');
     const [ subject, setSubject ] = useState<string>('');
     const [ message, setMessage ] = useState<string>('');
-    const [ customMode, setCustomMode ] = useState<boolean>(false);
     const [ muted, setMuted ] = useState<boolean>(false);
 
     const [ submitting, setSubmitting ] = useState<boolean>(false);
@@ -181,7 +181,6 @@ export function NotifyScheduleChangeDialog(props: NotifyScheduleChangeDialogProp
         setLoading(true);
         setLoadError(undefined);
         setData(undefined);
-        setCustomMode(false);
         setSubmitError(undefined);
         setSuccessMessage(undefined);
         setWhatsAppLink(undefined);
@@ -237,7 +236,6 @@ export function NotifyScheduleChangeDialog(props: NotifyScheduleChangeDialogProp
     const optedInChannel: ReminderDeliveryChannel | undefined = data?.volunteer.reminderChannel;
     const activeChannel: ScheduleNotificationChannel = optedInChannel ?? manualChannel;
     const hasChanges = !!data && data.changes.length > 0;
-    const showComposer = !!data && (hasChanges || customMode);
 
     const refreshDraft = (nextIds: Set<number>, nextChannel: ScheduleNotificationChannel) => {
         if (!data)
@@ -278,10 +276,11 @@ export function NotifyScheduleChangeDialog(props: NotifyScheduleChangeDialogProp
         refreshDraft(selectedIds, nextChannel);
     };
 
-    const handleMuteToggle = async (_event: unknown, nextMuted: boolean) => {
+    const handleMuteToggle = async () => {
         if (!data)
             return;
 
+        const nextMuted = !muted;
         setMuted(nextMuted);
         const result = await updateVolunteerNotificationState(event.slug, team.slug, {
             action: 'mute',
@@ -363,8 +362,42 @@ export function NotifyScheduleChangeDialog(props: NotifyScheduleChangeDialogProp
             ? 'Prepare WhatsApp link'
             : 'Send e-mail';
 
+    const dialogTitle = (
+        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+            <span>Notify {volunteer.name}</span>
+            { !!data &&
+                <Chip
+                    size="small"
+                    variant="outlined"
+                    color={ muted ? 'warning' : 'default' }
+                    icon={ muted
+                        ? <NotificationsOffOutlinedIcon />
+                        : <NotificationsActiveOutlinedIcon /> }
+                    label={ muted ? 'Muted' : 'Mute' }
+                    onClick={handleMuteToggle} /> }
+        </Stack>
+    );
+
+    const additionalButtons = data
+        ? (
+            <>
+                <Button size="small" variant="contained"
+                        disabled={submitting || !message.trim()}
+                        onClick={handleSend}>
+                    {submitLabel}
+                </Button>
+                { (hasChanges && !successMessage) &&
+                    <Button size="small" variant="outlined" disabled={submitting}
+                            onClick={handleDismiss}>
+                        Already informed
+                    </Button> }
+            </>
+        )
+        : undefined;
+
     return (
-        <ResponsiveDialog open onClose={onClose} title={`Notify ${volunteer.name}`}>
+        <ResponsiveDialog open onClose={onClose} title={dialogTitle}
+                          additionalButtons={additionalButtons}>
             { !!loading &&
                 <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', py: 2 }}>
                     <CircularProgress size={18} />
@@ -374,7 +407,7 @@ export function NotifyScheduleChangeDialog(props: NotifyScheduleChangeDialogProp
                 </Stack> }
 
             { !!loadError &&
-                <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert> }
+                <Alert severity="error">{loadError}</Alert> }
 
             { !!data &&
                 <Stack spacing={2}>
@@ -386,23 +419,19 @@ export function NotifyScheduleChangeDialog(props: NotifyScheduleChangeDialogProp
                         </Alert> }
 
                     { !optedInChannel &&
-                        <Stack spacing={1}>
-                            <Typography variant="body2" color="text.secondary">
-                                Not opted in to reminders. Choose how to reach out:
-                            </Typography>
-                            <ToggleButtonGroup
-                                exclusive fullWidth size="small"
-                                value={manualChannel} onChange={handleManualChannelChange}>
-                                <ToggleButton value="email" disabled={!data.volunteer.hasEmail}>
-                                    <EmailOutlinedIcon fontSize="small" sx={{ mr: 1 }} />
-                                    E-mail
-                                </ToggleButton>
-                                <ToggleButton value="whatsapp-manual" disabled={!data.volunteer.hasPhone}>
-                                    <WhatsAppIcon fontSize="small" sx={{ mr: 1 }} />
-                                    WhatsApp (manual)
-                                </ToggleButton>
-                            </ToggleButtonGroup>
-                        </Stack> }
+                        <ToggleButtonGroup
+                            exclusive fullWidth size="small"
+                            value={manualChannel} onChange={handleManualChannelChange}
+                            sx={{ '& .MuiToggleButton-root': { textTransform: 'none' } }}>
+                            <ToggleButton value="email" disabled={!data.volunteer.hasEmail}>
+                                <EmailOutlinedIcon fontSize="small" sx={{ mr: 1 }} />
+                                E-mail
+                            </ToggleButton>
+                            <ToggleButton value="whatsapp-manual" disabled={!data.volunteer.hasPhone}>
+                                <WhatsAppIcon fontSize="small" sx={{ mr: 1 }} />
+                                WhatsApp
+                            </ToggleButton>
+                        </ToggleButtonGroup> }
 
                     { hasChanges &&
                         <Stack spacing={0.5}>
@@ -423,27 +452,23 @@ export function NotifyScheduleChangeDialog(props: NotifyScheduleChangeDialogProp
                                     } /> ) }
                         </Stack> }
 
-                    { (!hasChanges && !customMode) &&
-                        <Alert severity="info" action={
-                            <Button size="small" color="inherit" onClick={() => setCustomMode(true)}>
-                                Send update anyway
-                            </Button>
-                        }>
-                            No unnotified shift changes since the event started.
+                    { !hasChanges &&
+                        <Alert severity="info">
+                            No unnotified shift changes since the event started. You can still send
+                            a manual message below.
                         </Alert> }
 
-                    { !!showComposer &&
-                        <Stack spacing={1.5}>
-                            { activeChannel === 'email' &&
-                                <TextField
-                                    label="Subject" size="small" fullWidth
-                                    value={subject} onChange={e => setSubject(e.target.value)} /> }
+                    <Stack spacing={1.5}>
+                        { activeChannel === 'email' &&
                             <TextField
-                                label={ activeChannel === 'whatsapp' ? 'Change summary' : 'Message' }
-                                size="small" fullWidth multiline
-                                minRows={activeChannel === 'sms' || activeChannel === 'whatsapp' ? 3 : 6}
-                                value={message} onChange={e => setMessage(e.target.value)} />
-                        </Stack> }
+                                label="Subject" size="small" fullWidth
+                                value={subject} onChange={e => setSubject(e.target.value)} /> }
+                        <TextField
+                            label={ activeChannel === 'whatsapp' ? 'Change summary' : 'Message' }
+                            size="small" fullWidth multiline
+                            minRows={activeChannel === 'sms' || activeChannel === 'whatsapp' ? 3 : 5}
+                            value={message} onChange={e => setMessage(e.target.value)} />
+                    </Stack>
 
                     { !!submitError &&
                         <Alert severity="error">{submitError}</Alert> }
@@ -454,35 +479,6 @@ export function NotifyScheduleChangeDialog(props: NotifyScheduleChangeDialogProp
                             { !!whatsAppLink &&
                                 <WhatsAppLinkPrompt href={whatsAppLink} sx={{ mt: 1 }} /> }
                         </Alert> }
-
-                    <Divider />
-
-                    <Stack direction={{ xs: 'column', sm: 'row' }}
-                           spacing={1}
-                           sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
-                        <FormControlLabel
-                            control={
-                                <Switch size="small" checked={muted} onChange={handleMuteToggle} />
-                            }
-                            label={
-                                <Typography variant="body2" color="text.secondary">
-                                    Mute for this event
-                                </Typography>
-                            } />
-                        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                            { (hasChanges && !successMessage) &&
-                                <Button size="small" variant="outlined" disabled={submitting}
-                                        onClick={handleDismiss}>
-                                    Already informed
-                                </Button> }
-                            { !!showComposer &&
-                                <Button size="small" variant="contained"
-                                        disabled={submitting || !message.trim()}
-                                        onClick={handleSend}>
-                                    {submitLabel}
-                                </Button> }
-                        </Stack>
-                    </Stack>
                 </Stack> }
         </ResponsiveDialog>
     );
