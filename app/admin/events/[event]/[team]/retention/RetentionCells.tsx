@@ -27,6 +27,7 @@ import type { RetentionRowModel } from './RetentionDataSource';
 import type { ServerActionResult } from '@lib/serverAction';
 import { CommunicationIconButton } from '@app/admin/components/CommunicationDialog';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
+import { buildWhatsAppLink, WhatsAppLinkPrompt } from '@app/admin/components/WhatsAppLink';
 
 import { sendRetentionWhatsApp } from './RetentionActions';
 
@@ -240,11 +241,7 @@ export function RetentionActionsCell(props: {
 
         router.refresh();
 
-        const params = new URLSearchParams();
-        params.set('text', data.message);
-
-        const link = `https://wa.me/${result.phoneNumber.replace(/^\+/, '')}?${params.toString()}`;
-        setWhatsAppSuccessLink(link);
+        setWhatsAppSuccessLink(buildWhatsAppLink(result.phoneNumber, data.message));
 
         return {
             success: true,
@@ -298,13 +295,7 @@ export function RetentionActionsCell(props: {
                 <TextFieldElement name="message" label="Message" required multiline fullWidth
                                   size="small" />
                 { !!whatsAppSuccessLink &&
-                    <Typography variant="body2" sx={{ mt: 2 }}>
-                        <strong>Now click on this link! </strong>
-                        <MuiLink href={whatsAppSuccessLink} target="_blank"
-                                 rel="noopener noreferrer">
-                            Send a WhatsApp message
-                        </MuiLink>
-                    </Typography> }
+                    <WhatsAppLinkPrompt href={whatsAppSuccessLink} /> }
             </ResponsiveFormDialog>
         </>
     );
