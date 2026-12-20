@@ -619,6 +619,12 @@ interface LogTypeParameterMap {
         team: string;  // title ("Volunteering Crew")
     };
 
+    NotifyScheduleChanges: {
+        channel: 'email' | 'sms' | 'whatsapp' | 'whatsapp-manual';
+        event: string;  // short name
+        team: string;  // title ("Volunteering Crew")
+    };
+
     RecordRetentionOutreach: {
         event: string;  // short name
         channel: 'e-mail' | 'WhatsApp';
