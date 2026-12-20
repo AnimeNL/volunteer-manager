@@ -43,6 +43,8 @@ export class UsersEventsTable extends Table<DBConnection, 'UsersEventsTable'> {
     hotelEligible = this.optionalColumnWithDefaultValue('hotel_eligible', 'boolean');
     trainingEligible = this.optionalColumnWithDefaultValue('training_eligible', 'boolean');
     availabilityEventLimit = this.optionalColumnWithDefaultValue('availability_event_limit', 'int');
+    scheduleNotified = this.optionalColumnWithDefaultValue('schedule_notified', UtcZonedDateTimeType);
+    scheduleNotificationsMuted = this.columnWithDefaultValue('schedule_notifications_muted', 'boolean');
 
     constructor() {
         super('users_events');

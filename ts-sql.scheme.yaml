@@ -1560,6 +1560,14 @@ tables:
     type: int(8) unsigned
     nullable: true
     default: "NULL"
+  - name: schedule_notified
+    type: datetime
+    nullable: true
+    default: "NULL"
+  - name: schedule_notifications_muted
+    type: tinyint(1)
+    nullable: false
+    default: "0"
   indexes:
   - name: users_events_event_id
     def: KEY users_events_event_id (event_id) USING BTREE
@@ -1641,6 +1649,8 @@ tables:
       `hotel_eligible` tinyint(1) unsigned DEFAULT NULL,
       `training_eligible` tinyint(1) unsigned DEFAULT NULL,
       `availability_event_limit` int(8) unsigned DEFAULT NULL,
+      `schedule_notified` datetime DEFAULT NULL,
+      `schedule_notifications_muted` tinyint(1) NOT NULL DEFAULT 0,
       UNIQUE KEY `user_id` (`user_id`,`event_id`,`team_id`),
       KEY `users_events_event_id` (`event_id`),
       KEY `users_events_team_id` (`team_id`),
