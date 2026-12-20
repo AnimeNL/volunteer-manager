@@ -20,13 +20,13 @@ export async function ProfilePromotionCard() {
     return (
         <DashboardCard highlight>
             <Stack direction="row" spacing={1.5}
-                   divider={ <Divider flexItem orientation="vertical" /> }
                    sx={{
                         alignItems: 'center',
                         px: 2,
                         py: 1.5
                    }}>
                 <GeminiIcon fontSize="large" />
+                <Divider flexItem orientation="vertical" />
                 <Stack direction="column" sx={{ minWidth: 0 }}>
                    <Typography variant="subtitle2" noWrap>
                         You shouldn't sound like a robot 🤖
@@ -36,6 +36,7 @@ export async function ProfilePromotionCard() {
                         mecha-chat, more you!
                    </Typography>
                 </Stack>
+                <Divider flexItem orientation="vertical" />
                 <IconButton component={Link} href="/admin/settings">
                     <NavigateNextIcon color="action" />
                 </IconButton>
