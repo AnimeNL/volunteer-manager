@@ -29,6 +29,7 @@ export type UserSettingsMap = {
     'user-admin-schedule-expand-warnings': boolean;
     'user-admin-schedule-highlight-shifts': string;
     'user-admin-schedule-inclusive-shifts': boolean;
+    'user-admin-schedule-mute-notifications': boolean;
     'user-admin-shifts-display-other-teams': boolean;
     'user-admin-training-expand-confirmed': boolean;
     'user-admin-training-expand-extra': boolean;

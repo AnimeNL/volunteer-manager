@@ -7,12 +7,16 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import type { CachedEvent } from '@lib/cache';
+import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
 import type { ScheduleMutation } from '@lib/database';
+import { ScheduleChangeDiffer } from './ScheduleChangeDiffer';
 import { determineAvailability, validateTime } from './fn/determineAvailability';
 import { executeServerAction } from '@lib/serverAction';
 import { getShiftsForEvent } from '@app/admin/lib/getShiftsForEvent';
 import { invalidateCache } from '@lib/cache';
 import { isAfter } from '@lib/Temporal';
+import { loadScheduleChangeInputs } from './fn/loadScheduleChangeInputs';
+import { loadVolunteerReminderChannels } from '@lib/reminders/loadVolunteerReminderChannels';
 import { readSetting, readSettings } from '@lib/Settings';
 import { requireAuthentication, requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import { writeUserSetting, writeUserSettings } from '@lib/UserSettings';
@@ -446,6 +450,7 @@ const kUpdateScheduleSettingsData = z.object({
     date: z.string().optional(),
     expandSections: z.string().optional(),
     inclusiveShifts: z.boolean().optional(),
+    muteNotifications: z.boolean().optional(),
 });
 
 /**
@@ -464,6 +469,8 @@ export async function updateScheduleSettings(
             updates['user-admin-schedule-expand-sections'] = data.expandSections;
         if (data.inclusiveShifts !== undefined)
             updates['user-admin-schedule-inclusive-shifts'] = data.inclusiveShifts;
+        if (data.muteNotifications !== undefined)
+            updates['user-admin-schedule-mute-notifications'] = data.muteNotifications;
 
         if (Object.keys(updates).length > 0)
             await writeUserSettings(props.user.id, updates as any);
@@ -653,6 +660,21 @@ export interface GetScheduleResult {
              * Whether overlapping shifts are allowed on this resource row.
              */
             eventOverlap?: boolean;
+
+            /**
+             * Reminder delivery channel the volunteer opted into, when enabled.
+             */
+            reminderChannel?: ReminderDeliveryChannel;
+
+            /**
+             * Number of unnotified net shift changes for this volunteer.
+             */
+            unnotifiedChanges?: number;
+
+            /**
+             * Whether shift change indicators are muted for this volunteer for this event.
+             */
+            notificationsMuted?: boolean;
         }[];
 
         /**
@@ -926,6 +948,8 @@ export async function getSchedule(
                     availabilityTimeslots: availabilityPreferencesJoin.availabilityTimeslots,
                     preferenceTimingStart: availabilityPreferencesJoin.availabilityTimingStart,
                     preferenceTimingEnd: availabilityPreferencesJoin.availabilityTimingEnd,
+                    scheduleNotified: tUsersEvents.scheduleNotified,
+                    scheduleNotificationsMuted: tUsersEvents.scheduleNotificationsMuted,
                 }),
 
                 collapsed: tRoles.roleScheduleCollapse,
@@ -935,6 +959,10 @@ export async function getSchedule(
             .executeSelectMany();
 
         const humanResources: number[] = [ /* none yet */ ];
+        const volunteerMeta = new Map<number, {
+            scheduleNotified?: Temporal.ZonedDateTime;
+            muted: boolean;
+        }>();
 
         for (const roleResource of resources) {
             const roleId = `role/${roleResource.id}`;
@@ -976,6 +1004,10 @@ export async function getSchedule(
                 // TODO: Compute warnings
 
                 humanResources.push(humanResource.id);
+                volunteerMeta.set(humanResource.id, {
+                    scheduleNotified: humanResource.scheduleNotified,
+                    muted: !!humanResource.scheduleNotificationsMuted,
+                });
 
                 let preferredHours: [ number, number ] | undefined;
                 if (typeof humanResource.hours === 'number') {
@@ -1005,6 +1037,13 @@ export async function getSchedule(
                 collapsed: !!roleResource.collapsed,
             });
         }
+
+        await attachNotificationMetadata({
+            event,
+            humanResources,
+            resources: schedule.resources,
+            volunteerMeta,
+        });
 
         schedule.markers = mergeDuplicateMarkers(schedule.markers);
 
@@ -1353,5 +1392,46 @@ async function appendScheduledShifts(
             offerRequested: isOfferRequested || undefined,
             noContribution: shift.categoryContributionCounts ? undefined : true,
         });
+    }
+}
+
+/**
+ * Enriches volunteer schedule resources with reminder channel preferences and unnotified net
+ * shift change counts since `max(scheduleNotified, eventStartMidnight)`.
+ */
+async function attachNotificationMetadata(params: {
+    event: CachedEvent;
+    humanResources: number[];
+    resources: GetScheduleResult['resources'];
+    volunteerMeta: ReadonlyMap<number, { scheduleNotified?: Temporal.ZonedDateTime; muted: boolean }>;
+}): Promise<void> {
+    if (!params.humanResources.length)
+        return;
+
+    const differ = new ScheduleChangeDiffer(params.event.startTime, params.event.timeZone);
+    const [ reminderChannels, inputs ] = await Promise.all([
+        loadVolunteerReminderChannels(params.humanResources),
+        loadScheduleChangeInputs(params.event.id, differ.eventStartMidnight),
+    ]);
+
+    for (const group of params.resources) {
+        for (const child of group.children) {
+            const meta = params.volunteerMeta.get(child.id);
+            if (!meta)
+                continue;
+
+            child.reminderChannel = reminderChannels.get(child.id);
+            child.notificationsMuted = meta.muted || undefined;
+
+            if (meta.muted || !inputs.logs.length)
+                continue;
+
+            const watermark = differ.getEffectiveWatermark(meta.scheduleNotified);
+            const changes = differ.computeVolunteerChanges(
+                child.id, watermark, inputs.logs, inputs.currentByScheduleId);
+
+            if (changes.length > 0)
+                child.unnotifiedChanges = changes.length;
+        }
     }
 }
