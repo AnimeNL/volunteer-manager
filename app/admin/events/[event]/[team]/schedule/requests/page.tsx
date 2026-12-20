@@ -2,19 +2,138 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { notFound } from 'next/navigation';
+import { z } from 'zod/v4';
 
 import Alert from '@mui/material/Alert';
 import Grid from '@mui/material/Grid';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 
+import type { Column, ExtractRowModel } from '@app/admin/components/DataTable';
+import { DataTable, createDataSource, withContext, withRowModel }
+    from '@app/admin/components/DataTable';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { ShiftOfferRequestCard, type ShiftOfferRequest } from './ShiftOfferRequestCard';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { formatDate } from '@lib/Temporal';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
-import db, { tRoles, tSchedule, tShifts, tShiftsCategories, tStorage, tUsers,
+import db, { tRoles, tSchedule, tScheduleSwaps, tShifts, tShiftsCategories, tStorage, tUsers,
     tUsersEvents } from '@lib/database';
+
+import { kEventTransformer, kTeamTransformer } from '@app/admin/components/DataTable';
+import { kScheduleSwapStatus } from '@lib/database';
+
+const kSwapContext = withContext({
+    event: kEventTransformer,
+    team: kTeamTransformer,
+});
+
+const kSwapRowModel = withRowModel({
+    id: z.number(),
+    date: z.string(),
+    status: z.string(),
+    requester: z.object({
+        id: z.number(),
+        name: z.string(),
+    }),
+    target: z.object({
+        id: z.number(),
+        name: z.string(),
+    }),
+    shifts: z.string(),
+});
+
+const swapsDataSource = createDataSource(
+    'admin/event/team/schedule/swaps', kSwapContext, kSwapRowModel, {
+        async authorize(_operation, props, context) {
+            await requireAuthenticationWithEventAndTeam(
+                props.authenticationContext, context.event.slug, context.team.slug, {
+                    permission: 'volunteers.schedules',
+                    operation: 'read',
+                });
+        },
+
+        async list({ page, search }, _props, { event, team }) {
+            const requesterUserJoin = tUsers.as('ruj');
+            const targetUserJoin = tUsers.as('tuj');
+            const requesterScheduleJoin = tSchedule.forUseInLeftJoinAs('rsj');
+            const targetScheduleJoin = tSchedule.forUseInLeftJoinAs('tsj');
+            const requesterShiftJoin = tShifts.forUseInLeftJoinAs('rshj');
+            const targetShiftJoin = tShifts.forUseInLeftJoinAs('tshj');
+
+            const searchFilter = search
+                ? requesterUserJoin.name.containsInsensitive(search)
+                    .or(targetUserJoin.name.containsInsensitive(search))
+                    .or(requesterShiftJoin.shiftName.containsInsensitive(search))
+                    .or(targetShiftJoin.shiftName.containsInsensitive(search))
+                : undefined;
+
+            const baseCondition = tScheduleSwaps.eventId.equals(event.id)
+                .and(tScheduleSwaps.teamId.equals(team.id));
+
+            const { count, data } = await db.selectFrom(tScheduleSwaps)
+                .innerJoin(requesterUserJoin)
+                    .on(requesterUserJoin.userId.equals(tScheduleSwaps.requesterUserId))
+                .innerJoin(targetUserJoin)
+                    .on(targetUserJoin.userId.equals(tScheduleSwaps.targetUserId))
+                .leftJoin(requesterScheduleJoin)
+                    .on(requesterScheduleJoin.scheduleId.equals(tScheduleSwaps.requesterScheduleId))
+                .leftJoin(targetScheduleJoin)
+                    .on(targetScheduleJoin.scheduleId.equals(tScheduleSwaps.targetScheduleId))
+                .leftJoin(requesterShiftJoin)
+                    .on(requesterShiftJoin.shiftId.equals(requesterScheduleJoin.shiftId))
+                .leftJoin(targetShiftJoin)
+                    .on(targetShiftJoin.shiftId.equals(targetScheduleJoin.shiftId))
+                .where(searchFilter ? baseCondition.and(searchFilter) : baseCondition)
+                .select({
+                    id: tScheduleSwaps.swapId,
+                    created: tScheduleSwaps.swapCreated,
+                    resolved: tScheduleSwaps.swapResolved,
+                    status: tScheduleSwaps.swapStatus,
+                    requesterId: requesterUserJoin.userId,
+                    requesterName: requesterUserJoin.name,
+                    targetId: targetUserJoin.userId,
+                    targetName: targetUserJoin.name,
+                    requesterShift: requesterShiftJoin.shiftName,
+                    requesterStart: requesterScheduleJoin.scheduleTimeStart,
+                    targetShift: targetShiftJoin.shiftName,
+                    targetStart: targetScheduleJoin.scheduleTimeStart,
+                })
+                .orderBy(tScheduleSwaps.swapCreated, 'desc')
+                .limit(page.limit)
+                .offset(page.offset)
+                .executeSelectPage();
+
+            const nowMs = Date.now();
+            const formatPart = (name?: string, start?: Temporal.ZonedDateTime) => {
+                const label = name ?? 'Shift';
+                return start
+                    ? `${label} (${formatDate(start.withTimeZone(event.timeZone), 'ddd HH:mm')})`
+                    : label;
+            };
+
+            return {
+                rowCount: count,
+                rows: data.map(row => {
+                    const expired = row.status === kScheduleSwapStatus.Pending && (
+                        !row.requesterStart || !row.targetStart ||
+                        row.requesterStart.epochMilliseconds <= nowMs ||
+                        row.targetStart.epochMilliseconds <= nowMs
+                    );
+
+                    return {
+                        id: row.id,
+                        date: (row.resolved ?? row.created).toString(),
+                        status: expired ? 'Expired' : row.status,
+                        requester: { id: row.requesterId, name: row.requesterName },
+                        target: { id: row.targetId, name: row.targetName },
+                        shifts: `${formatPart(row.requesterShift, row.requesterStart)} ⇄ ` +
+                            `${formatPart(row.targetShift, row.targetStart)}`,
+                    };
+                }),
+            };
+        },
+    });
 
 /**
  * Formats the duration between `start` and `end` as a compact human-readable label (e.g. "2h",
@@ -159,9 +278,67 @@ export default async function EventTeamScheduleRequestsPage(
                                 teamSlug={team.slug} />
                         </Grid>) }
                 </Grid> }
+
+            <Section icon={ <SwapHorizIcon color="primary" /> } title="Shift swaps">
+                <SectionIntroduction>
+                    Self-service shift swap invites created by {team.name} during {event.shortName}.
+                </SectionIntroduction>
+                <DataTable
+                    columns={kSwapColumns}
+                    context={{ event: event.slug, team: team.slug }}
+                    defaultSort={{ field: 'date', sort: 'desc' }}
+                    pageSize={10}
+                    source={swapsDataSource}
+                    subject="shift swap"
+                    listViewProps={{
+                        primaryField: 'shifts',
+                        secondaryField: 'status',
+                        dateField: 'date',
+                        dateFieldFormat: 'YYYY-MM-DD HH:mm',
+                    }} />
+            </Section>
         </>
     );
 }
+
+const kSwapColumns: Column<ExtractRowModel<typeof swapsDataSource>>[] = [
+    {
+        field: 'status',
+        headerName: 'Status',
+        sortable: false,
+        flex: 1,
+    },
+    {
+        field: 'requester',
+        headerName: 'Requester',
+        sortable: false,
+        flex: 1.5,
+        template: 'account',
+    },
+    {
+        field: 'target',
+        headerName: 'Recipient',
+        sortable: false,
+        flex: 1.5,
+        template: 'account',
+    },
+    {
+        field: 'shifts',
+        headerName: 'Shifts traded',
+        sortable: false,
+        flex: 3,
+    },
+    {
+        field: 'date',
+        headerName: 'Updated',
+        sortable: false,
+        width: 185,
+        template: 'date',
+        templateProps: {
+            format: 'YYYY-MM-DD HH:mm',
+        },
+    },
+];
 
 export const generateMetadata =
     createGenerateMetadataFn('Shift offer requests', { team: 'team' }, { event: 'event' });
