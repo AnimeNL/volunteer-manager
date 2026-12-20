@@ -47,6 +47,7 @@ export default async function EventTeamSchedulePage(
             'user-admin-schedule-expand-warnings',
             'user-admin-schedule-highlight-shifts',
             'user-admin-schedule-inclusive-shifts',
+            'user-admin-schedule-mute-notifications',
         ]),
     ]);
 
@@ -54,6 +55,7 @@ export default async function EventTeamSchedulePage(
         date: userSettings['user-admin-schedule-date'],
         highlightedShifts: userSettings['user-admin-schedule-highlight-shifts'],
         inclusiveShifts: userSettings['user-admin-schedule-inclusive-shifts'] ?? false,
+        muteNotifications: userSettings['user-admin-schedule-mute-notifications'] ?? false,
     };
 
     const readOnly =

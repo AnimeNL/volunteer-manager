@@ -10,11 +10,15 @@ import useSWR from 'swr';
 
 import Alert from '@mui/material/Alert';
 import Badge from '@mui/material/Badge';
+import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
+import DoneAllIcon from '@mui/icons-material/DoneAll';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
+import NotificationsOffOutlinedIcon from '@mui/icons-material/NotificationsOffOutlined';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
 import PeopleIcon from '@mui/icons-material/People';
 import ScheduleIcon from '@mui/icons-material/Schedule';
@@ -26,15 +30,19 @@ import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 
 import type { ChangeEventContext, ScheduleEvent } from '@app/admin/components/Schedule';
 import type { GetScheduleResult } from './ScheduleActions';
+import { NotifyScheduleChangeDialog } from './NotifyScheduleChangeDialog';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { ScheduleHighlightDialog } from './ScheduleHighlightDialog';
 import { Section } from '@app/admin/components/Section';
 import { formatDate } from '@lib/Temporal';
 
 import { createScheduleEntry, deleteScheduleEntry, getSchedule, updateScheduleEntry,
     updateScheduleSettings } from './ScheduleActions';
+import { updateVolunteerNotificationState } from './ScheduleNotificationActions';
 
 /**
  * Schedule event enriched with admin-specific availability and shift-offer metadata.
@@ -54,6 +62,16 @@ interface ScheduleInfo {
     inclusiveShifts: boolean;
 
     /**
+     * Whether shift change notification indicators are muted for the signed-in lead.
+     */
+    muteNotifications: boolean;
+
+    /**
+     * Opens the notification dialog for the given volunteer.
+     */
+    openNotifyDialog?: (volunteer: { id: number; name: string }) => void;
+
+    /**
      * Processes the mutation described in the given `context`. Will be `undefined` when the
      * schedule context has not been initialised yet.
      */
@@ -71,6 +89,7 @@ interface ScheduleInfo {
  */
 export const ScheduleContext = createContext<ScheduleInfo>({
     inclusiveShifts: false,
+    muteNotifications: false,
 });
 
 /**
@@ -176,6 +195,11 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
     // Initialise the state based on the `props`. The `date` will be validated on initialisation as
     // the setting may be persisted across events.
     const [ inclusiveShifts, setInclusiveShifts ] = useState(defaultContext.inclusiveShifts);
+    const [ muteNotifications, setMuteNotifications ] = useState(defaultContext.muteNotifications);
+    const [ notifyVolunteer, setNotifyVolunteer ] =
+        useState<{ id: number; name: string } | undefined>();
+    const [ markAllOpen, setMarkAllOpen ] = useState<boolean>(false);
+    const [ markAllLoading, setMarkAllLoading ] = useState<boolean>(false);
     const [ date, setDate ] = useState<string | undefined>(() => {
         for (const { date } of availableDays) {
             if (date === props.defaultContext.date)
@@ -198,6 +222,13 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
     const handleInclusiveShiftsChange = (event: unknown, inclusiveShifts: boolean) => {
         setInclusiveShifts(!!inclusiveShifts);
         updateScheduleSettings({ inclusiveShifts })
+            .catch(error => console.error(`Unable to save a setting: ${error}`));
+    };
+
+    const handleToggleMuteNotifications = () => {
+        const nextMuted = !muteNotifications;
+        setMuteNotifications(nextMuted);
+        updateScheduleSettings({ muteNotifications: nextMuted })
             .catch(error => console.error(`Unable to save a setting: ${error}`));
     };
 
@@ -299,11 +330,38 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
         !!highlightedShifts ? new Set(highlightedShifts.split(',').map(v => parseInt(v, 10)))
                             : new Set();
 
+    let pendingNotificationCount = 0;
+    if (data?.resources) {
+        for (const group of data.resources) {
+            for (const child of group.children) {
+                if (!child.notificationsMuted && (child.unnotifiedChanges ?? 0) > 0)
+                    pendingNotificationCount++;
+            }
+        }
+    }
+
+    const handleMarkAllAware = async () => {
+        setMarkAllLoading(true);
+        const result = await updateVolunteerNotificationState(
+            props.event.slug, props.team.slug, { action: 'mark-all-aware' });
+        setMarkAllLoading(false);
+
+        if (!result.success) {
+            setProcessingError(result.error ?? 'Unable to mark volunteers as aware');
+            return;
+        }
+
+        setMarkAllOpen(false);
+        await mutate();
+    };
+
     // The schedule context contains our local confirmation, as well as the schedule that has been
     // fetched from the server, when the data is ready. On top of that, we provide utility functions
     // for schedule mutations to be shared back with the server.
     const scheduleContext: ScheduleInfo = {
         inclusiveShifts,
+        muteNotifications,
+        openNotifyDialog: volunteer => setNotifyVolunteer(volunteer),
         processMutation,
         schedule: data,
     };
@@ -373,6 +431,26 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                                          <SwapHorizIcon fontSize="small" />
                                      </IconButton>
                                  </Tooltip> }
+                             { !props.readOnly &&
+                                 <Tooltip title={ muteNotifications
+                                     ? 'Show shift change indicators'
+                                     : 'Mute shift change indicators' }>
+                                     <Badge badgeContent={ muteNotifications ? 0 : pendingNotificationCount }
+                                            overlap="circular" color="warning">
+                                         <IconButton onClick={handleToggleMuteNotifications}>
+                                             { !!muteNotifications &&
+                                                 <NotificationsOffOutlinedIcon fontSize="small" /> }
+                                             { !muteNotifications &&
+                                                 <NotificationsActiveOutlinedIcon fontSize="small" /> }
+                                         </IconButton>
+                                     </Badge>
+                                 </Tooltip> }
+                             { (!props.readOnly && pendingNotificationCount > 0) &&
+                                 <Tooltip title="Mark all volunteers as aware">
+                                     <IconButton onClick={() => setMarkAllOpen(true)}>
+                                         <DoneAllIcon fontSize="small" />
+                                     </IconButton>
+                                 </Tooltip> }
                              <ToggleButtonGroup exclusive value={date} size="small"
                                                 onChange={handleDateChange}>
                                  { availableDays.map(({ date, label }) =>
@@ -393,6 +471,34 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                                          teams={scheduleContext.schedule.metadata.teams}
                                          onChange={handleUpdateHighlightedShifts}
                                          onClose={handleHighlightDialogClose} /> }
+
+            <NotifyScheduleChangeDialog
+                event={{ shortName: props.event.shortName, slug: props.event.slug }}
+                team={props.team}
+                volunteer={notifyVolunteer}
+                onClose={() => setNotifyVolunteer(undefined)}
+                onUpdated={() => mutate()} />
+
+            <ResponsiveDialog open={markAllOpen} onClose={() => setMarkAllOpen(false)}
+                              title="Mark all volunteers as aware">
+                <Stack spacing={2}>
+                    <Typography variant="body2">
+                        This clears all {pendingNotificationCount} pending shift change
+                        indicator{pendingNotificationCount === 1 ? '' : 's'} for{' '}
+                        {props.team.title} without sending any messages.
+                    </Typography>
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                        <Button size="small" variant="outlined" disabled={markAllLoading}
+                                onClick={() => setMarkAllOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button size="small" variant="contained" disabled={markAllLoading}
+                                onClick={handleMarkAllAware}>
+                            Mark all aware
+                        </Button>
+                    </Stack>
+                </Stack>
+            </ResponsiveDialog>
 
             <Snackbar autoHideDuration={3000} onClose={doCloseError} open={!!processingError}>
                 <Alert severity="error" variant="filled" sx={{ width: '100%' }}>
