@@ -241,12 +241,6 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     <AlertTitle>No shifts scheduled yet</AlertTitle>
                     Only your favourited events are shown below.
                 </Alert> }
-            { hasMixedEntries &&
-                <Alert severity="warning">
-                    <AlertTitle>Shifts &amp; favourites mixed</AlertTitle>
-                    Your schedule contains both assigned shifts and favourited events, so take care
-                    not to confuse them.
-                </Alert> }
             <ExpandableScheduleGroup queryParam="shift">
                 { days.slice(0, openShiftsInsertIndex).map(renderDaySection) }
                 { showOpenShiftsButton && renderOpenShiftsButton(eventSlug, openShiftCount) }
