@@ -1,15 +1,19 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { OptedInVolunteer } from '@lib/reminders/loadVolunteerReminderChannels';
 import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
 import type { ReminderTargetType } from '@lib/database';
-import { parseReminderChannel } from '@lib/reminders/ReminderChannels';
+import { loadOptedInVolunteers } from '@lib/reminders/loadVolunteerReminderChannels';
 import db, {
-    tActivities, tActivitiesLocations, tActivitiesTimeslots, tEvents, tSchedule, tShifts, tUsers,
-    tUsersEventsFavourites, tUsersSettings,
+    tActivities, tActivitiesLocations, tActivitiesTimeslots, tEvents, tSchedule, tShifts,
+    tUsersEventsFavourites,
 } from '@lib/database';
 
 import { kReminderTargetType } from '@lib/database';
+
+export { loadOptedInVolunteers };
+export type { OptedInVolunteer };
 
 /**
  * Active or upcoming event considered by the reminder sweeper.
@@ -22,17 +26,6 @@ export interface ReminderEvent {
     timeZone: string;
     startTime: Temporal.ZonedDateTime;
     endTime: Temporal.ZonedDateTime;
-}
-
-/**
- * Volunteer who has opted in to receive schedule reminders.
- */
-export interface OptedInVolunteer {
-    userId: number;
-    shortName: string;
-    emailAddress?: string;
-    phoneNumber?: string;
-    channel: ReminderDeliveryChannel;
 }
 
 /**
@@ -103,63 +96,6 @@ export async function loadActiveAndUpcomingEvents(
     }
 
     return { activeEvents, nextEventStartTime };
-}
-
-/**
- * Loads all volunteers who currently have `'user-schedule-reminder-channel'` set to an enabled
- * channel (`'email'`, `'sms'`, or `'whatsapp'`) in `tUsersSettings`. When `onlyDryRunParticipants`
- * is set, only accounts with `'user-schedule-dry-run-participant'` enabled are returned.
- */
-export async function loadOptedInVolunteers(
-    enabledChannels?: ReadonlySet<ReminderDeliveryChannel>,
-    options?: { onlyDryRunParticipants?: boolean }): Promise<Map<number, OptedInVolunteer>>
-{
-    let allowedUserIds: number[] | undefined;
-    if (options?.onlyDryRunParticipants) {
-        allowedUserIds = await db.selectFrom(tUsersSettings)
-            .where(tUsersSettings.settingName.equals('user-schedule-dry-run-participant')
-                .and(tUsersSettings.settingValue.equals('true')))
-            .selectOneColumn(tUsersSettings.userId)
-            .executeSelectMany();
-
-        if (!allowedUserIds.length)
-            return new Map();
-    }
-
-    const rows = await db.selectFrom(tUsersSettings)
-        .innerJoin(tUsers)
-            .on(tUsers.userId.equals(tUsersSettings.userId))
-        .where(tUsersSettings.settingName.equals('user-schedule-reminder-channel')
-            .and(tUsersSettings.settingValue.isNotNull())
-            .and(tUsersSettings.userId.inIfValue(allowedUserIds)))
-        .select({
-            userId: tUsers.userId,
-            shortName: tUsers.displayName.valueWhenNull(tUsers.firstName),
-            emailAddress: tUsers.username,
-            phoneNumber: tUsers.phoneNumber,
-            rawValue: tUsersSettings.settingValue,
-        })
-        .executeSelectMany();
-
-    const optedIn = new Map<number, OptedInVolunteer>();
-    for (const row of rows) {
-        const channel = parseReminderChannel(row.rawValue);
-        if (!channel)
-            continue;
-
-        if (enabledChannels && !enabledChannels.has(channel))
-            continue;
-
-        optedIn.set(row.userId, {
-            userId: row.userId,
-            shortName: row.shortName,
-            emailAddress: row.emailAddress ?? undefined,
-            phoneNumber: row.phoneNumber ?? undefined,
-            channel,
-        });
-    }
-
-    return optedIn;
 }
 
 /**
