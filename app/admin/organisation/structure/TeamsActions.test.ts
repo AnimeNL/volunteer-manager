@@ -49,6 +49,7 @@ function buildUpdateTeamInput(visibleTeamIds: number[]) {
 
         flagEnableDutyBook: false,
         flagEnableScheduling: true,
+        flagEnableShiftSwaps: false,
         flagGrowthCharts: true,
         flagManagesContent: false,
         flagManagesFaq: false,

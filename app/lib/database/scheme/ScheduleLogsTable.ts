@@ -21,6 +21,7 @@ export const kMutation = {
     OfferDismissed: 'OfferDismissed',
     Opened: 'Opened',
     Closed: 'Closed',
+    Swapped: 'Swapped',
 } as const;
 
 const kMutationType = EnumType.of('ScheduleLogsMutation', Object.values(kMutation));

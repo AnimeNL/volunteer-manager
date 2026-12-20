@@ -69,6 +69,7 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
 
             flagEnableDutyBook: tTeams.teamFlagEnableDutyBook,
             flagEnableScheduling: tTeams.teamFlagEnableScheduling,
+            flagEnableShiftSwaps: tTeams.teamFlagEnableShiftSwaps,
             flagGrowthCharts: tTeams.teamFlagGrowthCharts,
             flagManagesContent: tTeams.teamFlagManagesContent,
             flagManagesFaq: tTeams.teamFlagManagesFaq,
@@ -185,6 +186,13 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
             field: 'flagRequestConfirmation',
             title: 'Request for confirmation in the application approve message?',
             description: 'Asks the volunteer to confirm receipt of the e-mail message',
+        },
+        {
+            field: 'flagEnableShiftSwaps',
+            title: 'Enable self-service shift swaps',
+            description:
+                'Allows volunteers in this team to swap contributing shifts with teammates via ' +
+                'shareable invite links',
         },
         {
             field: 'flagShiftOfferApproval',

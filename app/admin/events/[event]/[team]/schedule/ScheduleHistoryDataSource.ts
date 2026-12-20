@@ -112,6 +112,12 @@ function formatMutation(mutation: MutationInfo, timezone: string): string {
             return mutation.beforeUser
                 ? `Marked a ${beforeShiftName} shift for ${mutation.beforeUser} as no longer open`
                 : `Marked an unassigned ${beforeShiftName} shift as no longer open`;
+
+        case kScheduleMutation.Swapped:
+            return mutation.beforeUser && mutation.afterUser
+                ? `Swapped a ${beforeShiftName} shift from ${mutation.beforeUser} ` +
+                    `to ${mutation.afterUser}`
+                : `Swapped a ${beforeShiftName} shift`;
     }
 
     return 'Unknown mutation';

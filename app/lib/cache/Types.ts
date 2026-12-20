@@ -234,6 +234,11 @@ export interface CachedTeam {
         enableScheduling: boolean;
 
         /**
+         * Whether volunteers in this team may swap contributing shifts with teammates.
+         */
+        enableShiftSwaps: boolean;
+
+        /**
          * Whether this team manages website content on the domain they're hosted on.
          */
         managesContent: boolean;

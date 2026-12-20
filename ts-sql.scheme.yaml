@@ -3570,7 +3570,7 @@ tables:
     type: int(4) unsigned
     nullable: false
   - name: mutation
-    type: enum('Created','Updated','Deleted','Offered','OfferCancelled','OfferDismissed','Opened','Closed')
+    type: enum('Created','Updated','Deleted','Offered','OfferCancelled','OfferDismissed','Opened','Closed','Swapped')
     nullable: false
   - name: mutation_before_shift_id
     type: int(4) unsigned
@@ -3639,7 +3639,7 @@ tables:
       `mutation_id` int(4) unsigned NOT NULL AUTO_INCREMENT,
       `event_id` int(4) unsigned NOT NULL,
       `schedule_id` int(4) unsigned NOT NULL,
-      `mutation` enum('Created','Updated','Deleted','Offered','OfferCancelled','OfferDismissed','Opened','Closed') NOT NULL,
+      `mutation` enum('Created','Updated','Deleted','Offered','OfferCancelled','OfferDismissed','Opened','Closed','Swapped') NOT NULL,
       `mutation_before_shift_id` int(4) unsigned DEFAULT NULL,
       `mutation_before_time_start` datetime DEFAULT NULL,
       `mutation_before_time_end` datetime DEFAULT NULL,
@@ -3828,6 +3828,100 @@ tables:
       UNIQUE KEY `schedule_reminders_unique` (`event_id`,`user_id`,`target_type`,`target_id`,`target_start_time`),
       KEY `schedule_reminders_event_sent` (`event_id`,`reminder_sent`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+- name: schedule_swaps
+  type: BASE TABLE
+  columns:
+  - name: swap_id
+    type: int(8) unsigned
+    nullable: false
+    extraDef: auto_increment
+  - name: swap_token
+    type: varchar(32)
+    nullable: false
+  - name: event_id
+    type: int(8) unsigned
+    nullable: false
+  - name: team_id
+    type: int(8) unsigned
+    nullable: false
+  - name: requester_user_id
+    type: int(8) unsigned
+    nullable: false
+  - name: requester_schedule_id
+    type: int(8) unsigned
+    nullable: false
+  - name: target_user_id
+    type: int(8) unsigned
+    nullable: false
+  - name: target_schedule_id
+    type: int(8) unsigned
+    nullable: false
+  - name: swap_status
+    type: enum('Pending','Accepted','Declined','Cancelled')
+    nullable: false
+    default: Pending
+  - name: swap_created
+    type: datetime
+    nullable: false
+    default: current_timestamp()
+  - name: swap_resolved
+    type: datetime
+    nullable: true
+    default: "NULL"
+  indexes:
+  - name: PRIMARY
+    def: PRIMARY KEY (swap_id) USING BTREE
+    table: schedule_swaps
+    columns:
+    - swap_id
+  - name: swap_token
+    def: UNIQUE KEY swap_token (swap_token) USING BTREE
+    table: schedule_swaps
+    columns:
+    - swap_token
+  - name: schedule_swaps_event_team
+    def: KEY schedule_swaps_event_team (event_id, team_id) USING BTREE
+    table: schedule_swaps
+    columns:
+    - event_id
+    - team_id
+  - name: schedule_swaps_requester_schedule
+    def: KEY schedule_swaps_requester_schedule (requester_schedule_id, swap_status) USING BTREE
+    table: schedule_swaps
+    columns:
+    - requester_schedule_id
+    - swap_status
+  constraints:
+  - name: PRIMARY
+    type: PRIMARY KEY
+    def: PRIMARY KEY (swap_id) USING BTREE
+    table: schedule_swaps
+    columns:
+    - swap_id
+  - name: swap_token
+    type: UNIQUE
+    def: UNIQUE KEY swap_token (swap_token) USING BTREE
+    table: schedule_swaps
+    columns:
+    - swap_token
+  def: |-
+    CREATE TABLE `schedule_swaps` (
+      `swap_id` int(8) unsigned NOT NULL AUTO_INCREMENT,
+      `swap_token` varchar(32) NOT NULL,
+      `event_id` int(8) unsigned NOT NULL,
+      `team_id` int(8) unsigned NOT NULL,
+      `requester_user_id` int(8) unsigned NOT NULL,
+      `requester_schedule_id` int(8) unsigned NOT NULL,
+      `target_user_id` int(8) unsigned NOT NULL,
+      `target_schedule_id` int(8) unsigned NOT NULL,
+      `swap_status` enum('Pending','Accepted','Declined','Cancelled') NOT NULL DEFAULT 'Pending',
+      `swap_created` datetime NOT NULL DEFAULT current_timestamp(),
+      `swap_resolved` datetime DEFAULT NULL,
+      PRIMARY KEY (`swap_id`),
+      UNIQUE KEY `swap_token` (`swap_token`),
+      KEY `schedule_swaps_event_team` (`event_id`,`team_id`),
+      KEY `schedule_swaps_requester_schedule` (`requester_schedule_id`,`swap_status`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 - name: teams
   type: BASE TABLE
   columns:
@@ -3903,6 +3997,10 @@ tables:
     type: tinyint(1) unsigned
     nullable: false
     default: "0"
+  - name: team_flag_enable_shift_swaps
+    type: tinyint(1) unsigned
+    nullable: false
+    default: "0"
   - name: team_flag_shift_offer_approval
     type: tinyint(1) unsigned
     nullable: false
@@ -3957,6 +4055,7 @@ tables:
       `team_flag_manages_security` tinyint(1) unsigned NOT NULL DEFAULT 0,
       `team_flag_program_requests` tinyint(1) unsigned NOT NULL DEFAULT 0,
       `team_flag_request_confirmation` tinyint(1) unsigned NOT NULL DEFAULT 0,
+      `team_flag_enable_shift_swaps` tinyint(1) unsigned NOT NULL DEFAULT 0,
       `team_flag_shift_offer_approval` tinyint(1) unsigned NOT NULL DEFAULT 0,
       `team_colour_dark_theme` varchar(16) NOT NULL,
       `team_colour_light_theme` varchar(16) NOT NULL,

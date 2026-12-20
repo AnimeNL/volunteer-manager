@@ -33,6 +33,7 @@ export class TeamsTable extends Table<DBConnection, 'TeamsTable'> {
     teamFlagManagesSecurity = this.columnWithDefaultValue('team_flag_manages_security', 'boolean');
     teamFlagProgramRequests = this.columnWithDefaultValue('team_flag_program_requests', 'boolean');
     teamFlagRequestConfirmation = this.columnWithDefaultValue('team_flag_request_confirmation', 'boolean');
+    teamFlagEnableShiftSwaps = this.columnWithDefaultValue('team_flag_enable_shift_swaps', 'boolean');
     teamFlagShiftOfferApproval = this.columnWithDefaultValue('team_flag_shift_offer_approval', 'boolean');
     teamColourDarkTheme = this.column('team_colour_dark_theme', 'string');
     teamColourLightTheme = this.column('team_colour_light_theme', 'string');

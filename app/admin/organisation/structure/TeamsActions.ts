@@ -401,6 +401,7 @@ const kUpdateTeamData = z.object({
 
     flagEnableDutyBook: z.boolean(),
     flagEnableScheduling: z.boolean(),
+    flagEnableShiftSwaps: z.boolean(),
     flagGrowthCharts: z.boolean(),
     flagManagesContent: z.boolean(),
     flagManagesFaq: z.boolean(),
@@ -443,6 +444,7 @@ export async function updateTeam(teamId: number, formData: unknown) {
 
                     teamFlagEnableDutyBook: !!data.flagEnableDutyBook,
                     teamFlagEnableScheduling: !!data.flagEnableScheduling,
+                    teamFlagEnableShiftSwaps: !!data.flagEnableShiftSwaps,
                     teamFlagGrowthCharts: !!data.flagGrowthCharts,
                     teamFlagManagesContent: !!data.flagManagesContent,
                     teamFlagManagesFaq: !!data.flagManagesFaq,

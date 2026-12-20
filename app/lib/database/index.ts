@@ -44,6 +44,7 @@ export { tRetention } from './scheme/RetentionTable';
 export { tRoles } from './scheme/RolesTable';
 export { tScheduleLogs } from './scheme/ScheduleLogsTable';
 export { tScheduleReminders } from './scheme/ScheduleRemindersTable';
+export { tScheduleSwaps } from './scheme/ScheduleSwapsTable';
 export { tSchedule } from './scheme/ScheduleTable';
 export { tSecrets } from './scheme/SecretsTable';
 export { tSettings } from './scheme/SettingsTable';
@@ -139,6 +140,10 @@ export {
     kReminderChannel,
     kTargetType as kReminderTargetType,
 } from './scheme/ScheduleRemindersTable';
+export {
+    type SwapStatus as ScheduleSwapStatus,
+    kSwapStatus as kScheduleSwapStatus,
+} from './scheme/ScheduleSwapsTable';
 export { kShiftDemandOverlap } from './scheme/ShiftsTable';
 export { kFileType } from './scheme/StorageTable';
 export {

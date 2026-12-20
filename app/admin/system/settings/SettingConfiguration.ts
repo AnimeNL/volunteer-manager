@@ -498,6 +498,16 @@ export const kSettingsConfiguration = {
                     'reassignment from the schedule portal',
             },
             {
+                setting: 'schedule-enable-shift-swaps',
+                type: 'boolean',
+                defaultValue: false,
+
+                label: 'Shift marketplace: Swapping',
+                description:
+                    'Whether volunteers can swap assigned future shifts with same-team teammates ' +
+                    'via shareable invite links from the schedule portal',
+            },
+            {
                 setting: 'schedule-shift-offer-approval-cutoff-minutes',
                 type: 'number',
                 defaultValue: 30,

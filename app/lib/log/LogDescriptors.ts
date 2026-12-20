@@ -756,6 +756,34 @@ interface LogTypeParameterMap {
         team: string;  // team name
     };
 
+    ScheduleShiftSwapAccepted: {
+        event: string;  // short name
+        requesterShift: string;
+        targetShift: string;
+        team: string;  // team name
+    };
+
+    ScheduleShiftSwapCancelled: {
+        event: string;  // short name
+        requesterShift: string;
+        targetShift: string;
+        team: string;  // team name
+    };
+
+    ScheduleShiftSwapDeclined: {
+        event: string;  // short name
+        requesterShift: string;
+        targetShift: string;
+        team: string;  // team name
+    };
+
+    ScheduleShiftSwapRequested: {
+        event: string;  // short name
+        requesterShift: string;
+        targetShift: string;
+        team: string;  // team name
+    };
+
     // ---------------------------------------------------------------------------------------------
     // Log types that should only be used for internal purposes:
     // ---------------------------------------------------------------------------------------------

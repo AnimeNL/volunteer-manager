@@ -158,6 +158,7 @@ export class EventStateLoader implements EventStateDataSource {
                     colourDark: tTeams.teamColourDarkTheme,
                     enableDutyBook: tTeams.teamFlagEnableDutyBook,
                     enableScheduling: tTeams.teamFlagEnableScheduling,
+                    enableShiftSwaps: tTeams.teamFlagEnableShiftSwaps,
                     shiftOfferApproval: tTeams.teamFlagShiftOfferApproval,
                     announcement: tEventsTeams.teamAnnouncement,
                     announcementUpdated: tEventsTeams.teamAnnouncementUpdated,
@@ -194,6 +195,7 @@ export class EventStateLoader implements EventStateDataSource {
                 colourDark: row.colourDark,
                 enableDutyBook: row.enableDutyBook,
                 enableScheduling: row.enableScheduling,
+                enableShiftSwaps: row.enableShiftSwaps,
                 shiftOfferApproval: row.shiftOfferApproval,
                 announcement,
                 announcementUpdatedMs: announcement

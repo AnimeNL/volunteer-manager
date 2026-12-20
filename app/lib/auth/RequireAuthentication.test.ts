@@ -62,6 +62,7 @@ describe('requireAuthentication', () => {
         flags: {
             enableDutyBook: false,
             enableScheduling: true,
+            enableShiftSwaps: false,
             managesContent: false,
             managesFirstAid: false,
             managesKnowledgeBase: false,

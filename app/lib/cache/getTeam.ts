@@ -42,6 +42,7 @@ export async function getTeam(team: number | string): Promise<CachedTeam | undef
             flags: {
                 enableDutyBook: tTeams.teamFlagEnableDutyBook,
                 enableScheduling: tTeams.teamFlagEnableScheduling,
+                enableShiftSwaps: tTeams.teamFlagEnableShiftSwaps,
                 managesContent: tTeams.teamFlagManagesContent,
                 managesFirstAid: tTeams.teamFlagManagesFirstAid,
                 managesKnowledgeBase: tTeams.teamFlagManagesFaq,
