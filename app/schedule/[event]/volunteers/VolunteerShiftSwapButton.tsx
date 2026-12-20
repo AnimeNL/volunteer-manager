@@ -11,7 +11,6 @@ import Box from '@mui/material/Box';
 import Button, { buttonClasses } from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import ShareIcon from '@mui/icons-material/Share';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
@@ -99,22 +98,6 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
         } catch {
             setError('Unable to copy link automatically.');
         }
-    }
-
-    async function handleShare(url: string) {
-        if (typeof navigator !== 'undefined' && navigator.share) {
-            try {
-                await navigator.share({
-                    title: `Swap shifts (${title})`,
-                    text: `Want to swap shifts with me for ${title}?`,
-                    url,
-                });
-                return;
-            } catch {
-                // User cancelled or share failed; fall back to copy.
-            }
-        }
-        await handleCopy(url);
     }
 
     return (
@@ -212,22 +195,13 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                             }}>
                                 {swapUrl}
                             </Box>
-                            <Stack direction="row" spacing={1}>
-                                <Button
-                                    fullWidth
-                                    onClick={() => handleCopy(swapUrl)}
-                                    startIcon={ <ContentCopyIcon fontSize="small" /> }
-                                    variant="contained">
-                                    { copied ? 'Link copied' : 'Copy link' }
-                                </Button>
-                                { typeof navigator !== 'undefined' && 'share' in navigator &&
-                                    <Button
-                                        onClick={() => handleShare(swapUrl)}
-                                        startIcon={ <ShareIcon fontSize="small" /> }
-                                        variant="outlined">
-                                        Share
-                                    </Button> }
-                            </Stack>
+                            <Button
+                                fullWidth
+                                onClick={() => handleCopy(swapUrl)}
+                                startIcon={ <ContentCopyIcon fontSize="small" /> }
+                                variant="contained">
+                                { copied ? 'Link copied' : 'Copy link' }
+                            </Button>
                         </Stack> }
 
                     <Collapse in={!!error} unmountOnExit>

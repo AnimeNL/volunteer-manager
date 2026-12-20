@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod/v4';
 
 import type { EventState } from '@lib/event';
+import type { User } from '@lib/auth/User';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';
@@ -35,50 +36,46 @@ const kRespondShiftSwapData = z.object({
 });
 
 type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type SwapLogType = 'ScheduleShiftSwapAccepted' | 'ScheduleShiftSwapCancelled' |
+    'ScheduleShiftSwapDeclined' | 'ScheduleShiftSwapRequested';
 
-/**
- * Checks whether `userId` has any scheduled shift in `eventState` overlapping `[startMs, endMs)`,
- * ignoring `excludeScheduleId`.
- */
 function hasInMemoryOverlap(
-    eventState: EventState,
-    userId: number,
-    startMs: number,
-    endMs: number,
-    excludeScheduleId: number,
-): boolean {
-    for (const assignment of eventState.shifts.getAssignmentsForVolunteer(userId)) {
-        if (assignment.id === excludeScheduleId)
-            continue;
-        if (assignment.startMs < endMs && assignment.endMs > startMs)
-            return true;
-    }
-
-    return false;
+    eventState: EventState, userId: number, startMs: number, endMs: number,
+    excludeScheduleId: number): boolean
+{
+    return eventState.shifts.getAssignmentsForVolunteer(userId).some(assignment =>
+        assignment.id !== excludeScheduleId &&
+        assignment.startMs < endMs &&
+        assignment.endMs > startMs);
 }
 
-/**
- * Resolves the swap invite URL using the environment domain associated with `teamId`.
- */
-async function buildSwapInviteUrl(
-    teamId: number,
-    eventSlug: string,
-    token: string,
-): Promise<string> {
-    const team = await getTeam(teamId);
-    const path = `/schedule/${eventSlug}/swap/${token}`;
-    return team?.domain ? `https://${team.domain}${path}` : path;
-}
-
-async function selectSwapShiftRow(
-    tx: DatabaseTransaction,
-    eventId: number,
-    scheduleId: number,
+function recordSwapLog(
+    type: SwapLogType,
+    initiator: User,
+    params: { event: string; requesterShift: string; targetShift: string; team: string },
 ) {
+    LogBuilder.for(type).withInitiatorUser(initiator).record(params);
+}
+
+function resolveShiftNames(
+    eventState: EventState | undefined,
+    teamId: number,
+    requesterScheduleId: number,
+    targetScheduleId: number,
+) {
+    const req = eventState?.shifts.getAssignment(requesterScheduleId);
+    const tgt = eventState?.shifts.getAssignment(targetScheduleId);
+    return {
+        requesterShift: (req && eventState?.shifts.getShift(req.shiftId)?.name) ?? 'Shift',
+        targetShift: (tgt && eventState?.shifts.getShift(tgt.shiftId)?.name) ?? 'Shift',
+        team: eventState?.volunteers.getTeam(teamId)?.name ?? 'Unknown',
+    };
+}
+
+async function selectSwapShiftRow(tx: DatabaseTransaction, eventId: number, scheduleId: number) {
     return tx.selectFrom(tSchedule)
         .innerJoin(tShifts)
-            .on(tShifts.shiftId.equals(tSchedule.shiftId)
-                .and(tShifts.shiftDeleted.isNull()))
+            .on(tShifts.shiftId.equals(tSchedule.shiftId).and(tShifts.shiftDeleted.isNull()))
         .innerJoin(tShiftsCategories)
             .on(tShiftsCategories.shiftCategoryId.equals(tShifts.shiftCategoryId))
         .innerJoin(tTeams)
@@ -102,26 +99,45 @@ async function selectSwapShiftRow(
 
 async function hasDatabaseOverlap(
     tx: DatabaseTransaction,
-    params: {
-        end: Temporal.ZonedDateTime;
-        eventId: number;
-        excludeScheduleId: number;
-        start: Temporal.ZonedDateTime;
-        userId: number;
-    },
+    eventId: number,
+    userId: number,
+    excludeScheduleId: number,
+    start: Temporal.ZonedDateTime,
+    end: Temporal.ZonedDateTime,
 ): Promise<boolean> {
-    const overlappingId = await tx.selectFrom(tSchedule)
-        .where(tSchedule.eventId.equals(params.eventId)
-            .and(tSchedule.userId.equals(params.userId))
-            .and(tSchedule.scheduleId.notEquals(params.excludeScheduleId))
+    const id = await tx.selectFrom(tSchedule)
+        .where(tSchedule.eventId.equals(eventId)
+            .and(tSchedule.userId.equals(userId))
+            .and(tSchedule.scheduleId.notEquals(excludeScheduleId))
             .and(tSchedule.scheduleDeleted.isNull())
-            .and(tSchedule.scheduleTimeStart.lessThan(params.end))
-            .and(tSchedule.scheduleTimeEnd.greaterThan(params.start)))
+            .and(tSchedule.scheduleTimeStart.lessThan(end))
+            .and(tSchedule.scheduleTimeEnd.greaterThan(start)))
         .selectOneColumn(tSchedule.scheduleId)
         .limit(1)
         .executeSelectNoneOrOne();
 
-    return overlappingId !== null && overlappingId !== undefined;
+    return id !== null && id !== undefined;
+}
+
+async function reassignShift(
+    tx: DatabaseTransaction,
+    scheduleId: number,
+    fromUserId: number,
+    toUserId: number,
+    updatedBy: number,
+) {
+    await tx.update(tSchedule)
+        .set({
+            userId: toUserId,
+            scheduleAvailable: false,
+            scheduleOfferRequested: null,
+            scheduleUpdatedBy: updatedBy,
+            scheduleUpdated: tx.currentZonedDateTime(),
+        })
+        .where(tSchedule.scheduleId.equals(scheduleId)
+            .and(tSchedule.userId.equals(fromUserId))
+            .and(tSchedule.scheduleDeleted.isNull()))
+        .executeUpdate();
 }
 
 /**
@@ -139,57 +155,47 @@ export async function createShiftSwap(formData: unknown) {
             return { success: false, error: 'Shift swaps are not enabled for this event.' };
 
         const nowMs = currentTime.epochMilliseconds;
-        const requesterAssignment = eventState.shifts.getAssignment(data.requesterScheduleId);
-        if (!requesterAssignment || requesterAssignment.userId !== user.id ||
-            requesterAssignment.startMs <= nowMs)
-        {
+        const req = eventState.shifts.getAssignment(data.requesterScheduleId);
+        if (!req || req.userId !== user.id || req.startMs <= nowMs)
             return { success: false, error: 'Your selected shift is no longer available to swap.' };
-        }
 
-        const targetAssignment = eventState.shifts.getAssignment(data.targetScheduleId);
-        if (!targetAssignment || targetAssignment.userId === user.id ||
-            targetAssignment.startMs <= nowMs)
-        {
+        const tgt = eventState.shifts.getAssignment(data.targetScheduleId);
+        if (!tgt || tgt.userId === user.id || tgt.startMs <= nowMs)
             return { success: false, error: 'That shift is no longer available to swap.' };
-        }
 
-        if (requesterAssignment.teamId !== targetAssignment.teamId)
+        if (req.teamId !== tgt.teamId)
             return { success: false, error: 'You can only swap shifts within the same team.' };
 
-        const team = eventState.volunteers.getTeam(requesterAssignment.teamId);
+        const team = eventState.volunteers.getTeam(req.teamId);
         if (!team?.enableShiftSwaps)
             return { success: false, error: 'Shift swaps are not enabled for this team.' };
 
-        const requesterShift = eventState.shifts.getShift(requesterAssignment.shiftId);
-        const targetShift = eventState.shifts.getShift(targetAssignment.shiftId);
-        if (!requesterShift?.countsContribution || !targetShift?.countsContribution)
+        const reqShift = eventState.shifts.getShift(req.shiftId);
+        const tgtShift = eventState.shifts.getShift(tgt.shiftId);
+        if (!reqShift?.countsContribution || !tgtShift?.countsContribution)
             return { success: false, error: 'Only contributing shifts can be swapped.' };
 
-        if (requesterAssignment.available || requesterAssignment.offerRequestedMs !== undefined ||
-            targetAssignment.available || targetAssignment.offerRequestedMs !== undefined)
+        if (req.available || req.offerRequestedMs !== undefined ||
+            tgt.available || tgt.offerRequestedMs !== undefined)
         {
             return { success: false, error: 'Offered shifts cannot be swapped.' };
         }
 
-        const requesterClashes = hasInMemoryOverlap(
-            eventState, user.id, targetAssignment.startMs, targetAssignment.endMs,
-            requesterAssignment.id);
-        const targetClashes = hasInMemoryOverlap(
-            eventState, targetAssignment.userId, requesterAssignment.startMs,
-            requesterAssignment.endMs, targetAssignment.id);
-
-        if (requesterClashes || targetClashes)
+        if (hasInMemoryOverlap(eventState, user.id, tgt.startMs, tgt.endMs, req.id) ||
+            hasInMemoryOverlap(eventState, tgt.userId, req.startMs, req.endMs, tgt.id))
+        {
             return { success: false, error: 'These shifts overlap with an existing shift.' };
+        }
 
-        const existingSwap = await db.selectFrom(tScheduleSwaps)
+        const existing = await db.selectFrom(tScheduleSwaps)
             .where(tScheduleSwaps.eventId.equals(event.id)
-                .and(tScheduleSwaps.requesterScheduleId.equals(requesterAssignment.id))
+                .and(tScheduleSwaps.requesterScheduleId.equals(req.id))
                 .and(tScheduleSwaps.swapStatus.equals(kScheduleSwapStatus.Pending)))
             .selectOneColumn(tScheduleSwaps.swapId)
             .limit(1)
             .executeSelectNoneOrOne();
 
-        if (existingSwap !== null && existingSwap !== undefined)
+        if (existing !== null && existing !== undefined)
             return { success: false, error: 'You already have a pending swap for this shift.' };
 
         const token = randomBytes(16).toString('base64url');
@@ -199,25 +205,24 @@ export async function createShiftSwap(formData: unknown) {
                 eventId: event.id,
                 teamId: team.id,
                 requesterUserId: user.id,
-                requesterScheduleId: requesterAssignment.id,
-                targetUserId: targetAssignment.userId,
-                targetScheduleId: targetAssignment.id,
+                requesterScheduleId: req.id,
+                targetUserId: tgt.userId,
+                targetScheduleId: tgt.id,
                 swapStatus: kScheduleSwapStatus.Pending,
             })
             .returningLastInsertedId()
             .executeInsert();
 
-        LogBuilder.for('ScheduleShiftSwapRequested')
-            .withInitiatorUser(props.user)
-            .record({
-                event: event.shortName,
-                requesterShift: requesterShift.name,
-                targetShift: targetShift.name,
-                team: team.name,
-            });
+        recordSwapLog('ScheduleShiftSwapRequested', props.user, {
+            event: event.shortName,
+            requesterShift: reqShift.name,
+            targetShift: tgtShift.name,
+            team: team.name,
+        });
 
-        const swapUrl = await buildSwapInviteUrl(team.id, event.slug, token);
-        return { refresh: true, success: true, swapId, swapUrl };
+        const domain = (await getTeam(team.id))?.domain;
+        const path = `/schedule/${event.slug}/swap/${token}`;
+        return { refresh: true, success: true, swapId, swapUrl: domain ? `https://${domain}${path}` : path };
     });
 }
 
@@ -244,7 +249,7 @@ export async function cancelShiftSwap(formData: unknown) {
         if (!existing)
             return { success: false, error: 'This swap invite is no longer pending.' };
 
-        const affectedRows = await db.update(tScheduleSwaps)
+        const updated = await db.update(tScheduleSwaps)
             .set({
                 swapStatus: kScheduleSwapStatus.Cancelled,
                 swapResolved: db.currentZonedDateTime(),
@@ -254,25 +259,15 @@ export async function cancelShiftSwap(formData: unknown) {
                 .and(tScheduleSwaps.swapStatus.equals(kScheduleSwapStatus.Pending)))
             .executeUpdate();
 
-        if (!affectedRows)
+        if (!updated)
             return { success: false, error: 'This swap invite is no longer pending.' };
 
-        const teamName = eventState?.volunteers.getTeam(existing.teamId)?.name ?? 'Unknown';
-        const requesterAssignment = eventState?.shifts.getAssignment(existing.requesterScheduleId);
-        const targetAssignment = eventState?.shifts.getAssignment(existing.targetScheduleId);
-
-        LogBuilder.for('ScheduleShiftSwapCancelled')
-            .withInitiatorUser(props.user)
-            .record({
-                event: event.shortName,
-                requesterShift:
-                    (requesterAssignment &&
-                        eventState?.shifts.getShift(requesterAssignment.shiftId)?.name) ?? 'Shift',
-                targetShift:
-                    (targetAssignment &&
-                        eventState?.shifts.getShift(targetAssignment.shiftId)?.name) ?? 'Shift',
-                team: teamName,
-            });
+        recordSwapLog('ScheduleShiftSwapCancelled', props.user, {
+            event: event.shortName,
+            ...resolveShiftNames(
+                eventState, existing.teamId, existing.requesterScheduleId,
+                existing.targetScheduleId),
+        });
 
         return { refresh: true, success: true };
     });
@@ -284,7 +279,7 @@ export async function cancelShiftSwap(formData: unknown) {
  */
 export async function respondShiftSwap(formData: unknown) {
     return executeServerAction(formData, kRespondShiftSwapData, async (data, props) => {
-        const [ { currentTime, event, user }, swapsEnabled ] = await Promise.all([
+        const [ { currentTime, event, eventState, user }, swapsEnabled ] = await Promise.all([
             requireScheduleAccess(props.authenticationContext, data.event),
             readSetting('schedule-enable-shift-swaps'),
         ]);
@@ -302,6 +297,7 @@ export async function respondShiftSwap(formData: unknown) {
                 swapId: tScheduleSwaps.swapId,
                 targetScheduleId: tScheduleSwaps.targetScheduleId,
                 targetUserId: tScheduleSwaps.targetUserId,
+                teamId: tScheduleSwaps.teamId,
             })
             .executeSelectNoneOrOne();
 
@@ -312,91 +308,56 @@ export async function respondShiftSwap(formData: unknown) {
             return { success: false, error: 'This swap invite is no longer pending.' };
 
         if (!data.accept) {
-            const declined = await db.transaction(async tx => {
-                const [ requesterRow, targetRow ] = await Promise.all([
-                    selectSwapShiftRow(tx, event.id, swap.requesterScheduleId),
-                    selectSwapShiftRow(tx, event.id, swap.targetScheduleId),
-                ]);
+            const updated = await db.update(tScheduleSwaps)
+                .set({
+                    swapStatus: kScheduleSwapStatus.Declined,
+                    swapResolved: db.currentZonedDateTime(),
+                })
+                .where(tScheduleSwaps.swapId.equals(swap.swapId)
+                    .and(tScheduleSwaps.swapStatus.equals(kScheduleSwapStatus.Pending)))
+                .executeUpdate();
 
-                const updated = await tx.update(tScheduleSwaps)
-                    .set({
-                        swapStatus: kScheduleSwapStatus.Declined,
-                        swapResolved: tx.currentZonedDateTime(),
-                    })
-                    .where(tScheduleSwaps.swapId.equals(swap.swapId)
-                        .and(tScheduleSwaps.swapStatus.equals(kScheduleSwapStatus.Pending)))
-                    .executeUpdate();
-
-                if (!updated)
-                    return undefined;
-
-                return {
-                    requesterShift: requesterRow?.shiftName ?? 'Shift',
-                    targetShift: targetRow?.shiftName ?? 'Shift',
-                    teamName: targetRow?.teamName ?? requesterRow?.teamName ?? 'Unknown',
-                };
-            });
-
-            if (!declined)
+            if (!updated)
                 return { success: false, error: 'This swap invite is no longer pending.' };
 
-            LogBuilder.for('ScheduleShiftSwapDeclined')
-                .withInitiatorUser(props.user)
-                .record({
-                    event: event.shortName,
-                    requesterShift: declined.requesterShift,
-                    targetShift: declined.targetShift,
-                    team: declined.teamName,
-                });
+            recordSwapLog('ScheduleShiftSwapDeclined', props.user, {
+                event: event.shortName,
+                ...resolveShiftNames(
+                    eventState, swap.teamId, swap.requesterScheduleId, swap.targetScheduleId),
+            });
 
             return { refresh: true, success: true };
         }
 
         const result = await db.transaction(async tx => {
-            const [ requesterRow, targetRow ] = await Promise.all([
+            const [ reqRow, tgtRow ] = await Promise.all([
                 selectSwapShiftRow(tx, event.id, swap.requesterScheduleId),
                 selectSwapShiftRow(tx, event.id, swap.targetScheduleId),
             ]);
 
-            if (!requesterRow || !targetRow ||
-                requesterRow.userId !== swap.requesterUserId ||
-                targetRow.userId !== swap.targetUserId ||
-                requesterRow.teamId !== targetRow.teamId)
+            if (!reqRow || !tgtRow || reqRow.userId !== swap.requesterUserId ||
+                tgtRow.userId !== swap.targetUserId || reqRow.teamId !== tgtRow.teamId)
             {
                 return { error: 'One of these shifts has changed and can no longer be swapped.' };
             }
 
-            if (!requesterRow.enableShiftSwaps || !requesterRow.countsContribution ||
-                !targetRow.countsContribution)
-            {
+            if (!reqRow.enableShiftSwaps || !reqRow.countsContribution || !tgtRow.countsContribution)
                 return { error: 'These shifts are no longer eligible for swapping.' };
-            }
 
             const nowMs = currentTime.epochMilliseconds;
-            if (requesterRow.start.epochMilliseconds <= nowMs ||
-                targetRow.start.epochMilliseconds <= nowMs)
-            {
+            if (reqRow.start.epochMilliseconds <= nowMs || tgtRow.start.epochMilliseconds <= nowMs)
                 return { error: 'One of these shifts has already started.' };
-            }
 
-            const [ requesterClash, targetClash ] = await Promise.all([
-                hasDatabaseOverlap(tx, {
-                    end: targetRow.end,
-                    eventId: event.id,
-                    excludeScheduleId: swap.requesterScheduleId,
-                    start: targetRow.start,
-                    userId: swap.requesterUserId,
-                }),
-                hasDatabaseOverlap(tx, {
-                    end: requesterRow.end,
-                    eventId: event.id,
-                    excludeScheduleId: swap.targetScheduleId,
-                    start: requesterRow.start,
-                    userId: swap.targetUserId,
-                }),
+            const [ reqClash, tgtClash ] = await Promise.all([
+                hasDatabaseOverlap(
+                    tx, event.id, swap.requesterUserId, swap.requesterScheduleId,
+                    tgtRow.start, tgtRow.end),
+                hasDatabaseOverlap(
+                    tx, event.id, swap.targetUserId, swap.targetScheduleId,
+                    reqRow.start, reqRow.end),
             ]);
 
-            if (requesterClash || targetClash)
+            if (reqClash || tgtClash)
                 return { error: 'One of these shifts now overlaps with another shift.' };
 
             const marked = await tx.update(tScheduleSwaps)
@@ -411,31 +372,10 @@ export async function respondShiftSwap(formData: unknown) {
             if (!marked)
                 return { error: 'This swap invite is no longer pending.' };
 
-            await tx.update(tSchedule)
-                .set({
-                    userId: swap.targetUserId,
-                    scheduleAvailable: false,
-                    scheduleOfferRequested: null,
-                    scheduleUpdatedBy: user.id,
-                    scheduleUpdated: tx.currentZonedDateTime(),
-                })
-                .where(tSchedule.scheduleId.equals(swap.requesterScheduleId)
-                    .and(tSchedule.userId.equals(swap.requesterUserId))
-                    .and(tSchedule.scheduleDeleted.isNull()))
-                .executeUpdate();
-
-            await tx.update(tSchedule)
-                .set({
-                    userId: swap.requesterUserId,
-                    scheduleAvailable: false,
-                    scheduleOfferRequested: null,
-                    scheduleUpdatedBy: user.id,
-                    scheduleUpdated: tx.currentZonedDateTime(),
-                })
-                .where(tSchedule.scheduleId.equals(swap.targetScheduleId)
-                    .and(tSchedule.userId.equals(swap.targetUserId))
-                    .and(tSchedule.scheduleDeleted.isNull()))
-                .executeUpdate();
+            await reassignShift(
+                tx, swap.requesterScheduleId, swap.requesterUserId, swap.targetUserId, user.id);
+            await reassignShift(
+                tx, swap.targetScheduleId, swap.targetUserId, swap.requesterUserId, user.id);
 
             await tx.insertInto(tScheduleLogs)
                 .values([
@@ -443,7 +383,7 @@ export async function respondShiftSwap(formData: unknown) {
                         eventId: event.id,
                         scheduleId: swap.requesterScheduleId,
                         mutation: kScheduleMutation.Swapped,
-                        mutationBeforeShiftId: requesterRow.shiftId,
+                        mutationBeforeShiftId: reqRow.shiftId,
                         mutationBeforeUserId: swap.requesterUserId,
                         mutationAfterUserId: swap.targetUserId,
                         mutationUserId: user.id,
@@ -452,7 +392,7 @@ export async function respondShiftSwap(formData: unknown) {
                         eventId: event.id,
                         scheduleId: swap.targetScheduleId,
                         mutation: kScheduleMutation.Swapped,
-                        mutationBeforeShiftId: targetRow.shiftId,
+                        mutationBeforeShiftId: tgtRow.shiftId,
                         mutationBeforeUserId: swap.targetUserId,
                         mutationAfterUserId: swap.requesterUserId,
                         mutationUserId: user.id,
@@ -461,9 +401,9 @@ export async function respondShiftSwap(formData: unknown) {
                 .executeInsert();
 
             return {
-                requesterShift: requesterRow.shiftName,
-                targetShift: targetRow.shiftName,
-                teamName: targetRow.teamName,
+                requesterShift: reqRow.shiftName,
+                targetShift: tgtRow.shiftName,
+                team: tgtRow.teamName,
             };
         });
 
@@ -471,15 +411,10 @@ export async function respondShiftSwap(formData: unknown) {
             return { success: false, error: result.error };
 
         invalidateCache('event.schedule', { eventId: event.id });
-
-        LogBuilder.for('ScheduleShiftSwapAccepted')
-            .withInitiatorUser(props.user)
-            .record({
-                event: event.shortName,
-                requesterShift: result.requesterShift,
-                targetShift: result.targetShift,
-                team: result.teamName,
-            });
+        recordSwapLog('ScheduleShiftSwapAccepted', props.user, {
+            event: event.shortName,
+            ...result,
+        });
 
         return { refresh: true, success: true };
     });

@@ -27,12 +27,7 @@ import db, { tScheduleSwaps } from '@lib/database';
 import { kIconBadgeSmBorderRadiusPx } from '../../Constants';
 import { kScheduleSwapStatus } from '@lib/database';
 
-function ShiftSummaryTile(props: {
-    highlight?: boolean;
-    label: string;
-    time: string;
-    title: string;
-}) {
+function ShiftSummaryTile(props: { highlight?: boolean; label: string; time: string; title: string }) {
     return (
         <Grid size={{ xs: 12, md: 6 }}>
             <Stack spacing={0.5} sx={{
@@ -43,25 +38,19 @@ function ShiftSummaryTile(props: {
                 px: 1.5,
                 py: 1.25,
             }}>
-                <Typography
-                    color={props.highlight ? 'primary' : 'textSecondary'}
-                    variant="overline">
+                <Typography color={props.highlight ? 'primary' : 'textSecondary'} variant="overline">
                     {props.label}
                 </Typography>
-                <Typography sx={{ fontWeight: 600 }} variant="body2">
-                    {props.title}
-                </Typography>
-                <Typography color="textSecondary" variant="caption">
-                    {props.time}
-                </Typography>
+                <Typography sx={{ fontWeight: 600 }} variant="body2">{props.title}</Typography>
+                <Typography color="textSecondary" variant="caption">{props.time}</Typography>
             </Stack>
         </Grid>
     );
 }
 
 /**
- * Recipient confirmation page for a shareable shift-swap invite link. Bound strictly to the
- * intended recipient (`targetUserId`).
+ * Recipient confirmation page for a shareable shift-swap invite link, bound strictly to
+ * `targetUserId`.
  */
 export default async function ScheduleShiftSwapPage(
     props: PageProps<'/schedule/[event]/swap/[token]'>)
@@ -76,8 +65,7 @@ export default async function ScheduleShiftSwapPage(
         notFound();
 
     const swap = await db.selectFrom(tScheduleSwaps)
-        .where(tScheduleSwaps.swapToken.equals(token)
-            .and(tScheduleSwaps.eventId.equals(event.id)))
+        .where(tScheduleSwaps.swapToken.equals(token).and(tScheduleSwaps.eventId.equals(event.id)))
         .select({
             requesterScheduleId: tScheduleSwaps.requesterScheduleId,
             requesterUserId: tScheduleSwaps.requesterUserId,
@@ -92,29 +80,45 @@ export default async function ScheduleShiftSwapPage(
 
     const requesterName =
         eventState.volunteers.getVolunteer(swap.requesterUserId)?.name ?? 'your teammate';
-    const requesterAssignment = eventState.shifts.getAssignment(swap.requesterScheduleId);
-    const targetAssignment = eventState.shifts.getAssignment(swap.targetScheduleId);
-    const requesterShift = requesterAssignment
-        ? eventState.shifts.getShift(requesterAssignment.shiftId)
-        : undefined;
-    const targetShift = targetAssignment
-        ? eventState.shifts.getShift(targetAssignment.shiftId)
-        : undefined;
+    const req = eventState.shifts.getAssignment(swap.requesterScheduleId);
+    const tgt = eventState.shifts.getAssignment(swap.targetScheduleId);
+    const reqShift = req ? eventState.shifts.getShift(req.shiftId) : undefined;
+    const tgtShift = tgt ? eventState.shifts.getShift(tgt.shiftId) : undefined;
 
-    const scheduleHref = getSchedulePath(event.slug, '/schedule');
     const nowMs = currentTime.epochMilliseconds;
-    const isPending = swap.status === kScheduleSwapStatus.Pending;
+    const isActionable = swap.status === kScheduleSwapStatus.Pending &&
+        !!req && !!tgt && !!reqShift && !!tgtShift &&
+        req.userId === swap.requesterUserId && tgt.userId === swap.targetUserId &&
+        req.startMs > nowMs && tgt.startMs > nowMs;
+
+    const statusAlert = swap.status === kScheduleSwapStatus.Accepted
+        ? {
+            severity: 'success' as const,
+            title: 'Shifts swapped',
+            body: `You and ${requesterName} have swapped shifts. Both schedules and calendar feeds have been updated.`,
+        }
+        : swap.status === kScheduleSwapStatus.Declined
+            ? {
+                severity: 'info' as const,
+                title: 'Swap declined',
+                body: 'You declined this swap invite. Neither schedule has been changed.',
+            }
+            : swap.status === kScheduleSwapStatus.Cancelled
+                ? {
+                    severity: 'info' as const,
+                    title: 'Swap cancelled',
+                    body: `${requesterName} cancelled this swap invite. Neither schedule has been changed.`,
+                }
+                : {
+                    severity: 'warning' as const,
+                    title: 'Swap unavailable',
+                    body: 'One of these shifts has already started or changed. Neither schedule has been modified.',
+                };
 
     const formatShiftTime = (startMs: number, endMs: number) => formatTimeRange(
         toEventTime(startMs, eventState.timeZone),
         toEventTime(endMs, eventState.timeZone),
         { includeDay: true });
-
-    const isActionable = isPending && !!requesterAssignment && !!targetAssignment &&
-        !!requesterShift && !!targetShift &&
-        requesterAssignment.userId === swap.requesterUserId &&
-        targetAssignment.userId === swap.targetUserId &&
-        requesterAssignment.startMs > nowMs && targetAssignment.startMs > nowMs;
 
     return (
         <Page
@@ -124,31 +128,19 @@ export default async function ScheduleShiftSwapPage(
                     icon={ <SwapHorizIcon /> }
                     title="Shift swap" />
             }>
-            { swap.status === kScheduleSwapStatus.Accepted &&
-                <Alert severity="success">
-                    <AlertTitle>Shifts swapped</AlertTitle>
-                    You and {requesterName} have swapped shifts. Both schedules and calendar feeds
-                    have been updated.
-                </Alert> }
-
-            { swap.status === kScheduleSwapStatus.Declined &&
-                <Alert severity="info">
-                    <AlertTitle>Swap declined</AlertTitle>
-                    You declined this swap invite. Neither schedule has been changed.
-                </Alert> }
-
-            { swap.status === kScheduleSwapStatus.Cancelled &&
-                <Alert severity="info">
-                    <AlertTitle>Swap cancelled</AlertTitle>
-                    {requesterName} cancelled this swap invite. Neither schedule has been changed.
-                </Alert> }
-
-            { isPending && !isActionable &&
-                <Alert severity="warning">
-                    <AlertTitle>Swap unavailable</AlertTitle>
-                    One of these shifts has already started or changed. Neither schedule has been
-                    modified.
-                </Alert> }
+            { !isActionable &&
+                <>
+                    <Alert severity={statusAlert.severity}>
+                        <AlertTitle>{statusAlert.title}</AlertTitle>
+                        {statusAlert.body}
+                    </Alert>
+                    <Button
+                        component={Link}
+                        href={getSchedulePath(event.slug, '/schedule')}
+                        variant="contained">
+                        Back to your schedule
+                    </Button>
+                </> }
 
             { isActionable &&
                 <Card>
@@ -161,25 +153,18 @@ export default async function ScheduleShiftSwapPage(
                             <Grid container spacing={1.5}>
                                 <ShiftSummaryTile
                                     label="You give up"
-                                    time={formatShiftTime(
-                                        targetAssignment.startMs, targetAssignment.endMs)}
-                                    title={targetShift.name} />
+                                    time={formatShiftTime(tgt.startMs, tgt.endMs)}
+                                    title={tgtShift.name} />
                                 <ShiftSummaryTile
                                     highlight
                                     label="You take"
-                                    time={formatShiftTime(
-                                        requesterAssignment.startMs, requesterAssignment.endMs)}
-                                    title={requesterShift.name} />
+                                    time={formatShiftTime(req.startMs, req.endMs)}
+                                    title={reqShift.name} />
                             </Grid>
                             <ShiftSwapResponseActions eventSlug={event.slug} token={token} />
                         </Stack>
                     </CardContent>
                 </Card> }
-
-            { !isActionable &&
-                <Button component={Link} href={scheduleHref} variant="contained">
-                    Back to your schedule
-                </Button> }
         </Page>
     );
 }

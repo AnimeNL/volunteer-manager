@@ -181,6 +181,7 @@ describe('VolunteerShiftSwapActions', () => {
             swapId: 77,
             targetScheduleId: 102,
             targetUserId: 99,
+            teamId: 3,
         }));
 
         const result = await respondShiftSwap({
@@ -211,6 +212,7 @@ describe('VolunteerShiftSwapActions', () => {
             swapId: 77,
             targetScheduleId: 102,
             targetUserId: 99,
+            teamId: 3,
         }));
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => buildDbShiftRow());
@@ -257,6 +259,7 @@ describe('VolunteerShiftSwapActions', () => {
             swapId: 77,
             targetScheduleId: 102,
             targetUserId: 99,
+            teamId: 3,
         }));
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => buildDbShiftRow());

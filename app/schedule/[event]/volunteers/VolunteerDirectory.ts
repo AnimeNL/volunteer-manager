@@ -558,8 +558,7 @@ export class VolunteerDirectory {
     }
 
     async #loadPendingOutgoingSwaps(
-        eventState: EventState,
-        nowMs: number): Promise<Map<number, PendingShiftSwap>>
+        eventState: EventState, nowMs: number): Promise<Map<number, PendingShiftSwap>>
     {
         const { event, user } = this.#context;
         const rows = await db.selectFrom(tScheduleSwaps)
@@ -577,37 +576,29 @@ export class VolunteerDirectory {
             .executeSelectMany();
 
         const map = new Map<number, PendingShiftSwap>();
-        if (!rows.length)
-            return map;
-
         const teamDomains = new Map<number, string | undefined>();
         for (const row of rows) {
-            const requesterAssignment = eventState.shifts.getAssignment(row.requesterScheduleId);
-            const targetAssignment = eventState.shifts.getAssignment(row.targetScheduleId);
-            if (!requesterAssignment || !targetAssignment ||
-                requesterAssignment.startMs <= nowMs || targetAssignment.startMs <= nowMs)
-            {
+            const req = eventState.shifts.getAssignment(row.requesterScheduleId);
+            const tgt = eventState.shifts.getAssignment(row.targetScheduleId);
+            if (!req || !tgt || req.startMs <= nowMs || tgt.startMs <= nowMs)
                 continue;
-            }
 
             if (!teamDomains.has(row.teamId))
                 teamDomains.set(row.teamId, (await getTeam(row.teamId))?.domain);
 
             const domain = teamDomains.get(row.teamId);
             const path = `/schedule/${event.slug}/swap/${row.swapToken}`;
-            const targetShift = eventState.shifts.getShift(targetAssignment.shiftId);
-            const targetStart = toEventTime(targetAssignment.startMs, eventState.timeZone);
-            const targetEnd = toEventTime(targetAssignment.endMs, eventState.timeZone);
-            const targetName =
-                eventState.volunteers.getVolunteer(row.targetUserId)?.name ?? 'your teammate';
+            const time = formatTimeRange(
+                toEventTime(tgt.startMs, eventState.timeZone),
+                toEventTime(tgt.endMs, eventState.timeZone),
+                { includeDay: true });
 
             map.set(row.requesterScheduleId, {
                 swapId: row.swapId,
                 swapUrl: domain ? `https://${domain}${path}` : path,
-                targetName,
-                targetShiftLabel:
-                    `${targetShift?.name ?? 'Shift'} (${formatTimeRange(
-                        targetStart, targetEnd, { includeDay: true })})`,
+                targetName:
+                    eventState.volunteers.getVolunteer(row.targetUserId)?.name ?? 'your teammate',
+                targetShiftLabel: `${eventState.shifts.getShift(tgt.shiftId)?.name ?? 'Shift'} (${time})`,
             });
         }
 
@@ -625,38 +616,34 @@ export class VolunteerDirectory {
             return { eligible: false, reason: 'This shift is currently offered for cover.' };
 
         const overlaps = (
-            list: readonly EventShiftAssignment[],
-            interval: EventShiftAssignment,
-            excludeId: number) => list.some(other =>
-                other.id !== excludeId &&
-                other.startMs < interval.endMs &&
-                other.endMs > interval.startMs);
+            list: readonly EventShiftAssignment[], a: EventShiftAssignment, excludeId: number) =>
+            list.some(b => b.id !== excludeId && b.startMs < a.endMs && b.endMs > a.startMs);
 
         const candidates: ShiftSwapCandidate[] = [];
         for (const own of viewerAssignments) {
-            if (own.teamId !== targetAssignment.teamId || own.startMs <= nowMs)
+            if (own.teamId !== targetAssignment.teamId || own.startMs <= nowMs ||
+                own.available || own.offerRequestedMs !== undefined)
+            {
                 continue;
-            if (own.available || own.offerRequestedMs !== undefined)
-                continue;
-
+            }
             const ownShift = eventState.shifts.getShift(own.shiftId);
             if (!ownShift?.countsContribution)
                 continue;
 
-            const start = toEventTime(own.startMs, eventState.timeZone);
-            const end = toEventTime(own.endMs, eventState.timeZone);
             candidates.push({
                 assignmentId: own.id,
                 clash: overlaps(viewerAssignments, targetAssignment, own.id) ||
                     overlaps(targetAssignments, own, targetAssignment.id),
-                time: formatTimeRange(start, end, { includeDay: true }),
+                time: formatTimeRange(
+                    toEventTime(own.startMs, eventState.timeZone),
+                    toEventTime(own.endMs, eventState.timeZone),
+                    { includeDay: true }),
                 title: ownShift.name,
             });
         }
 
         if (!candidates.length)
             return { eligible: false, reason: 'You have no future shifts to trade.' };
-
         if (candidates.every(candidate => candidate.clash))
             return { eligible: false, reason: 'Overlaps with your schedule or has no compatible trade.' };
 
