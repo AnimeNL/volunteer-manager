@@ -1,6 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Stack from '@mui/material/Stack';
+
 import type { OverviewAnnouncement } from './overview/OverviewAnnouncements';
 import type { OverviewTileId } from './overview/OverviewTiles';
 import type { OverviewVendorEntry } from './overview/OverviewVendorCard';
@@ -10,6 +12,7 @@ import { HelpRequests } from './help-requests/HelpRequests';
 import { MobileEventBanner } from './layout/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewAnnouncements } from './overview/OverviewAnnouncements';
+import { OverviewArrivalCard } from './overview/OverviewArrivalCard';
 import { OverviewBackupCard } from './overview/OverviewBackupCard';
 import { OverviewBackupSelector } from './overview/OverviewBackupSelector';
 import { OverviewCompletedCard } from './overview/OverviewCompletedCard';
@@ -58,25 +61,31 @@ async function OverviewActions(props: {
                 dutyBookSummary.latestUpdatedMs, currentTime.epochMilliseconds)}`
             : undefined;
 
+    const hasHotel = hotelBookings.length > 0;
+    const hasTicket = !!ticket;
+    const showArrivalCard = !arrivalCardDismissed && (hasTicket || hasHotel);
+
     const tiles: OverviewTileId[] = [];
-    if (!!ticket && !arrivalCardDismissed)
-        tiles.push('ticket');
-    if (hotelBookings.length > 0 && !arrivalCardDismissed)
-        tiles.push('hotel');
     if (props.scannerEnabled)
         tiles.push('scanner');
     if (dutyBookSummary)
         tiles.push('duty-book');
 
-    tiles.push('schedule');
+    tiles.push('events', 'schedule');
 
     return (
-        <OverviewTiles
-            key={tiles.join(',')}
-            dutyBookSubtitle={dutyBookSubtitle}
-            dutyBookUnread={dutyBookUnread}
-            eventSlug={event.slug}
-            tiles={tiles} />
+        <Stack spacing={1.25}>
+            { showArrivalCard &&
+                <OverviewArrivalCard
+                    eventSlug={event.slug}
+                    hasHotel={hasHotel}
+                    hasTicket={hasTicket} /> }
+            <OverviewTiles
+                dutyBookSubtitle={dutyBookSubtitle}
+                dutyBookUnread={dutyBookUnread}
+                eventSlug={event.slug}
+                tiles={tiles} />
+        </Stack>
     );
 }
 
@@ -152,7 +161,6 @@ async function OverviewResources(props: { context: ScheduleAccessContext }) {
 
     return (
         <OverviewTiles
-            key={tiles.join(',')}
             compact
             eventSlug={props.context.event.slug}
             tiles={tiles} />

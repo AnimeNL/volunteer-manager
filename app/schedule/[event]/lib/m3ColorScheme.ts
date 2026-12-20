@@ -113,7 +113,7 @@ export interface M3TonalPalette {
 
     /**
      * Tonal palettes distributed evenly around HCL hue space from the seed colour for overview
-     * action tiles (green, seafoam, blue, plum, terracotta, and warm honey when seeded with green).
+     * action tiles (green, rose, blue, plum, terracotta, and warm honey when seeded with green).
      */
     tileAccentA: M3ActionTileTone;
     tileAccentB: M3ActionTileTone;
@@ -199,7 +199,7 @@ export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
 
     const computeTileAccents = (dark: boolean) => ({
         tileAccentA: computeTileTone(hue + 10, tileChroma, dark, /* calm= */ true),
-        tileAccentB: computeTileTone(hue + 52, tileChroma, dark),
+        tileAccentB: computeTileTone(hue - 115, tileChroma, dark),
         tileAccentC: computeTileTone(hue + 108, tileChroma, dark),
         tileAccentD: computeTileTone(hue + 165, tileChroma, dark),
         tileAccentE: computeTileTone(hue - 75, tileChroma, dark, /* calm= */ true),

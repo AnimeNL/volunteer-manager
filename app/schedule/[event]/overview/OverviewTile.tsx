@@ -7,15 +7,12 @@ import type SvgIcon from '@mui/material/SvgIcon';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
-import CloseIcon from '@mui/icons-material/Close';
-import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
-import { mixColor } from '../lib/scheduleStyles';
 
 /**
  * Accent slot key identifying which analogous palette tone a supporting tile uses.
@@ -27,29 +24,19 @@ export type TileAccentKey =
  * Layout variant for `<OverviewTile>`:
  * - `action`: vertical card for the supporting grid (icon + optional badge on top, label below).
  * - `compact`: single-row horizontal bar for secondary resource tiles.
- * - `hero`: horizontal primary-emphasis tile (e.g. ticket CTA).
  */
-type OverviewTileLayout = 'action' | 'compact' | 'hero';
+type OverviewTileLayout = 'action' | 'compact';
 
 /**
  * CSS variable palette token mapping for each tile accent key.
  */
-function resolveTileToneCss(accent?: TileAccentKey) {
-    if (accent) {
-        const prefix = `--mui-palette-m3-${accent}`;
-        return {
-            background: `var(${prefix}-background)`,
-            icon: `var(${prefix}-icon)`,
-            iconBackground: `var(${prefix}-iconBackground)`,
-            text: `var(${prefix}-text)`,
-        };
-    }
-
+function resolveTileToneCss(accent: TileAccentKey) {
+    const prefix = `--mui-palette-m3-${accent}`;
     return {
-        background: 'var(--mui-palette-primary-main)',
-        icon: 'var(--mui-palette-primary-contrastText)',
-        iconBackground: mixColor('var(--mui-palette-primary-contrastText)', 18),
-        text: 'var(--mui-palette-primary-contrastText)',
+        background: `var(${prefix}-background)`,
+        icon: `var(${prefix}-icon)`,
+        iconBackground: `var(${prefix}-iconBackground)`,
+        text: `var(${prefix}-text)`,
     };
 }
 
@@ -58,13 +45,12 @@ function resolveTileToneCss(accent?: TileAccentKey) {
  */
 interface OverviewTileProps {
     /**
-     * Analogous M3 accent tone. Omit to render using the primary accent colour.
+     * Analogous M3 accent tone for the tile surface and icon badge.
      */
-    accent?: TileAccentKey;
+    accent: TileAccentKey;
 
     /**
-     * Positive unread/pending count rendered as a pulsing notification pill when the tile is not
-     * dismissible.
+     * Positive unread/pending count rendered as a pulsing notification pill.
      */
     badge?: number;
 
@@ -89,19 +75,14 @@ interface OverviewTileProps {
     layout?: OverviewTileLayout;
 
     /**
-     * Optional dismissal handler; when provided, renders a top-right close button.
-     */
-    onDismiss?: () => void;
-
-    /**
      * Optional secondary caption displayed beneath `label`.
      */
     subtitle?: string;
 }
 
 /**
- * Tonal Bento tile rendered inside `<OverviewTiles>` supporting hero, vertical action, and
- * compact horizontal layouts on a shared `<InteractiveSurface>`.
+ * Tonal Bento tile rendered inside `<OverviewTiles>` supporting vertical action and compact
+ * horizontal layouts on a shared `<InteractiveSurface>`.
  */
 export function OverviewTile(props: OverviewTileProps) {
     const {
@@ -111,16 +92,12 @@ export function OverviewTile(props: OverviewTileProps) {
         icon: Icon,
         label,
         layout = 'action',
-        onDismiss,
         subtitle,
     } = props;
 
     const tone = resolveTileToneCss(accent);
-
     const isCompact = layout === 'compact';
-    const isHero = layout === 'hero';
-    const isHorizontal = isCompact || isHero;
-    const hasBadge = !isHero && !!badge && badge > 0 && !onDismiss;
+    const hasBadge = !isCompact && !!badge && badge > 0;
 
     const iconBadge = (
         <IconBadge size="sm" surface={{ background: tone.iconBackground, color: tone.icon }}>
@@ -133,13 +110,12 @@ export function OverviewTile(props: OverviewTileProps) {
             maxWidth: '100%',
             minWidth: 0,
             ...(isCompact ? { flex: '1 1 auto' } : undefined),
-            ...(isHorizontal && onDismiss ? { pr: 4 } : undefined),
         }}>
             <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
                 <Typography
                     noWrap
                     sx={{ fontWeight: hasBadge ? 600 : undefined, lineHeight: 1.2 }}
-                    variant={isHero ? 'subtitle1' : 'subtitle2'}>
+                    variant="subtitle2">
                     {label}
                 </Typography>
                 <ArrowForwardIcon
@@ -156,9 +132,9 @@ export function OverviewTile(props: OverviewTileProps) {
                     noWrap
                     sx={{
                         display: 'block',
-                        lineHeight: isHero ? undefined : 1.25,
-                        mt: isHero ? 0 : 0.25,
-                        opacity: isHero ? 0.82 : 0.78,
+                        lineHeight: 1.25,
+                        mt: 0.25,
+                        opacity: 0.78,
                     }}
                     variant="caption">
                     {subtitle}
@@ -181,49 +157,39 @@ export function OverviewTile(props: OverviewTileProps) {
     ) : null;
 
     return (
-        <Box sx={{ height: '100%', position: 'relative' }}>
-            <TileSurface accent={accent} compact={isCompact} href={href} surface="none">
-                <TileWatermark
-                    aria-hidden="true"
-                    compact={isCompact}
-                    data-tile-watermark=""
-                    sx={{ color: tone.icon }}>
-                    <Icon sx={{ fontSize: 'inherit' }} />
-                </TileWatermark>
-                <Stack
-                    direction={isHorizontal ? 'row' : 'column'}
-                    spacing={isHero ? 1.5 : 1.25}
-                    sx={{
-                        alignItems: isHorizontal ? 'center' : 'flex-start',
-                        height: '100%',
-                        justifyContent: isHorizontal ? 'flex-start' : 'space-between',
-                        minWidth: 0,
-                        position: 'relative',
+        <TileSurface accent={accent} compact={isCompact} href={href} surface="none">
+            <TileWatermark
+                aria-hidden="true"
+                compact={isCompact}
+                data-tile-watermark=""
+                sx={{ color: tone.icon }}>
+                <Icon sx={{ fontSize: 'inherit' }} />
+            </TileWatermark>
+            <Stack
+                direction={isCompact ? 'row' : 'column'}
+                spacing={1.25}
+                sx={{
+                    alignItems: isCompact ? 'center' : 'flex-start',
+                    height: '100%',
+                    justifyContent: isCompact ? 'flex-start' : 'space-between',
+                    minWidth: 0,
+                    position: 'relative',
+                    width: '100%',
+                    zIndex: 1,
+                }}>
+                { isCompact && iconBadge }
+                { !isCompact &&
+                    <Stack direction="row" spacing={1} sx={{
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
                         width: '100%',
-                        zIndex: 1,
                     }}>
-                    { isHorizontal && iconBadge }
-                    { !isHorizontal &&
-                        <Stack direction="row" spacing={1} sx={{
-                            alignItems: 'flex-start',
-                            justifyContent: 'space-between',
-                            width: '100%',
-                        }}>
-                            {iconBadge}
-                            {countBadge}
-                        </Stack> }
-                    {labelBlock}
-                </Stack>
-            </TileSurface>
-            { !!onDismiss &&
-                <TileDismissButton
-                    aria-label={`Dismiss ${label}`}
-                    onClick={onDismiss}
-                    size="small"
-                    sx={{ color: tone.text }}>
-                    <CloseIcon fontSize="small" />
-                </TileDismissButton> }
-        </Box>
+                        {iconBadge}
+                        {countBadge}
+                    </Stack> }
+                {labelBlock}
+            </Stack>
+        </TileSurface>
     );
 }
 
@@ -272,25 +238,12 @@ const TileWatermark = styled('div', {
     },
 }));
 
-const TileDismissButton = styled(IconButton)(({ theme }) => ({
-    opacity: 0.72,
-    padding: theme.spacing(1.25),
-    position: 'absolute',
-    right: 2,
-    top: 2,
-    zIndex: 1,
-    '&:hover, &:focus-visible': {
-        backgroundColor: (theme.vars || theme).palette.action.hover,
-        opacity: 1,
-    },
-}));
-
 /**
  * Interactive flat tonal tile surface owning the hover tint and child micro-interactions.
  */
 const TileSurface = styled(InteractiveSurface, {
     shouldForwardProp: prop => prop !== 'accent' && prop !== 'compact',
-})<{ accent?: TileAccentKey; compact?: boolean }>(({ accent, theme }) => {
+})<{ accent: TileAccentKey; compact?: boolean }>(({ accent, theme }) => {
     const palette = (theme.vars || theme).palette;
     const tone = resolveTileToneCss(accent);
 
