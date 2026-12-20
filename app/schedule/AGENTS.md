@@ -13,10 +13,14 @@
 * Prefer `@lib/cache` (`CacheDescriptors.ts`, invalidated via `invalidateCache()`) for reusable
   server data. Avoid `'use cache'` / `'use cache: private'` in `app/schedule/`.
 * **Vertical route co-location**: Keep domain queries, loaders, and helpers co-located with their
-  owning route (`advice/`, `duty-book/`, `events/`, `hotel/`, `knowledge/`, `overview/`, `scanner/`,
-  `settings/`, `ticket/`, `vendors/`, `volunteers/`). Shared event-state queries live in
-  `@lib/event` (`EventState`, `EventStateAtTime`). Never recreate `lib/data/` or centralize
-  unrelated route queries into `lib/`.
+  owning route under `app/schedule/[event]/` (`advice/`, `areas/`, `duty-book/`, `events/`,
+  `feedback/`, `help-requests/`, `hotel/`, `knowledge/`, `locations/`, `map/`, `overview/`,
+  `scanner/`, `schedule/`, `search/`, `settings/`, `shifts/`, `ticket/`, `vendors/`,
+  `volunteers/`) or top-level non-event routes (`duty-book/`, `help-request/`, `latest/`). Shared
+  event-state queries live in `@lib/event` (`EventState`, `EventStateAtTime`). Keep
+  `app/schedule/[event]/lib/` strictly for cross-route portal plumbing (`access/`,
+  `m3ColorScheme.ts`, `format.ts`, metadata, and style helpers); never recreate `lib/data/` or
+  centralize unrelated route queries into `lib/`.
 
 ## No API Routes for Data Fetching, Unified Access & Server Action Auth
 * Do not add or call `/api/*` endpoints to fetch schedule data. Load data directly in React Server
@@ -24,7 +28,7 @@
 * All pages and Server Actions in `app/schedule/` are called by volunteers, not only
   administrators. Use `requireScheduleAccess(eventSlug)` (returning `{ access, currentTime, event,
   user }` with `VolunteerAccess` backed by `EventState`) as the single access entry point for pages
-  and schedule Server Actions — or `requireVolunteerAuthentication*()` from `@lib/auth` when
+  and schedule Server Actions, or `requireVolunteerAuthentication*()` from `@lib/auth` when
   operating outside `[event]` scope. Never use `requireAuthentication*()` (which requires
   administrative access / `event.visible`) or separate access loaders.
 
@@ -48,14 +52,14 @@
   client-only gating (`if (!isClient) return null`).
 
 ## Design Language (Material Design 3 / Material You)
-* The portal's visual design follows **Material Design 3 (Material You)** — dynamic tonal colour
+* The portal's visual design follows **Material Design 3 (Material You)**: dynamic tonal colour
   roles derived from the event/environment seed colour (`m3ColorScheme.ts`), surface-tone
   elevation over drop shadows, tonal containers (`m3.sheet`, `secondary.main` mixes), generous
   rounded corners and pill shapes (`kPillBorderRadius`), and Material Fade Through transitions.
-* Design interactions and layouts to feel **app-like, not website-like** — focused, scannable views
+* Design interactions and layouts to feel **app-like, not website-like**: focused, scannable views
   with native-feeling progressive disclosure and touch-friendly controls rather than dense web
   dashboards, multi-bar filter toolbars, or long unstructured pages.
-* **Do not use borders around sections** — rely on tonal surface contrast (e.g. `background.paper`
+* **Do not use borders around sections**: rely on tonal surface contrast (e.g. `background.paper`
   on `m3.sheet`) and whitespace to separate sections and cards rather than stroked outlines.
 * New components and interactions should look and feel native to Material Design 3 / Material You
   in both light and dark colour schemes (avoid legacy M2 styling such as harsh outlines, heavy
@@ -74,7 +78,7 @@
   not express (such as `view-transitions.css`).
 * Put app-wide MUI component defaults in `ScheduleTheme.tsx` (`components.*.styleOverrides`) rather
   than exporting custom `styled(MuiX)` wrappers.
-* Use concise, plain-object inline `sx={{ ... }}` for small (1–3 property) layout, spacing, and
+* Use concise, plain-object inline `sx={{ ... }}` for small (1-3 property) layout, spacing, and
   responsive visibility tweaks, and for styling inside Server Components where `styled()` cannot be
   called. Never add `'use client'` solely to use `styled()`, and avoid function-valued `sx`
   (`sx={theme => ...}`); prefer theme shorthands (`color: 'text.secondary'`, `borderRadius: 1`) or
@@ -83,7 +87,7 @@
   selectors, reusable primitives, and repeated list or grid items (static `styled()` objects bypass
   per-render `styleFunctionSx` overhead). Use `variants: [...]` and `shouldForwardProp` for
   prop-driven styles, and `theme.applyStyles('dark', ...)` with `(theme.vars || theme).palette.*`
-  for colour-scheme styling—never branch on `theme.palette.mode`.
+  for colour-scheme styling; never branch on `theme.palette.mode`.
 * Always use direct MUI subpath imports (e.g. `import Box from '@mui/material/Box'`) rather than
   barrel imports from `@mui/material`.
 * When targeting MUI component slots or states in CSS selectors (`styled()` or `sx`), import the
@@ -101,26 +105,24 @@
   use the `<Typography>` colour presets (`textPrimary`, `textSecondary`, `textDisabled`, `primary`,
   `error`, `inherit`) rather than dot-path strings; reserve `m3.*` strictly for M3-specific
   surfaces/accents MUI does not model (`sheet`, `dock`, `dockActive`, `floatingNav`, `treeLine`,
-  `ambientGlow*`, `tileAccentA–F`). Never hardcode hex/rgba colours outside `ScheduleTheme.tsx` and
+  `ambientGlow*`, `tileAccentA-F`). Never hardcode hex/rgba colours outside `ScheduleTheme.tsx` and
   `m3ColorScheme.ts`.
 * **Three-tier component & theme hierarchy**:
   1. Portal-wide shared UI lives in `@components/*` (`Avatar`, `FormGrid`, `ResponsiveDialog`,
-     `ResponsiveFormDialog`, `ResponsiveConfirmDialog`).
+     `ResponsiveFormDialog`, `ResponsiveConfirmationDialog`).
   2. Standard MUI defaults (`MuiAlert`, `MuiAlertTitle`, `MuiChip`, etc.) live in
-     `ScheduleTheme.tsx` rather than custom wrapper components.
-  3. App Shell chrome and navigation data live in `layout/`; shared schedule primitives live in
-     `components/` (`EmptyStateCard`, `ExpandableScheduleRow` / `ExpandableScheduleGroup`, `Header`,
-     `IconBadge`, `InteractiveSurface` / `useActivityRippleKey`, `Page`, `ScheduleList` /
-     `ScheduleListRow` / `ScheduleSection`, `ScheduleRowPrimitives`, `TeamDot`); route-specific UI
-     stays co-located in its route folder (`overview/`, `knowledge/`, `scanner/`, `settings/`,
-     `vendors/`, `volunteers/`, etc.).
+     `app/schedule/[event]/ScheduleTheme.tsx` rather than custom wrapper components.
+  3. App Shell chrome and navigation data live in `app/schedule/[event]/layout/`; shared schedule
+     primitives live in `app/schedule/[event]/components/` (`EmptyStateCard`,
+     `ExpandableScheduleRow` / `ExpandableScheduleGroup`, `Header`, `IconBadge`,
+     `InteractiveSurface` / `useActivityRippleKey`, `Page`, `ScheduleList` / `ScheduleListRow` /
+     `ScheduleSection`, `ScheduleRowPrimitives`, `TeamDot`); route-specific UI stays co-located in
+     its route folder under `app/schedule/[event]/`.
 * **Slot composition over boolean prop proliferation**: Compose `badge`, `leading`, `trailing`,
   `trailingAdornment`, and `striped` slots on `<ScheduleListRow>` / `<ExpandableScheduleRow>` (with
   exported helpers such as `<HiddenStatusIcon>`, `<FavouriteStatusIcon>`, `<TicketedStatusIcon>`)
   instead of adding domain-specific boolean props.
 
 ## Copy & Typography
-* Use typographic curly apostrophes and quotation marks (`’`, `‘`, `“`, `”`) in all user-facing
-  copy rather than straight ASCII quotes (`'`, `"`) or HTML entities (`&apos;`, `&#39;`, `&ldquo;`,
-  `&rdquo;`).
-* Avoid emdashes (`—`) in user-facing copy; use commas, full stops, colons, or parentheses instead.
+* Follow the repository-wide prose rules in root `AGENTS.md`: British English, typographic curly
+  apostrophes and quotation marks (`’`, `‘`, `“`, `”`), and no em-dashes.

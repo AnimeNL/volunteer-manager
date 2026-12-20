@@ -16,7 +16,7 @@ Treat the review as read-only unless the user asks for fixes. Before auditing co
 `app/lib/auth/README.md` and `app/lib/auth/AGENTS.md` so documented design decisions and tradeoffs
 are distinguished from real regressions (while still verifying their compensating controls hold).
 
-**Non-goal — enumerating specifics**: It is a non-goal of this skill to document security specifics
+**Non-goal (enumerating specifics)**: It is a non-goal of this skill to document security specifics
 or maintain an exhaustive inventory of files, functions, and exceptions. The goal is to enable a
 model to identify categories of risk and question assumptions from the get-go. Mentioning a category
 of issue or concern is appropriate; mentioning a specific file or function rarely is.

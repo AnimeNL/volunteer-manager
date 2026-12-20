@@ -20,12 +20,18 @@ Prior to checking in at the end of an iteration, or considering a task complete,
    * `feat: Add a new section on the finance page displaying total revenue`
    * `ui: Show a compact relative sync chip for finance update times`
 
-   Never use `refactor:` as a commit prefix—it is nondescriptive. Prefer `faff:` for cleanup,
+   Never use `refactor:` as a commit prefix, as it is nondescriptive. Prefer `faff:` for cleanup,
    restructuring, and internal improvements, or a more specific prefix (`fix:`, `feat:`, `ui:`,
-   `perf:`, `chore:`) when applicable.
+   `perf:`, `docs:`, `chore:`) when applicable.
 
    For `perf:` commit messages, include measured performance gains (e.g. percentage or wall-clock
    deltas) whenever possible.
+
+If `/self-review` prompts any code edits after `/self-verify` ran, re-run `/self-verify` before
+checking in. Structure each iteration check-in concisely with:
+1. A one-line verification summary (build, type-check, tests, lint, and module-boundary checks).
+2. Non-obvious `/self-review` notes or tradeoffs, if any.
+3. The proposed `what: Description` commit message.
 
 # Coding rules
 
@@ -35,7 +41,7 @@ when a simpler approach exists.
 
 ## Simplicity First
 Minimum code that solves the problem. No speculative features. No abstractions for single-use code.
-If a senior engineer would call it overcomplicated — simplify.
+If a senior engineer would call it overcomplicated, simplify.
 
 ## Surgical Changes
 Touch only what you must. Don't "improve" adjacent code, comments, or formatting. Don't refactor

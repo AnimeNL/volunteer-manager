@@ -8,6 +8,23 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Directory-Scoped Guidelines
+
+Antigravity only auto-loads `AGENTS.md` files between the current working directory and the
+repository root. Before reading or modifying files under any of the paths below, read the matching
+`AGENTS.md` (and any ancestor `AGENTS.md` along that path) first:
+
+* `app/**`: `app/AGENTS.md` (React Server Components, database & cache usage, route auth matrix,
+  Server Actions, minimal exports)
+* `app/admin/**`: `app/admin/AGENTS.md` (`requireAuthentication*`, `<Section>` hierarchy,
+  breadcrumbs & `generateMetadata`, `LogBuilder`, dialogs)
+* `app/lib/**`: `app/lib/AGENTS.md` (internal library boundaries, `index.ts` & `README.md`
+  contracts, failure semantics, validation)
+* `app/lib/auth/**`: `app/lib/auth/AGENTS.md` (session, token, passkey, legacy password, and auth
+  cache invariants)
+* `app/schedule/**`: `app/schedule/AGENTS.md` (Material Design 3 / Material You rules,
+  `requireScheduleAccess`, View Transitions, MUI styling & three-tier component hierarchy)
+
 ## Coding Style & Architecture
 
 ### Class-Encapsulated Objects Over Free-Function Modules
@@ -216,8 +233,14 @@ security/privacy boundary.
 
 ## Writing Style
 
-Do not use em-dashes in documentation, code comments, UI copy, or responses. Use commas,
-parentheses, colons, or separate sentences instead.
+* Write all new user-facing UI copy, comments, and documentation in **British English** (e.g.
+  `colour`, `visualise`, `behaviour`, `organisation`, `cancelled`), keeping code symbol spelling
+  consistent with surrounding modules and third-party APIs.
+* Use typographic curly apostrophes and quotation marks (`’`, `‘`, `“`, `”`) in new user-facing
+  prose rather than straight ASCII quotes (`'`, `"`) or HTML entities (`&apos;`, `&#39;`, `&ldquo;`,
+  `&rdquo;`).
+* Do not use em-dashes in documentation, code comments, UI copy, or responses. Use commas,
+  parentheses, colons, or separate sentences instead.
 
 ## Specialised Skills
 

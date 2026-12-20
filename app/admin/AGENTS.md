@@ -3,7 +3,7 @@
 ## Authentication
 All entry points in `app/admin/` (pages, layouts, Server Actions, and data sources) must use one of
 the `requireAuthentication` variants (such as `requireAuthentication(WithEvent(AndTeam?)?)`) from
-`@lib/requireAuthentication`.
+`@lib/auth`.
 
 ## Obtaining event and team data
 When accessing event and/or team data, `requireAuthenticationWithEvent(AndTeam?)` provides the
@@ -31,8 +31,8 @@ At the top-level of a page or layout, the following rules exist:
    and breadcrumbs. It must also contain a `<SectionIntroduction>`.
 2. Most of the page content should be in a second `<Section>`. When a page has a
    `<SectionTabContext>` in its ancestry, the `tabs` prop should be passed. When it is a detail
-   page of a tabbed section — for example a tab called "Prompts" which lists the prompts, and the
-   page is the detail page of one of those prompts — then the `back` prop should also be passed.
+   page of a tabbed section (for example, a tab called "Prompts" which lists the prompts, where the
+   page is the detail page of one of those prompts), then the `back` prop should also be passed.
 3. When a `<Section>` does not have the `noHeader` prop, it must have both a title and an icon. The
    icon must not be given any colour, unless it's important for context (e.g. "danger zone").
 4. Use of non-`<Section>` top-level components, unless they're a variant such as
