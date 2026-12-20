@@ -484,8 +484,9 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                 anchorEl={notifMenuAnchor}
                 onClose={() => setNotifMenuAnchor(null)}
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
-                <MenuItem onClick={handleToggleMuteNotifications}>
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                slotProps={{ list: { dense: true } }}>
+                <MenuItem sx={{ py: 0.5 }} onClick={handleToggleMuteNotifications}>
                     <ListItemIcon>
                         { !!muteNotifications &&
                             <NotificationsOffOutlinedIcon fontSize="small" /> }
@@ -494,11 +495,16 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                     </ListItemIcon>
                     <ListItemText
                         primary="Mute change indicators"
-                        secondary="Only hides highlights for you" />
+                        secondary="Only hides highlights for you"
+                        slotProps={{
+                            primary: { variant: 'body2' },
+                            secondary: { variant: 'caption' },
+                        }} />
                     <Switch size="small" edge="end" checked={muteNotifications} sx={{ ml: 2 }} />
                 </MenuItem>
-                <Divider />
+                <Divider sx={{ my: '4px !important' }} />
                 <MenuItem
+                    sx={{ py: 0.5 }}
                     disabled={pendingNotificationCount === 0}
                     onClick={() => {
                         setNotifMenuAnchor(null);
@@ -511,7 +517,11 @@ export function ScheduleContextImpl(props: React.PropsWithChildren<ScheduleConte
                         primary={ pendingNotificationCount > 0
                             ? `Mark all as aware (${pendingNotificationCount})`
                             : 'Mark all as aware' }
-                        secondary="Clears pending indicators for everyone" />
+                        secondary="Clears pending indicators for everyone"
+                        slotProps={{
+                            primary: { variant: 'body2' },
+                            secondary: { variant: 'caption' },
+                        }} />
                 </MenuItem>
             </Menu>
 
