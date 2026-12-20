@@ -175,6 +175,9 @@ export async function createShiftSwap(formData: unknown) {
         if (!reqShift?.countsContribution || !tgtShift?.countsContribution)
             return { success: false, error: 'Only contributing shifts can be swapped.' };
 
+        if (req.shiftId === tgt.shiftId && req.startMs === tgt.startMs && req.endMs === tgt.endMs)
+            return { success: false, error: 'You’re already scheduled for this exact shift.' };
+
         if (req.available || req.offerRequestedMs !== undefined ||
             tgt.available || tgt.offerRequestedMs !== undefined)
         {
@@ -343,6 +346,13 @@ export async function respondShiftSwap(formData: unknown) {
 
             if (!reqRow.enableShiftSwaps || !reqRow.countsContribution || !tgtRow.countsContribution)
                 return { error: 'These shifts are no longer eligible for swapping.' };
+
+            if (reqRow.shiftId === tgtRow.shiftId &&
+                reqRow.start.epochMilliseconds === tgtRow.start.epochMilliseconds &&
+                reqRow.end.epochMilliseconds === tgtRow.end.epochMilliseconds)
+            {
+                return { error: 'You’re already scheduled for this exact shift.' };
+            }
 
             const nowMs = currentTime.epochMilliseconds;
             if (reqRow.start.epochMilliseconds <= nowMs || tgtRow.start.epochMilliseconds <= nowMs)

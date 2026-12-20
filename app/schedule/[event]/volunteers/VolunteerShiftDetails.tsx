@@ -43,6 +43,7 @@ interface VolunteerShiftDetailsProps {
     pendingSwap?: PendingShiftSwap;
     requiresOfferApproval?: boolean;
     swapState?: ShiftSwapState;
+    targetFirstName?: string;
     targetName?: string;
     title: string;
 }
@@ -127,6 +128,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
         pendingSwap,
         requiresOfferApproval,
         swapState,
+        targetFirstName,
         targetName,
         title,
     } = props;
@@ -201,6 +203,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 eventSlug={eventSlug}
                                 fullTime={fullTime}
                                 swapState={swapState}
+                                targetFirstName={targetFirstName ?? targetName ?? 'them'}
                                 targetName={targetName ?? 'your teammate'}
                                 title={title} /> }
                         { activityId !== undefined &&

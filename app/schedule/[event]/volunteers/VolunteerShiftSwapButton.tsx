@@ -16,7 +16,7 @@ import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { PendingShiftSwap, ShiftSwapState } from './VolunteerDirectory';
+import type { PendingShiftSwap, ShiftSwapCandidate, ShiftSwapState } from './VolunteerDirectory';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { mixColor } from '../lib/scheduleStyles';
 
@@ -32,6 +32,7 @@ interface VolunteerShiftSwapButtonProps {
     eventSlug: string;
     fullTime?: string;
     swapState: ShiftSwapState;
+    targetFirstName: string;
     targetName: string;
     title: string;
 }
@@ -41,7 +42,9 @@ interface VolunteerShiftSwapButtonProps {
  * picker dialog to create a shareable shift-swap invite link.
  */
 export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
-    const { assignmentId, eventSlug, fullTime, swapState, targetName, title } = props;
+    const {
+        assignmentId, eventSlug, fullTime, swapState, targetFirstName, targetName, title,
+    } = props;
 
     const router = useRouter();
     const [ copied, setCopied ] = useState(false);
@@ -55,6 +58,17 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
         ? swapState.candidates.find(candidate => !candidate.clash)?.assignmentId
         : undefined;
     const activeSelection = selectedId ?? firstCompatible;
+
+    const candidateGroups: { candidates: ShiftSwapCandidate[]; dayLabel: string }[] = [];
+    if (swapState.eligible) {
+        for (const candidate of swapState.candidates) {
+            const last = candidateGroups.at(-1);
+            if (last?.dayLabel === candidate.dayLabel)
+                last.candidates.push(candidate);
+            else
+                candidateGroups.push({ candidates: [ candidate ], dayLabel: candidate.dayLabel });
+        }
+    }
 
     function handleClose() {
         setOpen(false);
@@ -132,46 +146,57 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                 Choose one of your shifts to trade for{' '}
                                 <strong>{title}</strong>{fullTime ? ` (${fullTime})` : ''}.
                             </Typography>
-                            <Stack spacing={1}>
-                                { swapState.candidates.map(candidate => {
-                                    const selected = !candidate.clash &&
-                                        activeSelection === candidate.assignmentId;
-                                    return (
-                                        <CandidateRow
-                                            key={candidate.assignmentId}
-                                            disabled={candidate.clash}
-                                            onClick={() => setSelectedId(candidate.assignmentId)}
-                                            selected={selected}
-                                            type="button">
-                                            <Box sx={{ minWidth: 0, textAlign: 'left' }}>
-                                                <Typography
-                                                    noWrap
-                                                    sx={{ fontWeight: 600 }}
-                                                    variant="body2">
-                                                    {candidate.title}
-                                                </Typography>
-                                                <Typography color="textSecondary" variant="caption">
-                                                    {candidate.time}
-                                                </Typography>
-                                            </Box>
-                                            <Typography
-                                                color={selected ? 'primary' : 'textSecondary'}
-                                                sx={{
-                                                    flexShrink: 0,
-                                                    fontWeight: selected ? 600 : 400,
-                                                }}
-                                                variant="caption">
-                                                { candidate.clash
-                                                    ? `Clashes for ${targetName}`
-                                                    : (selected ? 'Selected' : 'Select') }
-                                            </Typography>
-                                        </CandidateRow>
-                                    );
-                                }) }
+                            <Stack spacing={1.5}>
+                                { candidateGroups.map(group => (
+                                    <Stack key={group.dayLabel} spacing={0.75}>
+                                        <Typography
+                                            color="textSecondary"
+                                            sx={{ fontWeight: 600, px: 0.25 }}
+                                            variant="overline">
+                                            {group.dayLabel}
+                                        </Typography>
+                                        { group.candidates.map(candidate => {
+                                            const selected = !candidate.clash &&
+                                                activeSelection === candidate.assignmentId;
+                                            return (
+                                                <CandidateRow
+                                                    key={candidate.assignmentId}
+                                                    disabled={candidate.clash}
+                                                    onClick={() => setSelectedId(candidate.assignmentId)}
+                                                    selected={selected}
+                                                    type="button">
+                                                    <Box sx={{ minWidth: 0, textAlign: 'left' }}>
+                                                        <Typography
+                                                            noWrap
+                                                            sx={{ fontWeight: 600 }}
+                                                            variant="body2">
+                                                            {candidate.title}
+                                                        </Typography>
+                                                        <Typography color="textSecondary" variant="caption">
+                                                            {candidate.time}
+                                                        </Typography>
+                                                    </Box>
+                                                    <Typography
+                                                        color={selected ? 'primary' : 'textSecondary'}
+                                                        sx={{
+                                                            flexShrink: 0,
+                                                            fontWeight: selected ? 600 : 400,
+                                                            whiteSpace: 'nowrap',
+                                                        }}
+                                                        variant="caption">
+                                                        { candidate.clash
+                                                            ? `Clashes for ${targetFirstName}`
+                                                            : (selected ? 'Selected' : 'Select') }
+                                                    </Typography>
+                                                </CandidateRow>
+                                            );
+                                        }) }
+                                    </Stack>
+                                )) }
                             </Stack>
                             <Typography color="textSecondary" variant="caption">
                                 No notification is sent automatically. Share the link with{' '}
-                                {targetName} to confirm; nothing changes until they accept.
+                                {targetFirstName} to confirm; nothing changes until they accept.
                             </Typography>
                         </Stack> }
 

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { zdt } from '@lib/test/eventState';
-import { getLogicalDate, getTimeslotTiming } from './programTime';
+import { formatTimeRange, getLogicalDate, getTimeslotTiming } from './programTime';
 
 describe('programTime', () => {
     it('applies 04:00 logical-day rollover across normal and DST transition days', () => {
@@ -10,6 +10,12 @@ describe('programTime', () => {
         expect(getLogicalDate(zdt('2026-06-06T04:00:00+02:00')).toString()).toBe('2026-06-06');
         expect(getLogicalDate(zdt('2026-03-29T04:00:00+02:00')).toString()).toBe('2026-03-29');
         expect(getLogicalDate(zdt('2026-10-25T03:00:00+01:00')).toString()).toBe('2026-10-24');
+        expect(formatTimeRange(
+            zdt('2026-06-07T02:15:00+02:00'), zdt('2026-06-07T03:00:00+02:00'),
+            { includeDay: true })).toBe('Sat night, 02:15–03:00');
+        expect(formatTimeRange(
+            zdt('2026-06-06T17:30:00+02:00'), zdt('2026-06-06T19:00:00+02:00'),
+            { includeDay: true })).toBe('Sat, 17:30–19:00');
     });
 
     it('computes timeslot state, progress, and zero-duration boundaries without NaN', () => {

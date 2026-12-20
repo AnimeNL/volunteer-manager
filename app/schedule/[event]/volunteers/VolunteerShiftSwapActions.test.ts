@@ -70,6 +70,20 @@ function buildSwapEventState(options?: { enableShiftSwaps?: boolean }) {
                 startMs: ms('2026-06-05T16:00:00Z'),
                 endMs: ms('2026-06-05T17:30:00Z'),
             },
+            {
+                id: 106,
+                shiftId: 1,
+                userId: 99,
+                startMs: ms('2026-06-07T14:00:00Z'),
+                endMs: ms('2026-06-07T16:00:00Z'),
+            },
+            {
+                id: 107,
+                shiftId: 1,
+                userId: 42,
+                startMs: ms('2026-06-07T14:00:00Z'),
+                endMs: ms('2026-06-07T16:00:00Z'),
+            },
         ],
         shifts: [
             { id: 1, teamId: 3, name: 'Registration Desk', countsContribution: true },
@@ -170,6 +184,16 @@ describe('VolunteerShiftSwapActions', () => {
         expect(clashing).toEqual({
             success: false,
             error: 'These shifts overlap with an existing shift.',
+        });
+
+        const identical = await createShiftSwap({
+            event: '2026',
+            requesterScheduleId: 107,
+            targetScheduleId: 106,
+        });
+        expect(identical).toEqual({
+            success: false,
+            error: 'You’re already scheduled for this exact shift.',
         });
     });
 

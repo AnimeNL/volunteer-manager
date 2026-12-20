@@ -137,7 +137,9 @@ function renderOfferStatusAdornment(status?: ShiftOfferStatus): React.ReactNode 
  */
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
     const { backupOffersEnabled = false, eventSlug, openShiftCount = 0, schedule } = props;
-    const { accessLevel, days, hasFavourites, hasShifts, id, isSelf, name, notes } = schedule;
+    const {
+        accessLevel, days, firstName, hasFavourites, hasShifts, id, isSelf, name, notes,
+    } = schedule;
     const showOpenShiftsButton = isSelf && (openShiftCount > 0 || backupOffersEnabled);
 
     const editableNotes = notes.filter(entry => entry.canEdit);
@@ -207,6 +209,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                                 pendingSwap={entry.pendingSwap}
                                 requiresOfferApproval={entry.requiresOfferApproval}
                                 swapState={entry.swapState}
+                                targetFirstName={firstName}
                                 targetName={name}
                                 title={entry.title} />
                         </ExpandableScheduleRow>

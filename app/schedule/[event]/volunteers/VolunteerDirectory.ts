@@ -11,7 +11,8 @@ import type { VolunteerAccessResult } from '../lib/access';
 import { VolunteerAccess } from '../lib/access';
 import { formatDate } from '@lib/Temporal';
 import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotTiming,
-    groupEntriesByDay, resolveTimeWithLogicalDay, toEventTime } from '../lib/programTime';
+    groupEntriesByDay, isAfterMidnight, resolveTimeWithLogicalDay, toEventTime }
+    from '../lib/programTime';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
 import { getTeam } from '@lib/cache';
@@ -46,6 +47,7 @@ export type ShiftOfferStatus = 'pending' | 'approved';
 export interface ShiftSwapCandidate {
     assignmentId: number;
     clash: boolean;
+    dayLabel: string;
     time: string;
     title: string;
 }
@@ -147,6 +149,7 @@ export interface VolunteerScheduleData {
     avatar?: string;
     canEditAvatar: boolean;
     days: VolunteerScheduleDay[];
+    firstName?: string;
     hasFavourites: boolean;
     hasShifts: boolean;
     id?: number;
@@ -301,6 +304,7 @@ export class VolunteerDirectory {
             avatar: volunteer.avatar,
             canEditAvatar: accessResult.canEditAvatar,
             days: groupEntriesByDay([ ...shiftEntries, ...favouriteEntries ], eventState.timeZone),
+            firstName: volunteer.firstName,
             hasFavourites: favouriteEntries.length > 0,
             hasShifts: shiftEntries.length > 0,
             id: volunteer.id,
@@ -615,6 +619,12 @@ export class VolunteerDirectory {
         if (targetAssignment.available || targetAssignment.offerRequestedMs !== undefined)
             return { eligible: false, reason: 'This shift is currently offered for cover.' };
 
+        const isSameShift = (a: EventShiftAssignment, b: EventShiftAssignment) =>
+            a.shiftId === b.shiftId && a.startMs === b.startMs && a.endMs === b.endMs;
+
+        if (viewerAssignments.some(own => isSameShift(own, targetAssignment)))
+            return { eligible: false, reason: 'You’re already on this shift.' };
+
         const overlaps = (
             list: readonly EventShiftAssignment[], a: EventShiftAssignment, excludeId: number) =>
             list.some(b => b.id !== excludeId && b.startMs < a.endMs && b.endMs > a.startMs);
@@ -622,7 +632,8 @@ export class VolunteerDirectory {
         const candidates: ShiftSwapCandidate[] = [];
         for (const own of viewerAssignments) {
             if (own.teamId !== targetAssignment.teamId || own.startMs <= nowMs ||
-                own.available || own.offerRequestedMs !== undefined)
+                own.available || own.offerRequestedMs !== undefined ||
+                isSameShift(own, targetAssignment))
             {
                 continue;
             }
@@ -630,14 +641,16 @@ export class VolunteerDirectory {
             if (!ownShift?.countsContribution)
                 continue;
 
+            const start = toEventTime(own.startMs, eventState.timeZone);
+            const end = toEventTime(own.endMs, eventState.timeZone);
+            const logicalDate = getLogicalDate(start).toZonedDateTime(eventState.timeZone);
+            const clock = formatTimeRange(start, end);
             candidates.push({
                 assignmentId: own.id,
                 clash: overlaps(viewerAssignments, targetAssignment, own.id) ||
                     overlaps(targetAssignments, own, targetAssignment.id),
-                time: formatTimeRange(
-                    toEventTime(own.startMs, eventState.timeZone),
-                    toEventTime(own.endMs, eventState.timeZone),
-                    { includeDay: true }),
+                dayLabel: formatDate(logicalDate, 'dddd'),
+                time: isAfterMidnight(start) ? `${clock} · after midnight` : clock,
                 title: ownShift.name,
             });
         }

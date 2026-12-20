@@ -52,15 +52,32 @@ export function compareTimeslots(
 }
 
 /**
- * Formats a `start`–`end` time range, optionally prefixing `start` with its abbreviated weekday.
+ * Returns whether `time` falls in the post-midnight portion of a logical festival day (before
+ * `kLogicalDayChangeHour`).
+ */
+export function isAfterMidnight(time: Temporal.ZonedDateTime): boolean {
+    return time.hour < kLogicalDayChangeHour;
+}
+
+/**
+ * Formats a `start`–`end` time range, optionally prefixing `start` with its logical weekday
+ * (e.g. "Sat, 17:30–19:00", or "Sat night, 02:15–03:00" when `start` falls after midnight).
  */
 export function formatTimeRange(
     start: Temporal.ZonedDateTime,
     end: Temporal.ZonedDateTime,
     options?: { includeDay?: boolean },
 ): string {
-    const startFormat = options?.includeDay ? 'ddd, HH:mm' : 'HH:mm';
-    return `${formatDate(start, startFormat)}–${formatDate(end, 'HH:mm')}`;
+    const clock = `${formatDate(start, 'HH:mm')}–${formatDate(end, 'HH:mm')}`;
+    if (!options?.includeDay)
+        return clock;
+
+    if (isAfterMidnight(start)) {
+        const logicalDay = formatDate(getLogicalDate(start).toZonedDateTime(start.timeZoneId), 'ddd');
+        return `${logicalDay} night, ${clock}`;
+    }
+
+    return `${formatDate(start, 'ddd')}, ${clock}`;
 }
 
 /**
