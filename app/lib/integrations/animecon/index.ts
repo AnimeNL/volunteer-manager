@@ -1,6 +1,8 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import 'server-only';
+
 import { AnimeConClient, type AnimeConClientSettings } from './AnimeConClient';
 import { readSecrets } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
