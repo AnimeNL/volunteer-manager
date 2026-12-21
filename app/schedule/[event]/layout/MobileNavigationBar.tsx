@@ -50,37 +50,7 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
     const relativePathname = getRelativeNavigationPath(pathname, slug);
     const activeTab = getActiveMobileTab(relativePathname);
     const hasMoreSheet = Boolean(data);
-
-    return (
-        <>
-            <MobileFloatingPill
-                activeTab={hasMoreSheet && moreOpen ? 'more' : activeTab}
-                eventSlug={slug}
-                onOpenMore={hasMoreSheet ? () => setMoreOpen(true) : undefined} />
-
-            <MobileMoreSheet
-                data={data}
-                onClose={() => setMoreOpen(false)}
-                open={hasMoreSheet && moreOpen}
-                relativePathname={relativePathname} />
-        </>
-    );
-}
-
-/**
- * Props accepted by the static <MobileFloatingPill> presenter.
- */
-interface MobileFloatingPillProps {
-    activeTab: MobileNavigationTab;
-    eventSlug?: string;
-    onOpenMore?: () => void;
-}
-
-/**
- * Stateless presenter for the M3 Expressive floating pill bar.
- */
-function MobileFloatingPill(props: MobileFloatingPillProps) {
-    const { activeTab, eventSlug, onOpenMore } = props;
+    const displayTab = hasMoreSheet && moreOpen ? 'more' : activeTab;
 
     const tabs: {
         ariaLabel?: string;
@@ -93,7 +63,7 @@ function MobileFloatingPill(props: MobileFloatingPillProps) {
             id: 'overview',
             label: 'Overview',
             segment: '',
-            icon: activeTab === 'overview'
+            icon: displayTab === 'overview'
                 ? <HomeIcon fontSize="small" />
                 : <HomeOutlinedIcon fontSize="small" />,
         },
@@ -108,7 +78,7 @@ function MobileFloatingPill(props: MobileFloatingPillProps) {
             id: 'areas',
             label: 'Events',
             segment: '/areas',
-            icon: activeTab === 'areas'
+            icon: displayTab === 'areas'
                 ? <EventNoteIcon fontSize="small" />
                 : <EventNoteOutlinedIcon fontSize="small" />,
         },
@@ -120,46 +90,57 @@ function MobileFloatingPill(props: MobileFloatingPillProps) {
     ];
 
     return (
-        <Stack direction="row" sx={{
-            bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
-            justifyContent: 'center',
-            left: 0,
-            pointerEvents: 'none',
-            position: 'fixed',
-            right: 0,
-            viewTransitionName: 'schedule-mobile-nav',
-            zIndex: 'appBar',
-        }}>
-            <FloatingPill component="nav" aria-label="Primary navigation" elevation={0}>
-                { tabs.map(tab => {
-                    const active = activeTab === tab.id;
-                    const href = tab.segment !== undefined && eventSlug
-                        ? getSchedulePath(eventSlug, tab.segment)
-                        : undefined;
-                    const handleMore = tab.id === 'more' ? onOpenMore : undefined;
+        <>
+            <Stack direction="row" sx={{
+                bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+                display: { xs: 'flex', md: 'none' },
+                justifyContent: 'center',
+                left: 0,
+                pointerEvents: 'none',
+                position: 'fixed',
+                right: 0,
+                viewTransitionName: 'schedule-mobile-nav',
+                zIndex: 'appBar',
+            }}>
+                <FloatingPill component="nav" aria-label="Primary navigation" elevation={0}>
+                    { tabs.map(tab => {
+                        const active = displayTab === tab.id;
+                        const href = tab.segment !== undefined
+                            ? getSchedulePath(slug, tab.segment)
+                            : undefined;
+                        const handleMore = tab.id === 'more' && hasMoreSheet
+                            ? () => setMoreOpen(true)
+                            : undefined;
 
-                    return (
-                        <NavPillButton
-                            key={tab.id}
-                            active={active}
-                            aria-current={href && active ? 'page' : undefined}
-                            aria-expanded={!href && handleMore ? active : undefined}
-                            aria-haspopup={!href && handleMore ? 'dialog' : undefined}
-                            aria-label={tab.ariaLabel ?? tab.label}
-                            disabled={!href && !handleMore}
-                            {...(href
-                                ? { component: Link, href }
-                                : { onClick: handleMore })}>
-                            {tab.icon}
-                            { active &&
-                                <Typography variant="caption">
-                                    {tab.label}
-                                </Typography> }
-                        </NavPillButton>
-                    );
-                }) }
-            </FloatingPill>
-        </Stack>
+                        return (
+                            <NavPillButton
+                                key={tab.id}
+                                active={active}
+                                aria-current={href && active ? 'page' : undefined}
+                                aria-expanded={!href && handleMore ? active : undefined}
+                                aria-haspopup={!href && handleMore ? 'dialog' : undefined}
+                                aria-label={tab.ariaLabel ?? tab.label}
+                                disabled={!href && !handleMore}
+                                {...(href
+                                    ? { component: Link, href }
+                                    : { onClick: handleMore })}>
+                                {tab.icon}
+                                { active &&
+                                    <Typography variant="caption">
+                                        {tab.label}
+                                    </Typography> }
+                            </NavPillButton>
+                        );
+                    }) }
+                </FloatingPill>
+            </Stack>
+
+            <MobileMoreSheet
+                data={data}
+                onClose={() => setMoreOpen(false)}
+                open={hasMoreSheet && moreOpen}
+                relativePathname={relativePathname} />
+        </>
     );
 }
 

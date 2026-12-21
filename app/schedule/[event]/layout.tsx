@@ -6,7 +6,6 @@ import type { Viewport } from 'next';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { headers } from 'next/headers';
 
-import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 
 import { AccountMenuButton } from './layout/AccountMenuButton';
@@ -24,7 +23,7 @@ import { getVolunteerOverviewTileStatus } from './overview/overviewTileStatus';
 import { readSetting } from '@lib/Settings';
 
 import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
-import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx, kDesktopMenuWidthPx,
+import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx,
     kSheetBorderRadiusPx } from './Constants';
 
 /**
@@ -137,13 +136,7 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule/[even
                     padding: { xs: 0, md: 1.5 },
                     width: '100%',
                 }}>
-                    <Box sx={{
-                        display: { xs: 'none', md: 'block' },
-                        flexShrink: 0,
-                        width: kDesktopMenuWidthPx,
-                    }}>
-                        <DesktopNavigation eventSlug={eventSlug} />
-                    </Box>
+                    <DesktopNavigation eventSlug={eventSlug} />
 
                     <Stack direction="column" spacing={1.5} sx={{
                         flex: '1 1 auto',
@@ -166,9 +159,7 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule/[even
                     </Stack>
                 </Stack>
 
-                <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-                    <MobileNavigation eventSlug={eventSlug} />
-                </Box>
+                <MobileNavigation eventSlug={eventSlug} />
             </NuqsAdapter>
         </ScheduleTheme>
     );

@@ -149,7 +149,6 @@ interface ExpandableNavigationSectionProps {
     icon: React.ReactNode;
     items: NavigationSubItem[];
     label: string;
-    onNavigate?: () => void;
     sectionId: ExpandableNavigationSectionId;
     selected: boolean;
 }
@@ -160,7 +159,6 @@ interface ExpandableNavigationSectionProps {
  */
 export function ExpandableNavigationSection(props: ExpandableNavigationSectionProps) {
     const collapseId = useId();
-    const sheet = useContext(NavigationSheetContext);
     const toggleRequestRef = useRef(0);
     const [ expanded, setExpanded ] = useState<boolean>(props.defaultExpanded ?? false);
     if (!props.items.length) {
@@ -170,7 +168,6 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                 href={props.href}
                 icon={props.icon}
                 label={props.label}
-                onClick={props.onNavigate}
                 selected={props.selected} />
         );
     }
@@ -201,7 +198,7 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
         <>
             <ListItem
                 disablePadding
-                sx={{ mb: sheet ? 0.5 : 0.25 }}
+                sx={{ mb: 0.25 }}
                 secondaryAction={
                     <ExpandButton
                         aria-controls={expanded ? collapseId : undefined}
@@ -210,7 +207,6 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                         edge="end"
                         onClick={handleToggleExpanded}
                         selected={props.selected}
-                        sheet={sheet}
                         size="small">
                         <ExpandChevron
                             expanded={expanded}
@@ -224,7 +220,6 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                     href={props.href}
                     icon={props.icon}
                     label={props.label}
-                    onClick={props.onNavigate}
                     selected={props.selected} />
             </ListItem>
 
@@ -238,8 +233,7 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
                 }}>
                     { props.items.map(item => (
                         <NavigationPill key={item.key} component={Link} href={item.href} nested
-                                        onClick={props.onNavigate} selected={item.selected}
-                                        sheet={sheet}>
+                                        selected={item.selected}>
                             <ListItemText
                                 primary={item.label}
                                 slotProps={{ primary: { noWrap: true, variant: 'body2' } }} />
@@ -308,13 +302,6 @@ const NavigationPill = styled(ListItemButton, {
                 },
             },
             {
-                props: { nested: true, sheet: true },
-                style: {
-                    marginBottom: theme.spacing(0.25),
-                    minHeight: 38,
-                },
-            },
-            {
                 props: { hasAction: true },
                 style: {
                     marginBottom: 0,
@@ -330,8 +317,8 @@ const NavigationPill = styled(ListItemButton, {
  * Rotating chevron button for expanding or collapsing nested navigation sections.
  */
 const ExpandButton = styled(IconButton, {
-    shouldForwardProp: prop => prop !== 'selected' && prop !== 'sheet',
-})<{ selected?: boolean; sheet?: boolean }>(({ theme }) => ({
+    shouldForwardProp: prop => prop !== 'selected',
+})<{ selected?: boolean }>(({ theme }) => ({
     color: 'inherit',
     marginLeft: theme.spacing(0.5),
     marginRight: theme.spacing(-0.5),
@@ -343,13 +330,6 @@ const ExpandButton = styled(IconButton, {
             props: { selected: true },
             style: {
                 color: (theme.vars || theme).palette.secondary.contrastText,
-            },
-        },
-        {
-            props: { sheet: true },
-            style: {
-                marginRight: 0,
-                padding: theme.spacing(0.5),
             },
         },
     ],

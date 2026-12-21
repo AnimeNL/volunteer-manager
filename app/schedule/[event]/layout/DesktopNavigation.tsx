@@ -7,6 +7,8 @@ import { DesktopNavigationList } from './DesktopNavigationList';
 import { SidebarEventBanner } from './EventBanner';
 import { getNavigationData } from './navigationData';
 
+import { kDesktopMenuWidthPx } from '../Constants';
+
 /**
  * Props accepted by the <DesktopNavigation> component.
  */
@@ -26,10 +28,13 @@ export async function DesktopNavigation(props: DesktopNavigationProps) {
 
     return (
         <Stack spacing={1.5} sx={{
+            display: { xs: 'none', md: 'flex' },
+            flexShrink: 0,
             maxHeight: 'calc(100dvh - 24px)',
             overflowY: 'auto',
             position: 'sticky',
             top: 12,
+            width: kDesktopMenuWidthPx,
         }}>
             <SidebarEventBanner eventSlug={props.eventSlug} />
             <DesktopNavigationList data={data} eventSlug={props.eventSlug} />
