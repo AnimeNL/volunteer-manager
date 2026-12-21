@@ -1,7 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
@@ -13,6 +12,7 @@ import { MapLinkButton } from '../components/MapLinkButton';
 import { Page } from '../components/Page';
 import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
+import { TeamDot } from '../components/TeamDot';
 import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -110,17 +110,7 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
                         <ScheduleListRow
                             chevron
                             href={getSchedulePath(event.slug, '/areas/active')}
-                            leading={
-                                <Box
-                                    aria-hidden
-                                    sx={{
-                                        bgcolor: 'primary.main',
-                                        borderRadius: '50%',
-                                        flexShrink: 0,
-                                        height: 8,
-                                        width: 8,
-                                    }} />
-                            }
+                            leading={ <TeamDot /> }
                             state="active"
                             subtitle={formatActiveSubtitle(
                                 overview.main.length, overview.ongoing.length)}

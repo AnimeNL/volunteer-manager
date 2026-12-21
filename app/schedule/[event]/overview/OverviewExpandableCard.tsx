@@ -87,47 +87,6 @@ export function OverviewVolunteerRow(props: OverviewVolunteerRowProps) {
     );
 }
 
-function TeamCountChip(props: { team: OverviewTeamSummary; unitLabel: string }) {
-    const { team, unitLabel } = props;
-    const label = `${team.name}: ${pluralize(team.count, unitLabel)}`;
-
-    return (
-        <Tooltip title={label}>
-            <StyledTeamChip
-                aria-label={label}
-                colourDark={team.colourDark}
-                colourLight={team.colourLight}
-                label={
-                    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                        <TeamDot color="currentColor" size={6} />
-                        <span>{team.count}</span>
-                    </Stack>
-                }
-                size="small" />
-        </Tooltip>
-    );
-}
-
-function TotalCountChip(props: {
-    count: number;
-    teamCount: number;
-    tone: 'default' | 'error';
-    unitLabel: string;
-}) {
-    const { count, teamCount, tone, unitLabel } = props;
-    const label = `${pluralize(count, unitLabel)} across ${teamCount} teams`;
-
-    return (
-        <Tooltip title={label}>
-            <StyledTotalChip
-                aria-label={label}
-                cardTone={tone}
-                label={count}
-                size="small" />
-        </Tooltip>
-    );
-}
-
 /**
  * Props accepted by `<OverviewExpandableCard>`.
  */
@@ -190,10 +149,15 @@ export function OverviewExpandableCard(
     const [ expanded, setExpanded ] = useState(false);
     const drawerId = useId();
 
-    const singleTeamColor = tone === 'default' && teams.length === 1
-        ? { dark: teams[0].colourDark, light: teams[0].colourLight }
+    const singleTeam = teams.length === 1 ? teams[0] : undefined;
+    const singleTeamColor = tone === 'default' && singleTeam
+        ? { dark: singleTeam.colourDark, light: singleTeam.colourLight }
+        : undefined;
+    const singleTeamLabel = singleTeam
+        ? `${singleTeam.name}: ${pluralize(singleTeam.count, unitLabel)}`
         : undefined;
     const totalCount = teams.reduce((sum, team) => sum + team.count, 0);
+    const totalLabel = `${pluralize(totalCount, unitLabel)} across ${teams.length} teams`;
 
     const handleToggle = () => setExpanded(current => !current);
 
@@ -203,34 +167,43 @@ export function OverviewExpandableCard(
                 aria-controls={expanded ? drawerId : undefined}
                 aria-expanded={expanded}
                 onClick={handleToggle}>
-                <Stack
-                    direction="row"
-                    spacing={1.5}
-                    sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
-                    <IconBadge
-                        customColor={singleTeamColor}
-                        size="sm"
-                        tone={tone === 'default' ? 'info' : tone}>
-                        {icon}
-                    </IconBadge>
-                    <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                        <Typography color="textPrimary" noWrap variant="subtitle2">
-                            {title}
-                        </Typography>
-                        <Typography color="textSecondary" noWrap variant="body2">
-                            {subtitle}
-                        </Typography>
-                    </Box>
-                    { teams.length === 1 &&
-                        <TeamCountChip team={teams[0]} unitLabel={unitLabel} /> }
-                    { teams.length > 1 &&
-                        <TotalCountChip
-                            count={totalCount}
-                            teamCount={teams.length}
-                            tone={tone}
-                            unitLabel={unitLabel} /> }
-                    <ExpandChevron expanded={expanded} fontSize="small" />
-                </Stack>
+                <IconBadge
+                    customColor={singleTeamColor}
+                    size="sm"
+                    tone={tone === 'default' ? 'info' : tone}>
+                    {icon}
+                </IconBadge>
+                <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+                    <Typography color="textPrimary" noWrap variant="subtitle2">
+                        {title}
+                    </Typography>
+                    <Typography color="textSecondary" noWrap variant="body2">
+                        {subtitle}
+                    </Typography>
+                </Box>
+                { !!singleTeam &&
+                    <Tooltip title={singleTeamLabel}>
+                        <StyledTeamChip
+                            aria-label={singleTeamLabel}
+                            colourDark={singleTeam.colourDark}
+                            colourLight={singleTeam.colourLight}
+                            label={
+                                <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                                    <TeamDot color="currentColor" size={6} />
+                                    <span>{singleTeam.count}</span>
+                                </Stack>
+                            }
+                            size="small" />
+                    </Tooltip> }
+                { teams.length > 1 &&
+                    <Tooltip title={totalLabel}>
+                        <StyledTotalChip
+                            aria-label={totalLabel}
+                            cardTone={tone}
+                            label={totalCount}
+                            size="small" />
+                    </Tooltip> }
+                <ExpandChevron expanded={expanded} fontSize="small" />
             </OverviewToggleRow>
 
             { !!collapsedFooter &&
@@ -270,7 +243,9 @@ const ExpandableCardRoot = styled(Card, {
 });
 
 const OverviewToggleRow = styled(ButtonBase)(({ theme }) => ({
+    alignItems: 'center',
     display: 'flex',
+    gap: theme.spacing(1.5),
     padding: theme.spacing(1.25, 1.5),
     textAlign: 'left',
     transition: theme.transitions.create('background-color', {
@@ -301,7 +276,6 @@ const StyledTotalChip = styled(Chip, {
 
     return {
         flexShrink: 0,
-        fontVariantNumeric: 'tabular-nums',
         variants: [
             {
                 props: { cardTone: 'default' },

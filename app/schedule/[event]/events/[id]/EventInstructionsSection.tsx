@@ -84,46 +84,38 @@ export function EventInstructionsSection(props: EventInstructionsSectionProps) {
                         No instructions have been written yet…
                     </Typography>
                 </Stack> }
-            { populated.length > 0 && !showTeamHeaders &&
-                <Stack
-                    direction="row"
-                    spacing={1.5}
-                    sx={{ alignItems: 'flex-start', px: 1.5, py: 1.125 }}>
-                    <Box sx={{ display: 'inline-flex', flexShrink: 0, mt: 0.25 }}>
-                        { editor ??
-                            <AssignmentOutlinedIcon
-                                fontSize="small"
-                                sx={{ color: 'text.secondary' }} /> }
-                    </Box>
-                    <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                        <Markdown content={populated[0].description!} variant="body2" />
-                    </Box>
-                </Stack> }
-            { populated.length > 0 && showTeamHeaders &&
-                populated.map((entry, index) => {
-                    const label = showShiftNames
-                        ? `${entry.teamName} · ${entry.shiftName}`
-                        : entry.teamName;
+            { populated.map((entry, index) => {
+                const label = showShiftNames
+                    ? `${entry.teamName} · ${entry.shiftName}`
+                    : entry.teamName;
+                const leading = index === 0
+                    ? (editor ?? (!showTeamHeaders
+                        ? <AssignmentOutlinedIcon
+                            fontSize="small"
+                            sx={{ color: 'text.secondary' }} />
+                        : undefined))
+                    : undefined;
 
-                    return (
-                        <Stack
-                            key={entry.shiftId}
-                            direction="row"
-                            spacing={1.5}
-                            sx={{ alignItems: 'flex-start', px: 1.5, py: 1.125 }}>
-                            { !!editor && index === 0 &&
-                                <Box sx={{ display: 'inline-flex', flexShrink: 0, mt: 0.25 }}>
-                                    {editor}
-                                </Box> }
-                            { !!editor && index > 0 &&
-                                <Box sx={{ flexShrink: 0, width: 20 }} /> }
-                            <Stack spacing={0.5} sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                                <TeamLabel color={entry.teamColour} name={label} />
-                                <Markdown content={entry.description!} variant="body2" />
-                            </Stack>
+                return (
+                    <Stack
+                        key={entry.shiftId}
+                        direction="row"
+                        spacing={1.5}
+                        sx={{ alignItems: 'flex-start', px: 1.5, py: 1.125 }}>
+                        { !!leading &&
+                            <Box sx={{ display: 'inline-flex', flexShrink: 0, mt: 0.25 }}>
+                                {leading}
+                            </Box> }
+                        { !!editor && index > 0 &&
+                            <Box sx={{ flexShrink: 0, width: 20 }} /> }
+                        <Stack spacing={0.5} sx={{ flex: '1 1 auto', minWidth: 0 }}>
+                            { showTeamHeaders &&
+                                <TeamLabel color={entry.teamColour} name={label} /> }
+                            <Markdown content={entry.description!} variant="body2" />
                         </Stack>
-                    );
-                }) }
+                    </Stack>
+                );
+            }) }
         </ScheduleSection>
     );
 }

@@ -64,6 +64,26 @@ export default async function ScheduleActiveEventsPage(
         new EventTickets(event).getTicketedActivityIds(),
     ]);
 
+    const renderActivityRow = (
+        entry: ActiveProgramEntry,
+        time: string,
+        state: 'active' | 'default' = 'default',
+        progress?: number,
+    ) => (
+        <ProgramActivityRow
+            key={entry.timeslotId}
+            activityId={entry.activityId}
+            eventSlug={event.slug}
+            favourited={favouritedActivityIds.has(entry.activityId)}
+            hidden={entry.hidden}
+            progress={progress}
+            state={state}
+            subtitle={entry.locationLabel}
+            ticketed={ticketedActivityIds.has(entry.activityId)}
+            time={time}
+            title={entry.title} />
+    );
+
     const { main, ongoing, upcomingSoon } = overview;
     const hasAny = main.length > 0 || upcomingSoon.length > 0 || ongoing.length > 0;
     const description = formatHeaderDescription(
@@ -91,60 +111,29 @@ export default async function ScheduleActiveEventsPage(
                                 const timing = getTimeslotTiming(
                                     entry.startMs, entry.endMs, nowMs);
 
-                                return (
-                                    <ProgramActivityRow
-                                        key={entry.timeslotId}
-                                        activityId={entry.activityId}
-                                        eventSlug={event.slug}
-                                        favourited={favouritedActivityIds.has(entry.activityId)}
-                                        hidden={entry.hidden}
-                                        progress={timing.progress}
-                                        state="active"
-                                        subtitle={entry.locationLabel}
-                                        ticketed={ticketedActivityIds.has(entry.activityId)}
-                                        time={`until ${formatDate(end, 'HH:mm')}`}
-                                        title={entry.title} />
-                                );
+                                return renderActivityRow(
+                                    entry,
+                                    `until ${formatDate(end, 'HH:mm')}`,
+                                    'active',
+                                    timing.progress);
                             }) }
                         </ScheduleSection> }
                     { upcomingSoon.length > 0 &&
                         <ScheduleSection title="Starting in the next 30 min">
-                            { upcomingSoon.map(entry => (
-                                <ProgramActivityRow
-                                    key={entry.timeslotId}
-                                    activityId={entry.activityId}
-                                    eventSlug={event.slug}
-                                    favourited={favouritedActivityIds.has(entry.activityId)}
-                                    hidden={entry.hidden}
-                                    state="default"
-                                    subtitle={entry.locationLabel}
-                                    ticketed={ticketedActivityIds.has(entry.activityId)}
-                                    time={formatMinutesUntil(entry.startMs, nowMs)}
-                                    title={entry.title} />
-                            )) }
+                            { upcomingSoon.map(entry =>
+                                renderActivityRow(
+                                    entry, formatMinutesUntil(entry.startMs, nowMs))) }
                         </ScheduleSection> }
                     { ongoing.length > 0 &&
                         <OngoingEventsDrawer
                             defaultExpanded={!main.length && !upcomingSoon.length}
                             subtitle={formatOngoingPreview(ongoing)}
                             title={pluralize(ongoing.length, 'ongoing & all-day space')}>
-                            { ongoing.map(entry => {
-                                const end = toEventTime(entry.endMs, event.timeZone);
-
-                                return (
-                                    <ProgramActivityRow
-                                        key={entry.timeslotId}
-                                        activityId={entry.activityId}
-                                        eventSlug={event.slug}
-                                        favourited={favouritedActivityIds.has(entry.activityId)}
-                                        hidden={entry.hidden}
-                                        state="default"
-                                        subtitle={entry.locationLabel}
-                                        ticketed={ticketedActivityIds.has(entry.activityId)}
-                                        time={`until ${formatDate(end, 'HH:mm')}`}
-                                        title={entry.title} />
-                                );
-                            }) }
+                            { ongoing.map(entry =>
+                                renderActivityRow(
+                                    entry,
+                                    `until ${formatDate(
+                                        toEventTime(entry.endMs, event.timeZone), 'HH:mm')}`)) }
                         </OngoingEventsDrawer> }
                 </Stack> }
         </Page>

@@ -24,7 +24,6 @@ import { MapLinkButton } from '../../components/MapLinkButton';
 import { Page } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { TeamDot } from '../../components/TeamDot';
 import { compareTimeslots, formatProgramLocationLabel, formatTimeRange, getTimeslotTiming,
     toEventTime } from '../../lib/programTime';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
@@ -317,25 +316,7 @@ export default async function ScheduleEventPage(
                     eventSlug={event.slug}
                     eventTitle={activity.title}
                     instructions={shiftInstructions} />
-                { volunteerRows.length > 0 && !volunteerWindow.hasOverflow &&
-                    <ScheduleSection muted={allVolunteersPast} title="Volunteers">
-                        { volunteerRows.map(shift => (
-                            <ScheduleListRow
-                                key={shift.id}
-                                chevron={!!shift.href}
-                                href={shift.href}
-                                leading={
-                                    <TeamDot
-                                        color={shift.teamColour}
-                                        muted={shift.state === 'past'} />
-                                }
-                                progress={shift.progress}
-                                state={shift.state}
-                                title={shift.name}
-                                trailing={shift.time} />
-                        )) }
-                    </ScheduleSection> }
-                { volunteerWindow.hasOverflow &&
+                { volunteerRows.length > 0 &&
                     <EventVolunteersSection
                         key={activityId}
                         allPast={allVolunteersPast}

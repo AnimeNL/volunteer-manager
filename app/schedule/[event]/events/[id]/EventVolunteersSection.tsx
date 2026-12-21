@@ -46,27 +46,36 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
     const { allPast, hiddenHint, shifts, totalHidden } = props;
     const [ expanded, setExpanded ] = useState(false);
 
-    const visible = expanded ? shifts : shifts.filter(shift => shift.focused);
+    const visible = expanded || totalHidden === 0
+        ? shifts
+        : shifts.filter(shift => shift.focused);
+
+    const section = (
+        <ScheduleSection muted={allPast} title="Volunteers">
+            { visible.map(shift => (
+                <ScheduleListRow
+                    key={shift.id}
+                    chevron={!!shift.href}
+                    href={shift.href}
+                    leading={
+                        <TeamDot
+                            color={shift.teamColour}
+                            muted={shift.state === 'past'} />
+                    }
+                    progress={shift.progress}
+                    state={shift.state}
+                    title={shift.name}
+                    trailing={shift.time} />
+            )) }
+        </ScheduleSection>
+    );
+
+    if (totalHidden === 0)
+        return section;
 
     return (
         <Stack spacing={1} useFlexGap>
-            <ScheduleSection muted={allPast} title="Volunteers">
-                { visible.map(shift => (
-                    <ScheduleListRow
-                        key={shift.id}
-                        chevron={!!shift.href}
-                        href={shift.href}
-                        leading={
-                            <TeamDot
-                                color={shift.teamColour}
-                                muted={shift.state === 'past'} />
-                        }
-                        progress={shift.progress}
-                        state={shift.state}
-                        title={shift.name}
-                        trailing={shift.time} />
-                )) }
-            </ScheduleSection>
+            {section}
             <Stack
                 direction="row"
                 spacing={1.5}

@@ -8,7 +8,6 @@ import { useState } from 'react';
 
 import type { SchedulerEvent, SchedulerEventColor, SchedulerResource }
     from '@mui/x-scheduler-premium/models';
-import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -109,14 +108,6 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
 
     const visibleDate = new Date(activeDay.date);
 
-    const handlePreviousDay = () => {
-        setSelectedDayIndex(index => Math.max(0, index - 1));
-    };
-
-    const handleNextDay = () => {
-        setSelectedDayIndex(index => Math.min(days.length - 1, index + 1));
-    };
-
     return (
         <>
             <MuiLicense />
@@ -128,33 +119,32 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
                     }}>
                         <IconButton aria-label="Previous day"
                                     disabled={activeDayIndex <= 0}
-                                    onClick={handlePreviousDay}
+                                    onClick={() => setSelectedDayIndex(i => Math.max(0, i - 1))}
                                     size="small">
                             <ChevronLeftIcon />
                         </IconButton>
-                        <Typography component="div" variant="subtitle2" sx={{ fontWeight: 600 }}>
+                        <Typography component="div" variant="subtitle2">
                             {activeDay.label}
                         </Typography>
                         <IconButton aria-label="Next day"
                                     disabled={activeDayIndex >= days.length - 1}
-                                    onClick={handleNextDay}
+                                    onClick={() => setSelectedDayIndex(
+                                        i => Math.min(days.length - 1, i + 1))}
                                     size="small">
                             <ChevronRightIcon />
                         </IconButton>
                     </Stack>
                 </Card> }
             <Card>
-                <Box sx={{ height: kVendorCalendarHeightPx, width: '100%' }}>
-                    <StandaloneCompactDayViewPremium
-                        dateLocale="en-GB"
-                        displayTimezone={timeZone}
-                        events={events}
-                        readOnly
-                        resources={resources}
-                        showCurrentTimeIndicator={showCurrentTimeIndicator}
-                        sx={{ border: 'none' }}
-                        visibleDate={visibleDate} />
-                </Box>
+                <StandaloneCompactDayViewPremium
+                    dateLocale="en-GB"
+                    displayTimezone={timeZone}
+                    events={events}
+                    readOnly
+                    resources={resources}
+                    showCurrentTimeIndicator={showCurrentTimeIndicator}
+                    sx={{ border: 'none', height: kVendorCalendarHeightPx, width: '100%' }}
+                    visibleDate={visibleDate} />
             </Card>
         </>
     );
