@@ -151,7 +151,7 @@ test.describe('Content Security Policy', () => {
                 `/admin/organisation/accounts/${kBootstrapVolunteer.userId}/permissions`;
             const permissionsResponse = await page.goto(permissionsUrl);
             expect(permissionsResponse?.status()).toBe(200);
-            await expect(page.getByRole('grid')).toBeVisible();
+            await expect(page.getByRole('treegrid')).toBeVisible();
 
             const permissionsHeaders = permissionsResponse?.headers() ?? {};
             const permissionsCsp =
@@ -160,7 +160,7 @@ test.describe('Content Security Policy', () => {
             const permissionsNonce = extractNonce(permissionsCsp ?? '');
             expect(permissionsNonce).toBeTruthy();
 
-            await page.getByRole('grid').getByRole('checkbox').first().click();
+            await page.getByRole('treegrid').getByRole('checkbox').first().click();
             await page.getByRole('button', { name: 'Save changes' }).click();
             await expect(page.getByRole('button', { name: 'Save changes' })).not.toBeVisible();
 

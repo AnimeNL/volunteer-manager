@@ -7,11 +7,11 @@ import crypto from 'node:crypto';
 import type { DBConnection } from '@lib/database';
 import type { E2eDatabase } from './Database';
 import {
-    tContent, tEnvironments, tEnvironmentsEvents, tEvents, tEventsTeams, tLogs, tRoles, tTasks,
-    tTeams, tTeamsRoles, tUsers, tUsersAuth, tUsersEvents, tUsersEventsPreferencesAvailability,
-    tUsersEventsPreferencesHotel, tUsersEventsPreferencesParticipation,
-    tUsersEventsPreferencesRefunds, tUsersEventsPreferencesTraining, tUsersPasskeys, tUsersSessions,
-    tUsersSettings,
+    tContent, tEnvironments, tEnvironmentsEvents, tEvents, tEventsTeams, tLogs, tPermissions,
+    tRoles, tTasks, tTeams, tTeamsRoles, tUsers, tUsersAuth, tUsersEvents,
+    tUsersEventsPreferencesAvailability, tUsersEventsPreferencesHotel,
+    tUsersEventsPreferencesParticipation, tUsersEventsPreferencesRefunds,
+    tUsersEventsPreferencesTraining, tUsersPasskeys, tUsersSessions, tUsersSettings,
 } from '@lib/database';
 
 import {
@@ -173,6 +173,15 @@ const content: InsertableRow<typeof tContent>[] = [
     },
 ];
 
+const permissions: InsertableRow<typeof tPermissions>[] = [
+    {
+        permissionId: 'event.visible',
+        permissionName: 'Event visibility',
+        permissionDescription: 'Whether hidden events are visible to the user.',
+        permissionWarning: false,
+    },
+];
+
 const users: InsertableRow<typeof tUsers>[] = [
     {
         userId: kBootstrapVolunteer.userId,
@@ -254,6 +263,7 @@ const kBootstrapTables: readonly BootstrapTableEntry[] = [
     defineBootstrapTable(tEventsTeams, eventsTeams),
     defineBootstrapTable(tEnvironmentsEvents, environmentsEvents),
     defineBootstrapTable(tContent, content),
+    defineBootstrapTable(tPermissions, permissions),
     defineBootstrapTable(tUsers, users),
     defineBootstrapTable(tUsersAuth, usersAuth),
 
