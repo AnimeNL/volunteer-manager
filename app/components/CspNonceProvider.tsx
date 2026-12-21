@@ -21,9 +21,13 @@ interface CspNonceProviderProps {
  * Exposes the per-request CSP nonce on `globalThis.__webpack_nonce__` before child components mount
  * so third-party style injectors (`get-nonce`, `react-style-singleton`, and CodeMirror) attach the
  * active nonce to dynamically created `<style>` elements.
+ *
+ * Only sets the nonce once per document lifetime: subsequent `router.refresh()` or Server Action
+ * re-renders receive a new per-request nonce from `proxy.ts`, while the active document continues
+ * enforcing the CSP header from the initial document response.
  */
 export function CspNonceProvider(props: CspNonceProviderProps) {
-    if (typeof window !== 'undefined' && props.nonce)
+    if (typeof window !== 'undefined' && props.nonce && !globalThis.__webpack_nonce__)
         globalThis.__webpack_nonce__ = props.nonce;
 
     return null;

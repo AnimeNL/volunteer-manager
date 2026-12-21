@@ -4,7 +4,7 @@
 import { type Page, expect, test } from '@playwright/test';
 
 import { E2eDatabase } from './fixtures/Database';
-import { bootstrapDatabase, kBootstrapAdmin } from './fixtures/Bootstrap';
+import { bootstrapDatabase, kBootstrapAdmin, kBootstrapVolunteer } from './fixtures/Bootstrap';
 import { tUsersEvents } from '@lib/database';
 
 import { kRegistrationStatus } from '@lib/database';
@@ -145,6 +145,35 @@ test.describe('Content Security Policy', () => {
                 return style?.nonce;
             });
             expect(dataGridStyleNonce).toBe(logsNonce);
+            expect(await readCspViolations(page)).toEqual([]);
+
+            const permissionsUrl =
+                `/admin/organisation/accounts/${kBootstrapVolunteer.userId}/permissions`;
+            const permissionsResponse = await page.goto(permissionsUrl);
+            expect(permissionsResponse?.status()).toBe(200);
+            await expect(page.getByRole('grid')).toBeVisible();
+
+            const permissionsHeaders = permissionsResponse?.headers() ?? {};
+            const permissionsCsp =
+                permissionsHeaders['content-security-policy'] ??
+                permissionsHeaders['content-security-policy-report-only'];
+            const permissionsNonce = extractNonce(permissionsCsp ?? '');
+            expect(permissionsNonce).toBeTruthy();
+
+            await page.getByRole('grid').getByRole('checkbox').first().click();
+            await page.getByRole('button', { name: 'Save changes' }).click();
+            await expect(page.getByRole('button', { name: 'Save changes' })).not.toBeVisible();
+
+            const refreshedNonces = await page.evaluate(() => {
+                const style = document.querySelector<HTMLStyleElement>(
+                    'style[href^="/MuiDataGridVariables-"]');
+                return {
+                    dataGridStyleNonce: style?.nonce,
+                    webpackNonce: (globalThis as { __webpack_nonce__?: string }).__webpack_nonce__,
+                };
+            });
+            expect(refreshedNonces.webpackNonce).toBe(permissionsNonce);
+            expect(refreshedNonces.dataGridStyleNonce).toBe(permissionsNonce);
             expect(await readCspViolations(page)).toEqual([]);
 
             const scheduleResponse = await page.goto('/schedule/2026');
