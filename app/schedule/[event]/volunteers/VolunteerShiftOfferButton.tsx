@@ -50,13 +50,13 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
 
     return (
         <>
-            <OfferButton
+            <ShiftActionPillButton
                 disabled={!!offerStatus}
                 onClick={() => setOpen(true)}
                 size="small"
                 startIcon={ <SwapHorizIcon fontSize="small" /> }>
                 Offer
-            </OfferButton>
+            </ShiftActionPillButton>
 
             <ResponsiveConfirmationDialog
                 action={handleOffer}
@@ -88,7 +88,10 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
     );
 }
 
-const OfferButton = styled(Button)(({ theme }) => {
+/**
+ * Compact tonal pill button shared by shift offer and swap actions.
+ */
+export const ShiftActionPillButton = styled(Button)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
     return {
         ...theme.typography.caption,

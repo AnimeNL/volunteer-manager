@@ -10,7 +10,6 @@ import Box from '@mui/material/Box';
 import MuiLink from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import type { VolunteerShiftPerson } from './VolunteerDirectory';
 import { ExpandChip } from '../components/ExpandChip';
@@ -48,8 +47,9 @@ function ShiftPersonRow(props: {
         : (!showUntil && person.from ? `from ${person.from}` : undefined);
 
     return (
-        <PersonRowStack direction="row" spacing={1}>
-            <PersonIdentityStack direction="row" spacing={0.75}>
+        <Stack direction="row" spacing={1}
+               sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
                 <TeamDot color={person.teamColour} />
                 <MuiLink
                     component={Link}
@@ -61,15 +61,18 @@ function ShiftPersonRow(props: {
                     {person.name}
                 </MuiLink>
                 { person.isCrossTeam && !!person.teamName &&
-                    <PersonTeamLabel color="textSecondary" variant="caption">
+                    <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">
                         {person.teamName}
-                    </PersonTeamLabel> }
-            </PersonIdentityStack>
+                    </Typography> }
+            </Stack>
             { !!timingLabel &&
-                <PersonTiming color="textSecondary" variant="caption">
+                <Typography
+                    color="textSecondary"
+                    sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+                    variant="caption">
                     {timingLabel}
-                </PersonTiming> }
-        </PersonRowStack>
+                </Typography> }
+        </Stack>
     );
 }
 
@@ -104,9 +107,9 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
 
                     if (!expanded && index >= mobileLimit) {
                         return (
-                            <DesktopOnlyRow key={person.id}>
+                            <Box key={person.id} sx={{ display: { xs: 'none', md: 'block' } }}>
                                 {row}
-                            </DesktopOnlyRow>
+                            </Box>
                         );
                     }
 
@@ -114,7 +117,7 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
                 }) }
             </Stack>
             { hasMobileOverflow &&
-                <OverflowRow desktopHidden={!hasDesktopOverflow}>
+                <Box sx={{ display: hasDesktopOverflow ? undefined : { md: 'none' }, pt: 0.5 }}>
                     <ExpandChip
                         clickable
                         label={
@@ -123,12 +126,14 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
                                 { !expanded && hasDesktopOverflow &&
                                     mobileLimit !== kMaxVisiblePeople &&
                                     <>
-                                        <MobileOnlyCount>
+                                        <Box component="span" sx={{ display: { md: 'none' } }}>
                                             +{people.length - mobileLimit} more
-                                        </MobileOnlyCount>
-                                        <DesktopOnlyCount>
+                                        </Box>
+                                        <Box
+                                            component="span"
+                                            sx={{ display: { xs: 'none', md: 'inline' } }}>
                                             +{people.length - kMaxVisiblePeople} more
-                                        </DesktopOnlyCount>
+                                        </Box>
                                     </> }
                                 { !expanded &&
                                     (!hasDesktopOverflow || mobileLimit === kMaxVisiblePeople) &&
@@ -137,64 +142,7 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
                         }
                         onClick={() => setExpanded(prev => !prev)}
                         size="small" />
-                </OverflowRow> }
+                </Box> }
         </>
     );
 }
-
-const PersonRowStack = styled(Stack)({
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minWidth: 0,
-});
-
-const PersonIdentityStack = styled(Stack)({
-    alignItems: 'center',
-    minWidth: 0,
-});
-
-const PersonTeamLabel = styled(Typography)({
-    flexShrink: 0,
-});
-
-const PersonTiming = styled(Typography)({
-    flexShrink: 0,
-    fontVariantNumeric: 'tabular-nums',
-    whiteSpace: 'nowrap',
-});
-
-const DesktopOnlyRow = styled(Box)(({ theme }) => ({
-    display: 'none',
-    [theme.breakpoints.up('md')]: {
-        display: 'block',
-    },
-}));
-
-const OverflowRow = styled(Box, {
-    shouldForwardProp: prop => prop !== 'desktopHidden',
-})<{ desktopHidden: boolean }>(({ theme }) => ({
-    paddingTop: theme.spacing(0.5),
-    variants: [
-        {
-            props: { desktopHidden: true },
-            style: {
-                [theme.breakpoints.up('md')]: {
-                    display: 'none',
-                },
-            },
-        },
-    ],
-}));
-
-const MobileOnlyCount = styled('span')(({ theme }) => ({
-    [theme.breakpoints.up('md')]: {
-        display: 'none',
-    },
-}));
-
-const DesktopOnlyCount = styled('span')(({ theme }) => ({
-    display: 'none',
-    [theme.breakpoints.up('md')]: {
-        display: 'inline',
-    },
-}));

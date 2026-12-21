@@ -16,6 +16,7 @@ import Typography from '@mui/material/Typography';
 
 import { Header } from '../../components/Header';
 import { Page } from '../../components/Page';
+import { ShiftDetailTile } from '../../volunteers/VolunteerShiftDetails';
 import { ShiftSwapResponseActions } from './ShiftSwapResponseActions';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatTimeRange, toEventTime } from '../../lib/programTime';
@@ -24,29 +25,7 @@ import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 import db, { tScheduleSwaps } from '@lib/database';
 
-import { kIconBadgeSmBorderRadiusPx } from '../../Constants';
 import { kScheduleSwapStatus } from '@lib/database';
-
-function ShiftSummaryTile(props: { highlight?: boolean; label: string; time: string; title: string }) {
-    return (
-        <Grid size={{ xs: 12, md: 6 }}>
-            <Stack spacing={0.5} sx={{
-                bgcolor: 'm3.sheet',
-                borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
-                outline: props.highlight ? '1.5px solid' : undefined,
-                outlineColor: props.highlight ? 'primary.main' : undefined,
-                px: 1.5,
-                py: 1.25,
-            }}>
-                <Typography color={props.highlight ? 'primary' : 'textSecondary'} variant="overline">
-                    {props.label}
-                </Typography>
-                <Typography sx={{ fontWeight: 600 }} variant="body2">{props.title}</Typography>
-                <Typography color="textSecondary" variant="caption">{props.time}</Typography>
-            </Stack>
-        </Grid>
-    );
-}
 
 /**
  * Recipient confirmation page for a shareable shift-swap invite link, bound strictly to
@@ -151,15 +130,22 @@ export default async function ScheduleShiftSwapPage(
                                 Accepting updates both schedules immediately.
                             </Typography>
                             <Grid container spacing={1.5}>
-                                <ShiftSummaryTile
-                                    label="You give up"
-                                    time={formatShiftTime(tgt.startMs, tgt.endMs)}
-                                    title={tgtShift.name} />
-                                <ShiftSummaryTile
-                                    highlight
-                                    label="You take"
-                                    time={formatShiftTime(req.startMs, req.endMs)}
-                                    title={reqShift.name} />
+                                <ShiftDetailTile halfWidth heading="You give up">
+                                    <Typography sx={{ fontWeight: 600 }} variant="body2">
+                                        {tgtShift.name}
+                                    </Typography>
+                                    <Typography color="textSecondary" variant="caption">
+                                        {formatShiftTime(tgt.startMs, tgt.endMs)}
+                                    </Typography>
+                                </ShiftDetailTile>
+                                <ShiftDetailTile halfWidth heading="You take" highlight>
+                                    <Typography sx={{ fontWeight: 600 }} variant="body2">
+                                        {reqShift.name}
+                                    </Typography>
+                                    <Typography color="textSecondary" variant="caption">
+                                        {formatShiftTime(req.startMs, req.endMs)}
+                                    </Typography>
+                                </ShiftDetailTile>
                             </Grid>
                             <ShiftSwapResponseActions eventSlug={event.slug} token={token} />
                         </Stack>

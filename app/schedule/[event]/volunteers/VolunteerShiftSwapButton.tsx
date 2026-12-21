@@ -8,7 +8,7 @@ import { useState, useTransition } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button, { buttonClasses } from '@mui/material/Button';
+import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import Stack from '@mui/material/Stack';
@@ -18,7 +18,7 @@ import { styled } from '@mui/material/styles';
 
 import type { PendingShiftSwap, ShiftSwapCandidate, ShiftSwapState } from './VolunteerDirectory';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
-import { mixColor } from '../lib/scheduleStyles';
+import { ShiftActionPillButton } from './VolunteerShiftOfferButton';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
@@ -116,13 +116,13 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
 
     return (
         <>
-            <SwapPillButton
+            <ShiftActionPillButton
                 disabled={!swapState.eligible}
                 onClick={() => setOpen(true)}
                 size="small"
                 startIcon={ <SwapHorizIcon fontSize="small" /> }>
                 Swap
-            </SwapPillButton>
+            </ShiftActionPillButton>
 
             { swapState.eligible &&
                 <ResponsiveDialog
@@ -151,7 +151,7 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                     <Stack key={group.dayLabel} spacing={0.75}>
                                         <Typography
                                             color="textSecondary"
-                                            sx={{ fontWeight: 600, px: 0.25 }}
+                                            sx={{ px: 0.25 }}
                                             variant="overline">
                                             {group.dayLabel}
                                         </Typography>
@@ -206,20 +206,22 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                 Send this link to <strong>{targetName}</strong>. Only they can
                                 accept it, and nothing changes until they do.
                             </Typography>
-                            <Box sx={{
-                                bgcolor: 'm3.sheet',
-                                borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
-                                color: 'primary.main',
-                                fontFamily: 'monospace',
-                                fontSize: '0.75rem',
-                                overflow: 'hidden',
-                                px: 1.5,
-                                py: 1,
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                            }}>
+                            <Typography
+                                component="div"
+                                sx={{
+                                    bgcolor: 'm3.sheet',
+                                    borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
+                                    color: 'primary.main',
+                                    fontFamily: 'monospace',
+                                    overflow: 'hidden',
+                                    px: 1.5,
+                                    py: 1,
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                }}
+                                variant="caption">
                                 {swapUrl}
-                            </Box>
+                            </Typography>
                             <Button
                                 fullWidth
                                 onClick={() => handleCopy(swapUrl)}
@@ -282,7 +284,7 @@ export function VolunteerShiftSwapBanner(props: {
     }
 
     return (
-        <Stack>
+        <Stack spacing={1}>
             <SwapBanner spacing={1}>
                 <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
                     <SwapHorizIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} />
@@ -309,31 +311,13 @@ export function VolunteerShiftSwapBanner(props: {
                 </Stack>
             </SwapBanner>
             <Collapse in={!!error} unmountOnExit>
-                <Alert severity="error" onClose={() => setError(undefined)} sx={{ mt: 1 }}>
+                <Alert severity="error" onClose={() => setError(undefined)}>
                     {error}
                 </Alert>
             </Collapse>
         </Stack>
     );
 }
-
-const SwapPillButton = styled(Button)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        ...theme.typography.caption,
-        backgroundColor: mixColor(palette.m3.sheet, 45),
-        color: palette.text.primary,
-        flexShrink: 0,
-        fontWeight: 500,
-        minWidth: 0,
-        padding: theme.spacing(0.375, 1.375),
-        '&:hover': { backgroundColor: mixColor(palette.m3.sheet, 65) },
-        [`&.${buttonClasses.disabled}`]: {
-            backgroundColor: mixColor(palette.m3.sheet, 30),
-            color: palette.text.disabled,
-        },
-    };
-});
 
 const CandidateRow = styled('button', {
     shouldForwardProp: prop => prop !== 'selected',

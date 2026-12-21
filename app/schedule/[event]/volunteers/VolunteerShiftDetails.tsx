@@ -62,7 +62,6 @@ function NoReliefIndicator(props: { variant: 'inline' | 'pill' }) {
                 sx={{
                     bgcolor: mixColor('var(--mui-palette-warning-main)', 16),
                     color: 'warning.main',
-                    height: 22,
                 }} />
         );
     }
@@ -82,9 +81,13 @@ function NoReliefIndicator(props: { variant: 'inline' | 'pill' }) {
     );
 }
 
-function ShiftDetailTile(props: React.PropsWithChildren<{
+/**
+ * Reusable tonal tile for shift details and swap comparison summaries.
+ */
+export function ShiftDetailTile(props: React.PropsWithChildren<{
     halfWidth: boolean;
     heading: React.ReactNode;
+    highlight?: boolean;
     trailing?: React.ReactNode;
 }>) {
     return (
@@ -92,6 +95,8 @@ function ShiftDetailTile(props: React.PropsWithChildren<{
             <Stack spacing={0.75} sx={{
                 bgcolor: 'm3.sheet',
                 borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
+                outline: props.highlight ? '1.5px solid' : undefined,
+                outlineColor: props.highlight ? 'primary.main' : undefined,
                 px: 1.5,
                 py: 1.25,
             }}>
@@ -100,7 +105,9 @@ function ShiftDetailTile(props: React.PropsWithChildren<{
                     justifyContent: 'space-between',
                     minWidth: 0,
                 }}>
-                    <Typography color="textSecondary" variant="overline">
+                    <Typography
+                        color={props.highlight ? 'primary' : 'textSecondary'}
+                        variant="overline">
                         {props.heading}
                     </Typography>
                     {props.trailing}

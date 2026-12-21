@@ -110,20 +110,21 @@ function renderRosterSection(
             key={section}
             muted={isUnavailable}
             title={`${title} · ${volunteers.length}`}>
-            { volunteers.map(volunteer => (
-                <ScheduleListRow
-                    key={volunteer.id}
-                    chevron
-                    href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
-                    leading={
-                        <Box sx={{ opacity: isUnavailable ? 0.55 : 1 }}>
-                            <Avatar src={volunteer.avatar}>{volunteer.name}</Avatar>
-                        </Box>
-                    }
-                    subtitle={renderVolunteerSubtitle(volunteer, section)}
-                    title={renderVolunteerTitle(volunteer)}
-                    virtualizeHeight={60} />
-            )) }
+            { volunteers.map(volunteer => {
+                const avatar = <Avatar src={volunteer.avatar}>{volunteer.name}</Avatar>;
+                return (
+                    <ScheduleListRow
+                        key={volunteer.id}
+                        chevron
+                        href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
+                        leading={
+                            isUnavailable ? <Box sx={{ opacity: 0.55 }}>{avatar}</Box> : avatar
+                        }
+                        subtitle={renderVolunteerSubtitle(volunteer, section)}
+                        title={renderVolunteerTitle(volunteer)}
+                        virtualizeHeight={60} />
+                );
+            }) }
         </ScheduleSection>
     );
 }
