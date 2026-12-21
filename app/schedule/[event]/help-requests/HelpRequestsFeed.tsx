@@ -235,23 +235,21 @@ export function HelpRequestsFeed(props: HelpRequestsFeedProps) {
     return (
         <Stack spacing={2} useFlexGap>
             { active.length > 0 &&
-                <Stack spacing={0.75} useFlexGap>
+                <Stack spacing={1.25} useFlexGap>
                     <Typography
                         color="textSecondary"
                         component="h2"
-                        sx={{ px: 0.5 }}
+                        sx={{ mb: -0.5, px: 0.5 }}
                         variant="overline">
                         Active requests · {active.length}
                     </Typography>
-                    <Stack spacing={1.25} useFlexGap>
-                        { active.map(request => (
-                            <ActiveHelpRequestCard
-                                key={request.id}
-                                eventSlug={eventSlug}
-                                highlighted={selectedRequest === `${request.id}`}
-                                request={request} />
-                        )) }
-                    </Stack>
+                    { active.map(request => (
+                        <ActiveHelpRequestCard
+                            key={request.id}
+                            eventSlug={eventSlug}
+                            highlighted={selectedRequest === `${request.id}`}
+                            request={request} />
+                    )) }
                 </Stack> }
 
             { closed.length > 0 &&

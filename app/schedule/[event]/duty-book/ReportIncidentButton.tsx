@@ -10,7 +10,6 @@ import AddIcon from '@mui/icons-material/Add';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
-import { styled } from '@mui/material/styles';
 
 import type { DutyBookTeam } from './DutyBook';
 
@@ -47,21 +46,28 @@ export function ReportIncidentButton(props: ReportIncidentButtonProps) {
 
     return (
         <>
-            <DesktopReportButton
+            <Button
                 color="primary"
                 onClick={handleOpen}
                 size="small"
                 startIcon={ <AddIcon fontSize="small" /> }
+                sx={{ display: { xs: 'none', md: 'inline-flex' }, whiteSpace: 'nowrap' }}
                 variant="contained">
                 Report incident
-            </DesktopReportButton>
+            </Button>
 
             <Tooltip title="Report incident">
-                <MobileReportButton
+                <IconButton
                     aria-label="Report incident"
-                    onClick={handleOpen}>
+                    onClick={handleOpen}
+                    sx={{
+                        bgcolor: 'primary.main',
+                        color: 'primary.contrastText',
+                        display: { xs: 'inline-flex', md: 'none' },
+                        '&:hover': { bgcolor: 'primary.main', opacity: 0.9 },
+                    }}>
                     <AddIcon fontSize="small" />
-                </MobileReportButton>
+                </IconButton>
             </Tooltip>
 
             { hasOpened &&
@@ -74,30 +80,3 @@ export function ReportIncidentButton(props: ReportIncidentButtonProps) {
         </>
     );
 }
-
-const DesktopReportButton = styled(Button)(({ theme }) => ({
-    display: 'none',
-    whiteSpace: 'nowrap',
-
-    [theme.breakpoints.up('md')]: {
-        display: 'inline-flex',
-    },
-}));
-
-const MobileReportButton = styled(IconButton)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: palette.primary.main,
-        color: palette.primary.contrastText,
-
-        '&:hover': {
-            backgroundColor: palette.primary.main,
-            opacity: 0.9,
-        },
-
-        [theme.breakpoints.up('md')]: {
-            display: 'none',
-        },
-    };
-});

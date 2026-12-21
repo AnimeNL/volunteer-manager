@@ -82,28 +82,23 @@ export function FeedbackRow(props: FeedbackRowProps) {
                             borderRadius: 1,
                             color: 'secondary.contrastText',
                             p: 1.25,
-                        }}
-                        useFlexGap>
-                        <Stack
-                            direction="row"
-                            spacing={0.75}
-                            sx={{ alignItems: 'center', typography: 'caption' }}
-                            useFlexGap>
+                        }}>
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                             <TaskAltOutlinedIcon fontSize="inherit" sx={{ flexShrink: 0 }} />
-                            <Typography color="inherit" variant="subtitle2">
+                            <Typography variant="subtitle2">
                                 {response.author ?? 'AnimeCon team'}
                             </Typography>
                             { !!response.date &&
                                 <>
-                                    <Typography color="inherit" sx={{ opacity: 0.7 }} variant="caption">
+                                    <Typography sx={{ opacity: 0.7 }} variant="caption">
                                         ·
                                     </Typography>
-                                    <Typography color="inherit" sx={{ opacity: 0.8 }} variant="caption">
+                                    <Typography sx={{ opacity: 0.8 }} variant="caption">
                                         {response.date}
                                     </Typography>
                                 </> }
                         </Stack>
-                        <Typography color="inherit" sx={{ whiteSpace: 'pre-line' }} variant="body2">
+                        <Typography sx={{ whiteSpace: 'pre-line' }} variant="body2">
                             {response.text}
                         </Typography>
                     </Stack> }
@@ -112,15 +107,9 @@ export function FeedbackRow(props: FeedbackRowProps) {
                     <Stack
                         direction="row"
                         spacing={0.75}
-                        sx={{
-                            alignItems: 'center',
-                            color: 'text.secondary',
-                            pt: 0.25,
-                            typography: 'caption',
-                        }}
-                        useFlexGap>
+                        sx={{ alignItems: 'center', color: 'text.secondary', pt: 0.25 }}>
                         <ScheduleOutlinedIcon fontSize="inherit" sx={{ flexShrink: 0 }} />
-                        <Typography color="inherit" sx={{ fontStyle: 'italic' }} variant="caption">
+                        <Typography sx={{ fontStyle: 'italic' }} variant="caption">
                             We’ve received your feedback and will respond as soon as possible.
                         </Typography>
                     </Stack> }
