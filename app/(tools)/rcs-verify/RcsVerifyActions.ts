@@ -50,10 +50,7 @@ const kVerifyAccessCodeData = z.object({
  * RCS opt-in and messaging workflow.
  */
 export async function verifyAccessCode(formData: unknown) {
-    return executeServerAction(formData, kVerifyAccessCodeData, async (data, props) => {
-        if (!checkRateLimit('rcs-verify-ip', props.ip ?? 'unknown', kRcsRateLimit).allowed)
-            return { success: false, error: 'Too many attempts. Please try again later.' };
-
+    return executeServerAction(formData, kVerifyAccessCodeData, async data => {
         if (!isValidVerificationCode(data.code))
             return { success: false, error: 'The verification code is invalid.' };
 
@@ -80,9 +77,6 @@ const kSendRcsMessageData = z.object({
  */
 export async function sendRcsVerificationMessage(formData: unknown) {
     return executeServerAction(formData, kSendRcsMessageData, async (data, props) => {
-        if (!checkRateLimit('rcs-send-ip', props.ip ?? 'unknown', kRcsRateLimit).allowed)
-            return { success: false, error: 'Too many requests. Please try again later.' };
-
         if (!isValidVerificationCode(data.code))
             return { success: false, error: 'The verification code is invalid.' };
 

@@ -4,8 +4,7 @@
 import type { AiSupportedModel } from './integrations/genai/Models';
 import type { GeminiApi, TextGenerationComplexity, TextGenerationThinkingLevel } from './integrations/genai/Client';
 import type { TwilioRegion } from './integrations/twilio/TwilioTypes';
-import { Cache } from '@lib/cache/Cache';
-import { invalidateCache } from '@lib/cache/invalidateCache';
+import { Cache, invalidateCache } from '@lib/cache';
 import db, { tSettings } from '@lib/database';
 
 /**

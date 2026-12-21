@@ -6,8 +6,8 @@ import { z } from 'zod/v4';
 
 import FolderCopyOutlinedIcon from '@mui/icons-material/FolderCopyOutlined';
 
-import type { CacheInvalidationPolicy, CacheInvalidationStrategy } from '@lib/cache/CacheDescriptors';
-import { Cache, serializeParams } from '@lib/cache/Cache';
+import type { CacheInvalidationPolicy, CacheInvalidationStrategy } from '@lib/cache';
+import { Cache, serializeParams } from '@lib/cache';
 import { DataTable, createDataSource, withContext, withRowModel, type Column, type ExtractRowModel }
     from '@app/admin/components/DataTable';
 import { Section } from '@app/admin/components/Section';

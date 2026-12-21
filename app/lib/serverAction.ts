@@ -1,8 +1,8 @@
 // Copyright 2024 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { forbidden, unauthorized, unstable_rethrow } from 'next/navigation';
 import { headers } from 'next/headers';
-import { unauthorized, unstable_rethrow } from 'next/navigation';
 
 import { type ZodError, type ZodType, z } from 'zod/v4';
 import type { $ZodArrayDef, $ZodNullableDef, $ZodOptionalDef, $ZodPipeDef, $ZodTypeDef } from 'zod/v4/core';
@@ -10,8 +10,17 @@ import type { $ZodArrayDef, $ZodNullableDef, $ZodOptionalDef, $ZodPipeDef, $ZodT
 import type { AuthenticationContext, User } from './auth';
 import { AccessControl } from './auth/access';
 import { RecordErrorLog, kLogSeverity } from './ErrorLog';
-import { getAuthenticationContext } from './auth';
+import { checkRateLimit, normalizeClientIp } from './RateLimit';
+import { getAuthenticationContext, getDisplayId } from './auth';
 import { runWithUserContext } from './integrations/Instrumentation';
+
+/**
+ * Default per-IP rate limit applied to unauthenticated `executeServerAction` invocations.
+ */
+const kVisitorActionRateLimit = {
+    limit: 10,
+    windowSeconds: 60,
+};
 
 
 /**
@@ -298,11 +307,26 @@ export async function executeServerAction<T extends ZodType,
         if (!allowVisitors && !authenticationContext.user)
             unauthorized();
 
+        const ip = requestHeaders.get('x-forwarded-for') ?? undefined;
+        if (!authenticationContext.user) {
+            const isProvisionedDisplay = userForTesting === undefined && !!(await getDisplayId());
+            if (!isProvisionedDisplay) {
+                const rateLimit = checkRateLimit(
+                    'visitor-action-ip', normalizeClientIp(ip), kVisitorActionRateLimit);
+                if (!rateLimit.allowed) {
+                    return {
+                        success: false,
+                        error: 'Too many requests. Please try again later.',
+                    };
+                }
+            }
+        }
+
         const props: ServerActionProps<AllowVisitors> = {
             access: authenticationContext.access,
             authenticationContext,
             host: requestHeaders.get('host') ?? 'animecon.team',
-            ip: requestHeaders.get('x-forwarded-for') ?? undefined,
+            ip,
             user: authenticationContext.user!,
         };
 

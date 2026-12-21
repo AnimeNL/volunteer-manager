@@ -5,10 +5,14 @@ import { forbidden, notFound, redirect } from 'next/navigation';
 import { z, type ZodType } from 'zod/v4';
 
 import type { User } from './auth';
-import { mockAfter } from './test/nextMocks';
+import { clearRateLimits } from './RateLimit';
 import { executeServerAction, type ServerActionImplementation } from './serverAction';
+import { mockAfter } from './test/nextMocks';
 
 describe('serverAction', () => {
+    beforeEach(() => {
+        clearRateLimits();
+    });
     function toFormData(data: Record<string, any>) {
         const formData = new FormData;
         for (const [ key, value ] of Object.entries(data)) {
@@ -810,6 +814,37 @@ describe('serverAction', () => {
 
         // Step 2: Validate that a database query was issued by the Server Action runner
         expect(mockAfter).toHaveBeenCalled();
+    });
+
+    it('rate limits unauthenticated visitor actions but not authenticated users', async () => {
+        const scheme = z.object({ /* no data */ });
+
+        let visitorInvocations = 0;
+        const visitorAction = async (formData: unknown) =>
+            executeServerAction(
+                formData, scheme, async () => { ++visitorInvocations; }, true, null);
+
+        for (let attempt = 0; attempt < 10; ++attempt) {
+            const result = await visitorAction(new FormData);
+            expect(result.success).toBe(true);
+        }
+
+        expect(visitorInvocations).toBe(10);
+
+        const throttled = await visitorAction(new FormData);
+        expect(throttled.success).toBe(false);
+        !throttled.success && expect(throttled.error).toBe(
+            'Too many requests. Please try again later.');
+        expect(visitorInvocations).toBe(10);
+
+        let userInvocations = 0;
+        const authAction = serverAction(scheme, async () => { ++userInvocations; });
+        for (let attempt = 0; attempt < 12; ++attempt) {
+            const result = await authAction(new FormData);
+            expect(result.success).toBe(true);
+        }
+
+        expect(userInvocations).toBe(12);
     });
 
 });

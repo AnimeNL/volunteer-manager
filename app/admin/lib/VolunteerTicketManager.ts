@@ -3,7 +3,7 @@
 
 import { z } from 'zod/v4';
 
-import type { CachedEvent } from '@lib/cache/Types';
+import type { CachedEvent } from '@lib/cache';
 import type { CreateTicketTaskParams } from '@lib/scheduler/tasks/CreateTicketTask';
 import type { TicketService } from '@lib/tickets/TicketService';
 import type { UpdateTicketTaskParams } from '@lib/scheduler/tasks/UpdateTicketTask';

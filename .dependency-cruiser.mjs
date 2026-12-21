@@ -40,6 +40,57 @@ const config = {
             },
         },
         {
+            name: 'no-cache-deep-imports',
+            severity: 'error',
+            comment: 'Import @lib/cache through its public barrel (app/lib/cache/index.ts).',
+            from: {
+                // `EventStateCacheEntry.ts` type-imports `CachedEvent` from `@lib/cache/Types`
+                // directly to avoid a circular dependency with `CacheDescriptors.ts`.
+                pathNot: [
+                    '^app/lib/cache/',
+                    '^app/lib/test/',
+                    '\\.test\\.tsx?$',
+                    '^app/lib/event/EventStateCacheEntry\\.ts$',
+                ],
+            },
+            to: {
+                path: '^app/lib/cache/',
+                pathNot: '^app/lib/cache/index\\.ts$',
+            },
+        },
+        {
+            name: 'no-event-deep-imports',
+            severity: 'error',
+            comment: 'Import @lib/event through its public barrel (app/lib/event/index.ts).',
+            from: {
+                // `CacheDescriptors.ts` type-imports `EventStateCacheEntry` directly so `@lib/event`
+                // does not leak its internal cache container or introduce a barrel cycle.
+                pathNot: [
+                    '^app/lib/event/',
+                    '^app/lib/test/',
+                    '\\.test\\.tsx?$',
+                    '^app/lib/cache/CacheDescriptors\\.ts$',
+                ],
+            },
+            to: {
+                path: '^app/lib/event/',
+                pathNot: '^app/lib/event/index\\.ts$',
+            },
+        },
+        {
+            name: 'no-subscriptions-deep-imports',
+            severity: 'error',
+            comment:
+                'Import @lib/subscriptions through its public barrel (app/lib/subscriptions/index.ts).',
+            from: {
+                pathNot: [ '^app/lib/subscriptions/', '^app/lib/test/', '\\.test\\.tsx?$' ],
+            },
+            to: {
+                path: '^app/lib/subscriptions/',
+                pathNot: '^app/lib/subscriptions/index\\.ts$',
+            },
+        },
+        {
             name: 'no-schedule-cross-app-imports',
             severity: 'error',
             comment:

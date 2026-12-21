@@ -12,8 +12,7 @@ import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import type { SubscriptionType } from '@lib/subscriptions';
 import db, { tTeams } from '@lib/database';
 
-import { kSubscriptionType } from '@lib/subscriptions';
-import { kTargetToTypeId } from '@lib/subscriptions/drivers/HelpDriver';
+import { kSubscriptionType, kTargetToTypeId } from '@lib/subscriptions';
 
 /**
  * Information that should be compiled for each subscription available in the system.

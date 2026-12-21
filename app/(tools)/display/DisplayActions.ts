@@ -8,7 +8,7 @@ import { forbidden } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import type { DisplayHelpRequestStatus } from '@lib/database';
-import { Publish } from '@lib/subscriptions';
+import { Publish, kTargetToTypeId } from '@lib/subscriptions';
 import { executeServerAction } from '@lib/serverAction';
 import { getDisplayId, setDisplayId } from '@lib/auth';
 import { isBefore } from '@lib/Temporal';
@@ -19,7 +19,6 @@ import db, { tActivities, tActivitiesLocations, tActivitiesTimeslots, tDisplays,
 
 import { kDisplayHelpRequestStatus, kDisplayHelpRequestTarget, kRegistrationStatus,
     kSubscriptionType } from '@lib/database';
-import { kTargetToTypeId } from '@lib/subscriptions/drivers/HelpDriver';
 
 /**
  * Interface defining an individual shift that will be shared with the display.
