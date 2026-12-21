@@ -6,8 +6,6 @@ import {
     getMockHeaders,
     getMockPathname,
     mockAfter,
-    mockCacheLife,
-    mockCacheTag,
     mockCookieStore,
     mockForbidden,
     mockNotFound,
@@ -137,8 +135,6 @@ vi.mock('next/cache', async importOriginal => {
     const actual = await importOriginal<typeof import('next/cache')>();
     return {
         ...actual,
-        cacheLife: mockCacheLife,
-        cacheTag: mockCacheTag,
         revalidatePath: mockRevalidatePath,
         revalidateTag: mockRevalidateTag,
         updateTag: mockUpdateTag,

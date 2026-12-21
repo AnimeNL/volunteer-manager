@@ -56,8 +56,6 @@ export function setMockPathname(pathname: string): void {
 
 export const mockAfter = vi.fn();
 
-export const mockCacheLife = vi.fn();
-export const mockCacheTag = vi.fn();
 export const mockRevalidatePath = vi.fn();
 export const mockRevalidateTag = vi.fn();
 export const mockUpdateTag = vi.fn();
@@ -86,8 +84,6 @@ export function resetNextMocks(): void {
 
     mockAfter.mockReset();
 
-    mockCacheLife.mockReset();
-    mockCacheTag.mockReset();
     mockRevalidatePath.mockReset();
     mockRevalidateTag.mockReset();
     mockUpdateTag.mockReset();
