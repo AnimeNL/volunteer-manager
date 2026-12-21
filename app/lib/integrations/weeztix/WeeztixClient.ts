@@ -3,7 +3,7 @@
 
 import type { z } from 'zod/v4';
 
-import { Instrumentation } from '../Instrumentation';
+import { Instrumentation, instrumentedJsonFetch } from '../Instrumentation';
 import { writeSecrets } from '@lib/Secrets';
 import { writeSettings } from '@lib/Settings';
 
@@ -251,21 +251,6 @@ export class WeeztixClient {
             operation: '/event/<Id>/guestlist',
             method: 'POST',
             body: validatedRequest,
-        });
-    }
-
-    /**
-     * Retrieves details for the specific event identified by `eventGuid`, including the owning
-     * company's GUID required by company-scoped statistics endpoints.
-     *
-     * @throws An exception when the network request fails, or the response cannot be validated.
-     * @returns Details about the requested event.
-     */
-    async getEvent(eventGuid: string): Promise<weeztix.GetEventResponse> {
-        return this.issueRequest(weeztix.kGetEventResponse, {
-            api: `/event/${eventGuid}`,
-            operation: '/event/<Id>',
-            method: 'GET',
         });
     }
 
@@ -607,35 +592,22 @@ export class WeeztixClient {
      * to application settings.
      */
     private async performTokenRefresh(): Promise<RefreshedWeeztixTokens> {
-        const instrumentation = Instrumentation.withContext({
-            integration: 'Weeztix',
-            operation: kWeeztixTokenRefreshEndpoint,
-        });
-
-        // Issue a token refresh attempt to the Weeztix endpoint.
-        const response = await instrumentation.instrumentedFetch(kWeeztixTokenRefreshEndpoint, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
+        const verifiedResponse = await instrumentedJsonFetch(
+            { integration: 'Weeztix', operation: kWeeztixTokenRefreshEndpoint },
+            kWeeztixTokenRefreshEndpoint,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    grant_type: 'refresh_token',
+                    client_id: this.#settings.clientId,
+                    client_secret: this.#settings.clientSecret,
+                    refresh_token: this.#settings.refreshToken.token,
+                }),
             },
-            body: JSON.stringify({
-                grant_type: 'refresh_token',
-                client_id: this.#settings.clientId,
-                client_secret: this.#settings.clientSecret,
-                refresh_token: this.#settings.refreshToken.token,
-            }),
-        });
-
-        // HTTP status codes that are not OK signal that the token could not be refreshed at all.
-        // This is fatal, and we will not retry either the refresh or the API.
-        if (!response.ok) {
-            throw new Error(`Received HTTP ${response.status} response during token refresh`, {
-                cause: await response.text(),
-            });
-        }
-
-        const unverifiedResponseJson = await response.json();
-        const verifiedResponse = weeztix.kRefreshTokenResponse.parse(unverifiedResponseJson);
+            { schema: weeztix.kRefreshTokenResponse });
 
         const accessToken = verifiedResponse.access_token;
         const accessTokenExpiration = Temporal.Now.instant().add({

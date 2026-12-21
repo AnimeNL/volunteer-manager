@@ -165,10 +165,6 @@ export const kTicketingPurchaseUpdateResponse = z.object({
  */
 export type TicketingPurchaseUpdateResponse = z.infer<typeof kTicketingPurchaseUpdateResponse>;
 
-/**
- * API: GET /PurchaseItems(<Id>)
- * @see https://ytpstorage1.blob.core.windows.net/media/YTP%20Ticketing%20API%20Specifications.pdf
- */
 // -------------------------------------------------------------------------------------------------
 // Visitor Information API:
 // -------------------------------------------------------------------------------------------------

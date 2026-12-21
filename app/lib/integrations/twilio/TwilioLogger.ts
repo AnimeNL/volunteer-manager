@@ -52,11 +52,6 @@ export class TwilioLogger {
     }
 
     /**
-     * Returns the exception iff one has been filed.
-     */
-    get exception() { return this.#exception; }
-
-    /**
      * Reports an exception that happened while the Twilio message was being sent.
      */
     reportException(error: Error): void {

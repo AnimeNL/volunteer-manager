@@ -4,6 +4,7 @@
 import 'server-only';
 
 import { AnimeConClient, type AnimeConClientSettings } from './AnimeConClient';
+import { assertRequiredSettings } from '../Instrumentation';
 import { readSecrets } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 
@@ -35,12 +36,7 @@ export async function createAnimeConClient(settings?: Partial<AnimeConClientSett
     ]);
 
     const configuration = { ...storedSettings, ...secrets };
-    for (const [ key, value ] of Object.entries(configuration)) {
-        if (value !== undefined)
-            continue;
-
-        throw new Error(`Unable to instantiate the AnimeCon client, missing setting ${key}`);
-    }
+    assertRequiredSettings('AnimeCon', configuration);
 
     const defaultSettings = {
         apiEndpoint: configuration['integration-animecon-api-endpoint']!,

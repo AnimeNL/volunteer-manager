@@ -4,6 +4,7 @@
 import type { MessageInstance } from 'twilio/lib/rest/api/v2010/account/message';
 import client from 'twilio';
 
+import type { TwilioOutboxType } from '@lib/database';
 import type { TwilioSmsMessage, TwilioWhatsappMessage } from './TwilioTypes';
 import { TwilioLogger } from './TwilioLogger';
 
@@ -62,25 +63,18 @@ export class TwilioClient {
      * validate the `message` in order to ensure that it conforms to Twilio's expectations.
      */
     async sendSmsMessage(recipientUserId: number, message: TwilioSmsMessage): Promise<boolean> {
-        const logger = new TwilioLogger(kTwilioOutboxType.SMS);
-        await logger.initialiseMessage(recipientUserId, message);
-
-        let messageInstance: MessageInstance | undefined;
-        try {
-            kTwilioSmsMessage.parse(message);  // verify before sending over the wire
-            messageInstance = await this.#client.messages.create({
-                messagingServiceSid: this.#settings.messagingSidSms,
-                to: message.to,
-                body: message.body,
+        return this.#sendMessage(
+            kTwilioOutboxType.SMS,
+            recipientUserId,
+            message,
+            () => {
+                kTwilioSmsMessage.parse(message);  // verify before sending over the wire
+                return {
+                    messagingServiceSid: this.#settings.messagingSidSms,
+                    to: message.to,
+                    body: message.body,
+                };
             });
-        } catch (error: any) {
-            logger.reportException(error);
-            throw error;
-        } finally {
-            await logger.finalise(messageInstance);
-        }
-
-        return !!messageInstance;
     }
 
     /**
@@ -90,18 +84,37 @@ export class TwilioClient {
     async sendWhatsappMessage(recipientUserId: number, message: TwilioWhatsappMessage)
         : Promise<boolean>
     {
-        const logger = new TwilioLogger(kTwilioOutboxType.WhatsApp);
+        return this.#sendMessage(
+            kTwilioOutboxType.WhatsApp,
+            recipientUserId,
+            message,
+            () => {
+                kTwilioWhatsappMessage.parse(message);  // verify before sending over the wire
+                return {
+                    messagingServiceSid: this.#settings.messagingSidWhatsapp,
+                    to: `whatsapp:${message.to}`,
+                    contentSid: message.contentSid,
+                    contentVariables: JSON.stringify(message.contentVariables),
+                };
+            });
+    }
+
+    /**
+     * Logs, builds, sends, and finalises a Twilio message of the given `type`.
+     */
+    async #sendMessage(
+        type: TwilioOutboxType,
+        recipientUserId: number,
+        message: TwilioSmsMessage | TwilioWhatsappMessage,
+        buildPayload: () => Parameters<ReturnType<typeof client>['messages']['create']>[0])
+        : Promise<boolean>
+    {
+        const logger = new TwilioLogger(type);
         await logger.initialiseMessage(recipientUserId, message);
 
         let messageInstance: MessageInstance | undefined;
         try {
-            kTwilioWhatsappMessage.parse(message);  // verify before sending over the wire
-            messageInstance = await this.#client.messages.create({
-                messagingServiceSid: this.#settings.messagingSidWhatsapp,
-                to: `whatsapp:${message.to}`,
-                contentSid: message.contentSid,
-                contentVariables: JSON.stringify(message.contentVariables),
-            });
+            messageInstance = await this.#client.messages.create(buildPayload());
         } catch (error: any) {
             logger.reportException(error);
             throw error;

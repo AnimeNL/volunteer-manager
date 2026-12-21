@@ -4,6 +4,7 @@
 import 'server-only';
 
 import { WeeztixClient } from './WeeztixClient';
+import { assertRequiredSettings } from '../Instrumentation';
 import { readSecrets } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 
@@ -11,8 +12,20 @@ export type { Order } from './WeeztixTypes';
 export type { WeeztixClient };
 
 /**
- * Gets an instance of the WeeztixClient client with either the `settings` when given, or default
- * configuration loaded from the database when omitted.
+ * Settings that may be omitted when `optionalMetadataFields` is enabled in `createWeeztixClient()`.
+ */
+const kOptionalMetadataSettings = [
+    'integration-weeztix-company-id',
+    'integration-weeztix-meta-first-name-id',
+    'integration-weeztix-meta-function-id',
+    'integration-weeztix-meta-last-name-id',
+    'integration-weeztix-meta-nickname-id',
+    'integration-weeztix-meta-organisation-id',
+] as const;
+
+/**
+ * Gets an instance of the Weeztix client configured from the database. When
+ * `optionalMetadataFields` is `true`, the company and metadata ID settings may be omitted.
  */
 export async function createWeeztixClient(optionalMetadataFields?: boolean)
     : Promise<WeeztixClient>
@@ -37,15 +50,10 @@ export async function createWeeztixClient(optionalMetadataFields?: boolean)
     ]);
 
     const configuration = { ...storedSettings, ...secrets };
-    for (const [ key, value ] of Object.entries(configuration)) {
-        if (value !== undefined)
-            continue;
-
-        if (!!optionalMetadataFields && (key.includes('company') || key.includes('meta')))
-            continue;
-
-        throw new Error(`Unable to instantiate the Weeztix client, missing setting ${key}`);
-    }
+    assertRequiredSettings(
+        'Weeztix',
+        configuration,
+        optionalMetadataFields ? kOptionalMetadataSettings : undefined);
 
     return new WeeztixClient({
         accessToken: {

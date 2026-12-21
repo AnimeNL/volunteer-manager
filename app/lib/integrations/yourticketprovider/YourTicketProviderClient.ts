@@ -3,7 +3,7 @@
 
 import type { z } from 'zod/v4';
 
-import { Instrumentation } from '../Instrumentation';
+import { instrumentedJsonFetch } from '../Instrumentation';
 
 import * as ytp from './YourTicketProviderTypes';
 
@@ -35,34 +35,21 @@ export interface YourTicketProviderClientSettings {
 }
 
 /**
- * Properties that make up a request to the YourTicketProvider APIs.
+ * Base URL for the YourTicketProvider Visitor Information API.
  */
-type YourTicketProviderRequest = ({
+const kVisitorInformationEndpoint = 'https://www.yourticketprovider.nl/api/integration/products';
+
+/**
+ * Properties that make up a request to the YourTicketProvider Ticketing API.
+ */
+interface YourTicketProviderRequest {
     /**
      * Pathname to the API that should be called, e.g. "/event".
      */
     api: string;
 
     /**
-     * Full endpoint to the API that should be called, e.g. "https://foo.com/Endpoint".
-     */
-    endpoint?: never;
-
-} | {
-    /**
-     * Pathname to the API that should be called, e.g. "/event".
-     */
-    api?: never;
-
-    /**
-     * Full endpoint to the API that should be called, e.g. "https://foo.com/Endpoint".
-     */
-    endpoint: string;
-
-}) & {
-    /**
-     * Generalised pathname or endpoint to record in instrumentation logs when `api` or `endpoint`
-     * contains dynamic IDs.
+     * Generalised pathname to record in instrumentation logs when `api` contains dynamic IDs.
      */
     operation?: string;
 
@@ -75,7 +62,7 @@ type YourTicketProviderRequest = ({
      * Request body that should be included with the API call.
      */
     body?: any;
-};
+}
 
 /**
  * Properties necessary to issue a request to the Visitor Information API.
@@ -177,17 +164,6 @@ export class YourTicketProviderClient {
         })).value;
     }
 
-    /**
-     * Lists the tickets that have been issued for the given `eventId` and `ticketId`.
-     *
-     * @throws An exception when the network request fails, or the response cannot be validated.
-     * @returns Array of tickets that exist in our YourTicketProvider account for this event.
-     */
-    async listTicketsForType(eventId: number, ticketTypeId: number) {
-        // TODO: Implement this method.
-        return [];
-    }
-
     // ---------------------------------------------------------------------------------------------
     // Ticketing API:
     // ---------------------------------------------------------------------------------------------
@@ -276,34 +252,20 @@ export class YourTicketProviderClient {
             }
         }
 
-        const endpointBaseUrl = 'https://www.yourticketprovider.nl/api/integration/products';
-        const operation = `${endpointBaseUrl}/<Id>/purchases`;
-        const endpoint = `${endpointBaseUrl}/${externalEventId}/purchases?${endpointParams}`;
+        const operation = `${kVisitorInformationEndpoint}/<Id>/purchases`;
+        const endpoint = `${kVisitorInformationEndpoint}/${externalEventId}/purchases?${endpointParams}`;
 
-        const instrumentation = Instrumentation.withContext({
-            integration: 'YourTicketProvider',
-            operation,
-        });
-
-        const response = await instrumentation.instrumentedFetch(endpoint, {
-            method: 'GET',
-            headers: [
-                [ 'Accept', 'application/json' ],
-                [ 'Authorization', `Bearer ${this.#settings.visitorApiKey}` ],
-            ],
-        });
-
-        if (!response.ok) {
-            throw new Error(`Received HTTP ${response.status} response from ${endpoint}`, {
-                cause: await response.text(),
-            });
-        }
-
-        const unverifiedResponseJson = await response.json();
-
-        // Validate the |unverifiedResponseJson| in accordance with the |schema| given to this
-        // method. Exceptions are considered fatal, and it's up to the caller to recover.
-        const responseJson = ytp.kVisitorInformationResponse.parse(unverifiedResponseJson);
+        const responseJson = await instrumentedJsonFetch(
+            { integration: 'YourTicketProvider', operation },
+            endpoint,
+            {
+                method: 'GET',
+                headers: [
+                    [ 'Accept', 'application/json' ],
+                    [ 'Authorization', `Bearer ${this.#settings.visitorApiKey}` ],
+                ],
+            },
+            { schema: ytp.kVisitorInformationResponse });
 
         // Sort the retrieved entries based on their last updated time in ascending order. The API
         // response seems to consistently do this, but other timing issues convince me that this is
@@ -348,7 +310,7 @@ export class YourTicketProviderClient {
     private async issueRequest<T>(schema: z.ZodType<T>, request: YourTicketProviderRequest)
         : Promise<T>
     {
-        const composedEndpoint =
+        const endpoint =
             `${this.#settings.endpoint}${request.api}?api_key=${this.#settings.ticketingApiKey}`;
 
         let body: BodyInit | undefined;
@@ -362,33 +324,16 @@ export class YourTicketProviderClient {
             headers = [ ...headers, [ 'Content-Type', 'application/json' ] ];
         }
 
-        const endpoint = request.endpoint || composedEndpoint;
-        const operation =
-            request.endpoint
-                ? (request.operation ?? request.endpoint)
-                : `${this.#settings.endpoint}${request.operation ?? request.api}`;
+        const operation = `${this.#settings.endpoint}${request.operation ?? request.api}`;
 
-        const instrumentation = Instrumentation.withContext({
-            integration: 'YourTicketProvider',
-            operation,
-        });
-
-        const response = await instrumentation.instrumentedFetch(endpoint, {
-            method: request.method,
-            headers,
-            body,
-        });
-
-        if (!response.ok) {
-            throw new Error(`Received HTTP ${response.status} response from ${endpoint}`, {
-                cause: await response.text(),
-            });
-        }
-
-        const unverifiedResponseJson = await response.json();
-
-        // Validate the |unverifiedResponseJson| in accordance with the |schema| given to this
-        // method. Exceptions are considered fatal, and it's up to the caller to recover.
-        return schema.parse(unverifiedResponseJson);
+        return instrumentedJsonFetch(
+            { integration: 'YourTicketProvider', operation },
+            endpoint,
+            {
+                method: request.method,
+                headers,
+                body,
+            },
+            { schema });
     }
 }

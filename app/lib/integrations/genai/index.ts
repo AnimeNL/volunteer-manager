@@ -4,6 +4,7 @@
 import 'server-only';
 
 import { type ClientSettings, Client } from './Client';
+import { assertRequiredSettings } from '../Instrumentation';
 import { readSecrets } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 
@@ -36,12 +37,7 @@ export async function createAiClient(partialSettings?: Partial<ClientSettings>) 
     ]);
 
     const configuration = { ...settings, ...secrets };
-    for (const [ key, value ] of Object.entries(configuration)) {
-        if (value !== undefined)
-            continue;
-
-        throw new Error(`Unable to instantiate the Gen AI SDK client, missing setting ${key}`);
-    }
+    assertRequiredSettings('Gen AI SDK', configuration);
 
     return new Client({
         api: configuration['ai-setting-gemini-api']!,

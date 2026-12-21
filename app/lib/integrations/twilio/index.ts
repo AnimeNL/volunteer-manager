@@ -4,6 +4,7 @@
 import 'server-only';
 
 import { TwilioClient, type TwilioSettings } from './TwilioClient';
+import { assertRequiredSettings } from '../Instrumentation';
 import { readSecret } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 
@@ -30,15 +31,7 @@ export async function createTwilioClient(settings?: TwilioSettings): Promise<Twi
             'integration-twilio-account-auth-token': accountAuthToken,
         };
 
-        for (const [ key, value ] of Object.entries(configuration)) {
-            if (key === 'integration-twilio-region')
-                continue;  // optional
-
-            if (value !== undefined)
-                continue;
-
-            throw new Error(`Unable to instantiate the Twilio client, missing setting ${key}`);
-        }
+        assertRequiredSettings('Twilio', configuration, [ 'integration-twilio-region' ]);
 
         settings = {
             accountSid: configuration['integration-twilio-account-sid']!,

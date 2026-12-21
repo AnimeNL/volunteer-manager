@@ -8,7 +8,7 @@ import { kActivityDefinition, kActivityTypeDefinition, kFloorApiDefinition, kTim
     from './AnimeConTypes';
 
 import { AnimeConAuth, type AnimeConAuthSettings } from './AnimeConAuth';
-import { Instrumentation } from '../Instrumentation';
+import { instrumentedJsonFetch } from '../Instrumentation';
 
 /**
  * Settings that must be provided to the AnimeCon Client. These are required towards making any
@@ -123,24 +123,22 @@ export class AnimeConClient {
         }
 
         const url = `${this.#apiEndpoint}/${relativePath}?${urlParameters.toString()}`;
-        const instrumentation = Instrumentation.withContext({
-            integration: 'AnimeCon',
-            operation: `${this.#apiEndpoint}/${relativePath}`,
-        });
+        const responseJson = await instrumentedJsonFetch(
+            {
+                integration: 'AnimeCon',
+                operation: `${this.#apiEndpoint}/${relativePath}`,
+            },
+            url,
+            {
+                method: 'GET',
+                headers: [
+                    [ 'Authorization', `Bearer ${authenticationToken.token}` ],
+                ],
+                next: {
+                    revalidate: /* seconds= */ 300,
+                },
+            });
 
-        const response = await instrumentation.instrumentedFetch(url, {
-            method: 'GET',
-            headers: [
-                [ 'Authorization', `Bearer ${authenticationToken.token}`],
-            ],
-            next: {
-                revalidate: /* seconds= */ 300,
-            }
-        });
-
-        if (!response.ok)
-            throw new Error(`Unable to call into the AnimeCon API (${response.statusText})`);
-
-        return await response.json();
+        return responseJson as any[];
     }
 }

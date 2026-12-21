@@ -4,6 +4,7 @@
 import 'server-only';
 
 import { YourTicketProviderClient, type YourTicketProviderClientSettings } from './YourTicketProviderClient';
+import { assertRequiredSettings } from '../Instrumentation';
 import { readSecrets } from '@lib/Secrets';
 import { readSetting } from '@lib/Settings';
 
@@ -30,12 +31,7 @@ export async function createYourTicketProviderClient(settings?: YourTicketProvid
             ...secrets,
         };
 
-        for (const [ key, value ] of Object.entries(configuration)) {
-            if (value !== undefined)
-                continue;
-
-            throw new Error(`Unable to instantiate the YTP client, missing setting ${key}`);
-        }
+        assertRequiredSettings('YTP', configuration);
 
         settings = {
             ticketingApiKey: configuration['integration-ytp-ticketing-api-key']!,

@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type { z } from 'zod/v4';
 
 import type { IntegrationLogStatus, IntegrationLogTarget } from '@lib/database';
 import { truncateToByteLength } from '@lib/database/Utilities';
@@ -375,4 +376,53 @@ function tryParseJson(text: string): unknown {
     } catch {
         return text;
     }
+}
+
+/**
+ * Throws when any entry in `configuration` is `undefined`, unless its key is in `optionalKeys`.
+ */
+export function assertRequiredSettings(
+    clientName: string, configuration: Record<string, unknown>,
+    optionalKeys?: readonly string[]): void
+{
+    for (const [ key, value ] of Object.entries(configuration)) {
+        if (value !== undefined)
+            continue;
+
+        if (optionalKeys?.includes(key))
+            continue;
+
+        throw new Error(`Unable to instantiate the ${clientName} client, missing setting ${key}`);
+    }
+}
+
+/**
+ * Executes an instrumented `fetch()`, throws with the response body as `cause` on non-2xx
+ * responses, and returns the parsed JSON body (validated against `schema` when provided).
+ */
+export async function instrumentedJsonFetch<T>(
+    context: Omit<InstrumentationContext, 'taskId'>, input: RequestInfo | URL,
+    init: RequestInit | undefined, options: InstrumentedFetchOptions & { schema: z.ZodType<T> })
+    : Promise<T>;
+export async function instrumentedJsonFetch(
+    context: Omit<InstrumentationContext, 'taskId'>, input: RequestInfo | URL,
+    init?: RequestInit, options?: InstrumentedFetchOptions): Promise<unknown>;
+export async function instrumentedJsonFetch<T>(
+    context: Omit<InstrumentationContext, 'taskId'>, input: RequestInfo | URL,
+    init?: RequestInit, options?: InstrumentedFetchOptions & { schema?: z.ZodType<T> })
+    : Promise<T | unknown>
+{
+    const { schema, ...fetchOptions } = options ?? {};
+    const instrumentation = Instrumentation.withContext(context);
+    const response = await instrumentation.instrumentedFetch(input, init, fetchOptions);
+
+    if (!response.ok) {
+        const target = input instanceof Request ? input.url : String(input);
+        throw new Error(`Received HTTP ${response.status} response from ${target}`, {
+            cause: await response.text(),
+        });
+    }
+
+    const unverifiedResponseJson = await response.json();
+    return schema ? schema.parse(unverifiedResponseJson) : unverifiedResponseJson;
 }

@@ -281,25 +281,6 @@ describe('WeeztixClient', () => {
         });
     });
 
-    it('retrieves event and order details with generalised instrumentation paths', async () => {
-        const withContextSpy = vi.spyOn(Instrumentation, 'withContext');
-        const client = new WeeztixClient(createSettings(600));
-
-        fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({
-            guid: 'event-guid-123',
-            company_id: 'company-guid-456',
-            name: 'AnimeCon 2026',
-        }), { status: 200 }));
-
-        const event = await client.getEvent('event-guid-123');
-        expect(event.company_id).toBe('company-guid-456');
-
-        expect(withContextSpy).toHaveBeenCalledWith({
-            integration: 'Weeztix',
-            operation: 'https://api.weeztix.com/event/<Id>',
-        });
-    });
-
     it('posts order statistics queries and unwraps hit sources', async () => {
         const withContextSpy = vi.spyOn(Instrumentation, 'withContext');
         const client = new WeeztixClient(createSettings(600));

@@ -70,21 +70,6 @@ export const kDeleteOrderCustomRefundResponse = z.object({
 export type DeleteOrderCustomRefundResponse = z.infer<typeof kDeleteOrderCustomRefundResponse>;
 
 /**
- * Expected response for the /event/:guid API.
- * @see https://docs.weeztix.com/api/dashboard/get-event-specific
- */
-export const kGetEventResponse = z.object({
-    guid: z.string().nonempty(),
-    company_id: z.string().nonempty(),
-    name: z.string().nonempty(),
-});
-
-/**
- * Expected response for the /event/:guid API.
- */
-export type GetEventResponse = z.infer<typeof kGetEventResponse>;
-
-/**
  * Expected response for the /event/{type?} API.
  * @see https://docs.weeztix.com/api/dashboard/get-events
  */
