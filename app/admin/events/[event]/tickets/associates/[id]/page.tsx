@@ -11,7 +11,6 @@ import { AssociateQuickAction } from './AssociateQuickAction';
 import { CancelPurchaseQuickAction, ResendConfirmationQuickAction }
     from '../../PurchaseQuickActions';
 import { PurchaseSummary } from '../../PurchaseSummary';
-import { ScannerQuickAction } from '../../ScannerQuickAction';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TicketDetailsSection } from '../../TicketDetailsSection';
@@ -20,8 +19,8 @@ import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createTicketService } from '@lib/tickets';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 
-import { associatePurchase, cancelPurchase, listTicketScanActions, resendPurchaseConfirmation,
-    scanTicketBarcode, updateAssociateTicket, updatePurchaseEmail } from '../../TicketActions';
+import { associatePurchase, cancelPurchase, resendPurchaseConfirmation, updateAssociateTicket,
+    updatePurchaseEmail } from '../../TicketActions';
 
 /**
  * Page that provides insight in the ticket granted to an individual associate to our team.
@@ -84,23 +83,6 @@ export default async function EventTicketsAssociatesPage(
     const pageTitle = purchase.name || formattedPurchaseId;
 
     const ticket = purchase.tickets.at(0);
-    const canListScanActions =
-        service.capabilities.canListScanActions && !hasBeenCancelled && !!ticket?.barcode;
-    const canScanBarcodes = service.capabilities.canScanBarcodes && canListScanActions;
-
-    const listScanActionsFn =
-        canListScanActions
-            ? listTicketScanActions.bind(null, event.slug, purchase.id, ticket.id)
-            : undefined;
-
-    const scanTicketFn =
-        canScanBarcodes && canUpdateTickets
-            ? scanTicketBarcode.bind(null, event.slug, purchase.id, ticket.id)
-            : undefined;
-
-    let scanDisabledReason: 'no-scanner' | 'read-only' | undefined;
-    if (!scanTicketFn)
-        scanDisabledReason = !canUpdateTickets ? 'read-only' : 'no-scanner';
 
     const updateTicketFn =
         canUpdateOrder && ticket
@@ -131,6 +113,7 @@ export default async function EventTicketsAssociatesPage(
                 </SectionIntroduction>
             </Section>
             <PurchaseSummary
+                canUpdateTickets={canUpdateTickets}
                 event={event}
                 purchase={purchase}
                 service={service}
@@ -142,16 +125,9 @@ export default async function EventTicketsAssociatesPage(
                     )
                 }
                 actions={
-                    (!!listScanActionsFn || !!associatePurchaseFn || !!resendConfirmationFn ||
-                            !!cancelPurchaseFn) && !hasBeenCancelled && (
+                    (!!associatePurchaseFn || !!resendConfirmationFn || !!cancelPurchaseFn) &&
+                            !hasBeenCancelled && (
                         <>
-                            { (!!listScanActionsFn && !!ticket) &&
-                                <ScannerQuickAction
-                                    holderName={ticket.holder ?? pageTitle}
-                                    listActions={listScanActionsFn}
-                                    scanAction={scanTicketFn}
-                                    scanDisabledReason={scanDisabledReason}
-                                    ticketLabel={service.formatTicketId(ticket.id)} /> }
                             { !!associatePurchaseFn &&
                                 <AssociateQuickAction action={associatePurchaseFn}
                                                       volunteers={associateVolunteers} /> }

@@ -232,7 +232,6 @@ describe('TicketActions', () => {
             '2026', 'order-1', 'ticket-1', { direction: 'in' });
         expect(volunteerScan).toEqual({
             success: true,
-            actions: [],
             message: 'Ticket scanned in successfully.',
             refresh: true,
         });
@@ -245,7 +244,6 @@ describe('TicketActions', () => {
             '2026', 'order-1', 'ticket-1', { direction: 'out' });
         expect(associateScan).toEqual({
             success: true,
-            actions: [],
             message: 'Ticket scanned out successfully.',
             refresh: true,
         });

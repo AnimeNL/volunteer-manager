@@ -17,7 +17,6 @@ import { CancelPurchaseQuickAction, ResendConfirmationQuickAction, SyncTicketQui
 import { FormGrid } from '@components/FormGrid';
 import { PurchaseSummary } from '../../PurchaseSummary';
 import { QuickActionButton } from '@app/admin/components/QuickActionButton';
-import { ScannerQuickAction } from '../../ScannerQuickAction';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TicketDetailsSection } from '../../TicketDetailsSection';
@@ -28,9 +27,8 @@ import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tTeams, tUsers, tUsersEvents } from '@lib/database';
 
-import { cancelPurchase, disassociatePurchase, listTicketScanActions, resendPurchaseConfirmation,
-    scanTicketBarcode, syncVolunteerTicket, updateVolunteerPrimaryTeam, updateVolunteerTicket }
-    from '../../TicketActions';
+import { cancelPurchase, disassociatePurchase, resendPurchaseConfirmation, syncVolunteerTicket,
+    updateVolunteerPrimaryTeam, updateVolunteerTicket } from '../../TicketActions';
 
 /**
  * Page that provides insight in the ticket granted for an individual volunteer. It provides options
@@ -150,24 +148,6 @@ export default async function EventTicketsVolunteerPage(
                          : undefined!;
 
     const ticket = purchase?.tickets.at(0);
-    const canListScanActions =
-        !!service?.capabilities.canListScanActions && !!purchase && !hasBeenCancelled &&
-        !!ticket?.barcode;
-    const canScanBarcodes = !!service?.capabilities.canScanBarcodes && canListScanActions;
-
-    const listScanActionsFn =
-        canListScanActions
-            ? listTicketScanActions.bind(null, event.slug, purchase.id, ticket.id)
-            : undefined;
-
-    const scanTicketFn =
-        canScanBarcodes && canUpdateTickets
-            ? scanTicketBarcode.bind(null, event.slug, purchase.id, ticket.id)
-            : undefined;
-
-    let scanDisabledReason: 'no-scanner' | 'read-only' | undefined;
-    if (!scanTicketFn)
-        scanDisabledReason = !canUpdateTickets ? 'read-only' : 'no-scanner';
 
     const updateTicketFn =
         canUpdateOrder && !!ticket
@@ -237,6 +217,7 @@ export default async function EventTicketsVolunteerPage(
             { (!!purchase && !!service) &&
                 <>
                     <PurchaseSummary
+                        canUpdateTickets={canUpdateTickets}
                         event={event}
                         purchase={purchase}
                         service={service}
@@ -252,16 +233,9 @@ export default async function EventTicketsVolunteerPage(
                             )
                         }
                         actions={
-                            (!!listScanActionsFn || !!disassociateAction || !!syncTicketFn ||
-                                    !!resendConfirmationFn || !!cancelPurchaseFn) && (
+                            (!!disassociateAction || !!syncTicketFn || !!resendConfirmationFn ||
+                                    !!cancelPurchaseFn) && (
                                 <>
-                                    { (!!listScanActionsFn && !!ticket) &&
-                                        <ScannerQuickAction
-                                            holderName={ticket.holder ?? participation.user.name}
-                                            listActions={listScanActionsFn}
-                                            scanAction={scanTicketFn}
-                                            scanDisabledReason={scanDisabledReason}
-                                            ticketLabel={service.formatTicketId(ticket.id)} /> }
                                     {disassociateAction}
                                     { !!syncTicketFn &&
                                         <SyncTicketQuickAction action={syncTicketFn} /> }

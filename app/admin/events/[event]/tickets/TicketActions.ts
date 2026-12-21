@@ -9,7 +9,6 @@ import { z } from 'zod/v4';
 import type { AuthenticationContext } from '@lib/auth';
 import type { CancelTicketTaskParams } from '@lib/scheduler/tasks/CancelTicketTask';
 import type { CreateTicketTaskParams } from '@lib/scheduler/tasks/CreateTicketTask';
-import type { OrderScanAction } from '@lib/tickets';
 import type { UpdateTicketTaskParams } from '@lib/scheduler/tasks/UpdateTicketTask';
 import { LogBuilder } from '@lib/log';
 import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
@@ -18,46 +17,6 @@ import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { executeTaskNow } from '@lib/scheduler';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-
-/**
- * Serialised representation of a single order scan action safe to pass to Client Components.
- */
-export interface SerialisedScanAction {
-    /**
-     * Action that took place (`check`, `scan`, or `unscan`).
-     */
-    action: OrderScanAction['action'];
-
-    /**
-     * ISO 8601 timestamp when the scan action was persisted by the ticketing provider.
-     */
-    createdAt: string;
-
-    /**
-     * ISO 8601 timestamp when the scan action was originally submitted on the scanner.
-     */
-    submittedAt: string;
-}
-
-/**
- * Filters `actions` to entries matching `ticketId` (keeping entries without a `ticketId`), sorts
- * them newest-first by `createdAt`, and serialises their timestamps to ISO strings.
- */
-function serialiseScanActions(
-    actions: OrderScanAction[], ticketId?: number | string): SerialisedScanAction[]
-{
-    const filtered = ticketId !== undefined
-        ? actions.filter(entry => !entry.ticketId || `${entry.ticketId}` === `${ticketId}`)
-        : actions;
-
-    return [ ...filtered ]
-        .sort((lhs, rhs) => Temporal.ZonedDateTime.compare(rhs.createdAt, lhs.createdAt))
-        .map(entry => ({
-            action: entry.action,
-            createdAt: entry.createdAt.toString(),
-            submittedAt: entry.submittedAt.toString(),
-        }));
-}
 
 /**
  * Authenticates the request, verifies the ticket service supports |capability|, fetches the
@@ -324,32 +283,6 @@ export async function disassociatePurchase(eventSlug: string, userId: number) {
 }
 
 /**
- * Server Action through which scan actions recorded for a purchase (optionally scoped to a single
- * ticket) can be retrieved from the ticketing provider.
- */
-export async function listTicketScanActions(
-    eventSlug: string, purchaseId: number | string, ticketId?: number | string)
-{
-    return executeServerAction({ /* none */ }, kNoDataRequired, async (_data, props) => {
-        const { service } = await requireMutablePurchase(
-            props.authenticationContext, eventSlug, purchaseId, 'read', 'canListScanActions');
-
-        const actions = await service.listOrderScanActions(purchaseId, { bypassCache: true });
-        if (!actions) {
-            return {
-                success: false,
-                error: 'Unable to load scan history from the ticketing provider at this time.',
-            };
-        }
-
-        return {
-            success: true,
-            actions: serialiseScanActions(actions, ticketId),
-        };
-    });
-}
-
-/**
  * Server Action that evicts cached scan actions for `purchaseId` and fetches fresh scan history
  * from the ticketing provider (bypassing both the 5-minute TTL cache and pre-event shortcut).
  */
@@ -470,10 +403,9 @@ export async function scanTicketBarcode(
                 });
         }
 
-        const actions = await service.listOrderScanActions(purchaseId, { bypassCache: true });
+        await service.listOrderScanActions(purchaseId, { bypassCache: true });
         return {
             success: true,
-            actions: actions ? serialiseScanActions(actions, ticketId) : undefined,
             message: data.direction === 'in'
                 ? 'Ticket scanned in successfully.'
                 : 'Ticket scanned out successfully.',
