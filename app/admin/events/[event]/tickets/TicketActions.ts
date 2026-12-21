@@ -67,7 +67,8 @@ async function requireMutablePurchase(
     eventSlug: string,
     purchaseId: number | string,
     operation: 'delete' | 'read' | 'update',
-    capability: 'canCancelOrder' | 'canResendConfirmation' | 'canScanBarcodes' | 'canUpdateOrder')
+    capability: 'canCancelOrder' | 'canListScanActions' | 'canResendConfirmation' |
+                'canScanBarcodes' | 'canUpdateOrder')
 {
     const { access, event } = await requireAuthenticationWithEvent(
         authenticationContext, eventSlug, {
@@ -330,7 +331,7 @@ export async function listTicketScanActions(
 {
     return executeServerAction({ /* none */ }, kNoDataRequired, async (_data, props) => {
         const { service } = await requireMutablePurchase(
-            props.authenticationContext, eventSlug, purchaseId, 'read', 'canScanBarcodes');
+            props.authenticationContext, eventSlug, purchaseId, 'read', 'canListScanActions');
 
         const actions = await service.listOrderScanActions(purchaseId);
         if (!actions) {

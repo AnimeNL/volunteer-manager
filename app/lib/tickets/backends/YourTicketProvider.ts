@@ -41,6 +41,7 @@ export class YourTicketProvider implements TicketService {
             canCancelOrder: false,
             canCreateOrder: false,
             canFetchOrderDetails: false,
+            canListScanActions: false,
             canManageVolunteerTickets: false,
             canResendConfirmation: false,
             canScanBarcodes: false,

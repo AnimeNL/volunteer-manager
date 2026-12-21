@@ -156,6 +156,7 @@ export class Weeztix implements TicketService {
             canCancelOrder: true,
             canCreateOrder: !!this.#shopId && !!this.#volunteerTicketGuid,
             canFetchOrderDetails: true,
+            canListScanActions: true,
             canManageVolunteerTickets: !!this.#volunteerTicketGuid,
             canResendConfirmation: true,
             canScanBarcodes: !!this.#scannerGuid,

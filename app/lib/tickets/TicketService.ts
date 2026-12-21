@@ -28,6 +28,11 @@ export interface TicketServiceCapabilities {
     readonly canFetchOrderDetails: boolean;
 
     /**
+     * Whether this ticket service supports listing scan actions recorded for an order.
+     */
+    readonly canListScanActions: boolean;
+
+    /**
      * Whether this ticket service supports managing volunteer and associate tickets.
      */
     readonly canManageVolunteerTickets: boolean;
