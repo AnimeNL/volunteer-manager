@@ -8,9 +8,9 @@ import { SelectElement, TextareaAutosizeElement } from 'react-hook-form-mui';
 import Grid from '@mui/material/Grid';
 
 import type { TextGenerationComplexity } from '@lib/integrations/genai';
-import { Example } from './Example';
 import { FormGrid } from '@components/FormGrid';
 import { HiddenInput } from '@components/HiddenInput';
+import { PromptExample } from '../../PromptExample';
 import { PromptIcon } from '../../PromptIcon';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
@@ -116,7 +116,8 @@ export default async function AiFeaturesPromptPage(
                 </FormGrid>
             </Section>
             <Section noHeader>
-                <Example action={executePromptWithExampleParameters} id={prompt.metadata.id} />
+                <PromptExample action={executePromptWithExampleParameters} id={prompt.metadata.id}
+                               title="Generated text" />
             </Section>
         </>
     );
