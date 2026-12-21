@@ -49,6 +49,9 @@ function encryptTicketName(value: string) {
 }
 
 const mockGetOrder = vi.fn();
+const mockListOrderScanActions = vi.fn();
+const mockScanBarcodeIn = vi.fn();
+const mockScanBarcodeOut = vi.fn();
 const mockUpdateOrderReceiver = vi.fn();
 
 vi.mock('@lib/integrations/weeztix', async importOriginal => {
@@ -57,6 +60,9 @@ vi.mock('@lib/integrations/weeztix', async importOriginal => {
         ...actual,
         createWeeztixClient: vi.fn(async () => ({
             getOrder: mockGetOrder,
+            listOrderScanActions: mockListOrderScanActions,
+            scanBarcodeIn: mockScanBarcodeIn,
+            scanBarcodeOut: mockScanBarcodeOut,
             updateOrderReceiver: mockUpdateOrderReceiver,
         })),
     };
@@ -69,11 +75,12 @@ describe('Weeztix', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         Cache.getInstance('TicketProvider').clear();
+        Cache.getInstance('TicketScanActions').clear();
         consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     });
 
     afterEach(() => {
-        consoleErrorSpy.mockRestore();
+        vi.restoreAllMocks();
     });
 
     it('fetches and caches purchase details in the TicketProvider cache', async () => {
@@ -295,5 +302,104 @@ describe('Weeztix', () => {
 
         expect(result.count).toBe(1);
         expect(result.results[0].holder).toBe('Fallback Owner');
+    });
+
+    it('caches, sorts newest-first, and avoids poisoning on errors in listOrderScanActions',
+        async () =>
+    {
+        const service = new Weeztix('event-guid-1');
+
+        mockListOrderScanActions.mockResolvedValueOnce([
+            {
+                scanner_id: 'scanner-1',
+                order_ticket_id: 'ticket-1',
+                action: 'scan',
+                submitted_at: '2026-06-12T09:00:00+02:00',
+                created_at: '2026-06-12T09:00:01+02:00',
+            },
+            {
+                scanner_id: 'scanner-1',
+                order_ticket_id: 'ticket-1',
+                action: 'unscan',
+                submitted_at: '2026-06-12T17:00:00+02:00',
+                created_at: '2026-06-12T17:05:00+02:00',
+            },
+        ]);
+
+        const first = await service.listOrderScanActions('order-scan-1');
+        expect(first?.map(entry => entry.action)).toEqual([ 'unscan', 'scan' ]);
+        expect(mockListOrderScanActions).toHaveBeenCalledTimes(1);
+
+        const cached = await service.listOrderScanActions('order-scan-1');
+        expect(cached).toEqual(first);
+        expect(mockListOrderScanActions).toHaveBeenCalledTimes(1);
+
+        mockListOrderScanActions.mockResolvedValueOnce([]);
+        const bypassed = await service.listOrderScanActions('order-scan-1', { bypassCache: true });
+        expect(bypassed).toEqual([]);
+        expect(mockListOrderScanActions).toHaveBeenCalledTimes(2);
+
+        mockListOrderScanActions.mockRejectedValueOnce(new Error('Weeztix timeout'));
+        const failed = await service.listOrderScanActions('order-scan-err');
+        expect(failed).toBeUndefined();
+        expect(Cache.getInstance('TicketScanActions').has({
+            provider: 'Weeztix',
+            purchaseId: 'order-scan-err',
+        })).toBe(false);
+    });
+
+    it('short-circuits listOrderScanActions more than 7 days before eventStartTime unless ' +
+        'bypassed', async () =>
+    {
+        const eventStartTime = Temporal.ZonedDateTime.from('2026-06-12T09:00:00+02:00[Europe/Amsterdam]');
+        const service = new Weeztix('event-guid-1', { eventStartTime });
+
+        // 14 days before eventStartTime: automatic lookups short-circuit without calling Weeztix.
+        vi.spyOn(Temporal.Now, 'instant').mockReturnValue(
+            Temporal.Instant.from('2026-05-29T07:00:00Z'));
+
+        expect(await service.listOrderScanActions('order-pre-1')).toEqual([]);
+        expect(mockListOrderScanActions).not.toHaveBeenCalled();
+
+        // Manual bypass still queries Weeztix and populates the cache.
+        mockListOrderScanActions.mockResolvedValueOnce([
+            {
+                scanner_id: 'scanner-1',
+                order_ticket_id: 'ticket-1',
+                action: 'scan',
+                submitted_at: '2026-05-29T09:00:00+02:00',
+                created_at: '2026-05-29T09:00:00+02:00',
+            },
+        ]);
+
+        const bypassed = await service.listOrderScanActions('order-pre-1', { bypassCache: true });
+        expect(bypassed).toHaveLength(1);
+        expect(mockListOrderScanActions).toHaveBeenCalledTimes(1);
+
+        // Subsequent normal call returns the cached entry populated by the manual bypass.
+        const fromCache = await service.listOrderScanActions('order-pre-1');
+        expect(fromCache).toHaveLength(1);
+        expect(mockListOrderScanActions).toHaveBeenCalledTimes(1);
+    });
+
+    it('scans barcodes in and out and invalidates TicketScanActions only on success', async () => {
+        const cache = Cache.getInstance('TicketScanActions');
+        cache.set({ provider: 'Weeztix', purchaseId: 'order-guid-1' }, []);
+
+        const unconfigured = new Weeztix('event-guid-1');
+        expect(await unconfigured.scanBarcode('order-guid-1', 'BC-1', 'in')).toBe(false);
+        expect(mockScanBarcodeIn).not.toHaveBeenCalled();
+        expect(cache.has({ provider: 'Weeztix', purchaseId: 'order-guid-1' })).toBe(true);
+
+        const configured = new Weeztix('event-guid-1', { scannerGuid: 'scanner-guid-1' });
+
+        mockScanBarcodeOut.mockResolvedValueOnce(false);
+        expect(await configured.scanBarcode('order-guid-1', 'BC-1', 'out')).toBe(false);
+        expect(cache.has({ provider: 'Weeztix', purchaseId: 'order-guid-1' })).toBe(true);
+
+        mockScanBarcodeIn.mockResolvedValueOnce(true);
+        expect(await configured.scanBarcode('order-guid-1', 'BC-1', 'in')).toBe(true);
+        expect(mockScanBarcodeIn).toHaveBeenCalledWith('BC-1', 'scanner-guid-1');
+        expect(cache.has({ provider: 'Weeztix', purchaseId: 'order-guid-1' })).toBe(false);
     });
 });

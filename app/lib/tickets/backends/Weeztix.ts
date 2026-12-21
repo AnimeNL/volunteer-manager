@@ -7,7 +7,7 @@ import type { FinancialFilter, FinancialFilterOptions, OrderScanAction, Provider
     TicketFinancialSummary, TicketSearchRequest, TicketSearchResults, TicketSearchSortField,
     TicketStatistics, TicketType, VolunteerTicket } from '../Types';
 import type { TicketService, TicketServiceCapabilities } from '../TicketService';
-import { Cache } from '@lib/cache';
+import { Cache, invalidateCache } from '@lib/cache';
 import { computeWeeztixTicketCapacity, createWeeztixClient } from '@lib/integrations/weeztix';
 import { fetchWeeztixFinancialFilterOptions, fetchWeeztixProductSales, fetchWeeztixProducts,
     hasWeeztixSales, kWeeztixSettledOrderStatuses } from './WeeztixFinancialData';
@@ -22,6 +22,42 @@ import { kWeeztixTicketType } from '@lib/database';
  * Plaintext label stored for anonymized Weeztix holder and order names.
  */
 const kAnonymizedName = '(anonymized)';
+
+/**
+ * Number of days before an event's start time within which automatic scan-action lookups are
+ * issued; further in advance, `listOrderScanActions()` short-circuits unless `bypassCache` is set.
+ */
+const kPreEventScanLeadDays = 7;
+
+/**
+ * Optional configuration passed to `Weeztix`.
+ */
+interface WeeztixOptions {
+    /**
+     * Company GUID assigned to our account in Weeztix.
+     */
+    companyId?: string;
+
+    /**
+     * Scheduled start time of the event, used to short-circuit pre-event scan-action lookups.
+     */
+    eventStartTime?: Temporal.ZonedDateTime;
+
+    /**
+     * GUID of the Weeztix scanner type used for barcode scanning.
+     */
+    scannerGuid?: string;
+
+    /**
+     * GUID of the Weeztix shop used for ticket automation.
+     */
+    shopId?: string;
+
+    /**
+     * GUID of the Weeztix ticket type assigned to volunteers.
+     */
+    volunteerTicketGuid?: string;
+}
 
 /**
  * Normalised row projected from either `weeztix_tickets` or `weeztix_purchases` joined with its
@@ -128,19 +164,18 @@ function compareTicketSearchResults(
 export class Weeztix implements TicketService {
     #companyId: string | undefined;
     #eventId: string;
+    #eventStartTime: Temporal.ZonedDateTime | undefined;
     #scannerGuid: string | undefined;
     #shopId: string | undefined;
     #volunteerTicketGuid: string | undefined;
 
-    constructor(
-        eventId: string, companyId?: string, volunteerTicketGuid?: string, shopId?: string,
-        scannerGuid?: string)
-    {
+    constructor(eventId: string, options: WeeztixOptions = {}) {
         this.#eventId = eventId;
-        this.#companyId = companyId;
-        this.#scannerGuid = scannerGuid;
-        this.#shopId = shopId;
-        this.#volunteerTicketGuid = volunteerTicketGuid;
+        this.#companyId = options.companyId;
+        this.#eventStartTime = options.eventStartTime;
+        this.#scannerGuid = options.scannerGuid;
+        this.#shopId = options.shopId;
+        this.#volunteerTicketGuid = options.volunteerTicketGuid;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -455,19 +490,48 @@ export class Weeztix implements TicketService {
         return hasWeeztixSales(this.#eventId);
     }
 
-    async listOrderScanActions(purchaseId: number | string)
+    async listOrderScanActions(purchaseId: number | string, options?: { bypassCache?: boolean })
         : Promise<OrderScanAction[] | undefined>
     {
-        try {
-            const client = await createWeeztixClient(/* optionalMetadataFields= */ true);
-            const actions = await client.listOrderScanActions(String(purchaseId));
+        const orderGuid = String(purchaseId);
+        const cache = Cache.getInstance('TicketScanActions');
+        const cacheKey = {
+            provider: 'Weeztix' as const,
+            purchaseId: orderGuid,
+        };
 
-            return actions.map(entry => ({
-                action: entry.action,
-                ticketId: entry.order_ticket_id ?? undefined,
-                submittedAt: Temporal.Instant.from(entry.submitted_at).toZonedDateTimeISO('UTC'),
-                createdAt: Temporal.Instant.from(entry.created_at).toZonedDateTimeISO('UTC'),
-            }));
+        if (!options?.bypassCache) {
+            const cached = cache.get(cacheKey);
+            if (cached)
+                return cached;
+
+            if (this.#eventStartTime) {
+                const leadCutoff =
+                    this.#eventStartTime.subtract({ days: kPreEventScanLeadDays }).toInstant();
+
+                if (Temporal.Instant.compare(Temporal.Now.instant(), leadCutoff) < 0)
+                    return [ /* none */ ];
+            }
+        }
+
+        try {
+            const actions = await cache.getOrInsert(cacheKey, async () => {
+                const client = await createWeeztixClient(/* optionalMetadataFields= */ true);
+                const entries = await client.listOrderScanActions(orderGuid);
+
+                return entries
+                    .map(entry => ({
+                        action: entry.action,
+                        ticketId: entry.order_ticket_id ?? undefined,
+                        submittedAt:
+                            Temporal.Instant.from(entry.submitted_at).toZonedDateTimeISO('UTC'),
+                        createdAt:
+                            Temporal.Instant.from(entry.created_at).toZonedDateTimeISO('UTC'),
+                    }))
+                    .sort((lhs, rhs) => Temporal.ZonedDateTime.compare(rhs.createdAt, lhs.createdAt));
+            }, options?.bypassCache);
+
+            return actions ?? undefined;
         } catch (error) {
             console.error('Unable to list Weeztix order scan actions:', error);
             return undefined;
@@ -626,28 +690,28 @@ export class Weeztix implements TicketService {
         return tickets;
     }
 
-    async scanBarcodeIn(barcode: string): Promise<boolean> {
+    async scanBarcode(
+        purchaseId: number | string, barcode: string, direction: 'in' | 'out'): Promise<boolean>
+    {
         if (!this.#scannerGuid)
             return false;
 
         try {
             const client = await createWeeztixClient(/* optionalMetadataFields= */ true);
-            return await client.scanBarcodeIn(barcode, this.#scannerGuid);
-        } catch (error) {
-            console.error('Unable to scan Weeztix barcode in:', error);
-            return false;
-        }
-    }
+            const scanned = direction === 'in'
+                ? await client.scanBarcodeIn(barcode, this.#scannerGuid)
+                : await client.scanBarcodeOut(barcode, this.#scannerGuid);
 
-    async scanBarcodeOut(barcode: string): Promise<boolean> {
-        if (!this.#scannerGuid)
-            return false;
+            if (scanned) {
+                invalidateCache('ticket.scans', {
+                    provider: 'Weeztix',
+                    purchaseId: String(purchaseId),
+                });
+            }
 
-        try {
-            const client = await createWeeztixClient(/* optionalMetadataFields= */ true);
-            return await client.scanBarcodeOut(barcode, this.#scannerGuid);
+            return scanned;
         } catch (error) {
-            console.error('Unable to scan Weeztix barcode out:', error);
+            console.error(`Unable to scan Weeztix barcode ${direction}:`, error);
             return false;
         }
     }

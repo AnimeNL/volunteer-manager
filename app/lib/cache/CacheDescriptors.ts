@@ -4,7 +4,7 @@
 import type { PaletteMode } from '@mui/material/styles';
 
 import type { CachedEvent, CachedTeam } from './Types';
-import type { EnvironmentPurpose } from '@lib/database';
+import type { EnvironmentPurpose, EventTicketProvider } from '@lib/database';
 import type { EventStateCacheEntry } from '@lib/event/EventStateCacheEntry';
 import type { InvalidationScope, ResolvedInvalidationContext } from './InvalidationScopes';
 import type { User } from '@lib/auth/User';
@@ -190,6 +190,19 @@ interface CacheDescriptorMap {
             shops?: { id: string; label: string }[];
             ticketTypes?: { id: string; label: string }[];
         };
+    };
+
+    TicketScanActions: {
+        Parameters: {
+            provider: EventTicketProvider;
+            purchaseId: string;
+        };
+        Contents: {
+            action: 'check' | 'scan' | 'unscan';
+            ticketId?: string;
+            submittedAt: Temporal.ZonedDateTime;
+            createdAt: Temporal.ZonedDateTime;
+        }[];
     };
 
     // ---------------------------------------------------------------------------------------------
@@ -719,6 +732,20 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
                     cache.delete(`${eventSlug}/weeztix`);
 
                 cache.delete(`${eventSlug}/weeztix/ticketTypes`);
+            },
+        },
+    },
+
+    TicketScanActions: {
+        name: 'TicketScanActions',
+        description: 'Scan actions recorded for individual ticket orders.',
+        type: 'ttl',
+        ttl: 300,  // 5 minutes
+        maxSize: 500,
+        invalidation: {
+            'ticket.scans': (cache, { purchaseId, ticketProvider }) => {
+                if (ticketProvider && purchaseId)
+                    cache.delete({ provider: ticketProvider, purchaseId });
             },
         },
     },

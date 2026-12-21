@@ -200,7 +200,7 @@ export class YourTicketProvider implements TicketService {
         return hasYourTicketProviderSales(this.#eventId);
     }
 
-    async listOrderScanActions(_purchaseId: number | string)
+    async listOrderScanActions(_purchaseId: number | string, _options?: { bypassCache?: boolean })
         : Promise<OrderScanAction[] | undefined>
     {
         return undefined;
@@ -288,11 +288,9 @@ export class YourTicketProvider implements TicketService {
         return tickets;
     }
 
-    async scanBarcodeIn(_barcode: string): Promise<boolean> {
-        throw new Error('Not implemented');
-    }
-
-    async scanBarcodeOut(_barcode: string): Promise<boolean> {
+    async scanBarcode(
+        _purchaseId: number | string, _barcode: string, _direction: 'in' | 'out'): Promise<boolean>
+    {
         throw new Error('Not implemented');
     }
 

@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { ContentType } from '@lib/database';
+import type { ContentType, EventTicketProvider } from '@lib/database';
 
 /**
  * Identifier accepted by event-scoped invalidations. Callers may pass an event ID, a slug, or both;
@@ -180,6 +180,14 @@ interface InvalidationScopeMap {
     'team.visibility': TeamIdentifier;
 
     /**
+     * Recorded scan actions for an individual ticket purchase changed or should be refreshed.
+     */
+    'ticket.scans': {
+        readonly provider: EventTicketProvider;
+        readonly purchaseId: string;
+    };
+
+    /**
      * User authentication, session, activation, or permission state changed.
      */
     'user.auth': { readonly userId: number } | { readonly userIds: Iterable<number> };
@@ -225,10 +233,12 @@ export interface ResolvedInvalidationContext {
     readonly keys?: readonly string[];
     readonly locationId?: number;
     readonly previousSlug?: string;
+    readonly purchaseId?: string;
     readonly roleId?: string;
     readonly shiftId?: number;
     readonly teamId?: number;
     readonly teamSlug?: string;
+    readonly ticketProvider?: EventTicketProvider;
     readonly ticketTarget?: 'weeztix' | 'weeztixTicketTypes';
     readonly userId?: number;
     readonly userIds?: readonly number[];

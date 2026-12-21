@@ -53,12 +53,14 @@ export async function createTicketService(eventIdentifier: number | string)
         case 'Weeztix': {
             const weeztixCompanyId = await readSetting('integration-weeztix-company-id');
             if (!!event?.integrations?.weeztixEventId && !!weeztixCompanyId) {
-                service = new Weeztix(
-                    event.integrations.weeztixEventId,
-                    weeztixCompanyId,
-                    event.tickets?.weeztixVolunteerTicketGuid ?? event.tickets?.volunteerTicketId,
-                    event.tickets?.weeztixShopGuid,
-                    event.tickets?.weeztixScannerGuid);
+                service = new Weeztix(event.integrations.weeztixEventId, {
+                    companyId: weeztixCompanyId,
+                    eventStartTime: event.startTime,
+                    scannerGuid: event.tickets?.weeztixScannerGuid,
+                    shopId: event.tickets?.weeztixShopGuid,
+                    volunteerTicketGuid:
+                        event.tickets?.weeztixVolunteerTicketGuid ?? event.tickets?.volunteerTicketId,
+                });
             }
 
             break;

@@ -421,12 +421,7 @@ export class WeeztixClient {
      * @returns `true` when the barcode was scanned in successfully.
      */
     async scanBarcodeIn(barcode: string, scannerTypeGuid: string): Promise<boolean> {
-        const encodedBarcode = encodeURIComponent(barcode);
-        return this.issueRequest(/* no response schema= */ undefined, {
-            api: `/order/scanbarcode/${encodedBarcode}/scannertype/${scannerTypeGuid}`,
-            operation: '/order/scanbarcode/<Id>/scannertype/<Id>',
-            method: 'POST',
-        });
+        return this.scanBarcode(barcode, scannerTypeGuid, 'POST');
     }
 
     /**
@@ -439,12 +434,7 @@ export class WeeztixClient {
      * @returns `true` when the barcode was scanned out successfully.
      */
     async scanBarcodeOut(barcode: string, scannerTypeGuid: string): Promise<boolean> {
-        const encodedBarcode = encodeURIComponent(barcode);
-        return this.issueRequest(/* no response schema= */ undefined, {
-            api: `/order/scanbarcode/${encodedBarcode}/scannertype/${scannerTypeGuid}`,
-            operation: '/order/scanbarcode/<Id>/scannertype/<Id>',
-            method: 'DELETE',
-        });
+        return this.scanBarcode(barcode, scannerTypeGuid, 'DELETE');
     }
 
     /**
@@ -490,6 +480,20 @@ export class WeeztixClient {
     // ---------------------------------------------------------------------------------------------
     // Internal behaviour:
     // ---------------------------------------------------------------------------------------------
+
+    /**
+     * Issues a barcode scan-in (`POST`) or scan-out (`DELETE`) request to Weeztix.
+     */
+    private async scanBarcode(
+        barcode: string, scannerTypeGuid: string, method: 'DELETE' | 'POST'): Promise<boolean>
+    {
+        const encodedBarcode = encodeURIComponent(barcode);
+        return this.issueRequest(/* no response schema= */ undefined, {
+            api: `/order/scanbarcode/${encodedBarcode}/scannertype/${scannerTypeGuid}`,
+            operation: '/order/scanbarcode/<Id>/scannertype/<Id>',
+            method,
+        });
+    }
 
     /**
      * Issues the given `request` on the Weeztix endpoint.

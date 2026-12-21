@@ -333,7 +333,7 @@ export async function listTicketScanActions(
         const { service } = await requireMutablePurchase(
             props.authenticationContext, eventSlug, purchaseId, 'read', 'canListScanActions');
 
-        const actions = await service.listOrderScanActions(purchaseId);
+        const actions = await service.listOrderScanActions(purchaseId, { bypassCache: true });
         if (!actions) {
             return {
                 success: false,
@@ -414,9 +414,7 @@ export async function scanTicketBarcode(
             };
         }
 
-        const scanned = data.direction === 'in'
-            ? await service.scanBarcodeIn(ticket.barcode)
-            : await service.scanBarcodeOut(ticket.barcode);
+        const scanned = await service.scanBarcode(purchaseId, ticket.barcode, data.direction);
 
         if (!scanned) {
             return {
@@ -451,7 +449,7 @@ export async function scanTicketBarcode(
                 });
         }
 
-        const actions = await service.listOrderScanActions(purchaseId);
+        const actions = await service.listOrderScanActions(purchaseId, { bypassCache: true });
         return {
             success: true,
             actions: actions ? serialiseScanActions(actions, ticketId) : undefined,

@@ -214,6 +214,7 @@ describe('invalidateCache', () => {
         const authCache = Cache.getInstance('Authentication');
         const contentCache = Cache.getInstance('Content');
         const portalCache = Cache.getInstance('VolunteerPortal');
+        const scanCache = Cache.getInstance('TicketScanActions');
         const ticketCache = Cache.getInstance('TicketProvider');
         const metadataCache = Cache.getInstance('PageMetadata');
 
@@ -232,6 +233,8 @@ describe('invalidateCache', () => {
         portalCache.set({ eventId: 42, type: 'vendors' }, []);
         ticketCache.set('2026/weeztix', { events: [] });
         ticketCache.set('2026/weeztix/ticketTypes', { ticketTypes: [] });
+        scanCache.set({ provider: 'Weeztix', purchaseId: 'order-1' }, []);
+        scanCache.set({ provider: 'Weeztix', purchaseId: 'order-2' }, []);
         metadataCache.set({ type: 'emailAccount', id: '5' }, 'info@animecon.nl');
         metadataCache.set({ type: 'environment', id: 'animecon.team' }, 'Team');
 
@@ -263,6 +266,10 @@ describe('invalidateCache', () => {
 
         invalidateCache('event.tickets', { eventSlug: '2026', target: 'weeztix' });
         expect(ticketCache.has('2026/weeztix')).toBe(false);
+
+        invalidateCache('ticket.scans', { provider: 'Weeztix', purchaseId: 'order-1' });
+        expect(scanCache.has({ provider: 'Weeztix', purchaseId: 'order-1' })).toBe(false);
+        expect(scanCache.has({ provider: 'Weeztix', purchaseId: 'order-2' })).toBe(true);
 
         // Email account invalidation evicts only that account's page metadata.
         menuCache.set('system', { logs: 1 });

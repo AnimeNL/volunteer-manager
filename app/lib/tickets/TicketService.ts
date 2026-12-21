@@ -146,10 +146,13 @@ export interface TicketService {
     hasSales(): Promise<boolean>;
 
     /**
-     * Lists the scan actions recorded for the purchase identified by `purchaseId`, or `undefined`
-     * when scan actions cannot be fetched or are unsupported by this provider.
+     * Lists the scan actions recorded for the purchase identified by `purchaseId` (sorted
+     * newest-first by `createdAt`), or `undefined` when scan actions cannot be fetched or are
+     * unsupported by this provider.
      */
-    listOrderScanActions(purchaseId: number | string): Promise<OrderScanAction[] | undefined>;
+    listOrderScanActions(
+        purchaseId: number | string, options?: { bypassCache?: boolean })
+            : Promise<OrderScanAction[] | undefined>;
 
     /**
      * Lists the ticket configurations that exist for the given `eventId`.
@@ -174,14 +177,11 @@ export interface TicketService {
         eventId: number, userIds?: number[]): Promise<Map<number, VolunteerTicket>>;
 
     /**
-     * Scans `barcode` in using the configured scanner for this event.
+     * Scans `barcode` (belonging to `purchaseId`) in or out using the configured scanner for this
+     * event.
      */
-    scanBarcodeIn(barcode: string): Promise<boolean>;
-
-    /**
-     * Scans `barcode` out using the configured scanner for this event.
-     */
-    scanBarcodeOut(barcode: string): Promise<boolean>;
+    scanBarcode(
+        purchaseId: number | string, barcode: string, direction: 'in' | 'out'): Promise<boolean>;
 
     /**
      * Searches for tickets matching the given `request`.
