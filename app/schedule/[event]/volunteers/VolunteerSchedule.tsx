@@ -239,11 +239,6 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     <AlertTitle>Shared shift view</AlertTitle>
                     Only shifts you share or hand off with {name} are shown here.
                 </Alert> }
-            { isSelf && !hasShifts && hasFavourites &&
-                <Alert severity="warning">
-                    <AlertTitle>No shifts scheduled yet</AlertTitle>
-                    Only your favourited events are shown below.
-                </Alert> }
             <ExpandableScheduleGroup queryParam="shift">
                 { days.slice(0, openShiftsInsertIndex).map(renderDaySection) }
                 { showOpenShiftsButton && renderOpenShiftsButton(eventSlug, openShiftCount) }
