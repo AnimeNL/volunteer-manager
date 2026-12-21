@@ -164,6 +164,80 @@ async function signIn(
     await expect(page.getByText(volunteer.firstName)).toBeVisible();
 }
 
+/**
+ * Records uncaught page errors and console errors emitted by `page` for end-of-test assertions.
+ */
+function attachErrorCollectors(
+    page: Page, pageErrors: string[], consoleErrors: string[])
+{
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => {
+        if (message.type() === 'error')
+            consoleErrors.push(message.text());
+    });
+}
+
+/**
+ * Parameters accepted by `createSwapInviteLink`.
+ */
+interface CreateSwapInviteParams {
+    /** User ID of the colleague whose shift is being requested. */
+    colleagueId: number;
+    /** Full display name of the colleague. */
+    colleagueName: string;
+    /** Event slug for the active scenario. */
+    eventSlug: string;
+    /** Shift name offered by the signed-in requester. */
+    requesterShiftName: string;
+    /** Shift name held by the colleague. */
+    targetShiftName: string;
+    /** Whether to navigate via the team roster rather than directly to the colleague URL. */
+    viaRoster?: boolean;
+}
+
+/**
+ * Opens a colleague's schedule, initiates a swap for `targetShiftName`, and returns the generated
+ * `/schedule/<event>/swap/<token>` path.
+ */
+async function createSwapInviteLink(
+    page: Page, params: CreateSwapInviteParams): Promise<string>
+{
+    const {
+        colleagueId, colleagueName, eventSlug, requesterShiftName, targetShiftName,
+        viaRoster = false,
+    } = params;
+
+    if (viaRoster) {
+        const rosterResponse = await page.goto(`/schedule/${eventSlug}/volunteers`);
+        expect(rosterResponse?.status()).toBe(200);
+
+        await page.getByText(colleagueName).click();
+        await expect(page).toHaveURL(
+            new RegExp(`/schedule/${eventSlug}/volunteers/${colleagueId}$`),
+        );
+    } else {
+        const profileResponse =
+            await page.goto(`/schedule/${eventSlug}/volunteers/${colleagueId}`);
+        expect(profileResponse?.status()).toBe(200);
+    }
+
+    await page.getByText(targetShiftName).click();
+    await page.getByRole('button', { name: 'Swap' }).click();
+
+    await expect(page.getByText(`Swap with ${colleagueName}?`)).toBeVisible();
+    await expect(page.getByText(requesterShiftName)).toBeVisible();
+    await page.getByRole('button', { name: 'Create swap link' }).click();
+
+    await expect(page.getByText(`Share swap link with ${colleagueName}`)).toBeVisible();
+    const swapUrlPattern = new RegExp(`/schedule/${eventSlug}/swap/[A-Za-z0-9_-]+`);
+    const swapUrlText = await page.getByText(swapUrlPattern).textContent();
+    const swapPath = swapUrlText?.match(swapUrlPattern)?.[0];
+    expect(swapPath).toBeTruthy();
+
+    await page.getByRole('button', { name: 'Done' }).click();
+    return swapPath!;
+}
+
 test.describe('Schedule shift swaps', () => {
     let db: E2eDatabase;
 
@@ -183,43 +257,23 @@ test.describe('Schedule shift swaps', () => {
         async ({ browser, page }) => {
             const pageErrors: string[] = [];
             const consoleErrors: string[] = [];
-
-            page.on('pageerror', error => pageErrors.push(error.message));
-            page.on('console', message => {
-                if (message.type() === 'error')
-                    consoleErrors.push(message.text());
-            });
+            attachErrorCollectors(page, pageErrors, consoleErrors);
 
             const { eventSlug, requesterShiftName, targetShiftName } =
                 await seedShiftSwapScenario(db);
+            const colleagueName =
+                `${kBootstrapSecondVolunteer.firstName} ${kBootstrapSecondVolunteer.lastName}`;
 
             // (1) Volunteer A signs in, opens Volunteer B's schedule, and creates a swap link.
             await signIn(page, kBootstrapVolunteer);
-
-            const rosterResponse = await page.goto(`/schedule/${eventSlug}/volunteers`);
-            expect(rosterResponse?.status()).toBe(200);
-
-            const colleagueName =
-                `${kBootstrapSecondVolunteer.firstName} ${kBootstrapSecondVolunteer.lastName}`;
-            await page.getByText(colleagueName).click();
-            await expect(page).toHaveURL(
-                new RegExp(`/schedule/${eventSlug}/volunteers/${kBootstrapSecondVolunteer.userId}$`),
-            );
-
-            await page.getByText(targetShiftName).click();
-            await page.getByRole('button', { name: 'Swap' }).click();
-
-            await expect(page.getByText(`Swap with ${colleagueName}?`)).toBeVisible();
-            await expect(page.getByText(requesterShiftName)).toBeVisible();
-            await page.getByRole('button', { name: 'Create swap link' }).click();
-
-            await expect(page.getByText(`Share swap link with ${colleagueName}`)).toBeVisible();
-            const swapUrlPattern = new RegExp(`/schedule/${eventSlug}/swap/[A-Za-z0-9_-]+`);
-            const swapUrlText = await page.getByText(swapUrlPattern).textContent();
-            const swapPath = swapUrlText?.match(swapUrlPattern)?.[0];
-            expect(swapPath).toBeTruthy();
-
-            await page.getByRole('button', { name: 'Done' }).click();
+            const swapPath = await createSwapInviteLink(page, {
+                colleagueId: kBootstrapSecondVolunteer.userId,
+                colleagueName,
+                eventSlug,
+                requesterShiftName,
+                targetShiftName,
+                viaRoster: true,
+            });
 
             // (2) Volunteer A sees the pending-swap banner on their own schedule.
             await page.goto(`/schedule/${eventSlug}/schedule`);
@@ -232,14 +286,10 @@ test.describe('Schedule shift swaps', () => {
             const recipientContext = await browser.newContext();
             try {
                 const recipientPage = await recipientContext.newPage();
-                recipientPage.on('pageerror', error => pageErrors.push(error.message));
-                recipientPage.on('console', message => {
-                    if (message.type() === 'error')
-                        consoleErrors.push(message.text());
-                });
+                attachErrorCollectors(recipientPage, pageErrors, consoleErrors);
 
                 await signIn(recipientPage, kBootstrapSecondVolunteer);
-                await recipientPage.goto(swapPath!);
+                await recipientPage.goto(swapPath);
 
                 await expect(recipientPage.getByText('You give up')).toBeVisible();
                 await expect(recipientPage.getByText(targetShiftName)).toBeVisible();
@@ -266,6 +316,120 @@ test.describe('Schedule shift swaps', () => {
             await expect(
                 page.getByText(`Swap invite pending with ${colleagueName}`),
             ).toHaveCount(0);
+
+            expect(pageErrors).toEqual([]);
+            expect(consoleErrors).toEqual([]);
+        });
+
+    test('leaves schedules unchanged when the recipient declines a swap invite',
+        async ({ browser, page }) => {
+            const pageErrors: string[] = [];
+            const consoleErrors: string[] = [];
+            attachErrorCollectors(page, pageErrors, consoleErrors);
+
+            const { eventSlug, requesterShiftName, targetShiftName } =
+                await seedShiftSwapScenario(db);
+            const colleagueName =
+                `${kBootstrapSecondVolunteer.firstName} ${kBootstrapSecondVolunteer.lastName}`;
+
+            await signIn(page, kBootstrapVolunteer);
+            const swapPath = await createSwapInviteLink(page, {
+                colleagueId: kBootstrapSecondVolunteer.userId,
+                colleagueName,
+                eventSlug,
+                requesterShiftName,
+                targetShiftName,
+            });
+
+            const recipientContext = await browser.newContext();
+            try {
+                const recipientPage = await recipientContext.newPage();
+                attachErrorCollectors(recipientPage, pageErrors, consoleErrors);
+
+                await signIn(recipientPage, kBootstrapSecondVolunteer);
+                await recipientPage.goto(swapPath);
+
+                await expect(recipientPage.getByText('You give up')).toBeVisible();
+                await expect(recipientPage.getByText(targetShiftName)).toBeVisible();
+                await expect(recipientPage.getByText('You take')).toBeVisible();
+                await expect(recipientPage.getByText(requesterShiftName)).toBeVisible();
+
+                await recipientPage.getByRole('button', { name: 'Decline' }).click();
+                await expect(recipientPage.getByText('Swap declined')).toBeVisible();
+                await expect(
+                    recipientPage.getByRole('button', { name: 'Accept swap' }),
+                ).toHaveCount(0);
+
+                await recipientPage.getByRole('link', { name: 'Back to your schedule' }).click();
+                await expect(recipientPage.getByText(targetShiftName)).toBeVisible();
+                await expect(recipientPage.getByText(requesterShiftName)).toHaveCount(0);
+            } finally {
+                await recipientContext.close();
+            }
+
+            await page.goto(`/schedule/${eventSlug}/schedule`);
+            await expect(page.getByText(requesterShiftName)).toBeVisible();
+            await expect(page.getByText(targetShiftName)).toHaveCount(0);
+
+            await page.getByText(requesterShiftName).click();
+            await expect(
+                page.getByText(`Swap invite pending with ${colleagueName}`),
+            ).toHaveCount(0);
+
+            expect(pageErrors).toEqual([]);
+            expect(consoleErrors).toEqual([]);
+        });
+
+    test('allows the requester to cancel a pending swap invite before acceptance',
+        async ({ browser, page }) => {
+            const pageErrors: string[] = [];
+            const consoleErrors: string[] = [];
+            attachErrorCollectors(page, pageErrors, consoleErrors);
+
+            const { eventSlug, requesterShiftName, targetShiftName } =
+                await seedShiftSwapScenario(db);
+            const colleagueName =
+                `${kBootstrapSecondVolunteer.firstName} ${kBootstrapSecondVolunteer.lastName}`;
+
+            await signIn(page, kBootstrapVolunteer);
+            const swapPath = await createSwapInviteLink(page, {
+                colleagueId: kBootstrapSecondVolunteer.userId,
+                colleagueName,
+                eventSlug,
+                requesterShiftName,
+                targetShiftName,
+            });
+
+            await page.goto(`/schedule/${eventSlug}/schedule`);
+            await page.getByText(requesterShiftName).click();
+            await expect(
+                page.getByText(`Swap invite pending with ${colleagueName}`),
+            ).toBeVisible();
+
+            await page.getByRole('button', { name: 'Cancel' }).click();
+            await expect(
+                page.getByText(`Swap invite pending with ${colleagueName}`),
+            ).toHaveCount(0);
+
+            const recipientContext = await browser.newContext();
+            try {
+                const recipientPage = await recipientContext.newPage();
+                attachErrorCollectors(recipientPage, pageErrors, consoleErrors);
+
+                await signIn(recipientPage, kBootstrapSecondVolunteer);
+                await recipientPage.goto(swapPath);
+
+                await expect(recipientPage.getByText('Swap cancelled')).toBeVisible();
+                await expect(
+                    recipientPage.getByRole('button', { name: 'Accept swap' }),
+                ).toHaveCount(0);
+
+                await recipientPage.getByRole('link', { name: 'Back to your schedule' }).click();
+                await expect(recipientPage.getByText(targetShiftName)).toBeVisible();
+                await expect(recipientPage.getByText(requesterShiftName)).toHaveCount(0);
+            } finally {
+                await recipientContext.close();
+            }
 
             expect(pageErrors).toEqual([]);
             expect(consoleErrors).toEqual([]);
