@@ -18,7 +18,7 @@ import { cardHoverSurface } from '../lib/scheduleStyles';
  * after the surface was interacted with, remounting MUI `<TouchRipple>` surfaces so in-flight
  * ripples are not stranded and replayed on back navigation.
  */
-export function useActivityRippleKey(): {
+function useActivityRippleKey(): {
     markInteracted: () => void;
     rippleKey: number;
 } {
@@ -53,9 +53,19 @@ interface InteractiveSurfaceProps {
     className?: string;
 
     /**
+     * Optional active-state marker forwarded to the underlying `<ButtonBase>`.
+     */
+    'data-active'?: true;
+
+    /**
      * Destination URL navigated to when the surface is activated.
      */
     href: string;
+
+    /**
+     * Optional inline styles forwarded to the underlying `<ButtonBase>`.
+     */
+    style?: React.CSSProperties;
 
     /**
      * Surface presentation: `'transparent'` (default) for rows inside cards, `'card'` for
@@ -75,13 +85,18 @@ interface InteractiveSurfaceProps {
  * `<Activity>`-safe ripple remounting.
  */
 export function InteractiveSurface(props: React.PropsWithChildren<InteractiveSurfaceProps>) {
-    const { children, className, href, surface = 'transparent', sx } = props;
+    const { children, href, surface = 'transparent', ...rest } = props;
     const { markInteracted, rippleKey } = useActivityRippleKey();
 
     return (
         <SurfaceButton
-            key={rippleKey} className={className} component={Link} href={href}
-            onKeyDown={markInteracted} onPointerDown={markInteracted} surface={surface} sx={sx}>
+            {...rest}
+            key={rippleKey}
+            component={Link}
+            href={href}
+            onKeyDown={markInteracted}
+            onPointerDown={markInteracted}
+            surface={surface}>
             {children}
         </SurfaceButton>
     );

@@ -3,20 +3,16 @@
 
 'use client';
 
-import Link from '@app/LinkProxy';
-
-import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
 import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { styled } from '@mui/material/styles';
 
 import type { ScheduleListRowState } from './ScheduleListContext';
 import type { ScheduleRowProgressColor } from './ScheduleRowPrimitives';
+import { InteractiveSurface } from './InteractiveSurface';
 import { ScheduleRowContent, scheduleRowHoverVariants, scheduleRowStripeVariants,
     scheduleRowSurfaceVariants } from './ScheduleRowPrimitives';
-import { useActivityRippleKey } from './InteractiveSurface';
 import { useScheduleListVariant } from './ScheduleListContext';
 
 /**
@@ -93,31 +89,6 @@ interface ScheduleListRowProps {
 }
 
 /**
- * Link wrapper isolating `useActivityRippleKey()` so non-interactive rows avoid hook overhead.
- */
-function RowLink(props: RowSurfaceProps & {
-    children: React.ReactNode;
-    'data-active'?: true;
-    href: string;
-    style?: React.CSSProperties;
-}) {
-    const { children, href, ...surfaceProps } = props;
-    const { markInteracted, rippleKey } = useActivityRippleKey();
-
-    return (
-        <RowButton
-            {...surfaceProps}
-            key={rippleKey}
-            component={Link}
-            href={href}
-            onKeyDown={markInteracted}
-            onPointerDown={markInteracted}>
-            {children}
-        </RowButton>
-    );
-}
-
-/**
  * Dense, reusable schedule row supporting active live highlights with hairline progress tracks,
  * finished strikethrough states, striped surfaces, and optional link navigation.
  */
@@ -172,9 +143,9 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
 
     if (href) {
         return (
-            <RowLink {...surfaceProps} href={href}>
+            <RowButton {...surfaceProps} href={href} surface="none">
                 {inner}
-            </RowLink>
+            </RowButton>
         );
     }
 
@@ -227,7 +198,7 @@ function rowSurfaceStyles(theme: Theme) {
 /**
  * Interactive row button rendered when `href` is provided.
  */
-const RowButton = styled(ButtonBase, {
+const RowButton = styled(InteractiveSurface, {
     shouldForwardProp: isRowSurfaceProp,
 })<RowSurfaceProps>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
@@ -248,7 +219,7 @@ const RowButton = styled(ButtonBase, {
             ...scheduleRowHoverVariants(theme),
         ],
     };
-}) as ExtendButtonBase<ButtonBaseTypeMap<RowSurfaceProps>>;
+});
 
 /**
  * Non-interactive row container matching `<RowButton>` geometry and state surface.

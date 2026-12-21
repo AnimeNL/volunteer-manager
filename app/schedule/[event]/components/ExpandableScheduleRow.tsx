@@ -225,13 +225,8 @@ const ExpandableRoot = styled(Box, {
         variants: [
             ...scheduleRowSurfaceVariants(theme),
             {
-                props: { expanded: true, highlightOnExpand: true },
-                style: {
-                    backgroundColor: mixColor(palette.secondary.main, 72, palette.background.paper),
-                },
-            },
-            {
-                props: { expanded: true, rowState: 'active' },
+                props: props => props.expanded &&
+                    (props.highlightOnExpand || props.rowState === 'active'),
                 style: {
                     backgroundColor: mixColor(palette.secondary.main, 72, palette.background.paper),
                 },
