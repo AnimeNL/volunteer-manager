@@ -27,13 +27,13 @@ export const kImpersonationExpirationTimeSeconds = 24 * 60 * 60;
  */
 export const kAuthRateLimits = {
     avatarUploadByUser: { limit: 20, windowSeconds: 60 * 60 },
-    confirmIdentityByIp: { limit: 30, windowSeconds: 15 * 60 },
+    confirmIdentityByIp: { limit: 300, windowSeconds: 15 * 60 },
     passwordChangeByUser: { limit: 10, windowSeconds: 15 * 60 },
     passwordResetByAccount: { limit: 5, windowSeconds: 60 * 60 },
     passwordResetByIp: { limit: 15, windowSeconds: 60 * 60 },
     registerByIp: { limit: 10, windowSeconds: 60 * 60 },
     signInByAccount: { limit: 10, windowSeconds: 15 * 60 },
-    signInByIp: { limit: 30, windowSeconds: 15 * 60 },
+    signInByIp: { limit: 300, windowSeconds: 15 * 60 },
 } satisfies Record<string, RateLimitPolicy>;
 
 /**
