@@ -20,12 +20,10 @@ import Typography from '@mui/material/Typography';
 import UndoIcon from '@mui/icons-material/Undo';
 import { useTheme } from '@mui/material/styles';
 
-import type { MapPoint, MapPolygon } from '@lib/map/MapPolygon';
+import type { MapPoint, MapPolygon } from '@lib/map';
 import { MapViewport, useMapViewportOverlay } from '@components/MapViewport';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
-import { formatSvgPoints } from '@lib/map/MapPolygon';
-
-import { kMaxPolygonVertices, kMinPolygonVertices } from '@lib/map/MapPolygon';
+import { formatSvgPoints, kMaxPolygonVertices, kMinPolygonVertices } from '@lib/map';
 
 import { updateProgramPolygon } from './ProgramActions';
 

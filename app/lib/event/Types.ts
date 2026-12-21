@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { ActivityType } from '@lib/database';
-import type { MapPolygon } from '@lib/map/MapPolygon';
+import type { MapPolygon } from '@lib/map';
 
 /**
  * Time input accepted by `EventState` query methods. Converted immediately to epoch milliseconds

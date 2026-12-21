@@ -11,12 +11,11 @@ import { executeServerAction } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { kCommunicationData, sendCommunication }
     from '@app/admin/components/CommunicationDialog/sendCommunication';
+import { kMapPolygonSchema, serializeMapPolygon } from '@lib/map';
 import { requireAuthenticationWithEvent } from '@lib/auth';
-import { serializeMapPolygon } from '@lib/map/MapPolygonSchema';
 import db, { tActivities, tActivitiesAreas, tActivitiesLocations, tActivitiesLogs }
     from '@lib/database';
 
-import { kMapPolygonSchema } from '@lib/map/MapPolygonSchema';
 import { kMutation, kMutationSeverity } from '@lib/database';
 
 /**

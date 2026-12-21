@@ -3,7 +3,7 @@
 
 import type { ActivityType } from '@lib/database';
 import type { EventActivity, EventArea, EventLocation, EventTimeslot } from './Types';
-import type { MapPolygon } from '@lib/map/MapPolygon';
+import type { MapPolygon } from '@lib/map';
 import { IntervalIndex } from './IntervalIndex';
 
 import { kActivityType } from '@lib/database';

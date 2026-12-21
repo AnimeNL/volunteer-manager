@@ -3,7 +3,7 @@
 
 import { notFound } from 'next/navigation';
 
-import type { MapPolygon } from '@lib/map/MapPolygon';
+import type { MapPolygon } from '@lib/map';
 import type { ScheduleProgram } from '@lib/event';
 import { Header } from '../components/Header';
 import { MapBackButton } from './MapBackButton';

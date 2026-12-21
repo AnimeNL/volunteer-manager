@@ -103,6 +103,18 @@ const config = {
             },
         },
         {
+            name: 'no-map-deep-imports',
+            severity: 'error',
+            comment: 'Import @lib/map through its public barrel (app/lib/map/index.ts).',
+            from: {
+                pathNot: [ '^app/lib/map/', '^app/lib/test/', '\\.test\\.tsx?$' ],
+            },
+            to: {
+                path: '^app/lib/map/',
+                pathNot: '^app/lib/map/index\\.ts$',
+            },
+        },
+        {
             name: 'no-schedule-cross-app-imports',
             severity: 'error',
             comment:

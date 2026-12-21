@@ -15,17 +15,15 @@ import { LogBuilder } from '@lib/log';
 import { MapPolygonCell, MapPolygonHeader } from '../MapPolygonCell';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
-import { collectMapPolygons } from '@lib/map/MapPolygon';
+import { collectMapPolygons, kMapPolygonSchema, parseMapPolygon } from '@lib/map';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { getAnPlanLocationUrl } from '@lib/AnPlan';
 import { getEventState } from '@lib/event';
 import { invalidateCache } from '@lib/cache';
-import { parseMapPolygon } from '@lib/map/MapPolygonSchema';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tActivitiesAreas, tActivitiesLocations, tActivitiesLogs } from '@lib/database';
 
 import { kActivityType, kMutation, kMutationSeverity } from '@lib/database';
-import { kMapPolygonSchema } from '@lib/map/MapPolygonSchema';
 
 /**
  * Offset to use for internal Location IDs, to avoid overlap with AnPlan data.

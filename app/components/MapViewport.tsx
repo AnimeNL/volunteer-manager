@@ -19,8 +19,8 @@ import RemoveIcon from '@mui/icons-material/Remove';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 
-import type { MapPoint, MapPolygon } from '@lib/map/MapPolygon';
-import { getMapPolygonBounds } from '@lib/map/MapPolygon';
+import type { MapPoint, MapPolygon } from '@lib/map';
+import { getMapPolygonBounds } from '@lib/map';
 
 const kMinZoom = 1;
 const kMaxZoom = 6;

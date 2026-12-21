@@ -5,9 +5,9 @@
 
 import Card from '@mui/material/Card';
 
-import type { MapPolygon } from '@lib/map/MapPolygon';
+import type { MapPolygon } from '@lib/map';
 import { MapViewport, useMapViewportOverlay } from '@components/MapViewport';
-import { formatSvgPoints } from '@lib/map/MapPolygon';
+import { formatSvgPoints } from '@lib/map';
 
 /**
  * Props accepted by the `<ScheduleMapViewer>` component.
