@@ -8,6 +8,7 @@ import { z } from 'zod/v4';
 import { LogBuilder } from '@lib/log';
 import { OpenShiftSelector } from './OpenShiftSelector';
 import { executeServerAction } from '@lib/serverAction';
+import { getSchedulePath } from '../../lib/navigationTypes';
 import { invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
@@ -144,6 +145,7 @@ export async function claimOpenShift(formData: unknown) {
                 team: result.teamName,
             });
 
-        return { close: true, refresh: true, success: true };
+        const redirect = `${getSchedulePath(event.slug, '/schedule')}?shift=${data.scheduleId}`;
+        return { close: true, redirect, refresh: true, success: true };
     });
 }

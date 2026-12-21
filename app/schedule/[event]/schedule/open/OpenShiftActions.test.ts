@@ -114,6 +114,7 @@ describe('OpenShiftActions', () => {
 
         expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
             close: true,
+            redirect: '/schedule/2026/schedule?shift=101',
             refresh: true,
             success: true,
         });
