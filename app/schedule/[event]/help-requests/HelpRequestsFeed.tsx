@@ -32,7 +32,7 @@ import { mixColor } from '../lib/scheduleStyles';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
 import { kCardBorderRadiusPx } from '../Constants';
-import { kHelpRequestColours } from '@lib/displays/HelpRequestColours';
+import { kHelpRequestColours } from '@components/HelpRequestColours';
 
 import { updateHelpRequest } from './HelpRequestActions';
 
