@@ -16,6 +16,7 @@ import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createTicketService } from '@lib/tickets';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { executeTaskNow } from '@lib/scheduler';
+import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 
 /**
@@ -349,6 +350,35 @@ export async function listTicketScanActions(
 }
 
 /**
+ * Server Action that evicts cached scan actions for `purchaseId` and fetches fresh scan history
+ * from the ticketing provider (bypassing both the 5-minute TTL cache and pre-event shortcut).
+ */
+export async function refreshTicketScanActions(eventSlug: string, purchaseId: number | string) {
+    return executeServerAction({ /* none */ }, kNoDataRequired, async (_data, props) => {
+        const { service } = await requireMutablePurchase(
+            props.authenticationContext, eventSlug, purchaseId, 'read', 'canListScanActions');
+
+        invalidateCache('ticket.scans', {
+            provider: service.id,
+            purchaseId: String(purchaseId),
+        });
+
+        const actions = await service.listOrderScanActions(purchaseId, { bypassCache: true });
+        if (!actions) {
+            return {
+                success: false,
+                error: 'Unable to refresh scan history from the ticketing provider at this time.',
+            };
+        }
+
+        return {
+            success: true,
+            refresh: true,
+        };
+    });
+}
+
+/**
  * Server Action through which the confirmation e-mail to can be redistributed.
  */
 export async function resendPurchaseConfirmation(eventSlug: string, purchaseId: number | string) {
@@ -427,21 +457,12 @@ export async function scanTicketBarcode(
 
         const ticketManager = new VolunteerTicketManager(event, service);
         const affectedUsers = await ticketManager.listUsersByPurchase(purchaseId);
+        const logTargets = affectedUsers.length > 0 ? affectedUsers : [ undefined ];
 
-        if (!!affectedUsers.length) {
-            for (const affectedUserId of affectedUsers) {
-                LogBuilder.for('ScanTicket')
-                    .withInitiatorUser(props.user)
-                    .withAffectedUser(affectedUserId)
-                    .record({
-                        action: data.direction,
-                        event: event.shortName,
-                        purchaseId,
-                    });
-            }
-        } else {
+        for (const affectedUserId of logTargets) {
             LogBuilder.for('ScanTicket')
                 .withInitiatorUser(props.user)
+                .withAffectedUser(affectedUserId)
                 .record({
                     action: data.direction,
                     event: event.shortName,
@@ -453,6 +474,10 @@ export async function scanTicketBarcode(
         return {
             success: true,
             actions: actions ? serialiseScanActions(actions, ticketId) : undefined,
+            message: data.direction === 'in'
+                ? 'Ticket scanned in successfully.'
+                : 'Ticket scanned out successfully.',
+            refresh: true,
         };
     });
 }

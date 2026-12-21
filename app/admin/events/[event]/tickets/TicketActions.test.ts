@@ -3,12 +3,15 @@
 
 import { buildAdminContext } from '@lib/auth/AuthenticationTestHelpers';
 import { mockForbidden } from '@lib/test/nextMocks';
+import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { associatePurchase, cancelPurchase } from './TicketActions';
+import { associatePurchase, cancelPurchase, refreshTicketScanActions, scanTicketBarcode }
+    from './TicketActions';
 
 const mockCreateTicketService = vi.fn();
 const mockExecuteTaskNow = vi.fn();
+const mockInvalidateCache = vi.fn();
 
 let currentGrants = 'event.visible,volunteers.tickets';
 
@@ -33,6 +36,7 @@ vi.mock('@lib/cache', async importOriginal => {
                 volunteerTicketId: 'vol-ticket-1',
             },
         }),
+        invalidateCache: (...args: unknown[]) => mockInvalidateCache(...args),
     };
 });
 
@@ -51,6 +55,7 @@ describe('TicketActions', () => {
         currentGrants = 'event.visible,volunteers.tickets';
         mockCreateTicketService.mockReset();
         mockExecuteTaskNow.mockReset();
+        mockInvalidateCache.mockReset();
         mockForbidden.mockClear();
     });
 
@@ -134,5 +139,132 @@ describe('TicketActions', () => {
             success: false,
             error: 'Unable to associate the ticket, do they already have one?',
         });
+    });
+
+    it('refreshes cached scan actions with bypassCache without writing audit logs', async () => {
+        const logsSpy = spyOnRecordedLogs().mockImplementation(() => {});
+        const mockListOrderScanActions = vi.fn()
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce(undefined);
+
+        mockCreateTicketService.mockResolvedValue({
+            id: 'Weeztix',
+            capabilities: { canListScanActions: true },
+            fetchPurchase: async () => ({
+                tickets: [ { ticketId: 'vol-ticket-1' } ],
+            }),
+            listOrderScanActions: mockListOrderScanActions,
+        });
+
+        const refreshed = await refreshTicketScanActions('2026', 'order-1');
+        expect(refreshed).toEqual({ success: true, refresh: true });
+        expect(mockInvalidateCache).toHaveBeenCalledWith('ticket.scans', {
+            provider: 'Weeztix',
+            purchaseId: 'order-1',
+        });
+        expect(mockListOrderScanActions).toHaveBeenCalledWith('order-1', { bypassCache: true });
+        expect(logsSpy).not.toHaveBeenCalled();
+
+        const failed = await refreshTicketScanActions('2026', 'order-1');
+        expect(failed).toEqual({
+            success: false,
+            error: 'Unable to refresh scan history from the ticketing provider at this time.',
+        });
+
+        logsSpy.mockRestore();
+    });
+
+    it('enforces ticket guards and attributes ScanTicket logs across volunteer and associate ' +
+        'scans', async () =>
+    {
+        const logsSpy = spyOnRecordedLogs().mockImplementation(() => {});
+        const mockScanBarcode = vi.fn().mockResolvedValue(true);
+        const mockListOrderScanActions = vi.fn().mockResolvedValue([]);
+
+        mockCreateTicketService.mockResolvedValueOnce({
+            id: 'Weeztix',
+            capabilities: { canScanBarcodes: true },
+            fetchPurchase: async () => ({
+                cancelled: Temporal.Now.zonedDateTimeISO('UTC'),
+                tickets: [ { id: 'ticket-1', ticketId: 'vol-ticket-1', barcode: 'BC-1' } ],
+            }),
+            scanBarcode: mockScanBarcode,
+        });
+
+        const cancelled = await scanTicketBarcode(
+            '2026', 'order-1', 'ticket-1', { direction: 'in' });
+        expect(cancelled).toEqual({
+            success: false,
+            error: 'Cancelled tickets cannot be scanned.',
+        });
+        expect(mockScanBarcode).not.toHaveBeenCalled();
+
+        mockCreateTicketService.mockResolvedValueOnce({
+            id: 'Weeztix',
+            capabilities: { canScanBarcodes: true },
+            fetchPurchase: async () => ({
+                tickets: [ { id: 'ticket-1', ticketId: 'vol-ticket-1', barcode: undefined } ],
+            }),
+            scanBarcode: mockScanBarcode,
+        });
+
+        const noBarcode = await scanTicketBarcode(
+            '2026', 'order-1', 'ticket-1', { direction: 'in' });
+        expect(noBarcode).toEqual({
+            success: false,
+            error: 'This ticket does not have a barcode to scan.',
+        });
+        expect(mockScanBarcode).not.toHaveBeenCalled();
+
+        mockCreateTicketService.mockResolvedValue({
+            id: 'Weeztix',
+            capabilities: { canScanBarcodes: true },
+            fetchPurchase: async () => ({
+                tickets: [ { id: 'ticket-1', ticketId: 'vol-ticket-1', barcode: 'BC-1' } ],
+            }),
+            listOrderScanActions: mockListOrderScanActions,
+            scanBarcode: mockScanBarcode,
+        });
+
+        // Volunteer-associated purchase records ScanTicket with affectedUserId set.
+        mockConnection.expect('selectOneColumnManyRows', () => [ 101 ]);
+        const volunteerScan = await scanTicketBarcode(
+            '2026', 'order-1', 'ticket-1', { direction: 'in' });
+        expect(volunteerScan).toEqual({
+            success: true,
+            actions: [],
+            message: 'Ticket scanned in successfully.',
+            refresh: true,
+        });
+        expect(mockScanBarcode).toHaveBeenCalledWith('order-1', 'BC-1', 'in');
+        expect(mockListOrderScanActions).toHaveBeenCalledWith('order-1', { bypassCache: true });
+
+        // Unassociated (associate) purchase records ScanTicket without an affectedUserId.
+        mockConnection.expect('selectOneColumnManyRows', () => []);
+        const associateScan = await scanTicketBarcode(
+            '2026', 'order-1', 'ticket-1', { direction: 'out' });
+        expect(associateScan).toEqual({
+            success: true,
+            actions: [],
+            message: 'Ticket scanned out successfully.',
+            refresh: true,
+        });
+
+        expect(logsSpy).toHaveBeenCalledTimes(2);
+        const [ volunteerLog, associateLog ] = logsSpy.mock.calls.map(call => call[0]);
+        expect(volunteerLog.affectedUserId).toBe(101);
+        expect(volunteerLog.parameters).toEqual({
+            action: 'in',
+            event: 'AnimeCon 2026',
+            purchaseId: 'order-1',
+        });
+        expect(associateLog.affectedUserId).toBeUndefined();
+        expect(associateLog.parameters).toEqual({
+            action: 'out',
+            event: 'AnimeCon 2026',
+            purchaseId: 'order-1',
+        });
+
+        logsSpy.mockRestore();
     });
 });
