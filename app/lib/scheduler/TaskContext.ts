@@ -71,44 +71,36 @@ class TaskLogger {
      */
     set startTime(value: bigint) { this.#startTime = value; }
 
-    debug(message: string, ...args: any[]) {
+    /**
+     * Records a log entry at the given `severity`.
+     */
+    #record(severity: TaskLogSeverity, message: string, data: any[]) {
         this.#logs.push({
-            severity: kTaskLogSeverity.Debug,
+            severity,
             time: this.currentRuntimeMs(),
-            data: args, message,
+            message,
+            data,
         });
+    }
+
+    debug(message: string, ...args: any[]) {
+        this.#record(kTaskLogSeverity.Debug, message, args);
     }
 
     info(message: string, ...args: any[]) {
-        this.#logs.push({
-            severity: kTaskLogSeverity.Info,
-            time: this.currentRuntimeMs(),
-            data: args, message,
-        });
+        this.#record(kTaskLogSeverity.Info, message, args);
     }
 
     warning(message: string, ...args: any[]) {
-        this.#logs.push({
-            severity: kTaskLogSeverity.Warning,
-            time: this.currentRuntimeMs(),
-            data: args, message,
-        });
+        this.#record(kTaskLogSeverity.Warning, message, args);
     }
 
     error(message: string, ...args: any[]) {
-        this.#logs.push({
-            severity: kTaskLogSeverity.Error,
-            time: this.currentRuntimeMs(),
-            data: args, message,
-        });
+        this.#record(kTaskLogSeverity.Error, message, args);
     }
 
     exception(message: string, ...args: any[]) {
-        this.#logs.push({
-            severity: kTaskLogSeverity.Exception,
-            time: this.currentRuntimeMs(),
-            data: args, message,
-        });
+        this.#record(kTaskLogSeverity.Exception, message, args);
     }
 }
 

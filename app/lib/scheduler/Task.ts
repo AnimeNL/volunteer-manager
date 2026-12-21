@@ -7,6 +7,40 @@ import type { TaskResult as TaskInvocationResult } from '@lib/database';
 export type TaskResult = TaskInvocationResult | 'InvalidTaskId';
 
 /**
+ * Threshold-to-interval entry mapping the maximum number of days remaining until an event to the
+ * repeating task interval that should be applied.
+ */
+export interface FestivalIntervalEntry {
+    maximumDays: number;
+    intervalMs: number;
+}
+
+/**
+ * Resolves the repeating task interval for an event ending at `endTime`, using `intervals`
+ * ordered by ascending `maximumDays` and falling back to `maximumIntervalMs` when the event has
+ * already ended or is still further out than the largest configured threshold.
+ */
+export function resolveFestivalIntervalMs(
+    endTime: Temporal.ZonedDateTime,
+    intervals: readonly FestivalIntervalEntry[],
+    maximumIntervalMs: number,
+): { intervalMs: number; differenceInDays: number; reason: 'past' | 'matched' | 'far_out' } {
+    const differenceInDays = endTime.since(Temporal.Now.zonedDateTimeISO('UTC'), {
+        largestUnit: 'days',
+    }).days;
+
+    if (differenceInDays < 0)
+        return { intervalMs: maximumIntervalMs, differenceInDays, reason: 'past' };
+
+    for (const { maximumDays, intervalMs } of intervals) {
+        if (differenceInDays <= maximumDays)
+            return { intervalMs, differenceInDays, reason: 'matched' };
+    }
+
+    return { intervalMs: maximumIntervalMs, differenceInDays, reason: 'far_out' };
+}
+
+/**
  * Abstract class describing a task that can be owned by the `TaskRegistry` and executed using the
  * `TaskRunner`. It implements basic functionality minimising the per-task implementation cost.
  */

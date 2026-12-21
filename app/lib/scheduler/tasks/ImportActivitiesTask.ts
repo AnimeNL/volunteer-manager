@@ -5,7 +5,7 @@ import { z } from 'zod/v4';
 
 import type { Activity, Location, Timeslot } from '@lib/integrations/animecon';
 import type { DBConnection } from '@lib/database';
-import { TaskWithParams } from '../Task';
+import { TaskWithParams, resolveFestivalIntervalMs } from '../Task';
 import { createAnimeConClient } from '@lib/integrations/animecon';
 import { invalidateCache } from '@lib/cache';
 
@@ -68,12 +68,6 @@ interface StoredArea {
     id: number;
     name: string;
 }
-
-/**
- * Alias `StoredArea` as `Area` - it's not an explicit type in the AnimeCon API, but rather values
- * contained within the `Location` type, and can thus not be represented by the usual types.
- */
-type Area = StoredArea;
 
 /**
  * Type describing an individual stored location.
@@ -564,7 +558,7 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
 
     private indexCurrentProgram(currentActivities: Activity[]) {
         const activities = new Map<number, Activity>();
-        const areas = new Map<number, Area>();
+        const areas = new Map<number, StoredArea>();
         const locations = new Map<number, Location>();
         const timeslots = new Map<number, Timeslot>();
         const timeslotToActivity = new Map<number, Activity>();
@@ -748,7 +742,7 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
         ]);
     }
 
-    compareArea(storedArea: StoredArea, currentArea: Area): UpdateInfo {
+    compareArea(storedArea: StoredArea, currentArea: StoredArea): UpdateInfo {
         return this.compareFields([
             {
                 name: 'name',
@@ -827,9 +821,6 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
         };
     }
 
-    //compareField(comparison: 'boolean', storedField?: number, currentField: boolean): boolean;
-    //compareField(comparison: 'number', storedField?: number, currentField?: number): boolean;
-    //compareField(comparison: 'string', storedField?: string, currentField?: string): boolean;
     compareField(
         comparison: 'boolean' | 'number' | 'string', storedField: unknown, currentField: unknown)
         : boolean
@@ -847,12 +838,8 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
             return false;  // one is nullish, one has a value
         }
 
-        if (currentField === undefined || currentField === null) {
-            if (storedField === undefined || storedField === null)
-                return true;  // both are nullish
-
+        if (currentField === undefined || currentField === null)
             return false;  // one is nullish, one has a value
-        }
 
         return storedField === currentField;
     }
@@ -947,27 +934,19 @@ export class ImportActivitiesTask extends TaskWithParams<TaskParams> {
     }
 
     updateTaskIntervalForFestivalDate(endTime: Temporal.ZonedDateTime): void {
-        const differenceInDays = endTime.since(Temporal.Now.zonedDateTimeISO('UTC'), {
-            largestUnit: 'days',
-        }).days;
+        const { intervalMs, differenceInDays, reason } = resolveFestivalIntervalMs(
+            endTime,
+            ImportActivitiesTask.kIntervalConfiguration,
+            ImportActivitiesTask.kIntervalMaximum);
 
-        if (differenceInDays < 0) {
+        if (reason === 'past')
             this.log.info('Interval: The event happened in the past, using maximum interval.');
-            this.setIntervalForRepeatingTask(ImportActivitiesTask.kIntervalMaximum);
-            return;
-        }
-
-        for (const { maximumDays, intervalMs } of ImportActivitiesTask.kIntervalConfiguration) {
-            if (differenceInDays > maximumDays)
-                continue;
-
+        else if (reason === 'matched')
             this.log.info(`Interval: Updating to ${intervalMs}ms (days=${differenceInDays})`);
-            this.setIntervalForRepeatingTask(intervalMs);
-            return;
-        }
+        else
+            this.log.info('Interval: The event is still very far out, using maximum interval.');
 
-        this.log.info('Interval: The event is still very far out, using maximum interval.');
-        this.setIntervalForRepeatingTask(ImportActivitiesTask.kIntervalMaximum);
+        this.setIntervalForRepeatingTask(intervalMs);
     }
 
     private async selectCurrentOrUpcomingEventWithFestivalId(params: TaskParams)

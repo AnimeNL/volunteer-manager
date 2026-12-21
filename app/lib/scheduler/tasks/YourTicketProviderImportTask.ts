@@ -3,39 +3,34 @@
 
 import type { YourTicketProviderClient } from '@lib/integrations/yourticketprovider';
 import { FinanceProcessor } from '@app/admin/events/[event]/finance/FinanceProcessor';
-import { Task } from '../Task';
+import { Task, resolveFestivalIntervalMs } from '../Task';
 import { createYourTicketProviderClient } from '@lib/integrations/yourticketprovider';
 import { milliseconds } from '@lib/wait';
 import db, { tEvents, tYourTicketProviderPurchases, tYourTicketProviderTickets } from '@lib/database';
 
 /**
- * Configuration options available for the `YourTicketProviderImportTask` mechanism.
+ * Number of milliseconds of delay to impose between importing multiple purchases.
  */
-interface YourTicketProviderImportTaskConfiguration {
-    /**
-     * Number of milliseconds of delay to impose between importing multiple purchases.
-     */
-    delayBetweenPurchaseImportsMs: number;
+const kDelayBetweenPurchaseImportsMs = 1000;
 
-    /**
-     * Maximum number of purchases to import per execution of this task. Importing purchases issues
-     * up to 2n+1 API calls to the YourTicketProvider API, so we want to be careful.
-     */
-    maximumPurchaseImportsPerExecution: number;
+/**
+ * Maximum number of purchases to import per execution of this task. Importing purchases issues
+ * up to 2n+1 API calls to the YourTicketProvider API, so we want to be careful.
+ */
+const kMaximumPurchaseImportsPerExecution = 10;
 
-    /**
-     * The Visitor Information API has an oddity where the `lastUpdatedSince` parameter seems to be
-     * sensitive to timezones even when everything is indicated in zulu time. Considering more
-     * purchases from this API, without actually importing more, will avoid the sync getting stuck.
-     */
-    maximumPurchaseConsideredPerExecution: number;
+/**
+ * The Visitor Information API has an oddity where the `lastUpdatedSince` parameter seems to be
+ * sensitive to timezones even when everything is indicated in zulu time. Considering more
+ * purchases from this API, without actually importing more, will avoid the sync getting stuck.
+ */
+const kMaximumPurchaseConsideredPerExecution = 100;
 
-    /**
-     * Number of hours to subtract from the most recent update to compensate for race conditions in
-     * the update process, i.e. failures or overlapping requests.
-     */
-    raceConditionCompensationHours: number;
-}
+/**
+ * Number of hours to subtract from the most recent update to compensate for race conditions in
+ * the update process, i.e. failures or overlapping requests.
+ */
+const kRaceConditionCompensationHours = 12;
 
 /**
  * Information already known about tickets for a particular event.
@@ -85,25 +80,18 @@ export class YourTicketProviderImportTask extends Task {
      * Intervals for the tasks based on the number of days until the event happens.
      */
     static readonly kIntervalConfiguration = [
-        { maximumDays: /*  2 weeks= */   14, intervalMs: /* 1 hour= */      3600 * 1000 },
-        { maximumDays: /*  4 weeks= */   28, intervalMs: /* 3 hours= */ 3 * 3600 * 1000 },
-        { maximumDays: /* 12 weeks= */   56, intervalMs: /* 6 hours= */ 6 * 3600 * 1000 },
+        { maximumDays: /* 2 weeks= */ 14, intervalMs: /* 1 hour= */      3600 * 1000 },
+        { maximumDays: /* 4 weeks= */ 28, intervalMs: /* 3 hours= */ 3 * 3600 * 1000 },
+        { maximumDays: /* 8 weeks= */ 56, intervalMs: /* 6 hours= */ 6 * 3600 * 1000 },
     ];
 
     #client: YourTicketProviderClient = undefined!;
-    #configuration: YourTicketProviderImportTaskConfiguration = undefined!;
 
     /**
      * Initialises the `YourTicketProviderImportTask` infrastructure.
      */
     private async initialise(): Promise<void> {
         this.#client = await createYourTicketProviderClient();
-        this.#configuration = {
-            delayBetweenPurchaseImportsMs: 1000,
-            maximumPurchaseImportsPerExecution: 10,
-            maximumPurchaseConsideredPerExecution: 100,
-            raceConditionCompensationHours: 12,
-        };
     }
 
     /**
@@ -306,7 +294,7 @@ export class YourTicketProviderImportTask extends Task {
     {
         mostRecentUpdate ||= Temporal.Now.zonedDateTimeISO('UTC').subtract({ years: 1 });
         mostRecentUpdate = mostRecentUpdate.subtract({
-            hours: this.#configuration.raceConditionCompensationHours,
+            hours: kRaceConditionCompensationHours,
         });
 
         this.log.info('[Purchases] Fetching purchases from the YourTicketProvider API');
@@ -315,7 +303,7 @@ export class YourTicketProviderImportTask extends Task {
         const recentPurchases = await this.#client.queryVisitorInformation(externalEventId, {
             type: 'lastUpdated',
             since: mostRecentUpdate,
-            take: this.#configuration.maximumPurchaseConsideredPerExecution,
+            take: kMaximumPurchaseConsideredPerExecution,
             skip: 0,
         });
 
@@ -421,7 +409,7 @@ export class YourTicketProviderImportTask extends Task {
                 }
             }
 
-            const delayMs = this.#configuration.delayBetweenPurchaseImportsMs;
+            const delayMs = kDelayBetweenPurchaseImportsMs;
             if (delayMs > 0) {
                 this.log.debug(`[Purchases] Waiting ${delayMs}ms…`);
                 await milliseconds(delayMs);
@@ -431,7 +419,7 @@ export class YourTicketProviderImportTask extends Task {
 
             await this.importIndividualPurchase(eventId, purchaseId, cancellationDate, lastUpdated);
 
-            if (++updated >= this.#configuration.maximumPurchaseImportsPerExecution)
+            if (++updated >= kMaximumPurchaseImportsPerExecution)
                 break;
         }
 
@@ -508,29 +496,18 @@ export class YourTicketProviderImportTask extends Task {
      * @param endTime Time at which the festival is expected to end.
      */
     private updateTaskIntervalForFestivalDate(endTime: Temporal.ZonedDateTime): void {
-        const configuration = YourTicketProviderImportTask.kIntervalConfiguration;
-        const maximumInterval = YourTicketProviderImportTask.kIntervalMaximum;
+        const { intervalMs, differenceInDays, reason } = resolveFestivalIntervalMs(
+            endTime,
+            YourTicketProviderImportTask.kIntervalConfiguration,
+            YourTicketProviderImportTask.kIntervalMaximum);
 
-        const differenceInDays = endTime.since(Temporal.Now.zonedDateTimeISO('UTC'), {
-            largestUnit: 'days',
-        }).days;
-
-        if (differenceInDays < 0) {
+        if (reason === 'past')
             this.log.debug('[Interval] The event happened in the past, using maximum value.');
-            this.setIntervalForRepeatingTask(maximumInterval);
-            return;
-        }
-
-        for (const { maximumDays, intervalMs } of configuration) {
-            if (differenceInDays > maximumDays)
-                continue;
-
+        else if (reason === 'matched')
             this.log.info(`[Interval] Updating to ${intervalMs}ms (days=${differenceInDays})`);
-            this.setIntervalForRepeatingTask(intervalMs);
-            return;
-        }
+        else
+            this.log.info('[Interval] The event is still very far out, using maximum interval.');
 
-        this.log.info('[Interval] The event is still very far out, using maximum interval.');
-        this.setIntervalForRepeatingTask(maximumInterval);
+        this.setIntervalForRepeatingTask(intervalMs);
     }
 }

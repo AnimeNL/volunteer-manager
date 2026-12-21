@@ -4,7 +4,7 @@
 import type { Order, WeeztixClient } from '@lib/integrations/weeztix';
 import type { WeeztixTicketType } from '@lib/database';
 import { FinanceProcessor } from '@app/admin/events/[event]/finance/FinanceProcessor';
-import { Task } from '../Task';
+import { Task, resolveFestivalIntervalMs } from '../Task';
 import { createWeeztixClient } from '@lib/integrations/weeztix';
 import { milliseconds } from '@lib/wait';
 import db, { tEvents, tWeeztixOrders, tWeeztixPurchases, tWeeztixTicketTypes, tWeeztixTickets } from '@lib/database';
@@ -12,30 +12,25 @@ import db, { tEvents, tWeeztixOrders, tWeeztixPurchases, tWeeztixTicketTypes, tW
 import { kWeeztixTicketType } from '@lib/database';
 
 /**
- * Configuration options available for the `WeeztixImportTask` mechanism.
+ * Number of milliseconds of delay to impose between fetching paginated order batches.
  */
-interface WeeztixImportTaskConfiguration {
-    /**
-     * Number of milliseconds of delay to impose between fetching paginated order batches.
-     */
-    delayBetweenOrderPagesMs: number;
+const kDelayBetweenOrderPagesMs = 250;
 
-    /**
-     * Maximum number of order pages to retrieve from the statistics endpoint per execution.
-     */
-    maximumOrderPagesPerExecution: number;
+/**
+ * Maximum number of order pages to retrieve from the statistics endpoint per execution.
+ */
+const kMaximumOrderPagesPerExecution = 10;
 
-    /**
-     * Maximum number of orders to retrieve per statistics endpoint request.
-     */
-    maximumOrdersPerPage: number;
+/**
+ * Maximum number of orders to retrieve per statistics endpoint request.
+ */
+const kMaximumOrdersPerPage = 100;
 
-    /**
-     * Number of hours to subtract from the most recent update to compensate for race conditions in
-     * the update process, i.e. failures or overlapping requests.
-     */
-    raceConditionCompensationHours: number;
-}
+/**
+ * Number of hours to subtract from the most recent update to compensate for race conditions in
+ * the update process, i.e. failures or overlapping requests.
+ */
+const kRaceConditionCompensationHours = 12;
 
 /**
  * Normalised representation of a live Weeztix order returned by the API.
@@ -154,25 +149,18 @@ export class WeeztixImportTask extends Task {
      * Intervals for the tasks based on the number of days until the event happens.
      */
     static readonly kIntervalConfiguration = [
-        { maximumDays: /*  2 weeks= */ 14, intervalMs: /* 1 hour= */      3600 * 1000 },
-        { maximumDays: /*  4 weeks= */ 28, intervalMs: /* 3 hours= */ 3 * 3600 * 1000 },
-        { maximumDays: /* 12 weeks= */ 56, intervalMs: /* 6 hours= */ 6 * 3600 * 1000 },
+        { maximumDays: /* 2 weeks= */ 14, intervalMs: /* 1 hour= */      3600 * 1000 },
+        { maximumDays: /* 4 weeks= */ 28, intervalMs: /* 3 hours= */ 3 * 3600 * 1000 },
+        { maximumDays: /* 8 weeks= */ 56, intervalMs: /* 6 hours= */ 6 * 3600 * 1000 },
     ];
 
     #client: WeeztixClient = undefined!;
-    #configuration: WeeztixImportTaskConfiguration = undefined!;
 
     /**
      * Initialises the `WeeztixImportTask` infrastructure.
      */
     private async initialise(): Promise<void> {
         this.#client = await createWeeztixClient();
-        this.#configuration = {
-            delayBetweenOrderPagesMs: 250,
-            maximumOrderPagesPerExecution: 10,
-            maximumOrdersPerPage: 100,
-            raceConditionCompensationHours: 12,
-        };
     }
 
     /**
@@ -248,10 +236,8 @@ export class WeeztixImportTask extends Task {
         let productCount = 0;
 
         for (const ticket of tickets) {
-            const created = Temporal.Instant.from(ticket.created_at)
-                .round('seconds').toZonedDateTimeISO('UTC');
-            const updated = Temporal.Instant.from(ticket.updated_at)
-                .round('seconds').toZonedDateTimeISO('UTC');
+            const created = parseTimestamp(ticket.created_at);
+            const updated = parseTimestamp(ticket.updated_at);
 
             liveEntries.set(ticket.guid, {
                 guid: ticket.guid,
@@ -561,7 +547,7 @@ export class WeeztixImportTask extends Task {
     {
         mostRecentUpdate ||= Temporal.Now.zonedDateTimeISO('UTC').subtract({ years: 1 });
         mostRecentUpdate = mostRecentUpdate.subtract({
-            hours: this.#configuration.raceConditionCompensationHours,
+            hours: kRaceConditionCompensationHours,
         });
 
         const start = mostRecentUpdate.withTimeZone('UTC').round('seconds').toString({
@@ -574,13 +560,13 @@ export class WeeztixImportTask extends Task {
         this.log.info(`[Orders] w/ last updated = ${start}`);
 
         const recentOrdersMap = new Map<string, Order>();
-        for (let page = 0; page < this.#configuration.maximumOrderPagesPerExecution; ++page) {
-            if (page > 0 && this.#configuration.delayBetweenOrderPagesMs > 0)
-                await milliseconds(this.#configuration.delayBetweenOrderPagesMs);
+        for (let page = 0; page < kMaximumOrderPagesPerExecution; ++page) {
+            if (page > 0 && kDelayBetweenOrderPagesMs > 0)
+                await milliseconds(kDelayBetweenOrderPagesMs);
 
             const batch = await this.#client.listOrders({
-                offset: page * this.#configuration.maximumOrdersPerPage,
-                limit: this.#configuration.maximumOrdersPerPage,
+                offset: page * kMaximumOrdersPerPage,
+                limit: kMaximumOrdersPerPage,
                 timeunit: 'year',
                 range_applies_to: 'updated_at',
                 start,
@@ -592,7 +578,7 @@ export class WeeztixImportTask extends Task {
             for (const order of batch)
                 recentOrdersMap.set(order.guid, order);
 
-            if (batch.length < this.#configuration.maximumOrdersPerPage)
+            if (batch.length < kMaximumOrdersPerPage)
                 break;
         }
 
@@ -899,29 +885,18 @@ export class WeeztixImportTask extends Task {
      * @param endTime Time at which the festival is expected to end.
      */
     private updateTaskIntervalForFestivalDate(endTime: Temporal.ZonedDateTime): void {
-        const configuration = WeeztixImportTask.kIntervalConfiguration;
-        const maximumInterval = WeeztixImportTask.kIntervalMaximum;
+        const { intervalMs, differenceInDays, reason } = resolveFestivalIntervalMs(
+            endTime,
+            WeeztixImportTask.kIntervalConfiguration,
+            WeeztixImportTask.kIntervalMaximum);
 
-        const differenceInDays = endTime.since(Temporal.Now.zonedDateTimeISO('UTC'), {
-            largestUnit: 'days',
-        }).days;
-
-        if (differenceInDays < 0) {
+        if (reason === 'past')
             this.log.debug('[Interval] The event happened in the past, using maximum value.');
-            this.setIntervalForRepeatingTask(maximumInterval);
-            return;
-        }
-
-        for (const { maximumDays, intervalMs } of configuration) {
-            if (differenceInDays > maximumDays)
-                continue;
-
+        else if (reason === 'matched')
             this.log.info(`[Interval] Updating to ${intervalMs}ms (days=${differenceInDays})`);
-            this.setIntervalForRepeatingTask(intervalMs);
-            return;
-        }
+        else
+            this.log.info('[Interval] The event is still very far out, using maximum interval.');
 
-        this.log.info('[Interval] The event is still very far out, using maximum interval.');
-        this.setIntervalForRepeatingTask(maximumInterval);
+        this.setIntervalForRepeatingTask(intervalMs);
     }
 }
