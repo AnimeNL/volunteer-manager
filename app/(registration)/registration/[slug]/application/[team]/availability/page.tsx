@@ -14,6 +14,7 @@ import { AvailabilityExpectations } from './AvailabilityExpectations';
 import { AvailabilityForm } from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/AvailabilityForm';
 import { FormProvider } from '@components/FormProvider';
 import { FormSubmitButton } from '@components/FormSubmitButton';
+import { Markdown } from '@components/Markdown';
 import { generatePortalMetadataFn } from '../../../../generatePortalMetadataFn';
 import { getApplicationContext } from '../getApplicationContext';
 import { getAvailabilityTimeslots }
@@ -148,7 +149,7 @@ export default async function EventApplicationAvailabilityPage(
 
     return (
         <Box sx={{ p: 2 }}>
-            {content?.markdown}
+            { !!content && <Markdown content={content.markdown} /> }
 
             { !!timeslots &&
                 <AvailabilityExpectations

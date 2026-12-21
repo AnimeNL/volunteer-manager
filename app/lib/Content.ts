@@ -1,15 +1,16 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import 'server-only';
+
 import type { EnvironmentDomain } from './Environment';
 import { Cache } from '@lib/cache';
-import { Markdown, type MarkdownVariants } from '@components/Markdown';
 import db, { tContent, tTeams } from './database';
 
 /**
  * Dynamic content retrieved from the database.
  */
-interface Content<DisableJsx> {
+interface Content {
     /**
      * Title given to the content.
      */
@@ -18,30 +19,18 @@ interface Content<DisableJsx> {
     /**
      * Markdown content of the page.
      */
-    markdown: DisableJsx extends true ? string : React.ReactNode;
+    markdown: string;
 }
 
 /**
  * Options that can be provided when retrieving content from the database.
  */
-interface ContentOptions<DisableJsx extends boolean = false> {
-    /**
-     * Disable transforming the Markdown into JSX?
-     */
-    disableJsx?: DisableJsx;
-
+interface ContentOptions {
     /**
      * Substitutions to apply to the content. When used, all instances of "{key}" will be replaced
      * with the given values
      */
     substitutions?: Record<string, number | string>;
-
-    /**
-     * Base typography variant to apply.
-     *
-     * @default "body1"
-     */
-    variant?: MarkdownVariants;
 }
 
 /**
@@ -53,9 +42,9 @@ interface ContentOptions<DisableJsx extends boolean = false> {
  * @param options Options to apply when processing this content.
  * @return Content object with the content when found, or undefined in all other cases.
  */
-export async function getContent<T extends boolean = false>(
-    environment: EnvironmentDomain, eventId: number, path: string[], options?: ContentOptions<T>)
-        : Promise<Content<T> | undefined>
+export async function getContent(
+    environment: EnvironmentDomain, eventId: number, path: string[], options?: ContentOptions)
+        : Promise<Content | undefined>
 {
     const cache = Cache.getInstance('Content');
     const cacheKey = {
@@ -105,9 +94,7 @@ export async function getContent<T extends boolean = false>(
 
     return {
         title: copiedContent.title,
-        markdown: options?.disableJsx
-            ? copiedContent.content
-            : <Markdown content={copiedContent.content} variant={options?.variant} /> as any,
+        markdown: copiedContent.content,
     };
 }
 
@@ -118,8 +105,8 @@ export async function getContent<T extends boolean = false>(
  * @param options Options to apply when processing this content.
  * @returns Content object with the content when found, or undefined in all other cases.
  */
-export async function getStaticContent<T extends boolean = false>(
-    path: string[], options?: ContentOptions<T>): Promise<Content<T> | undefined>
+export async function getStaticContent(
+    path: string[], options?: ContentOptions): Promise<Content | undefined>
 {
     return getContent(/* environment= */ 'stewards.team', /* eventId= */ 0, path, options);
 }

@@ -102,7 +102,7 @@ describe('RcsVerifyActions', () => {
             });
 
             expect(result.success).toBe(true);
-            expect(mockGetStaticContent).toHaveBeenCalledWith(testCase.path, { disableJsx: true });
+            expect(mockGetStaticContent).toHaveBeenCalledWith(testCase.path);
             expect(mockSendSmsMessage).toHaveBeenCalledWith(42, {
                 to: '+31612345678',
                 body: testCase.body,

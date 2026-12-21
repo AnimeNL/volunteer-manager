@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography';
 
 import { FormProvider } from '@components/FormProvider';
 import { FormSubmitButton } from '@components/FormSubmitButton';
+import { Markdown } from '@components/Markdown';
 import { RefundForm } from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/RefundForm';
 import { formatDate } from '@lib/Temporal';
 import { generatePortalMetadataFn } from '../../../../generatePortalMetadataFn';
@@ -69,7 +70,7 @@ export default async function EventApplicationRefundPage(
 
     return (
         <Box sx={{ p: 2 }}>
-            {content?.markdown}
+            { !!content && <Markdown content={content.markdown} /> }
 
 { /*
             <Collapse in={!!request} unmountOnExit>

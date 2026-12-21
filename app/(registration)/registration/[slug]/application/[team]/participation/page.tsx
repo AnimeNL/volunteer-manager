@@ -10,6 +10,7 @@ import Stack from '@mui/material/Stack';
 
 import { FormProvider } from '@components/FormProvider';
 import { FormSubmitButton } from '@components/FormSubmitButton';
+import { Markdown } from '@components/Markdown';
 import { ParticipationForm } from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/ParticipationForm';
 import { generatePortalMetadataFn } from '../../../../generatePortalMetadataFn';
 import { getApplicationContext } from '../getApplicationContext';
@@ -52,7 +53,7 @@ export default async function EventApplicationParticipationPage(
     return (
         <FormProvider action={updateFn} defaultValues={defaultValues}>
             <Stack spacing={2} sx={{ p: 2 }}>
-                {content?.markdown}
+                { !!content && <Markdown content={content.markdown} /> }
 
                 <Divider />
 

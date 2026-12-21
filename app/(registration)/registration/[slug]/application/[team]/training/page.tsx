@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography';
 import { AvailabilityWarning } from '../AvailabilityWarning';
 import { FormProvider } from '@components/FormProvider';
 import { FormSubmitButton } from '@components/FormSubmitButton';
+import { Markdown } from '@components/Markdown';
 import { TrainingConfirmation } from './TrainingConfirmation';
 import { TrainingForm } from '@app/admin/events/[event]/[team]/volunteers/[volunteer]/preferences/TrainingForm';
 import { generatePortalMetadataFn } from '../../../../generatePortalMetadataFn';
@@ -70,7 +71,7 @@ export default async function EventApplicationTrainingPage(
             { !assignment?.confirmed &&
                 <AvailabilityWarning currentTime={currentTime} window={settings.availability} /> }
 
-            {content?.markdown}
+            { !!content && <Markdown content={content.markdown} /> }
 
             { !!assignment?.confirmed &&
                 <TrainingConfirmation timezone={settings.timezone}

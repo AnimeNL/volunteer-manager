@@ -12,6 +12,7 @@ import { AvailabilityWarning } from '../AvailabilityWarning';
 import { FormProvider } from '@components/FormProvider';
 import { HotelConfirmation } from './HotelConfirmation';
 import { HotelPreferences } from './HotelPreferences';
+import { Markdown } from '@components/Markdown';
 import { generatePortalMetadataFn } from '../../../../generatePortalMetadataFn';
 import { getApplicationContext } from '../getApplicationContext';
 import { getHotelPreferenceContext }
@@ -66,7 +67,7 @@ export default async function EventApplicationHotelsPage(
             { !bookings &&
                 <AvailabilityWarning currentTime={currentTime} window={settings.availability} /> }
 
-            {content?.markdown}
+            { !!content && <Markdown content={content.markdown} /> }
 
             { !!bookings && <HotelConfirmation eventId={event.id} userId={user.id} /> }
 

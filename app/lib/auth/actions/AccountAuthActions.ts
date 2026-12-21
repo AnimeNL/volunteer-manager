@@ -136,7 +136,6 @@ export async function registerAction(input: RegisterActionInput): Promise<AuthAc
     });
 
     const messageContent = await getStaticContent([ 'message', 'registration' ], {
-        disableJsx: true,
         substitutions: {
             link: `https://${meta.host}/?registration-request=${registrationRequest}`,
             name: data.firstName,
@@ -293,7 +292,6 @@ export async function requestPasswordResetAction(
     });
 
     const messageContent = await getStaticContent([ 'message', 'lost-password' ], {
-        disableJsx: true,
         substitutions: {
             link: `https://${meta.host}/?password-reset-request=${token}`,
             name: passwordResetData.firstName,

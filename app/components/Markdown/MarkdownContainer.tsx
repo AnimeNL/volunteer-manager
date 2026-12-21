@@ -13,7 +13,7 @@ import Stack from '@mui/material/Stack';
 /**
  * Base typography variants supported by the <Markdown> renderer.
  */
-export type MarkdownVariants = Extract<TypographyVariant, 'body1' | 'body2'>;
+type MarkdownVariants = Extract<TypographyVariant, 'body1' | 'body2'>;
 
 /**
  * Props accepted by the <MarkdownContainer> component.

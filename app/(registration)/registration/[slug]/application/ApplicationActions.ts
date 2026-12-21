@@ -268,7 +268,6 @@ export async function createApplication(
 
         const applicationConfirmation =
             await getStaticContent([ 'message', 'application-confirmation' ], {
-                disableJsx: true,
                 substitutions: {
                     event: eventInfo.shortName,
                     eventSlug: eventInfo.slug,

@@ -168,8 +168,7 @@ describe('handleInboundMessage', () => {
                 ],
             },
         }));
-        expect(mockGetStaticContent).toHaveBeenCalledWith(
-            [ 'communication', 'rcs', 'opt-out' ], { disableJsx: true });
+        expect(mockGetStaticContent).toHaveBeenCalledWith([ 'communication', 'rcs', 'opt-out' ]);
         expect(mockRecordLog).toHaveBeenCalledWith(expect.objectContaining({
             type: 'ReminderOptOut',
             initiatorUserId: 42,
@@ -199,8 +198,7 @@ describe('handleInboundMessage', () => {
         expect(reply).toBeUndefined();
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-channel', undefined);
-        expect(mockGetStaticContent).toHaveBeenCalledWith(
-            [ 'communication', 'rcs', 'opt-out' ], { disableJsx: true });
+        expect(mockGetStaticContent).toHaveBeenCalledWith([ 'communication', 'rcs', 'opt-out' ]);
         expect(mockRecordLog).toHaveBeenCalledTimes(1);
         expect(mockRecordLog).not.toHaveBeenCalledWith(
             expect.objectContaining({ type: 'ReminderOptOut' }));

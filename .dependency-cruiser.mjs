@@ -160,7 +160,6 @@ const config = {
                 // modules move their shared domain logic into `app/lib/`.
                 pathNot: [
                     '\\.test\\.tsx?$',
-                    '^app/lib/Content\\.tsx$',
                     '^app/lib/ai/Actions\\.ts$',
                     '^app/lib/scheduler/tasks/(Weeztix|YourTicketProvider)ImportTask\\.ts$',
                 ],

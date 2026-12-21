@@ -6,6 +6,7 @@ import { forbidden, notFound } from 'next/navigation'
 
 import Box from '@mui/material/Box';
 
+import { Markdown } from '@components/Markdown';
 import { RegistrationContentContainer } from '../registration/RegistrationContentContainer';
 import { RegistrationLayout } from '../registration/RegistrationLayout';
 import { determineEnvironment } from '@lib/Environment';
@@ -62,10 +63,10 @@ export default async function GuidePage(props: PageProps<'/guide'>) {
                                           user={authenticationContext.user}>
                 { !!envContent &&
                     <Box sx={{ p: 2, pb: 0 }}>
-                        {envContent.markdown}
+                        <Markdown content={envContent.markdown} />
                     </Box> }
                 <Box sx={{ p: 2 }}>
-                    {globalContent.markdown}
+                    <Markdown content={globalContent.markdown} />
                 </Box>
             </RegistrationContentContainer>
         </RegistrationLayout>

@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 
 import { ErrorPageClientReporter } from './ErrorPageClientReporter';
 import { ExportLayout } from '@app/(tools)/exports/[slug]/ExportLayout';
+import { Markdown } from '@components/Markdown';
 import { RegistrationContentContainer } from '@app/(registration)/registration/RegistrationContentContainer';
 import { RegistrationLayout } from './(registration)/registration/RegistrationLayout';
 import { RegistrationTheme } from './(registration)/RegistrationTheme';
@@ -80,7 +81,7 @@ export async function ErrorPage(props: ErrorPageProps) {
             <RegistrationLayout buildHash={getBuildHash()} environment={environment}>
                 <RegistrationContentContainer title={content.title} user={user}>
                     <Box sx={{ p: 2 }}>
-                        {content.markdown}
+                        <Markdown content={content.markdown} />
                     </Box>
                     <ErrorPageClientReporter statusCode={props.statusCode} />
                 </RegistrationContentContainer>

@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation'
 
 import Box from '@mui/material/Box';
 
+import { Markdown } from '@components/Markdown';
 import { RegistrationContentContainer } from '../registration/RegistrationContentContainer';
 import { RegistrationLayout } from '../registration/RegistrationLayout';
 import { determineEnvironment } from '@lib/Environment';
@@ -33,7 +34,7 @@ export default async function PrivacyPage() {
         <RegistrationLayout buildHash={getBuildHash()} environment={environment}>
             <RegistrationContentContainer title="GDPR & Data Sharing Policies" user={user}>
                 <Box sx={{ p: 2 }}>
-                    {content.markdown}
+                    <Markdown content={content.markdown} />
                 </Box>
             </RegistrationContentContainer>
         </RegistrationLayout>

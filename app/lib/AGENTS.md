@@ -23,7 +23,7 @@ Code in `app/lib/` takes one of four shapes:
 * **Test utilities (`app/lib/test/`)**: Shared test factories and spies. Exempt from runtime
   library conventions and never imported from production code.
 
-> Note: A few older directories (`ai/`, `reminders/`) and `Content.tsx`
+> Note: A few older directories (`ai/`, `reminders/`)
 > predate full barrel encapsulation. Do not imitate their missing `index.ts` barrels or legacy
 > upward imports into `@app/` / `@components/` when adding or refactoring library code.
 

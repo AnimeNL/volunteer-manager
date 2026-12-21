@@ -21,6 +21,6 @@ export type RcsStaticMessageKind = keyof typeof kRcsContentPaths;
 export async function readRcsStaticMessage(
     kind: RcsStaticMessageKind): Promise<string | undefined>
 {
-    const content = await getStaticContent([ ...kRcsContentPaths[kind] ], { disableJsx: true });
+    const content = await getStaticContent([ ...kRcsContentPaths[kind] ]);
     return content?.markdown.trim() || undefined;
 }

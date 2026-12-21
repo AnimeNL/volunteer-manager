@@ -3,8 +3,10 @@
 
 'use server';
 
+import { createElement } from 'react';
 import { z } from 'zod/v4';
 
+import { Markdown } from '@components/Markdown';
 import { executeServerAction } from "@lib/serverAction";
 import { getStaticContent } from '@lib/Content';
 import { requireAuthentication } from '@lib/auth';
@@ -22,7 +24,6 @@ export async function fetchDocumentation(topic: string) {
                 firstName: props.user.firstName,
                 name: props.user.name,
             },
-            variant: 'body2',
         });
 
         if (!content)
@@ -30,7 +31,7 @@ export async function fetchDocumentation(topic: string) {
 
         return {
             success: true,
-            markdown: content.markdown,
+            markdown: createElement(Markdown, { content: content.markdown, variant: 'body2' }),
         };
     });
 }
