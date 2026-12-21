@@ -4,7 +4,6 @@
 import { notFound } from 'next/navigation';
 
 import Box from '@mui/material/Box';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 
 import { ExpandableScheduleGroup, ExpandableScheduleRow }
     from '../../components/ExpandableScheduleRow';
@@ -13,7 +12,7 @@ import { KnowledgeBaseIcon } from '@components/KnowledgeBaseIcon';
 import { Markdown } from '@components/Markdown';
 import { Page } from '../../components/Page';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { StatusIcon } from '../../components/ScheduleRowPrimitives';
+import { LimitedStatusIcon } from '../../components/ScheduleRowPrimitives';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getKnowledgeBaseCategory } from '../knowledgeData';
 import { pluralize } from '../../lib/format';
@@ -38,13 +37,7 @@ export default async function ScheduleKnowledgeCategoryPage(
             header={
                 <Header
                     actions={
-                        category.limited ? (
-                            <StatusIcon
-                                icon={ <LockOutlinedIcon fontSize="small" /> }
-                                mx={0.75}
-                                title="Access is limited"
-                                tone="warning" />
-                        ) : undefined
+                        category.limited ? <LimitedStatusIcon fontSize="small" mx={0.75} /> : undefined
                     }
                     description={category.description}
                     icon={ <KnowledgeBaseIcon variant={category.icon} /> }

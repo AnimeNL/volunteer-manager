@@ -21,6 +21,8 @@ import { SearchResultRow, getSearchOptionId, prepareHighlightQuery } from './Sea
 import { floatingPillShadow, mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
 
+const kKeyboardHints = [ [ '↑↓', 'Move' ], [ '↵', 'Open' ], [ 'Esc', 'Close' ] ] as const;
+
 /**
  * Props accepted by the `<SearchOverlay>` component.
  */
@@ -112,11 +114,9 @@ export function SearchOverlay(props: SearchOverlayProps) {
                 { loading && <LinearProgress sx={{ height: 2 }} /> }
 
                 { loading && !results.length &&
-                    <Box sx={{ p: 2 }}>
-                        <Typography color="textSecondary" variant="body2">
-                            Loading search index…
-                        </Typography>
-                    </Box> }
+                    <Typography color="textSecondary" sx={{ p: 2 }} variant="body2">
+                        Loading search index…
+                    </Typography> }
 
                 { !loading && !results.length &&
                     <Stack spacing={0.75} sx={{ alignItems: 'center', p: 3 }}>
@@ -150,15 +150,11 @@ export function SearchOverlay(props: SearchOverlayProps) {
                         </ResultsList>
                         <OverlayFooter>
                             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                                <Typography color="textSecondary" variant="caption">
-                                    <KbdKey>↑↓</KbdKey> Move
-                                </Typography>
-                                <Typography color="textSecondary" variant="caption">
-                                    <KbdKey>↵</KbdKey> Open
-                                </Typography>
-                                <Typography color="textSecondary" variant="caption">
-                                    <KbdKey>Esc</KbdKey> Close
-                                </Typography>
+                                { kKeyboardHints.map(([ key, label ]) => (
+                                    <Typography color="textSecondary" key={key} variant="caption">
+                                        <KbdKey>{key}</KbdKey> {label}
+                                    </Typography>
+                                )) }
                             </Stack>
                             <Typography
                                 color="textSecondary"
@@ -213,8 +209,8 @@ const KbdKey = styled('kbd')(({ theme }) => {
         border: `1px solid ${mixColor(palette.divider, 80)}`,
         borderRadius: 4,
         fontFamily: 'inherit',
-        fontSize: '0.75rem',
+        fontSize: 'inherit',
         marginRight: theme.spacing(0.5),
-        padding: '1px 5px',
+        padding: theme.spacing(0.125, 0.625),
     };
 });

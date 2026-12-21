@@ -18,7 +18,6 @@ import FeedbackOutlinedIcon from '@mui/icons-material/FeedbackOutlined';
 import HotelOutlinedIcon from '@mui/icons-material/HotelOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LocalHospitalOutlinedIcon from '@mui/icons-material/LocalHospitalOutlined';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocationOutlined';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
@@ -30,7 +29,7 @@ import { styled } from '@mui/material/styles';
 
 import type { SearchResultItem, SearchShortcutIcon } from './searchTypes';
 import { Avatar } from '@components/Avatar';
-import { HiddenStatusIcon, StatusIcon, scheduleRowStripeVariants } from '../components/ScheduleRowPrimitives';
+import { HiddenStatusIcon, LimitedStatusIcon, scheduleRowStripeVariants } from '../components/ScheduleRowPrimitives';
 import { IconBadge } from '../components/IconBadge';
 import { KnowledgeBaseIcon } from '@components/KnowledgeBaseIcon';
 import { TeamDot } from '../components/TeamDot';
@@ -56,6 +55,24 @@ const kShortcutIconMap: Record<SearchShortcutIcon, typeof SvgIcon> = {
     'ticket': ConfirmationNumberOutlinedIcon,
 };
 
+const kSimpleIconMap = {
+    activity: EventNoteOutlinedIcon,
+    area: MapOutlinedIcon,
+    location: PlaceOutlinedIcon,
+};
+
+function TeamBadgedIcon(props: { icon: React.ReactNode; teamColour?: string }) {
+    return (
+        <ShiftLeadingContainer>
+            <IconBadge size="sm">{props.icon}</IconBadge>
+            { !!props.teamColour &&
+                <ShiftTeamBadge>
+                    <TeamDot color={props.teamColour} size={8} />
+                </ShiftTeamBadge> }
+        </ShiftLeadingContainer>
+    );
+}
+
 function SearchLeadingVisual(props: { item: SearchResultItem }) {
     const { item } = props;
 
@@ -65,7 +82,7 @@ function SearchLeadingVisual(props: { item: SearchResultItem }) {
                 <Avatar
                     size="small"
                     src={item.avatar}
-                    sx={{ fontSize: '0.75rem', height: 32, width: 32 }}>
+                    sx={{ flexShrink: 0, fontSize: '0.75rem', height: 32, width: 32 }}>
                     {item.label}
                 </Avatar>
             );
@@ -77,49 +94,39 @@ function SearchLeadingVisual(props: { item: SearchResultItem }) {
                 </IconBadge>
             );
 
-        case 'vendor': {
-            const vendorIcon = item.icon === 'first-aid'
-                ? <LocalHospitalOutlinedIcon fontSize="small" />
-                : <ShieldOutlinedIcon fontSize="small" />;
+        case 'vendor':
             return (
                 <IconBadge size="sm">
-                    {vendorIcon}
+                    { item.icon === 'first-aid'
+                        ? <LocalHospitalOutlinedIcon fontSize="small" />
+                        : <ShieldOutlinedIcon fontSize="small" /> }
                 </IconBadge>
             );
-        }
 
         case 'shift':
             return (
-                <ShiftLeadingContainer>
-                    <IconBadge size="sm">
-                        <AccessTimeIcon fontSize="small" />
-                    </IconBadge>
-                    <ShiftTeamBadge>
-                        <TeamDot color={item.teamColour} size={8} />
-                    </ShiftTeamBadge>
-                </ShiftLeadingContainer>
+                <TeamBadgedIcon
+                    icon={ <AccessTimeIcon fontSize="small" /> }
+                    teamColour={item.teamColour} />
+            );
+
+        case 'duty-book':
+            return (
+                <TeamBadgedIcon
+                    icon={ <BookOutlinedIcon fontSize="small" /> }
+                    teamColour={item.teamColour} />
             );
 
         case 'activity':
-            return (
-                <IconBadge size="sm">
-                    <EventNoteOutlinedIcon fontSize="small" />
-                </IconBadge>
-            );
-
-        case 'location':
-            return (
-                <IconBadge size="sm">
-                    <PlaceOutlinedIcon fontSize="small" />
-                </IconBadge>
-            );
-
         case 'area':
+        case 'location': {
+            const Icon = kSimpleIconMap[item.type];
             return (
                 <IconBadge size="sm">
-                    <MapOutlinedIcon fontSize="small" />
+                    <Icon fontSize="small" />
                 </IconBadge>
             );
+        }
 
         case 'knowledge':
             return (
@@ -127,19 +134,6 @@ function SearchLeadingVisual(props: { item: SearchResultItem }) {
                     { !!item.icon && <KnowledgeBaseIcon fontSize="small" variant={item.icon} /> }
                     { !item.icon && <InfoOutlinedIcon fontSize="small" /> }
                 </IconBadge>
-            );
-
-        case 'duty-book':
-            return (
-                <ShiftLeadingContainer>
-                    <IconBadge size="sm">
-                        <BookOutlinedIcon fontSize="small" />
-                    </IconBadge>
-                    { !!item.teamColour &&
-                        <ShiftTeamBadge>
-                            <TeamDot color={item.teamColour} size={8} />
-                        </ShiftTeamBadge> }
-                </ShiftLeadingContainer>
             );
 
         case 'shortcut': {
@@ -245,20 +239,14 @@ export function SearchResultRow(props: SearchResultRowProps) {
             onMouseDown={event => event.preventDefault()}
             onMouseEnter={onHover}
             role="option">
-            <Box sx={{ flexShrink: 0 }}>
-                <SearchLeadingVisual item={item} />
-            </Box>
+            <SearchLeadingVisual item={item} />
             <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
                     <Typography noWrap sx={{ lineHeight: 1.3 }} variant="subtitle2">
                         <HighlightedText highlightQuery={highlightQuery} text={item.label} />
                     </Typography>
                     { !!item.hidden && <HiddenStatusIcon /> }
-                    { !!item.limited &&
-                        <StatusIcon
-                            icon={ <LockOutlinedIcon fontSize="inherit" /> }
-                            title="Access is limited"
-                            tone="warning" /> }
+                    { !!item.limited && <LimitedStatusIcon /> }
                 </Stack>
                 <Typography color="textSecondary" noWrap sx={{ lineHeight: 1.35 }} variant="body2">
                     { isAnswerMatch &&
@@ -322,6 +310,7 @@ const MatchHighlight = styled('span')(({ theme }) => ({
 
 const ShiftLeadingContainer = styled(Box)({
     display: 'inline-flex',
+    flexShrink: 0,
     position: 'relative',
 });
 

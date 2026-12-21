@@ -9,6 +9,7 @@ import Box from '@mui/material/Box';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import LinearProgress from '@mui/material/LinearProgress';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
 import Tooltip from '@mui/material/Tooltip';
@@ -140,6 +141,19 @@ export function HiddenStatusIcon({ state = 'default' }: RowStatusIconProps) {
             icon={ <VisibilityOffOutlinedIcon fontSize="inherit" /> }
             muted={state === 'past'}
             title="Hidden from visitors"
+            tone="warning" />
+    );
+}
+
+/**
+ * Warning icon indicating access to a resource is limited.
+ */
+export function LimitedStatusIcon(props: { fontSize?: SvgIconProps['fontSize']; mx?: number }) {
+    return (
+        <StatusIcon
+            icon={ <LockOutlinedIcon fontSize={props.fontSize ?? 'inherit'} /> }
+            mx={props.mx}
+            title="Access is limited"
             tone="warning" />
     );
 }

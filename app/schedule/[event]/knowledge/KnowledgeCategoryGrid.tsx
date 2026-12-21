@@ -4,7 +4,6 @@
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
@@ -12,7 +11,7 @@ import type { KnowledgeBaseCategorySummary } from './knowledgeData';
 import { IconBadge } from '../components/IconBadge';
 import { KnowledgeBaseIcon } from '@components/KnowledgeBaseIcon';
 import { KnowledgeCategoryTile } from './KnowledgeCategoryTile';
-import { StatusIcon } from '../components/ScheduleRowPrimitives';
+import { LimitedStatusIcon } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { pluralize } from '../lib/format';
 
@@ -69,11 +68,7 @@ export function KnowledgeCategoryGrid(props: KnowledgeCategoryGridProps) {
                                     alignItems: 'center',
                                     flexShrink: 0,
                                 }}>
-                                    { category.limited &&
-                                        <StatusIcon
-                                            icon={ <LockOutlinedIcon fontSize="inherit" /> }
-                                            title="Access is limited"
-                                            tone="warning" /> }
+                                    { category.limited && <LimitedStatusIcon /> }
                                     <Typography
                                         color="textSecondary"
                                         sx={{ fontVariantNumeric: 'tabular-nums' }}
