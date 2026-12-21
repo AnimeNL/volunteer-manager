@@ -198,11 +198,13 @@ via `gh api user`).
 
 ## Uncommitted Changes Between Steps
 
-Before moving on to the next step in a conversation, check whether the working tree still has
-uncommitted changes from the previous step. If those changes have not been committed to Git and
-the new request is not an obvious iteration or follow-up on the current step, ask the user for
-confirmation of their intentions (e.g., whether they meant to commit first or want to combine the
-changes) before proceeding.
+Only track and care about uncommitted changes you made yourself earlier in the conversation, and
+ignore all other pre-existing or external uncommitted changes in the working tree (never revert,
+stage, or ask about them). Before moving on to the next step in a conversation, check whether your
+own earlier changes are still uncommitted; if they have not been committed to Git and the new
+request is not an obvious iteration or follow-up on the current step, ask the user for confirmation
+of their intentions (e.g. whether they meant to commit first or want to combine the changes) before
+proceeding.
 
 ## Security-Sensitive Changes (Ask First)
 
