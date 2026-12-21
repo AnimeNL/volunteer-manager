@@ -3,7 +3,7 @@
 
 import type { EventTicketProvider } from '@lib/database';
 import type { FinancialData } from './processor/FinancialData';
-import type { FinancialFilter } from '@lib/tickets/Types';
+import type { FinancialFilter } from '@lib/tickets';
 import { Cache } from '@lib/cache';
 import { createTicketService } from '@lib/tickets';
 import { fetchFinancialData } from './processor/FinancialData';

@@ -5,7 +5,7 @@ import 'server-only';
 import { cache } from 'react';
 
 import type { CachedEvent } from '@lib/cache';
-import type { TicketConfiguration } from '@lib/tickets/Types';
+import type { TicketConfiguration } from '@lib/tickets';
 import { Cache } from '@lib/cache';
 import { createTicketService, isTicketServiceConfigured } from '@lib/tickets';
 import { formatTicketProductName } from '../lib/format';

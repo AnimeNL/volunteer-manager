@@ -9,6 +9,12 @@ import { YourTicketProvider } from './backends/YourTicketProvider';
 import { getEvent } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 
+export type { FinancialFilter, FinancialFilterOptions, ProviderProduct, ProviderProductSales,
+    Purchase, Ticket, TicketConfiguration, TicketSearchSortField, VolunteerTicket } from './Types';
+export type { TicketService } from './TicketService';
+
+export { formatTicketPrice } from './TicketHelpers';
+
 /**
  * Returns whether the given `event` has a configured ticket service.
  */

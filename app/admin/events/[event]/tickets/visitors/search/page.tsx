@@ -7,7 +7,7 @@ import { z } from 'zod/v4';
 import Alert from '@mui/material/Alert';
 import PublicIcon from '@mui/icons-material/Public';
 
-import type { TicketSearchSortField } from '@lib/tickets/Types';
+import type { TicketSearchSortField } from '@lib/tickets';
 import { DataTable, createDataSource, kEventTransformer, withContext, withRowModel, type Column,
     type ExtractRowModel } from '@app/admin/components/DataTable';
 import { HolderCell, ValidityCell, ValidityHeaderCell } from '../../TicketCells';

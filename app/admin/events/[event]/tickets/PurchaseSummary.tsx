@@ -7,8 +7,7 @@ import { default as MuiLink } from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
 
 import type { CachedEvent } from '@lib/cache';
-import type { Purchase } from '@lib/tickets/Types';
-import type { TicketService } from '@lib/tickets/TicketService';
+import type { Purchase, TicketService } from '@lib/tickets';
 import { ActionBar } from '@app/admin/components/ActionBar';
 import { KeyValueList } from '@app/admin/components/KeyValueList';
 import { PurchaseIdLink } from './PurchaseIdLink';

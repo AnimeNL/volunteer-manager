@@ -5,9 +5,8 @@ import { z } from 'zod/v4';
 
 import type { CachedEvent } from '@lib/cache';
 import type { CreateTicketTaskParams } from '@lib/scheduler/tasks/CreateTicketTask';
-import type { TicketService } from '@lib/tickets/TicketService';
+import type { TicketService, VolunteerTicket } from '@lib/tickets';
 import type { UpdateTicketTaskParams } from '@lib/scheduler/tasks/UpdateTicketTask';
-import type { VolunteerTicket } from '@lib/tickets/Types';
 import { CancelTicketTask } from '@lib/scheduler/tasks/CancelTicketTask';
 import { CreateTicketTask } from '@lib/scheduler/tasks/CreateTicketTask';
 import { LogBuilder } from '@lib/log';

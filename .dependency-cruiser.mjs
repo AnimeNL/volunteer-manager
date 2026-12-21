@@ -91,6 +91,18 @@ const config = {
             },
         },
         {
+            name: 'no-tickets-deep-imports',
+            severity: 'error',
+            comment: 'Import @lib/tickets through its public barrel (app/lib/tickets/index.ts).',
+            from: {
+                pathNot: [ '^app/lib/tickets/', '^app/lib/test/', '\\.test\\.tsx?$' ],
+            },
+            to: {
+                path: '^app/lib/tickets/',
+                pathNot: '^app/lib/tickets/index\\.ts$',
+            },
+        },
+        {
             name: 'no-schedule-cross-app-imports',
             severity: 'error',
             comment:

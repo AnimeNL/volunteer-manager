@@ -7,7 +7,7 @@ import type { BarSeriesType, ChartsReferenceLineProps, LineSeriesType }
     from '@mui/x-charts-premium';
 
 import type { CachedEvent } from '@lib/cache';
-import type { FinancialFilter } from '@lib/tickets/Types';
+import type { FinancialFilter } from '@lib/tickets';
 import type { ProviderProductSales } from '../processor/Types';
 import type { RemoteGraphFnReturn } from './RemoteGraphFn';
 import { createTicketService } from '@lib/tickets';

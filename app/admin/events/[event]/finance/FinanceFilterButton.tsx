@@ -19,7 +19,7 @@ import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 
-import type { FinancialFilter, FinancialFilterOptions } from '@lib/tickets/Types';
+import type { FinancialFilter, FinancialFilterOptions } from '@lib/tickets';
 
 /**
  * Props accepted by the <FinanceFilterButton> component.

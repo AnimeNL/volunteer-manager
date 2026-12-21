@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { EventTicketCategory, EventTicketProvider } from '@lib/database';
-import type { FinancialFilter } from '@lib/tickets/Types';
+import type { FinancialFilter } from '@lib/tickets';
 import type { ProviderProduct } from './Types';
 import { createTicketServiceForProvider } from '@lib/tickets';
 import db, { tEvents, tEventsTicketsConfiguration } from '@lib/database';

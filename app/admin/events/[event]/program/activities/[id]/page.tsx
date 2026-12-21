@@ -20,7 +20,7 @@ import ScheduleIcon from '@mui/icons-material/Schedule';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
-import type { TicketConfiguration } from '@lib/tickets/Types';
+import type { TicketConfiguration } from '@lib/tickets';
 import { HistorySection } from '../../HistorySection';
 import { KeyValueList } from '@app/admin/components/KeyValueList';
 import { ProductSalesGraph } from '../../../finance/graphs/ProductSalesGraph';
@@ -29,9 +29,8 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { createTicketService } from '@lib/tickets';
+import { createTicketService, formatTicketPrice } from '@lib/tickets';
 import { formatDate } from '@lib/Temporal';
-import { formatTicketPrice } from '@lib/tickets/TicketHelpers';
 import { getAnPlanActivityUrl } from '@lib/AnPlan';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tActivities, tActivitiesLocations, tActivitiesTimeslots, tShifts, tTeams }

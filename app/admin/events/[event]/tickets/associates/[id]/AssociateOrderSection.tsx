@@ -11,7 +11,7 @@ import ReceiptOutlinedIcon from '@mui/icons-material/ReceiptOutlined';
 import TextField from '@mui/material/TextField';
 
 import type { ServerAction } from '@lib/serverAction';
-import type { TicketService } from '@lib/tickets/TicketService';
+import type { TicketService } from '@lib/tickets';
 import { FormGrid } from '@components/FormGrid';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';

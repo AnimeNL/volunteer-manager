@@ -16,8 +16,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { and, requireAuthenticationWithEvent } from '@lib/auth';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { createTicketService } from '@lib/tickets';
-import { formatTicketPrice } from '@lib/tickets/TicketHelpers';
+import { createTicketService, formatTicketPrice } from '@lib/tickets';
 
 import { kEventTicketCategory } from '@lib/database';
 import { kEventTicketCategoryOptions } from './Settings';

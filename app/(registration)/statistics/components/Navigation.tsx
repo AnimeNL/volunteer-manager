@@ -15,7 +15,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 
-import type { FinancialFilter, FinancialFilterOptions } from '@lib/tickets/Types';
+import type { FinancialFilter, FinancialFilterOptions } from '@lib/tickets';
 import { FinanceFilterButton } from '@app/admin/events/[event]/finance/FinanceFilterButton';
 import { FinanceUpdatedChip } from '@app/admin/events/[event]/finance/FinanceUpdatedChip';
 

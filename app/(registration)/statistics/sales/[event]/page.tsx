@@ -3,7 +3,7 @@
 
 import { forbidden, notFound } from 'next/navigation';
 
-import type { FinancialFilter } from '@lib/tickets/Types';
+import type { FinancialFilter } from '@lib/tickets';
 import { FinanceDashboard } from '@app/admin/events/[event]/finance/FinanceDashboard';
 import { determineFilters } from '../../Filters';
 import { getEvent } from '@lib/cache';

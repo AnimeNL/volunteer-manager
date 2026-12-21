@@ -6,7 +6,7 @@ import Card from '@mui/material/Card';
 import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 
-import type { FinancialFilter } from '@lib/tickets/Types';
+import type { FinancialFilter } from '@lib/tickets';
 import { FinanceMetricCard } from './kpi/FinanceMetricCard';
 import { FinanceProcessor } from './FinanceProcessor';
 import { LockerSalesGraph } from './graphs/LockerSalesGraph';

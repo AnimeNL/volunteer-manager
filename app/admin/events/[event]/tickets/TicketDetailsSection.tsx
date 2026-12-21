@@ -8,7 +8,7 @@ import Grid from '@mui/material/Grid';
 import TextField from '@mui/material/TextField';
 
 import type { ServerAction } from '@lib/serverAction';
-import type { Ticket } from '@lib/tickets/Types';
+import type { Ticket } from '@lib/tickets';
 import { FormGrid } from '@components/FormGrid';
 import { FreeSoloAutocompleteElement } from '@app/admin/components/FreeSoloAutocompleteElement';
 import { Section } from '@app/admin/components/Section';

@@ -10,7 +10,7 @@ import IconButton from '@mui/material/IconButton';
 import SettingsIcon from '@mui/icons-material/Settings';
 import Stack from '@mui/material/Stack';
 
-import type { FinancialFilter } from '@lib/tickets/Types';
+import type { FinancialFilter } from '@lib/tickets';
 import { FinanceDashboard } from './FinanceDashboard';
 import { FinanceFilterButton } from './FinanceFilterButton';
 import { FinanceUpdatedChip } from './FinanceUpdatedChip';

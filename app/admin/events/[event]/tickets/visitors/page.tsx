@@ -8,7 +8,7 @@ import { z } from 'zod/v4';
 import Grid from '@mui/material/Grid';
 import PublicIcon from '@mui/icons-material/Public';
 
-import type { TicketService } from '@lib/tickets/TicketService';
+import type { TicketService } from '@lib/tickets';
 import { DataTable, createDataSource, kEventTransformer, withContext, withRowModel, type Column,
     type ExtractRowModel } from '@app/admin/components/DataTable';
 import { LiveCell, LiveHeaderCell } from '../TicketCells';
@@ -18,8 +18,7 @@ import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { SectionLoading } from '@app/admin/components/SectionLoading';
 import { TicketSearchBar } from './TicketSearchBar';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { createTicketService } from '@lib/tickets';
-import { formatTicketPrice } from '@lib/tickets/TicketHelpers';
+import { createTicketService, formatTicketPrice } from '@lib/tickets';
 import { requireAuthenticationWithEvent } from '@lib/auth';
 
 /**
