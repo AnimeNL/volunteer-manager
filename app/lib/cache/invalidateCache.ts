@@ -10,73 +10,44 @@ import { expandInvalidationScopes } from './InvalidationScopes';
 import { kCacheDescriptor } from './CacheDescriptors';
 
 /**
- * Resolves the missing half of an `{ eventId, eventSlug }` pair purely from in-memory caches
- * (`UrlSlugs` and `EventCache`) without issuing database queries.
+ * Resolves the missing half of an `{ id, slug }` pair purely from in-memory caches (`UrlSlugs` and
+ * the given entity cache) without issuing database queries.
  */
-function resolveEventIdentity(eventId?: number, eventSlug?: string)
-    : { eventId?: number; eventSlug?: string }
+function resolveEntityIdentity(
+    slugKey: 'event' | 'team', entityCacheName: 'EventCache' | 'TeamCache',
+    id?: number, slug?: string): { id?: number; slug?: string }
 {
-    let resolvedId = eventId;
-    let resolvedSlug = eventSlug;
+    let resolvedId = id;
+    let resolvedSlug = slug;
 
     if (resolvedId !== undefined && !resolvedSlug) {
         const slugCache = Cache.getInstance('UrlSlugs');
-        resolvedSlug = slugCache.get({ event: resolvedId }) ?? undefined;
+        const slugKeyParam = slugKey === 'event' ? { event: resolvedId } : { team: resolvedId };
+        resolvedSlug = slugCache.get(slugKeyParam) ?? undefined;
 
         if (!resolvedSlug) {
-            for (const [ slug, cachedEvent ] of Cache.getInstance('EventCache').entries()) {
-                if (cachedEvent?.id === resolvedId) {
-                    resolvedSlug = slug;
+            const entityCache = Cache.getInstance(entityCacheName);
+            for (const [ cachedSlug, cachedEntity ] of entityCache.entries()) {
+                if (cachedEntity?.id === resolvedId) {
+                    resolvedSlug = cachedSlug;
                     break;
                 }
             }
         }
     } else if (resolvedSlug && resolvedId === undefined) {
-        const cachedEvent = Cache.getInstance('EventCache').get(resolvedSlug);
-        if (cachedEvent) {
-            resolvedId = cachedEvent.id;
+        const cachedEntity = Cache.getInstance(entityCacheName).get(resolvedSlug);
+        if (cachedEntity) {
+            resolvedId = cachedEntity.id;
         } else {
-            for (const [ params, slug ] of Cache.getInstance('UrlSlugs').entries()) {
-                if ('event' in params && slug === resolvedSlug) {
+            for (const [ params, cachedSlug ] of Cache.getInstance('UrlSlugs').entries()) {
+                if (cachedSlug !== resolvedSlug)
+                    continue;
+
+                if (slugKey === 'event' && 'event' in params) {
                     resolvedId = params.event;
                     break;
                 }
-            }
-        }
-    }
-
-    return { eventId: resolvedId, eventSlug: resolvedSlug };
-}
-
-/**
- * Resolves the missing half of a `{ teamId, teamSlug }` pair purely from in-memory caches
- * (`UrlSlugs` and `TeamCache`) without issuing database queries.
- */
-function resolveTeamIdentity(teamId?: number, teamSlug?: string)
-    : { teamId?: number; teamSlug?: string }
-{
-    let resolvedId = teamId;
-    let resolvedSlug = teamSlug;
-
-    if (resolvedId !== undefined && !resolvedSlug) {
-        const slugCache = Cache.getInstance('UrlSlugs');
-        resolvedSlug = slugCache.get({ team: resolvedId }) ?? undefined;
-
-        if (!resolvedSlug) {
-            for (const [ slug, cachedTeam ] of Cache.getInstance('TeamCache').entries()) {
-                if (cachedTeam?.id === resolvedId) {
-                    resolvedSlug = slug;
-                    break;
-                }
-            }
-        }
-    } else if (resolvedSlug && resolvedId === undefined) {
-        const cachedTeam = Cache.getInstance('TeamCache').get(resolvedSlug);
-        if (cachedTeam) {
-            resolvedId = cachedTeam.id;
-        } else {
-            for (const [ params, slug ] of Cache.getInstance('UrlSlugs').entries()) {
-                if ('team' in params && slug === resolvedSlug) {
+                if (slugKey === 'team' && 'team' in params) {
                     resolvedId = params.team;
                     break;
                 }
@@ -84,7 +55,7 @@ function resolveTeamIdentity(teamId?: number, teamSlug?: string)
         }
     }
 
-    return { teamId: resolvedId, teamSlug: resolvedSlug };
+    return { id: resolvedId, slug: resolvedSlug };
 }
 
 /**
@@ -97,8 +68,10 @@ function buildResolvedContext(rawParams: Record<string, any> | undefined)
     if (!rawParams)
         return {};
 
-    const { eventId, eventSlug } = resolveEventIdentity(rawParams.eventId, rawParams.eventSlug);
-    const { teamId, teamSlug } = resolveTeamIdentity(rawParams.teamId, rawParams.teamSlug);
+    const { id: eventId, slug: eventSlug } = resolveEntityIdentity(
+        'event', 'EventCache', rawParams.eventId, rawParams.eventSlug);
+    const { id: teamId, slug: teamSlug } = resolveEntityIdentity(
+        'team', 'TeamCache', rawParams.teamId, rawParams.teamSlug);
 
     let userIds: readonly number[] | undefined;
     if (rawParams.userIds !== undefined)
