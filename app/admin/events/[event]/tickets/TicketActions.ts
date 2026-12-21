@@ -9,13 +9,54 @@ import { z } from 'zod/v4';
 import type { AuthenticationContext } from '@lib/auth';
 import type { CancelTicketTaskParams } from '@lib/scheduler/tasks/CancelTicketTask';
 import type { CreateTicketTaskParams } from '@lib/scheduler/tasks/CreateTicketTask';
+import type { OrderScanAction } from '@lib/tickets';
 import type { UpdateTicketTaskParams } from '@lib/scheduler/tasks/UpdateTicketTask';
 import { LogBuilder } from '@lib/log';
 import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createTicketService } from '@lib/tickets';
-import { executeServerAction } from '@lib/serverAction';
+import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { executeTaskNow } from '@lib/scheduler';
 import { requireAuthenticationWithEvent } from '@lib/auth';
+
+/**
+ * Serialised representation of a single order scan action safe to pass to Client Components.
+ */
+export interface SerialisedScanAction {
+    /**
+     * Action that took place (`check`, `scan`, or `unscan`).
+     */
+    action: OrderScanAction['action'];
+
+    /**
+     * ISO 8601 timestamp when the scan action was persisted by the ticketing provider.
+     */
+    createdAt: string;
+
+    /**
+     * ISO 8601 timestamp when the scan action was originally submitted on the scanner.
+     */
+    submittedAt: string;
+}
+
+/**
+ * Filters `actions` to entries matching `ticketId` (keeping entries without a `ticketId`), sorts
+ * them newest-first by `createdAt`, and serialises their timestamps to ISO strings.
+ */
+function serialiseScanActions(
+    actions: OrderScanAction[], ticketId?: number | string): SerialisedScanAction[]
+{
+    const filtered = ticketId !== undefined
+        ? actions.filter(entry => !entry.ticketId || `${entry.ticketId}` === `${ticketId}`)
+        : actions;
+
+    return [ ...filtered ]
+        .sort((lhs, rhs) => Temporal.ZonedDateTime.compare(rhs.createdAt, lhs.createdAt))
+        .map(entry => ({
+            action: entry.action,
+            createdAt: entry.createdAt.toString(),
+            submittedAt: entry.submittedAt.toString(),
+        }));
+}
 
 /**
  * Authenticates the request, verifies the ticket service supports |capability|, fetches the
@@ -25,8 +66,8 @@ async function requireMutablePurchase(
     authenticationContext: AuthenticationContext,
     eventSlug: string,
     purchaseId: number | string,
-    operation: 'delete' | 'update',
-    capability: 'canCancelOrder' | 'canResendConfirmation' | 'canUpdateOrder')
+    operation: 'delete' | 'read' | 'update',
+    capability: 'canCancelOrder' | 'canResendConfirmation' | 'canScanBarcodes' | 'canUpdateOrder')
 {
     const { access, event } = await requireAuthenticationWithEvent(
         authenticationContext, eventSlug, {
@@ -281,6 +322,32 @@ export async function disassociatePurchase(eventSlug: string, userId: number) {
 }
 
 /**
+ * Server Action through which scan actions recorded for a purchase (optionally scoped to a single
+ * ticket) can be retrieved from the ticketing provider.
+ */
+export async function listTicketScanActions(
+    eventSlug: string, purchaseId: number | string, ticketId?: number | string)
+{
+    return executeServerAction({ /* none */ }, kNoDataRequired, async (_data, props) => {
+        const { service } = await requireMutablePurchase(
+            props.authenticationContext, eventSlug, purchaseId, 'read', 'canScanBarcodes');
+
+        const actions = await service.listOrderScanActions(purchaseId);
+        if (!actions) {
+            return {
+                success: false,
+                error: 'Unable to load scan history from the ticketing provider at this time.',
+            };
+        }
+
+        return {
+            success: true,
+            actions: serialiseScanActions(actions, ticketId),
+        };
+    });
+}
+
+/**
  * Server Action through which the confirmation e-mail to can be redistributed.
  */
 export async function resendPurchaseConfirmation(eventSlug: string, purchaseId: number | string) {
@@ -306,6 +373,87 @@ export async function resendPurchaseConfirmation(eventSlug: string, purchaseId: 
         return {
             success: true,
             message: 'They will receive an e-mail shortly.',
+        };
+    });
+}
+
+/**
+ * Data required to manually scan a ticket barcode in or out.
+ */
+const kScanTicketBarcodeData = z.object({
+    direction: z.enum([ 'in', 'out' ]),
+});
+
+/**
+ * Server Action that scans the given ticket's barcode in or out with the ticketing provider and
+ * returns the refreshed scan history.
+ */
+export async function scanTicketBarcode(
+    eventSlug: string, purchaseId: number | string, ticketId: number | string, formData: unknown)
+{
+    return executeServerAction(formData, kScanTicketBarcodeData, async (data, props) => {
+        const { event, service, purchase } = await requireMutablePurchase(
+            props.authenticationContext, eventSlug, purchaseId, 'update', 'canScanBarcodes');
+
+        if (!!purchase.cancelled) {
+            return {
+                success: false,
+                error: 'Cancelled tickets cannot be scanned.',
+            };
+        }
+
+        const ticket = purchase.tickets.find(entry => `${entry.id}` === `${ticketId}`);
+        if (!ticket)
+            notFound();
+
+        if (!ticket.barcode) {
+            return {
+                success: false,
+                error: 'This ticket does not have a barcode to scan.',
+            };
+        }
+
+        const scanned = data.direction === 'in'
+            ? await service.scanBarcodeIn(ticket.barcode)
+            : await service.scanBarcodeOut(ticket.barcode);
+
+        if (!scanned) {
+            return {
+                success: false,
+                error: data.direction === 'in'
+                    ? 'Unable to scan this ticket in at this time.'
+                    : 'Unable to scan this ticket out at this time.',
+            };
+        }
+
+        const ticketManager = new VolunteerTicketManager(event, service);
+        const affectedUsers = await ticketManager.listUsersByPurchase(purchaseId);
+
+        if (!!affectedUsers.length) {
+            for (const affectedUserId of affectedUsers) {
+                LogBuilder.for('ScanTicket')
+                    .withInitiatorUser(props.user)
+                    .withAffectedUser(affectedUserId)
+                    .record({
+                        action: data.direction,
+                        event: event.shortName,
+                        purchaseId,
+                    });
+            }
+        } else {
+            LogBuilder.for('ScanTicket')
+                .withInitiatorUser(props.user)
+                .record({
+                    action: data.direction,
+                    event: event.shortName,
+                    purchaseId,
+                });
+        }
+
+        const actions = await service.listOrderScanActions(purchaseId);
+        return {
+            success: true,
+            actions: actions ? serialiseScanActions(actions, ticketId) : undefined,
         };
     });
 }

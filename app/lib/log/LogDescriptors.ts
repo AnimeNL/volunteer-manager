@@ -434,6 +434,12 @@ interface LogTypeParameterMap {
         purchaseId: string | number;
     };
 
+    ScanTicket: {
+        action: 'in' | 'out';
+        event: string;  // short name
+        purchaseId: number | string;
+    };
+
     UpdateAssociateTicket: {
         event: string;  // short name
         recipient: string;
