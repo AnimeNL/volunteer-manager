@@ -61,6 +61,11 @@ editing) with a top-level `'use server';` directive. Each Server Action should:
    security checks.
 3. Lead the implementation with an applicable authentication check.
 
+Positional and `.bind()` arguments on exported Server Actions are sent over the wire in plaintext
+(unlike inline `'use server'` closures) and may be tampered with by a caller. Never bind secrets or
+privilege flags, validate non-trivial bound inputs, and always scope child-ID queries to the
+authorized event or team.
+
 It should be rare for a Server Action to not write a log message. Ask the user for confirmation when
 this is omitted.
 
