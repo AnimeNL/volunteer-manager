@@ -8,7 +8,8 @@ import type { DBConnection } from '@lib/database';
 import type { E2eDatabase } from './Database';
 import {
     tContent, tEnvironments, tEnvironmentsEvents, tEvents, tEventsTeams, tLogs, tPermissions,
-    tRoles, tTasks, tTeams, tTeamsRoles, tUsers, tUsersAuth, tUsersEvents,
+    tRoles, tSchedule, tScheduleLogs, tScheduleSwaps, tSettings, tShifts, tShiftsCategories,
+    tTasks, tTeams, tTeamsRoles, tUsers, tUsersAuth, tUsersEvents,
     tUsersEventsPreferencesAvailability, tUsersEventsPreferencesHotel,
     tUsersEventsPreferencesParticipation, tUsersEventsPreferencesRefunds,
     tUsersEventsPreferencesTraining, tUsersPasskeys, tUsersSessions, tUsersSettings,
@@ -58,6 +59,14 @@ export const kBootstrapAdmin = {
     password: 'Correct-Horse-Battery-99!',
 } as const;
 
+export const kBootstrapSecondVolunteer = {
+    userId: 3,
+    email: 'colleague@animecon.nl',
+    firstName: 'Alice',
+    lastName: 'Steward',
+    password: 'Correct-Horse-Battery-99!',
+} as const;
+
 // =================================================================================================
 // Editable bootstrap data
 // =================================================================================================
@@ -89,6 +98,7 @@ const teams: InsertableRow<typeof tTeams>[] = [
         teamInviteKey: 'e2e-stewards-invite',
         teamEmailAccountId: 0,
         teamFlagEnableScheduling: true,
+        teamFlagEnableShiftSwaps: true,
         teamFlagManagesContent: true,
         teamColourLightTheme: '#1b5e20',
         teamColourDarkTheme: '#4caf50',
@@ -182,6 +192,13 @@ const permissions: InsertableRow<typeof tPermissions>[] = [
     },
 ];
 
+const settings: InsertableRow<typeof tSettings>[] = [
+    {
+        settingName: 'schedule-enable-shift-swaps',
+        settingValue: 'true',
+    },
+];
+
 const users: InsertableRow<typeof tUsers>[] = [
     {
         userId: kBootstrapVolunteer.userId,
@@ -206,6 +223,17 @@ const users: InsertableRow<typeof tUsers>[] = [
         sessionToken: 1,
         permissionsGrants: 'root',
     },
+    {
+        userId: kBootstrapSecondVolunteer.userId,
+        username: kBootstrapSecondVolunteer.email,
+        firstName: kBootstrapSecondVolunteer.firstName,
+        lastName: kBootstrapSecondVolunteer.lastName,
+        gender: 'Other',
+        birthdate: Temporal.PlainDate.from('1996-03-20'),
+        phoneNumber: '+31612345680',
+        activated: true,
+        sessionToken: 1,
+    },
 ];
 
 const usersAuth: InsertableRow<typeof tUsersAuth>[] = [
@@ -218,6 +246,11 @@ const usersAuth: InsertableRow<typeof tUsersAuth>[] = [
         userId: kBootstrapAdmin.userId,
         authType: kAuthType.password,
         authValue: hashBootstrapPassword(kBootstrapAdmin.password),
+    },
+    {
+        userId: kBootstrapSecondVolunteer.userId,
+        authType: kAuthType.password,
+        authValue: hashBootstrapPassword(kBootstrapSecondVolunteer.password),
     },
 ];
 
@@ -264,6 +297,8 @@ const kBootstrapTables: readonly BootstrapTableEntry[] = [
     defineBootstrapTable(tEnvironmentsEvents, environmentsEvents),
     defineBootstrapTable(tContent, content),
     defineBootstrapTable(tPermissions, permissions),
+    defineBootstrapTable(tSettings, settings),
+    defineBootstrapTable(tShiftsCategories, []),
     defineBootstrapTable(tUsers, users),
     defineBootstrapTable(tUsersAuth, usersAuth),
 
@@ -277,6 +312,10 @@ const kBootstrapTables: readonly BootstrapTableEntry[] = [
     defineBootstrapTable(tUsersEventsPreferencesParticipation, []),
     defineBootstrapTable(tUsersEventsPreferencesRefunds, []),
     defineBootstrapTable(tUsersEventsPreferencesTraining, []),
+    defineBootstrapTable(tShifts, []),
+    defineBootstrapTable(tSchedule, []),
+    defineBootstrapTable(tScheduleLogs, []),
+    defineBootstrapTable(tScheduleSwaps, []),
     defineBootstrapTable(tTasks, []),
     defineBootstrapTable(tLogs, []),
 ];
