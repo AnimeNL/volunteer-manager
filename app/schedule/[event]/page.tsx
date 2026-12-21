@@ -12,7 +12,6 @@ import { HelpRequests } from './help-requests/HelpRequests';
 import { MobileEventBanner } from './layout/EventBanner';
 import { NardoAdvice } from './overview/NardoAdvice';
 import { OverviewAnnouncements } from './overview/OverviewAnnouncements';
-import { OverviewArrivalCard } from './overview/OverviewArrivalCard';
 import { OverviewBackupCard } from './overview/OverviewBackupCard';
 import { OverviewBackupSelector } from './overview/OverviewBackupSelector';
 import { OverviewCompletedCard } from './overview/OverviewCompletedCard';
@@ -49,10 +48,11 @@ async function OverviewActions(props: {
 }) {
     const { currentTime, event, user } = props.context;
 
-    const [ dutyBookSummary, { arrivalCardDismissed, hotelBookings, ticket } ] = await Promise.all([
-        new DutyBook(props.context).getUnreadSummary(),
-        getVolunteerOverviewTileStatus(event, user.id),
-    ]);
+    const [ dutyBookSummary, { hotelBookings, hotelDismissed, ticket, ticketDismissed } ] =
+        await Promise.all([
+            new DutyBook(props.context).getUnreadSummary(),
+            getVolunteerOverviewTileStatus(event, user.id),
+        ]);
 
     const dutyBookUnread = dutyBookSummary?.unreadCount ?? 0;
     const dutyBookSubtitle =
@@ -61,9 +61,11 @@ async function OverviewActions(props: {
                 dutyBookSummary.latestUpdatedMs, currentTime.epochMilliseconds)}`
             : undefined;
 
-    const hasHotel = hotelBookings.length > 0;
-    const hasTicket = !!ticket;
-    const showArrivalCard = !arrivalCardDismissed && (hasTicket || hasHotel);
+    const arrivalTiles: OverviewTileId[] = [];
+    if (!!ticket && !ticketDismissed)
+        arrivalTiles.push('ticket');
+    if (hotelBookings.length > 0 && !hotelDismissed)
+        arrivalTiles.push('hotel');
 
     const tiles: OverviewTileId[] = [];
     if (props.scannerEnabled)
@@ -75,11 +77,11 @@ async function OverviewActions(props: {
 
     return (
         <Stack spacing={1.25}>
-            { showArrivalCard &&
-                <OverviewArrivalCard
+            { arrivalTiles.length > 0 &&
+                <OverviewTiles
+                    compact
                     eventSlug={event.slug}
-                    hasHotel={hasHotel}
-                    hasTicket={hasTicket} /> }
+                    tiles={arrivalTiles} /> }
             <OverviewTiles
                 dutyBookSubtitle={dutyBookSubtitle}
                 dutyBookUnread={dutyBookUnread}

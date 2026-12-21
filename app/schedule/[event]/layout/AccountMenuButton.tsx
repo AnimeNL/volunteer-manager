@@ -37,7 +37,7 @@ import { useInstallPrompt } from '../lib/installPrompt';
 
 import { kHeaderBarHeightPx } from '../Constants';
 
-import { resetOverviewArrivalCard } from '../overview/OverviewActions';
+import { resetOverviewActionTiles } from '../overview/OverviewActions';
 import { signOutAction } from '@lib/auth/actions';
 
 /**
@@ -123,7 +123,7 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
 
         startTransition(async () => {
             try {
-                const response = await resetOverviewArrivalCard();
+                const response = await resetOverviewActionTiles();
                 if (response.success) {
                     setFeedback('Dashboard tiles restored');
                     router.refresh();

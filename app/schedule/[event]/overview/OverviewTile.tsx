@@ -7,18 +7,22 @@ import type SvgIcon from '@mui/material/SvgIcon';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
+import CloseIcon from '@mui/icons-material/Close';
+import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
+import { mixColor } from '../lib/scheduleStyles';
 
 /**
  * Accent slot key identifying which analogous palette tone a supporting tile uses.
  */
 export type TileAccentKey =
-    'tileAccentA' | 'tileAccentB' | 'tileAccentC' | 'tileAccentD' | 'tileAccentE' | 'tileAccentF';
+    'secondary' | 'tileAccentA' | 'tileAccentB' | 'tileAccentC' | 'tileAccentD' | 'tileAccentE' |
+    'tileAccentF';
 
 /**
  * Layout variant for `<OverviewTile>`:
@@ -31,6 +35,15 @@ type OverviewTileLayout = 'action' | 'compact';
  * CSS variable palette token mapping for each tile accent key.
  */
 function resolveTileToneCss(accent: TileAccentKey) {
+    if (accent === 'secondary') {
+        return {
+            background: 'var(--mui-palette-secondary-main)',
+            icon: 'var(--mui-palette-secondary-contrastText)',
+            iconBackground: mixColor('var(--mui-palette-secondary-contrastText)', 14),
+            text: 'var(--mui-palette-secondary-contrastText)',
+        };
+    }
+
     const prefix = `--mui-palette-m3-${accent}`;
     return {
         background: `var(${prefix}-background)`,
@@ -75,6 +88,11 @@ interface OverviewTileProps {
     layout?: OverviewTileLayout;
 
     /**
+     * Optional dismiss callback; when set, renders an inline close button on the right edge.
+     */
+    onDismiss?: () => void;
+
+    /**
      * Optional secondary caption displayed beneath `label`.
      */
     subtitle?: string;
@@ -92,11 +110,13 @@ export function OverviewTile(props: OverviewTileProps) {
         icon: Icon,
         label,
         layout = 'action',
+        onDismiss,
         subtitle,
     } = props;
 
     const tone = resolveTileToneCss(accent);
     const isCompact = layout === 'compact';
+    const isDismissible = !!onDismiss;
     const hasBadge = !isCompact && !!badge && badge > 0;
 
     const iconBadge = (
@@ -156,12 +176,18 @@ export function OverviewTile(props: OverviewTileProps) {
             sx={{ flexShrink: 0, fontWeight: 600 }} />
     ) : null;
 
-    return (
-        <TileSurface accent={accent} compact={isCompact} href={href} surface="none">
+    const surface = (
+        <TileSurface
+            accent={accent}
+            compact={isCompact}
+            dismissible={isDismissible}
+            href={href}
+            surface="none">
             <TileWatermark
                 aria-hidden="true"
                 compact={isCompact}
                 data-tile-watermark=""
+                insetWatermark={isCompact && isDismissible}
                 sx={{ color: tone.icon }}>
                 <Icon sx={{ fontSize: 'inherit' }} />
             </TileWatermark>
@@ -190,6 +216,22 @@ export function OverviewTile(props: OverviewTileProps) {
                 {labelBlock}
             </Stack>
         </TileSurface>
+    );
+
+    if (!onDismiss)
+        return surface;
+
+    return (
+        <TileWrapper>
+            {surface}
+            <TileDismissButton
+                aria-label={`Dismiss ${label}`}
+                onClick={onDismiss}
+                size="small"
+                sx={{ color: tone.text }}>
+                <CloseIcon fontSize="small" />
+            </TileDismissButton>
+        </TileWrapper>
     );
 }
 
@@ -221,16 +263,38 @@ const TileCountDot = styled('span')({
     },
 });
 
+const TileWrapper = styled('div')({
+    height: '100%',
+    minWidth: 0,
+    position: 'relative',
+});
+
+const TileDismissButton = styled(IconButton)(({ theme }) => ({
+    opacity: 0.72,
+    position: 'absolute',
+    right: theme.spacing(1),
+    top: '50%',
+    transform: 'translateY(-50%)',
+    transition: theme.transitions.create('opacity', {
+        duration: theme.transitions.duration.shorter,
+    }),
+    zIndex: 3,
+
+    '&:hover': {
+        opacity: 1,
+    },
+}));
+
 const TileWatermark = styled('div', {
-    shouldForwardProp: prop => prop !== 'compact',
-})<{ compact?: boolean }>(({ compact }) => ({
+    shouldForwardProp: prop => prop !== 'compact' && prop !== 'insetWatermark',
+})<{ compact?: boolean; insetWatermark?: boolean }>(({ compact, insetWatermark }) => ({
     bottom: compact ? -10 : -14,
     display: 'flex',
     fontSize: compact ? '3.5rem' : '4.5rem',
     opacity: 0.1,
     pointerEvents: 'none',
     position: 'absolute',
-    right: compact ? -6 : -10,
+    right: insetWatermark ? 38 : (compact ? -6 : -10),
     transform: 'rotate(-10deg)',
     transition: 'opacity 300ms ease-out, transform 300ms ease-out',
     '@media (prefers-reduced-motion: reduce)': {
@@ -242,8 +306,8 @@ const TileWatermark = styled('div', {
  * Interactive flat tonal tile surface owning the hover tint and child micro-interactions.
  */
 const TileSurface = styled(InteractiveSurface, {
-    shouldForwardProp: prop => prop !== 'accent' && prop !== 'compact',
-})<{ accent: TileAccentKey; compact?: boolean }>(({ accent, theme }) => {
+    shouldForwardProp: prop => prop !== 'accent' && prop !== 'compact' && prop !== 'dismissible',
+})<{ accent: TileAccentKey; compact?: boolean; dismissible?: boolean }>(({ accent, theme }) => {
     const palette = (theme.vars || theme).palette;
     const tone = resolveTileToneCss(accent);
 
@@ -267,6 +331,12 @@ const TileSurface = styled(InteractiveSurface, {
                 style: {
                     minHeight: 54,
                     padding: theme.spacing(1.25, 1.5),
+                },
+            },
+            {
+                props: { dismissible: true },
+                style: {
+                    paddingRight: theme.spacing(5.5),
                 },
             },
         ],

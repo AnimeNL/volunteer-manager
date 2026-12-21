@@ -74,7 +74,9 @@ export const kPillBorderRadius = 9999;
 export const kCollapseTimeoutMs = 220;
 
 /**
- * User setting controlling whether the pre-arrival card (Ticket and Hotel) is dismissed on the
- * schedule overview page.
+ * Maps dismissible overview action tiles to their backing user settings.
  */
-export const kHideArrivalCardSetting = 'user-schedule-hide-arrival-card' as const;
+export const kDismissibleOverviewTileSettings = {
+    hotel: 'user-schedule-hide-hotel-tile',
+    ticket: 'user-schedule-hide-ticket-tile',
+} as const;

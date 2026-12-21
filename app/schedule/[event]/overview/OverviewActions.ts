@@ -3,32 +3,49 @@
 
 'use server';
 
+import { z } from 'zod/v4';
+
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { requireVolunteerAuthentication } from '@lib/auth';
 import { writeUserSetting } from '@lib/UserSettings';
 
-import { kHideArrivalCardSetting } from '../Constants';
+import { kDismissibleOverviewTileSettings } from '../Constants';
 
 /**
- * Server Action persisting dismissal of the pre-arrival card (Ticket and Hotel) for the signed-in
- * volunteer.
+ * Identifier of an overview action tile that can be dismissed by the volunteer.
  */
-export async function dismissOverviewArrivalCard() {
-    return executeServerAction({}, kNoDataRequired, async (_data, props) => {
+export type DismissibleOverviewActionTileId = keyof typeof kDismissibleOverviewTileSettings;
+
+/**
+ * Server Action schema for dismissing an overview action tile.
+ */
+const kDismissOverviewActionTileData = z.object({
+    tile: z.enum([ 'hotel', 'ticket' ]),
+});
+
+/**
+ * Server Action persisting dismissal of a single pre-arrival tile (`hotel` or `ticket`) for the
+ * signed-in volunteer.
+ */
+export async function dismissOverviewActionTile(tile: DismissibleOverviewActionTileId) {
+    return executeServerAction({ tile }, kDismissOverviewActionTileData, async (data, props) => {
         await requireVolunteerAuthentication(props.authenticationContext);
-        await writeUserSetting(props.user.id, kHideArrivalCardSetting, /* hidden= */ true);
+        await writeUserSetting(
+            props.user.id, kDismissibleOverviewTileSettings[data.tile], /* hidden= */ true);
 
         return { success: true };
     });
 }
 
 /**
- * Server Action restoring the dismissed pre-arrival card for the signed-in volunteer.
+ * Server Action restoring all dismissed pre-arrival tiles for the signed-in volunteer.
  */
-export async function resetOverviewArrivalCard() {
+export async function resetOverviewActionTiles() {
     return executeServerAction({}, kNoDataRequired, async (_data, props) => {
         await requireVolunteerAuthentication(props.authenticationContext);
-        await writeUserSetting(props.user.id, kHideArrivalCardSetting, undefined);
+        await Promise.all(
+            Object.values(kDismissibleOverviewTileSettings).map(setting =>
+                writeUserSetting(props.user.id, setting, undefined)));
 
         return { success: true };
     });

@@ -34,16 +34,16 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
     const scheduleContext = await getScheduleAccess(props.eventSlug);
     const user = scheduleContext?.user ?? (await getAuthenticationContext()).user;
 
-    const { arrivalCardDismissed, hotelBookings, ticket } = scheduleContext
+    const { hotelBookings, hotelDismissed, ticket, ticketDismissed } = scheduleContext
         ? await getVolunteerOverviewTileStatus(scheduleContext.event, scheduleContext.user.id)
-        : { arrivalCardDismissed: false, hotelBookings: [], ticket: undefined };
+        : { hotelBookings: [], hotelDismissed: false, ticket: undefined, ticketDismissed: false };
 
     const hasDevelopment =
         scheduleContext?.access.can('event.settings', { event: scheduleContext.event.slug }) ??
         false;
     const hasHotelRoom = hotelBookings.length > 0;
     const hasTicket = !!ticket;
-    const hasDismissedTiles = (hasHotelRoom || hasTicket) && arrivalCardDismissed;
+    const hasDismissedTiles = (hasHotelRoom && hotelDismissed) || (hasTicket && ticketDismissed);
     const simulatedTime = scheduleContext && scheduleContext.timeOffsetSource !== 'none'
         ? {
             label: formatDate(scheduleContext.currentTime, 'ddd HH:mm'),
