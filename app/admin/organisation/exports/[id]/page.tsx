@@ -7,11 +7,12 @@ import { z } from 'zod/v4';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import Alert from '@mui/material/Alert';
 import DvrIcon from '@mui/icons-material/Dvr';
+import UpdateDisabledIcon from '@mui/icons-material/UpdateDisabled';
 
 import { DataTable, createDataSource, withContext, withRowModel, type Column, type ExtractRowModel }
     from '@app/admin/components/DataTable';
-import { ExpireExportQuickAction } from './ExpireExportQuickAction';
 import { KeyValueList } from '@app/admin/components/KeyValueList';
+import { QuickActionButton } from '@app/admin/components/QuickActionButton';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { ShareableLink } from './ShareableLink';
@@ -253,7 +254,19 @@ export default async function OrganisationExportsLogPage(
                         value: data.justification,
                     },
                 ]} />
-                { !!active && <ExpireExportQuickAction action={expireExportFn} /> }
+                { !!active &&
+                    <QuickActionButton
+                        action={expireExportFn}
+                        color="error"
+                        icon={ <UpdateDisabledIcon /> }
+                        label="Expire this export…"
+                        submitColor="error"
+                        submitLabel="Expire"
+                        title="Expire this export"
+                        description={
+                            'Are you sure you want to revoke access to this export? Once you do, ' +
+                            'anyone with the link will no longer be able to view the exported data.'
+                        } /> }
             </Section>
             { !!data.views &&
                 <Section icon={ <DvrIcon /> } title="Access logs">

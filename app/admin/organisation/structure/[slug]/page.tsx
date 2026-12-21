@@ -6,10 +6,13 @@ import { notFound } from 'next/navigation';
 import { AutocompleteElement, SelectElement, TextareaAutosizeElement, TextFieldElement }
     from '@components/proxy/react-hook-form-mui';
 
+import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
 import Divider from '@mui/material/Divider';
 import Grid from '@mui/material/Grid';
 import GroupsIcon from '@mui/icons-material/Groups';
+import KeyIcon from '@mui/icons-material/Key';
 import List from '@mui/material/List';
+import RemoveCircleOutlinedIcon from '@mui/icons-material/RemoveCircleOutlined';
 import Stack from '@mui/material/Stack';
 
 import type { FlagProps } from './Flag';
@@ -17,9 +20,9 @@ import { AutocompleteElementWithDisabledOptions } from '@app/admin/components/Au
 import { ColorInput } from '@app/admin/components/ColorInput';
 import { Flag } from './Flag';
 import { FormGridSection } from '@app/admin/components/FormGridSection';
+import { QuickActionButton } from '@app/admin/components/QuickActionButton';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
-import { TeamQuickActions } from './TeamQuickActions';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { requireAuthentication } from '@lib/auth';
 import db, { tEmailAccounts, tEnvironments, tRoles, tTeams, tTeamsRoles, tTeamsVisibility }
@@ -242,10 +245,56 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
                 { (canUpdateTeam || canDisableTeam) &&
                     <Grid size={{ xs: 12 }}>
                         <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-                            <TeamQuickActions name={team.name}
-                                              disableTeamFn={disableTeamFn}
-                                              enableTeamFn={enableTeamFn}
-                                              resetKeyFn={resetTeamKeyFn} />
+                            { !!resetTeamKeyFn &&
+                                <QuickActionButton
+                                    action={resetTeamKeyFn}
+                                    color="info"
+                                    icon={ <KeyIcon /> }
+                                    label="Reset key…"
+                                    submitColor="error"
+                                    submitLabel="Reset"
+                                    title="Reset key…"
+                                    description={
+                                        <>
+                                            Are you sure you want to reset the{' '}
+                                            <strong>{team.name}</strong> team's key? This will
+                                            invalidate all invite links, for past and future events
+                                            alike.
+                                        </>
+                                    } /> }
+                            { !!disableTeamFn &&
+                                <QuickActionButton
+                                    action={disableTeamFn}
+                                    color="error"
+                                    icon={ <RemoveCircleOutlinedIcon /> }
+                                    label="Disable this team…"
+                                    submitColor="error"
+                                    submitLabel="Disable"
+                                    title="Disable this team…"
+                                    description={
+                                        <>
+                                            Are you sure you want to disable the{' '}
+                                            <strong>{team.name}</strong> team? This will stop the
+                                            team from being considered for any future events, but
+                                            won't remove any data.
+                                        </>
+                                    } /> }
+                            { !!enableTeamFn &&
+                                <QuickActionButton
+                                    action={enableTeamFn}
+                                    color="success"
+                                    icon={ <AddCircleOutlinedIcon /> }
+                                    label="Enable this team…"
+                                    submitColor="success"
+                                    submitLabel="Enable"
+                                    title="Enable this team…"
+                                    description={
+                                        <>
+                                            Are you sure you want to enable the{' '}
+                                            <strong>{team.name}</strong> team? This means that they
+                                            can be considered for future events again.
+                                        </>
+                                    } /> }
                         </Stack>
                     </Grid> }
 

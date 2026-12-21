@@ -3,13 +3,10 @@
 
 'use client';
 
-import { useState } from 'react';
-
 import { TextFieldElement } from '@components/proxy/react-hook-form-mui';
 
 import Alert from '@mui/material/Alert';
 import AttributionIcon from '@mui/icons-material/Attribution';
-import Button from '@mui/material/Button';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import LockResetIcon from '@mui/icons-material/LockReset';
 import PauseIcon from '@mui/icons-material/Pause';
@@ -18,9 +15,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import UnpublishedIcon from '@mui/icons-material/Unpublished';
 
 import type { ServerAction } from '@lib/serverAction';
-import { ResponsiveConfirmationDialog }
-    from '@components/ResponsiveConfirmationDialog';
-import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
+import { QuickActionButton } from '@app/admin/components/QuickActionButton';
 
 /**
  * Props accepted by the <AccountQuickActions> component.
@@ -72,149 +67,73 @@ interface AccountQuickActionsProps {
     impersonateFn?: ServerAction;
 }
 
-type AccountQuickActionDialog =
-    'activate' | 'accessCode' | 'deactivate' | 'impersonate' | 'resetPassword' | 'restrict' |
-    'unrestrict';
-
 /**
  * The <AccountQuickActions> component provides a number of quick actions to alter the state
  * of the account that's being viewed, for example to (de)activate it or change its password. The
  * user interface will be built based on the server actions passed to this component.
  */
 export function AccountQuickActions(props: AccountQuickActionsProps) {
-    const [ activeDialog, setActiveDialog ] = useState<AccountQuickActionDialog>();
-    const handleClose = () => setActiveDialog(undefined);
-
     return (
         <>
             { !!props.deactivateAccountFn &&
-                <Button startIcon={ <UnpublishedIcon /> } size="small" variant="outlined"
-                        color="error" onClick={ () => setActiveDialog('deactivate') }>
-                    Deactivate
-                </Button> }
-
-            { !!props.activateAccountFn &&
-                <Button startIcon={ <CheckCircleIcon /> } size="small" variant="outlined"
-                        color="success" onClick={ () => setActiveDialog('activate') }>
-                    Activate
-                </Button> }
-
-            { !!props.restrictFn &&
-                <Button startIcon={ <PauseIcon /> } size="small" variant="outlined"
-                        color="error" onClick={ () => setActiveDialog('restrict') }>
-                    Restrict
-                </Button> }
-
-            { !!props.unrestrictFn &&
-                <Button startIcon={ <PlayArrowIcon /> } size="small" variant="outlined"
-                        color="success" onClick={ () => setActiveDialog('unrestrict') }>
-                    Unrestrict
-                </Button> }
-
-            { !!props.resetPasswordFn &&
-                <Button startIcon={ <LockResetIcon /> } size="small" variant="outlined"
-                        color="inherit" onClick={ () => setActiveDialog('resetPassword') }>
-                    Reset password
-                </Button> }
-
-            { !!props.createAccessCodeFn &&
-                <Button startIcon={ <PinIcon /> } size="small" variant="outlined"
-                        color="inherit" onClick={ () => setActiveDialog('accessCode') }>
-                    Access code
-                </Button> }
-
-            { !!props.impersonateFn &&
-                <Button startIcon={ <AttributionIcon /> } size="small" variant="outlined"
-                        color="inherit" onClick={ () => setActiveDialog('impersonate') }>
-                    Impersonate
-                </Button> }
-
-            { !!props.activateAccountFn &&
-                <ResponsiveConfirmationDialog
-                    open={activeDialog === 'activate'}
-                    onClose={handleClose}
-                    action={props.activateAccountFn}
-                    confirmColor="success"
-                    confirmLabel="Activate"
-                    title="Activate the account">
-                    Activate <strong>{props.firstName}</strong>'s account on their behalf,
-                    which may be useful in case they aren't receiving our e-mail messages.
-                </ResponsiveConfirmationDialog> }
-
-            { !!props.deactivateAccountFn &&
-                <ResponsiveConfirmationDialog
-                    open={activeDialog === 'deactivate'}
-                    onClose={handleClose}
+                <QuickActionButton
                     action={props.deactivateAccountFn}
-                    confirmColor="error"
-                    confirmLabel="Deactivate"
-                    title="Deactivate the account">
-                    Deactivating the account owned by <strong>{props.firstName}</strong> will
-                    sign them out, and stops them from being able to sign in again.
-                </ResponsiveConfirmationDialog> }
+                    color="error"
+                    icon={ <UnpublishedIcon /> }
+                    label="Deactivate"
+                    submitColor="error"
+                    submitLabel="Deactivate"
+                    title="Deactivate the account"
+                    description={
+                        <>
+                            Deactivating the account owned by <strong>{props.firstName}</strong>
+                            {' '}will sign them out, and stops them from being able to sign in
+                            again.
+                        </>
+                    } /> }
 
-            { !!props.createAccessCodeFn &&
-                <ResponsiveConfirmationDialog
-                    open={activeDialog === 'accessCode'}
-                    onClose={handleClose}
-                    action={props.createAccessCodeFn}
-                    confirmColor="success"
-                    confirmLabel="Request"
-                    title="Request an access code">
-                    Request an access code for <strong>{props.firstName}</strong> using which
-                    they can sign in to their account once to reset their password.
-                </ResponsiveConfirmationDialog> }
-
-            { !!props.impersonateFn &&
-                <ResponsiveConfirmationDialog
-                    open={activeDialog === 'impersonate'}
-                    onClose={handleClose}
-                    action={props.impersonateFn}
-                    confirmColor="success"
-                    confirmLabel="Impersonate"
-                    title="Impersonate this account">
-                    You can impersonate <strong>{props.firstName}</strong>, which means that
-                    you will be signed in to their account. You will be back to your own
-                    account after signing out.
-                </ResponsiveConfirmationDialog> }
-
-            { !!props.resetPasswordFn &&
-                <ResponsiveConfirmationDialog
-                    open={activeDialog === 'resetPassword'}
-                    onClose={handleClose}
-                    action={props.resetPasswordFn}
-                    confirmColor="success"
-                    confirmLabel="Request"
-                    title="Request a password reset">
-                    Request a password reset link for <strong>{props.firstName}</strong>,
-                    using which they can immediately reset their password. The link is
-                    yours to share with them.
-                </ResponsiveConfirmationDialog> }
+            { !!props.activateAccountFn &&
+                <QuickActionButton
+                    action={props.activateAccountFn}
+                    color="success"
+                    icon={ <CheckCircleIcon /> }
+                    label="Activate"
+                    submitColor="success"
+                    submitLabel="Activate"
+                    title="Activate the account"
+                    description={
+                        <>
+                            Activate <strong>{props.firstName}</strong>'s account on their behalf,
+                            which may be useful in case they aren't receiving our e-mail messages.
+                        </>
+                    } /> }
 
             { !!props.restrictFn &&
-                <ResponsiveFormDialog
-                    open={activeDialog === 'restrict'}
-                    onClose={handleClose}
+                <QuickActionButton
                     action={props.restrictFn}
+                    color="error"
+                    icon={ <PauseIcon /> }
+                    label="Restrict"
                     submitColor="error"
                     submitLabel="Restrict"
                     title="Restrict this account"
                     description={
                         <>
                             Restricting the account owned by <strong>{props.firstName}</strong>
-                            will stop them from being approved as volunteers in any of our
+                            {' '}will stop them from being approved as volunteers in any of our
                             teams. The reason will remain private.
                         </>
                     }>
                     <TextFieldElement name="reason" label="Reason" size="small" fullWidth
                                       required sx={{ mt: 2 }} />
-                </ResponsiveFormDialog> }
+                </QuickActionButton> }
 
             { !!props.unrestrictFn &&
-                <ResponsiveFormDialog
-                    open={activeDialog === 'unrestrict'}
-                    onClose={handleClose}
+                <QuickActionButton
                     action={props.unrestrictFn}
+                    color="success"
+                    icon={ <PlayArrowIcon /> }
+                    label="Unrestrict"
                     submitColor="success"
                     submitLabel="Unrestrict"
                     title="Unrestrict this account"
@@ -228,7 +147,54 @@ export function AccountQuickActions(props: AccountQuickActionsProps) {
                     <Alert severity="warning" sx={{ mt: 2 }}>
                         <strong>Reason for the restriction</strong>: {props.restricted}
                     </Alert>
-                </ResponsiveFormDialog> }
+                </QuickActionButton> }
+
+            { !!props.resetPasswordFn &&
+                <QuickActionButton
+                    action={props.resetPasswordFn}
+                    icon={ <LockResetIcon /> }
+                    label="Reset password"
+                    submitColor="success"
+                    submitLabel="Request"
+                    title="Request a password reset"
+                    description={
+                        <>
+                            Request a password reset link for <strong>{props.firstName}</strong>,
+                            using which they can immediately reset their password. The link is
+                            yours to share with them.
+                        </>
+                    } /> }
+
+            { !!props.createAccessCodeFn &&
+                <QuickActionButton
+                    action={props.createAccessCodeFn}
+                    icon={ <PinIcon /> }
+                    label="Access code"
+                    submitColor="success"
+                    submitLabel="Request"
+                    title="Request an access code"
+                    description={
+                        <>
+                            Request an access code for <strong>{props.firstName}</strong> using
+                            which they can sign in to their account once to reset their password.
+                        </>
+                    } /> }
+
+            { !!props.impersonateFn &&
+                <QuickActionButton
+                    action={props.impersonateFn}
+                    icon={ <AttributionIcon /> }
+                    label="Impersonate"
+                    submitColor="success"
+                    submitLabel="Impersonate"
+                    title="Impersonate this account"
+                    description={
+                        <>
+                            You can impersonate <strong>{props.firstName}</strong>, which means
+                            that you will be signed in to their account. You will be back to your
+                            own account after signing out.
+                        </>
+                    } /> }
         </>
     );
 }

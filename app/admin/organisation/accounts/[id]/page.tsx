@@ -8,6 +8,7 @@ import Alert from '@mui/material/Alert';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import EventRepeatIcon from '@mui/icons-material/EventRepeat';
 import FaceIcon from '@mui/icons-material/Face';
+import LinkOffIcon from '@mui/icons-material/LinkOff';
 import PersonIcon from '@mui/icons-material/Person';
 import ReportOutlinedIcon from '@mui/icons-material/ReportOutlined';
 import Stack from '@mui/material/Stack';
@@ -18,11 +19,11 @@ import { AccountInformation } from './AccountInformation';
 import { AccountQuickActions } from './AccountQuickActions';
 import { AccountStatusButton } from './AccountStatusButton';
 import { ActionBar } from '@app/admin/components/ActionBar';
-import { AnonymizationButton } from './AnonymizationButton';
 import { AvatarControl } from './AvatarControl';
 import { DataTable, createDataSource, withContext, withRowModel, type Column, type ExtractRowModel }
     from '@app/admin/components/DataTable';
 import { FormGridSection } from '@app/admin/components/FormGridSection';
+import { QuickActionButton } from '@app/admin/components/QuickActionButton';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { TeamCell } from './ParticipationCells';
@@ -380,7 +381,22 @@ export default async function AccountInformationPage(
                     <SectionIntroduction>
                         These actions may permanently affect their account. Use with caution.
                     </SectionIntroduction>
-                    <AnonymizationButton action={anonymizationAction} name={account.name} />
+                    <QuickActionButton
+                        action={anonymizationAction}
+                        color="error"
+                        icon={ <LinkOffIcon /> }
+                        label="Anonymize this account…"
+                        submitColor="error"
+                        submitLabel="Anonymize"
+                        title="Anonymize this account"
+                        description={
+                            <>
+                                Anonymizing this account will permanently and irrevocably remove all
+                                personally identifiable information related to{' '}
+                                <strong>{account.name}</strong> from our system, in compliance with
+                                the GDPR.
+                            </>
+                        } />
                 </Section> }
         </>
     );

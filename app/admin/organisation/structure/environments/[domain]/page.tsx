@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 
 import { SelectElement, TextFieldElement } from '@components/proxy/react-hook-form-mui';
 
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import Grid from '@mui/material/Grid';
 import GroupsIcon from '@mui/icons-material/Groups';
 import IconButton from '@mui/material/IconButton';
@@ -19,8 +20,8 @@ import Stack from '@mui/material/Stack';
 
 import type { EnvironmentPurpose } from '@lib/database';
 import { ColorInput } from '@app/admin/components/ColorInput';
-import { DeleteEnvironmentAction } from './DeleteEnvironmentAction';
 import { FormGridSection } from '@app/admin/components/FormGridSection';
+import { QuickActionButton } from '@app/admin/components/QuickActionButton';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
@@ -121,8 +122,23 @@ export default async function EnvironmentPage(
                 { !!deleteEnvironmentFn &&
                     <Grid size={{ xs: 12 }}>
                         <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-                            <DeleteEnvironmentAction action={deleteEnvironmentFn}
-                                                     domain={environment.domain} />
+                            <QuickActionButton
+                                action={deleteEnvironmentFn}
+                                color="error"
+                                icon={ <DeleteOutlinedIcon /> }
+                                label="Delete this environment…"
+                                submitColor="error"
+                                submitLabel="Delete"
+                                title="Delete this environment…"
+                                description={
+                                    <>
+                                        Are you sure you want to delete{' '}
+                                        <strong>{environment.domain}</strong>? This action is
+                                        permanent and cannot be undone. All teams currently linked
+                                        to this environment will need to be reassigned to a
+                                        different one.
+                                    </>
+                                } />
                         </Stack>
                     </Grid> }
 
