@@ -7,6 +7,9 @@ import { type ClientSettings, Client } from './Client';
 import { readSecrets } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 
+export type { GeminiApi, ModelTextResponse, TextGenerationComplexity,
+    TextGenerationThinkingLevel } from './Client';
+
 /**
  * Gets an instance of the Google Gen AI client. The |settings| may optionally contain one more of
  * the accepted settings, where all other settings will be read from the database.

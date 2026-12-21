@@ -10,8 +10,8 @@ import { readSettings } from '@lib/Settings';
 /**
  * Re-export the primary types that consumers of this integration would interact with.
  */
+export type { Activity, ActivityType, Floor, FloorApi, Location, Timeslot } from './AnimeConTypes';
 export { AnimeConClient };
-export * from './AnimeConTypes';
 
 /**
  * Gets an instance of the AnimeCon client with either the `settings` when given, or default

@@ -7,6 +7,7 @@ import { WeeztixClient } from './WeeztixClient';
 import { readSecrets } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 
+export type { Order } from './WeeztixTypes';
 export type { WeeztixClient };
 
 /**

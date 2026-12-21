@@ -13,7 +13,7 @@ import { writeSecret } from '@lib/Secrets';
 import { writeSettings } from '@lib/Settings';
 
 import { kMaskedSecret } from '@app/admin/components/MaskedSecret';
-import { kTwilioRegion } from '@lib/integrations/twilio/TwilioTypes';
+import { kTwilioRegion } from '@lib/integrations/twilio';
 
 /**
  * Server Action scheme for updating integration settings.

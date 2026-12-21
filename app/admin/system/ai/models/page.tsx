@@ -8,7 +8,7 @@ import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 
-import type { GeminiApi, TextGenerationThinkingLevel } from '@lib/integrations/genai/Client';
+import type { GeminiApi, TextGenerationThinkingLevel } from '@lib/integrations/genai';
 import { DecisionPlayground } from './DecisionPlayground';
 import { FormGrid } from '@components/FormGrid';
 import { GeminiIcon } from '@app/admin/components/icons/GeminiIcon';

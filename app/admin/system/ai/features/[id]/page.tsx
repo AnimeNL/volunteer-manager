@@ -7,7 +7,7 @@ import { SelectElement, TextareaAutosizeElement } from 'react-hook-form-mui';
 
 import Grid from '@mui/material/Grid';
 
-import type { TextGenerationComplexity } from '@lib/integrations/genai/Client';
+import type { TextGenerationComplexity } from '@lib/integrations/genai';
 import { Example } from './Example';
 import { FormGrid } from '@components/FormGrid';
 import { HiddenInput } from '@components/HiddenInput';

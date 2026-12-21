@@ -37,7 +37,7 @@ import { requireAuthentication } from '@lib/auth';
 import db, { tEmailAccounts } from '@lib/database';
 
 import { kMaskedSecret } from '@app/admin/components/MaskedSecret';
-import { kTwilioRegion } from '@lib/integrations/twilio/TwilioTypes';
+import { kTwilioRegion } from '@lib/integrations/twilio';
 
 import { updateIntegration } from './Actions';
 import { TooltipIconWrapper } from '@components/TooltipIconWrapper';

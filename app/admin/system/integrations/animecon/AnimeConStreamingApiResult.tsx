@@ -3,9 +3,8 @@
 
 import Alert from '@mui/material/Alert';
 
-import type { Activity, ActivityType, FloorApi, Timeslot }
-    from '@lib/integrations/animecon/AnimeConTypes';
-import type { AnimeConClient } from '@lib/integrations/animecon/AnimeConClient';
+import type { Activity, ActivityType, AnimeConClient, FloorApi, Timeslot }
+    from '@lib/integrations/animecon';
 
 import TextField from '@mui/material/TextField';
 

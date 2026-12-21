@@ -7,8 +7,7 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
-import { SmtpMessage } from '@lib/integrations/smtp/SmtpMessage';
-import { createSmtpClient } from '@lib/integrations/smtp';
+import { SmtpMessage, createSmtpClient } from '@lib/integrations/smtp';
 import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';

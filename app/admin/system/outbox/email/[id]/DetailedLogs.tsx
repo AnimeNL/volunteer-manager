@@ -18,7 +18,7 @@ import TroubleshootIcon from '@mui/icons-material/Troubleshoot';
 import Typography from '@mui/material/Typography';
 import WarningOutlinedIcon from '@mui/icons-material/WarningOutlined';
 
-import type { SmtpLoggerSeverity } from '@lib/integrations/smtp/SmtpLogger';
+import type { SmtpLoggerSeverity } from '@lib/integrations/smtp';
 import type { TaskLogSeverity } from '@lib/scheduler/TaskContext';
 import { ExpandableSection } from '@app/admin/components/ExpandableSection';
 

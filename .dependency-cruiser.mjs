@@ -115,6 +115,28 @@ const config = {
             },
         },
         {
+            name: 'no-integrations-deep-imports',
+            severity: 'error',
+            comment:
+                'Import @lib/integrations/<service> through its public barrel (or genai/Models for client-safe model metadata).',
+            from: {
+                // `Settings.ts` type-imports leaf integration types directly to avoid a circular
+                // dependency with integration barrels that read settings via `@lib/Settings`.
+                pathNot: [
+                    '^app/lib/integrations/',
+                    '^app/lib/test/',
+                    '\\.test\\.tsx?$',
+                    '^app/lib/Settings\\.ts$',
+                ],
+            },
+            to: {
+                path: '^app/lib/integrations/[^/]+/',
+                // `genai/Models.ts` is the client-safe model catalog alongside `server-only`
+                // `genai/index.ts`.
+                pathNot: '^app/lib/integrations/([^/]+/index|genai/Models)\\.ts$',
+            },
+        },
+        {
             name: 'no-schedule-cross-app-imports',
             severity: 'error',
             comment:

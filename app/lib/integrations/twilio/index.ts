@@ -7,6 +7,8 @@ import { TwilioClient, type TwilioSettings } from './TwilioClient';
 import { readSecret } from '@lib/Secrets';
 import { readSettings } from '@lib/Settings';
 
+export { kTwilioRegion } from './TwilioTypes';
+
 /**
  * Gets an instance of the Twilio client with either the `settings` when given, or default
  * configuration loaded from the database when omitted.

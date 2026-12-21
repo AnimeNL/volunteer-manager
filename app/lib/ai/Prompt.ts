@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { Language } from './Language';
-import type { TextGenerationComplexity } from '@lib/integrations/genai/Client';
+import type { TextGenerationComplexity } from '@lib/integrations/genai';
 import { type Settings, readSettings } from '@lib/Settings';
 import { type PromptParameters, PromptTemplate } from './PromptTemplate';
 

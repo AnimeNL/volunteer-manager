@@ -7,6 +7,9 @@ import { SmtpClient } from './SmtpClient';
 import db, { tEmailAccounts } from '@lib/database';
 
 export type { SmtpClient };
+export type { SmtpLoggerSeverity } from './SmtpLogger';
+
+export { SmtpMessage } from './SmtpMessage';
 
 /**
  * Gets an instance of the SMTP client infrastructure, which allows messages to be sent across
