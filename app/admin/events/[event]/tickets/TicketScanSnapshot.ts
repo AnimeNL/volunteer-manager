@@ -66,10 +66,10 @@ export class TicketScanSnapshot {
      * `undefined` when scan actions could not be retrieved.
      */
     static async load(
-        service: TicketService, purchaseId: number | string, ticketId: number | string)
-            : Promise<TicketScanSnapshot | undefined>
+        service: TicketService, purchaseId: number | string, ticketId: number | string,
+        options?: { bypassCache?: boolean }): Promise<TicketScanSnapshot | undefined>
     {
-        const actions = await service.listOrderScanActions(purchaseId);
+        const actions = await service.listOrderScanActions(purchaseId, options);
         if (!actions)
             return undefined;
 

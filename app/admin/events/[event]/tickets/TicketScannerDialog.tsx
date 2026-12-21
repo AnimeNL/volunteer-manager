@@ -3,7 +3,6 @@
 
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import Alert from '@mui/material/Alert';
@@ -22,9 +21,10 @@ import Typography from '@mui/material/Typography';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 
 import type { SerialisedTicketScanState } from './TicketScanSnapshot';
-import type { ServerAction, ServerActionResult } from '@lib/serverAction';
+import type { ServerAction } from '@lib/serverAction';
 import { LocalDateTime } from '@app/admin/components/LocalDateTime';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
+import { SectionLoading } from '@app/admin/components/SectionLoading';
 
 /**
  * Presentation metadata for each recorded scan action type.
@@ -75,19 +75,14 @@ interface TicketScannerDialogProps {
     disabledReason?: 'no-scanner' | 'read-only';
 
     /**
-     * Server Action invoked to evict the scan cache and refresh scan history.
+     * Server Action invoked on demand to load or force-refresh the ticket’s scan state.
      */
-    refreshAction: () => Promise<ServerActionResult>;
+    fetchAction: ServerAction<{ refresh?: boolean }>;
 
     /**
      * Server Action invoked to scan the ticket in or out, when permitted and configured.
      */
     scanAction?: ServerAction<{ direction: 'in' | 'out' }>;
-
-    /**
-     * Server-streamed scan state for the ticket, or `undefined` when loading failed.
-     */
-    state?: SerialisedTicketScanState;
 }
 
 /**
@@ -95,16 +90,32 @@ interface TicketScannerDialogProps {
  * history, and contextual scan-in / scan-out controls.
  */
 export function TicketScannerDialog(props: TicketScannerDialogProps) {
-    const { disabledReason, refreshAction, scanAction, state } = props;
+    const { disabledReason, fetchAction, scanAction } = props;
 
-    const router = useRouter();
     const [ error, setError ] = useState<string | undefined>();
     const [ open, setOpen ] = useState<boolean>(false);
+    const [ state, setState ] = useState<SerialisedTicketScanState | undefined>();
     const [ pending, startTransition ] = useTransition();
 
-    const handleOpen = () => {
+    const loadState = (refresh: boolean) => {
         setError(undefined);
+        startTransition(async () => {
+            const result = await fetchAction({ refresh });
+            if (!result.success || !result.state) {
+                setError(
+                    !result.success && result.error
+                        ? result.error
+                        : 'Unable to load scan history at this time.');
+                return;
+            }
+
+            setState(result.state as SerialisedTicketScanState);
+        });
+    };
+
+    const handleOpen = () => {
         setOpen(true);
+        loadState(/* refresh= */ false);
     };
 
     const handleClose = () => {
@@ -112,17 +123,7 @@ export function TicketScannerDialog(props: TicketScannerDialogProps) {
     };
 
     const handleRefresh = () => {
-        setError(undefined);
-        startTransition(async () => {
-            const result = await refreshAction();
-            if (!result.success) {
-                setError(result.error ?? 'Unable to refresh scan history at this time.');
-                return;
-            }
-
-            if (result.refresh)
-                router.refresh();
-        });
+        loadState(/* refresh= */ true);
     };
 
     const handleScan = (direction: 'in' | 'out') => {
@@ -137,8 +138,13 @@ export function TicketScannerDialog(props: TicketScannerDialogProps) {
                 return;
             }
 
-            if (result.refresh)
-                router.refresh();
+            if (result.state) {
+                setState(result.state as SerialisedTicketScanState);
+            } else {
+                setError(
+                    'Ticket scanned, but scan history could not be refreshed. Use Refresh to try ' +
+                    'again.');
+            }
         });
     };
 
@@ -181,11 +187,7 @@ export function TicketScannerDialog(props: TicketScannerDialogProps) {
                         </Button>
                     )
                 }>
-                { !state &&
-                    <Alert severity="error" variant="outlined">
-                        Unable to load scan history from the ticketing provider. Use Refresh to try
-                        again.
-                    </Alert> }
+                { (!state && pending) && <SectionLoading disablePadding /> }
                 { !!state && !!statusMeta &&
                     <Paper variant="outlined"
                            sx={{

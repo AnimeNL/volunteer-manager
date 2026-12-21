@@ -34,7 +34,11 @@ describe('TicketScanSnapshot', () => {
             ]),
         } as unknown as TicketService;
 
-        const snapshot = await TicketScanSnapshot.load(service, 'order-1', 'ticket-1');
+        const snapshot = await TicketScanSnapshot.load(
+            service, 'order-1', 'ticket-1', { bypassCache: true });
+        expect(service.listOrderScanActions).toHaveBeenCalledWith('order-1', {
+            bypassCache: true,
+        });
         expect(snapshot).toBeDefined();
         expect(snapshot?.toDialogState().entries).toHaveLength(2);
         expect(snapshot?.toDialogState().entries.map(entry => entry.action)).toEqual([

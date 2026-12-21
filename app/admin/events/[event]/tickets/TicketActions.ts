@@ -11,9 +11,10 @@ import type { CancelTicketTaskParams } from '@lib/scheduler/tasks/CancelTicketTa
 import type { CreateTicketTaskParams } from '@lib/scheduler/tasks/CreateTicketTask';
 import type { UpdateTicketTaskParams } from '@lib/scheduler/tasks/UpdateTicketTask';
 import { LogBuilder } from '@lib/log';
+import { TicketScanSnapshot } from './TicketScanSnapshot';
 import { VolunteerTicketManager } from '@app/admin/lib/VolunteerTicketManager';
 import { createTicketService } from '@lib/tickets';
-import { executeServerAction, kNoDataRequired } from '@lib/serverAction';
+import { executeServerAction } from '@lib/serverAction';
 import { executeTaskNow } from '@lib/scheduler';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEvent } from '@lib/auth';
@@ -283,30 +284,48 @@ export async function disassociatePurchase(eventSlug: string, userId: number) {
 }
 
 /**
- * Server Action that evicts cached scan actions for `purchaseId` and fetches fresh scan history
- * from the ticketing provider (bypassing both the 5-minute TTL cache and pre-event shortcut).
+ * Parameters accepted when loading or force-refreshing a ticket’s scan state.
  */
-export async function refreshTicketScanActions(eventSlug: string, purchaseId: number | string) {
-    return executeServerAction({ /* none */ }, kNoDataRequired, async (_data, props) => {
-        const { service } = await requireMutablePurchase(
+const kFetchTicketScanStateData = z.object({
+    refresh: z.boolean().optional(),
+});
+
+/**
+ * Server Action invoked when opening or refreshing the Scanner dialog. Reads from the 5-minute
+ * `TicketScanActions` cache (and pre-event short-circuit) by default, or evicts and bypasses
+ * both when `refresh` is set.
+ */
+export async function fetchTicketScanState(
+    eventSlug: string, purchaseId: number | string, ticketId: number | string,
+    formData: unknown)
+{
+    return executeServerAction(formData, kFetchTicketScanStateData, async (data, props) => {
+        const { purchase, service } = await requireMutablePurchase(
             props.authenticationContext, eventSlug, purchaseId, 'read', 'canListScanActions');
 
-        invalidateCache('ticket.scans', {
-            provider: service.id,
-            purchaseId: String(purchaseId),
-        });
+        const containsTicket = purchase.tickets.some(entry => `${entry.id}` === `${ticketId}`);
+        if (!containsTicket)
+            notFound();
 
-        const actions = await service.listOrderScanActions(purchaseId, { bypassCache: true });
-        if (!actions) {
+        if (data.refresh) {
+            invalidateCache('ticket.scans', {
+                provider: service.id,
+                purchaseId: String(purchaseId),
+            });
+        }
+
+        const snapshot = await TicketScanSnapshot.load(
+            service, purchaseId, ticketId, { bypassCache: !!data.refresh });
+        if (!snapshot) {
             return {
                 success: false,
-                error: 'Unable to refresh scan history from the ticketing provider at this time.',
+                error: 'Unable to load scan history from the ticketing provider at this time.',
             };
         }
 
         return {
             success: true,
-            refresh: true,
+            state: snapshot.toDialogState(),
         };
     });
 }
@@ -403,13 +422,12 @@ export async function scanTicketBarcode(
                 });
         }
 
-        await service.listOrderScanActions(purchaseId, { bypassCache: true });
+        const snapshot = await TicketScanSnapshot.load(
+            service, purchaseId, ticketId, { bypassCache: true });
+
         return {
             success: true,
-            message: data.direction === 'in'
-                ? 'Ticket scanned in successfully.'
-                : 'Ticket scanned out successfully.',
-            refresh: true,
+            state: snapshot?.toDialogState(),
         };
     });
 }

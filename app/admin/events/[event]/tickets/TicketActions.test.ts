@@ -2,11 +2,11 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { buildAdminContext } from '@lib/auth/AuthenticationTestHelpers';
-import { mockForbidden } from '@lib/test/nextMocks';
+import { mockForbidden, mockNotFound } from '@lib/test/nextMocks';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { associatePurchase, cancelPurchase, refreshTicketScanActions, scanTicketBarcode }
+import { associatePurchase, cancelPurchase, fetchTicketScanState, scanTicketBarcode }
     from './TicketActions';
 
 const mockCreateTicketService = vi.fn();
@@ -57,6 +57,7 @@ describe('TicketActions', () => {
         mockExecuteTaskNow.mockReset();
         mockInvalidateCache.mockReset();
         mockForbidden.mockClear();
+        mockNotFound.mockClear();
     });
 
     it('forbids non-root users from cancelling non-volunteer purchases', async () => {
@@ -141,9 +142,10 @@ describe('TicketActions', () => {
         });
     });
 
-    it('refreshes cached scan actions with bypassCache without writing audit logs', async () => {
+    it('fetches and refreshes scan state on demand without writing audit logs', async () => {
         const logsSpy = spyOnRecordedLogs().mockImplementation(() => {});
         const mockListOrderScanActions = vi.fn()
+            .mockResolvedValueOnce([])
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce(undefined);
 
@@ -151,25 +153,51 @@ describe('TicketActions', () => {
             id: 'Weeztix',
             capabilities: { canListScanActions: true },
             fetchPurchase: async () => ({
-                tickets: [ { ticketId: 'vol-ticket-1' } ],
+                tickets: [ { id: 'ticket-1', ticketId: 'vol-ticket-1' } ],
             }),
             listOrderScanActions: mockListOrderScanActions,
         });
 
-        const refreshed = await refreshTicketScanActions('2026', 'order-1');
-        expect(refreshed).toEqual({ success: true, refresh: true });
+        const initial = await fetchTicketScanState('2026', 'order-1', 'ticket-1', {});
+        expect(initial).toEqual({
+            success: true,
+            state: {
+                entries: [],
+                nextDirection: 'in',
+                status: 'unscanned',
+                statusChangedAt: undefined,
+            },
+        });
+        expect(mockInvalidateCache).not.toHaveBeenCalled();
+        expect(mockListOrderScanActions).toHaveBeenCalledWith('order-1', { bypassCache: false });
+
+        const refreshed = await fetchTicketScanState(
+            '2026', 'order-1', 'ticket-1', { refresh: true });
+        expect(refreshed).toEqual({
+            success: true,
+            state: {
+                entries: [],
+                nextDirection: 'in',
+                status: 'unscanned',
+                statusChangedAt: undefined,
+            },
+        });
         expect(mockInvalidateCache).toHaveBeenCalledWith('ticket.scans', {
             provider: 'Weeztix',
             purchaseId: 'order-1',
         });
         expect(mockListOrderScanActions).toHaveBeenCalledWith('order-1', { bypassCache: true });
-        expect(logsSpy).not.toHaveBeenCalled();
 
-        const failed = await refreshTicketScanActions('2026', 'order-1');
+        await expect(fetchTicketScanState('2026', 'order-1', 'other-ticket', {}))
+            .rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        expect(mockNotFound).toHaveBeenCalledTimes(1);
+
+        const failed = await fetchTicketScanState('2026', 'order-1', 'ticket-1', {});
         expect(failed).toEqual({
             success: false,
-            error: 'Unable to refresh scan history from the ticketing provider at this time.',
+            error: 'Unable to load scan history from the ticketing provider at this time.',
         });
+        expect(logsSpy).not.toHaveBeenCalled();
 
         logsSpy.mockRestore();
     });
@@ -232,8 +260,12 @@ describe('TicketActions', () => {
             '2026', 'order-1', 'ticket-1', { direction: 'in' });
         expect(volunteerScan).toEqual({
             success: true,
-            message: 'Ticket scanned in successfully.',
-            refresh: true,
+            state: {
+                entries: [],
+                nextDirection: 'in',
+                status: 'unscanned',
+                statusChangedAt: undefined,
+            },
         });
         expect(mockScanBarcode).toHaveBeenCalledWith('order-1', 'BC-1', 'in');
         expect(mockListOrderScanActions).toHaveBeenCalledWith('order-1', { bypassCache: true });
@@ -244,8 +276,12 @@ describe('TicketActions', () => {
             '2026', 'order-1', 'ticket-1', { direction: 'out' });
         expect(associateScan).toEqual({
             success: true,
-            message: 'Ticket scanned out successfully.',
-            refresh: true,
+            state: {
+                entries: [],
+                nextDirection: 'in',
+                status: 'unscanned',
+                statusChangedAt: undefined,
+            },
         });
 
         expect(logsSpy).toHaveBeenCalledTimes(2);

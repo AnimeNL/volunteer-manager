@@ -1,13 +1,10 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { Suspense } from 'react';
-
 import Link from '@app/LinkProxy';
 
 import { default as MuiLink } from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
-import Skeleton from '@mui/material/Skeleton';
 
 import type { CachedEvent } from '@lib/cache';
 import type { Purchase, TicketService } from '@lib/tickets';
@@ -15,7 +12,7 @@ import { ActionBar } from '@app/admin/components/ActionBar';
 import { KeyValueList } from '@app/admin/components/KeyValueList';
 import { PurchaseIdLink } from './PurchaseIdLink';
 import { Section } from '@app/admin/components/Section';
-import { TicketScanStatusValue, TicketScannerQuickAction } from './TicketScanner';
+import { TicketScannerQuickAction } from './TicketScanner';
 import db, { tEvents } from '@lib/database';
 
 /**
@@ -159,20 +156,6 @@ export async function PurchaseSummary(props: PurchaseSummaryProps) {
                     key: 'Updated',
                     valueTemplate: 'localDateTime',
                     value: purchase.updated?.toString(),
-                },
-                {
-                    condition: canListScanActions && !!ticket,
-                    key: 'Scan status',
-                    keyAlign: 'center',
-                    valueTemplate: 'component',
-                    value: !!ticket && (
-                        <Suspense fallback={ <Skeleton variant="text" width={140} /> }>
-                            <TicketScanStatusValue
-                                purchaseId={purchase.id}
-                                service={service}
-                                ticketId={ticket.id} />
-                        </Suspense>
-                    ),
                 },
             ]} />
         </Section>
