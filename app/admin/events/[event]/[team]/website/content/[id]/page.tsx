@@ -10,7 +10,7 @@ import FeedOutlinedIcon from '@mui/icons-material/FeedOutlined';
 import { ContentEditor } from '@app/admin/system/content/ContentEditor';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
-import { createEventScope } from '@app/admin/system/content/ContentScope';
+import { createEventScope } from '@lib/ContentScope';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';

@@ -9,7 +9,7 @@ import { ContentList } from './ContentList';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '../../components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { createGlobalScope } from './ContentScope';
+import { createGlobalScope } from '@lib/ContentScope';
 import { requireAuthentication } from '@lib/auth';
 
 import { createContent } from './ContentActions';

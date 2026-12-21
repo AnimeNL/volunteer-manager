@@ -3,7 +3,7 @@
 
 import type { Column } from '@app/admin/components/DataTable';
 import type { ContentRowModel } from '@app/admin/system/content/ContentDataSource';
-import type { ContentScope } from '@app/admin/system/content/ContentScope';
+import type { ContentScope } from '@lib/ContentScope';
 import { AnswerCell, AnswerHeader } from './AnswerCell';
 import { DataTable } from '@app/admin/components/DataTable';
 import { contentDataSource } from '@app/admin/system/content/ContentDataSource';

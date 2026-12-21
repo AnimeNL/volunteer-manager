@@ -11,7 +11,7 @@ import { KnowledgeList } from './KnowledgeList';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { createKnowledgeBaseScope } from '@app/admin/system/content/ContentScope';
+import { createKnowledgeBaseScope } from '@lib/ContentScope';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tContentCategories } from '@lib/database';
 

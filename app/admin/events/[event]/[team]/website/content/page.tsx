@@ -12,7 +12,7 @@ import { ContentCreate } from '@app/admin/system/content/ContentCreate';
 import { ContentList } from '@app/admin/system/content/ContentList';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
-import { createEventScope } from '@app/admin/system/content/ContentScope';
+import { createEventScope } from '@lib/ContentScope';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 

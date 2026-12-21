@@ -4,7 +4,7 @@
 import { z } from 'zod/v4';
 
 import type { AuthenticationContext, User } from '@lib/auth';
-import type { ContentScope } from './ContentScope';
+import type { ContentScope } from '@lib/ContentScope';
 import type { ContentType } from '@lib/database';
 import type { ExtractRowModel } from '@app/admin/components/DataTable/server';
 import { LogBuilder } from '@lib/log';

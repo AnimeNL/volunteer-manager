@@ -5,7 +5,7 @@
 
 import { z } from 'zod/v4';
 
-import type { ContentScope } from './ContentScope';
+import type { ContentScope } from '@lib/ContentScope';
 import { authorizeContentScope, clearContentCacheForEventAndType, writeContentLog }
     from './ContentDataSource';
 import { executeServerAction } from '@lib/serverAction';

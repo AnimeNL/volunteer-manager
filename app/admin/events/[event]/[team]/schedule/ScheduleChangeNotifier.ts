@@ -5,7 +5,7 @@ import { LogBuilder } from '@lib/log';
 import { SendEmailTask } from '@lib/scheduler/tasks/SendEmailTask';
 import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
 import { SendWhatsappTask } from '@lib/scheduler/tasks/SendWhatsappTask';
-import { createGlobalScope } from '@app/admin/system/content/ContentScope';
+import { createGlobalScope } from '@lib/ContentScope';
 import { readSetting } from '@lib/Settings';
 import db, { tContent, tUsers, tUsersEvents } from '@lib/database';
 

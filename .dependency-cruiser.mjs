@@ -129,9 +129,7 @@ const config = {
                     '^app/lib/Content\\.tsx$',
                     '^app/lib/ai/Actions\\.ts$',
                     '^app/lib/integrations/smtp/SmtpMessage\\.ts$',
-                    '^app/lib/reminders/ReminderPublisher\\.ts$',
                     '^app/lib/scheduler/tasks/(Weeztix|YourTicketProvider)ImportTask\\.ts$',
-                    '^app/lib/subscriptions/Driver\\.ts$',
                 ],
             },
             to: {

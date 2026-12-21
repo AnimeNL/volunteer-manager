@@ -9,7 +9,7 @@ import { ContentEditor } from '@app/admin/system/content/ContentEditor';
 import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
-import { createGlobalScope } from '@app/admin/system/content/ContentScope';
+import { createGlobalScope } from '@lib/ContentScope';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
 import { requireAuthentication } from '@lib/auth';
 import db, { tContent } from '@lib/database';
