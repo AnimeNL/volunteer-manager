@@ -140,10 +140,7 @@ export {
     kReminderChannel,
     kTargetType as kReminderTargetType,
 } from './scheme/ScheduleRemindersTable';
-export {
-    type SwapStatus as ScheduleSwapStatus,
-    kSwapStatus as kScheduleSwapStatus,
-} from './scheme/ScheduleSwapsTable';
+export { kSwapStatus as kScheduleSwapStatus } from './scheme/ScheduleSwapsTable';
 export { kShiftDemandOverlap } from './scheme/ShiftsTable';
 export { kFileType } from './scheme/StorageTable';
 export {
