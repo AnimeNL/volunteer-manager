@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { Column } from './Column';
 import {
     type ExampleRowModel, createExampleDataSource, kExampleRowData, mockDataTableAuth,
@@ -213,5 +213,45 @@ describe('DataTable - Pagination', () => {
         const lastCall = onUrlUpdate.mock.lastCall![0];
         expect(lastCall.searchParams.has('page')).toBeFalsy();
         expect(lastCall.searchParams.get('pageSize')).toBe('25');
+    });
+
+    it('stays on page 2 after navigating without resetting to page 1', async () => {
+        const onUrlUpdate = vi.fn();
+
+        const dataSource = createExampleDataSource('test/stay-on-page-2', {
+            async authorize() {},
+            async list(params) {
+                return {
+                    rowCount: kExampleRowData.length,
+                    rows: kExampleRowData.slice(
+                        params.page.offset, params.page.offset + params.page.limit),
+                };
+            },
+        });
+
+        const columns: Column<ExampleRowModel>[] = [{ field: 'name' }];
+
+        renderDataTable({ source: dataSource, columns, pageSize: 10 }, { onUrlUpdate });
+
+        await waitFor(() => {
+            expect(screen.getByText('Quinn Reyes')).toBeDefined();
+        });
+
+        fireEvent.click(screen.getByTestId('navigate-next'));
+
+        await waitFor(() => {
+            expect(screen.getByText('Wren Xavier')).toBeDefined();
+        });
+
+        // Wait past MUI DataGrid's chained `debounce(..., 0)` macrotasks (`sortModelChange` ->
+        // `debouncedNavigateToStart` -> `debouncedSetPage(0)`).
+        await act(async () => {
+            await new Promise(resolve => { setTimeout(resolve, 50); });
+        });
+
+        expect(screen.getByText('Wren Xavier')).toBeDefined();
+
+        const lastCall = onUrlUpdate.mock.lastCall![0];
+        expect(lastCall.searchParams.get('page')).toBe('2');
     });
 });

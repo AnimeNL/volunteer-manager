@@ -237,17 +237,24 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
 
     // ---------------------------------------------------------------------------------------------
 
-    const filterModel = {
+    // MUI X DataGrid compares controlled models by reference identity; unstable references
+    // trigger `sortModelChange` on re-render and reset pagination back to page 0.
+    const filterModel = useMemo((): GridFilterModel => ({
         items: [ /* we don't support manual filtering */ ],
         quickFilterValues: search ? [ search ] : [],
-    };
+    }), [ search ]);
 
-    const sortModel = [
+    const paginationModel = useMemo((): GridPaginationModel => ({
+        page,
+        pageSize,
+    }), [ page, pageSize ]);
+
+    const sortModel = useMemo((): GridSortModel => ([
         {
             field: sortField,
             sort: sortOrder,
         }
-    ];
+    ]), [ sortField, sortOrder ]);
 
     // ---------------------------------------------------------------------------------------------
 
@@ -581,7 +588,7 @@ export default function DataTableClient<Interface extends DataSourceInterface<an
                 density="compact"
                 pageSizeOptions={kPageSizeOptions}
                 pagination
-                paginationModel={{ page, pageSize }}
+                paginationModel={paginationModel}
                 onPaginationModelChange={handlePaginationModelChange}
 
                 sortModel={enableReorder ? undefined : sortModel}
