@@ -13,7 +13,7 @@ import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 
 import { Cache } from '@lib/cache';
-import { cyrb53 } from './cyrb53';
+import { cyrb53 } from '@lib/cyrb53';
 import { remarkAdmonitionsPlugin } from './remarkAdmonitionsPlugin';
 
 import { kMuiComponents } from './MuiComponents';

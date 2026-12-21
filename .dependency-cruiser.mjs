@@ -128,7 +128,6 @@ const config = {
                     '\\.test\\.tsx?$',
                     '^app/lib/Content\\.tsx$',
                     '^app/lib/ai/Actions\\.ts$',
-                    '^app/lib/integrations/smtp/SmtpMessage\\.ts$',
                     '^app/lib/scheduler/tasks/(Weeztix|YourTicketProvider)ImportTask\\.ts$',
                 ],
             },

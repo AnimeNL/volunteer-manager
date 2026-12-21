@@ -21,7 +21,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { executeServerAction } from '@lib/serverAction';
-import { markdownToHtml } from '@components/Markdown';
+import { markdownToHtml } from '@lib/markdownToHtml';
 import { requireAuthentication } from '@lib/auth';
 import { seconds } from '@lib/wait';
 
