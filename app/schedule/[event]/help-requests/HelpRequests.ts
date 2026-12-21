@@ -151,7 +151,7 @@ export class HelpRequests {
             status = 'acknowledged';
 
         const elapsedSince = (target?: Temporal.ZonedDateTime) =>
-            target ? formatDuration(row.date.until(target), /* noPrefix= */ true) : undefined;
+            target ? formatDuration(row.date.until(target), { noPrefix: true }) : undefined;
 
         return {
             acknowledgedBy: row.acknowledgedBy,

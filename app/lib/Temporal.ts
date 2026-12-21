@@ -271,13 +271,13 @@ interface FormatDurationOptions {
  */
 export function formatDuration(
     duration: Temporal.Duration,
-    options?: boolean | FormatDurationOptions): string
+    options?: FormatDurationOptions): string
 {
     if (duration.blank)
         return 'now';
 
-    const compact = typeof options === 'object' && !!options.compact;
-    const noPrefix = typeof options === 'boolean' ? options : !!options?.noPrefix;
+    const compact = !!options?.compact;
+    const noPrefix = !!options?.noPrefix;
 
     const prefix = noPrefix ? '' : (duration.sign > 0 ? 'in ' : '');
     const suffix = duration.sign < 0 ? ' ago' : '';

@@ -3,8 +3,8 @@
 
 import { z } from 'zod/v4';
 
+import { readSetting, writeSetting } from '@lib/Settings';
 import { readUserSetting, writeUserSetting } from '@lib/UserSettings';
-import { writeSetting } from '@lib/Settings';
 
 /**
  * An example message is a string, pure and simple.
@@ -12,21 +12,19 @@ import { writeSetting } from '@lib/Settings';
 type ExampleMessage = string;
 
 /**
- * Guaranteed invalid ID to use in order to reference to a non-existing user.
- */
-const kInvalidUserId = -1;
-
-/**
  * Zod validator type that indicates what constitutes as a valid example message.
  */
 const kValidMessage = z.string().nonempty();
 
 /**
- * Reads example messages from the database, optionally for the given `userId`. Will return an
- * array of strings that's guaranteed to be valid.
+ * Reads example messages from the database for the given `userId`, falling back to the global
+ * example messages setting when none are stored for the user. Will return an array of strings
+ * that's guaranteed to be valid.
  */
-export async function readExampleMessages(userId?: number): Promise<ExampleMessage[]> {
-    const storedMessages = await readUserSetting(userId ?? kInvalidUserId, 'ai-example-messages');
+export async function readExampleMessages(userId: number): Promise<ExampleMessage[]> {
+    const storedMessages =
+        await readUserSetting(userId, 'ai-example-messages') ??
+        await readSetting('ai-example-messages');
     const validatedStoredMessages =
         storedMessages?.filter(message => kValidMessage.safeParse(message).success);
 

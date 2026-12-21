@@ -58,7 +58,7 @@ export const getNavigationData = cache(
             hasHelpRequests ? HelpRequests.getPending(event.id) : [],
             readUserSettings(user.id, [
                 'user-schedule-expand-events',
-            ], /* disableFallback= */ true),
+            ]),
         ]);
 
         const nowMs = currentTime.epochMilliseconds;

@@ -42,7 +42,8 @@ export async function SchedulerCard() {
             milliseconds: timeSinceLastExecutionMs,
         }).round({ largestUnit: 'days' });
 
-        timeSinceLastExecution = formatDuration(timeSinceLastExecutionDuration, true);
+        timeSinceLastExecution =
+            formatDuration(timeSinceLastExecutionDuration, { noPrefix: true });
         if (timeSinceLastExecution !== 'now')
             timeSinceLastExecution += ' ago';
     }
@@ -57,7 +58,8 @@ export async function SchedulerCard() {
             milliseconds: timeSinceLastInvocationMs,
         }).round({ largestUnit: 'days' });
 
-        timeSinceLastInvocation = formatDuration(timeSinceLastInvocationDuration, true);
+        timeSinceLastInvocation =
+            formatDuration(timeSinceLastInvocationDuration, { noPrefix: true });
         if (timeSinceLastInvocation !== 'now')
             timeSinceLastInvocation += ' ago';
     }

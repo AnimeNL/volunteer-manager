@@ -6,6 +6,7 @@ import type { Prompt } from './Prompt';
 import { PromptValidator } from './PromptValidator';
 import { SystemPrompt } from './prompts';
 import { createAiClient } from '@lib/integrations/genai';
+import { readSetting } from '@lib/Settings';
 import { readUserSetting } from '@lib/UserSettings';
 
 /**
@@ -49,7 +50,8 @@ export class PromptExecutor<T extends Prompt<any>> {
 
         const personalityPrompt =
             parameters.personalityPrompt ??
-                await readUserSetting(userId, 'ai-communication-personality-prompt');
+                await readUserSetting(userId, 'ai-communication-personality-prompt') ??
+                await readSetting('ai-communication-personality-prompt');
 
         const systemPrompt = new SystemPrompt();
         this.#systemPrompt = await systemPrompt.evaluate({

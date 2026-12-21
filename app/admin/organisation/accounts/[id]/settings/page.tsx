@@ -52,7 +52,7 @@ export default async function AccountSettingsPage(
 
     const userSettings = await readUserSettings(account.id, [
         'ai-example-messages',
-    ], /* disableFallback= */ true);
+    ]);
 
     const defaultValues: AccountSettings = {
         exampleMessages: userSettings['ai-example-messages'] ?? [ /* no example messages */ ],

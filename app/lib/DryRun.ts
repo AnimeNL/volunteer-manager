@@ -50,8 +50,7 @@ export async function isDryRunParticipant(userId?: number): Promise<boolean> {
     if (!userId)
         return false;
 
-    const settings = await readUserSettings(
-        userId, [ 'user-schedule-dry-run-participant' ], /* disableFallback= */ true);
+    const settings = await readUserSettings(userId, [ 'user-schedule-dry-run-participant' ]);
 
     return Boolean(settings['user-schedule-dry-run-participant']);
 }

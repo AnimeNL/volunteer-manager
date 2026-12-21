@@ -73,7 +73,7 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
         isSelf && (reminderSettings?.enabledChannels.size ?? 0) > 0
             ? readUserSettings(scheduleContext.user.id, [
                 'user-schedule-reminder-channel',
-            ], /* disableFallback= */ true)
+            ])
             : Promise.resolve(undefined),
         isSelf && calendarEnabled
             ? db.selectFrom(tUsers)

@@ -201,12 +201,6 @@ export type Settings = {
     'schedule-shift-offer-approval-cutoff-minutes': number;
     'schedule-show-sales-information': boolean;
     'schedule-unseen-shift-warning-hours': number;
-
-    // ---------------------------------------------------------------------------------------------
-    // UserSettings defaults
-    // ---------------------------------------------------------------------------------------------
-
-    // None.
 };
 
 /**
@@ -293,8 +287,8 @@ export async function writeSetting<T extends keyof Settings>(setting: T, value?:
 
 /**
  * Writes the given `settings` to the database. Each key in `settings` must be a valid setting with
- * the appropriate type, or `undefined`. This function works by deleting all keys from the database
- * and then creating new rows for the settings with values, all within a transaction.
+ * the appropriate type, or `undefined`. Keys set to `undefined` are deleted and defined keys are
+ * upserted, all within a transaction.
  */
 export async function writeSettings<T extends keyof Settings>(
     settings: { [k in T]?: Settings[k] }) : Promise<void>
@@ -304,9 +298,9 @@ export async function writeSettings<T extends keyof Settings>(
         const keysToInsert: { settingName: string, settingValue: string }[] = [];
 
         for (const [ setting, value ] of Object.entries(settings)) {
-            keysToDelete.push(setting as T);
-
-            if (typeof value !== 'undefined')
+            if (typeof value === 'undefined')
+                keysToDelete.push(setting as T);
+            else
                 keysToInsert.push({ settingName: setting, settingValue: JSON.stringify(value) });
         }
 

@@ -130,6 +130,7 @@ export {
     kLogIntegration as kIntegrationLogTarget,
     kLogStatus as kIntegrationLogStatus,
 } from './scheme/IntegrationsLogsTable';
+export { type LogSeverity, kLogSeverity } from './scheme/LogsTable';
 export {
     type OutboxType as TwilioOutboxType,
     kOutboxType as kTwilioOutboxType,

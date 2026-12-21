@@ -33,7 +33,7 @@ export function LocalDateDuration(props: LocalDateDurationProps) {
         const localDateTime = Temporal.Now.zonedDateTimeISO(dateTime.timeZoneId);
 
         return formatDuration(
-            dateTime.since(localDateTime, { largestUnit: 'days' }), props.noPrefix);
+            dateTime.since(localDateTime, { largestUnit: 'days' }), { noPrefix: props.noPrefix });
 
     }, [ props.dateTime, props.noPrefix ]);
 }

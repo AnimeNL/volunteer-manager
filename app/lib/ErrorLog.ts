@@ -6,36 +6,13 @@ import 'server-only';
 import { after } from 'next/server';
 import { headers } from 'next/headers';
 
-import type { LogSeverity as DatabaseLogSeverity } from '@lib/database/scheme/LogsTable';
 import type { User } from '@lib/auth/User';
 import { kSkipErrorReportingMetadata } from '@lib/database/ErrorReportingQueryRunner';
 import { truncateToByteLength } from '@lib/database/Utilities';
-import db, { tErrorLogs } from '@lib/database';
+import db, { type ErrorSource, type LogSeverity, kErrorSource, kLogSeverity, tErrorLogs }
+    from '@lib/database';
 
-import { kErrorSource, type ErrorSource } from '@lib/database';
-
-/**
- * Enumeration containing all the valid log severities. Will be stored as a string, and must be kept
- * in sync with the column definition in the database.
- *
- * @see Table `error_logs`
- * @see Table `logs`
- */
-export type LogSeverity = typeof kLogSeverity[keyof typeof kLogSeverity];
-export const kLogSeverity = {
-    Debug: 'Debug',
-    Info: 'Info',
-    Warning: 'Warning',
-    Error: 'Error',
-} as const;
-
-/**
- * Compile-time assertion that `LogSeverity` stays in sync with the `logs` / `error_logs` schema.
- */
-type _LogSeverityCheck =
-    [LogSeverity] extends [DatabaseLogSeverity]
-        ? ([DatabaseLogSeverity] extends [LogSeverity] ? true : never)
-        : never;
+export { type LogSeverity, kLogSeverity } from '@lib/database';
 
 /**
  * Information about what happened that should be logged for future inspection.

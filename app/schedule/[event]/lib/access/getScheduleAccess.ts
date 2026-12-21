@@ -107,8 +107,7 @@ async function resolveScheduleClock(
     const [ dryRun, userOffsetSeconds ] = await Promise.all([
         readScheduleDryRunState(),
         access.can('event.settings', { event: event.slug })
-            ? readUserSettings(
-                user.id, [ 'user-schedule-time-offset-seconds' ], /* disableFallback= */ true)
+            ? readUserSettings(user.id, [ 'user-schedule-time-offset-seconds' ])
                 .then(settings => settings['user-schedule-time-offset-seconds'])
             : Promise.resolve(undefined),
     ]);

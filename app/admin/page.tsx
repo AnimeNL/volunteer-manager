@@ -24,7 +24,7 @@ export default async function AdminPage() {
     const { access, user } = await requireAuthentication();
 
     const [ userSettings, todoItems ] = await Promise.all([
-        readUserSettings(user.id, [ 'ai-example-messages' ], /* disableFallback= */ true),
+        readUserSettings(user.id, [ 'ai-example-messages' ]),
         queryTodoItems(user.id, access),
     ]);
 

@@ -41,10 +41,7 @@ const kUpdateReminderChannelData = z.object({
  */
 async function maybeSendSmsWelcome(userId: number, phoneNumber: string): Promise<void> {
     const { 'user-schedule-reminder-sms-welcome-time': lastWelcomeTime } =
-        await readUserSettings(
-            userId,
-            [ 'user-schedule-reminder-sms-welcome-time' ],
-            /* disableFallback= */ true);
+        await readUserSettings(userId, [ 'user-schedule-reminder-sms-welcome-time' ]);
 
     const now = Date.now();
     if (lastWelcomeTime !== undefined && now - lastWelcomeTime < kSmsWelcomeCooldownMs)
@@ -129,7 +126,7 @@ export async function updateReminderChannel(event: string, channel: ReminderChan
         let previousChannel: ReminderDeliveryChannel | undefined;
         if (data.channel === 'off') {
             const { 'user-schedule-reminder-channel': storedChannel } = await readUserSettings(
-                props.user.id, [ 'user-schedule-reminder-channel' ], /* disableFallback= */ true);
+                props.user.id, [ 'user-schedule-reminder-channel' ]);
 
             previousChannel = storedChannel;
         }

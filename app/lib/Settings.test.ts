@@ -49,11 +49,6 @@ describe('Settings', () => {
 
     it('should update the cache when writing a setting', async () => {
         mockConnection.expect('beginTransaction');
-        mockConnection.expect('delete', (query, params) => {
-            expect(params).toContain('display-check-in-rate-seconds');
-            return 1;
-        });
-
         mockConnection.expect('insert', (query, params) => {
             expect(query).toMatch(/setting_value = value\(setting_value\)/i);
             expect(params).toContain('display-check-in-rate-seconds');
@@ -147,7 +142,6 @@ describe('Settings', () => {
 
         const expectWrite = () => {
             mockConnection.expect('beginTransaction');
-            mockConnection.expect('delete', () => 1);
             mockConnection.expect('insert', () => 1);
             mockConnection.expect('commit');
         };

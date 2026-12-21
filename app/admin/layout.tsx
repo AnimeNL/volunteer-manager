@@ -48,8 +48,7 @@ export default async function RootAdminLayout(props: LayoutProps<'/admin'>) {
     const events = unfilteredEvents!.filter(event =>
         access.can('event.visible', { event: event.slug, team: kAnyTeam }))
 
-    const userSettings =
-        await readUserSettings(user.id, [ 'admin-theme-color' ], /* disableFallback= */ true);
+    const userSettings = await readUserSettings(user.id, [ 'admin-theme-color' ]);
 
     const themeColor = userSettings['admin-theme-color'] ?? await readSetting('theme-color');
 

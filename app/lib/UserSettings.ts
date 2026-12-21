@@ -5,13 +5,11 @@ import 'server-only';
 
 import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
 import { Cache } from '@lib/cache';
-import { readSettings, type Setting } from './Settings';
 import db, { tUsersSettings } from '@lib/database';
 
 /**
  * Represents the settings that can be stored and retrieved in the Volunteer Manager that are keyed
- * on a per user basis. These are complementary to regular settings, and regular settings can be
- * used to configure default values for these.
+ * on a per user basis. These are complementary to regular settings.
  */
 export type UserSettingsMap = {
     // ---------------------------------------------------------------------------------------------
@@ -64,8 +62,8 @@ export type UserSettingsMap = {
 };
 
 /**
- * Reads the user setting with the given `setting`, or `undefined` when it cannot be loaded and no
- * default has been configured. This function will end up issuing a database call.
+ * Reads the user setting with the given `setting`, or `undefined` when it is not set. This
+ * function will end up issuing a database call unless cached.
  */
 export async function readUserSetting<T extends keyof UserSettingsMap>(userId: number, setting: T)
     : Promise<UserSettingsMap[T] | undefined>
@@ -76,11 +74,10 @@ export async function readUserSetting<T extends keyof UserSettingsMap>(userId: n
 /**
  * Reads the settings whose names are included in the given `settings` for the user identified by
  * the given `userId`. An object will be returned with the setting values, or `undefined` when they
- * cannot be loaded or have no defaults. This function will end up issuing a database call.
+ * are not set. This function will end up issuing a database call unless cached.
  */
 export async function readUserSettings<T extends keyof UserSettingsMap>(
-    userId: number, settings: T[], disableFallback?: boolean)
-        : Promise<{ [k in T]: UserSettingsMap[k] | undefined }>
+    userId: number, settings: T[]): Promise<{ [k in T]: UserSettingsMap[k] | undefined }>
 {
     const userSettingsCache = Cache.getInstance('UserSettings');
     const userSettings = await userSettingsCache.getOrInsert(userId, async userId => {
@@ -96,23 +93,12 @@ export async function readUserSettings<T extends keyof UserSettingsMap>(
             key, value ? JSON.parse(value) : undefined ]));
     });
 
-    const missingSettingsForFallback: Setting[] = [ /* none yet */ ];
-
     const result: { [k in T]: UserSettingsMap[k] | undefined } = { /* empty */ } as any;
     for (const setting of settings) {
-        if (userSettings && Object.hasOwn(userSettings, setting)) {
-            result[setting] = userSettings[setting];
-        } else if (!disableFallback) {
-            missingSettingsForFallback.push(setting as Setting);
-        } else {
-            result[setting] = undefined;
-        }
-    }
-
-    if (!!missingSettingsForFallback.length) {
-        const values = await readSettings(missingSettingsForFallback);
-        for (const [ key, value ] of Object.entries(values))
-            result[key as T] = value as any;
+        result[setting] =
+            userSettings && Object.hasOwn(userSettings, setting)
+                ? userSettings[setting]
+                : undefined;
     }
 
     return result;

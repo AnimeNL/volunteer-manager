@@ -69,7 +69,7 @@ export default async function DisplayRequestPage(
     if (!!request.acknowledgedDate) {
         acknowledgedLatency =
             formatDuration(request.date.until(request.acknowledgedDate, { largestUnit: 'hours' }),
-                /* noPrefix= */ true);
+                { noPrefix: true });
     }
 
     let closedLatency: string | undefined;
@@ -77,7 +77,7 @@ export default async function DisplayRequestPage(
     if (!!request.closedDate) {
         closedLatency =
             formatDuration(request.date.until(request.closedDate, { largestUnit: 'hours' }),
-                /* noPrefix= */ true);
+                { noPrefix: true });
     }
 
     return (

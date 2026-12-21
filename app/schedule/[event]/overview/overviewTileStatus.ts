@@ -23,7 +23,7 @@ export const getVolunteerOverviewTileStatus = cache(
             readUserSettings(userId, [
                 kDismissibleOverviewTileSettings.hotel,
                 kDismissibleOverviewTileSettings.ticket,
-            ], /* disableFallback= */ true),
+            ]),
         ]);
 
         return {
