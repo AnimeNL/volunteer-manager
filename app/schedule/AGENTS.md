@@ -123,6 +123,15 @@
   exported helpers such as `<HiddenStatusIcon>`, `<FavouriteStatusIcon>`, `<TicketedStatusIcon>`)
   instead of adding domain-specific boolean props.
 
+## Volunteer Feature Documentation
+* `app/schedule/README.md` is the non-technical, volunteer-facing guide to the schedule portal and
+  **must be kept up-to-date** whenever user-facing features, navigation entry points, or lead
+  workflows in `app/schedule/` are added, changed, or removed.
+* Keep `app/schedule/README.md` free of technical jargon, grouped by audience (all volunteers vs.
+  team leads and operations), and written in concise “what it solves” / “how to use it” bullets.
+* Technical documentation for Dry Run Mode and development settings lives in
+  `app/schedule/[event]/settings/README.md`.
+
 ## Copy & Typography
 * Follow the repository-wide prose rules in root `AGENTS.md`: British English, typographic curly
   apostrophes and quotation marks (`’`, `‘`, `“`, `”`), and no em-dashes.

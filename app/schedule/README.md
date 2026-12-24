@@ -1,53 +1,194 @@
-# Volunteer Schedule Portal (`app/schedule`)
+# Volunteer Schedule Portal Guide
 
-The Volunteer Schedule Portal is the mobile-first web application volunteers use during an event to
-view their shifts, browse the festival program, coordinate Duty Book incidents and help requests,
-claim or offer shifts, and receive upcoming shift reminders.
+On your phone, you move around using the four buttons at the bottom: **Overview**, **Schedule**,
+**Events**, and **More**. On a computer, those same options sit in the menu on the left. The search
+bar and your profile picture are always at the top.
 
-## Dry Run Mode
+---
 
-Dry run mode allows organisers and developers to rehearse an upcoming event ahead of time by
-running the portal and background schedule reminders at a shared, simulated point in time without
-notifying uninvolved volunteers.
+## For All Volunteers
 
-### Global Clock & Per-User Overrides
+### Home Screen (Overview) & Announcements
+Gives you one quick glance at what matters right now without having to hunt through menus.
+* Open **Overview** to see your current or next shift, with a countdown and a map button if the
+  location is on the venue map.
+* Read any pinned **Announcements** from your team near the top of the page.
+* Tap quick tiles to jump straight to your **Ticket**, **Hotel**, **Duty book**, **Events**,
+  **Schedule**, **FAQ**, or **Feedback**.
+* If you tap the small cross on your Ticket or Hotel tile to tidy up your home screen, you can
+  always open them again from your profile picture menu at the top (or choose **Reset dashboard**
+  there to bring the tiles back).
 
-Dry run mode is controlled globally from **Admin → System → Settings** (*Schedule: Dry run*) via an
-explicit enable switch and a clock offset in seconds. When enabled:
+### Your Personal Schedule & Who You’re Working With
+Shows every shift you’re scheduled for alongside the festival events you’ve starred, plus who is
+working with you and taking over afterwards.
+* Open **Schedule** to see your shifts grouped by day.
+* Tap any shift to see its location, who is **Working with** you, and who is **After your shift** to
+  relieve you.
+* If a shift shows a **No relief** notice, nobody is scheduled directly after you yet.
+* Tap a colleague’s name to see their profile and shared shifts.
 
-* **Clock precedence**: Individual developers with event settings access can still set a personal
-  simulated time on `/schedule/[event]/settings` to jump ahead or behind the group. The portal
-  resolves time in order: **per-user override → global dry-run offset → wall clock**.
-* **Visual cue**: Whenever either a global dry-run offset or a personal override is active, the
-  portal header displays a read-only simulated clock pill, and `/schedule/[event]/settings` shows a
-  warning banner with the global dry-run time.
-* **Intentionally narrow scope**: Portal availability windows remain strictly evaluated against
-  wall-clock time, and last-seen schedule timestamps are not recorded while any time offset is
-  active so dry-run visits never pollute real event state.
+### Offering a Shift You Can’t Make
+Lets you hand back a future shift safely instead of leaving your team short.
+* Open **Schedule** and tap the future shift you can’t make.
+* Tap **Offer** and read the confirmation message. Depending on your team’s rules and how soon the
+  shift starts, the shift either goes straight onto the open shifts list or goes to a team lead to
+  approve.
+* An amber icon appears next to the shift while it is offered. If your plans change, tap the shift
+  again and select **Cancel**.
 
-### Participation & Notification Safety
+### Swapping a Shift With a Teammate
+Lets you trade one of your future shifts directly for a teammate’s shift when you both agree.
+* Open **More** → **Volunteers** (or **Volunteers** on the left on a computer), pick your team, and
+  tap your teammate’s name.
+* Tap the shift of theirs that you want to take, then tap **Swap**.
+* Choose which of your own shifts you’re offering in return, then create the swap link.
+* Copy the link and send it to your teammate in chat. Once they open it and tap **Accept swap**,
+  both schedules update automatically.
+* To check or cancel a swap you started, expand your offered shift on your **Schedule** page.
 
-Outgoing schedule-related notifications are gated at the task layer so a dry run can safely execute
-against real event data without contacting volunteers who are not part of the rehearsal:
+### Picking Up an Open Shift or Offering Backup
+Helps you pick up extra hours when you’re free, or put yourself down as backup when your team needs
+cover.
+* Scroll to the bottom of your **Schedule** page and tap **Up for another shift?**.
+* Under open shifts, check any shift that doesn’t clash with your current schedule, tap it, and
+  confirm to claim it.
+* If your team accepts backup volunteers, tap **Offer backup** at the top right, choose one of the
+  suggested one-hour slots, and confirm. Contact a team lead if you later need to remove a backup
+  slot you offered.
 
-* **Per-user opt-in**: Developers opt their own account in or out via the *Participate in dry run*
-  checkbox on `/schedule/[event]/settings`.
-* **Task-level bail-out**: While dry run mode is enabled, e-mail, SMS, and WhatsApp delivery tasks
-  originating from schedule subscriptions (help requests, Duty Book incidents, shift offers) and
-  schedule reminders check whether the target user is participating. Tasks for non-participating
-  accounts bail out cleanly with an informative log entry before contacting SMTP or Twilio, while
-  still succeeding so the scheduler does not retry them.
-* **Non-schedule messages stay unaffected**: Account registration, volunteer application,
-  authentication (e.g. password reset), and manual administrative e-mails are not restricted by
-  schedule dry-run mode.
+### Shift Reminders & Adding Your Schedule to Your Calendar
+Keeps you on time by nudging you before a shift starts and showing your shifts in your own phone
+calendar.
+* On your **Schedule** page, tap the **bell icon** at the top to pick **E-mail**, **SMS**, or
+  **WhatsApp** reminders (or turn them **Off**). If a phone option is greyed out, add a phone
+  number to your volunteer account first.
+* Tap the **calendar icon** next to the bell to add your schedule to your calendar app (you can
+  choose whether to include your starred events).
+* Note: Google Calendar checks for updates automatically, though it can take up to 24 hours to show
+  brand-new changes. Always trust the portal itself for last-minute shift swaps. If you reset your
+  password, remember to re-add the calendar link.
 
-### Reminders & Post-Dry-Run Cleanup
+### Festival Programme, “Happening Now” & Favourites
+Helps you answer visitor questions and keep track of talks, panels, or shows you want to catch off
+shift.
+* Open **Events** to browse areas of the venue, or tap **Happening now** to see what’s running
+  right now and starting in the next 30 minutes.
+* Tap an area to see active and upcoming items in each room, or tap a room’s **Full schedule** link
+  for the whole festival.
+* Tap any event to read its details and tap the **star icon** to save it to your personal
+  **Schedule** page.
 
-While dry run mode is enabled, the reminder sweeper evaluates active events and lead windows at the
-global dry-run clock and restricts lookups to opted-in dry-run participants. Participants still go
-through normal deduplication so they receive each reminder once rather than on every sweep.
+### Venue Map
+Helps you find rooms and guide visitors around the convention quickly.
+* On your phone, tap the map icon on the banner at the top of **Overview**, or tap the map button
+  next to an area, room, event, or shift card.
+* Pinch with two fingers (or use the **+** and **−** buttons) to zoom, drag to move around, and tap
+  **Focus** to jump back to the highlighted room or area.
 
-When a dry run concludes, disable **Dry run mode** in **Admin → System → Settings** and use the
-**Reset dry-run participants** utility on the same page. This clears all per-user dry-run opt-ins
-and removes any future reminder deduplication rows recorded for those participants so their real
-event reminders fire normally when the festival begins.
+### Search
+Jumps straight to any volunteer, room, event, FAQ answer, or Duty Book note without clicking through
+menus.
+* Tap the search bar at the top of any screen and type a name, room, event, or keyword.
+* Tap a result to open it directly.
+
+### Volunteers Directory
+Lets you see who is on your team (and closely related teams) and check their shifts.
+* Open **More** → **Volunteers** (or **Volunteers** on the left on a computer) and pick a team.
+* Tap a volunteer to see their visible shifts. Phone and WhatsApp buttons are shown for team leads
+  so you can always reach someone in charge.
+
+### Duty Book (Team Logbook)
+Keeps a shared record of incidents, lost items, and handover notes for your team.
+* Open **Duty book** from **Overview**, the **More** menu, or the left sidebar.
+* Read any unread entries by tapping them to expand. If your access covers multiple teams, use the
+  team buttons at the top to filter.
+* Tap the report button to log a new entry and attach up to four photos from your camera or gallery.
+  Wait a moment for photos to finish preparing before submitting.
+* Need to change or remove an entry you submitted? Speak to a team lead.
+
+### Your Ticket & Hotel Room
+Keeps your arrival details handy in one place.
+* Open **Ticket** from **Overview** (or your profile picture menu) to show your registration QR
+  code and order number. Tip: take a quick screenshot before arriving in case hall signal is weak.
+* Open **Hotel** from **Overview** (or your profile picture menu) to check your room, check-in and
+  check-out times, roommates, reservation number, and a Google Maps link.
+
+### Knowledge Base (FAQ) & Sharing Feedback
+Answers common volunteer questions on the spot and gives you an easy way to share suggestions with
+organisers.
+* Open **FAQ** (listed as **Knowledge base** in the menu) and tap a category to read questions and
+  answers.
+* Open **Feedback** from **Overview** or your profile picture menu to send a note to the organisers
+  and read replies to your past submissions.
+
+### Using the Portal Offline & Adding It to Your Home Screen
+Keeps your schedule readable even when convention hall signal drops out.
+* Open the portal once while online so your phone saves an offline copy of your shifts and starred
+  events (along with the emergency phone number, if configured).
+* On Android and desktop Chrome/Edge, open your profile picture menu and tap **Install app…** to
+  add the portal to your home screen. On iPhone or iPad, use your browser’s **Share** button and
+  choose **Add to Home Screen**.
+* Pull down from the top of any screen on your phone to refresh the page when you have signal.
+
+---
+
+## For Team Leads and Operations
+
+### Responding to Venue Help Requests
+Lets operations respond quickly when a venue screen requests assistance.
+* Tap the red **Help requests** alert on **Overview**, open **More** → **Help requests**, or tap
+  the link from a notification.
+* Tap **On my way!** on a pending request to claim it so the rest of the team knows it’s covered.
+* Once handled, tap **Resolve request**, briefly describe what happened, and save.
+
+### Checking Who Hasn’t Seen Their Upcoming Shift
+Spots volunteers whose shift starts soon and who haven’t opened the portal recently, before someone
+misses a handover.
+* Check the **Haven’t checked schedule** card on **Overview**.
+* Tap a volunteer’s name to view their profile and reach them by phone or WhatsApp.
+* Once you’ve spoken to them, tap **Mute** so the reminder clears for everyone on your team.
+
+### Reviewing Shift Offers
+Keeps you aware when a volunteer asks to hand back a shift that needs lead approval.
+* Look for the **shift offers need review** card on **Overview**.
+* Tap a row to open the request in the admin area and approve or decline it.
+
+### Seeing Who Is Available for Backup
+Shows at a glance who is on backup cover right now or starting soon.
+* Expand the **Available for backup** card on **Overview**.
+* Tap a volunteer’s name to check their schedule or get in touch.
+
+### Checking First Aid and Security Schedules
+Lets leads quickly see who is currently on site for external safety teams and when the next shift
+starts.
+* Scroll to the First Aid and Security card on **Overview** (or search for **First Aid** or
+  **Security**).
+* Tap either team to open their day-by-day schedule and use the arrows to move between days.
+
+### Volunteer Notes & Contact Details
+Gives leads quick access to private team notes and direct contact buttons for every volunteer in
+their team.
+* Open a volunteer’s profile from **Volunteers**.
+* Use the phone or WhatsApp buttons to reach them directly.
+* Read or update the private notes card on their profile (notes are only visible to leads).
+
+### Updating Event Instructions for Your Team
+Lets leads share up-to-date shift briefings right on the relevant festival event page.
+* Open the event under **Events** (or via Search) and find the **Instructions** section.
+* Tap the small pencil icon to write or update instructions for your team’s shift, then save.
+
+### Checking Ticket Holders for Ticketed Events
+Helps you check who holds a valid ticket at the door for workshops, concerts, or special sessions.
+* Open the event under **Events** and tap the ticket row under **Tickets sold**.
+* Review the alphabetical list of ticket holders, ticket counts, and order numbers.
+
+### Managing Duty Book Entries
+Lets leads review hidden entries, non-public photos, and make corrections when a volunteer asks.
+* Hidden entries you’re allowed to see appear inside **Duty book** alongside regular entries.
+* Tap the **Edit in admin** icon on an entry to edit, hide, or manage its photos in the admin area.
+
+---
+
+*Organisers and developers rehearsing an event ahead of time can find technical notes on simulated
+clocks and notification safety in [Dry Run Mode](%5Bevent%5D/settings/README.md).*
