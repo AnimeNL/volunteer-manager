@@ -5,6 +5,7 @@ import { AccessControl } from '@lib/auth/access';
 import { type BuildTestEventStateOptions, buildTestEvent, buildTestEventState, ms, zdt }
     from '@lib/test/eventState';
 import { VolunteerDirectory } from './VolunteerDirectory';
+import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { kActivityType } from '@lib/database';
 import { kInternalActivityOffset } from '@lib/event';
@@ -96,6 +97,8 @@ function buildRosterOptions(): BuildTestEventStateOptions {
 }
 
 describe('volunteerData', () => {
+    const mockConnection = useMockConnection();
+
     beforeEach(() => {
         mockGetFavouritedActivityIds.mockReset();
         mockGetFavouritedActivityIds.mockResolvedValue(new Set());
@@ -447,6 +450,50 @@ describe('volunteerData', () => {
             colleagues: [],
             hideNoRelief: true,
             location: undefined,
+        });
+    });
+
+    it('marks active pending outgoing swaps in swap picker and ignores stale ones', async () => {
+        mockReadSetting.mockResolvedValue(true);
+
+        const context = makeContext({
+            shifts: [
+                { id: 1, teamId: 1, name: 'Main Stage', countsContribution: true },
+                { id: 2, teamId: 1, name: 'Game Room', countsContribution: true },
+            ],
+            assignments: [
+                { id: 101, shiftId: 1, userId: 10, startMs: kSat('14:00'), endMs: kSat('15:00') },
+                { id: 102, shiftId: 2, userId: 10, startMs: kSat('16:00'), endMs: kSat('17:00') },
+                { id: 201, shiftId: 1, userId: 20, startMs: kSat('18:00'), endMs: kSat('19:00') },
+                // Stale target already started before currentTime (13:00):
+                { id: 202, shiftId: 2, userId: 30, startMs: kSat('11:00'), endMs: kSat('12:00') },
+            ],
+            teams: [ { id: 1, slug: 'stewards', name: 'Stewards', enableShiftSwaps: true } ],
+            volunteers: [
+                { id: 10, name: 'Alex', firstName: 'Alex',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 20, name: 'Ben', firstName: 'Ben',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 30, name: 'Cara', firstName: 'Cara',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+            ],
+        });
+
+        mockConnection.expect('selectManyRows', () => [
+            { requesterScheduleId: 101, requesterUserId: 10, swapId: 1, swapToken: 't1',
+                targetScheduleId: 201, targetUserId: 20, teamId: 1 },
+            { requesterScheduleId: 102, requesterUserId: 10, swapId: 2, swapToken: 't2',
+                targetScheduleId: 202, targetUserId: 30, teamId: 1 },
+        ]);
+
+        const schedule = await new VolunteerDirectory(context).getSchedule(20);
+        const entry = schedule?.days[0]?.entries[0];
+        expect(entry?.type === 'shift' ? entry.swapState : undefined).toEqual({
+            eligible: true,
+            candidates: [
+                expect.objectContaining({ assignmentId: 101, pendingSwapTarget: 'Ben' }),
+                expect.objectContaining({ assignmentId: 102, pendingSwapTarget: undefined }),
+            ],
         });
     });
 });

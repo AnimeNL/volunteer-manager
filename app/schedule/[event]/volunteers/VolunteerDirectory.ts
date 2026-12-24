@@ -48,6 +48,11 @@ export interface ShiftSwapCandidate {
     assignmentId: number;
     clash: boolean;
     dayLabel: string;
+    /**
+     * First name of the teammate for an active pending outgoing swap on this shift (or an empty
+     * string when the teammate's name is unavailable).
+     */
+    pendingSwapTarget?: string;
     time: string;
     title: string;
 }
@@ -269,10 +274,16 @@ export class VolunteerDirectory {
             };
         }
 
-        const hasSwapEnabledTeam = !!swapsEnabled && volunteer.participations.some(
-            participation => eventState.volunteers.getTeam(participation.teamId)?.enableShiftSwaps);
-        const pendingSwaps = isSelf && hasSwapEnabledTeam
-            ? await new ShiftSwapStore(event, eventState, nowMs).getPendingOutgoingSwaps(user.id)
+        const viewerHasSwapEnabledTeam = !!swapsEnabled && eventState.volunteers.getTeams().some(
+            team => team.enableShiftSwaps && volunteerAccess.isMemberTeam(team.id));
+        const swapStore = viewerHasSwapEnabledTeam
+            ? new ShiftSwapStore(event, eventState, nowMs)
+            : undefined;
+        const pendingSwaps = isSelf && swapStore
+            ? await swapStore.getPendingOutgoingSwaps(user.id)
+            : undefined;
+        const pendingSwapTargets = !isSelf && swapStore
+            ? await swapStore.getPendingOutgoingSwapTargets(user.id)
             : undefined;
 
         const shiftEntries = this.#collectVisibleShiftEntries(
@@ -281,6 +292,7 @@ export class VolunteerDirectory {
                     offerSettings?.['schedule-shift-offer-approval-cutoff-minutes'] ?? 30,
                 isSelf,
                 offersEnabled: !!offerSettings?.['schedule-enable-shift-offers'],
+                pendingSwapTargets,
                 pendingSwaps,
                 swapsEnabled: !!swapsEnabled,
             });
@@ -556,7 +568,8 @@ export class VolunteerDirectory {
         viewerAssignments: readonly EventShiftAssignment[],
         targetAssignments: readonly EventShiftAssignment[],
         targetAssignment: EventShiftAssignment,
-        nowMs: number): ShiftSwapState
+        nowMs: number,
+        pendingSwapTargets?: ReadonlyMap<number, string>): ShiftSwapState
     {
         if (targetAssignment.available || targetAssignment.offerRequestedMs !== undefined)
             return { eligible: false, reason: 'This shift is currently offered for cover.' };
@@ -592,6 +605,7 @@ export class VolunteerDirectory {
                 clash: overlaps(viewerAssignments, targetAssignment, own.id) ||
                     overlaps(targetAssignments, own, targetAssignment.id),
                 dayLabel: formatDate(logicalDate, 'dddd'),
+                pendingSwapTarget: pendingSwapTargets?.get(own.id),
                 time: isAfterMidnight(start) ? `${clock} · after midnight` : clock,
                 title: ownShift.name,
             });
@@ -599,8 +613,26 @@ export class VolunteerDirectory {
 
         if (!candidates.length)
             return { eligible: false, reason: 'You have no future shifts to trade.' };
-        if (candidates.every(candidate => candidate.clash))
-            return { eligible: false, reason: 'Overlaps with your schedule or has no compatible trade.' };
+
+        const hasSelectable = candidates.some(
+            candidate => !candidate.clash && candidate.pendingSwapTarget === undefined);
+        if (!hasSelectable) {
+            if (candidates.every(candidate => candidate.pendingSwapTarget !== undefined) &&
+                candidates.some(candidate => !candidate.clash))
+            {
+                return {
+                    eligible: false,
+                    reason: candidates.length === 1
+                        ? 'Your eligible shift already has a pending swap.'
+                        : 'All of your eligible shifts already have a pending swap.',
+                };
+            }
+
+            return {
+                eligible: false,
+                reason: 'Overlaps with your schedule or has no compatible trade.',
+            };
+        }
 
         return { candidates, eligible: true };
     }
@@ -613,6 +645,7 @@ export class VolunteerDirectory {
             cutoffMinutes: number;
             isSelf: boolean;
             offersEnabled: boolean;
+            pendingSwapTargets?: ReadonlyMap<number, string>;
             pendingSwaps?: Map<number, PendingShiftSwap>;
             swapsEnabled: boolean;
         },
@@ -680,7 +713,8 @@ export class VolunteerDirectory {
                 shift.countsContribution && team?.enableShiftSwaps &&
                 volunteerAccess.isMemberTeam(assignment.teamId)
                 ? this.#computeShiftSwapState(
-                    eventState, viewerAssignments, assignments, assignment, nowMs)
+                    eventState, viewerAssignments, assignments, assignment, nowMs,
+                    options.pendingSwapTargets)
                 : undefined;
 
             entries.push({

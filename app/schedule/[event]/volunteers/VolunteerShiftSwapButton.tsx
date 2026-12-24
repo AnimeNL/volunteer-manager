@@ -55,7 +55,8 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
     const [ loading, startTransition ] = useTransition();
 
     const firstCompatible = swapState.eligible
-        ? swapState.candidates.find(candidate => !candidate.clash)?.assignmentId
+        ? swapState.candidates.find(
+            candidate => !candidate.clash && candidate.pendingSwapTarget === undefined)?.assignmentId
         : undefined;
     const activeSelection = selectedId ?? firstCompatible;
 
@@ -156,12 +157,28 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                             {group.dayLabel}
                                         </Typography>
                                         { group.candidates.map(candidate => {
-                                            const selected = !candidate.clash &&
+                                            const hasPendingSwap =
+                                                candidate.pendingSwapTarget !== undefined;
+                                            const disabled = candidate.clash || hasPendingSwap;
+                                            const selected = !disabled &&
                                                 activeSelection === candidate.assignmentId;
+                                            let statusLabel: string;
+                                            if (hasPendingSwap) {
+                                                statusLabel = candidate.pendingSwapTarget
+                                                    ? `Pending · ${candidate.pendingSwapTarget}`
+                                                    : 'Swap pending';
+                                            } else if (candidate.clash) {
+                                                statusLabel = `Clashes for ${targetFirstName}`;
+                                            } else if (selected) {
+                                                statusLabel = 'Selected';
+                                            } else {
+                                                statusLabel = 'Select';
+                                            }
+
                                             return (
                                                 <CandidateRow
                                                     key={candidate.assignmentId}
-                                                    disabled={candidate.clash}
+                                                    disabled={disabled}
                                                     onClick={() => setSelectedId(candidate.assignmentId)}
                                                     selected={selected}
                                                     type="button">
@@ -184,9 +201,7 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                                             whiteSpace: 'nowrap',
                                                         }}
                                                         variant="caption">
-                                                        { candidate.clash
-                                                            ? `Clashes for ${targetFirstName}`
-                                                            : (selected ? 'Selected' : 'Select') }
+                                                        {statusLabel}
                                                     </Typography>
                                                 </CandidateRow>
                                             );
