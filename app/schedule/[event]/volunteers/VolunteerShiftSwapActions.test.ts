@@ -107,18 +107,22 @@ function buildSwapEventState(options?: { enableShiftSwaps?: boolean }) {
 }
 
 function buildDbShiftRow(overrides?: Partial<{
+    available: number;
     countsContribution: number;
     enableShiftSwaps: number;
     end: string;
+    offerRequested: string | null;
     shiftId: number;
     shiftName: string;
     start: string;
     userId: number;
 }>) {
     return {
+        available: 0,
         countsContribution: 1,
         enableShiftSwaps: 1,
         end: '2026-06-05 16:00:00',
+        offerRequested: null,
         shiftId: 1,
         shiftName: 'Registration Desk',
         start: '2026-06-05 14:00:00',
@@ -349,6 +353,48 @@ describe('VolunteerShiftSwapActions', () => {
         expect(started).toEqual({
             success: false,
             error: 'One of these shifts has already started.',
+        });
+        expect(mockInvalidateCache).not.toHaveBeenCalled();
+    });
+
+    it('rejects acceptance when either shift is offered for cover or awaiting approval', async () => {
+        mockRequireAuth.mockResolvedValue({
+            currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
+            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
+                timeZone: 'Europe/Amsterdam' },
+            eventState: buildSwapEventState(),
+            user: { id: 99 },
+        });
+
+        mockConnection.expect('selectOneRow', () => ({
+            requesterScheduleId: 101,
+            requesterUserId: 42,
+            status: 'Pending',
+            swapId: 77,
+            targetScheduleId: 102,
+            targetUserId: 99,
+            teamId: 3,
+        }));
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => buildDbShiftRow({ available: 1 }));
+        mockConnection.expect('selectOneRow', () => buildDbShiftRow({
+            end: '2026-06-06 13:00:00',
+            shiftId: 2,
+            shiftName: 'Game Room',
+            start: '2026-06-06 11:00:00',
+            userId: 99,
+        }));
+        mockConnection.expect('commit');
+
+        const result = await respondShiftSwap({
+            accept: true,
+            event: '2026',
+            token: 'token12345678',
+        });
+
+        expect(result).toEqual({
+            success: false,
+            error: 'One of these shifts is currently offered for cover and can no longer be swapped.',
         });
         expect(mockInvalidateCache).not.toHaveBeenCalled();
     });

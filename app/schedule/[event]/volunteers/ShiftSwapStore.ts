@@ -96,6 +96,12 @@ export class ShiftSwapStore {
         if (req.startMs <= this.#nowMs || tgt.startMs <= this.#nowMs)
             return false;
 
+        if (req.available || req.offerRequestedMs !== undefined ||
+            tgt.available || tgt.offerRequestedMs !== undefined)
+        {
+            return false;
+        }
+
         return !!this.#eventState.shifts.getShift(req.shiftId) &&
             !!this.#eventState.shifts.getShift(tgt.shiftId);
     }

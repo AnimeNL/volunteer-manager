@@ -3,12 +3,14 @@
 
 'use server';
 
+import { after } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod/v4';
 
 import type { EventState } from '@lib/event';
 import type { User } from '@lib/auth/User';
 import { LogBuilder } from '@lib/log';
+import { VolunteerNotifier } from './VolunteerNotifier';
 import { executeServerAction } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
@@ -72,6 +74,39 @@ function resolveShiftNames(
     };
 }
 
+function scheduleSwapOutcomeNotification(params: {
+    accepted: boolean;
+    eventShortName: string;
+    eventSlug: string;
+    requesterShift: string;
+    requesterUserId: number;
+    responderName: string;
+    targetShift: string;
+    teamId: number;
+}) {
+    after(async () => {
+        const domain = (await getTeam(params.teamId))?.domain;
+        const path = `/schedule/${params.eventSlug}/schedule`;
+        const scheduleUrl = domain ? `https://${domain}${path}` : path;
+        const outcome = params.accepted ? 'accepted' : 'declined';
+        const detail = params.accepted
+            ? `Your **${params.requesterShift}** shift has been swapped with ` +
+                `**${params.targetShift}**.`
+            : `Your offer to trade **${params.requesterShift}** for **${params.targetShift}** ` +
+                'was declined. Your schedule has not been changed.';
+
+        await new VolunteerNotifier().notify(params.requesterUserId, {
+            emailSubject: `${params.eventShortName}: Shift swap ${outcome}`,
+            emailMarkdown:
+                `${params.responderName} ${outcome} your shift swap request.\n\n${detail}\n\n` +
+                `[Open your schedule](${scheduleUrl})`,
+            smsMessage:
+                `${params.eventShortName}: ${params.responderName} ${outcome} your shift swap ` +
+                `(${params.requesterShift} / ${params.targetShift}).`,
+        });
+    });
+}
+
 async function selectSwapShiftRow(tx: DatabaseTransaction, eventId: number, scheduleId: number) {
     return tx.selectFrom(tSchedule)
         .innerJoin(tShifts)
@@ -84,9 +119,11 @@ async function selectSwapShiftRow(tx: DatabaseTransaction, eventId: number, sche
             .and(tSchedule.eventId.equals(eventId))
             .and(tSchedule.scheduleDeleted.isNull()))
         .select({
+            available: tSchedule.scheduleAvailable,
             countsContribution: tShiftsCategories.shiftCategoryCountContribution,
             enableShiftSwaps: tTeams.teamFlagEnableShiftSwaps,
             end: tSchedule.scheduleTimeEnd,
+            offerRequested: tSchedule.scheduleOfferRequested,
             shiftId: tShifts.shiftId,
             shiftName: tShifts.shiftName,
             start: tSchedule.scheduleTimeStart,
@@ -368,10 +405,21 @@ export async function respondShiftSwap(formData: unknown) {
             if (!updated)
                 return { success: false, error: 'This swap invite is no longer pending.' };
 
+            const shiftNames = resolveShiftNames(
+                eventState, swap.teamId, swap.requesterScheduleId, swap.targetScheduleId);
             recordSwapLog('ScheduleShiftSwapDeclined', props.user, {
                 event: event.shortName,
-                ...resolveShiftNames(
-                    eventState, swap.teamId, swap.requesterScheduleId, swap.targetScheduleId),
+                ...shiftNames,
+            });
+            scheduleSwapOutcomeNotification({
+                accepted: false,
+                eventShortName: event.shortName,
+                eventSlug: event.slug,
+                requesterShift: shiftNames.requesterShift,
+                requesterUserId: swap.requesterUserId,
+                responderName: props.user.firstName ?? 'Your teammate',
+                targetShift: shiftNames.targetShift,
+                teamId: swap.teamId,
             });
 
             return { refresh: true, success: true };
@@ -391,6 +439,14 @@ export async function respondShiftSwap(formData: unknown) {
 
             if (!reqRow.enableShiftSwaps || !reqRow.countsContribution || !tgtRow.countsContribution)
                 return { error: 'These shifts are no longer eligible for swapping.' };
+
+            if (reqRow.available || reqRow.offerRequested !== undefined ||
+                tgtRow.available || tgtRow.offerRequested !== undefined)
+            {
+                return {
+                    error: 'One of these shifts is currently offered for cover and can no longer be swapped.',
+                };
+            }
 
             if (reqRow.shiftId === tgtRow.shiftId &&
                 reqRow.start.epochMilliseconds === tgtRow.start.epochMilliseconds &&
@@ -469,6 +525,16 @@ export async function respondShiftSwap(formData: unknown) {
         recordSwapLog('ScheduleShiftSwapAccepted', props.user, {
             event: event.shortName,
             ...result,
+        });
+        scheduleSwapOutcomeNotification({
+            accepted: true,
+            eventShortName: event.shortName,
+            eventSlug: event.slug,
+            requesterShift: result.requesterShift,
+            requesterUserId: swap.requesterUserId,
+            responderName: props.user.firstName ?? 'Your teammate',
+            targetShift: result.targetShift,
+            teamId: swap.teamId,
         });
 
         return { refresh: true, success: true };
