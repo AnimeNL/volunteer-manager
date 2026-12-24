@@ -18,10 +18,12 @@ import { OverviewCompletedCard } from './overview/OverviewCompletedCard';
 import { OverviewHelpRequestsCard } from './overview/OverviewHelpRequestsCard';
 import { OverviewShiftCard } from './overview/OverviewShiftCard';
 import { OverviewShiftOffersCard } from './overview/OverviewShiftOffersCard';
+import { OverviewShiftSwapsCard } from './overview/OverviewShiftSwapsCard';
 import { OverviewTiles } from './overview/OverviewTiles';
 import { OverviewUnseenShiftsCard } from './overview/OverviewUnseenShiftsCard';
 import { OverviewVendorCard } from './overview/OverviewVendorCard';
 import { Page } from './components/Page';
+import { ShiftSwapStore } from './volunteers/ShiftSwapStore';
 import { VendorSchedule } from './vendors/VendorSchedule';
 import { createScheduleMetadataFn } from './lib/generateScheduleMetadata';
 import { formatShortRelativeTime } from './lib/format';
@@ -295,6 +297,32 @@ function OverviewShiftOffers(props: {
 }
 
 /**
+ * Renders the expandable incoming shift-swap requests card when the viewer has active swap
+ * invites waiting for a response.
+ */
+async function OverviewShiftSwaps(props: {
+    context: ScheduleAccessContext;
+    enabled: boolean;
+}) {
+    const { currentTime, event, eventState, user, volunteers } = props.context;
+    if (!props.enabled || !eventState)
+        return null;
+
+    const teams = eventState.volunteers.getTeams();
+    const hasSwapTeam = teams.some(
+        team => team.enableShiftSwaps && volunteers.isMemberTeam(team.id));
+    if (!hasSwapTeam)
+        return null;
+
+    const swaps = await new ShiftSwapStore(event, eventState, currentTime.epochMilliseconds)
+        .getPendingIncomingSwaps(user.id);
+    if (!swaps.length)
+        return null;
+
+    return <OverviewShiftSwapsCard eventSlug={event.slug} swaps={swaps} teams={teams} />;
+}
+
+/**
  * Renders the urgent help requests alert card when the signed-in volunteer has
  * `event.help-requests` access and at least one unacknowledged request is open.
  */
@@ -328,6 +356,7 @@ export default async function ScheduleLandingPage(props: PageProps<'/schedule/[e
             'schedule-del-a-rie-advies-time-limit',
             'schedule-enable-scanner',
             'schedule-enable-shift-offers',
+            'schedule-enable-shift-swaps',
             'schedule-unseen-shift-warning-hours',
         ]),
     ]);
@@ -338,6 +367,9 @@ export default async function ScheduleLandingPage(props: PageProps<'/schedule/[e
                 context={context}
                 scannerEnabled={!!settings['schedule-enable-scanner']} />
             <OverviewShifts context={context} />
+            <OverviewShiftSwaps
+                context={context}
+                enabled={!!settings['schedule-enable-shift-swaps']} />
             <OverviewHelpRequests context={context} />
             <OverviewAnnouncementsSection context={context} />
             <OverviewShiftOffers

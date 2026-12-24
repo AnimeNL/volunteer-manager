@@ -35,6 +35,66 @@ export interface PendingShiftSwap {
 }
 
 /**
+ * Pending incoming shift-swap invite addressed to the signed-in volunteer.
+ */
+export interface IncomingShiftSwap {
+    /**
+     * Optional avatar hash/URL of the volunteer requesting the swap.
+     */
+    requesterAvatar?: string;
+
+    /**
+     * First name of the volunteer requesting the swap.
+     */
+    requesterFirstName: string;
+
+    /**
+     * Display name of the volunteer requesting the swap.
+     */
+    requesterName: string;
+
+    /**
+     * Name of the shift the requester is offering in return.
+     */
+    requesterShiftName: string;
+
+    /**
+     * Unique database identifier for the swap invite row.
+     */
+    swapId: number;
+
+    /**
+     * Shareable token identifying this swap invite.
+     */
+    swapToken: string;
+
+    /**
+     * Name of the recipient's shift that the requester wants to take.
+     */
+    targetShiftName: string;
+
+    /**
+     * Start timestamp (epoch milliseconds) of the recipient's shift, used for sorting.
+     */
+    targetStartMs: number;
+
+    /**
+     * Team identifier for grouping and multi-team badge display.
+     */
+    teamId: number;
+
+    /**
+     * Light-mode accent colour for the team.
+     */
+    teamColourLight: string;
+
+    /**
+     * Display name of the team.
+     */
+    teamName: string;
+}
+
+/**
  * Minimal shift-swap ownership and assignment identifiers needed to check liveness.
  */
 export interface PendingShiftSwapRecord {
@@ -181,5 +241,60 @@ export class ShiftSwapStore {
         }
 
         return map;
+    }
+
+    /**
+     * Loads active pending incoming shift swaps addressed to `userId`, ordered by the recipient's
+     * shift start time. Excludes offered shifts and teams with shift swaps disabled.
+     */
+    async getPendingIncomingSwaps(userId: number): Promise<IncomingShiftSwap[]> {
+        const rows = await db.selectFrom(tScheduleSwaps)
+            .where(tScheduleSwaps.eventId.equals(this.#event.id)
+                .and(tScheduleSwaps.targetUserId.equals(userId))
+                .and(tScheduleSwaps.swapStatus.equals(kScheduleSwapStatus.Pending)))
+            .select({
+                requesterScheduleId: tScheduleSwaps.requesterScheduleId,
+                requesterUserId: tScheduleSwaps.requesterUserId,
+                swapId: tScheduleSwaps.swapId,
+                swapToken: tScheduleSwaps.swapToken,
+                targetScheduleId: tScheduleSwaps.targetScheduleId,
+                targetUserId: tScheduleSwaps.targetUserId,
+                teamId: tScheduleSwaps.teamId,
+            })
+            .executeSelectMany();
+
+        const swaps: IncomingShiftSwap[] = [];
+        for (const row of rows) {
+            if (!this.isPendingSwapActive(row))
+                continue;
+
+            const team = this.#eventState.volunteers.getTeam(row.teamId);
+            const requester = this.#eventState.volunteers.getVolunteer(row.requesterUserId);
+            const req = this.#eventState.shifts.getAssignment(row.requesterScheduleId);
+            const tgt = this.#eventState.shifts.getAssignment(row.targetScheduleId);
+            if (!team?.enableShiftSwaps || !requester || !req || !tgt)
+                continue;
+
+            const reqShift = this.#eventState.shifts.getShift(req.shiftId);
+            const tgtShift = this.#eventState.shifts.getShift(tgt.shiftId);
+            if (!reqShift || !tgtShift)
+                continue;
+
+            swaps.push({
+                requesterAvatar: requester.avatar,
+                requesterFirstName: requester.firstName,
+                requesterName: requester.name,
+                requesterShiftName: reqShift.name,
+                swapId: row.swapId,
+                swapToken: row.swapToken,
+                targetShiftName: tgtShift.name,
+                targetStartMs: tgt.startMs,
+                teamColourLight: team.colourLight,
+                teamId: team.id,
+                teamName: team.name,
+            });
+        }
+
+        return swaps.sort((a, b) => a.targetStartMs - b.targetStartMs);
     }
 }
