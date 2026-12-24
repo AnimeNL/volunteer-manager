@@ -10,7 +10,7 @@ import { z } from 'zod/v4';
 import type { EventState } from '@lib/event';
 import type { User } from '@lib/auth/User';
 import { LogBuilder } from '@lib/log';
-import { VolunteerNotifier } from './VolunteerNotifier';
+import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
 import { executeServerAction } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
