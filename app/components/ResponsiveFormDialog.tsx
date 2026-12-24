@@ -35,6 +35,11 @@ export type ResponsiveFormDialogProps<T extends FieldValues = FieldValues> =
     submitColor?: 'primary' | 'secondary' | 'success' | 'error' | 'info' | 'warning';
 
     /**
+     * Whether the default submit button should be disabled (for example while attachments prepare).
+     */
+    submitDisabled?: boolean;
+
+    /**
      * Label to render on the default button for submitting the form.
      * @default "Submit"
      */
@@ -84,8 +89,8 @@ export type ResponsiveFormDialogProps<T extends FieldValues = FieldValues> =
 export function ResponsiveFormDialog<T extends FieldValues = FieldValues>(
     props: React.PropsWithChildren<ResponsiveFormDialogProps<T>>)
 {
-    const { action, additionalButtons, defaultValues, onSubmit, submitColor, submitLabel,
-        ...responsiveDialogProps } = props;
+    const { action, additionalButtons, defaultValues, onSubmit, submitColor, submitDisabled,
+        submitLabel, ...responsiveDialogProps } = props;
 
     const [ error, setError ] = useState<string | undefined>();
     const [ confirmation, setConfirmation ] = useState<string | undefined>();
@@ -191,7 +196,8 @@ export function ResponsiveFormDialog<T extends FieldValues = FieldValues>(
                           additionalButtons={
                               <>
                                   <Button ref={submitButtonRef} loading={loading}
-                                          disabled={!!confirmation} variant="contained"
+                                          disabled={!!confirmation || !!submitDisabled}
+                                          variant="contained"
                                           color={submitColor || 'primary'} size="small"
                                           type="submit" autoFocus>
                                       { submitLabel || 'Submit' }

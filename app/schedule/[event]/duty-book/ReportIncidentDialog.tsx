@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { parseAsString, useQueryState } from 'nuqs';
@@ -11,8 +11,10 @@ import { parseAsString, useQueryState } from 'nuqs';
 import { TextFieldElement, useController } from 'react-hook-form-mui';
 
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CloseIcon from '@mui/icons-material/Close';
+import Collapse from '@mui/material/Collapse';
 import IconButton from '@mui/material/IconButton';
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import Stack from '@mui/material/Stack';
@@ -93,11 +95,15 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
     const cameraInputRef = useRef<HTMLInputElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const resizeGenerationRef = useRef(0);
 
+    const [ photoError, setPhotoError ] = useState<string | undefined>();
     const [ photos, setPhotos ] = useState<ResizedPhotoPayload[]>([]);
-    const [ resizing, startResizing ] = useTransition();
+    const [ resizingCount, setResizingCount ] = useState(0);
     const [ , setActiveIncidentId ] = useQueryState('incident', parseAsString);
     const [ teamParam, setTeamParam ] = useQueryState('team', parseAsString);
+
+    const resizing = resizingCount > 0;
 
     useEffect(() => {
         return () => {
@@ -122,16 +128,40 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
         if (remaining <= 0)
             return;
 
-        startResizing(async () => {
-            const outcomes = await Promise.allSettled(
-                files.slice(0, remaining).map(file => resizeImageToFullHd(file)));
-            const resized = outcomes
-                .filter((outcome): outcome is PromiseFulfilledResult<ResizedPhotoPayload> =>
-                    outcome.status === 'fulfilled')
-                .map(outcome => outcome.value);
-            if (resized.length > 0)
-                setPhotos(prev => [ ...prev, ...resized ].slice(0, kMaxPhotos));
-        });
+        setPhotoError(undefined);
+        const generation = resizeGenerationRef.current;
+        const selected = files.slice(0, remaining);
+        setResizingCount(count => count + 1);
+
+        void (async () => {
+            try {
+                const outcomes = await Promise.allSettled(
+                    selected.map(file => resizeImageToFullHd(file)));
+                if (resizeGenerationRef.current !== generation)
+                    return;
+
+                const resized: ResizedPhotoPayload[] = [];
+                let failedCount = 0;
+                for (const outcome of outcomes) {
+                    if (outcome.status === 'fulfilled')
+                        resized.push(outcome.value);
+                    else
+                        failedCount += 1;
+                }
+
+                if (resized.length > 0)
+                    setPhotos(prev => [ ...prev, ...resized ].slice(0, kMaxPhotos));
+
+                if (failedCount > 0) {
+                    setPhotoError(failedCount === 1
+                        ? 'Couldn’t process that photo on this device. Try a JPEG or PNG photo.'
+                        : `Couldn’t process ${failedCount} photos on this device. Try JPEG or PNG photos.`);
+                }
+            } finally {
+                if (resizeGenerationRef.current === generation)
+                    setResizingCount(count => Math.max(0, count - 1));
+            }
+        })();
     }
 
     const handleRemovePhoto = (index: number) => {
@@ -139,11 +169,22 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
     };
 
     const handleClose = () => {
+        resizeGenerationRef.current += 1;
         onClose();
+        setPhotoError(undefined);
         setPhotos([]);
+        setResizingCount(0);
     };
 
     async function handleSubmit(data: ReportIncidentFormValues) {
+        if (resizing) {
+            return {
+                success: false,
+                error: 'Please wait for photos to finish preparing.',
+            };
+        }
+
+        setPhotoError(undefined);
         const response = await reportIncident({
             event: eventSlug,
             incident: (data.incident ?? '').trim(),
@@ -154,7 +195,10 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
         if (!response.success)
             return response;
 
+        resizeGenerationRef.current += 1;
+        setPhotoError(undefined);
         setPhotos([]);
+        setResizingCount(0);
 
         if (teamParam && teamParam !== data.team)
             void setTeamParam(null);
@@ -182,7 +226,8 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
             onClose={handleClose}
             onSubmit={handleSubmit}
             open={open}
-            submitLabel="Report"
+            submitDisabled={resizing}
+            submitLabel={resizing ? 'Preparing photos…' : 'Report'}
             title="Report an incident">
             { teams.length > 1 && <TeamChipField teams={teams} /> }
             <TextFieldElement
@@ -235,6 +280,12 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
                         Camera
                     </AddPhotoButton>
                 </Stack>
+
+                <Collapse in={!!photoError} unmountOnExit>
+                    <Alert severity="error" onClose={() => setPhotoError(undefined)}>
+                        {photoError}
+                    </Alert>
+                </Collapse>
 
                 { photos.length > 0 &&
                     <Typography
