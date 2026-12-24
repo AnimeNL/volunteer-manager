@@ -10,12 +10,16 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
+import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { ShiftOfferStatus } from './VolunteerDirectory';
+import { copyShiftLink, shareShiftLink, toAbsoluteScheduleUrl, useCanWebShare }
+    from './shareShiftLink';
+import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
@@ -28,19 +32,48 @@ import { cancelShiftOffer } from './VolunteerShiftOfferActions';
 interface VolunteerShiftOfferWarningProps {
     assignmentId: number;
     eventSlug: string;
+    fullTime?: string;
     offerStatus: ShiftOfferStatus;
+    title: string;
 }
 
 /**
  * Displays the Layout 2 two-step warm-amber tonal card inside an offered shift's details, paired
- * with a Style 1 warm-amber tonal "Cancel" pill button.
+ * with share/copy controls (once approved) and a warm-amber tonal "Cancel" pill button.
  */
 export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProps) {
-    const { assignmentId, eventSlug, offerStatus } = props;
+    const { assignmentId, eventSlug, fullTime, offerStatus, title } = props;
 
     const router = useRouter();
+    const canWebShare = useCanWebShare();
+    const [ copied, setCopied ] = useState(false);
     const [ error, setError ] = useState<string | undefined>();
     const [ loading, startTransition ] = useTransition();
+
+    const shareMessage = fullTime
+        ? `Can anyone cover my ${title} shift (${fullTime})?`
+        : `Can anyone cover my ${title} shift?`;
+
+    async function handleShare() {
+        const url = toAbsoluteScheduleUrl(getSchedulePath(eventSlug, '/schedule/open'));
+        const result = await shareShiftLink({
+            title: `Cover needed: ${title}`,
+            text: shareMessage,
+            url,
+        });
+        if (result === 'copied')
+            setCopied(true);
+        else if (result === 'failed')
+            setError('Unable to share this shift automatically.');
+    }
+
+    async function handleCopy() {
+        const url = toAbsoluteScheduleUrl(getSchedulePath(eventSlug, '/schedule/open'));
+        if (await copyShiftLink(`${shareMessage} ${url}`))
+            setCopied(true);
+        else
+            setError('Unable to copy link automatically.');
+    }
 
     function handleCancel() {
         setError(undefined);
@@ -71,8 +104,8 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
             'claims it.';
 
     return (
-        <Stack>
-            <WarningBanner direction="row" spacing={1.5}>
+        <Stack spacing={1}>
+            <WarningBanner spacing={1}>
                 <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
                     { isPending &&
                         <ScheduleOutlinedIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} /> }
@@ -90,12 +123,25 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
                         </Typography>
                     </Stack>
                 </Stack>
-                <CancelOfferButton disabled={loading} onClick={handleCancel} size="small">
-                    Cancel
-                </CancelOfferButton>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                    { !isPending && canWebShare &&
+                        <OfferBannerButton
+                            onClick={handleShare}
+                            size="small"
+                            startIcon={ <ShareOutlinedIcon fontSize="inherit" /> }>
+                            Share
+                        </OfferBannerButton> }
+                    { !isPending &&
+                        <OfferBannerButton onClick={handleCopy} size="small">
+                            { copied ? 'Copied' : 'Copy link' }
+                        </OfferBannerButton> }
+                    <OfferBannerButton disabled={loading} onClick={handleCancel} size="small">
+                        Cancel
+                    </OfferBannerButton>
+                </Stack>
             </WarningBanner>
             <Collapse in={!!error} unmountOnExit>
-                <Alert severity="error" onClose={() => setError(undefined)} sx={{ mt: 1 }}>
+                <Alert severity="error" onClose={() => setError(undefined)}>
                     {error}
                 </Alert>
             </Collapse>
@@ -106,16 +152,14 @@ export function VolunteerShiftOfferWarning(props: VolunteerShiftOfferWarningProp
 const WarningBanner = styled(Stack)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
     return {
-        alignItems: 'center',
         backgroundColor: mixColor(palette.warning.main, 14, palette.m3.sheet),
         borderRadius: kIconBadgeSmBorderRadiusPx,
         color: palette.warning.main,
-        justifyContent: 'space-between',
         padding: theme.spacing(1.25, 1.5),
     };
 });
 
-const CancelOfferButton = styled(Button)(({ theme }) => {
+const OfferBannerButton = styled(Button)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
     return {
         ...theme.typography.caption,

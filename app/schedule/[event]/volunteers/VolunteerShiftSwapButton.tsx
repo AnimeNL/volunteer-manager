@@ -11,6 +11,7 @@ import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
+import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
@@ -20,6 +21,8 @@ import type { PendingShiftSwap, ShiftSwapCandidate, ShiftSwapClash, ShiftSwapSta
     from './VolunteerDirectory';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { ShiftActionPillButton } from './VolunteerShiftOfferButton';
+import { copyShiftLink, shareShiftLink, toAbsoluteScheduleUrl, useCanWebShare }
+    from './shareShiftLink';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
@@ -62,6 +65,7 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
     } = props;
 
     const router = useRouter();
+    const canWebShare = useCanWebShare();
     const [ copied, setCopied ] = useState(false);
     const [ error, setError ] = useState<string | undefined>();
     const [ open, setOpen ] = useState(false);
@@ -121,13 +125,25 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
         });
     }
 
+    const absoluteSwapUrl = swapUrl ? toAbsoluteScheduleUrl(swapUrl) : undefined;
+
     async function handleCopy(url: string) {
-        try {
-            await navigator.clipboard.writeText(url);
+        if (await copyShiftLink(url))
             setCopied(true);
-        } catch {
+        else
             setError('Unable to copy link automatically.');
-        }
+    }
+
+    async function handleShare(url: string) {
+        const result = await shareShiftLink({
+            title: `Shift swap with ${targetFirstName}`,
+            text: `Swap invite for ${title}${fullTime ? ` (${fullTime})` : ''}`,
+            url,
+        });
+        if (result === 'copied')
+            setCopied(true);
+        else if (result === 'failed')
+            setError('Unable to share link automatically.');
     }
 
     return (
@@ -251,7 +267,7 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                             </Typography>
                         </Stack> }
 
-                    { !!swapUrl &&
+                    { !!absoluteSwapUrl &&
                         <Stack spacing={1.5} useFlexGap>
                             <Typography color="textSecondary" variant="body2">
                                 Send this link to <strong>{targetName}</strong>. Only they can
@@ -271,15 +287,33 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                     whiteSpace: 'nowrap',
                                 }}
                                 variant="caption">
-                                {swapUrl}
+                                {absoluteSwapUrl}
                             </Typography>
-                            <Button
-                                fullWidth
-                                onClick={() => handleCopy(swapUrl)}
-                                startIcon={ <ContentCopyIcon fontSize="small" /> }
-                                variant="contained">
-                                { copied ? 'Link copied' : 'Copy link' }
-                            </Button>
+                            { canWebShare &&
+                                <Stack direction="row" spacing={1}>
+                                    <Button
+                                        fullWidth
+                                        onClick={() => handleShare(absoluteSwapUrl)}
+                                        startIcon={ <ShareOutlinedIcon fontSize="small" /> }
+                                        variant="contained">
+                                        Share
+                                    </Button>
+                                    <Button
+                                        fullWidth
+                                        onClick={() => handleCopy(absoluteSwapUrl)}
+                                        startIcon={ <ContentCopyIcon fontSize="small" /> }
+                                        variant="outlined">
+                                        { copied ? 'Link copied' : 'Copy link' }
+                                    </Button>
+                                </Stack> }
+                            { !canWebShare &&
+                                <Button
+                                    fullWidth
+                                    onClick={() => handleCopy(absoluteSwapUrl)}
+                                    startIcon={ <ContentCopyIcon fontSize="small" /> }
+                                    variant="contained">
+                                    { copied ? 'Link copied' : 'Copy link' }
+                                </Button> }
                         </Stack> }
 
                     <Collapse in={!!error} unmountOnExit>
@@ -303,17 +337,30 @@ export function VolunteerShiftSwapBanner(props: {
     const { eventSlug, pendingSwap } = props;
 
     const router = useRouter();
+    const canWebShare = useCanWebShare();
     const [ copied, setCopied ] = useState(false);
     const [ error, setError ] = useState<string | undefined>();
     const [ loading, startTransition ] = useTransition();
 
+    const absoluteSwapUrl = toAbsoluteScheduleUrl(pendingSwap.swapUrl);
+
     async function handleCopy() {
-        try {
-            await navigator.clipboard.writeText(pendingSwap.swapUrl);
+        if (await copyShiftLink(absoluteSwapUrl))
             setCopied(true);
-        } catch {
+        else
             setError('Unable to copy link automatically.');
-        }
+    }
+
+    async function handleShare() {
+        const result = await shareShiftLink({
+            title: `Shift swap with ${pendingSwap.targetName}`,
+            text: `Trading for ${pendingSwap.targetShiftLabel}`,
+            url: absoluteSwapUrl,
+        });
+        if (result === 'copied')
+            setCopied(true);
+        else if (result === 'failed')
+            setError('Unable to share link automatically.');
     }
 
     function handleCancel() {
@@ -353,6 +400,13 @@ export function VolunteerShiftSwapBanner(props: {
                     </Stack>
                 </Stack>
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                    { canWebShare &&
+                        <BannerButton
+                            onClick={handleShare}
+                            size="small"
+                            startIcon={ <ShareOutlinedIcon fontSize="inherit" /> }>
+                            Share
+                        </BannerButton> }
                     <BannerButton onClick={handleCopy} size="small">
                         { copied ? 'Copied' : 'Copy link' }
                     </BannerButton>

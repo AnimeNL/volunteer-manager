@@ -272,7 +272,9 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                 <VolunteerShiftOfferWarning
                     assignmentId={assignmentId}
                     eventSlug={eventSlug}
-                    offerStatus={offerStatus} /> }
+                    fullTime={fullTime}
+                    offerStatus={offerStatus}
+                    title={title} /> }
             { isSelf && !!pendingSwap &&
                 <VolunteerShiftSwapBanner
                     eventSlug={eventSlug}
