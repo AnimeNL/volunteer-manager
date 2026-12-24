@@ -3,15 +3,17 @@
 
 'use server';
 
+import { after } from 'next/server';
 import { notFound } from 'next/navigation';
 import { z } from 'zod/v4';
 
+import { LogBuilder } from '@lib/log';
+import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
 import { executeServerAction } from '@lib/serverAction';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
-import db, { tSchedule, tScheduleLogs, tUsersEvents } from '@lib/database';
-
-import { kScheduleMutation } from '@lib/database';
+import db, { kScheduleMutation, tSchedule, tScheduleLogs, tShifts, tUsersEvents }
+    from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `decideShiftOfferRequest`.
@@ -39,8 +41,11 @@ export async function decideShiftOfferRequest(
         if (!team.flags.enableScheduling)
             notFound();
 
-        const updated = await db.transaction(async tx => {
+        const result = await db.transaction(async tx => {
             const row = await tx.selectFrom(tSchedule)
+                .innerJoin(tShifts)
+                    .on(tShifts.shiftId.equals(tSchedule.shiftId)
+                        .and(tShifts.shiftDeleted.isNull()))
                 .innerJoin(tUsersEvents)
                     .on(tUsersEvents.userId.equals(tSchedule.userId)
                         .and(tUsersEvents.eventId.equals(tSchedule.eventId))
@@ -52,12 +57,13 @@ export async function decideShiftOfferRequest(
                     .and(tSchedule.scheduleOfferRequested.isNotNull()))
                 .select({
                     shiftId: tSchedule.shiftId,
+                    shiftName: tShifts.shiftName,
                     userId: tSchedule.userId,
                 })
                 .executeSelectNoneOrOne();
 
             if (!row)
-                return false;
+                return undefined;
 
             const affectedRows = await tx.update(tSchedule)
                 .set({
@@ -74,7 +80,7 @@ export async function decideShiftOfferRequest(
                 .executeUpdate();
 
             if (!affectedRows)
-                return false;
+                return undefined;
 
             await tx.insertInto(tScheduleLogs)
                 .set({
@@ -90,13 +96,34 @@ export async function decideShiftOfferRequest(
                 })
                 .executeInsert();
 
-            return true;
+            return { shiftName: row.shiftName, userId: row.userId };
         });
 
-        if (!updated)
+        if (!result)
             return { success: false, error: 'This shift offer request is no longer open.' };
 
         invalidateCache('event.schedule', { eventId: event.id });
+
+        LogBuilder.for(data.approved ? 'ScheduleApproveShiftOffer' : 'ScheduleDeclineShiftOffer')
+            .withInitiatorUser(props.user)
+            .withAffectedUser(result.userId)
+            .record({
+                event: event.shortName,
+                shift: result.shiftName,
+                team: team.name,
+            });
+
+        if (result.userId !== undefined) {
+            const targetUserId = result.userId;
+            after(() => new VolunteerNotifier().notifyShiftOfferDecision({
+                approved: data.approved,
+                eventShortName: event.shortName,
+                eventSlug: event.slug,
+                shiftName: result.shiftName,
+                targetUserId,
+                teamId: team.id,
+            }));
+        }
 
         return { success: true, refresh: true };
     });

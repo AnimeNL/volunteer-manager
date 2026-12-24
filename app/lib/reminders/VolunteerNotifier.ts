@@ -5,6 +5,7 @@ import 'server-only';
 
 import { SendEmailTask } from '@lib/scheduler/tasks/SendEmailTask';
 import { SendSmsTask } from '@lib/scheduler/tasks/SendSmsTask';
+import { getTeam } from '@lib/cache';
 import { readSettings } from '@lib/Settings';
 import { readUserSettings } from '@lib/UserSettings';
 import db, { tUsers } from '@lib/database';
@@ -87,5 +88,46 @@ export class VolunteerNotifier {
                 enforceDryRun: true,
             });
         }
+    }
+
+    /**
+     * Notifies the original volunteer when a team lead approves or declines their shift offer,
+     * shared by both the schedule portal and the admin requests page.
+     */
+    async notifyShiftOfferDecision(params: {
+        approved: boolean;
+        eventShortName: string;
+        eventSlug: string;
+        shiftName: string;
+        targetUserId: number;
+        teamId: number;
+    }): Promise<void> {
+        const domain = (await getTeam(params.teamId))?.domain;
+        const path = `/schedule/${params.eventSlug}/schedule`;
+        const scheduleUrl = domain ? `https://${domain}${path}` : path;
+
+        if (params.approved) {
+            await this.notify(params.targetUserId, {
+                emailSubject: `${params.eventShortName}: Shift offer approved`,
+                emailMarkdown:
+                    `Your offer for **${params.shiftName}** has been approved and is now open ` +
+                    'for teammates to claim. You’re still scheduled for this shift until someone ' +
+                    `claims it.\n\n[Open your schedule](${scheduleUrl})`,
+                smsMessage:
+                    `${params.eventShortName}: Your ${params.shiftName} shift offer was approved ` +
+                    'and is now open for cover.',
+            });
+            return;
+        }
+
+        await this.notify(params.targetUserId, {
+            emailSubject: `${params.eventShortName}: Shift offer declined`,
+            emailMarkdown:
+                `Your offer for **${params.shiftName}** was declined by a team lead, so the ` +
+                `shift remains on your schedule.\n\n[Open your schedule](${scheduleUrl})`,
+            smsMessage:
+                `${params.eventShortName}: Your ${params.shiftName} shift offer was declined ` +
+                'and remains on your schedule.',
+        });
     }
 }

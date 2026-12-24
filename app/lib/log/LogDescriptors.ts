@@ -744,6 +744,12 @@ interface LogTypeParameterMap {
     // Schedule portal:
     // ---------------------------------------------------------------------------------------------
 
+    ScheduleApproveShiftOffer: {
+        event: string;  // short name
+        shift: string;  // shift name
+        team: string;  // team name
+    };
+
     ScheduleCancelShiftOffer: {
         event: string;  // short name
         shift: string;  // shift name
@@ -751,6 +757,12 @@ interface LogTypeParameterMap {
     };
 
     ScheduleClaimShift: {
+        event: string;  // short name
+        shift: string;  // shift name
+        team: string;  // team name
+    };
+
+    ScheduleDeclineShiftOffer: {
         event: string;  // short name
         shift: string;  // shift name
         team: string;  // team name

@@ -3,13 +3,15 @@
 
 'use server';
 
+import { after } from 'next/server';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { OpenShiftSelector } from './OpenShiftSelector';
+import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
 import { executeServerAction } from '@lib/serverAction';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { invalidateCache } from '@lib/cache';
+import { getTeam, invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 import db, { tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
@@ -25,7 +27,13 @@ const kClaimOpenShiftData = z.object({
 });
 
 type ClaimTransactionResult =
-    | { status: 'claimed'; beforeUserId?: number; shiftName: string; teamName: string }
+    | {
+        status: 'claimed';
+        beforeUserId?: number;
+        shiftName: string;
+        teamId: number;
+        teamName: string;
+    }
     | { status: 'clash' }
     | { status: 'unavailable' };
 
@@ -127,6 +135,7 @@ export async function claimOpenShift(formData: unknown) {
                 status: 'claimed',
                 beforeUserId: row.userId,
                 shiftName: row.shiftName,
+                teamId: row.teamId,
                 teamName: row.teamName,
             };
         });
@@ -144,6 +153,26 @@ export async function claimOpenShift(formData: unknown) {
                 shift: result.shiftName,
                 team: result.teamName,
             });
+
+        if (result.beforeUserId !== undefined) {
+            const targetUserId = result.beforeUserId;
+            const claimantName = props.user.firstName ?? 'A teammate';
+            after(async () => {
+                const domain = (await getTeam(result.teamId))?.domain;
+                const path = getSchedulePath(event.slug, '/schedule');
+                const scheduleUrl = domain ? `https://${domain}${path}` : path;
+                await new VolunteerNotifier().notify(targetUserId, {
+                    emailSubject: `${event.shortName}: Your ${result.shiftName} shift was claimed`,
+                    emailMarkdown:
+                        `${claimantName} has claimed your **${result.shiftName}** shift, so it ` +
+                        `has been removed from your schedule.\n\n` +
+                        `[Open your schedule](${scheduleUrl})`,
+                    smsMessage:
+                        `${event.shortName}: ${claimantName} claimed your ${result.shiftName} ` +
+                        'shift. It has been removed from your schedule.',
+                });
+            });
+        }
 
         const redirect = `${getSchedulePath(event.slug, '/schedule')}?shift=${data.scheduleId}`;
         return { close: true, redirect, refresh: true, success: true };
