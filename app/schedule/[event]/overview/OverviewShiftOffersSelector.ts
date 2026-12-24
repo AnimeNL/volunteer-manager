@@ -11,7 +11,7 @@ import { formatTimeRange, toEventTime } from '../lib/programTime';
 /**
  * Single pending shift offer surfaced to a team lead on the schedule portal overview.
  */
-interface OverviewPendingShiftOffer {
+export interface OverviewPendingShiftOffer {
     assignmentId: number;
     avatar?: string;
     firstName: string;
@@ -23,7 +23,6 @@ interface OverviewPendingShiftOffer {
     teamColourDark: string;
     teamColourLight: string;
     teamName: string;
-    teamSlug: string;
     userId: number;
 }
 
@@ -105,7 +104,6 @@ export function selectOverviewShiftOffers(
             teamColourDark: team.colourDark,
             teamColourLight: team.colourLight,
             teamName: team.name,
-            teamSlug: team.slug,
             userId: volunteer.id,
         });
 

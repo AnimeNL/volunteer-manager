@@ -326,7 +326,7 @@ async function OverviewShiftOffers(props: {
     if (!data)
         return null;
 
-    return <OverviewShiftOffersCard data={data} eventSlug={event.slug} />;
+    return <OverviewShiftOffersCard data={data} eventSlug={event.slug} nowMs={nowMs} />;
 }
 
 /**
