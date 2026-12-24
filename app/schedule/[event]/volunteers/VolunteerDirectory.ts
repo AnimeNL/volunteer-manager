@@ -44,7 +44,7 @@ export type ShiftOfferStatus = 'pending' | 'approved';
 /**
  * Explains why a volunteer's candidate shift cannot be traded for a colleague's shift.
  */
-type ShiftSwapClash =
+export type ShiftSwapClash =
     | { kind: 'both' }
     | { kind: 'target' }
     | { kind: 'viewer'; shiftName: string };

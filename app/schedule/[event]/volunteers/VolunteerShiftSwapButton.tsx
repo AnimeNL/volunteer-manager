@@ -7,16 +7,17 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { PendingShiftSwap, ShiftSwapCandidate, ShiftSwapState } from './VolunteerDirectory';
+import type { PendingShiftSwap, ShiftSwapCandidate, ShiftSwapClash, ShiftSwapState }
+    from './VolunteerDirectory';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { ShiftActionPillButton } from './VolunteerShiftOfferButton';
 
@@ -35,6 +36,20 @@ interface VolunteerShiftSwapButtonProps {
     targetFirstName: string;
     targetName: string;
     title: string;
+}
+
+/**
+ * Formats a concise human-readable clash description for a swap candidate row.
+ */
+function formatClashLabel(clash: ShiftSwapClash, targetFirstName: string): string {
+    switch (clash.kind) {
+        case 'viewer':
+            return `Clashes with ${clash.shiftName}`;
+        case 'target':
+            return `Clashes for ${targetFirstName}`;
+        case 'both':
+            return 'Clashes for both of you';
+    }
 }
 
 /**
@@ -162,47 +177,68 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                             const disabled = !!candidate.clash || hasPendingSwap;
                                             const selected = !disabled &&
                                                 activeSelection === candidate.assignmentId;
-                                            let statusLabel: string;
-                                            if (hasPendingSwap) {
-                                                statusLabel = candidate.pendingSwapTarget
+                                            const pendingLabel = hasPendingSwap
+                                                ? (candidate.pendingSwapTarget
                                                     ? `Pending · ${candidate.pendingSwapTarget}`
-                                                    : 'Swap pending';
-                                            } else if (candidate.clash) {
-                                                statusLabel = `Clashes for ${targetFirstName}`;
-                                            } else if (selected) {
-                                                statusLabel = 'Selected';
-                                            } else {
-                                                statusLabel = 'Select';
-                                            }
+                                                    : 'Swap pending')
+                                                : undefined;
+                                            const clashLabel = !hasPendingSwap && candidate.clash
+                                                ? formatClashLabel(candidate.clash, targetFirstName)
+                                                : undefined;
 
                                             return (
                                                 <CandidateRow
                                                     key={candidate.assignmentId}
+                                                    aria-pressed={selected}
                                                     disabled={disabled}
                                                     onClick={() => setSelectedId(candidate.assignmentId)}
                                                     selected={selected}
                                                     type="button">
-                                                    <Box sx={{ minWidth: 0, textAlign: 'left' }}>
+                                                    <CandidateHeader>
                                                         <Typography
+                                                            color={selected
+                                                                ? 'primary'
+                                                                : 'textPrimary'}
                                                             noWrap
-                                                            sx={{ fontWeight: 600 }}
+                                                            sx={{ fontWeight: 600, minWidth: 0 }}
                                                             variant="body2">
                                                             {candidate.title}
                                                         </Typography>
-                                                        <Typography color="textSecondary" variant="caption">
+                                                        <Typography
+                                                            color="textSecondary"
+                                                            sx={{
+                                                                flexShrink: 0,
+                                                                fontVariantNumeric: 'tabular-nums',
+                                                                whiteSpace: 'nowrap',
+                                                            }}
+                                                            variant="caption">
                                                             {candidate.time}
                                                         </Typography>
-                                                    </Box>
-                                                    <Typography
-                                                        color={selected ? 'primary' : 'textSecondary'}
-                                                        sx={{
-                                                            flexShrink: 0,
-                                                            fontWeight: selected ? 600 : 400,
-                                                            whiteSpace: 'nowrap',
-                                                        }}
-                                                        variant="caption">
-                                                        {statusLabel}
-                                                    </Typography>
+                                                    </CandidateHeader>
+                                                    { !!pendingLabel &&
+                                                        <Typography
+                                                            color="textSecondary"
+                                                            noWrap
+                                                            sx={{ display: 'block', minWidth: 0 }}
+                                                            variant="caption">
+                                                            {pendingLabel}
+                                                        </Typography> }
+                                                    { !!clashLabel &&
+                                                        <ConflictFooter title={clashLabel}>
+                                                            <EventBusyOutlinedIcon
+                                                                fontSize="small"
+                                                                sx={{
+                                                                    color: 'warning.main',
+                                                                    flexShrink: 0,
+                                                                }} />
+                                                            <Typography
+                                                                color="textSecondary"
+                                                                noWrap
+                                                                sx={{ minWidth: 0 }}
+                                                                variant="caption">
+                                                                {clashLabel}
+                                                            </Typography>
+                                                        </ConflictFooter> }
                                                 </CandidateRow>
                                             );
                                         }) }
@@ -339,7 +375,7 @@ const CandidateRow = styled('button', {
 })<{ selected: boolean }>(({ selected, theme }) => {
     const palette = (theme.vars || theme).palette;
     return {
-        alignItems: 'center',
+        alignItems: 'stretch',
         backgroundColor: palette.m3.sheet,
         border: selected
             ? `2px solid ${palette.primary.main}`
@@ -348,17 +384,36 @@ const CandidateRow = styled('button', {
         color: palette.text.primary,
         cursor: 'pointer',
         display: 'flex',
+        flexDirection: 'column',
         fontFamily: 'inherit',
-        gap: theme.spacing(1.5),
-        justifyContent: 'space-between',
+        gap: theme.spacing(0.5),
+        minWidth: 0,
         padding: theme.spacing(1, 1.5),
+        textAlign: 'left',
         width: '100%',
         '&:disabled': {
             cursor: 'not-allowed',
-            opacity: 0.45,
+            opacity: 0.55,
         },
     };
 });
+
+const CandidateHeader = styled('span')(({ theme }) => ({
+    alignItems: 'baseline',
+    display: 'flex',
+    gap: theme.spacing(1.5),
+    justifyContent: 'space-between',
+    minWidth: 0,
+    width: '100%',
+}));
+
+const ConflictFooter = styled('span')(({ theme }) => ({
+    alignItems: 'center',
+    display: 'flex',
+    gap: theme.spacing(0.5),
+    minWidth: 0,
+    width: '100%',
+}));
 
 const SwapBanner = styled(Stack)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
