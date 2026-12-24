@@ -159,7 +159,7 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                         { group.candidates.map(candidate => {
                                             const hasPendingSwap =
                                                 candidate.pendingSwapTarget !== undefined;
-                                            const disabled = candidate.clash || hasPendingSwap;
+                                            const disabled = !!candidate.clash || hasPendingSwap;
                                             const selected = !disabled &&
                                                 activeSelection === candidate.assignmentId;
                                             let statusLabel: string;

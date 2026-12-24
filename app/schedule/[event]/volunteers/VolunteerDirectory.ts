@@ -42,11 +42,22 @@ export interface VolunteerShiftPerson {
 export type ShiftOfferStatus = 'pending' | 'approved';
 
 /**
+ * Explains why a volunteer's candidate shift cannot be traded for a colleague's shift.
+ */
+type ShiftSwapClash =
+    | { kind: 'both' }
+    | { kind: 'target' }
+    | { kind: 'viewer'; shiftName: string };
+
+/**
  * Candidate shift belonging to the signed-in volunteer for swapping with a colleague's shift.
  */
 export interface ShiftSwapCandidate {
     assignmentId: number;
-    clash: boolean;
+    /**
+     * Clash details when trading this shift would overlap an existing assignment.
+     */
+    clash?: ShiftSwapClash;
     dayLabel: string;
     /**
      * First name of the teammate for an active pending outgoing swap on this shift (or an empty
@@ -563,6 +574,55 @@ export class VolunteerDirectory {
                     other.activityId === assignment.activityId)));
     }
 
+    #findEarliestOverlap(
+        list: readonly EventShiftAssignment[],
+        target: EventShiftAssignment,
+        excludeId: number): EventShiftAssignment | undefined
+    {
+        let earliest: EventShiftAssignment | undefined;
+        for (const candidate of list) {
+            if (candidate.id === excludeId ||
+                candidate.startMs >= target.endMs ||
+                candidate.endMs <= target.startMs)
+            {
+                continue;
+            }
+            if (!earliest || candidate.startMs < earliest.startMs)
+                earliest = candidate;
+        }
+        return earliest;
+    }
+
+    #describeIneligibleSwapReason(
+        candidates: readonly ShiftSwapCandidate[],
+        targetFirstName: string): string
+    {
+        if (candidates.every(candidate => candidate.pendingSwapTarget !== undefined) &&
+            candidates.some(candidate => !candidate.clash))
+        {
+            return candidates.length === 1
+                ? 'Your eligible shift already has a pending swap.'
+                : 'All of your eligible shifts already have a pending swap.';
+        }
+
+        const firstClash = candidates[0]?.clash;
+        if (firstClash?.kind === 'viewer' &&
+            candidates.every(candidate => candidate.clash?.kind === 'viewer'))
+        {
+            const sameShift = candidates.every(
+                candidate => candidate.clash?.kind === 'viewer' &&
+                    candidate.clash.shiftName === firstClash.shiftName);
+            return sameShift
+                ? `Clashes with ${firstClash.shiftName}.`
+                : 'Clashes with your schedule.';
+        }
+
+        if (candidates.every(candidate => candidate.clash?.kind === 'target'))
+            return `Clashes with ${targetFirstName}’s schedule.`;
+
+        return 'Overlaps with your schedule or has no compatible trade.';
+    }
+
     #computeShiftSwapState(
         eventState: EventState,
         viewerAssignments: readonly EventShiftAssignment[],
@@ -580,10 +640,6 @@ export class VolunteerDirectory {
         if (viewerAssignments.some(own => isSameShift(own, targetAssignment)))
             return { eligible: false, reason: 'You’re already on this shift.' };
 
-        const overlaps = (
-            list: readonly EventShiftAssignment[], a: EventShiftAssignment, excludeId: number) =>
-            list.some(b => b.id !== excludeId && b.startMs < a.endMs && b.endMs > a.startMs);
-
         const candidates: ShiftSwapCandidate[] = [];
         for (const own of viewerAssignments) {
             if (own.teamId !== targetAssignment.teamId || own.startMs <= nowMs ||
@@ -596,14 +652,30 @@ export class VolunteerDirectory {
             if (!ownShift?.countsContribution)
                 continue;
 
+            const viewerConflict = this.#findEarliestOverlap(
+                viewerAssignments, targetAssignment, own.id);
+            const targetClashes = this.#findEarliestOverlap(
+                targetAssignments, own, targetAssignment.id) !== undefined;
+            let clash: ShiftSwapClash | undefined;
+            if (viewerConflict && targetClashes) {
+                clash = { kind: 'both' };
+            } else if (viewerConflict) {
+                clash = {
+                    kind: 'viewer',
+                    shiftName: eventState.shifts.getShift(viewerConflict.shiftId)?.name ??
+                        'another shift',
+                };
+            } else if (targetClashes) {
+                clash = { kind: 'target' };
+            }
+
             const start = toEventTime(own.startMs, eventState.timeZone);
             const end = toEventTime(own.endMs, eventState.timeZone);
             const logicalDate = getLogicalDate(start).toZonedDateTime(eventState.timeZone);
             const clock = formatTimeRange(start, end);
             candidates.push({
                 assignmentId: own.id,
-                clash: overlaps(viewerAssignments, targetAssignment, own.id) ||
-                    overlaps(targetAssignments, own, targetAssignment.id),
+                clash,
                 dayLabel: formatDate(logicalDate, 'dddd'),
                 pendingSwapTarget: pendingSwapTargets?.get(own.id),
                 time: isAfterMidnight(start) ? `${clock} · after midnight` : clock,
@@ -617,20 +689,12 @@ export class VolunteerDirectory {
         const hasSelectable = candidates.some(
             candidate => !candidate.clash && candidate.pendingSwapTarget === undefined);
         if (!hasSelectable) {
-            if (candidates.every(candidate => candidate.pendingSwapTarget !== undefined) &&
-                candidates.some(candidate => !candidate.clash))
-            {
-                return {
-                    eligible: false,
-                    reason: candidates.length === 1
-                        ? 'Your eligible shift already has a pending swap.'
-                        : 'All of your eligible shifts already have a pending swap.',
-                };
-            }
-
+            const targetFirstName =
+                eventState.volunteers.getVolunteer(targetAssignment.userId)?.firstName ??
+                    'your teammate';
             return {
                 eligible: false,
-                reason: 'Overlaps with your schedule or has no compatible trade.',
+                reason: this.#describeIneligibleSwapReason(candidates, targetFirstName),
             };
         }
 
