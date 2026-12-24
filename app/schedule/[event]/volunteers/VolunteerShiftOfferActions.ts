@@ -4,18 +4,18 @@
 'use server';
 
 import { after } from 'next/server';
+import { forbidden } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
 import { Publish, kSubscriptionType } from '@lib/subscriptions';
+import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
 import { executeServerAction } from '@lib/serverAction';
 import { formatTimeRange, toEventTime } from '../lib/programTime';
 import { invalidateCache } from '@lib/cache';
-import { readSettings } from '@lib/Settings';
+import { readSetting, readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
-import db, { tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
-
-import { kScheduleMutation } from '@lib/database';
+import db, { kScheduleMutation, tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `offerShift` and `cancelShiftOffer`.
@@ -113,6 +113,140 @@ async function insertShiftOfferLog(
             mutationUserId: params.userId,
         })
         .executeInsert();
+}
+
+/**
+ * Zod schema describing the payload accepted by `decideShiftOffer`.
+ */
+const kDecideShiftOfferData = z.object({
+    approved: z.boolean(),
+    event: z.string().nonempty(),
+    scheduleId: z.number().int().positive(),
+});
+
+type DecideTransactionResult =
+    | {
+        status: 'ok';
+        shiftName: string;
+        teamId: number;
+        teamName: string;
+        userId?: number;
+    }
+    | { status: 'forbidden' | 'past-or-active' | 'unavailable' };
+
+/**
+ * Server Action allowing team leads with `volunteers.schedules:update` to approve or decline a
+ * pending shift offer directly from the schedule portal, notifying the original volunteer.
+ */
+export async function decideShiftOffer(formData: unknown) {
+    return executeServerAction(formData, kDecideShiftOfferData, async (data, props) => {
+        const [ { access, currentTime, event, eventState, user }, offersEnabled ] =
+            await Promise.all([
+                requireScheduleAccess(props.authenticationContext, data.event, {
+                    permission: { permission: 'volunteers.schedules', operation: 'update' },
+                }),
+                readSetting('schedule-enable-shift-offers'),
+            ]);
+
+        if (!eventState || !offersEnabled)
+            return { success: false, error: 'Shift offers are not enabled for this event.' };
+
+        const result: DecideTransactionResult = await db.transaction(async tx => {
+            const row = await selectShiftOfferRow(tx, event.id, data.scheduleId);
+            if (!row)
+                return { status: 'unavailable' };
+
+            if (!access.can('volunteers.schedules', 'update', {
+                event: event.slug,
+                team: row.teamSlug,
+            })) {
+                return { status: 'forbidden' };
+            }
+
+            if (row.available || row.offerRequested === undefined)
+                return { status: 'unavailable' };
+
+            if (data.approved && row.start.epochMilliseconds <= currentTime.epochMilliseconds)
+                return { status: 'past-or-active' };
+
+            const affectedRows = await tx.update(tSchedule)
+                .set({
+                    scheduleAvailable: data.approved,
+                    scheduleOfferRequested: null,
+                    scheduleUpdatedBy: user.id,
+                    scheduleUpdated: tx.currentZonedDateTime(),
+                })
+                .where(tSchedule.scheduleId.equals(data.scheduleId)
+                    .and(tSchedule.eventId.equals(event.id))
+                    .and(tSchedule.scheduleDeleted.isNull())
+                    .and(tSchedule.scheduleAvailable.equals(false))
+                    .and(tSchedule.scheduleOfferRequested.isNotNull()))
+                .executeUpdate();
+
+            if (!affectedRows)
+                return { status: 'unavailable' };
+
+            await tx.insertInto(tScheduleLogs)
+                .set({
+                    eventId: event.id,
+                    scheduleId: data.scheduleId,
+                    mutation: data.approved
+                        ? kScheduleMutation.Opened
+                        : kScheduleMutation.OfferDismissed,
+                    mutationBeforeShiftId: row.shiftId,
+                    mutationBeforeUserId: row.userId,
+                    mutationAfterUserId: row.userId,
+                    mutationUserId: user.id,
+                })
+                .executeInsert();
+
+            return {
+                status: 'ok',
+                shiftName: row.shiftName,
+                teamId: row.teamId,
+                teamName: row.teamName,
+                userId: row.userId,
+            };
+        });
+
+        if (result.status === 'forbidden')
+            forbidden();
+
+        if (result.status === 'past-or-active') {
+            return {
+                success: false,
+                error: 'This shift has already started and can no longer be opened for cover.',
+            };
+        }
+
+        if (result.status !== 'ok')
+            return { success: false, error: 'This shift offer request is no longer pending.' };
+
+        invalidateCache('event.schedule', { eventId: event.id });
+
+        LogBuilder.for(data.approved ? 'ScheduleApproveShiftOffer' : 'ScheduleDeclineShiftOffer')
+            .withInitiatorUser(props.user)
+            .withAffectedUser(result.userId)
+            .record({
+                event: event.shortName,
+                shift: result.shiftName,
+                team: result.teamName,
+            });
+
+        if (result.userId !== undefined) {
+            const targetUserId = result.userId;
+            after(() => new VolunteerNotifier().notifyShiftOfferDecision({
+                approved: data.approved,
+                eventShortName: event.shortName,
+                eventSlug: event.slug,
+                shiftName: result.shiftName,
+                targetUserId,
+                teamId: result.teamId,
+            }));
+        }
+
+        return { refresh: true, success: true };
+    });
 }
 
 /**

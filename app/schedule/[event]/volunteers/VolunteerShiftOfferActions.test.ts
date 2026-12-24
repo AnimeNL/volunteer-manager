@@ -1,6 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { AccessControl } from '@lib/auth/access';
+import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
 import { mockAfter } from '@lib/test/nextMocks';
 import { spyOnAuthUser } from '@lib/test/authMock';
 import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
@@ -8,7 +10,7 @@ import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { zdt } from '@lib/test/eventState';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { cancelShiftOffer, offerShift } from './VolunteerShiftOfferActions';
+import { cancelShiftOffer, decideShiftOffer, offerShift } from './VolunteerShiftOfferActions';
 
 async function flushAfter() {
     for (const [ fn ] of mockAfter.mock.calls.splice(0))
@@ -35,6 +37,7 @@ vi.mock('../lib/access', () => ({
 }));
 
 vi.mock('@lib/Settings', () => ({
+    readSetting: async () => true,
     readSettings: (...args: unknown[]) => mockReadSettings(...args),
 }));
 
@@ -203,5 +206,69 @@ describe('VolunteerShiftOfferActions', () => {
             success: false,
             error: 'This shift is no longer assigned to you. Someone may have claimed it.',
         });
+    });
+
+    it('enforces team update access and atomically approves or declines offers', async () => {
+        const notifySpy = vi.spyOn(VolunteerNotifier.prototype, 'notifyShiftOfferDecision')
+            .mockResolvedValue(undefined);
+
+        // 1. Lead of another team is rejected with zero writes
+        mockRequireAuth.mockResolvedValueOnce({
+            access: new AccessControl({
+                grants: [ { event: '2026', permission: 'volunteers.schedules:update', team: 'crew' } ],
+            }),
+            currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
+            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
+                timeZone: 'Europe/Amsterdam' },
+            eventState: {},
+            user: { id: 99 },
+        });
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow',
+            () => buildOfferRow({ offerRequested: '2026-06-05 11:00:00' }));
+        mockConnection.expect('commit');
+
+        await expect(decideShiftOffer({ approved: true, event: '2026', scheduleId: 101 }))
+            .rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;403');
+        expect(mockInvalidateCache).not.toHaveBeenCalled();
+        expect(notifySpy).not.toHaveBeenCalled();
+
+        // 2. Authorized lead approves offer atomically and notifies the volunteer
+        mockRequireAuth.mockResolvedValueOnce({
+            access: new AccessControl({
+                grants: [
+                    { event: '2026', permission: 'volunteers.schedules:update', team: 'stewards' },
+                ],
+            }),
+            currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
+            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
+                timeZone: 'Europe/Amsterdam' },
+            eventState: {},
+            user: { id: 99 },
+        });
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow',
+            () => buildOfferRow({ offerRequested: '2026-06-05 11:00:00' }));
+        mockConnection.expect('update', (_query, params) => {
+            expect(params[0]).toBe(true);
+            return 1;
+        });
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('commit');
+
+        const approved = await decideShiftOffer({ approved: true, event: '2026', scheduleId: 101 });
+        await flushAfter();
+        expect(approved).toEqual({ refresh: true, success: true });
+        expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
+        expect(mockLogRecord).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'ScheduleApproveShiftOffer',
+        }));
+        expect(notifySpy).toHaveBeenCalledWith(expect.objectContaining({
+            approved: true,
+            shiftName: 'Steward Patrol',
+            targetUserId: 42,
+            teamId: 3,
+        }));
+        notifySpy.mockRestore();
     });
 });
