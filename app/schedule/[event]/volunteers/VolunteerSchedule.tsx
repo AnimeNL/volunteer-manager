@@ -119,16 +119,29 @@ function renderEntryTitle(entry: VolunteerScheduleEntry): React.ReactNode {
 }
 
 /**
- * Builds the compact 16px amber summary icon rendered on shifts with an active offer request.
+ * Builds the compact 16px amber summary icon rendered on shifts with an active offer request or
+ * pending outgoing swap invite.
  */
-function renderOfferStatusAdornment(status?: ShiftOfferStatus): React.ReactNode {
-    if (!status)
-        return undefined;
+function renderOfferStatusAdornment(
+    status?: ShiftOfferStatus, hasPendingSwap?: boolean): React.ReactNode
+{
+    if (status) {
+        const isPending = status === 'pending';
+        const Icon = isPending ? ScheduleOutlinedIcon : SwapHorizIcon;
+        const title = isPending ? 'Waiting for lead approval' : 'Approved, awaiting reassignment';
+        return <StatusIcon icon={ <Icon sx={{ fontSize: 16 }} /> } title={title} tone="warning" />;
+    }
 
-    const isPending = status === 'pending';
-    const Icon = isPending ? ScheduleOutlinedIcon : SwapHorizIcon;
-    const title = isPending ? 'Waiting for lead approval' : 'Approved, awaiting reassignment';
-    return <StatusIcon icon={ <Icon sx={{ fontSize: 16 }} /> } title={title} tone="warning" />;
+    if (hasPendingSwap) {
+        return (
+            <StatusIcon
+                icon={ <SwapHorizIcon sx={{ fontSize: 16 }} /> }
+                title="Swap invite pending"
+                tone="warning" />
+        );
+    }
+
+    return undefined;
 }
 
 /**
@@ -196,7 +209,9 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                             state={entry.state}
                             title={entry.title}
                             trailing={entry.time}
-                            trailingAdornment={renderOfferStatusAdornment(entry.offerStatus)}>
+                            trailingAdornment={
+                                renderOfferStatusAdornment(entry.offerStatus, !!entry.pendingSwap)
+                            }>
                             <VolunteerShiftDetails
                                 activityId={entry.activityId}
                                 assignmentId={entry.assignmentId}
