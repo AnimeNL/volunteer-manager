@@ -10,12 +10,13 @@ import MuiLink from '@mui/material/Link';
 import OutlinedFlagIcon from '@mui/icons-material/OutlinedFlag';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Stack from '@mui/material/Stack';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 
 import type { PendingShiftSwap, ShiftOfferStatus, ShiftSwapState,
     VolunteerShiftDetails as VolunteerShiftDetailsData } from './VolunteerDirectory';
 import { ShiftPersonList } from './ShiftPersonList';
-import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
+import { ShiftActionPillButton, VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
 import { VolunteerShiftOfferWarning } from './VolunteerShiftOfferWarning';
 import { VolunteerShiftSwapBanner, VolunteerShiftSwapButton } from './VolunteerShiftSwapButton';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -41,8 +42,10 @@ interface VolunteerShiftDetailsProps {
     isSelf: boolean;
     offerStatus?: ShiftOfferStatus;
     pendingSwap?: PendingShiftSwap;
+    preferredSwapAssignmentId?: number;
     requiresOfferApproval?: boolean;
     swapState?: ShiftSwapState;
+    swapTeamSlug?: string;
     targetFirstName?: string;
     targetName?: string;
     title: string;
@@ -133,8 +136,10 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
         isSelf,
         offerStatus,
         pendingSwap,
+        preferredSwapAssignmentId,
         requiresOfferApproval,
         swapState,
+        swapTeamSlug,
         targetFirstName,
         targetName,
         title,
@@ -144,12 +149,13 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     const hasColleagues = colleagues.length > 0;
     const hasAfter = after.length > 0;
     const showOfferButton = isSelf && (canOffer || !!offerStatus);
+    const showSelfSwapButton = isSelf && !!swapTeamSlug;
     const showSwapButton = !isSelf && !!swapState;
     const showSoloLabel = !location && !hasColleagues;
     const showNoRelief = !hasAfter && !hideNoRelief;
     const showNoReliefPill = !hasColleagues && showNoRelief;
     const showHeaderRow = !!location || showSoloLabel || showNoReliefPill || showOfferButton ||
-        showSwapButton || activityId !== undefined;
+        showSelfSwapButton || showSwapButton || activityId !== undefined;
     const locationNode = location && (
         location.id !== undefined ? (
             <MuiLink
@@ -204,11 +210,22 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 offerStatus={offerStatus}
                                 requiresOfferApproval={requiresOfferApproval}
                                 title={title} /> }
+                        { showSelfSwapButton &&
+                            <ShiftActionPillButton
+                                LinkComponent={Link}
+                                href={getSchedulePath(
+                                    eventSlug,
+                                    `/volunteers/teams/${swapTeamSlug}?swap=${assignmentId}`)}
+                                size="small"
+                                startIcon={ <SwapHorizIcon fontSize="small" /> }>
+                                Swap
+                            </ShiftActionPillButton> }
                         { showSwapButton &&
                             <VolunteerShiftSwapButton
                                 assignmentId={assignmentId}
                                 eventSlug={eventSlug}
                                 fullTime={fullTime}
+                                preferredSwapAssignmentId={preferredSwapAssignmentId}
                                 swapState={swapState}
                                 targetFirstName={targetFirstName ?? targetName ?? 'them'}
                                 targetName={targetName ?? 'your teammate'}

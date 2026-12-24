@@ -107,6 +107,7 @@ export type VolunteerScheduleEntry =
         startMs: number;
         state: 'active' | 'default' | 'past';
         swapState?: ShiftSwapState;
+        swapTeamSlug?: string;
         time: string;
         title: string;
         type: 'shift';
@@ -773,12 +774,18 @@ export class VolunteerDirectory {
                     : undefined;
 
             const team = eventState.volunteers.getTeam(assignment.teamId);
+            const pendingSwap = options.pendingSwaps?.get(assignment.id);
             const swapState = !options.isSelf && options.swapsEnabled && isFutureShift &&
                 shift.countsContribution && team?.enableShiftSwaps &&
                 volunteerAccess.isMemberTeam(assignment.teamId)
                 ? this.#computeShiftSwapState(
                     eventState, viewerAssignments, assignments, assignment, nowMs,
                     options.pendingSwapTargets)
+                : undefined;
+            const swapTeamSlug = options.isSelf && options.swapsEnabled && isFutureShift &&
+                shift.countsContribution && team?.enableShiftSwaps &&
+                !offerStatus && !pendingSwap
+                ? team.slug
                 : undefined;
 
             entries.push({
@@ -789,7 +796,7 @@ export class VolunteerDirectory {
                 fullTime: formatTimeRange(start, end, { includeDay: true }),
                 isPast,
                 offerStatus,
-                pendingSwap: options.pendingSwaps?.get(assignment.id),
+                pendingSwap,
                 progress,
                 requiresOfferApproval,
                 shiftDetails: {
@@ -801,6 +808,7 @@ export class VolunteerDirectory {
                 startMs: assignment.startMs,
                 state: timingState,
                 swapState,
+                swapTeamSlug,
                 time: formatTimeRange(start, end),
                 title: shift.name,
                 type: 'shift',

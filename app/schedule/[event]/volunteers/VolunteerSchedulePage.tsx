@@ -37,8 +37,14 @@ interface VolunteerScheduleParams {
  * Shared page shell rendering a volunteer's profile header and day-grouped schedule, used by both
  * `/volunteers/[id]` and `/schedule` (for the signed-in volunteer).
  */
-export async function VolunteerSchedulePage(props: { params: Promise<VolunteerScheduleParams> }) {
-    const { event: eventSlug, id } = await props.params;
+export async function VolunteerSchedulePage(props: {
+    params: Promise<VolunteerScheduleParams>;
+    searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+    const [ { event: eventSlug, id }, searchParams ] = await Promise.all([
+        props.params,
+        props.searchParams ?? Promise.resolve({} as Record<string, string | string[] | undefined>),
+    ]);
 
     let volunteerId: number | undefined;
     if (id !== undefined) {
@@ -140,6 +146,9 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
         </Avatar>
     );
 
+    const swapParam = Array.isArray(searchParams.swap) ? searchParams.swap[0] : searchParams.swap;
+    const preferredSwapAssignmentId = !isSelf && swapParam ? parsePositiveId(swapParam) : undefined;
+
     return (
         <Page
             header={
@@ -153,6 +162,7 @@ export async function VolunteerSchedulePage(props: { params: Promise<VolunteerSc
                 backupOffersEnabled={backupOffersEnabled}
                 eventSlug={scheduleContext.event.slug}
                 openShiftCount={openShiftCount}
+                preferredSwapAssignmentId={preferredSwapAssignmentId}
                 schedule={schedule} />
         </Page>
     );

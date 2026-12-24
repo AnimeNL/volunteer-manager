@@ -36,6 +36,7 @@ interface VolunteerScheduleProps {
     backupOffersEnabled?: boolean;
     eventSlug: string;
     openShiftCount?: number;
+    preferredSwapAssignmentId?: number;
     schedule: VolunteerScheduleData;
 }
 
@@ -149,7 +150,10 @@ function renderOfferStatusAdornment(
  * interleaved favourited program events.
  */
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
-    const { backupOffersEnabled = false, eventSlug, openShiftCount = 0, schedule } = props;
+    const {
+        backupOffersEnabled = false, eventSlug, openShiftCount = 0,
+        preferredSwapAssignmentId, schedule,
+    } = props;
     const {
         accessLevel, days, firstName, hasFavourites, hasShifts, id, isSelf, name, notes,
     } = schedule;
@@ -222,8 +226,10 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                                 isSelf={isSelf}
                                 offerStatus={entry.offerStatus}
                                 pendingSwap={entry.pendingSwap}
+                                preferredSwapAssignmentId={preferredSwapAssignmentId}
                                 requiresOfferApproval={entry.requiresOfferApproval}
                                 swapState={entry.swapState}
+                                swapTeamSlug={entry.swapTeamSlug}
                                 targetFirstName={firstName}
                                 targetName={name}
                                 title={entry.title} />

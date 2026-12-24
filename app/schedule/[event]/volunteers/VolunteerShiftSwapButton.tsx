@@ -35,6 +35,7 @@ interface VolunteerShiftSwapButtonProps {
     assignmentId: number;
     eventSlug: string;
     fullTime?: string;
+    preferredSwapAssignmentId?: number;
     swapState: ShiftSwapState;
     targetFirstName: string;
     targetName: string;
@@ -61,7 +62,8 @@ function formatClashLabel(clash: ShiftSwapClash, targetFirstName: string): strin
  */
 export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
     const {
-        assignmentId, eventSlug, fullTime, swapState, targetFirstName, targetName, title,
+        assignmentId, eventSlug, fullTime, preferredSwapAssignmentId, swapState,
+        targetFirstName, targetName, title,
     } = props;
 
     const router = useRouter();
@@ -73,11 +75,18 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
     const [ swapUrl, setSwapUrl ] = useState<string | undefined>();
     const [ loading, startTransition ] = useTransition();
 
+    const preferredCompatible = preferredSwapAssignmentId !== undefined &&
+        swapState.eligible &&
+        swapState.candidates.some(
+            candidate => candidate.assignmentId === preferredSwapAssignmentId &&
+                !candidate.clash && candidate.pendingSwapTarget === undefined)
+        ? preferredSwapAssignmentId
+        : undefined;
     const firstCompatible = swapState.eligible
         ? swapState.candidates.find(
             candidate => !candidate.clash && candidate.pendingSwapTarget === undefined)?.assignmentId
         : undefined;
-    const activeSelection = selectedId ?? firstCompatible;
+    const activeSelection = selectedId ?? preferredCompatible ?? firstCompatible;
 
     const candidateGroups: { candidates: ShiftSwapCandidate[]; dayLabel: string }[] = [];
     if (swapState.eligible) {
