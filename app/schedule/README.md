@@ -34,18 +34,22 @@ Lets you hand back a future shift safely instead of leaving your team short.
 * Tap **Offer** and read the confirmation message. Depending on your team’s rules and how soon the
   shift starts, the shift either goes straight onto the open shifts list or goes to a team lead to
   approve.
-* An amber icon appears next to the shift while it is offered. If your plans change, tap the shift
+* An amber icon appears next to the shift while it is offered. Once it is open for cover, tap
+  **Share** or **Copy link** to post it in your team chat. If your plans change, tap the shift
   again and select **Cancel**.
 
 ### Swapping a Shift With a Teammate
 Lets you trade one of your future shifts directly for a teammate’s shift when you both agree.
-* Open **More** → **Volunteers** (or **Volunteers** on the left on a computer), pick your team, and
-  tap your teammate’s name.
-* Tap the shift of theirs that you want to take, then tap **Swap**.
-* Choose which of your own shifts you’re offering in return, then create the swap link.
-* Copy the link and send it to your teammate in chat. Once they open it and tap **Accept swap**,
-  both schedules update automatically.
-* To check or cancel a swap you started, expand your offered shift on your **Schedule** page.
+* Expand one of your future shifts on **Schedule** and tap **Swap** to pick a teammate on your
+  team (your chosen shift is automatically pre-selected when you tap their shift). You can also
+  browse to **More** → **Volunteers** directly and open a teammate’s shift.
+* Tap the shift of theirs that you want to take, then tap **Swap** and create the swap link.
+* Send the link using **Share** or **Copy link**. Your teammate will also see incoming invites
+  under **Shift swap requests** on **Overview** so they don’t get buried in chat.
+* Once they open it and tap **Accept swap**, both schedules update automatically and you’ll get
+  a notification when they accept or decline.
+* An amber icon marks shifts with a pending swap on your **Schedule** page. Expand the shift or
+  re-open your swap link to share, copy, or cancel it.
 
 ### Picking Up an Open Shift or Offering Backup
 Helps you pick up extra hours when you’re free, or put yourself down as backup when your team needs
