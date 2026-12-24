@@ -35,7 +35,8 @@ Lets you hand back a future shift safely instead of leaving your team short.
   shift starts, the shift either goes straight onto the open shifts list or goes to a team lead to
   approve.
 * An amber icon appears next to the shift while it is offered. Once it is open for cover, tap
-  **Share** or **Copy link** to post it in your team chat. If your plans change, tap the shift
+  **Share** or **Copy link** to post it in your team chat. You’ll get a notification when your
+  offer is approved, declined, or claimed by a teammate. If your plans change, tap the shift
   again and select **Cancel**.
 
 ### Swapping a Shift With a Teammate
@@ -155,8 +156,10 @@ misses a handover.
 
 ### Reviewing Shift Offers
 Keeps you aware when a volunteer asks to hand back a shift that needs lead approval.
-* Look for the **shift offers need review** card on **Overview**.
-* Tap a row to open the request in the admin area and approve or decline it.
+* If you’re subscribed to shift-offer notifications for a team, look for the
+  **shift offers need review** card on **Overview**.
+* Tap a row to open the review sheet directly in the portal (showing the team badge and contact
+  options) and **Approve** or **Decline** the offer. The volunteer is notified automatically.
 
 ### Seeing Who Is Available for Backup
 Shows at a glance who is on backup cover right now or starting soon.
