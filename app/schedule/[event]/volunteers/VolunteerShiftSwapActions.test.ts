@@ -146,8 +146,10 @@ describe('VolunteerShiftSwapActions', () => {
     });
 
     it('creates a swap invite using the shared team environment domain', async () => {
-        mockConnection.expect('selectOneColumnOneRow', () => undefined);
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectManyRows', () => []);
         mockConnection.expect('insertReturningLastInsertedId', () => 77);
+        mockConnection.expect('commit');
 
         const result = await createShiftSwap({
             event: '2026',
@@ -163,6 +165,48 @@ describe('VolunteerShiftSwapActions', () => {
         }
         expect(mockLogRecord).toHaveBeenCalledTimes(1);
         expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleShiftSwapRequested');
+    });
+
+    it('auto-expires stale pending swaps while still blocking active ones', async () => {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectManyRows', () => [
+            // Target already started
+            { liveTargetUserId: 99, requesterUserId: 42, swapId: 11,
+                targetStart: '2026-06-05 11:00:00', targetUserId: 99 },
+            // Target deleted (left join null)
+            { liveTargetUserId: null, requesterUserId: 42, swapId: 12,
+                targetStart: null, targetUserId: 99 },
+            // Target reassigned
+            { liveTargetUserId: 88, requesterUserId: 42, swapId: 13,
+                targetStart: '2026-06-06 11:00:00', targetUserId: 99 },
+        ]);
+        mockConnection.expect('update', () => 3);
+        mockConnection.expect('insertReturningLastInsertedId', () => 78);
+        mockConnection.expect('commit');
+
+        const created = await createShiftSwap({
+            event: '2026',
+            requesterScheduleId: 101,
+            targetScheduleId: 102,
+        });
+        expect(created.success).toBe(true);
+
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectManyRows', () => [
+            { liveTargetUserId: 99, requesterUserId: 42, swapId: 14,
+                targetStart: '2026-06-06 11:00:00', targetUserId: 99 },
+        ]);
+        mockConnection.expect('commit');
+
+        const blocked = await createShiftSwap({
+            event: '2026',
+            requesterScheduleId: 101,
+            targetScheduleId: 102,
+        });
+        expect(blocked).toEqual({
+            success: false,
+            error: 'You already have a pending swap for this shift.',
+        });
     });
 
     it('rejects non-contributing shifts and overlapping shifts when creating a swap', async () => {
