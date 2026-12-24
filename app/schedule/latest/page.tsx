@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { redirect } from 'next/navigation';
+import { redirect, unauthorized } from 'next/navigation';
 
 import { determineEnvironment } from '@lib/Environment';
 import { getAuthenticationContext } from '@lib/auth';
@@ -10,8 +10,8 @@ import { resolveLatestEventSlug } from '../resolveLatestEventSlug';
 /**
  * Redirects signed-in volunteers to their schedule for the most recent visible event they have
  * access to. Unauthenticated visitors on `animecon.team` are forwarded to
- * `stewards.team/schedule/latest` in case they hold an active session there; everyone else is
- * redirected to the homepage.
+ * `stewards.team/schedule/latest` in case they hold an active session there; everyone else
+ * receives an in-place 401 so the destination URL survives sign-in.
  */
 export default async function LatestSchedulePage() {
     const authenticationContext = await getAuthenticationContext();
@@ -29,5 +29,5 @@ export default async function LatestSchedulePage() {
     if (environment?.domain === 'animecon.team')
         redirect('https://stewards.team/schedule/latest');
 
-    redirect('/');
+    unauthorized();
 }

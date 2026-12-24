@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import { redirect } from 'next/navigation';
+import { redirect, unauthorized } from 'next/navigation';
 
 import { getAuthenticationContext } from '@lib/auth';
 import { getScheduleAccess } from '../../[event]/lib/access';
@@ -22,7 +22,7 @@ export default async function EventlessDutyBookPageWithId(
         props.params,
     ]);
     if (!user)
-        redirect('/');
+        unauthorized();
 
     const incidentId = parsePositiveId(params.id);
     if (!incidentId)
