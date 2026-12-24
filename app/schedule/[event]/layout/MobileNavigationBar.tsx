@@ -10,6 +10,7 @@ import { usePathname } from 'next/navigation';
 import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import AppsIcon from '@mui/icons-material/Apps';
+import Badge from '@mui/material/Badge';
 import ButtonBase from '@mui/material/ButtonBase';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
@@ -25,6 +26,7 @@ import { MobileMoreSheet } from './MobileMoreSheet';
 import { floatingPillShadow } from '../lib/scheduleStyles';
 import { getActiveMobileTab, getRelativeNavigationPath,
     getSchedulePath } from '../lib/navigationTypes';
+import { pluralize } from '../lib/format';
 
 import { kPillBorderRadius } from '../Constants';
 
@@ -51,6 +53,7 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
     const activeTab = getActiveMobileTab(relativePathname);
     const hasMoreSheet = Boolean(data);
     const displayTab = hasMoreSheet && moreOpen ? 'more' : activeTab;
+    const pendingHelpRequests = data?.pendingHelpRequests ?? 0;
 
     const tabs: {
         ariaLabel?: string;
@@ -85,7 +88,14 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
         {
             id: 'more',
             label: 'More',
-            icon: <AppsIcon fontSize="small" />,
+            ariaLabel: pendingHelpRequests > 0
+                ? `More (${pluralize(pendingHelpRequests, 'pending help request')})`
+                : undefined,
+            icon: (
+                <Badge badgeContent={pendingHelpRequests} color="error" max={9}>
+                    <AppsIcon fontSize="small" />
+                </Badge>
+            ),
         },
     ];
 
