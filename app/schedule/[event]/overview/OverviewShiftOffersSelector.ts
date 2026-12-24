@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { AccessControl } from '@lib/auth/access';
 import type { EventState, EventTeam } from '@lib/event';
 import type { OverviewTeamSummary } from './overviewTeamSummaries';
 import type { VolunteerAccess } from '../lib/access';
@@ -15,11 +16,15 @@ interface OverviewPendingShiftOffer {
     avatar?: string;
     firstName: string;
     name: string;
+    offerRequestedMs: number;
+    phoneNumber?: string;
     shiftName: string;
     shiftTimeLabel: string;
+    teamColourDark: string;
     teamColourLight: string;
     teamName: string;
     teamSlug: string;
+    userId: number;
 }
 
 /**
@@ -34,23 +39,34 @@ export interface OverviewShiftOffersData {
  * Inputs required to select pending shift offers from in-memory event state.
  */
 interface OverviewShiftOffersInput {
+    access: AccessControl;
     eventState?: EventState;
     nowMs: number;
+    subscribedTeamIds: ReadonlySet<number>;
     volunteers: VolunteerAccess;
 }
 
 /**
  * Selects future pending shift offers (`offerRequestedMs !== undefined && !available`) for teams
- * led by the signed-in viewer, ordered by shift start time ascending.
+ * led by the signed-in viewer that also have an active ShiftOffer subscription and
+ * `volunteers.schedules:update` access, ordered by shift start time ascending.
  */
 export function selectOverviewShiftOffers(
     input: OverviewShiftOffersInput): OverviewShiftOffersData | undefined
 {
-    const { eventState, nowMs, volunteers } = input;
-    if (!eventState || !volunteers.hasLeadTeams())
+    const { access, eventState, nowMs, subscribedTeamIds, volunteers } = input;
+    if (!eventState || !volunteers.hasLeadTeams() || !subscribedTeamIds.size)
         return undefined;
 
-    const leadTeams = volunteers.getLeadTeams();
+    const leadTeams = volunteers.getLeadTeams().filter(team =>
+        subscribedTeamIds.has(team.id) &&
+        access.can('volunteers.schedules', 'update', {
+            event: eventState.eventSlug,
+            team: team.slug,
+        }));
+    if (!leadTeams.length)
+        return undefined;
+
     const leadTeamById = new Map<number, EventTeam>(leadTeams.map(team => [ team.id, team ]));
     const pending = eventState.shifts.getPendingShiftOffers({
         afterMs: nowMs,
@@ -67,22 +83,30 @@ export function selectOverviewShiftOffers(
         const shift = eventState.shifts.getShift(assignment.shiftId);
         const volunteer = eventState.volunteers.getVolunteer(assignment.userId);
         const team = leadTeamById.get(assignment.teamId);
-        if (!shift || !volunteer || !team)
+        if (!shift || !volunteer || !team || assignment.offerRequestedMs === undefined)
             continue;
 
         const start = toEventTime(assignment.startMs, eventState.timeZone);
         const end = toEventTime(assignment.endMs, eventState.timeZone);
+        const canViewPhone = access.can('volunteers.participation', 'read', {
+            event: eventState.eventSlug,
+            team: team.slug,
+        });
 
         offers.push({
             assignmentId: assignment.id,
             avatar: volunteer.avatar,
             firstName: volunteer.firstName,
             name: volunteer.name,
+            offerRequestedMs: assignment.offerRequestedMs,
+            phoneNumber: canViewPhone ? volunteer.phoneNumber : undefined,
             shiftName: shift.name,
             shiftTimeLabel: formatTimeRange(start, end, { includeDay: true }),
+            teamColourDark: team.colourDark,
             teamColourLight: team.colourLight,
             teamName: team.name,
             teamSlug: team.slug,
+            userId: volunteer.id,
         });
 
         teamCounts.set(team.id, (teamCounts.get(team.id) ?? 0) + 1);

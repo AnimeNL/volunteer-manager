@@ -37,6 +37,7 @@ import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from './lib/access';
 import { selectOverviewShiftOffers } from './overview/OverviewShiftOffersSelector';
 import { selectOverviewUnseenShifts } from './overview/OverviewUnseenShiftsSelector';
+import db, { kSubscriptionType, tSubscriptions } from '@lib/database';
 
 import { kAnyTeam } from '@lib/auth/access';
 import { kDefaultUnseenShiftWarningHours } from './Constants';
@@ -273,20 +274,52 @@ async function OverviewUnseenShifts(props: {
 }
 
 /**
- * Renders an expandable warning card for team leads when volunteers have offered up an assigned
- * future shift for approval, linking strictly to the admin schedule.
+ * Renders an expandable warning card for team leads subscribed to shift-offer notifications when
+ * volunteers have offered up an assigned future shift for approval.
  */
-function OverviewShiftOffers(props: {
+async function OverviewShiftOffers(props: {
     context: ScheduleAccessContext;
     enabled: boolean;
 }) {
-    const { currentTime, event, eventState, volunteers } = props.context;
-    if (!volunteers.hasLeadTeams() || !props.enabled)
+    const { access, currentTime, event, eventState, user, volunteers } = props.context;
+    if (!eventState || !volunteers.hasLeadTeams() || !props.enabled)
         return null;
 
+    const updatableLeadTeamIds = new Set(
+        volunteers.getLeadTeams()
+            .filter(team => access.can('volunteers.schedules', 'update', {
+                event: event.slug,
+                team: team.slug,
+            }))
+            .map(team => team.id));
+    if (!updatableLeadTeamIds.size)
+        return null;
+
+    const nowMs = currentTime.epochMilliseconds;
+    if (!eventState.shifts.getPendingShiftOffers({
+        afterMs: nowMs,
+        teamIds: updatableLeadTeamIds,
+    }).length) {
+        return null;
+    }
+
+    const rows = await db.selectFrom(tSubscriptions)
+        .where(tSubscriptions.subscriptionUserId.equals(user.id)
+            .and(tSubscriptions.subscriptionType.equals(kSubscriptionType.ShiftOffer))
+            .and(tSubscriptions.subscriptionTypeId.in([ ...updatableLeadTeamIds ]))
+            .and(tSubscriptions.subscriptionChannelEmail.equals(true)
+                .or(tSubscriptions.subscriptionChannelNotification.equals(true))
+                .or(tSubscriptions.subscriptionChannelSms.equals(true))
+                .or(tSubscriptions.subscriptionChannelWhatsapp.equals(true))))
+        .selectOneColumn(tSubscriptions.subscriptionTypeId)
+        .executeSelectMany();
+
+    const subscribedTeamIds = new Set(rows.filter((id): id is number => typeof id === 'number'));
     const data = selectOverviewShiftOffers({
+        access,
         eventState,
-        nowMs: currentTime.epochMilliseconds,
+        nowMs,
+        subscribedTeamIds,
         volunteers,
     });
 
