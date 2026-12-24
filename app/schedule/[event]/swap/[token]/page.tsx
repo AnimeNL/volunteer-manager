@@ -18,6 +18,7 @@ import { Header } from '../../components/Header';
 import { Page } from '../../components/Page';
 import { ShiftDetailTile } from '../../volunteers/VolunteerShiftDetails';
 import { ShiftSwapResponseActions } from './ShiftSwapResponseActions';
+import { ShiftSwapStore } from '../../volunteers/ShiftSwapStore';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatTimeRange, toEventTime } from '../../lib/programTime';
 import { getSchedulePath } from '../../lib/navigationTypes';
@@ -64,35 +65,43 @@ export default async function ScheduleShiftSwapPage(
     const reqShift = req ? eventState.shifts.getShift(req.shiftId) : undefined;
     const tgtShift = tgt ? eventState.shifts.getShift(tgt.shiftId) : undefined;
 
-    const nowMs = currentTime.epochMilliseconds;
+    const swapStore = new ShiftSwapStore(event, eventState, currentTime.epochMilliseconds);
+    const swapActive = swapStore.isPendingSwapActive(swap);
     const isActionable = swap.status === kScheduleSwapStatus.Pending &&
-        !!req && !!tgt && !!reqShift && !!tgtShift &&
-        req.userId === swap.requesterUserId && tgt.userId === swap.targetUserId &&
-        req.startMs > nowMs && tgt.startMs > nowMs;
+        !!req && !!tgt && !!reqShift && !!tgtShift && swapActive;
 
-    const statusAlert = swap.status === kScheduleSwapStatus.Accepted
-        ? {
-            severity: 'success' as const,
+    let statusAlert: { body: string; severity: 'info' | 'success' | 'warning'; title: string };
+    if (swap.status === kScheduleSwapStatus.Accepted) {
+        statusAlert = {
+            severity: 'success',
             title: 'Shifts swapped',
             body: `You and ${requesterName} have swapped shifts. Both schedules and calendar feeds have been updated.`,
-        }
-        : swap.status === kScheduleSwapStatus.Declined
-            ? {
-                severity: 'info' as const,
-                title: 'Swap declined',
-                body: 'You declined this swap invite. Neither schedule has been changed.',
-            }
-            : swap.status === kScheduleSwapStatus.Cancelled
-                ? {
-                    severity: 'info' as const,
-                    title: 'Swap cancelled',
-                    body: `${requesterName} cancelled this swap invite. Neither schedule has been changed.`,
-                }
-                : {
-                    severity: 'warning' as const,
-                    title: 'Swap unavailable',
-                    body: 'One of these shifts has already started or changed. Neither schedule has been modified.',
-                };
+        };
+    } else if (swap.status === kScheduleSwapStatus.Declined) {
+        statusAlert = {
+            severity: 'info',
+            title: 'Swap declined',
+            body: 'You declined this swap invite. Neither schedule has been changed.',
+        };
+    } else if (!swapActive) {
+        statusAlert = {
+            severity: 'warning',
+            title: 'Swap unavailable',
+            body: 'One of these shifts has already started or changed. Neither schedule has been modified.',
+        };
+    } else if (swap.status === kScheduleSwapStatus.Cancelled) {
+        statusAlert = {
+            severity: 'info',
+            title: 'Swap cancelled',
+            body: `${requesterName} cancelled this swap invite. Neither schedule has been changed.`,
+        };
+    } else {
+        statusAlert = {
+            severity: 'warning',
+            title: 'Swap unavailable',
+            body: 'One of these shifts has already started or changed. Neither schedule has been modified.',
+        };
+    }
 
     const formatShiftTime = (startMs: number, endMs: number) => formatTimeRange(
         toEventTime(startMs, eventState.timeZone),

@@ -7,7 +7,9 @@ import type { AccessControl } from '@lib/auth/access';
 import type { CachedEvent } from '@lib/cache';
 import type { EventShift, EventShiftAssignment, EventState, EventTeam,
     EventVolunteer, VolunteerStateAtTime } from '@lib/event';
+import type { PendingShiftSwap } from './ShiftSwapStore';
 import type { VolunteerAccessResult } from '../lib/access';
+import { ShiftSwapStore } from './ShiftSwapStore';
 import { VolunteerAccess } from '../lib/access';
 import { formatDate } from '@lib/Temporal';
 import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotTiming,
@@ -15,11 +17,9 @@ import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotT
     from '../lib/programTime';
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
-import { getTeam } from '@lib/cache';
 import { type Settings, readSetting, readSettings } from '@lib/Settings';
-import db, { tScheduleSwaps } from '@lib/database';
 
-import { kScheduleSwapStatus } from '@lib/database';
+export type { PendingShiftSwap };
 
 const kNameCollator = new Intl.Collator();
 
@@ -58,16 +58,6 @@ export interface ShiftSwapCandidate {
 export type ShiftSwapState =
     | { candidates: ShiftSwapCandidate[]; eligible: true }
     | { eligible: false; reason: string };
-
-/**
- * Pending outgoing shift-swap invite initiated by the signed-in volunteer.
- */
-export interface PendingShiftSwap {
-    swapId: number;
-    swapUrl: string;
-    targetName: string;
-    targetShiftLabel: string;
-}
 
 /**
  * Expandable operational details for a scheduled shift on a volunteer's schedule.
@@ -282,7 +272,7 @@ export class VolunteerDirectory {
         const hasSwapEnabledTeam = !!swapsEnabled && volunteer.participations.some(
             participation => eventState.volunteers.getTeam(participation.teamId)?.enableShiftSwaps);
         const pendingSwaps = isSelf && hasSwapEnabledTeam
-            ? await this.#loadPendingOutgoingSwaps(eventState, nowMs)
+            ? await new ShiftSwapStore(event, eventState, nowMs).getPendingOutgoingSwaps(user.id)
             : undefined;
 
         const shiftEntries = this.#collectVisibleShiftEntries(
@@ -559,54 +549,6 @@ export class VolunteerDirectory {
             (other.shiftId === assignment.shiftId ||
                 (assignment.activityId !== undefined &&
                     other.activityId === assignment.activityId)));
-    }
-
-    async #loadPendingOutgoingSwaps(
-        eventState: EventState, nowMs: number): Promise<Map<number, PendingShiftSwap>>
-    {
-        const { event, user } = this.#context;
-        const rows = await db.selectFrom(tScheduleSwaps)
-            .where(tScheduleSwaps.eventId.equals(event.id)
-                .and(tScheduleSwaps.requesterUserId.equals(user.id))
-                .and(tScheduleSwaps.swapStatus.equals(kScheduleSwapStatus.Pending)))
-            .select({
-                requesterScheduleId: tScheduleSwaps.requesterScheduleId,
-                swapId: tScheduleSwaps.swapId,
-                swapToken: tScheduleSwaps.swapToken,
-                targetScheduleId: tScheduleSwaps.targetScheduleId,
-                targetUserId: tScheduleSwaps.targetUserId,
-                teamId: tScheduleSwaps.teamId,
-            })
-            .executeSelectMany();
-
-        const map = new Map<number, PendingShiftSwap>();
-        const teamDomains = new Map<number, string | undefined>();
-        for (const row of rows) {
-            const req = eventState.shifts.getAssignment(row.requesterScheduleId);
-            const tgt = eventState.shifts.getAssignment(row.targetScheduleId);
-            if (!req || !tgt || req.startMs <= nowMs || tgt.startMs <= nowMs)
-                continue;
-
-            if (!teamDomains.has(row.teamId))
-                teamDomains.set(row.teamId, (await getTeam(row.teamId))?.domain);
-
-            const domain = teamDomains.get(row.teamId);
-            const path = `/schedule/${event.slug}/swap/${row.swapToken}`;
-            const time = formatTimeRange(
-                toEventTime(tgt.startMs, eventState.timeZone),
-                toEventTime(tgt.endMs, eventState.timeZone),
-                { includeDay: true });
-
-            map.set(row.requesterScheduleId, {
-                swapId: row.swapId,
-                swapUrl: domain ? `https://${domain}${path}` : path,
-                targetName:
-                    eventState.volunteers.getVolunteer(row.targetUserId)?.name ?? 'your teammate',
-                targetShiftLabel: `${eventState.shifts.getShift(tgt.shiftId)?.name ?? 'Shift'} (${time})`,
-            });
-        }
-
-        return map;
     }
 
     #computeShiftSwapState(
