@@ -31,6 +31,12 @@ const kMinimumIncidentLength = 8;
 const kMaximumIncidentLength = 10 * 1024;
 
 /**
+ * Sentinel error thrown inside the incident-creation transaction when a photo fails to persist,
+ * rolling back the incident and any previously written attachments.
+ */
+class PhotoStorageError extends Error {}
+
+/**
  * Zod schema describing the data required to mark a Duty Book incident as read.
  */
 const kMarkIncidentAsReadData = z.object({
@@ -156,50 +162,79 @@ export async function reportIncident(formData: unknown) {
             });
         }
 
-        const incidentId = await db.insertInto(tDutyBook)
-            .values({
-                dutyBookUserId: user.id,
-                dutyBookEventId: event.id,
-                dutyBookTeamId: team.id,
-                dutyBookIncident: data.incident,
-                dutyBookAiSummary: /* generated asynchronously= */ null,
-                dutyBookCreated: db.currentZonedDateTime(),
-                dutyBookUpdated: db.currentZonedDateTime(),
-            })
-            .returningLastInsertedId()
-            .executeInsert();
+        let incidentId: number;
+        try {
+            incidentId = await db.transaction(async tx => {
+                const createdId = await tx.insertInto(tDutyBook)
+                    .values({
+                        dutyBookUserId: user.id,
+                        dutyBookEventId: event.id,
+                        dutyBookTeamId: team.id,
+                        dutyBookIncident: data.incident,
+                        dutyBookAiSummary: /* generated asynchronously= */ null,
+                        dutyBookCreated: tx.currentZonedDateTime(),
+                        dutyBookUpdated: tx.currentZonedDateTime(),
+                    })
+                    .returningLastInsertedId()
+                    .executeInsert();
 
-        const uploadedFileIds = await Promise.all(decodedPhotos.map(photo =>
-            storeBlobData({
-                bytes: photo.bytes,
-                mimeType: photo.mimeType,
-                type: kFileType.DutyBookPhoto,
-                userId: user.id,
-            })));
+                const attachmentRows: {
+                    attachmentOrder: number;
+                    attachmentPublic: boolean;
+                    dutyBookId: number;
+                    fileId: number;
+                }[] = [];
 
-        const attachmentRows = uploadedFileIds.flatMap((fileId, index) => fileId ? [{
-            dutyBookId: incidentId,
-            fileId,
-            attachmentOrder: index,
-            attachmentPublic: false,
-        }] : []);
+                for (let index = 0; index < decodedPhotos.length; ++index) {
+                    const photo = decodedPhotos[index];
+                    const fileId = await storeBlobData({
+                        bytes: photo.bytes,
+                        mimeType: photo.mimeType,
+                        type: kFileType.DutyBookPhoto,
+                        userId: user.id,
+                    }, tx);
 
-        await Promise.all([
-            attachmentRows.length > 0
-                ? db.insertInto(tDutyBookAttachments).values(attachmentRows).executeInsert()
-                : Promise.resolve(),
-            db.insertInto(tDutyBookViewers)
-                .values({
-                    dutyBookId: incidentId,
-                    dutyBookViewerUserId: user.id,
-                    dutyBookViewerDate: db.currentZonedDateTime(),
-                })
-                .onConflictDoNothing()
-                .executeInsert(),
-            DutyBookSummaryTask.Schedule({
-                id: incidentId,
-            }),
-        ]);
+                    if (!fileId)
+                        throw new PhotoStorageError();
+
+                    attachmentRows.push({
+                        dutyBookId: createdId,
+                        fileId,
+                        attachmentOrder: index,
+                        attachmentPublic: false,
+                    });
+                }
+
+                if (attachmentRows.length > 0) {
+                    await tx.insertInto(tDutyBookAttachments)
+                        .values(attachmentRows)
+                        .executeInsert();
+                }
+
+                await tx.insertInto(tDutyBookViewers)
+                    .values({
+                        dutyBookId: createdId,
+                        dutyBookViewerUserId: user.id,
+                        dutyBookViewerDate: tx.currentZonedDateTime(),
+                    })
+                    .onConflictDoNothing()
+                    .executeInsert();
+
+                return createdId;
+            });
+        } catch (error) {
+            if (error instanceof PhotoStorageError) {
+                return {
+                    success: false,
+                    error: 'Couldn’t save one or more photos. Please try again.',
+                };
+            }
+            throw error;
+        }
+
+        await DutyBookSummaryTask.Schedule({
+            id: incidentId,
+        });
 
         invalidateCache('event.duty-book', { eventId: event.id });
 

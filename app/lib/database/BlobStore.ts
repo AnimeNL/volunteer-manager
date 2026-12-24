@@ -1,6 +1,7 @@
 // Copyright 2023 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { DBConnection } from './Connection';
 import type { FileType } from './scheme/StorageTable';
 import { globalConnection as db } from './Connection';
 import { nanoid } from '@lib/nanoid';
@@ -79,7 +80,9 @@ interface BlobInfo {
  * Stores the blob represented by the given `data` in the database, optionally associated with the
  * given `user` to whom the data belongs. Returns the file ID when successful.
  */
-export async function storeBlobData(info: BlobInfo): Promise<number | false> {
+export async function storeBlobData(
+    info: BlobInfo, connection: DBConnection = db): Promise<number | false>
+{
     if (info.bytes.length > kBlobSizeLimit) {
         console.error('Unable to store an blob: request too large');
         return false;
@@ -87,12 +90,12 @@ export async function storeBlobData(info: BlobInfo): Promise<number | false> {
 
     const hash = nanoid(/* size= */ 12);
 
-    const insertId = await db.insertInto(tStorage)
+    const insertId = await connection.insertInto(tStorage)
         .values({
             fileHash: hash,
             fileType: info.type,
             fileMimeType: info.mimeType,
-            fileDate: db.currentZonedDateTime(),
+            fileDate: connection.currentZonedDateTime(),
             fileData: info.bytes,
             userId: info.userId,
         })
