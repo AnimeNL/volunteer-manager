@@ -269,59 +269,57 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                                                     in={expanded}
                                                     timeout={kCollapseTimeoutMs}
                                                     unmountOnExit>
-                                                    <SunkenShiftsWrapper>
-                                                        <SunkenShiftsCard spacing={1.25}>
-                                                            { groupShiftsByDay(teammate.shifts).map(
-                                                                group => (
-                                                                    <Box key={group.dayKey}>
-                                                                        <Typography
-                                                                            color="textSecondary"
-                                                                            sx={{
-                                                                                display: 'block',
-                                                                                mb: 0.25,
-                                                                            }}
-                                                                            variant="overline">
-                                                                            {group.dayLabel}
-                                                                        </Typography>
-                                                                        <DayShiftList>
-                                                                            { group.shifts.map(
-                                                                                shift => (
-                                                                                    <ShiftRow
-                                                                                        key={shift.assignmentId}>
-                                                                                        <Typography
-                                                                                            noWrap
-                                                                                            sx={{
-                                                                                                flex: '1 1 auto',
-                                                                                                minWidth: 0,
-                                                                                            }}
-                                                                                            variant="body2">
-                                                                                            {shift.title}
-                                                                                        </Typography>
-                                                                                        <Typography
-                                                                                            color="textSecondary"
-                                                                                            sx={{
-                                                                                                flexShrink: 0,
-                                                                                                whiteSpace: 'nowrap',
-                                                                                            }}
-                                                                                            variant="caption">
-                                                                                            {shift.time}
-                                                                                        </Typography>
-                                                                                        <VolunteerShiftSwapButton
-                                                                                            eventSlug={eventSlug}
-                                                                                            requesterAssignmentId={data.assignmentId}
-                                                                                            requesterFullTime={data.fullTime}
-                                                                                            requesterTitle={data.title}
-                                                                                            targetAssignmentId={shift.assignmentId}
-                                                                                            targetFirstName={teammate.firstName}
-                                                                                            targetFullTime={shift.fullTime}
-                                                                                            targetName={teammate.name}
-                                                                                            targetTitle={shift.title} />
-                                                                                    </ShiftRow>
-                                                                                )) }
-                                                                        </DayShiftList>
-                                                                    </Box>
-                                                                )) }
-                                                        </SunkenShiftsCard>
+                                                    <SunkenShiftsWrapper spacing={1} useFlexGap>
+                                                        { groupShiftsByDay(teammate.shifts).map(
+                                                            group => (
+                                                                <SunkenDayCard key={group.dayKey}>
+                                                                    <Typography
+                                                                        color="textSecondary"
+                                                                        sx={{
+                                                                            display: 'block',
+                                                                            mb: 0.25,
+                                                                        }}
+                                                                        variant="overline">
+                                                                        {group.dayLabel}
+                                                                    </Typography>
+                                                                    <DayShiftList>
+                                                                        { group.shifts.map(
+                                                                            shift => (
+                                                                                <ShiftRow
+                                                                                    key={shift.assignmentId}>
+                                                                                    <Typography
+                                                                                        noWrap
+                                                                                        sx={{
+                                                                                            flex: '1 1 auto',
+                                                                                            minWidth: 0,
+                                                                                        }}
+                                                                                        variant="body2">
+                                                                                        {shift.title}
+                                                                                    </Typography>
+                                                                                    <Typography
+                                                                                        color="textSecondary"
+                                                                                        sx={{
+                                                                                            flexShrink: 0,
+                                                                                            whiteSpace: 'nowrap',
+                                                                                        }}
+                                                                                        variant="caption">
+                                                                                        {shift.time}
+                                                                                    </Typography>
+                                                                                    <VolunteerShiftSwapButton
+                                                                                        eventSlug={eventSlug}
+                                                                                        requesterAssignmentId={data.assignmentId}
+                                                                                        requesterFullTime={data.fullTime}
+                                                                                        requesterTitle={data.title}
+                                                                                        targetAssignmentId={shift.assignmentId}
+                                                                                        targetFirstName={teammate.firstName}
+                                                                                        targetFullTime={shift.fullTime}
+                                                                                        targetName={teammate.name}
+                                                                                        targetTitle={shift.title} />
+                                                                                </ShiftRow>
+                                                                            )) }
+                                                                    </DayShiftList>
+                                                                </SunkenDayCard>
+                                                            )) }
                                                     </SunkenShiftsWrapper>
                                                 </Collapse>
                                             </TeammateCard>
@@ -443,11 +441,11 @@ const TeammateHeaderButton = styled(ButtonBase)(({ theme }) => ({
     },
 }));
 
-const SunkenShiftsWrapper = styled('div')(({ theme }) => ({
+const SunkenShiftsWrapper = styled(Stack)(({ theme }) => ({
     padding: theme.spacing(0, 1.5, 1.5),
 }));
 
-const SunkenShiftsCard = styled(Stack)(({ theme }) => ({
+const SunkenDayCard = styled('div')(({ theme }) => ({
     backgroundColor: (theme.vars || theme).palette.m3.sheet,
     borderRadius: theme.shape.borderRadius,
     padding: theme.spacing(1.25, 1.5),
