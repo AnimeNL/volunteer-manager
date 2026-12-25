@@ -64,6 +64,7 @@ export interface ProgrammeSession {
     favourited: boolean;
     hidden: boolean;
     locationLabel: string;
+    ongoing?: boolean;
     progress?: number;
     startMs: number;
     startTime: string;
@@ -80,6 +81,7 @@ interface ProgrammeTimeBlock {
     count: number;
     id: ProgrammeTimeBlockId;
     label: string;
+    ongoing: ProgrammeSession[];
     sessions: ProgrammeSession[];
 }
 
@@ -93,6 +95,7 @@ interface ProgrammeNowBlock {
     lookahead: ProgrammeSession[];
     lookaheadBlockLabel?: string;
     lookaheadStartTime?: string;
+    ongoing: ProgrammeSession[];
     sessions: ProgrammeSession[];
 }
 
@@ -129,6 +132,7 @@ interface DayAccumulator {
     blockMap: Map<ProgrammeTimeBlockId, ProgrammeSession[]>;
     dateKey: string;
     label: string;
+    logicalDate: Temporal.PlainDate;
     ongoing: ProgrammeSession[];
 }
 
@@ -185,6 +189,7 @@ export class ProgrammeSchedule {
      */
     build(): ProgrammeViewData {
         const dayMap = new Map<string, DayAccumulator>();
+        const allOngoing: ProgrammeSession[] = [];
         const lookaheadSessions: ProgrammeSession[] = [];
         const currentTime = toEventTime(this.#nowMs, this.#timeZone);
         const currentLogicalDate = getLogicalDate(currentTime);
@@ -205,6 +210,7 @@ export class ProgrammeSchedule {
                     blockMap: new Map(),
                     dateKey,
                     label: formatDate(logicalDate, 'ddd'),
+                    logicalDate,
                     ongoing: [],
                 };
                 dayMap.set(dateKey, day);
@@ -236,6 +242,7 @@ export class ProgrammeSchedule {
                 const dateKey = logicalDate.toString();
                 const day = getOrCreateDay(dateKey, logicalDate);
 
+                const isOngoing = this.#isOngoingTimeslot(slot);
                 const timing = getTimeslotTiming(slot.startMs, slot.endMs, this.#nowMs);
                 const session: ProgrammeSession = {
                     activityId: activity.id,
@@ -245,6 +252,7 @@ export class ProgrammeSchedule {
                     favourited: this.#favouritedActivityIds.has(activity.id),
                     hidden: !activity.visible,
                     locationLabel: formatProgramLocationLabel(this.#program, slot.locationId),
+                    ...(isOngoing ? { ongoing: true } : undefined),
                     progress: timing.progress,
                     startMs: slot.startMs,
                     startTime: formatDate(start, 'HH:mm'),
@@ -254,8 +262,9 @@ export class ProgrammeSchedule {
                     title: activity.title,
                 };
 
-                if (this.#isOngoingTimeslot(slot)) {
+                if (isOngoing) {
                     day.ongoing.push(session);
+                    allOngoing.push(session);
                 } else {
                     const blockId = ProgrammeSchedule.getTimeBlockForHour(start.hour);
                     addToBlock(day, blockId, session);
@@ -294,10 +303,12 @@ export class ProgrammeSchedule {
                         continue;
 
                     sessions.sort(compareSessions);
+                    const window = getBlockWindowMs(definition.id, day.logicalDate, this.#timeZone);
                     blocks.push({
                         count: sessions.length,
                         id: definition.id,
                         label: definition.label,
+                        ongoing: filterOverlappingOngoing(allOngoing, window.startMs, window.endMs),
                         sessions,
                     });
                 }
@@ -306,6 +317,13 @@ export class ProgrammeSchedule {
                 if (day.dateKey === currentLogicalKey) {
                     const currentBlockSessions = (day.blockMap.get(currentBlockId) ?? [])
                         .filter(session => session.state !== 'past');
+                    const nowOngoing = allOngoing
+                        .filter(session =>
+                            session.state === 'active' ||
+                            (session.state !== 'past' &&
+                                session.startMs < nextBoundary.startMs &&
+                                session.endMs > this.#nowMs))
+                        .sort(compareSessions);
 
                     if (currentBlockSessions.length > 0 || lookaheadSessions.length > 0) {
                         now = {
@@ -318,6 +336,7 @@ export class ProgrammeSchedule {
                             lookaheadStartTime: lookaheadSessions.length > 0
                                 ? nextBoundary.startTime
                                 : undefined,
+                            ongoing: nowOngoing,
                             sessions: currentBlockSessions,
                         };
                     }
@@ -360,6 +379,53 @@ export class ProgrammeSchedule {
 
         return this.#program.getSingleActivityForLocation(slot.locationId) !== undefined;
     }
+}
+
+function getBlockWindowMs(
+    blockId: ProgrammeTimeBlockId,
+    logicalDate: Temporal.PlainDate,
+    timeZone: string): { endMs: number; startMs: number }
+{
+    let startTime: string;
+    let endDate = logicalDate;
+    let endTime: string;
+
+    switch (blockId) {
+        case 'morning':
+            startTime = '04:00';
+            endTime = '13:00';
+            break;
+        case 'afternoon':
+            startTime = '13:00';
+            endTime = '17:00';
+            break;
+        case 'evening':
+            startTime = '17:00';
+            endTime = '21:00';
+            break;
+        case 'late-night':
+            startTime = '21:00';
+            endDate = logicalDate.add({ days: 1 });
+            endTime = '04:00';
+            break;
+    }
+
+    const startZdt = logicalDate.toZonedDateTime({ plainTime: startTime, timeZone });
+    const endZdt = endDate.toZonedDateTime({ plainTime: endTime, timeZone });
+    return {
+        endMs: endZdt.epochMilliseconds,
+        startMs: startZdt.epochMilliseconds,
+    };
+}
+
+function filterOverlappingOngoing(
+    ongoing: readonly ProgrammeSession[],
+    startMs: number,
+    endMs: number): ProgrammeSession[]
+{
+    return ongoing
+        .filter(session => session.startMs < endMs && session.endMs > startMs)
+        .sort(compareSessions);
 }
 
 function getNextBlockBoundary(

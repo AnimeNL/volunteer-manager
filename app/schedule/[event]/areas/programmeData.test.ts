@@ -405,4 +405,92 @@ describe('ProgrammeSchedule', () => {
         expect(view.days[0].now?.lookahead.map(s => s.title)).toEqual([ 'Early Yoga' ]);
         expect(view.days[0].now?.count).toBe(1);
     });
+
+    it('filters ongoing spaces per overlapping time block and Now view', () => {
+        const program = programFor({
+            areas: [
+                { id: 1, name: 'Main Hall', type: kActivityType.Program },
+                { id: 2, name: 'Dealer Room', type: kActivityType.Program },
+            ],
+            locations: [
+                { id: 10, areaId: 1, name: 'Main Stage', type: kActivityType.Program },
+                { id: 20, areaId: 2, name: 'Dealer Hall', type: kActivityType.Program },
+                { id: 21, areaId: 2, name: 'Game Room', type: kActivityType.Program },
+                { id: 22, areaId: 2, name: 'Night Lounge', type: kActivityType.Program },
+            ],
+            activities: [
+                { id: 100, title: 'Morning Talk', type: kActivityType.Program, visible: true },
+                { id: 101, title: 'Afternoon Panel', type: kActivityType.Program, visible: true },
+                { id: 102, title: 'Late Show', type: kActivityType.Program, visible: true },
+                { id: 200, title: 'Dealer Room', type: kActivityType.Program, visible: true },
+                { id: 201, title: 'Game Room', type: kActivityType.Program, visible: true },
+                { id: 202, title: 'Night Lounge', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                {
+                    id: 1,
+                    activityId: 100,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T10:00:00+02:00'),
+                    endMs: ms('2026-06-05T11:00:00+02:00'),
+                },
+                {
+                    id: 2,
+                    activityId: 101,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T14:00:00+02:00'),
+                    endMs: ms('2026-06-05T15:00:00+02:00'),
+                },
+                {
+                    id: 3,
+                    activityId: 102,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T22:00:00+02:00'),
+                    endMs: ms('2026-06-05T23:00:00+02:00'),
+                },
+                // Closed before Afternoon (10:00–13:00).
+                {
+                    id: 4,
+                    activityId: 200,
+                    locationId: 20,
+                    startMs: ms('2026-06-05T10:00:00+02:00'),
+                    endMs: ms('2026-06-05T13:00:00+02:00'),
+                },
+                // Open across Afternoon and Evening (12:00–19:00).
+                {
+                    id: 5,
+                    activityId: 201,
+                    locationId: 21,
+                    startMs: ms('2026-06-05T12:00:00+02:00'),
+                    endMs: ms('2026-06-05T19:00:00+02:00'),
+                },
+                // Opens later in Afternoon (15:00) and runs past midnight (02:00).
+                {
+                    id: 6,
+                    activityId: 202,
+                    locationId: 22,
+                    startMs: ms('2026-06-05T15:00:00+02:00'),
+                    endMs: ms('2026-06-06T02:00:00+02:00'),
+                },
+            ],
+        });
+
+        const view = new ProgrammeSchedule(
+            program, kTimeZone, ms('2026-06-05T13:30:00+02:00')).build();
+
+        const day = view.days[0];
+        const morning = day.blocks.find(b => b.id === 'morning');
+        const afternoon = day.blocks.find(b => b.id === 'afternoon');
+        const lateNight = day.blocks.find(b => b.id === 'late-night');
+
+        expect(morning?.ongoing.map(s => s.title)).toEqual([ 'Dealer Room', 'Game Room' ]);
+        expect(afternoon?.ongoing.map(s => s.title)).toEqual([ 'Game Room', 'Night Lounge' ]);
+        expect(lateNight?.ongoing.map(s => s.title)).toEqual([ 'Night Lounge' ]);
+
+        // In Now at 13:30: Dealer Room is past, Game Room is active, Night Lounge starts at 15:00
+        // (before 17:00 block boundary).
+        expect(day.now?.ongoing.map(s => s.title)).toEqual([ 'Game Room', 'Night Lounge' ]);
+        expect(day.now?.ongoing.every(s => s.ongoing === true)).toBe(true);
+        expect(afternoon?.sessions.every(s => s.ongoing === undefined)).toBe(true);
+    });
 });
