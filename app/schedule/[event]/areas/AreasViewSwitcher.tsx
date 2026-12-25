@@ -20,6 +20,7 @@ import MenuItem from '@mui/material/MenuItem';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
@@ -27,6 +28,7 @@ import type { ProgrammeSession, ProgrammeTimeBlockId, ProgrammeViewData } from '
 import { Badge } from '../components/Badge';
 import { ChronologicalProgramRow } from './ChronologicalProgramRow';
 import { EmptyStateCard } from '../components/EmptyStateCard';
+import { ProgrammeFilterSheet } from './ProgrammeFilterSheet';
 import { ScheduleList } from '../components/ScheduleList';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
@@ -88,6 +90,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
     const [ allDay, setAllDay ] = useQueryState('allDay', parseAsBoolean.withDefault(false));
 
     const [ menuAnchor, setMenuAnchor ] = useState<HTMLElement | null>(null);
+    const [ filterSheetOpen, setFilterSheetOpen ] = useState(false);
 
     const handleViewChange = (nextView: 'areas' | 'program') => {
         void setView(nextView === defaultView ? null : nextView);
@@ -191,6 +194,10 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
             ? mergeChronologically(activeBlock.sessions, activeBlock.ongoing)
             : activeBlock.sessions)
         : [];
+
+    const visibleCount = isNowSelected && activeDay?.now
+        ? nowSessions.length + activeDay.now.lookahead.length
+        : blockSessions.length;
 
     const renderTimeBlockTrigger = (
         <Box>
@@ -392,31 +399,75 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                             onChange={handleViewChange}
                             options={kViewOptions}
                             value={view} />
-                        <Stack
-                            direction="row"
-                            spacing={1}
-                            sx={{
-                                alignItems: 'center',
-                                flexWrap: 'wrap',
-                                justifyContent: 'space-between',
-                            }}
-                            useFlexGap>
-                            { dayOptions.length > 1 &&
-                                <SegmentedControl
-                                    aria-label="Programme day"
-                                    onChange={dateKey => {
-                                        void setDayParam(dateKey);
-                                        void setBlockParam(null);
-                                    }}
-                                    options={dayOptions}
-                                    value={activeDay.dateKey} /> }
-                            { (isNowSelected || !!activeBlock) &&
-                                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                                    {renderAllDayChip}
-                                    {renderTimeBlockTrigger}
-                                </Stack> }
-                        </Stack>
+                        { (isNowSelected || !!activeBlock) &&
+                            <MobileSelectionBar
+                                aria-expanded={filterSheetOpen}
+                                onClick={() => setFilterSheetOpen(true)}>
+                                <Stack
+                                    direction="row"
+                                    spacing={1}
+                                    sx={{ alignItems: 'center', minWidth: 0 }}>
+                                    { isNowSelected && !!activeDay.now &&
+                                        <Badge
+                                            animation="pulse"
+                                            severity="primary"
+                                            surface="card"
+                                            variant="dot" /> }
+                                    { !isNowSelected &&
+                                        <ScheduleOutlinedIcon
+                                            fontSize="small"
+                                            sx={{ color: 'text.secondary', flexShrink: 0 }} /> }
+                                    <Typography noWrap variant="caption" sx={{ fontWeight: 600 }}>
+                                        {isNowSelected
+                                            ? `Now · ${activeDay.label}`
+                                            : `${activeDay.label} · ${activeBlock?.label}`}
+                                    </Typography>
+                                    <Badge
+                                        aria-label={pluralize(visibleCount, 'event')}
+                                        count={visibleCount}
+                                        severity={isNowSelected ? 'primary' : 'secondary'}
+                                        surface="card" />
+                                </Stack>
+                                <Stack
+                                    direction="row"
+                                    spacing={1}
+                                    sx={{ alignItems: 'center', flexShrink: 0 }}>
+                                    { activeOngoing.length > 0 && allDay &&
+                                        <MobileAllDayChip>
+                                            <CheckIcon sx={{ fontSize: 13 }} />
+                                            <span>All-day</span>
+                                        </MobileAllDayChip> }
+                                    { activeOngoing.length > 0 && !allDay &&
+                                        <Typography color="textSecondary" variant="caption">
+                                            {`+${activeOngoing.length} all-day`}
+                                        </Typography> }
+                                    <TuneOutlinedIcon
+                                        fontSize="small"
+                                        sx={{ color: 'text.secondary' }} />
+                                </Stack>
+                            </MobileSelectionBar> }
                     </Stack>
+
+                    <ProgrammeFilterSheet
+                        activeBlockId={activeBlock?.id}
+                        activeDay={activeDay}
+                        allDay={allDay}
+                        days={days}
+                        isNowSelected={isNowSelected}
+                        onClose={() => setFilterSheetOpen(false)}
+                        onSelectBlock={nextBlockId => {
+                            void setDayParam(activeDay.dateKey);
+                            void setBlockParam(nextBlockId);
+                            setFilterSheetOpen(false);
+                        }}
+                        onSelectDay={dateKey => {
+                            void setDayParam(dateKey);
+                            void setBlockParam(null);
+                        }}
+                        onToggleAllDay={enabled => void setAllDay(enabled ? true : null)}
+                        ongoingCount={activeOngoing.length}
+                        open={filterSheetOpen}
+                        visibleCount={visibleCount} />
 
                     { isNowSelected && !!activeDay.now &&
                         <ScheduleList>
@@ -583,6 +634,47 @@ const TimeBlockPillButton = styled(ButtonBase)(({ theme }) => {
         '&:hover': {
             backgroundColor: mixColor(palette.secondary.main, 34, palette.background.paper),
         },
+    };
+});
+
+const MobileSelectionBar = styled(ButtonBase)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        alignItems: 'center',
+        backgroundColor: mixColor(palette.secondary.main, 22, palette.background.paper),
+        borderRadius: kPillBorderRadius,
+        color: palette.text.primary,
+        display: 'flex',
+        gap: theme.spacing(1.5),
+        justifyContent: 'space-between',
+        minHeight: 38,
+        padding: theme.spacing(0, 1.75),
+        textAlign: 'left',
+        transition: theme.transitions.create('background-color', {
+            duration: theme.transitions.duration.shorter,
+        }),
+        width: '100%',
+        '&:hover': {
+            backgroundColor: mixColor(palette.secondary.main, 34, palette.background.paper),
+        },
+    };
+});
+
+const MobileAllDayChip = styled('span')(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        ...theme.typography.caption,
+        alignItems: 'center',
+        backgroundColor: palette.secondary.main,
+        borderRadius: kPillBorderRadius,
+        color: palette.secondary.contrastText,
+        display: 'inline-flex',
+        fontWeight: 600,
+        gap: theme.spacing(0.5),
+        lineHeight: 1,
+        padding: theme.spacing(0.375, 1),
     };
 });
 

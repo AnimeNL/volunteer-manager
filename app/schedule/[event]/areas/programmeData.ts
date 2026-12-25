@@ -102,7 +102,7 @@ interface ProgrammeNowBlock {
 /**
  * Logical festival day containing ongoing/all-day spaces and non-empty chronological time blocks.
  */
-interface ProgrammeDay {
+export interface ProgrammeDay {
     blocks: ProgrammeTimeBlock[];
     dateKey: string;
     label: string;
