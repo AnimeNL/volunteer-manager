@@ -55,10 +55,11 @@ Lets you trade one of your future shifts directly for a teammate’s shift when 
 ### Picking Up an Open Shift or Offering Backup
 Helps you pick up extra hours when you’re free, or put yourself down as backup when your team needs
 cover.
-* Scroll to the bottom of your **Schedule** page and tap **Up for another shift?**.
+* Scroll to the bottom of your **Schedule** page and tap **Up for another shift?** (or **Offer
+  backup cover?** when only backup volunteering is open).
 * Under open shifts, check any shift that doesn’t clash with your current schedule, tap it, and
   confirm to claim it.
-* If your team accepts backup volunteers, tap **Offer backup** at the top right, choose one of the
+* If your team accepts backup volunteers, tap **Offer backup** on that page, choose one of the
   suggested one-hour slots, and confirm. Contact a team lead if you later need to remove a backup
   slot you offered.
 

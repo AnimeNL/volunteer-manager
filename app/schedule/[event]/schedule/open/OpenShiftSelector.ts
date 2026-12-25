@@ -3,7 +3,7 @@
 
 import 'server-only';
 
-import type { EventShiftAssignment, EventState, EventTeam } from '@lib/event';
+import type { EventShift, EventShiftAssignment, EventState, EventTeam } from '@lib/event';
 import type { ScheduleAccessContext } from '../../lib/access';
 import { formatDate } from '@lib/Temporal';
 import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, groupEntriesByDay,
@@ -107,6 +107,15 @@ interface CandidateSlot {
     startTime: Temporal.ZonedDateTime;
 }
 
+interface OpenShiftWithClash {
+    clashing?: EventShiftAssignment;
+    clashingShift?: EventShift;
+    isOwnOffer: boolean;
+    openShift: ReturnType<EventState['shifts']['getOpenShifts']>[number];
+    shift: EventShift;
+    team: EventTeam;
+}
+
 /**
  * Selects open shifts and smart 1-hour backup offer suggestions for the signed-in volunteer.
  */
@@ -168,22 +177,17 @@ export class OpenShiftSelector {
     }
 
     /**
-     * Returns the number of future open shifts available for the signed-in volunteer's teams.
-     * Callers must check the `schedule-enable-open-shifts` setting before displaying the count.
+     * Returns the number of future open shifts the signed-in volunteer can claim (excluding their
+     * own offers and shifts overlapping their current schedule). Callers must check the
+     * `schedule-enable-open-shifts` setting before displaying the count.
      */
     countOpenShifts(): number {
-        const { currentTime, eventState, user } = this.#context;
-        if (!eventState)
-            return 0;
-
-        const teamIds = OpenShiftSelector.getEligibleTeamIds(eventState, user.id);
-        if (!teamIds.size)
-            return 0;
-
-        return eventState.shifts.getOpenShifts({
-            afterMs: currentTime.epochMilliseconds,
-            teamIds,
-        }).length;
+        let count = 0;
+        for (const entry of this.#collectOpenShiftsWithClash()) {
+            if (!entry.isOwnOffer && !entry.clashing)
+                count++;
+        }
+        return count;
     }
 
     /**
@@ -192,53 +196,18 @@ export class OpenShiftSelector {
      * schedule.
      */
     selectOpenShifts() {
-        const { currentTime, eventState, user } = this.#context;
+        const eventState = this.#context.eventState;
         if (!eventState)
             return [];
 
-        const teamIds = OpenShiftSelector.getEligibleTeamIds(eventState, user.id);
-        if (!teamIds.size)
-            return [];
-
-        const openShifts = eventState.shifts.getOpenShifts({
-            afterMs: currentTime.epochMilliseconds,
-            teamIds,
-        });
-        if (!openShifts.length)
-            return [];
-
         const timeZone = eventState.timeZone;
-        const myAssignments = eventState.shifts.getAssignmentsForVolunteer(user.id);
         const entries: OpenShiftEntry[] = [];
-        let assignmentCursor = 0;
 
-        for (const openShift of openShifts) {
-            const shift = eventState.shifts.getShift(openShift.shiftId);
-            const team = eventState.volunteers.getTeam(openShift.teamId);
-            if (!shift || !team)
-                continue;
-
+        for (const item of this.#collectOpenShiftsWithClash()) {
+            const { clashing, clashingShift, isOwnOffer, openShift, shift, team } = item;
             const start = toEventTime(openShift.startMs, timeZone);
             const end = toEventTime(openShift.endMs, timeZone);
 
-            const isOwnOffer = openShift.userId === user.id;
-            let clashing: EventShiftAssignment | undefined;
-            if (!isOwnOffer) {
-                while (assignmentCursor < myAssignments.length &&
-                    myAssignments[assignmentCursor].endMs <= openShift.startMs)
-                {
-                    assignmentCursor++;
-                }
-                if (assignmentCursor < myAssignments.length &&
-                    myAssignments[assignmentCursor].startMs < openShift.endMs)
-                {
-                    clashing = myAssignments[assignmentCursor];
-                }
-            }
-
-            const clashingShift = clashing
-                ? eventState.shifts.getShift(clashing.shiftId)
-                : undefined;
             const clash = clashing && clashingShift
                 ? {
                     time: formatTimeRange(
@@ -265,6 +234,59 @@ export class OpenShiftSelector {
         }
 
         return groupEntriesByDay(entries, timeZone);
+    }
+
+    #collectOpenShiftsWithClash(): OpenShiftWithClash[] {
+        const { currentTime, eventState, user } = this.#context;
+        if (!eventState)
+            return [];
+
+        const teamIds = OpenShiftSelector.getEligibleTeamIds(eventState, user.id);
+        if (!teamIds.size)
+            return [];
+
+        const openShifts = eventState.shifts.getOpenShifts({
+            afterMs: currentTime.epochMilliseconds,
+            teamIds,
+        });
+        if (!openShifts.length)
+            return [];
+
+        const myAssignments = eventState.shifts.getAssignmentsForVolunteer(user.id);
+        const results: OpenShiftWithClash[] = [];
+        let assignmentCursor = 0;
+
+        for (const openShift of openShifts) {
+            const shift = eventState.shifts.getShift(openShift.shiftId);
+            const team = eventState.volunteers.getTeam(openShift.teamId);
+            if (!shift || !team)
+                continue;
+
+            const isOwnOffer = openShift.userId === user.id;
+            let clashing: EventShiftAssignment | undefined;
+            let clashingShift: EventShift | undefined;
+            if (!isOwnOffer) {
+                while (assignmentCursor < myAssignments.length &&
+                    myAssignments[assignmentCursor].endMs <= openShift.startMs)
+                {
+                    assignmentCursor++;
+                }
+                if (assignmentCursor < myAssignments.length &&
+                    myAssignments[assignmentCursor].startMs < openShift.endMs)
+                {
+                    const candidate = myAssignments[assignmentCursor];
+                    const candidateShift = eventState.shifts.getShift(candidate.shiftId);
+                    if (candidateShift) {
+                        clashing = candidate;
+                        clashingShift = candidateShift;
+                    }
+                }
+            }
+
+            results.push({ clashing, clashingShift, isOwnOffer, openShift, shift, team });
+        }
+
+        return results;
     }
 
     /**

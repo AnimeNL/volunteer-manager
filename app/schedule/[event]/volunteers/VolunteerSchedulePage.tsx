@@ -162,6 +162,7 @@ export async function VolunteerSchedulePage(props: {
                 backupOffersEnabled={backupOffersEnabled}
                 eventSlug={scheduleContext.event.slug}
                 openShiftCount={openShiftCount}
+                openShiftsEnabled={openShiftsEnabled}
                 preferredSwapAssignmentId={preferredSwapAssignmentId}
                 schedule={schedule} />
         </Page>

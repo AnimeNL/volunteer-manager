@@ -120,6 +120,58 @@ describe('OpenShiftSelector', () => {
         expect(otherOffer.clash?.title).toBe('Heat Blasters');
     });
 
+    it('counts only claimable open shifts, excluding own offers and overlapping shifts', () => {
+        const eventState = buildTestEventState({
+            event: {
+                id: 15,
+                startTime: zdt('2026-04-17T12:00:00+02:00'),
+                endTime: zdt('2026-04-19T18:00:00+02:00'),
+            },
+            teams: [ { id: 2, slug: 'stewards', name: 'Stewards', enableDutyBook: true } ],
+            shifts: [
+                { id: 100, teamId: 2, categoryName: 'Steward', name: 'Own Offer' },
+                { id: 101, teamId: 2, categoryName: 'Steward', name: 'Overlapping' },
+                { id: 102, teamId: 2, categoryName: 'Steward', name: 'Adjacent' },
+                { id: 103, teamId: 2, categoryName: 'Steward', name: 'Free Later' },
+            ],
+            assignments: [
+                {
+                    id: 601, shiftId: 100, userId: 1, available: true,
+                    startMs: ms('2026-04-18T14:00:00+02:00'),
+                    endMs: ms('2026-04-18T16:00:00+02:00'),
+                },
+                {
+                    id: 602, shiftId: 101, userId: 99, available: true,
+                    startMs: ms('2026-04-18T15:00:00+02:00'),
+                    endMs: ms('2026-04-18T17:00:00+02:00'),
+                },
+                {
+                    id: 603, shiftId: 102, userId: 99, available: true,
+                    startMs: ms('2026-04-18T16:00:00+02:00'),
+                    endMs: ms('2026-04-18T18:00:00+02:00'),
+                },
+                {
+                    id: 604, shiftId: 103, userId: 99, available: true,
+                    startMs: ms('2026-04-18T19:00:00+02:00'),
+                    endMs: ms('2026-04-18T21:00:00+02:00'),
+                },
+            ],
+            volunteers: [
+                { id: 1, name: 'You', participations: [ { teamId: 2, roleId: 1 } ] },
+                { id: 99, name: 'Other', participations: [ { teamId: 2, roleId: 1 } ] },
+            ],
+            boundaryHours: { beforeStart: 2, afterEnd: 2 },
+        });
+
+        const context = {
+            currentTime: zdt('2026-04-18T12:00:00+02:00'),
+            eventState,
+            user: { id: 1 },
+        } as unknown as ScheduleAccessContext;
+
+        expect(new OpenShiftSelector(context).countOpenShifts()).toBe(2);
+    });
+
     it('prioritises 0-backup slots, excludes >= 3 coverage, and skips clashes', () => {
         const h10 = kSat('10:00');
         const h11 = h10 + kHourMs;

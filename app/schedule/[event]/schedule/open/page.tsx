@@ -43,31 +43,65 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
 
     const selector = new OpenShiftSelector(scheduleContext);
     const days = openShiftsEnabled ? selector.selectOpenShifts() : [];
-    const openCount = days.reduce((sum, day) => sum + day.entries.length, 0);
+    let totalCount = 0;
+    let claimableCount = 0;
+    for (const day of days) {
+        totalCount += day.entries.length;
+        for (const entry of day.entries) {
+            if (!entry.isOwnOffer && !entry.clash)
+                claimableCount++;
+        }
+    }
+
     const backupOffersData = backupOffersEnabled
         ? selector.selectBackupOffers({
             dailyLimit: settings['schedule-backup-offers-daily-limit'] ?? 2,
         })
         : undefined;
 
+    let headerDescription = 'Put yourself down for a 1-hour backup slot';
+    if (openShiftsEnabled) {
+        if (claimableCount > 0)
+            headerDescription = `${claimableCount} up for grabs`;
+        else if (totalCount > 0)
+            headerDescription = 'None available to claim';
+        else
+            headerDescription = 'All claimed for now';
+    }
+
+    const headerActions = openShiftsEnabled && backupOffersData
+        ? <OfferBackupButton data={backupOffersData} eventSlug={eventSlug} />
+        : undefined;
+
     return (
         <Page
             header={
                 <Header
-                    actions={
+                    actions={headerActions}
+                    description={headerDescription}
+                    icon={ <EventAvailableOutlinedIcon /> }
+                    title={openShiftsEnabled ? 'Open shifts' : 'Backup volunteering'} />
+            }>
+            { !openShiftsEnabled &&
+                <EmptyStateCard
+                    action={
                         backupOffersData
                             ? <OfferBackupButton data={backupOffersData} eventSlug={eventSlug} />
                             : undefined
                     }
-                    description={openCount > 0 ? `${openCount} up for grabs` : 'All claimed for now'}
-                    icon={ <EventAvailableOutlinedIcon /> }
-                    title="Open shifts" />
-            }>
-            { !days.length &&
+                    description={
+                        backupOffersData
+                            ? 'Choose a 1-hour slot where your team needs extra backup cover.'
+                            : 'Your teams don’t currently have backup shifts configured.'
+                    }
+                    title={
+                        backupOffersData ? 'Offer backup cover' : 'No backup shifts available'
+                    } /> }
+            { openShiftsEnabled && !days.length &&
                 <EmptyStateCard
                     description="All available shifts have been claimed. Check back later."
                     title="No open shifts right now" /> }
-            { days.length > 0 &&
+            { openShiftsEnabled && days.length > 0 &&
                 <Stack spacing={2} useFlexGap>
                     { days.map(day => (
                         <ScheduleSection

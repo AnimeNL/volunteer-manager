@@ -36,6 +36,7 @@ interface VolunteerScheduleProps {
     backupOffersEnabled?: boolean;
     eventSlug: string;
     openShiftCount?: number;
+    openShiftsEnabled?: boolean;
     preferredSwapAssignmentId?: number;
     schedule: VolunteerScheduleData;
 }
@@ -44,7 +45,12 @@ interface VolunteerScheduleProps {
  * Renders the M3 tonal button linking to `/schedule/[event]/schedule/open` when open shifts
  * are available or backup offers are enabled for the signed-in volunteer.
  */
-function renderOpenShiftsButton(eventSlug: string, count: number): React.ReactNode {
+function renderOpenShiftsButton(options: {
+    count: number;
+    eventSlug: string;
+    isBackupOnly: boolean;
+}): React.ReactNode {
+    const { count, eventSlug, isBackupOnly } = options;
     return (
         <Button
             component={Link}
@@ -66,9 +72,9 @@ function renderOpenShiftsButton(eventSlug: string, count: number): React.ReactNo
             }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
                 <AddIcon fontSize="small" />
-                <span>Up for another shift?</span>
+                <span>{isBackupOnly ? 'Offer backup cover?' : 'Up for another shift?'}</span>
             </Stack>
-            { count > 0 &&
+            { !isBackupOnly && count > 0 &&
                 <Typography
                     component="span"
                     variant="caption"
@@ -151,12 +157,13 @@ function renderOfferStatusAdornment(
  */
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
     const {
-        backupOffersEnabled = false, eventSlug, openShiftCount = 0,
+        backupOffersEnabled = false, eventSlug, openShiftCount = 0, openShiftsEnabled = false,
         preferredSwapAssignmentId, schedule,
     } = props;
     const {
         accessLevel, days, firstName, hasFavourites, hasShifts, id, isSelf, name, notes,
     } = schedule;
+    const isBackupOnly = !openShiftsEnabled && backupOffersEnabled;
     const showOpenShiftsButton = isSelf && (openShiftCount > 0 || backupOffersEnabled);
 
     const editableNotes = notes.filter(entry => entry.canEdit);
@@ -184,7 +191,8 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                             ? 'Your shifts haven’t been scheduled yet.'
                             : `${name} hasn’t been assigned any shifts yet.`
                     } />
-                { showOpenShiftsButton && renderOpenShiftsButton(eventSlug, openShiftCount) }
+                { showOpenShiftsButton &&
+                    renderOpenShiftsButton({ count: openShiftCount, eventSlug, isBackupOnly }) }
             </Stack>
         );
     }
@@ -262,7 +270,8 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                 </Alert> }
             <ExpandableScheduleGroup queryParam="shift">
                 { days.slice(0, openShiftsInsertIndex).map(renderDaySection) }
-                { showOpenShiftsButton && renderOpenShiftsButton(eventSlug, openShiftCount) }
+                { showOpenShiftsButton &&
+                    renderOpenShiftsButton({ count: openShiftCount, eventSlug, isBackupOnly }) }
                 { days.slice(openShiftsInsertIndex).map(renderDaySection) }
             </ExpandableScheduleGroup>
         </Stack>
