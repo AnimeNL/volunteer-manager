@@ -38,6 +38,20 @@ export async function dismissOverviewActionTile(tile: DismissibleOverviewActionT
 }
 
 /**
+ * Server Action restoring a single dismissed pre-arrival tile (`hotel` or `ticket`) for the
+ * signed-in volunteer.
+ */
+export async function restoreOverviewActionTile(tile: DismissibleOverviewActionTileId) {
+    return executeServerAction({ tile }, kDismissOverviewActionTileData, async (data, props) => {
+        await requireVolunteerAuthentication(props.authenticationContext);
+        await writeUserSetting(
+            props.user.id, kDismissibleOverviewTileSettings[data.tile], undefined);
+
+        return { success: true };
+    });
+}
+
+/**
  * Server Action restoring all dismissed pre-arrival tiles for the signed-in volunteer.
  */
 export async function resetOverviewActionTiles() {

@@ -80,11 +80,10 @@ async function OverviewActions(props: {
 
     return (
         <Stack spacing={1.25}>
-            { arrivalTiles.length > 0 &&
-                <OverviewTiles
-                    compact
-                    eventSlug={event.slug}
-                    tiles={arrivalTiles} /> }
+            <OverviewTiles
+                compact
+                eventSlug={event.slug}
+                tiles={arrivalTiles} />
             <OverviewTiles
                 dutyBookSubtitle={dutyBookSubtitle}
                 dutyBookUnread={dutyBookUnread}
