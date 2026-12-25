@@ -38,6 +38,11 @@ interface EmptyStateCardProps {
     action?: React.ReactNode;
 
     /**
+     * Optional status pill rendered between the medallion and the heading.
+     */
+    badge?: React.ReactNode;
+
+    /**
      * Explanatory message describing why no content is shown.
      */
     description: React.ReactNode;
@@ -53,6 +58,16 @@ interface EmptyStateCardProps {
     title?: React.ReactNode;
 
     /**
+     * Semantic heading element rendered for `title`. Defaults to `'h2'`.
+     */
+    titleComponent?: 'h1' | 'h2';
+
+    /**
+     * Typography variant for `title`. Defaults to `'subtitle1'`.
+     */
+    titleVariant?: 'h6' | 'subtitle1';
+
+    /**
      * Tonal palette role for the optional medallion icon badge. Defaults to `'secondary'`.
      */
     tone?: IconBadgeTone;
@@ -60,10 +75,19 @@ interface EmptyStateCardProps {
 
 /**
  * Shared Material Design 3 empty-state surface card displaying a centred tonal medallion, optional
- * heading, balanced description, and optional action control.
+ * status pill, heading, balanced description, and optional action control.
  */
 export function EmptyStateCard(props: EmptyStateCardProps) {
-    const { action, description, icon, title, tone = 'secondary' } = props;
+    const {
+        action,
+        badge,
+        description,
+        icon,
+        title,
+        titleComponent = 'h2',
+        titleVariant = 'subtitle1',
+        tone = 'secondary',
+    } = props;
 
     return (
         <Card>
@@ -85,9 +109,10 @@ export function EmptyStateCard(props: EmptyStateCardProps) {
                                 {icon}
                             </IconBadge>
                         </Box> }
+                    {badge}
                     <Stack spacing={0.5} sx={{ alignItems: 'center', maxWidth: 360 }}>
                         { !!title &&
-                            <Typography variant="subtitle1">
+                            <Typography component={titleComponent} variant={titleVariant}>
                                 {title}
                             </Typography> }
                         <Typography color="textSecondary" variant="body2">

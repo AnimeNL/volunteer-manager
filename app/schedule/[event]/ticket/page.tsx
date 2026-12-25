@@ -39,6 +39,7 @@ export default async function ScheduleTicketPage(props: PageProps<'/schedule/[ev
                     description={
                         `No ticket has been issued to your account for ${event.shortName} yet.`
                     }
+                    icon={ <ConfirmationNumberOutlinedIcon fontSize="large" /> }
                     title="No ticket available" /> }
             { !!ticket &&
                 <Alert severity="info">

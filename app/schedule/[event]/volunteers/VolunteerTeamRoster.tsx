@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import Box from '@mui/material/Box';
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
 import Stack from '@mui/material/Stack';
 
@@ -142,7 +143,9 @@ export function VolunteerTeamRoster(props: VolunteerTeamRosterProps) {
     if (!volunteers.length) {
         return (
             <EmptyStateCard
-                description={`No volunteers have been assigned to ${teamName} yet.`} />
+                description={`No volunteers have been assigned to ${teamName} yet.`}
+                icon={ <GroupOutlinedIcon fontSize="large" /> }
+                title="No volunteers assigned" />
         );
     }
 

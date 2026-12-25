@@ -188,7 +188,9 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                         isSelf
                             ? 'Your shifts haven’t been scheduled yet.'
                             : `${name} hasn’t been assigned any shifts yet.`
-                    } />
+                    }
+                    icon={ <EventNoteOutlinedIcon fontSize="large" /> }
+                    title="No shifts scheduled" />
                 { showOpenShiftsButton &&
                     renderOpenShiftsButton({ count: openShiftCount, eventSlug, isBackupOnly }) }
             </Stack>

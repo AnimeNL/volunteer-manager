@@ -82,6 +82,7 @@ export default async function ScheduleFeedbackPage(
                         'Your past feedback and our replies will appear here once you send your ' +
                         'first message.'
                     }
+                    emptyIcon={ <ForumOutlinedIcon fontSize="large" /> }
                     emptyTitle="No feedback shared yet"
                     groups={years}
                     queryParam="feedback"

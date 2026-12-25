@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import NoPhotographyOutlinedIcon from '@mui/icons-material/NoPhotographyOutlined';
@@ -14,9 +16,8 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import VideocamOffOutlinedIcon from '@mui/icons-material/VideocamOffOutlined';
-import { styled } from '@mui/material/styles';
 
-import { IconBadge } from '../components/IconBadge';
+import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScannerViewfinder } from './ScannerViewfinder';
 import { getQrDetector } from './createQrDetector';
 import { useQrScanner } from './useQrScanner';
@@ -147,24 +148,14 @@ export function QrScanner(props: QrScannerProps) {
                 onChange={handleFileSelected}
                 type="file" />
 
-            <Stack spacing={2} useFlexGap>
-                { !!blockedState &&
-                    <BlockedStateRoot spacing={2}>
-                        <IconBadge size="xl">
-                            {blockedState.icon}
-                        </IconBadge>
-                        <Stack spacing={0.5} sx={{ maxWidth: 380 }}>
-                            <Typography variant="subtitle1">
-                                {blockedState.title}
-                            </Typography>
-                            <Typography variant="body2" color="textSecondary">
-                                {blockedState.description}
-                            </Typography>
-                        </Stack>
+            { !!blockedState &&
+                <EmptyStateCard
+                    action={
                         <Stack
                             direction="row"
                             spacing={1}
-                            sx={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+                            sx={{ flexWrap: 'wrap', justifyContent: 'center' }}
+                            useFlexGap>
                             <Button
                                 onClick={scanner.retry}
                                 size="small"
@@ -181,44 +172,48 @@ export function QrScanner(props: QrScannerProps) {
                                 Scan from photo
                             </Button>
                         </Stack>
-                    </BlockedStateRoot> }
+                    }
+                    description={blockedState.description}
+                    icon={blockedState.icon}
+                    title={blockedState.title}
+                    tone={scanner.status === 'error' ? 'error' : 'warning'} /> }
 
-                { !blockedState &&
-                    <ScannerViewfinder
-                        canSwitchCamera={scanner.canSwitchCamera}
-                        flashActive={flashActive}
-                        hasTorch={scanner.hasTorch}
-                        initializing={scanner.status === 'initializing'}
-                        onPickPhoto={triggerFilePicker}
-                        onSwitchCamera={scanner.switchCamera}
-                        onToggleTorch={() => void scanner.toggleTorch()}
-                        torchEnabled={scanner.torchEnabled}
-                        videoRef={scanner.videoRef} /> }
+            { !blockedState &&
+                <Card>
+                    <CardContent>
+                        <Stack spacing={2} useFlexGap>
+                            <ScannerViewfinder
+                                canSwitchCamera={scanner.canSwitchCamera}
+                                flashActive={flashActive}
+                                hasTorch={scanner.hasTorch}
+                                initializing={scanner.status === 'initializing'}
+                                onPickPhoto={triggerFilePicker}
+                                onSwitchCamera={scanner.switchCamera}
+                                onToggleTorch={() => void scanner.toggleTorch()}
+                                torchEnabled={scanner.torchEnabled}
+                                videoRef={scanner.videoRef} />
 
-                { !!feedback?.error &&
-                    <Alert severity="error" onClose={() => setFeedback(undefined)}>
-                        {feedback.error}
-                    </Alert> }
+                            { !!feedback?.error &&
+                                <Alert severity="error" onClose={() => setFeedback(undefined)}>
+                                    {feedback.error}
+                                </Alert> }
 
-                { !!feedback?.barcode && !feedback.error &&
-                    <Alert severity={feedback.pending ? 'info' : 'success'}
-                           onClose={() => setFeedback(undefined)}>
-                        <Typography component="span" variant="body2">
-                            { feedback.pending ? 'Processing code: ' : 'Scanned code: ' }
-                        </Typography>
-                        <Typography component="span" sx={{ fontFamily: 'monospace' }} variant="body2">
-                            {feedback.barcode}
-                        </Typography>
-                    </Alert> }
-            </Stack>
+                            { !!feedback?.barcode && !feedback.error &&
+                                <Alert severity={feedback.pending ? 'info' : 'success'}
+                                       onClose={() => setFeedback(undefined)}>
+                                    <Typography component="span" variant="body2">
+                                        { feedback.pending ? 'Processing code: ' : 'Scanned code: ' }
+                                    </Typography>
+                                    <Typography
+                                        component="span"
+                                        sx={{ fontFamily: 'monospace' }}
+                                        variant="body2">
+                                        {feedback.barcode}
+                                    </Typography>
+                                </Alert> }
+                        </Stack>
+                    </CardContent>
+                </Card> }
         </>
     );
 }
-
-const BlockedStateRoot = styled(Stack)(({ theme }) => ({
-    alignItems: 'center',
-    backgroundColor: (theme.vars || theme).palette.background.default,
-    borderRadius: theme.shape.borderRadius,
-    padding: theme.spacing(4, 2.5),
-    textAlign: 'center',
-}));

@@ -22,6 +22,7 @@ import Typography from '@mui/material/Typography';
 import type { BackupOfferEmptyReason, BackupOffersData } from './OpenShiftSelector';
 import { FilterChip } from '../../components/ScheduleChips';
 import { HeaderActionButton } from '../../components/ActionPillButton';
+import { IconBadge } from '../../components/IconBadge';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { SelectableTile } from '../../components/SelectableTile';
 import { mixColor } from '../../lib/scheduleStyles';
@@ -288,11 +289,17 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                 textAlign: 'center',
                             }}>
                             { activeTeam.emptyReason === 'limit-reached' &&
-                                <StarBorderOutlinedIcon color="primary" /> }
+                                <IconBadge size="sm" tone="info">
+                                    <StarBorderOutlinedIcon fontSize="small" />
+                                </IconBadge> }
                             { activeTeam.emptyReason === 'all-clash' &&
-                                <EventBusyOutlinedIcon color="warning" /> }
+                                <IconBadge size="sm" tone="warning">
+                                    <EventBusyOutlinedIcon fontSize="small" />
+                                </IconBadge> }
                             { activeTeam.emptyReason === 'well-covered' &&
-                                <CheckCircleOutlinedIcon color="success" /> }
+                                <IconBadge size="sm" tone="secondary">
+                                    <CheckCircleOutlinedIcon fontSize="small" />
+                                </IconBadge> }
                             <Typography variant="subtitle2">{emptyCopy.title}</Typography>
                             <Typography color="textSecondary" variant="body2">
                                 {emptyCopy.description}

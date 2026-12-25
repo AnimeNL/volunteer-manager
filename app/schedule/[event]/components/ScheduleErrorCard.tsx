@@ -3,20 +3,15 @@
 
 import Link from '@app/LinkProxy';
 
-import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import SearchOffOutlinedIcon from '@mui/icons-material/SearchOffOutlined';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 
-import { IconBadge } from './IconBadge';
+import { EmptyStateCard } from './EmptyStateCard';
 import { Page } from './Page';
-import { mixColor } from '../lib/scheduleStyles';
 
 /**
  * Props accepted by the <ScheduleErrorCard> component.
@@ -31,6 +26,12 @@ interface ScheduleErrorCardProps {
      * Optional retry callback displayed as a primary action button on recoverable errors.
      */
     onRetry?: () => void;
+
+    /**
+     * When true, renders the card directly without wrapping it in `<Page>` (used outside
+     * `[event]` layout scope).
+     */
+    standalone?: boolean;
 
     /**
      * HTTP status code label (e.g. `401`, `403`, `404`, `500`).
@@ -60,64 +61,37 @@ function renderStatusIcon(statusCode: ScheduleErrorCardProps['statusCode']): Rea
  * `forbidden`, `not-found`, and `error` boundaries in the schedule portal.
  */
 export function ScheduleErrorCard(props: ScheduleErrorCardProps) {
-    const isServerError = props.statusCode === 500;
-    const tone = isServerError ? 'error' : 'warning';
-    const haloColor = isServerError
-        ? 'var(--mui-palette-error-main)'
-        : 'var(--mui-palette-warning-main)';
+    const tone = props.statusCode === 500 ? 'error' : 'warning';
 
-    return (
-        <Page>
-            <Card>
-                <CardContent sx={{ px: 3, py: 4.5 }}>
-                    <Stack
-                        spacing={1.75}
-                        sx={{ alignItems: 'center', textAlign: 'center' }}
-                        useFlexGap>
-                        <Box
-                            aria-hidden="true"
-                            sx={{
-                                alignItems: 'center',
-                                bgcolor: mixColor(haloColor, 14),
-                                borderRadius: '50%',
-                                display: 'inline-flex',
-                                height: 88,
-                                justifyContent: 'center',
-                                width: 88,
-                            }}>
-                            <IconBadge size="xl" tone={tone}>
-                                {renderStatusIcon(props.statusCode)}
-                            </IconBadge>
-                        </Box>
-                        <Chip color={tone} label={`Error ${props.statusCode}`} variant="tonal" />
-                        <Stack spacing={0.5} sx={{ alignItems: 'center', maxWidth: 380 }}>
-                            <Typography component="h1" variant="h6">
-                                {props.title}
-                            </Typography>
-                            <Typography color="textSecondary" variant="body2">
-                                {props.description}
-                            </Typography>
-                        </Stack>
-                        <Stack
-                            direction="row"
-                            spacing={1.5}
-                            sx={{ flexWrap: 'wrap', justifyContent: 'center', mt: 0.5 }}
-                            useFlexGap>
-                            { !!props.onRetry &&
-                                <Button onClick={props.onRetry} variant="contained">
-                                    Try again
-                                </Button> }
-                            <Button
-                                color={props.onRetry ? 'secondary' : 'primary'}
-                                LinkComponent={Link}
-                                href="/"
-                                variant="contained">
-                                Return to the Volunteer Portal
-                            </Button>
-                        </Stack>
-                    </Stack>
-                </CardContent>
-            </Card>
-        </Page>
+    const card = (
+        <EmptyStateCard
+            action={
+                <Stack
+                    direction="row"
+                    spacing={1.5}
+                    sx={{ flexWrap: 'wrap', justifyContent: 'center' }}
+                    useFlexGap>
+                    { !!props.onRetry &&
+                        <Button onClick={props.onRetry} variant="contained">
+                            Try again
+                        </Button> }
+                    <Button
+                        color={props.onRetry ? 'secondary' : 'primary'}
+                        LinkComponent={Link}
+                        href="/"
+                        variant="contained">
+                        Return to the Volunteer Portal
+                    </Button>
+                </Stack>
+            }
+            badge={ <Chip color={tone} label={`Error ${props.statusCode}`} variant="tonal" /> }
+            description={props.description}
+            icon={renderStatusIcon(props.statusCode)}
+            title={props.title}
+            titleComponent="h1"
+            titleVariant="h6"
+            tone={tone} />
     );
+
+    return props.standalone ? card : <Page>{card}</Page>;
 }

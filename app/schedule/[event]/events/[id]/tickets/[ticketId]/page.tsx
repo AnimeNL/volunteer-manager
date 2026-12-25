@@ -58,7 +58,9 @@ export default async function ScheduleEventTicketHoldersPage(
                 <EmptyStateCard
                     description={
                         `No active tickets have been issued for ${data.productName} yet.`
-                    } /> }
+                    }
+                    icon={ <ConfirmationNumberOutlinedIcon fontSize="large" /> }
+                    title="No tickets issued" /> }
             { data.holders.length > 0 &&
                 <TicketHoldersList holders={data.holders} /> }
         </Page>

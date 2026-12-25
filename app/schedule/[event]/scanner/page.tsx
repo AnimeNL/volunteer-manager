@@ -3,8 +3,6 @@
 
 import { notFound } from 'next/navigation';
 
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
 
 import { Header } from '../components/Header';
@@ -35,11 +33,7 @@ export default async function ScheduleScannerPage(props: PageProps<'/schedule/[e
                     icon={ <QrCodeScannerIcon /> }
                     title="Scanner" />
             }>
-            <Card>
-                <CardContent>
-                    <QrScanner eventSlug={event.slug} />
-                </CardContent>
-            </Card>
+            <QrScanner eventSlug={event.slug} />
         </Page>
     );
 }
