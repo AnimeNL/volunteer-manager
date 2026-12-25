@@ -26,6 +26,7 @@ interface OverviewBackupVolunteer {
     firstName: string;
     id: number;
     name: string;
+    teamColourDark: string;
     teamColourLight: string;
     teamName: string;
     until: string;
@@ -199,6 +200,7 @@ export class OverviewBackupSelector {
                 firstName: volunteer.firstName,
                 id: volunteer.id,
                 name: volunteer.name,
+                teamColourDark: team.colourDark,
                 teamColourLight: team.colourLight,
                 teamName: team.name,
                 until: formatDate(toEventTime(endMs, eventState.timeZone), 'HH:mm'),
@@ -255,6 +257,7 @@ export class OverviewBackupSelector {
                     minutesUntil: Math.max(
                         1, Math.ceil((assignment.startMs - this.#nowMs) / kMinuteMs)),
                     name: volunteer.name,
+                    teamColourDark: team.colourDark,
                     teamColourLight: team.colourLight,
                     teamName: team.name,
                     until: formatDate(toEventTime(assignment.endMs, eventState.timeZone), 'HH:mm'),

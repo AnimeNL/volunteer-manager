@@ -44,6 +44,7 @@ function UnseenVolunteerRow(props: {
                     name={volunteer.name}
                     showTeam={false}
                     subtitle={volunteer.shiftName}
+                    teamColourDark={volunteer.teamColourDark}
                     teamColourLight={volunteer.teamColourLight}
                     teamName={volunteer.teamName}
                     trailing={`in ${volunteer.minutesUntil}m`} />
@@ -121,6 +122,7 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
                             <Box sx={{ px: 1.5, pt: 1 }}>
                                 <TeamLabel
                                     color={group.items[0].teamColourLight}
+                                    colorDark={group.items[0].teamColourDark}
                                     name={group.label} />
                             </Box> }
                         { group.items.map(volunteer => (

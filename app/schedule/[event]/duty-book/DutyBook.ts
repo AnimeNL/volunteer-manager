@@ -16,6 +16,7 @@ import db, { kFileType, tDutyBook, tDutyBookAttachments, tDutyBookViewers, tStor
  */
 export interface DutyBookTeam {
     colour: string;
+    colourDark: string;
     id: number;
     name: string;
     slug: string;
@@ -47,6 +48,7 @@ export interface DutyBookIncident {
     redacted: boolean;
     summary?: string;
     teamColour: string;
+    teamColourDark: string;
     teamName: string;
     teamSlug: string;
     text?: string;
@@ -284,6 +286,7 @@ export class DutyBook {
                 redacted: !canAccessContent,
                 summary: canAccessContent ? (row.summary ?? undefined) : undefined,
                 teamColour: team.colour,
+                teamColourDark: team.colourDark,
                 teamName: team.name,
                 teamSlug: team.slug,
                 text: canAccessContent ? row.text : undefined,
@@ -361,6 +364,7 @@ export class DutyBook {
             .filter(team => volunteers.canSeeDutyBook(team.id))
             .map(team => ({
                 colour: team.colourLight,
+                colourDark: team.colourDark,
                 id: team.id,
                 name: team.name,
                 slug: team.slug,

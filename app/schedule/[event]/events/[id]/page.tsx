@@ -80,6 +80,7 @@ function resolveEventVolunteerShifts(
             startMs: assignment.startMs,
             state,
             teamColour: team?.colourLight,
+            teamColourDark: team?.colourDark,
             teamName: team?.name,
             time: formatTimeRange(start, end, { includeDay: true }),
             userId: assignment.userId,
@@ -122,6 +123,7 @@ function resolveEventShiftInstructions(
             shiftId: shift.id,
             shiftName: shift.name,
             teamColour: team.colourLight,
+            teamColourDark: team.colourDark,
             teamId: team.id,
             teamName: team.name,
         });
@@ -255,6 +257,7 @@ export default async function ScheduleEventPage(
         progress: shift.progress,
         state: shift.state,
         teamColour: shift.teamColour,
+        teamColourDark: shift.teamColourDark,
         teamName: shift.teamName,
         time: shift.time,
     }));

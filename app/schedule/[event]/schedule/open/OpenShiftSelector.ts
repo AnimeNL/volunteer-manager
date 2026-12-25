@@ -50,6 +50,7 @@ interface OpenShiftEntry {
     location?: string;
     startMs: number;
     teamColour: string;
+    teamColourDark: string;
     teamName: string;
     time: string;
     title: string;
@@ -88,6 +89,7 @@ interface BackupOfferTeamData {
     defaultStartMs?: number;
     emptyReason?: BackupOfferEmptyReason;
     teamColour: string;
+    teamColourDark: string;
     teamId: number;
     teamName: string;
 }
@@ -214,7 +216,8 @@ export class OpenShiftSelector {
                 isPast: false,
                 location: formatShiftLocationLabel(eventState, shift),
                 startMs: openShift.startMs,
-                teamColour: shift.colour ?? team.colourDark,
+                teamColour: shift.colour ?? team.colourLight,
+                teamColourDark: shift.colour ?? team.colourDark,
                 teamName: team.name,
                 time: formatTimeRange(start, end),
                 title: shift.name,
@@ -492,6 +495,7 @@ export class OpenShiftSelector {
             defaultStartMs: topCandidates[0]?.startMs,
             emptyReason,
             teamColour: team.colourLight,
+            teamColourDark: team.colourDark,
             teamId: team.id,
             teamName: team.name,
         };

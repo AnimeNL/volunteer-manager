@@ -115,7 +115,7 @@ export function TicketHoldersList(props: TicketHoldersListProps) {
                                                         fontSize="inherit" />
                                                 }
                                                 label={`${holder.count}×`}
-                                                size="small" />
+                                                variant="tonal" />
                                         </TooltipIconWrapper>
                                     </Tooltip>
                                 ) : undefined

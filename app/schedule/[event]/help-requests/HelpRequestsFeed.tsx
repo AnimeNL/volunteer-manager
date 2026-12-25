@@ -28,11 +28,11 @@ import { ExpandableScheduleGroup, ExpandableScheduleRow }
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
+import { TeamChip } from '../components/ScheduleChips';
 import { mixColor } from '../lib/scheduleStyles';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
 import { kCardBorderRadiusPx } from '../Constants';
-import { kHelpRequestColours } from '@components/HelpRequestColours';
 
 import { updateHelpRequest } from './HelpRequestActions';
 
@@ -45,19 +45,20 @@ interface HelpRequestsFeedProps {
     eventSlug: string;
 }
 
+const kTargetChipColours: Record<DisplayHelpRequestTarget, { dark: string; light: string }> = {
+    Crew: { dark: '#c9a792', light: '#5d4037' },
+    Nardo: { dark: '#d9b87c', light: '#8c5a12' },
+    Stewards: { dark: '#8ab4f8', light: '#303f9f' },
+};
+
 /**
- * Compact colour-coded pill identifying the target team for a display help request.
+ * Compact tonal pill identifying the target team for a display help request.
  */
 function TargetPill(props: { target: DisplayHelpRequestTarget }) {
-    const [ foreground, background ] = kHelpRequestColours[props.target];
+    const { dark, light } = kTargetChipColours[props.target];
     const label = props.target === 'Nardo' ? 'Advice' : props.target;
 
-    return (
-        <Chip
-            label={label}
-            size="small"
-            sx={{ backgroundColor: background, color: foreground, flexShrink: 0 }} />
-    );
+    return <TeamChip colourDark={dark} colourLight={light} label={label} />;
 }
 
 /**

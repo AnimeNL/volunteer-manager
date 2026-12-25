@@ -159,7 +159,10 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
                                     <ScheduleListRow
                                         key={entry.id}
                                         leading={
-                                            <TeamDot color={entry.teamColour} muted={isMuted} />
+                                            <TeamDot
+                                                color={entry.teamColour}
+                                                colorDark={entry.teamColourDark}
+                                                muted={isMuted} />
                                         }
                                         state={isMuted ? 'past' : undefined}
                                         subtitle={subtitle}

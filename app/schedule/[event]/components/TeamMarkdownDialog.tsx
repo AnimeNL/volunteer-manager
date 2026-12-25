@@ -21,6 +21,7 @@ export interface TeamMarkdownField {
     label: string;
     placeholder: string;
     teamColour?: string;
+    teamColourDark?: string;
 }
 
 interface TeamMarkdownDialogProps {
@@ -71,7 +72,10 @@ export function TeamMarkdownDialog(props: TeamMarkdownDialogProps) {
             title={title}>
             { fields.map(field => (
                 <Stack key={field.key} spacing={0.75}>
-                    <TeamLabel color={field.teamColour} name={field.label} />
+                    <TeamLabel
+                        color={field.teamColour}
+                        colorDark={field.teamColourDark}
+                        name={field.label} />
                     <TextFieldElement
                         fullWidth
                         minRows={minRows}

@@ -219,6 +219,7 @@ function OverviewAnnouncementsSection(props: { context: ScheduleAccessContext })
             announcements.push({
                 message,
                 teamColour: team.colourLight,
+                teamColourDark: team.colourDark,
                 teamId: team.id,
                 teamName: team.name,
                 updatedAtMs: team.announcementUpdatedMs,

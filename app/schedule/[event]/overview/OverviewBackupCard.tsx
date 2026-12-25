@@ -62,6 +62,7 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
                     name={volunteer.name}
                     showTeam={isMultiTeam}
                     subtitle={isMultiTeam ? `until ${volunteer.until}` : `Until ${volunteer.until}`}
+                    teamColourDark={volunteer.teamColourDark}
                     teamColourLight={volunteer.teamColourLight}
                     teamName={volunteer.teamName} />
             )) }
@@ -84,6 +85,7 @@ export function OverviewBackupCard(props: OverviewBackupCardProps) {
                             name={volunteer.name}
                             showTeam={isMultiTeam}
                             subtitle={`${volunteer.from}–${volunteer.until}`}
+                            teamColourDark={volunteer.teamColourDark}
                             teamColourLight={volunteer.teamColourLight}
                             teamName={volunteer.teamName} />
                     )) }

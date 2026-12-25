@@ -19,6 +19,7 @@ import { mixColor } from '../lib/scheduleStyles';
 export interface OverviewAnnouncement {
     message: string;
     teamColour: string;
+    teamColourDark: string;
     teamId: number;
     teamName: string;
     updatedAtMs?: number;
@@ -98,7 +99,10 @@ export function OverviewAnnouncements(props: OverviewAnnouncementsProps) {
                         { index > 0 && <Divider /> }
                         <Stack spacing={0.5}>
                             { showTeamHeaders &&
-                                <TeamLabel color={entry.teamColour} name={entry.teamName} /> }
+                                <TeamLabel
+                                    color={entry.teamColour}
+                                    colorDark={entry.teamColourDark}
+                                    name={entry.teamName} /> }
                             <Markdown content={entry.message} variant="body2" />
                         </Stack>
                     </Fragment>

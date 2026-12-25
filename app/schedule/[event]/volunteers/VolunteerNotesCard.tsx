@@ -70,7 +70,10 @@ export function VolunteerNotesCard(props: VolunteerNotesCardProps) {
                         <Fragment key={entry.teamId}>
                             { index > 0 && <Divider /> }
                             <Stack spacing={0.5}>
-                                <TeamLabel color={entry.teamColour} name={entry.teamName} />
+                                <TeamLabel
+                                    color={entry.teamColour}
+                                    colorDark={entry.teamColourDark}
+                                    name={entry.teamName} />
                                 <Markdown content={entry.notes!} variant="body2" />
                             </Stack>
                         </Fragment>

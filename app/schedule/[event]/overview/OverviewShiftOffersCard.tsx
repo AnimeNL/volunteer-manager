@@ -134,7 +134,10 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                                         display: 'inline-flex',
                                         maxWidth: '100%',
                                     }}>
-                                    <TeamDot color={offer.teamColourLight} size={6} />
+                                    <TeamDot
+                                        color={offer.teamColourLight}
+                                        colorDark={offer.teamColourDark}
+                                        size={6} />
                                     <Box
                                         component="span"
                                         sx={{

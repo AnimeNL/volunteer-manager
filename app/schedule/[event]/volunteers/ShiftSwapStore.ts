@@ -84,6 +84,11 @@ export interface IncomingShiftSwap {
     teamId: number;
 
     /**
+     * Dark-mode accent colour for the team.
+     */
+    teamColourDark: string;
+
+    /**
      * Light-mode accent colour for the team.
      */
     teamColourLight: string;
@@ -298,6 +303,7 @@ export class ShiftSwapStore {
                 swapToken: row.swapToken,
                 targetShiftName: tgtShift.name,
                 targetStartMs: tgt.startMs,
+                teamColourDark: team.colourDark,
                 teamColourLight: team.colourLight,
                 teamId: team.id,
                 teamName: team.name,

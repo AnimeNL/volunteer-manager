@@ -24,6 +24,7 @@ interface OverviewUnseenVolunteer {
     minutesUntil: number;
     name: string;
     shiftName: string;
+    teamColourDark: string;
     teamColourLight: string;
     teamName: string;
 }
@@ -118,6 +119,7 @@ export function selectOverviewUnseenShifts(
             minutesUntil: Math.max(1, Math.ceil((candidate.startMs - nowMs) / kMinuteMs)),
             name: volunteer.name,
             shiftName: candidate.shiftName,
+            teamColourDark: candidate.team.colourDark,
             teamColourLight: candidate.team.colourLight,
             teamName: candidate.team.name,
         });

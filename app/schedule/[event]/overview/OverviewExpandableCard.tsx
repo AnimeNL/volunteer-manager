@@ -24,6 +24,7 @@ interface OverviewVolunteerRowProps {
     name: string;
     showTeam: boolean;
     subtitle: string;
+    teamColourDark: string;
     teamColourLight: string;
     teamName: string;
     trailing?: React.ReactNode;
@@ -41,6 +42,7 @@ export function OverviewVolunteerRow(props: OverviewVolunteerRowProps) {
         name,
         showTeam,
         subtitle,
+        teamColourDark,
         teamColourLight,
         teamName,
         trailing,
@@ -53,7 +55,7 @@ export function OverviewVolunteerRow(props: OverviewVolunteerRowProps) {
                 direction="row"
                 spacing={0.75}
                 sx={{ alignItems: 'center', display: 'inline-flex', maxWidth: '100%' }}>
-                <TeamDot color={teamColourLight} size={6} />
+                <TeamDot color={teamColourLight} colorDark={teamColourDark} size={6} />
                 <Box
                     component="span"
                     sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

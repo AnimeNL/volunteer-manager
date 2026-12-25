@@ -53,18 +53,21 @@ function VolunteerNavigationItems(props: { data: NavigationData; relativePathnam
     const { areas, eventSlug, expandEvents, shiftStatus } = data;
 
     const areaItems = areas.map(area => {
+        const areaPath = `/areas/${area.id}`;
+        const selected = isNavigationPathActive(relativePathname, areaPath);
         const trailing = area.activeActivities > 0
-            ? <AreaActivityBadge count={area.activeActivities} />
+            ? <AreaActivityBadge count={area.activeActivities} selected={selected} />
             : undefined;
 
         return createNavigationSubItem(
-            eventSlug, relativePathname, `/areas/${area.id}`, area.id, area.name, trailing);
+            eventSlug, relativePathname, areaPath, area.id, area.name, trailing);
     });
 
     const isEventsActive = isExpandableNavigationPathActive(
         relativePathname, '/areas', areaItems.length > 0) ||
         isNavigationPathActive(relativePathname, '/events') ||
         isNavigationPathActive(relativePathname, '/locations');
+    const isScheduleActive = isNavigationPathActive(relativePathname, '/schedule');
 
     return (
         <>
@@ -72,8 +75,12 @@ function VolunteerNavigationItems(props: { data: NavigationData; relativePathnam
                 href={getSchedulePath(eventSlug, '/schedule')}
                 icon={ <AccessTimeIcon fontSize="small" /> }
                 label="Your schedule"
-                selected={isNavigationPathActive(relativePathname, '/schedule')}
-                trailing={ shiftStatus ? <ShiftStatusBadge status={shiftStatus} /> : undefined } />
+                selected={isScheduleActive}
+                trailing={
+                    shiftStatus
+                        ? <ShiftStatusBadge selected={isScheduleActive} status={shiftStatus} />
+                        : undefined
+                } />
 
             <ExpandableNavigationSection
                 activeIcon={ <EventNoteIcon fontSize="small" /> }
@@ -95,7 +102,7 @@ function VolunteerNavigationItems(props: { data: NavigationData; relativePathnam
  * Minimalist semantic status dot indicating an active (green) or upcoming (orange) shift on the
  * "Your schedule" desktop navigation item.
  */
-function ShiftStatusBadge(props: { status: NavigationShiftStatus }) {
+function ShiftStatusBadge(props: { selected: boolean; status: NavigationShiftStatus }) {
     const label = props.status === 'active'
         ? 'Active shift'
         : 'Upcoming shift within 30 minutes';
@@ -106,6 +113,7 @@ function ShiftStatusBadge(props: { status: NavigationShiftStatus }) {
                 animation={props.status === 'active' ? 'breathe' : 'none'}
                 aria-label={label}
                 severity={props.status === 'active' ? 'success' : 'warning'}
+                surface={props.selected ? 'secondary' : 'shell'}
                 title={label}
                 variant="dot" />
         </Box>
@@ -115,7 +123,7 @@ function ShiftStatusBadge(props: { status: NavigationShiftStatus }) {
 /**
  * Compact tonal pill displaying the number of active events in a program area.
  */
-function AreaActivityBadge(props: { count: number }) {
+function AreaActivityBadge(props: { count: number; selected: boolean }) {
     const label = pluralize(props.count, 'active event');
 
     return (
@@ -123,8 +131,8 @@ function AreaActivityBadge(props: { count: number }) {
             <Badge
                 aria-label={label}
                 count={props.count}
-                severity="secondary"
-                surface="shell"
+                severity={props.selected ? 'primary' : 'secondary'}
+                surface={props.selected ? 'secondary' : 'shell'}
                 title={label} />
         </Box>
     );

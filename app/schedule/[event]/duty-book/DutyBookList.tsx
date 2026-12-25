@@ -142,6 +142,7 @@ export function DutyBookList(props: DutyBookListProps) {
                                     key={team.slug}
                                     active={active}
                                     colour={team.colour}
+                                    colourDark={team.colourDark}
                                     label={team.name}
                                     onClick={() => void setTeamParam(active ? null : team.slug)} />
                             );

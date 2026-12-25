@@ -28,6 +28,11 @@ interface FilterChipProps {
     colour?: string;
 
     /**
+     * Optional dark-mode team identity colour rendered as a leading dot while inactive.
+     */
+    colourDark?: string;
+
+    /**
      * Whether interaction is temporarily disabled.
      */
     disabled?: boolean;
@@ -48,10 +53,10 @@ interface FilterChipProps {
  * Transitions to a tonal secondary pill with a leading check icon when active.
  */
 export function FilterChip(props: FilterChipProps) {
-    const { active, colour, disabled = false, label, onClick } = props;
+    const { active, colour, colourDark, disabled = false, label, onClick } = props;
     const icon = active
         ? <CheckIcon fontSize="inherit" />
-        : (colour ? <TeamDot color={colour} size={8} /> : undefined);
+        : (colour ? <TeamDot color={colour} colorDark={colourDark} size={8} /> : undefined);
 
     return (
         <StyledFilterChip

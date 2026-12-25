@@ -17,9 +17,15 @@ interface TeamDotProps {
     className?: string;
 
     /**
-     * CSS colour value for the dot. Defaults to `'primary.main'`.
+     * CSS colour value for the dot (light mode when `colorDark` is also supplied).
+     * Defaults to `'primary.main'`.
      */
     color?: string;
+
+    /**
+     * Optional dark-mode CSS colour override for the dot.
+     */
+    colorDark?: string;
 
     /**
      * Whether to dim the dot (e.g. for past or finished shifts).
@@ -37,7 +43,7 @@ interface TeamDotProps {
  * details.
  */
 export function TeamDot(props: TeamDotProps) {
-    const { className, color = 'primary.main', muted = false, size = 8 } = props;
+    const { className, color = 'primary.main', colorDark, muted = false, size = 8 } = props;
 
     return (
         <Box
@@ -50,6 +56,9 @@ export function TeamDot(props: TeamDotProps) {
                 height: size,
                 opacity: muted ? 0.45 : undefined,
                 width: size,
+                ...(colorDark && colorDark !== color && {
+                    '.dark &': { bgcolor: colorDark },
+                }),
             }} />
     );
 }
@@ -59,6 +68,7 @@ export function TeamDot(props: TeamDotProps) {
  */
 interface TeamLabelProps {
     color?: string;
+    colorDark?: string;
     name: string;
 }
 
@@ -68,7 +78,7 @@ interface TeamLabelProps {
 export function TeamLabel(props: TeamLabelProps) {
     return (
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-            <TeamDot color={props.color} />
+            <TeamDot color={props.color} colorDark={props.colorDark} />
             <Typography color="textSecondary" variant="overline">
                 {props.name}
             </Typography>

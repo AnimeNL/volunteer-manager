@@ -54,6 +54,7 @@ export function OverviewShiftSwapsCard(props: OverviewShiftSwapsCardProps) {
                     name={swap.requesterName}
                     showTeam={isMultiTeam}
                     subtitle={`${swap.targetShiftName} ↔ ${swap.requesterShiftName}`}
+                    teamColourDark={swap.teamColourDark}
                     teamColourLight={swap.teamColourLight}
                     teamName={swap.teamName}
                     trailing="Review" />

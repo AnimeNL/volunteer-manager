@@ -78,6 +78,7 @@ function TeamChipField(props: { teams: readonly DutyBookTeam[] }) {
                     key={team.slug}
                     active={field.value === team.slug}
                     colour={team.colour}
+                    colourDark={team.colourDark}
                     label={team.name}
                     onClick={() => field.onChange(team.slug)} />
             )) }

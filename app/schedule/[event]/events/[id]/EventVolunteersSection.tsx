@@ -25,6 +25,7 @@ export interface EventVolunteerRow {
     progress?: number;
     state: ScheduleListRowState;
     teamColour?: string;
+    teamColourDark?: string;
     teamName?: string;
     time: string;
 }
@@ -73,6 +74,7 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
                     leading={
                         <TeamDot
                             color={shift.teamColour}
+                            colorDark={shift.teamColourDark}
                             muted={shift.state === 'past'} />
                     }
                     progress={shift.progress}

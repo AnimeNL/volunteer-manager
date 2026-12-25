@@ -31,6 +31,7 @@ export interface VolunteerShiftPerson {
     isCrossTeam: boolean;
     name: string;
     teamColour?: string;
+    teamColourDark?: string;
     teamName?: string;
     until?: string;
 }
@@ -149,6 +150,7 @@ export interface VolunteerTeamNote {
     canEdit: boolean;
     notes?: string;
     teamColour: string;
+    teamColourDark: string;
     teamId: number;
     teamName: string;
     teamSlug: string;
@@ -194,6 +196,7 @@ export interface VolunteerTeamSummary {
     activeCount: number;
     activeFirstNames: string[];
     colour: string;
+    colourDark: string;
     isUserTeam: boolean;
     name: string;
     slug: string;
@@ -398,6 +401,7 @@ export class VolunteerDirectory {
                 activeCount: activeFirstNames.length,
                 activeFirstNames,
                 colour: team.colourLight,
+                colourDark: team.colourDark,
                 isUserTeam: volunteerAccess.isMemberTeam(team.id),
                 name: team.name,
                 slug: team.slug,
@@ -548,6 +552,7 @@ export class VolunteerDirectory {
             isCrossTeam,
             name: volunteer.name,
             teamColour: team?.colourLight,
+            teamColourDark: team?.colourDark,
             teamName: isCrossTeam ? team?.name : undefined,
             until: timing === 'until'
                 ? formatDate(toEventTime(otherAssignment.endMs, eventState.timeZone), 'HH:mm')
@@ -929,6 +934,7 @@ export class VolunteerDirectory {
                 canEdit,
                 notes: trimmedNotes || undefined,
                 teamColour: team.colourLight,
+                teamColourDark: team.colourDark,
                 teamId: team.id,
                 teamName: team.name,
                 teamSlug: team.slug,
@@ -1011,6 +1017,7 @@ export class VolunteerDirectory {
         return {
             activeCount,
             colour: team.colourLight,
+            colourDark: team.colourDark,
             isUserTeam: volunteerAccess.isMemberTeam(team.id),
             name: team.name,
             slug: team.slug,

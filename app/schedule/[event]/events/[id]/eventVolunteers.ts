@@ -24,6 +24,7 @@ export interface EventVolunteerShift {
     startMs: number;
     state: ScheduleListRowState;
     teamColour?: string;
+    teamColourDark?: string;
     teamName?: string;
     time: string;
     userId: number;

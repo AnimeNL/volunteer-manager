@@ -21,6 +21,7 @@ export interface EventShiftInstruction {
     shiftId: number;
     shiftName: string;
     teamColour?: string;
+    teamColourDark?: string;
     teamId: number;
     teamName: string;
 }
@@ -67,6 +68,7 @@ export function EventInstructionsSection(props: EventInstructionsSectionProps) {
                 label,
                 placeholder: `Instructions for ${label}…`,
                 teamColour: entry.teamColour,
+                teamColourDark: entry.teamColourDark,
             };
         });
 
@@ -120,7 +122,10 @@ export function EventInstructionsSection(props: EventInstructionsSectionProps) {
                             <Box sx={{ flexShrink: 0, width: 20 }} /> }
                         <Stack spacing={0.5} sx={{ flex: '1 1 auto', minWidth: 0 }}>
                             { showTeamHeaders &&
-                                <TeamLabel color={entry.teamColour} name={label} /> }
+                                <TeamLabel
+                                    color={entry.teamColour}
+                                    colorDark={entry.teamColourDark}
+                                    name={label} /> }
                             <Markdown content={entry.description!} variant="body2" />
                         </Stack>
                     </Stack>

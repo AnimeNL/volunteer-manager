@@ -11,6 +11,7 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
+import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import Grid from '@mui/material/Grid';
@@ -25,7 +26,7 @@ import { FilterChip } from '../../components/ScheduleChips';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { mixColor } from '../../lib/scheduleStyles';
 
-import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../../Constants';
+import { kIconBadgeSmBorderRadiusPx } from '../../Constants';
 
 import { offerBackupShift } from './BackupOfferActions';
 
@@ -179,6 +180,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                     key={team.teamId}
                                     active={team.teamId === activeTeam.teamId}
                                     colour={team.teamColour}
+                                    colourDark={team.teamColourDark}
                                     disabled={submitting}
                                     label={team.teamName}
                                     onClick={() => handleSelectTeam(team.teamId)} />
@@ -250,9 +252,10 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                                                     {slot.periodLabel}
                                                                 </Typography>
                                                                 { slot.noCover &&
-                                                                    <NoCoverBadge variant="caption">
-                                                                        No cover
-                                                                    </NoCoverBadge> }
+                                                                    <Chip
+                                                                        color="warning"
+                                                                        label="No cover"
+                                                                        variant="tonal" /> }
                                                             </Stack>
                                                             <Typography
                                                                 sx={{
@@ -304,21 +307,6 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
         </>
     );
 }
-
-const NoCoverBadge = styled(Typography)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: mixColor(palette.warning.main, 16),
-        borderRadius: kPillBorderRadius,
-        color: palette.warning.main,
-        fontWeight: 600,
-        padding: theme.spacing(0.125, 0.75),
-        ...theme.applyStyles('dark', {
-            backgroundColor: mixColor(palette.warning.main, 22),
-        }),
-    };
-});
 
 const SlotTile = styled(ButtonBase, {
     shouldForwardProp: prop => prop !== 'selected',
