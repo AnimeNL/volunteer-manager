@@ -1,6 +1,6 @@
 {
   "name": "volunteer-manager-animecon",
-  "version": "6.3.0",
+  "version": "6.4.0",
   "description": "AnimeCon Volunteer Manager",
   "scripts": {
     "sync-db": "node scripts/ts-sql.build.mjs",
