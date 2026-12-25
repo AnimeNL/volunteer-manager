@@ -11,6 +11,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
 import InputBase, { inputBaseClasses } from '@mui/material/InputBase';
 import SearchIcon from '@mui/icons-material/Search';
+import Tooltip from '@mui/material/Tooltip';
 import { styled } from '@mui/material/styles';
 
 import type { SearchEngine } from './SearchEngine';
@@ -56,14 +57,16 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
     const [ activeIndex, setActiveIndex ] = useState<number>(0);
     const [ loadingScope, setLoadingScope ] = useState<string | undefined>();
     const [ prevPathname, setPrevPathname ] = useState<string>(pathname);
+    const [ prevSearchEnabled, setPrevSearchEnabled ] = useState<boolean>(searchEnabled);
     const [ engineState, setEngineState ] = useState<{
         engine?: SearchEngine;
         error?: SearchLoadError;
         scope: string;
     }>(() => ({ engine: cachedEngine, scope: activeScope }));
 
-    if (pathname !== prevPathname) {
+    if (pathname !== prevPathname || searchEnabled !== prevSearchEnabled) {
         setPrevPathname(pathname);
+        setPrevSearchEnabled(searchEnabled);
         setFocused(false);
         setQuery('');
         setActiveIndex(0);
@@ -196,47 +199,65 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
         }
     }
 
+    const dock = (
+        <SearchDock
+            aria-disabled={!searchEnabled || undefined}
+            disabled={!searchEnabled}
+            onClick={searchEnabled ? () => inputRef.current?.focus() : undefined}
+            onMouseDown={searchEnabled ? handleDockMouseDown : undefined}
+            onMouseEnter={searchEnabled ? () => {
+                if (!loadError)
+                    void warmSearchIndex();
+            } : undefined}
+            onPointerDown={searchEnabled ? () => void warmSearchIndex() : undefined}
+            ref={setDockElement}
+            role="search">
+            <SearchIcon
+                fontSize="small"
+                sx={{
+                    color: searchEnabled ? 'text.secondary' : 'text.disabled',
+                    flexShrink: 0,
+                }} />
+            <InputBase
+                disabled={!searchEnabled}
+                fullWidth
+                inputProps={{
+                    'aria-activedescendant': activeDescendantId,
+                    'aria-autocomplete': 'list',
+                    'aria-controls': overlayOpen ? listboxId : undefined,
+                    'aria-expanded': overlayOpen,
+                    'aria-label': 'Search schedule',
+                    role: 'combobox',
+                }}
+                inputRef={inputRef}
+                onBlur={() => setFocused(false)}
+                onChange={handleQueryChange}
+                onFocus={handleInputFocus}
+                onKeyDown={handleInputKeyDown}
+                placeholder={
+                    searchEnabled ? 'Search shifts, events, volunteers…' : 'Search unavailable'
+                }
+                sx={{ [`& .${inputBaseClasses.input}`]: { p: 0 } }}
+                value={query} />
+            { searchEnabled && query.length > 0 &&
+                <IconButton
+                    aria-label="Clear search"
+                    onClick={handleClear}
+                    onMouseDown={event => event.preventDefault()}
+                    size="small"
+                    sx={{ color: 'text.secondary' }}>
+                    <CloseIcon fontSize="small" />
+                </IconButton> }
+        </SearchDock>
+    );
+
     return (
         <>
-            <SearchDock
-                onClick={() => inputRef.current?.focus()}
-                onMouseDown={handleDockMouseDown}
-                onMouseEnter={() => {
-                    if (!loadError)
-                        void warmSearchIndex();
-                }}
-                onPointerDown={() => void warmSearchIndex()}
-                ref={setDockElement}
-                role="search">
-                <SearchIcon fontSize="small" sx={{ color: 'text.secondary', flexShrink: 0 }} />
-                <InputBase
-                    fullWidth
-                    inputProps={{
-                        'aria-activedescendant': activeDescendantId,
-                        'aria-autocomplete': 'list',
-                        'aria-controls': overlayOpen ? listboxId : undefined,
-                        'aria-expanded': overlayOpen,
-                        'aria-label': 'Search schedule',
-                        role: 'combobox',
-                    }}
-                    inputRef={inputRef}
-                    onBlur={() => setFocused(false)}
-                    onChange={handleQueryChange}
-                    onFocus={handleInputFocus}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder="Search shifts, events, volunteers…"
-                    sx={{ [`& .${inputBaseClasses.input}`]: { p: 0 } }}
-                    value={query} />
-                { query.length > 0 &&
-                    <IconButton
-                        aria-label="Clear search"
-                        onClick={handleClear}
-                        onMouseDown={event => event.preventDefault()}
-                        size="small"
-                        sx={{ color: 'text.secondary' }}>
-                        <CloseIcon fontSize="small" />
-                    </IconButton> }
-            </SearchDock>
+            { searchEnabled && dock }
+            { !searchEnabled &&
+                <Tooltip title="Search isn’t available on this page">
+                    {dock}
+                </Tooltip> }
 
             <SearchOverlay
                 activeIndex={safeActiveIndex}
@@ -254,7 +275,9 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
     );
 }
 
-const SearchDock = styled(Box)(({ theme }) => {
+const SearchDock = styled(Box, {
+    shouldForwardProp: prop => prop !== 'disabled',
+})<{ disabled: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -263,7 +286,6 @@ const SearchDock = styled(Box)(({ theme }) => {
         borderRadius: kPillBorderRadius,
         boxShadow: `0 1px 2px ${mixColor(palette.common.black, 5)}`,
         color: palette.text.primary,
-        cursor: 'text',
         display: 'flex',
         flex: '1 1 auto',
         gap: theme.spacing(1),
@@ -280,18 +302,32 @@ const SearchDock = styled(Box)(({ theme }) => {
             boxShadow: `0 0 0 1px ${mixColor(palette.divider, 65)}`,
         }),
 
-        '&:hover': {
-            backgroundColor: mixColor(palette.m3.dock, 95, palette.text.primary),
-            boxShadow: `0 2px 6px ${mixColor(palette.common.black, 8)}`,
+        variants: [
+            {
+                props: { disabled: false },
+                style: {
+                    cursor: 'text',
+                    '&:hover': {
+                        backgroundColor: mixColor(palette.m3.dock, 95, palette.text.primary),
+                        boxShadow: `0 2px 6px ${mixColor(palette.common.black, 8)}`,
 
-            ...theme.applyStyles('dark', {
-                backgroundColor: mixColor(palette.m3.dock, 92, palette.text.primary),
-                boxShadow: `0 0 0 1px ${palette.divider}`,
-            }),
-        },
-
-        '&:focus-within': {
-            backgroundColor: palette.m3.dockActive,
-        },
+                        ...theme.applyStyles('dark', {
+                            backgroundColor: mixColor(palette.m3.dock, 92, palette.text.primary),
+                            boxShadow: `0 0 0 1px ${palette.divider}`,
+                        }),
+                    },
+                    '&:focus-within': {
+                        backgroundColor: palette.m3.dockActive,
+                    },
+                },
+            },
+            {
+                props: { disabled: true },
+                style: {
+                    color: palette.text.disabled,
+                    cursor: 'default',
+                },
+            },
+        ],
     };
 });

@@ -269,11 +269,13 @@ export class SearchEngine {
         }
 
         for (const [
-            id, label, plainText, teamName, teamColour, hidden,
+            id, label, plainText, teamSlug, teamName, teamColour, hidden,
         ] of payload.dutyBookEntries) {
             entries.push(this.#createEntry({
                 hidden: hidden === 1 || undefined,
-                href: getSchedulePath(eventSlug, `/duty-book?incident=${id}`),
+                href: getSchedulePath(
+                    eventSlug,
+                    `/duty-book?team=${encodeURIComponent(teamSlug)}&incident=${id}`),
                 id: `duty-book:${id}`,
                 label,
                 plainAnswer: plainText || undefined,

@@ -55,6 +55,7 @@ export interface SearchIndexPayload {
         id: number,
         label: string,
         plainText: string,
+        teamSlug: string,
         teamName: string,
         teamColour: string,
         hidden: 0 | 1,

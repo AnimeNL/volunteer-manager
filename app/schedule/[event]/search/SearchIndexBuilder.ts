@@ -112,7 +112,7 @@ export class SearchIndexBuilder {
 
         const scheduleProgram = eventState?.scheduleProgram;
         const etag = SearchIndexBuilder.#computeETag([
-            'v2',
+            'v3',
             event.id,
             user.id,
             SearchIndexBuilder.#getObjectRevision(scheduleProgram),
@@ -168,6 +168,7 @@ export class SearchIndexBuilder {
                 entry.id,
                 label,
                 normalizedText,
+                team.slug,
                 team.name,
                 team.colourLight,
                 entry.hidden ? 1 : 0,

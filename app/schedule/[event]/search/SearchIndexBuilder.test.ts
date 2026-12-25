@@ -301,12 +301,13 @@ describe('SearchIndexBuilder', () => {
 
         const engine = new SearchEngine(payload!, '2026');
         const badgeResults = engine.search('registration');
-        expect(badgeResults.some(item => item.id === 'duty-book:101')).toBe(true);
+        const visibleEntry = badgeResults.find(item => item.id === 'duty-book:101');
+        expect(visibleEntry?.href).toBe('/schedule/2026/duty-book?team=crew-care&incident=101');
         expect(badgeResults.some(item => item.id === 'duty-book:102')).toBe(false);
 
         const radioResults = engine.search('broken radio');
         const selfHidden = radioResults.find(item => item.id === 'duty-book:103');
         expect(selfHidden?.hidden).toBe(true);
-        expect(selfHidden?.href).toBe('/schedule/2026/duty-book?incident=103');
+        expect(selfHidden?.href).toBe('/schedule/2026/duty-book?team=crew-care&incident=103');
     });
 });
