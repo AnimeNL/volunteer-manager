@@ -14,7 +14,7 @@ import { formatTicketProductName } from '../lib/format';
  * Aggregated ticket holder entry for a program event's ticket product, merging tickets that share
  * the same holder name and order number.
  */
-interface EventTicketHolder {
+export interface EventTicketHolder {
     count: number;
     id: string;
     name: string;

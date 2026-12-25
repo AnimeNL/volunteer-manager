@@ -1,20 +1,20 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Link from '@app/LinkProxy';
 import { notFound } from 'next/navigation';
 
-import Chip from '@mui/material/Chip';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import Button from '@mui/material/Button';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
-import Tooltip from '@mui/material/Tooltip';
 
 import { EmptyStateCard } from '../../../../components/EmptyStateCard';
 import { EventTickets } from '../../../EventTickets';
 import { Header } from '../../../../components/Header';
 import { Page } from '../../../../components/Page';
-import { ScheduleListRow } from '../../../../components/ScheduleList';
-import { ScheduleSection } from '../../../../components/ScheduleSection';
-import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
+import { TicketHoldersList } from './TicketHoldersList';
 import { createScheduleMetadataFn } from '../../../../lib/generateScheduleMetadata';
+import { getSchedulePath } from '../../../../lib/navigationTypes';
 import { parsePositiveId, pluralize } from '../../../../lib/format';
 import { requireScheduleAccess } from '../../../../lib/access';
 
@@ -44,10 +44,22 @@ export default async function ScheduleEventTicketHoldersPage(
     if (!data)
         notFound();
 
+    const eventHref = getSchedulePath(event.slug, `/events/${activity.id}`);
+
     return (
         <Page
             header={
                 <Header
+                    actions={
+                        <Button
+                            LinkComponent={Link}
+                            href={eventHref}
+                            size="small"
+                            startIcon={ <ArrowBackIcon fontSize="small" /> }
+                            variant="text">
+                            Event
+                        </Button>
+                    }
                     description={
                         `${data.productName} · ${pluralize(data.totalTickets, 'ticket')}`
                     }
@@ -60,31 +72,7 @@ export default async function ScheduleEventTicketHoldersPage(
                         `No active tickets have been issued for ${data.productName} yet.`
                     } /> }
             { data.holders.length > 0 &&
-                <ScheduleSection title="Ticket holders">
-                    { data.holders.map(holder =>
-                        <ScheduleListRow
-                            key={holder.id}
-                            badge={
-                                holder.count > 1 ? (
-                                    <Tooltip title={pluralize(holder.count, 'ticket')}>
-                                        <TooltipIconWrapper>
-                                            <Chip
-                                                aria-label={pluralize(holder.count, 'ticket')}
-                                                color="primary"
-                                                icon={
-                                                    <ConfirmationNumberOutlinedIcon
-                                                        fontSize="inherit" />
-                                                }
-                                                label={`${holder.count}×`}
-                                                size="small" />
-                                        </TooltipIconWrapper>
-                                    </Tooltip>
-                                ) : undefined
-                            }
-                            title={holder.name}
-                            trailing={holder.orderNumber}
-                            virtualizeHeight={44} /> ) }
-                </ScheduleSection> }
+                <TicketHoldersList holders={data.holders} /> }
         </Page>
     );
 }

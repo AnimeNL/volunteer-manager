@@ -189,7 +189,8 @@ Lets leads share up-to-date shift briefings right on the relevant festival event
 ### Checking Ticket Holders for Ticketed Events
 Helps you check who holds a valid ticket at the door for workshops, concerts, or special sessions.
 * Open the event under **Events** and tap the ticket row under **Tickets sold**.
-* Review the alphabetical list of ticket holders, ticket counts, and order numbers.
+* Review the alphabetical list of ticket holders, ticket counts, and order numbers, or filter by
+  name or order number at the top.
 
 ### Managing Duty Book Entries
 Lets leads review hidden entries, non-public photos, and make corrections when a volunteer asks.
