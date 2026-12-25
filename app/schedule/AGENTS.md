@@ -69,6 +69,19 @@ near-complete coverage, offline support is not the highest priority.
   and show them conditionally only for relevant users when something needs attention. Explicitly
   question and push back against proposed UI that does not benefit everyone, particularly when an
   alternative exists that does.
+* **Key user journeys**: Consult `app/schedule/README.md` before changing how users interact with
+  the portal. It documents the key user journeys, which we want to keep simple, discoverable, and
+  consistent (update `README.md` whenever those journeys change).
+
+## Community Tone, Trust & Privacy
+* **Supportive community tone**: Volunteers are unpaid community members, not managed staff. Avoid
+  surveillance-feeling UI, attendance scoring, leaderboards, or gamification. Frame operational
+  helpers (such as *Haven’t checked schedule*) as supportive safety nets to prevent accidental
+  misses rather than enforcement.
+* **Privacy & on-site discretion**: Strictly uphold `VolunteerAccess` boundaries (team isolation,
+  private Senior notes, phone number visibility, hidden Duty Book entries). Assume phones may be
+  glanced at over a shoulder on a crowded floor, and avoid surfacing sensitive personal or incident
+  details where they are not needed.
 
 ## Routing, Caching & Data Loading
 * `app/schedule/layout.tsx` opts the schedule portal out of Cache Components instant
