@@ -91,10 +91,6 @@ const StyledBackButton = styled(IconButton)(({ theme }) => {
         height: 46,
         width: 46,
 
-        [theme.breakpoints.up('md')]: {
-            borderRadius: theme.spacing(0.75),
-        },
-
         '&:hover': {
             backgroundColor: palette.secondary.main,
             filter: 'brightness(0.95)',

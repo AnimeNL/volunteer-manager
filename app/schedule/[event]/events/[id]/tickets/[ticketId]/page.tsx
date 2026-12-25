@@ -1,11 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Link from '@app/LinkProxy';
 import { notFound } from 'next/navigation';
 
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import Button from '@mui/material/Button';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 
 import { EmptyStateCard } from '../../../../components/EmptyStateCard';
@@ -50,20 +47,11 @@ export default async function ScheduleEventTicketHoldersPage(
         <Page
             header={
                 <Header
-                    actions={
-                        <Button
-                            LinkComponent={Link}
-                            href={eventHref}
-                            size="small"
-                            startIcon={ <ArrowBackIcon fontSize="small" /> }
-                            variant="text">
-                            Event
-                        </Button>
-                    }
                     description={
                         `${data.productName} · ${pluralize(data.totalTickets, 'ticket')}`
                     }
                     icon={ <ConfirmationNumberOutlinedIcon /> }
+                    parent={{ href: eventHref, label: 'Event' }}
                     title={activity.title} />
             }>
             { !data.holders.length &&

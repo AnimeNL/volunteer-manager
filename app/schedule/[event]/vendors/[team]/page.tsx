@@ -4,6 +4,7 @@
 import { notFound } from 'next/navigation';
 
 import { Header } from '../../components/Header';
+import { IconBadge } from '../../components/IconBadge';
 import { Page } from '../../components/Page';
 import { VendorSchedule } from '../VendorSchedule';
 import { VendorScheduleCalendar } from './VendorScheduleCalendar';
@@ -43,7 +44,11 @@ export default async function ScheduleVendorTeamPage(
             header={
                 <Header
                     description={presentation.description}
-                    icon={ <Icon /> }
+                    leading={
+                        <IconBadge size="lg" tone={presentation.tone}>
+                            <Icon />
+                        </IconBadge>
+                    }
                     title={presentation.title} />
             }>
             <VendorScheduleCalendar

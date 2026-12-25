@@ -1,7 +1,11 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Link from '@app/LinkProxy';
+
 import Box from '@mui/material/Box';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import MuiLink from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
@@ -33,6 +37,11 @@ interface HeaderProps {
     leading?: React.ReactNode;
 
     /**
+     * Optional parent breadcrumb link displayed at the start of the description line.
+     */
+    parent?: { href: string; label: string };
+
+    /**
      * Primary page heading.
      */
     title: React.ReactNode;
@@ -43,6 +52,8 @@ interface HeaderProps {
  * above the content sheet on mobile and renders frameless at the top of the sheet on desktop.
  */
 export function Header(props: HeaderProps) {
+    const { actions, description, icon, leading, parent, title } = props;
+
     return (
         <Stack component="section" direction="row" spacing={1.75} sx={{
             alignItems: 'center',
@@ -53,19 +64,36 @@ export function Header(props: HeaderProps) {
             pt: { xs: 0.5, md: 0 },
             pb: { xs: 0.5, md: 1.5 },
         }}>
-            { props.leading ?? <IconBadge size="lg">{props.icon}</IconBadge> }
+            { leading ?? <IconBadge size="lg">{icon}</IconBadge> }
             <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                 <Typography component="h1" variant="h6" noWrap>
-                    {props.title}
+                    {title}
                 </Typography>
-                { !!props.description &&
+                { (!!parent || !!description) &&
                     <Typography component="div" variant="body2" color="textSecondary" noWrap>
-                        {props.description}
+                        { !!parent &&
+                            <MuiLink
+                                color="primary"
+                                component={Link}
+                                href={parent.href}
+                                sx={{
+                                    alignItems: 'center',
+                                    display: 'inline-flex',
+                                    flexShrink: 0,
+                                    fontWeight: 500,
+                                    verticalAlign: 'bottom',
+                                }}
+                                underline="hover">
+                                <ChevronLeftIcon fontSize="inherit" sx={{ ml: -0.375 }} />
+                                {parent.label}
+                            </MuiLink> }
+                        { !!parent && !!description && ' · ' }
+                        {description}
                     </Typography> }
             </Box>
-            { !!props.actions &&
+            { !!actions &&
                 <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', flexShrink: 0 }}>
-                    {props.actions}
+                    {actions}
                 </Stack> }
         </Stack>
     );

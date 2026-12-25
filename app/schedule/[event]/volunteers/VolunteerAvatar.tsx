@@ -46,7 +46,11 @@ export function VolunteerAvatar(props: VolunteerAvatarProps) {
     };
 
     return (
-        <Avatar editable onChange={handleAvatarChange} src={avatar}>
+        <Avatar
+            editable
+            onChange={handleAvatarChange}
+            src={avatar}
+            sx={{ height: 46, width: 46 }}>
             {name}
         </Avatar>
     );

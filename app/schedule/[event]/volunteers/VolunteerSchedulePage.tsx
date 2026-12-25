@@ -138,7 +138,7 @@ export async function VolunteerSchedulePage(props: {
     const leading = schedule.canEditAvatar && schedule.id !== undefined ? (
         <VolunteerAvatar avatar={schedule.avatar} name={schedule.name} userId={schedule.id} />
     ) : (
-        <Avatar src={schedule.avatar}>
+        <Avatar src={schedule.avatar} sx={{ height: 46, width: 46 }}>
             {schedule.name}
         </Avatar>
     );

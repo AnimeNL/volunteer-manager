@@ -106,9 +106,6 @@ const StyledIconBadge = styled(Avatar, {
                     borderRadius: theme.shape.borderRadius,
                     height: 46,
                     width: 46,
-                    [theme.breakpoints.up('md')]: {
-                        borderRadius: theme.spacing(0.75),
-                    },
                 },
             },
             {
