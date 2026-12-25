@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, useSyncExternalStore } from 'react';
 
 import AddCircleIcon from '@mui/icons-material/AddCircle';
 import Badge from '@mui/material/Badge';
@@ -35,6 +35,8 @@ interface VolunteerCalendarMenuProps {
 }
 
 const kApplePlatformPattern = /iPhone|iPad|iPod|Macintosh/i;
+const kNoopSubscribe = () => () => {};
+const kServerApplePlatform = () => false;
 
 /**
  * Returns whether the current browser runs on an Apple platform (iOS, iPadOS, or macOS), where
@@ -45,6 +47,13 @@ function isApplePlatform(): boolean {
 }
 
 /**
+ * Hydration-safe hook reporting whether the current browser runs on an Apple platform.
+ */
+function useIsApplePlatform(): boolean {
+    return useSyncExternalStore(kNoopSubscribe, isApplePlatform, kServerApplePlatform);
+}
+
+/**
  * Header icon button and anchored subscription menu allowing the signed-in volunteer to subscribe
  * to their live ICS schedule feed, styled to match `<VolunteerRemindersMenu>`.
  */
@@ -52,12 +61,14 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
     const { subscriptionPath } = props;
 
     const menuId = useId();
+    const applePlatform = useIsApplePlatform();
     const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
     const [ includeFavourites, setIncludeFavourites ] = useState(true);
     const [ feedback, setFeedback ] = useState<string | undefined>();
 
     const menuOpen = !!anchorEl;
     const resolvedPath = includeFavourites ? `${subscriptionPath}&f=1` : subscriptionPath;
+    const primaryActionLabel = applePlatform ? 'Open in Apple Calendar' : 'Add to Google Calendar';
 
     function handleOpenMenu(event: React.MouseEvent<HTMLElement>) {
         setAnchorEl(event.currentTarget);
@@ -71,7 +82,7 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
         setAnchorEl(null);
 
         const webcalUrl = `webcal://${window.location.host}${resolvedPath}`;
-        if (isApplePlatform()) {
+        if (applePlatform) {
             window.location.href = webcalUrl;
             return;
         }
@@ -125,14 +136,14 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
                 id={menuId}
                 onClose={handleCloseMenu}
                 open={menuOpen}
-                slotProps={{ list: { dense: true }, paper: { sx: { width: 240 } } }}
+                slotProps={{ list: { dense: true }, paper: { sx: { width: 280 } } }}
                 transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
                 <Box sx={{ px: 2, py: 1 }}>
                     <Typography color="primary" component="div" variant="subtitle2">
                         Calendar
                     </Typography>
                     <Typography color="textSecondary" component="div" variant="caption">
-                        Updates automatically for {scopeLabel}.
+                        Includes {scopeLabel}.
                     </Typography>
                 </Box>
 
@@ -142,7 +153,7 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
                     <ListItemIcon>
                         <OpenInNewOutlinedIcon fontSize="small" />
                     </ListItemIcon>
-                    <ListItemText primary="Open in calendar app" />
+                    <ListItemText primary={primaryActionLabel} />
                 </MenuItem>
 
                 <MenuItem onClick={() => void handleCopyUrl()}>
@@ -164,6 +175,22 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
                     { includeFavourites &&
                         <CheckIcon color="primary" fontSize="small" sx={{ ml: 1.5 }} /> }
                 </MenuItem>
+
+                <Divider sx={{ mt: 0.5 }} />
+
+                <Box sx={{ px: 2, py: 1 }}>
+                    <Typography color="textSecondary" component="div" variant="caption">
+                        Calendar apps refresh on their own schedule; Google Calendar can take up to
+                        24 hours. Always check the portal for last-minute changes.
+                    </Typography>
+                    <Typography
+                        color="textSecondary"
+                        component="div"
+                        sx={{ mt: 0.5 }}
+                        variant="caption">
+                        Resetting your password invalidates this link.
+                    </Typography>
+                </Box>
             </Menu>
 
             <Snackbar
