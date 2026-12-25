@@ -15,7 +15,7 @@ import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { invalidateCache } from '@lib/cache';
 import { requireAuthentication, requireAuthenticationWithEventAndTeam } from '@lib/auth';
-import db, { tShifts, tShiftsCategories } from '@lib/database';
+import db, { kShiftCategoryTone, tShifts, tShiftsCategories } from '@lib/database';
 
 import { kExcitementOptions } from '@app/admin/components/ExcitementIcon';
 
@@ -47,6 +47,11 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
      * Whether shifts in this category count towards someone's contribution.
      */
     countContribution: z.boolean(),
+
+    /**
+     * Optional visual tone applied to shifts in this category in the schedule portal.
+     */
+    tone: z.union([ z.enum(kShiftCategoryTone), z.literal('') ]).nullish(),
 
     /**
      * Ordering for this category.
@@ -84,6 +89,7 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
                 shiftCategoryColour: partialRow.colour,
                 shiftCategoryExcitement: partialRow.excitement,
                 shiftCategoryCountContribution: !!countContribution,
+                shiftCategoryTone: partialRow.tone || null,
                 shiftCategoryOrder: order,
             })
             .returningLastInsertedId()
@@ -148,6 +154,7 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
                 colour: tShiftsCategories.shiftCategoryColour,
                 excitement: tShiftsCategories.shiftCategoryExcitement,
                 countContribution: tShiftsCategories.shiftCategoryCountContribution,
+                tone: tShiftsCategories.shiftCategoryTone,
                 order: tShiftsCategories.shiftCategoryOrder,
             })
             .orderBy('order', 'asc')
@@ -157,6 +164,7 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
             rowCount: categories.length,
             rows: categories.map(category => ({
                 ...category,
+                tone: category.tone ?? ('' as const),
                 protected: category.id === 1,
             })),
         };
@@ -184,6 +192,7 @@ const shiftCategoriesDataSource = createDataSource('admin/event/shift-categories
                 shiftCategoryColour: updatedRow.colour,
                 shiftCategoryExcitement: updatedRow.excitement,
                 shiftCategoryCountContribution: !!updatedRow.countContribution,
+                shiftCategoryTone: updatedRow.tone || null,
             })
             .where(tShiftsCategories.shiftCategoryId.equals(updatedRow.id)
                 .and(tShiftsCategories.shiftCategoryDeleted.isNull()))
@@ -240,6 +249,24 @@ export default async function EventTeamShiftCategoriesPage(
             template: 'component',
             templateProps: {
                 component: ColourRangeCell,
+            },
+        },
+        {
+            field: 'tone',
+            headerName: 'Schedule tone',
+            description: 'Optional highlight style in the volunteer schedule portal',
+            editable: true,
+            flex: 1,
+
+            type: 'singleSelect',
+            valueOptions: [
+                { value: '', label: 'Default' },
+                ...Object.values(kShiftCategoryTone).map(value => ({ value, label: value })),
+            ],
+
+            template: 'text',
+            templateProps: {
+                defaultValue: '···',
             },
         },
         {
