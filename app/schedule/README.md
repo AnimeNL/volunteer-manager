@@ -91,11 +91,11 @@ calendar.
 ### Festival Programme & Favourites
 Helps you answer visitor questions and keep track of talks, panels, or shows you want to catch off
 shift.
-* Open **Events** to browse the **Program** chronologically by day and time block (Morning,
+* Open **Events** to browse the **Programme** chronologically by day and time block (Morning,
   Afternoon, Evening, or Late night), or switch to **Areas** at the top (your chosen view is
   remembered for future visits).
-* In **Program**, use the day chips, **All-day** toggle, and time-block picker at the top (on a
-  phone, tap the filter bar beneath **Program / Areas** to open the day, time-block, and ongoing
+* In **Programme**, use the day chips, **All-day** toggle, and time-block picker at the top (on a
+  phone, tap the filter bar beneath **Programme / Areas** to open the day, time-block, and ongoing
   spaces sheet) or the **Previous** and **Next** buttons at the bottom to step through the
   weekend.
 * Tap an area to see active and upcoming items in each room, or tap a room’s **Full schedule** link

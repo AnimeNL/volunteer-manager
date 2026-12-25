@@ -59,7 +59,7 @@ interface BlockSequenceEntry {
 }
 
 const kViewOptions = [
-    { label: 'Program', value: 'program' as const },
+    { label: 'Programme', value: 'program' as const },
     { label: 'Areas', value: 'areas' as const },
 ];
 
@@ -77,7 +77,7 @@ function mergeChronologically(
 }
 
 /**
- * Client switcher on `/areas` toggling between the chronological Program view and the
+ * Client switcher on `/areas` toggling between the chronological Programme view and the
  * server-rendered Areas overview, synced to query parameters and user settings.
  */
 export function AreasViewSwitcher(props: AreasViewSwitcherProps) {

@@ -214,5 +214,11 @@ near-complete coverage, offline support is not the highest priority.
   `app/schedule/[event]/settings/README.md`.
 
 ## Copy & Typography
-* Follow the repository-wide prose rules in root `AGENTS.md`: British English, typographic curly
-  apostrophes and quotation marks (`’`, `‘`, `“`, `”`), and no em-dashes.
+* **British English**: All user-facing UI copy, comments, and documentation in `app/schedule/` must
+  be written in British English (for example “Programme” rather than “Program”, “Favourites”,
+  “Colour”, “Organised”, “Cancelled”). Keep code identifiers, URL query parameters, and persisted
+  settings consistent with surrounding modules and `@lib/*` (for example `program` / `Program` in
+  `?view=program`, `ScheduleProgram`, and `user-schedule-events-view`).
+* **Typography**: Follow the repository-wide prose rules in root `AGENTS.md`, using typographic
+  curly apostrophes and quotation marks (`’`, `‘`, `“`, `”`) in user-facing prose and avoiding
+  em-dashes.
