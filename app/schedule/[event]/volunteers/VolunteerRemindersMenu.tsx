@@ -7,9 +7,7 @@ import { useId, useOptimistic, useState, useTransition } from 'react';
 
 import AlarmOffOutlinedIcon from '@mui/icons-material/AlarmOffOutlined';
 import AlarmOutlinedIcon from '@mui/icons-material/AlarmOutlined';
-import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CheckIcon from '@mui/icons-material/Check';
 import Divider from '@mui/material/Divider';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
@@ -26,6 +24,7 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import {
     type ReminderChannel, getReminderChannelLabel, isPhoneReminderChannel,
 } from '@lib/reminders/ReminderChannels';
+import { Badge } from '../components/Badge';
 import { pluralize } from '../lib/format';
 import { useScheduleToast } from '../components/ScheduleToastProvider';
 
@@ -171,17 +170,10 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
                         disabled={isPending}
                         onClick={handleOpenMenu}>
                         <Badge
-                            anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-                            badgeContent={channel !== 'off' ? (
-                                <CheckCircleIcon
-                                    color="primary"
-                                    sx={{
-                                        bgcolor: { xs: 'background.default', md: 'm3.sheet' },
-                                        borderRadius: '50%',
-                                        fontSize: '0.85rem',
-                                    }} />
-                            ) : undefined}
-                            overlap="circular">
+                            severity="primary"
+                            surface="header"
+                            variant="dot"
+                            visible={channel !== 'off'}>
                             <AlarmOutlinedIcon />
                         </Badge>
                     </IconButton>

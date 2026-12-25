@@ -1,21 +1,18 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import Chip from '@mui/material/Chip';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
 
 import type { ActiveProgramEntry } from './activeEvents';
+import { Badge } from '../components/Badge';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
 import { MapLinkButton } from '../components/MapLinkButton';
 import { Page } from '../components/Page';
 import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
-import { TeamDot } from '../components/TeamDot';
-import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
 import { countActiveEventsByArea, formatMinutesUntil, loadActiveProgramOverview }
     from './activeEvents';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
@@ -87,14 +84,12 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
                 subtitle={subtitle}
                 title={area.name}
                 trailing={activeCount > 0 ? (
-                    <Tooltip title={activeLabel}>
-                        <TooltipIconWrapper>
-                            <Chip
-                                aria-label={activeLabel}
-                                color="secondary"
-                                label={activeCount} />
-                        </TooltipIconWrapper>
-                    </Tooltip>
+                    <Badge
+                        aria-label={activeLabel}
+                        count={activeCount}
+                        severity="secondary"
+                        surface="card"
+                        title={activeLabel} />
                 ) : undefined} />
         );
     });
@@ -133,16 +128,22 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
                             <ScheduleListRow
                                 chevron
                                 href={getSchedulePath(event.slug, '/areas/active')}
-                                leading={ <TeamDot /> }
+                                leading={
+                                    <Badge
+                                        animation="breathe"
+                                        severity="primary"
+                                        variant="dot" />
+                                }
                                 state="active"
                                 subtitle={formatActiveSubtitle(
                                     overview.main.length, upcomingCount, overview.ongoing.length)}
                                 title="Happening now"
                                 trailing={
-                                    <Chip
+                                    <Badge
                                         aria-label={pluralize(activeTotal, 'active event')}
-                                        color="primary"
-                                        label={activeTotal} />
+                                        count={activeTotal}
+                                        severity="primary"
+                                        surface="activeRow" />
                                 } /> }
                         { activeTotal === 0 &&
                             <ScheduleListRow
@@ -158,10 +159,11 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
                                 }
                                 title="Starting soon"
                                 trailing={
-                                    <Chip
+                                    <Badge
                                         aria-label={pluralize(upcomingCount, 'event starting soon')}
-                                        color="secondary"
-                                        label={upcomingCount} />
+                                        count={upcomingCount}
+                                        severity="secondary"
+                                        surface="card" />
                                 } /> }
                     </ScheduleList>
                     <ScheduleSection title="Areas" variant="segmented">

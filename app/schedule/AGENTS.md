@@ -113,7 +113,7 @@
   2. Standard MUI defaults (`MuiAlert`, `MuiAlertTitle`, `MuiChip`, etc.) live in
      `app/schedule/[event]/ScheduleTheme.tsx` rather than custom wrapper components.
   3. App Shell chrome and navigation data live in `app/schedule/[event]/layout/`; shared schedule
-     primitives live in `app/schedule/[event]/components/` (`EmptyStateCard`,
+     primitives live in `app/schedule/[event]/components/` (`Badge`, `EmptyStateCard`,
      `ExpandableScheduleRow` / `ExpandableScheduleGroup`, `Header`, `IconBadge`,
      `InteractiveSurface` / `useActivityRippleKey`, `Page`, `ScheduleList` / `ScheduleListRow` /
      `ScheduleSection`, `ScheduleRowPrimitives`, `TeamDot`); route-specific UI stays co-located in
