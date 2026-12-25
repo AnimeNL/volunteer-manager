@@ -55,7 +55,7 @@ export function compareTimeslots(
  * Returns whether `time` falls in the post-midnight portion of a logical festival day (before
  * `kLogicalDayChangeHour`).
  */
-export function isAfterMidnight(time: Temporal.ZonedDateTime): boolean {
+function isAfterMidnight(time: Temporal.ZonedDateTime): boolean {
     return time.hour < kLogicalDayChangeHour;
 }
 

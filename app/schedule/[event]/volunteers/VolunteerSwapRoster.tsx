@@ -182,14 +182,15 @@ export function VolunteerSwapRoster(props: VolunteerSwapRosterProps) {
                                                 </Typography>
                                             </Box>
                                             <VolunteerShiftSwapButton
-                                                assignmentId={shift.assignmentId}
                                                 eventSlug={eventSlug}
-                                                fullTime={shift.fullTime}
-                                                preferredSwapAssignmentId={swapAssignmentId}
-                                                swapState={shift.swapState}
+                                                requesterAssignmentId={swapAssignmentId}
+                                                requesterFullTime={offerInfo.fullTime}
+                                                requesterTitle={offerInfo.title}
+                                                targetAssignmentId={shift.assignmentId}
                                                 targetFirstName={teammate.firstName}
+                                                targetFullTime={shift.fullTime}
                                                 targetName={teammate.name}
-                                                title={shift.title} />
+                                                targetTitle={shift.title} />
                                         </ShiftRow>
                                     )) }
                                 </ShiftsContainer>

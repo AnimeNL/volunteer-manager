@@ -12,8 +12,7 @@ import type { VolunteerAccess, VolunteerAccessResult } from '../lib/access';
 import { ShiftSwapStore } from './ShiftSwapStore';
 import { formatDate } from '@lib/Temporal';
 import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotTiming,
-    groupEntriesByDay, isAfterMidnight, resolveTimeWithLogicalDay, toEventTime }
-    from '../lib/programTime';
+    groupEntriesByDay, resolveTimeWithLogicalDay, toEventTime } from '../lib/programTime';
 import { getFavouritedActivityIds } from '../lib/favourites';
 import { type Settings, readSetting, readSettings } from '@lib/Settings';
 import db, { type ShiftCategoryTone, kScheduleMutation, tScheduleLogs } from '@lib/database';
@@ -60,40 +59,6 @@ export type BackupCancelState = 'available' | 'past-cutoff';
 export type ShiftOfferStatus = 'pending' | 'approved';
 
 /**
- * Explains why a volunteer's candidate shift cannot be traded for a colleague's shift.
- */
-export type ShiftSwapClash =
-    | { kind: 'both' }
-    | { kind: 'target' }
-    | { kind: 'viewer'; shiftName: string };
-
-/**
- * Candidate shift belonging to the signed-in volunteer for swapping with a colleague's shift.
- */
-export interface ShiftSwapCandidate {
-    assignmentId: number;
-    /**
-     * Clash details when trading this shift would overlap an existing assignment.
-     */
-    clash?: ShiftSwapClash;
-    dayLabel: string;
-    /**
-     * First name of the teammate for an active pending outgoing swap on this shift (or an empty
-     * string when the teammate's name is unavailable).
-     */
-    pendingSwapTarget?: string;
-    time: string;
-    title: string;
-}
-
-/**
- * Eligibility state for swapping with a colleague's shift from their schedule page.
- */
-export type ShiftSwapState =
-    | { candidates: ShiftSwapCandidate[]; eligible: true }
-    | { eligible: false; reason: string };
-
-/**
  * Expandable operational details for a scheduled shift on a volunteer's schedule.
  */
 export interface VolunteerShiftDetails {
@@ -128,7 +93,6 @@ export type VolunteerScheduleEntry =
         shiftDetails: VolunteerShiftDetails;
         startMs: number;
         state: 'active' | 'default' | 'past';
-        swapState?: ShiftSwapState;
         swapTeamSlug?: string;
         time: string;
         title: string;
@@ -235,7 +199,6 @@ interface SwapCompatibleShift {
     dayLabel: string;
     fullTime: string;
     startMs: number;
-    swapState: ShiftSwapState;
     time: string;
     title: string;
 }
@@ -376,7 +339,7 @@ export class VolunteerDirectory {
                     eventState.shifts.getShift(assignment.shiftId)?.isBackup)
                 .map(assignment => assignment.id)
             : [];
-        const [ pendingSwaps, selfOfferedBackupIds, pendingSwapTargets ] = await Promise.all([
+        const [ pendingSwaps, selfOfferedBackupIds ] = await Promise.all([
             isSelf && swapStore
                 ? swapStore.getPendingOutgoingSwaps(user.id)
                 : Promise.resolve(undefined),
@@ -391,9 +354,6 @@ export class VolunteerDirectory {
                     .executeSelectMany()
                     .then(ids => new Set(ids))
                 : Promise.resolve(undefined),
-            !isSelf && swapStore
-                ? swapStore.getPendingOutgoingSwapTargets(user.id)
-                : Promise.resolve(undefined),
         ]);
 
         const shiftEntries = this.#collectVisibleShiftEntries(
@@ -402,7 +362,6 @@ export class VolunteerDirectory {
                     offerSettings?.['schedule-shift-offer-cutoff-minutes'] ?? 30,
                 isSelf,
                 offersEnabled: !!offerSettings?.['schedule-enable-shift-offers'],
-                pendingSwapTargets,
                 pendingSwaps,
                 selfOfferedBackupIds,
                 swapsEnabled: !!swapsEnabled,
@@ -551,7 +510,7 @@ export class VolunteerDirectory {
             new ShiftSwapStore(event, eventState, nowMs).getPendingOutgoingSwapTargets(user.id),
         ]);
 
-        if (!settings['schedule-enable-shift-swaps'])
+        if (!settings['schedule-enable-shift-swaps'] || pendingSwapTargets.has(swapAssignmentId))
             return undefined;
 
         const cutoffMinutes = settings['schedule-shift-offer-cutoff-minutes'] ?? 30;
@@ -581,6 +540,8 @@ export class VolunteerDirectory {
             for (const assignment of teammateAssignments) {
                 if (assignment.teamId !== team.id ||
                     assignment.startMs <= nowMs ||
+                    assignment.available ||
+                    assignment.offerRequestedMs !== undefined ||
                     !volunteerAccess.canSeeShift(assignment.id))
                 {
                     continue;
@@ -590,14 +551,20 @@ export class VolunteerDirectory {
                 if (!isTransferableShift(shift))
                     continue;
 
-                const swapState = this.#computeShiftSwapState(
-                    eventState, viewerAssignments, teammateAssignments, assignment, nowMs,
-                    pendingSwapTargets);
-                const isCompatible = swapState.eligible && swapState.candidates.some(
-                    candidate => candidate.assignmentId === swapAssignmentId &&
-                        !candidate.clash && candidate.pendingSwapTarget === undefined);
-                if (!isCompatible)
+                const isSameShift = assignment.shiftId === swapAssignment.shiftId &&
+                    assignment.startMs === swapAssignment.startMs &&
+                    assignment.endMs === swapAssignment.endMs;
+                if (isSameShift)
                     continue;
+
+                if (this.#hasOverlap(
+                    viewerAssignments, assignment.startMs, assignment.endMs, swapAssignment.id) ||
+                    this.#hasOverlap(
+                        teammateAssignments, swapAssignment.startMs, swapAssignment.endMs,
+                        assignment.id))
+                {
+                    continue;
+                }
 
                 const start = toEventTime(assignment.startMs, eventState.timeZone);
                 const end = toEventTime(assignment.endMs, eventState.timeZone);
@@ -612,7 +579,6 @@ export class VolunteerDirectory {
                     dayLabel,
                     fullTime: formatTimeRange(start, end, { includeDay: true }),
                     startMs: assignment.startMs,
-                    swapState,
                     time: formatTimeRange(start, end),
                     title: shift.name,
                 });
@@ -824,131 +790,16 @@ export class VolunteerDirectory {
                     other.activityId === assignment.activityId)));
     }
 
-    #findEarliestOverlap(
+    #hasOverlap(
         list: readonly EventShiftAssignment[],
-        target: EventShiftAssignment,
-        excludeId: number): EventShiftAssignment | undefined
+        startMs: number,
+        endMs: number,
+        excludeId: number): boolean
     {
-        let earliest: EventShiftAssignment | undefined;
-        for (const candidate of list) {
-            if (candidate.id === excludeId ||
-                candidate.startMs >= target.endMs ||
-                candidate.endMs <= target.startMs)
-            {
-                continue;
-            }
-            if (!earliest || candidate.startMs < earliest.startMs)
-                earliest = candidate;
-        }
-        return earliest;
-    }
-
-    #describeIneligibleSwapReason(
-        candidates: readonly ShiftSwapCandidate[],
-        targetFirstName: string): string
-    {
-        if (candidates.every(candidate => candidate.pendingSwapTarget !== undefined) &&
-            candidates.some(candidate => !candidate.clash))
-        {
-            return candidates.length === 1
-                ? 'Your eligible shift already has a pending swap.'
-                : 'All of your eligible shifts already have a pending swap.';
-        }
-
-        const firstClash = candidates[0]?.clash;
-        if (firstClash?.kind === 'viewer' &&
-            candidates.every(candidate => candidate.clash?.kind === 'viewer'))
-        {
-            const sameShift = candidates.every(
-                candidate => candidate.clash?.kind === 'viewer' &&
-                    candidate.clash.shiftName === firstClash.shiftName);
-            return sameShift
-                ? `Clashes with ${firstClash.shiftName}.`
-                : 'Clashes with your schedule.';
-        }
-
-        if (candidates.every(candidate => candidate.clash?.kind === 'target'))
-            return `Clashes with ${targetFirstName}’s schedule.`;
-
-        return 'Overlaps with your schedule or has no compatible trade.';
-    }
-
-    #computeShiftSwapState(
-        eventState: EventState,
-        viewerAssignments: readonly EventShiftAssignment[],
-        targetAssignments: readonly EventShiftAssignment[],
-        targetAssignment: EventShiftAssignment,
-        nowMs: number,
-        pendingSwapTargets?: ReadonlyMap<number, string>): ShiftSwapState
-    {
-        if (targetAssignment.available || targetAssignment.offerRequestedMs !== undefined)
-            return { eligible: false, reason: 'This shift is currently offered for cover.' };
-
-        const isSameShift = (a: EventShiftAssignment, b: EventShiftAssignment) =>
-            a.shiftId === b.shiftId && a.startMs === b.startMs && a.endMs === b.endMs;
-
-        if (viewerAssignments.some(own => isSameShift(own, targetAssignment)))
-            return { eligible: false, reason: 'You’re already on this shift.' };
-
-        const candidates: ShiftSwapCandidate[] = [];
-        for (const own of viewerAssignments) {
-            if (own.teamId !== targetAssignment.teamId || own.startMs <= nowMs ||
-                own.available || own.offerRequestedMs !== undefined ||
-                isSameShift(own, targetAssignment))
-            {
-                continue;
-            }
-            const ownShift = eventState.shifts.getShift(own.shiftId);
-            if (!isTransferableShift(ownShift))
-                continue;
-
-            const viewerConflict = this.#findEarliestOverlap(
-                viewerAssignments, targetAssignment, own.id);
-            const targetClashes = this.#findEarliestOverlap(
-                targetAssignments, own, targetAssignment.id) !== undefined;
-            let clash: ShiftSwapClash | undefined;
-            if (viewerConflict && targetClashes) {
-                clash = { kind: 'both' };
-            } else if (viewerConflict) {
-                clash = {
-                    kind: 'viewer',
-                    shiftName: eventState.shifts.getShift(viewerConflict.shiftId)?.name ??
-                        'another shift',
-                };
-            } else if (targetClashes) {
-                clash = { kind: 'target' };
-            }
-
-            const start = toEventTime(own.startMs, eventState.timeZone);
-            const end = toEventTime(own.endMs, eventState.timeZone);
-            const logicalDate = getLogicalDate(start).toZonedDateTime(eventState.timeZone);
-            const clock = formatTimeRange(start, end);
-            candidates.push({
-                assignmentId: own.id,
-                clash,
-                dayLabel: formatDate(logicalDate, 'dddd'),
-                pendingSwapTarget: pendingSwapTargets?.get(own.id),
-                time: isAfterMidnight(start) ? `${clock} · after midnight` : clock,
-                title: ownShift.name,
-            });
-        }
-
-        if (!candidates.length)
-            return { eligible: false, reason: 'You have no future shifts to trade.' };
-
-        const hasSelectable = candidates.some(
-            candidate => !candidate.clash && candidate.pendingSwapTarget === undefined);
-        if (!hasSelectable) {
-            const targetFirstName =
-                eventState.volunteers.getVolunteer(targetAssignment.userId)?.firstName ??
-                    'your teammate';
-            return {
-                eligible: false,
-                reason: this.#describeIneligibleSwapReason(candidates, targetFirstName),
-            };
-        }
-
-        return { candidates, eligible: true };
+        return list.some(candidate =>
+            candidate.id !== excludeId &&
+            candidate.startMs < endMs &&
+            candidate.endMs > startMs);
     }
 
     #collectVisibleShiftEntries(
@@ -959,7 +810,6 @@ export class VolunteerDirectory {
             cutoffMinutes: number;
             isSelf: boolean;
             offersEnabled: boolean;
-            pendingSwapTargets?: ReadonlyMap<number, string>;
             pendingSwaps?: Map<number, PendingShiftSwap>;
             selfOfferedBackupIds?: ReadonlySet<number>;
             swapsEnabled: boolean;
@@ -969,9 +819,6 @@ export class VolunteerDirectory {
         const { scheduleProgram } = eventState;
         const entries: VolunteerScheduleEntry[] = [];
         const assignments = eventState.shifts.getAssignmentsForVolunteer(targetUserId);
-        const viewerAssignments = !options.isSelf && options.swapsEnabled
-            ? eventState.shifts.getAssignmentsForVolunteer(this.#context.user.id)
-            : [];
         const locationCache = new Map<number, VolunteerShiftDetails['location']>();
         const cutoffMs = options.cutoffMinutes > 0 ? options.cutoffMinutes * 60 * 1000 : 0;
 
@@ -1048,13 +895,6 @@ export class VolunteerDirectory {
 
             const team = eventState.volunteers.getTeam(assignment.teamId);
             const pendingSwap = options.pendingSwaps?.get(assignment.id);
-            const swapState = !options.isSelf && options.swapsEnabled && isFutureShift &&
-                isTransferableShift(shift) && team?.enableShiftSwaps &&
-                volunteerAccess.isMemberTeam(assignment.teamId)
-                ? this.#computeShiftSwapState(
-                    eventState, viewerAssignments, assignments, assignment, nowMs,
-                    options.pendingSwapTargets)
-                : undefined;
             const swapTeamSlug = options.isSelf && options.swapsEnabled && isFutureShift &&
                 isTransferableShift(shift) && team?.enableShiftSwaps &&
                 !offerStatus && !pendingSwap
@@ -1084,7 +924,6 @@ export class VolunteerDirectory {
                 },
                 startMs: assignment.startMs,
                 state: timingState,
-                swapState,
                 swapTeamSlug,
                 time: formatTimeRange(start, end),
                 title: shift.name,

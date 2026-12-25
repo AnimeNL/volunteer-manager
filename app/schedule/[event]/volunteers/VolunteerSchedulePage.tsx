@@ -39,12 +39,8 @@ interface VolunteerScheduleParams {
  */
 export async function VolunteerSchedulePage(props: {
     params: Promise<VolunteerScheduleParams>;
-    searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const [ { event: eventSlug, id }, searchParams ] = await Promise.all([
-        props.params,
-        props.searchParams ?? Promise.resolve({} as Record<string, string | string[] | undefined>),
-    ]);
+    const { event: eventSlug, id } = await props.params;
 
     let volunteerId: number | undefined;
     if (id !== undefined) {
@@ -143,9 +139,6 @@ export async function VolunteerSchedulePage(props: {
         </Avatar>
     );
 
-    const swapParam = Array.isArray(searchParams.swap) ? searchParams.swap[0] : searchParams.swap;
-    const preferredSwapAssignmentId = !isSelf && swapParam ? parsePositiveId(swapParam) : undefined;
-
     return (
         <Page
             header={
@@ -160,7 +153,6 @@ export async function VolunteerSchedulePage(props: {
                 eventSlug={scheduleContext.event.slug}
                 openShiftCount={openShiftCount}
                 openShiftsEnabled={openShiftsEnabled}
-                preferredSwapAssignmentId={preferredSwapAssignmentId}
                 schedule={schedule} />
         </Page>
     );

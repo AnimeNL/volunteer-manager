@@ -10,7 +10,7 @@ import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 export default function ScheduleVolunteerPage(
     props: PageProps<'/schedule/[event]/volunteers/[id]'>)
 {
-    return <VolunteerSchedulePage params={props.params} searchParams={props.searchParams} />;
+    return <VolunteerSchedulePage params={props.params} />;
 }
 
 export const generateMetadata = createScheduleMetadataFn('Volunteers', { event: 'event' });

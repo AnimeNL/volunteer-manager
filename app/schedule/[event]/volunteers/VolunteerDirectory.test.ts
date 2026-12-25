@@ -293,138 +293,6 @@ describe('volunteerData', () => {
         ]);
     });
 
-    it('marks active pending outgoing swaps in swap picker and ignores stale ones', async () => {
-        mockReadSetting.mockResolvedValue(true);
-
-        const context = makeContext({
-            shifts: [
-                { id: 1, teamId: 1, name: 'Main Stage', countsContribution: true },
-                { id: 2, teamId: 1, name: 'Game Room', countsContribution: true },
-            ],
-            assignments: [
-                { id: 101, shiftId: 1, userId: 10, startMs: kSat('14:00'), endMs: kSat('15:00') },
-                { id: 102, shiftId: 2, userId: 10, startMs: kSat('16:00'), endMs: kSat('17:00') },
-                { id: 201, shiftId: 1, userId: 20, startMs: kSat('18:00'), endMs: kSat('19:00') },
-                // Stale target already started before currentTime (13:00):
-                { id: 202, shiftId: 2, userId: 30, startMs: kSat('11:00'), endMs: kSat('12:00') },
-            ],
-            teams: [ { id: 1, slug: 'stewards', name: 'Stewards', enableShiftSwaps: true } ],
-            volunteers: [
-                { id: 10, name: 'Alex', firstName: 'Alex',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-                { id: 20, name: 'Ben', firstName: 'Ben',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-                { id: 30, name: 'Cara', firstName: 'Cara',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-            ],
-        });
-
-        mockConnection.expect('selectManyRows', () => [
-            { requesterScheduleId: 101, requesterUserId: 10, swapId: 1, swapToken: 't1',
-                targetScheduleId: 201, targetUserId: 20, teamId: 1 },
-            { requesterScheduleId: 102, requesterUserId: 10, swapId: 2, swapToken: 't2',
-                targetScheduleId: 202, targetUserId: 30, teamId: 1 },
-        ]);
-
-        const schedule = await new VolunteerDirectory(context).getSchedule(20);
-        const entry = schedule?.days[0]?.entries[0];
-        expect(entry?.type === 'shift' ? entry.swapState : undefined).toEqual({
-            eligible: true,
-            candidates: [
-                expect.objectContaining({ assignmentId: 101, pendingSwapTarget: 'Ben' }),
-                expect.objectContaining({ assignmentId: 102, pendingSwapTarget: undefined }),
-            ],
-        });
-    });
-
-    it('classifies viewer, target, and both clashes and picks the earliest conflict', async () => {
-        mockReadSetting.mockResolvedValue(true);
-
-        const context = makeContext({
-            shifts: [
-                { id: 1, teamId: 1, name: 'Main Stage', countsContribution: true },
-                { id: 2, teamId: 1, name: 'Game Room', countsContribution: true },
-                { id: 3, teamId: 1, name: 'Info Desk', countsContribution: true },
-                { id: 4, teamId: 1, name: 'Early Briefing', countsContribution: false },
-                { id: 5, teamId: 1, name: 'Late Briefing', countsContribution: false },
-            ],
-            assignments: [
-                // Viewer candidates:
-                { id: 101, shiftId: 1, userId: 10, startMs: kSat('14:00'), endMs: kSat('15:00') },
-                { id: 102, shiftId: 2, userId: 10, startMs: kSat('16:00'), endMs: kSat('17:00') },
-                { id: 103, shiftId: 3, userId: 10, startMs: kSat('18:00'), endMs: kSat('19:00') },
-                // Non-contributing viewer shifts overlapping target shift 202 (21:00-22:30):
-                { id: 104, shiftId: 5, userId: 10, startMs: kSat('21:45'), endMs: kSat('22:15') },
-                { id: 105, shiftId: 4, userId: 10, startMs: kSat('21:30'), endMs: kSat('22:00') },
-                // Ben's shifts:
-                { id: 201, shiftId: 1, userId: 20, startMs: kSat('14:30'), endMs: kSat('15:30') },
-                { id: 203, shiftId: 3, userId: 20, startMs: kSat('16:30'), endMs: kSat('17:30') },
-                { id: 204, shiftId: 1, userId: 20, startMs: kSat('20:00'), endMs: kSat('20:30') },
-                // Cara's shifts (teammate-only clash against all viewer shifts):
-                { id: 301, shiftId: 1, userId: 30, startMs: kSat('14:00'), endMs: kSat('15:00') },
-                { id: 302, shiftId: 2, userId: 30, startMs: kSat('16:00'), endMs: kSat('17:00') },
-                { id: 303, shiftId: 3, userId: 30, startMs: kSat('18:00'), endMs: kSat('19:00') },
-                { id: 304, shiftId: 1, userId: 30, startMs: kSat('23:00'), endMs: kSat('23:30') },
-                // Dan's shift (clean target for viewer's earliest-conflict check):
-                { id: 401, shiftId: 2, userId: 40, startMs: kSat('21:00'), endMs: kSat('22:30') },
-            ],
-            teams: [ { id: 1, slug: 'stewards', name: 'Stewards', enableShiftSwaps: true } ],
-            volunteers: [
-                { id: 10, name: 'Alex', firstName: 'Alex',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-                { id: 20, name: 'Ben', firstName: 'Ben',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-                { id: 30, name: 'Cara', firstName: 'Cara',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-                { id: 40, name: 'Dan', firstName: 'Dan',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-            ],
-        });
-
-        mockConnection.expect('selectManyRows', () => []);
-        const ben = await new VolunteerDirectory(context).getSchedule(20);
-        const benShifts = ben?.days[0]?.entries.filter(entry => entry.type === 'shift') ?? [];
-        const ben201 = benShifts.find(entry => entry.assignmentId === 201);
-        const ben204 = benShifts.find(entry => entry.assignmentId === 204);
-        expect(ben201?.swapState).toEqual({
-            eligible: true,
-            candidates: [
-                expect.objectContaining({ assignmentId: 101, clash: undefined }),
-                expect.objectContaining({ assignmentId: 102, clash: { kind: 'both' } }),
-                expect.objectContaining({
-                    assignmentId: 103,
-                    clash: { kind: 'viewer', shiftName: 'Main Stage' },
-                }),
-            ],
-        });
-        expect(ben204?.swapState).toEqual({
-            eligible: true,
-            candidates: [
-                expect.objectContaining({ assignmentId: 101, clash: { kind: 'target' } }),
-                expect.objectContaining({ assignmentId: 102, clash: { kind: 'target' } }),
-                expect.objectContaining({ assignmentId: 103, clash: undefined }),
-            ],
-        });
-
-        mockConnection.expect('selectManyRows', () => []);
-        const dan = await new VolunteerDirectory(context).getSchedule(40);
-        const dan401 = dan?.days[0]?.entries.find(
-            entry => entry.type === 'shift' && entry.assignmentId === 401);
-        expect(dan401?.type === 'shift' ? dan401.swapState : undefined).toEqual({
-            eligible: false,
-            reason: 'Clashes with Early Briefing.',
-        });
-
-        mockConnection.expect('selectManyRows', () => []);
-        const cara = await new VolunteerDirectory(context).getSchedule(30);
-        const cara304 = cara?.days[0]?.entries.find(
-            entry => entry.type === 'shift' && entry.assignmentId === 304);
-        expect(cara304?.type === 'shift' ? cara304.swapState : undefined).toEqual({
-            eligible: false,
-            reason: 'Clashes with Cara’s schedule.',
-        });
-    });
-
     it('filters and alphabetically sorts compatible swap teammates in getSwapRoster', async () => {
         mockReadSetting.mockResolvedValue(true);
 
@@ -484,13 +352,13 @@ describe('volunteerData', () => {
             { name: 'Zara', shiftIds: [ 201 ] },
         ]);
 
-        // When the viewer's target shift already has a pending outgoing swap, 0 targets remain.
+        // When the viewer's target shift already has a pending outgoing swap, the roster closes.
         mockConnection.expect('selectManyRows', () => [
             { requesterScheduleId: 101, requesterUserId: 10, swapId: 1, swapToken: 't1',
                 targetScheduleId: 301, targetUserId: 30, teamId: 1 },
         ]);
         const pendingRoster = await new VolunteerDirectory(context).getSwapRoster('stewards', 101);
-        expect(pendingRoster?.teammates).toEqual([]);
+        expect(pendingRoster).toBeUndefined();
     });
 
     it('sets hasScheduledTeam only for visible teams with scheduling enabled', async () => {
@@ -560,12 +428,6 @@ describe('volunteerData', () => {
         const ownBriefing = ownSchedule?.days[0]?.entries[0];
         expect(ownBriefing?.type === 'shift' && ownBriefing.canOffer).toBe(false);
         expect(ownBriefing?.type === 'shift' && ownBriefing.swapTeamSlug).toBeUndefined();
-
-        mockConnection.expect('selectManyRows', () => []);
-        const peerSchedule = await new VolunteerDirectory(
-            makeContext(options, { userId: 10 })).getSchedule(20);
-        const peerBriefing = peerSchedule?.days[0]?.entries[0];
-        expect(peerBriefing?.type === 'shift' && peerBriefing.swapState).toBeUndefined();
     });
 
     it('hides colleagues and no-relief notices when more than 12 colleagues share a shift',

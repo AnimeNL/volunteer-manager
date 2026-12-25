@@ -42,7 +42,6 @@ interface VolunteerScheduleProps {
     eventSlug: string;
     openShiftCount?: number;
     openShiftsEnabled?: boolean;
-    preferredSwapAssignmentId?: number;
     schedule: VolunteerScheduleData;
 }
 
@@ -183,11 +182,10 @@ function renderOfferStatusAdornment(
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
     const {
         backupOffersEnabled = false, eventSlug, openShiftCount = 0, openShiftsEnabled = false,
-        preferredSwapAssignmentId, schedule,
+        schedule,
     } = props;
     const {
-        accessLevel, days, firstName, hasFavourites, hasScheduledTeam, hasShifts, id, isSelf, name,
-        notes,
+        accessLevel, days, hasFavourites, hasScheduledTeam, hasShifts, id, isSelf, name, notes,
     } = schedule;
     const isBackupOnly = !openShiftsEnabled && backupOffersEnabled;
     const showOpenShiftsButton = isSelf && (openShiftCount > 0 || backupOffersEnabled);
@@ -284,12 +282,8 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                                 isSoleBackupCover={entry.isSoleBackupCover}
                                 offerStatus={entry.offerStatus}
                                 pendingSwap={entry.pendingSwap}
-                                preferredSwapAssignmentId={preferredSwapAssignmentId}
                                 requiresOfferApproval={entry.requiresOfferApproval}
-                                swapState={entry.swapState}
                                 swapTeamSlug={entry.swapTeamSlug}
-                                targetFirstName={firstName}
-                                targetName={name}
                                 title={entry.title} />
                         </ExpandableScheduleRow>
                     );

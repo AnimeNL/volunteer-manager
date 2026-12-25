@@ -13,14 +13,14 @@ import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 
-import type { BackupCancelState, PendingShiftSwap, ShiftOfferStatus, ShiftSwapState,
+import type { BackupCancelState, PendingShiftSwap, ShiftOfferStatus,
     VolunteerShiftDetails as VolunteerShiftDetailsData } from './VolunteerDirectory';
 import { ActionPillButton } from '../components/ActionPillButton';
 import { ShiftPersonList } from './ShiftPersonList';
 import { VolunteerBackupCancelButton } from './VolunteerBackupCancelButton';
 import { VolunteerShiftOfferBanner } from './ShiftStatusBanner';
 import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
-import { VolunteerShiftSwapBanner, VolunteerShiftSwapButton } from './VolunteerShiftSwapButton';
+import { VolunteerShiftSwapBanner } from './VolunteerShiftSwapButton';
 import { getSchedulePath } from '../lib/navigationTypes';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
@@ -45,12 +45,8 @@ interface VolunteerShiftDetailsProps {
     isSoleBackupCover?: boolean;
     offerStatus?: ShiftOfferStatus;
     pendingSwap?: PendingShiftSwap;
-    preferredSwapAssignmentId?: number;
     requiresOfferApproval?: boolean;
-    swapState?: ShiftSwapState;
     swapTeamSlug?: string;
-    targetFirstName?: string;
-    targetName?: string;
     title: string;
 }
 
@@ -138,12 +134,8 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
         isSoleBackupCover,
         offerStatus,
         pendingSwap,
-        preferredSwapAssignmentId,
         requiresOfferApproval,
-        swapState,
         swapTeamSlug,
-        targetFirstName,
-        targetName,
         title,
     } = props;
     const { after, colleagues, hideColleagues = false, hideNoRelief = false, location } = details;
@@ -153,12 +145,11 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     const showBackupCancelButton = isSelf && !!backupCancelState;
     const showOfferButton = isSelf && (canOffer || !!offerStatus);
     const showSelfSwapButton = isSelf && !!swapTeamSlug;
-    const showSwapButton = !isSelf && !!swapState;
     const showSoloLabel = !location && !hasColleagues && !hideColleagues;
     const showNoRelief = !hasAfter && !hideNoRelief;
     const showNoReliefPill = !hasColleagues && showNoRelief;
     const showHeaderRow = !!location || showSoloLabel || showNoReliefPill ||
-        showBackupCancelButton || showOfferButton || showSelfSwapButton || showSwapButton ||
+        showBackupCancelButton || showOfferButton || showSelfSwapButton ||
         activityId !== undefined;
     const locationNode = location && (
         location.id !== undefined ? (
@@ -232,16 +223,6 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 startIcon={ <SwapHorizIcon fontSize="small" /> }>
                                 Swap
                             </ActionPillButton> }
-                        { showSwapButton &&
-                            <VolunteerShiftSwapButton
-                                assignmentId={assignmentId}
-                                eventSlug={eventSlug}
-                                fullTime={fullTime}
-                                preferredSwapAssignmentId={preferredSwapAssignmentId}
-                                swapState={swapState}
-                                targetFirstName={targetFirstName ?? targetName ?? 'them'}
-                                targetName={targetName ?? 'your teammate'}
-                                title={title} /> }
                         { activityId !== undefined &&
                             <ActionPillButton
                                 LinkComponent={Link}
@@ -257,11 +238,6 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
             { showBackupCancelButton && backupCancelState === 'past-cutoff' &&
                 <Typography color="textSecondary" sx={{ mt: -0.75, px: 0.25 }} variant="caption">
                     Starts soon · contact a team lead if you can’t cover this backup slot.
-                </Typography> }
-
-            { showSwapButton && !swapState.eligible &&
-                <Typography color="textSecondary" sx={{ mt: -0.75, px: 0.25 }} variant="caption">
-                    Cannot swap: {swapState.reason}
                 </Typography> }
 
             { (hasColleagues || hasAfter) &&

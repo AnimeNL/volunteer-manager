@@ -19,7 +19,6 @@ import { getSchedulePath } from '../lib/navigationTypes';
  */
 interface VolunteerTeamRosterProps {
     eventSlug: string;
-    swapAssignmentId?: number;
     teamName: string;
     volunteers: VolunteerSummary[];
 }
@@ -100,14 +99,12 @@ function renderRosterSection(
     title: string,
     volunteers: VolunteerSummary[],
     section: 'backup' | 'offShift' | 'onShift' | 'unavailable',
-    eventSlug: string,
-    swapAssignmentId?: number): React.ReactNode
+    eventSlug: string): React.ReactNode
 {
     if (!volunteers.length)
         return null;
 
     const isUnavailable = section === 'unavailable';
-    const swapQuery = swapAssignmentId !== undefined ? `?swap=${swapAssignmentId}` : '';
 
     return (
         <ScheduleSection
@@ -120,7 +117,7 @@ function renderRosterSection(
                     <ScheduleListRow
                         key={volunteer.id}
                         chevron
-                        href={`${getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}${swapQuery}`}
+                        href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
                         leading={
                             isUnavailable ? <Box sx={{ opacity: 0.55 }}>{avatar}</Box> : avatar
                         }
@@ -138,7 +135,7 @@ function renderRosterSection(
  * followed by On shift, Off shift, and recessed Unavailable volunteers on neutral surfaces.
  */
 export function VolunteerTeamRoster(props: VolunteerTeamRosterProps) {
-    const { eventSlug, swapAssignmentId, teamName, volunteers } = props;
+    const { eventSlug, teamName, volunteers } = props;
 
     if (!volunteers.length) {
         return (
@@ -167,11 +164,10 @@ export function VolunteerTeamRoster(props: VolunteerTeamRosterProps) {
 
     return (
         <Stack spacing={2} useFlexGap>
-            {renderRosterSection('Backup', backup, 'backup', eventSlug, swapAssignmentId)}
-            {renderRosterSection('On shift', onShift, 'onShift', eventSlug, swapAssignmentId)}
-            {renderRosterSection('Off shift', offShift, 'offShift', eventSlug, swapAssignmentId)}
-            {renderRosterSection(
-                'Unavailable', unavailable, 'unavailable', eventSlug, swapAssignmentId)}
+            {renderRosterSection('Backup', backup, 'backup', eventSlug)}
+            {renderRosterSection('On shift', onShift, 'onShift', eventSlug)}
+            {renderRosterSection('Off shift', offShift, 'offShift', eventSlug)}
+            {renderRosterSection('Unavailable', unavailable, 'unavailable', eventSlug)}
         </Stack>
     );
 }
