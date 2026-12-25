@@ -88,9 +88,10 @@ shift.
 * Open **Events** to browse the **Program** chronologically by day and time block (Morning,
   Afternoon, Evening, or Late night), or switch to **Areas** at the top (your chosen view is
   remembered for future visits).
-* In **Program**, use the day chips and time-block picker at the top or the **Previous** and
-  **Next** buttons at the bottom to step through the weekend, and tap the **Ongoing & all-day
-  spaces** pill to see all-day rooms.
+* In **Program**, use the day chips, **All-day** toggle, and time-block picker at the top (on a
+  phone, tap the filter bar beneath **Program / Areas** to open the day, time-block, and ongoing
+  spaces sheet) or the **Previous** and **Next** buttons at the bottom to step through the
+  weekend.
 * Tap an area to see active and upcoming items in each room, or tap a room’s **Full schedule** link
   for the whole festival.
 * Tap any event to read its details and tap the **star icon** to save it to your personal
