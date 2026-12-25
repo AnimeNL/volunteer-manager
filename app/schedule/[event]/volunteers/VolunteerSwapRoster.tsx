@@ -19,8 +19,8 @@ import { ActionPillButton } from '../components/ActionPillButton';
 import { Avatar } from '@components/Avatar';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandChevron } from '../components/ScheduleRowPrimitives';
-import { FilterChip } from '../components/ScheduleChips';
 import { ScheduleList } from '../components/ScheduleList';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
 import { VolunteerShiftSwapButton } from './VolunteerShiftSwapButton';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -43,8 +43,8 @@ interface VolunteerSwapRosterProps {
 }
 
 /**
- * Swap-focused team roster showing only teammates with compatible shifts, optional day filter
- * chips, inline shift expansion, and a 1-tap swap dialog directly on the roster.
+ * Swap-focused team roster showing only teammates with compatible shifts, optional day filter,
+ * inline shift expansion, and a 1-tap swap dialog directly on the roster.
  */
 export function VolunteerSwapRoster(props: VolunteerSwapRosterProps) {
     const { eventSlug, roster } = props;
@@ -118,22 +118,21 @@ export function VolunteerSwapRoster(props: VolunteerSwapRosterProps) {
         );
     }
 
+    const dayOptions = [
+        { label: 'All', value: 'all' },
+        ...days.map(day => ({ label: day.label, value: day.dateKey })),
+    ];
+
     return (
         <Stack spacing={2} useFlexGap>
             { days.length > 1 &&
-                <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap' }} useFlexGap>
-                    <FilterChip
-                        active={selectedDay === 'all'}
-                        label="All"
-                        onClick={() => setSelectedDay('all')} />
-                    { days.map(day => (
-                        <FilterChip
-                            key={day.dateKey}
-                            active={selectedDay === day.dateKey}
-                            label={day.label}
-                            onClick={() => setSelectedDay(day.dateKey)} />
-                    )) }
-                </Stack> }
+                <Box sx={{ alignSelf: { xs: 'stretch', sm: 'flex-start' } }}>
+                    <SegmentedControl
+                        aria-label="Filter by day"
+                        onChange={setSelectedDay}
+                        options={dayOptions}
+                        value={selectedDay} />
+                </Box> }
 
             <ScheduleList variant="segmented">
                 { filteredTeammates.map(teammate => {

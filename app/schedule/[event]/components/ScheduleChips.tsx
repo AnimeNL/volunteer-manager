@@ -117,7 +117,6 @@ const StyledFilterChip = styled(Chip, {
 
     return {
         backgroundColor: palette.background.paper,
-        boxShadow: `inset 0 0 0 1px ${palette.divider}`,
         color: palette.text.secondary,
         flexShrink: 0,
         fontWeight: 500,
@@ -158,7 +157,6 @@ const StyledFilterChip = styled(Chip, {
                 props: { active: true },
                 style: {
                     backgroundColor: palette.secondary.main,
-                    boxShadow: 'none',
                     color: palette.secondary.contrastText,
                     fontWeight: 600,
                     '&:hover': {
