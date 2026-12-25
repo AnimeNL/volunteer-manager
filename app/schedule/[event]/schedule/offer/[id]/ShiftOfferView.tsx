@@ -123,37 +123,47 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
     return (
         <Stack spacing={2} useFlexGap>
             { data.canOfferToAnyone &&
-                <OfferAnyoneCard spacing={1}>
-                    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-                        <OfferAnyoneBadge>
-                            <GroupsOutlinedIcon fontSize="small" />
-                        </OfferAnyoneBadge>
-                        <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                            <Typography color="inherit" noWrap variant="subtitle2">
-                                Offer to anyone
+                <ScheduleList variant="segmented">
+                    <OfferAnyoneCard spacing={1}>
+                        <Stack
+                            direction="row"
+                            spacing={1.5}
+                            sx={{ alignItems: 'center', minWidth: 0 }}>
+                            <OfferAnyoneBadge>
+                                <GroupsOutlinedIcon fontSize="small" />
+                            </OfferAnyoneBadge>
+                            <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+                                <Typography color="inherit" noWrap variant="subtitle2">
+                                    Offer to anyone
+                                </Typography>
+                            </Box>
+                            <VolunteerShiftOfferButton
+                                assignmentId={data.assignmentId}
+                                eventSlug={eventSlug}
+                                fullTime={data.fullTime}
+                                requiresOfferApproval={data.requiresOfferApproval}
+                                teamName={data.teamName}
+                                title={data.title}
+                                tone="accent" />
+                        </Stack>
+                        <Typography
+                            color="inherit"
+                            sx={{ display: 'block', lineHeight: 1.5, opacity: 0.88 }}
+                            variant="caption">
+                            Offers this shift to others without a trade. You’re still on the hook
+                            until someone claims it, and team leads may re-book that time if
+                            required.
+                        </Typography>
+                    </OfferAnyoneCard>
+                    { !!data.requiresOfferApproval &&
+                        <ApprovalSubCard direction="row" spacing={1.25}>
+                            <ScheduleOutlinedIcon fontSize="small" sx={{ flexShrink: 0 }} />
+                            <Typography color="inherit" variant="caption">
+                                <strong>Needs lead approval</strong> before appearing on Open
+                                shifts.
                             </Typography>
-                            { !!data.requiresOfferApproval &&
-                                <ApprovalNotice variant="caption">
-                                    Needs lead approval
-                                </ApprovalNotice> }
-                        </Box>
-                        <VolunteerShiftOfferButton
-                            assignmentId={data.assignmentId}
-                            eventSlug={eventSlug}
-                            fullTime={data.fullTime}
-                            requiresOfferApproval={data.requiresOfferApproval}
-                            teamName={data.teamName}
-                            title={data.title}
-                            tone="accent" />
-                    </Stack>
-                    <Typography
-                        color="inherit"
-                        sx={{ display: 'block', lineHeight: 1.5, opacity: 0.88 }}
-                        variant="caption">
-                        Offers this shift to others without a trade. You’re still on the hook until
-                        someone claims it, and team leads may re-book that time if required.
-                    </Typography>
-                </OfferAnyoneCard> }
+                        </ApprovalSubCard> }
+                </ScheduleList> }
 
             { data.closedWithinCutoff &&
                 <ClosedOfferCard direction="row" spacing={1.5}>
@@ -330,7 +340,7 @@ const OfferAnyoneCard = styled(Stack)(({ theme }) => {
 
     return {
         backgroundColor: palette.m3.tileAccentD.background,
-        borderRadius: theme.shape.borderRadius,
+        borderRadius: kSegmentedRowBorderRadiusPx,
         color: palette.m3.tileAccentD.text,
         padding: theme.spacing(1.75),
     };
@@ -352,11 +362,20 @@ const OfferAnyoneBadge = styled('div')(({ theme }) => {
     };
 });
 
-const ApprovalNotice = styled(Typography)(({ theme }) => ({
-    color: (theme.vars || theme).palette.m3.tileAccentD.icon,
-    display: 'block',
-    fontWeight: 600,
-}));
+const ApprovalSubCard = styled(Stack)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        alignItems: 'center',
+        backgroundColor: mixColor(palette.warning.main, 22, palette.m3.sheet),
+        borderRadius: kSegmentedRowBorderRadiusPx,
+        color: palette.warning.main,
+        padding: theme.spacing(1, 1.75),
+        ...theme.applyStyles('dark', {
+            backgroundColor: mixColor(palette.warning.main, 24, palette.m3.sheet),
+        }),
+    };
+});
 
 const ClosedOfferCard = styled(Stack)(({ theme }) => ({
     alignItems: 'center',
