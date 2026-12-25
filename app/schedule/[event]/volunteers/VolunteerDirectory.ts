@@ -617,13 +617,12 @@ export class VolunteerDirectory {
                 const end = toEventTime(assignment.endMs, eventState.timeZone);
                 const logicalDate = getLogicalDate(start);
                 const dayKey = logicalDate.toString();
-                const dayLabel = formatDate(logicalDate, 'ddd');
-                dayMap.set(dayKey, dayLabel);
+                dayMap.set(dayKey, formatDate(logicalDate, 'ddd'));
 
                 availableShifts.push({
                     assignmentId: assignment.id,
                     dayKey,
-                    dayLabel,
+                    dayLabel: formatDate(logicalDate, 'dddd'),
                     fullTime: formatTimeRange(start, end, { includeDay: true }),
                     startMs: assignment.startMs,
                     time: formatTimeRange(start, end),

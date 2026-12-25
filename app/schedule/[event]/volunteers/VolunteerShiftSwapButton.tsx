@@ -108,7 +108,8 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
             <ActionPillButton
                 onClick={() => setOpen(true)}
                 size="small"
-                startIcon={ <SwapHorizIcon fontSize="small" /> }>
+                startIcon={ <SwapHorizIcon fontSize="small" /> }
+                sx={{ bgcolor: 'background.paper', '&:hover': { bgcolor: 'action.hover' } }}>
                 Swap
             </ActionPillButton>
 

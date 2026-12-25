@@ -83,6 +83,24 @@ function filterTeammates(
 }
 
 /**
+ * Groups `shifts` by logical festival day, preserving their existing chronological order.
+ */
+function groupShiftsByDay(shifts: ShiftOfferTeammate['shifts']) {
+    const groups: { dayKey: string; dayLabel: string; shifts: ShiftOfferTeammate['shifts'] }[] =
+        [];
+
+    for (const shift of shifts) {
+        const last = groups.at(-1);
+        if (last?.dayKey === shift.dayKey)
+            last.shifts.push(shift);
+        else
+            groups.push({ dayKey: shift.dayKey, dayLabel: shift.dayLabel, shifts: [ shift ] });
+    }
+
+    return groups;
+}
+
+/**
  * Client view for `/schedule/[event]/schedule/offer/[id]`, combining the Colour 5 "Offer to anyone"
  * card (or cut-off notice) above the searchable, day-filterable teammate swap roster.
  */
@@ -251,38 +269,60 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                                                     in={expanded}
                                                     timeout={kCollapseTimeoutMs}
                                                     unmountOnExit>
-                                                    <ShiftsContainer spacing={1}>
-                                                        { teammate.shifts.map(shift => (
-                                                            <ShiftRow key={shift.assignmentId}>
-                                                                <Box sx={{
-                                                                    flex: '1 1 auto',
-                                                                    minWidth: 0,
-                                                                }}>
-                                                                    <Typography
-                                                                        noWrap
-                                                                        variant="subtitle2">
-                                                                        {shift.title}
-                                                                    </Typography>
-                                                                    <Typography
-                                                                        color="textSecondary"
-                                                                        noWrap
-                                                                        variant="caption">
-                                                                        {`${shift.dayLabel} · ${shift.time}`}
-                                                                    </Typography>
-                                                                </Box>
-                                                                <VolunteerShiftSwapButton
-                                                                    eventSlug={eventSlug}
-                                                                    requesterAssignmentId={data.assignmentId}
-                                                                    requesterFullTime={data.fullTime}
-                                                                    requesterTitle={data.title}
-                                                                    targetAssignmentId={shift.assignmentId}
-                                                                    targetFirstName={teammate.firstName}
-                                                                    targetFullTime={shift.fullTime}
-                                                                    targetName={teammate.name}
-                                                                    targetTitle={shift.title} />
-                                                            </ShiftRow>
-                                                        )) }
-                                                    </ShiftsContainer>
+                                                    <SunkenShiftsWrapper>
+                                                        <SunkenShiftsCard spacing={1.25}>
+                                                            { groupShiftsByDay(teammate.shifts).map(
+                                                                group => (
+                                                                    <Box key={group.dayKey}>
+                                                                        <Typography
+                                                                            color="textSecondary"
+                                                                            sx={{
+                                                                                display: 'block',
+                                                                                mb: 0.25,
+                                                                            }}
+                                                                            variant="overline">
+                                                                            {group.dayLabel}
+                                                                        </Typography>
+                                                                        <DayShiftList>
+                                                                            { group.shifts.map(
+                                                                                shift => (
+                                                                                    <ShiftRow
+                                                                                        key={shift.assignmentId}>
+                                                                                        <Typography
+                                                                                            noWrap
+                                                                                            sx={{
+                                                                                                flex: '1 1 auto',
+                                                                                                minWidth: 0,
+                                                                                            }}
+                                                                                            variant="body2">
+                                                                                            {shift.title}
+                                                                                        </Typography>
+                                                                                        <Typography
+                                                                                            color="textSecondary"
+                                                                                            sx={{
+                                                                                                flexShrink: 0,
+                                                                                                whiteSpace: 'nowrap',
+                                                                                            }}
+                                                                                            variant="caption">
+                                                                                            {shift.time}
+                                                                                        </Typography>
+                                                                                        <VolunteerShiftSwapButton
+                                                                                            eventSlug={eventSlug}
+                                                                                            requesterAssignmentId={data.assignmentId}
+                                                                                            requesterFullTime={data.fullTime}
+                                                                                            requesterTitle={data.title}
+                                                                                            targetAssignmentId={shift.assignmentId}
+                                                                                            targetFirstName={teammate.firstName}
+                                                                                            targetFullTime={shift.fullTime}
+                                                                                            targetName={teammate.name}
+                                                                                            targetTitle={shift.title} />
+                                                                                    </ShiftRow>
+                                                                                )) }
+                                                                        </DayShiftList>
+                                                                    </Box>
+                                                                )) }
+                                                        </SunkenShiftsCard>
+                                                    </SunkenShiftsWrapper>
                                                 </Collapse>
                                             </TeammateCard>
                                         );
@@ -403,17 +443,26 @@ const TeammateHeaderButton = styled(ButtonBase)(({ theme }) => ({
     },
 }));
 
-const ShiftsContainer = styled(Stack)(({ theme }) => ({
-    borderTop: `1px solid ${mixColor((theme.vars || theme).palette.divider, 65)}`,
-    padding: theme.spacing(1, 1.5, 1.25),
+const SunkenShiftsWrapper = styled('div')(({ theme }) => ({
+    padding: theme.spacing(0, 1.5, 1.5),
+}));
+
+const SunkenShiftsCard = styled(Stack)(({ theme }) => ({
+    backgroundColor: (theme.vars || theme).palette.m3.sheet,
+    borderRadius: theme.shape.borderRadius,
+    padding: theme.spacing(1.25, 1.5),
+}));
+
+const DayShiftList = styled('div')(({ theme }) => ({
+    '& > :not(:first-child)': {
+        borderTop: `1px solid ${mixColor((theme.vars || theme).palette.divider, 65)}`,
+    },
 }));
 
 const ShiftRow = styled('div')(({ theme }) => ({
     alignItems: 'center',
-    backgroundColor: (theme.vars || theme).palette.m3.sheet,
-    borderRadius: theme.shape.borderRadius,
     display: 'flex',
     gap: theme.spacing(1.5),
-    justifyContent: 'space-between',
-    padding: theme.spacing(1, 1.25),
+    minWidth: 0,
+    padding: theme.spacing(0.75, 0),
 }));

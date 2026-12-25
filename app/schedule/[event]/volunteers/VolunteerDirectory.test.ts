@@ -452,8 +452,11 @@ describe('volunteerData', () => {
                 { id: 202, shiftId: 1, userId: 20,
                     startMs: ms('2026-06-07T10:00:00+02:00'),
                     endMs: ms('2026-06-07T12:00:00+02:00') },
-                // Aaron (30): available Saturday 18:00-20:00
+                // Aaron (30): available Saturday 18:00-20:00 and post-midnight 02:15-03:00
                 { id: 301, shiftId: 2, userId: 30, startMs: kSat('18:00'), endMs: kSat('20:00') },
+                { id: 302, shiftId: 1, userId: 30,
+                    startMs: ms('2026-06-07T02:15:00+02:00'),
+                    endMs: ms('2026-06-07T03:00:00+02:00') },
                 // Clasher (40): only overlapping shift at Saturday 14:00-16:00 (omitted)
                 { id: 401, shiftId: 1, userId: 40, startMs: kSat('14:00'), endMs: kSat('16:00') },
                 // BackupOnly (50): only non-contributing backup shift (omitted)
@@ -491,10 +494,25 @@ describe('volunteerData', () => {
             ]);
             expect(ready.data.teammates.map(t => ({
                 name: t.name,
-                shiftIds: t.shifts.map(s => s.assignmentId),
+                shifts: t.shifts.map(s => ({
+                    dayKey: s.dayKey,
+                    dayLabel: s.dayLabel,
+                    id: s.assignmentId,
+                })),
             }))).toEqual([
-                { name: 'Aaron', shiftIds: [ 301 ] },
-                { name: 'Zara', shiftIds: [ 201 ] },
+                {
+                    name: 'Aaron',
+                    shifts: [
+                        { dayKey: '2026-06-06', dayLabel: 'Saturday', id: 301 },
+                        { dayKey: '2026-06-06', dayLabel: 'Saturday', id: 302 },
+                    ],
+                },
+                {
+                    name: 'Zara',
+                    shifts: [
+                        { dayKey: '2026-06-07', dayLabel: 'Sunday', id: 201 },
+                    ],
+                },
             ]);
         }
 
