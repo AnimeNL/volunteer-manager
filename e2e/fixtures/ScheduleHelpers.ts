@@ -19,6 +19,8 @@ interface SeedIsolatedScheduleEventOptions {
     eventDurationDays?: number;
     /** Offset from now until the event start time in days (defaults to `30`). */
     eventStartOffsetDays?: number;
+    /** Optional festival ID linking programme areas, locations, and activities to the event. */
+    festivalId?: number;
     /** Slug prefix combined with a random hex suffix to guarantee cache isolation. */
     prefix: string;
     /** Role ID granted to every accepted volunteer (defaults to `1`). */
@@ -40,6 +42,7 @@ export async function seedIsolatedScheduleEvent(
     const {
         eventDurationDays = 2,
         eventStartOffsetDays = 30,
+        festivalId,
         prefix,
         roleId = 1,
         teamId = 1,
@@ -69,6 +72,7 @@ export async function seedIsolatedScheduleEvent(
             eventEndTime: eventEnd,
             eventTimingPublished: true,
             eventAvailabilityStatus: kEventAvailabilityStatus.Available,
+            eventFestivalId: festivalId,
             eventLocation: 'Broodfabriek, Rijswijk',
             eventTimezone: 'Europe/Amsterdam',
         })
