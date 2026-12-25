@@ -99,22 +99,45 @@ function VolunteerNavigationItems(props: { data: NavigationData; relativePathnam
 }
 
 /**
- * Minimalist semantic status dot indicating an active (green) or upcoming (orange) shift on the
- * "Your schedule" desktop navigation item.
+ * Presentation attributes for each live shift status dot in desktop navigation.
+ */
+const kShiftStatusConfig: Record<NavigationShiftStatus, {
+    animation: 'breathe' | 'none' | 'pulse';
+    label: string;
+    severity: 'success' | 'warning';
+}> = {
+    active: {
+        animation: 'breathe',
+        label: 'Active shift',
+        severity: 'success',
+    },
+    imminent: {
+        animation: 'pulse',
+        label: 'Upcoming shift within 15 minutes',
+        severity: 'warning',
+    },
+    upcoming: {
+        animation: 'none',
+        label: 'Upcoming shift within 30 minutes',
+        severity: 'warning',
+    },
+};
+
+/**
+ * Minimalist semantic status dot indicating an active (green), imminent (pulsing orange), or
+ * upcoming (static orange) shift on the "Your schedule" desktop navigation item.
  */
 function ShiftStatusBadge(props: { selected: boolean; status: NavigationShiftStatus }) {
-    const label = props.status === 'active'
-        ? 'Active shift'
-        : 'Upcoming shift within 30 minutes';
+    const config = kShiftStatusConfig[props.status];
 
     return (
         <Box component="span" sx={{ display: 'inline-flex', flexShrink: 0, ml: 1, mr: 0.25 }}>
             <Badge
-                animation={props.status === 'active' ? 'breathe' : 'none'}
-                aria-label={label}
-                severity={props.status === 'active' ? 'success' : 'warning'}
+                animation={config.animation}
+                aria-label={config.label}
+                severity={config.severity}
                 surface={props.selected ? 'secondary' : 'shell'}
-                title={label}
+                title={config.label}
                 variant="dot" />
         </Box>
     );

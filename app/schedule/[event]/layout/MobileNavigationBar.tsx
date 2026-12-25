@@ -20,7 +20,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { MobileNavigationTab, SecondaryNavigationData } from '../lib/navigationTypes';
+import type { MobileNavigationTab, NavigationShiftStatus,
+    SecondaryNavigationData } from '../lib/navigationTypes';
 import { Badge } from '../components/Badge';
 import { MobileMoreSheet } from './MobileMoreSheet';
 import { floatingPillShadow } from '../lib/scheduleStyles';
@@ -55,9 +56,7 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
     const displayTab = hasMoreSheet && moreOpen ? 'more' : activeTab;
     const pendingHelpRequests = data?.pendingHelpRequests ?? 0;
     const shiftStatus = data?.shiftStatus;
-    const scheduleAriaLabel = shiftStatus === 'active'
-        ? 'Your schedule (active shift)'
-        : (shiftStatus === 'upcoming' ? 'Your schedule (upcoming shift)' : 'Your schedule');
+    const shiftBadgeConfig = shiftStatus ? kMobileShiftBadgeConfig[shiftStatus] : undefined;
 
     const tabs: {
         ariaLabel?: string;
@@ -77,12 +76,12 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
         {
             id: 'schedule',
             label: 'Schedule',
-            ariaLabel: scheduleAriaLabel,
+            ariaLabel: shiftBadgeConfig?.ariaLabel ?? 'Your schedule',
             segment: '/schedule',
             icon: (
                 <Badge
-                    animation={shiftStatus === 'active' ? 'breathe' : 'none'}
-                    severity={shiftStatus === 'active' ? 'success' : 'warning'}
+                    animation={shiftBadgeConfig?.animation ?? 'none'}
+                    severity={shiftBadgeConfig?.severity ?? 'warning'}
                     surface={displayTab === 'schedule' ? 'secondary' : 'floatingNav'}
                     variant="dot"
                     visible={!!shiftStatus}>
@@ -171,6 +170,31 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
         </>
     );
 }
+
+/**
+ * Presentation attributes for each live shift status dot in mobile navigation.
+ */
+const kMobileShiftBadgeConfig: Record<NavigationShiftStatus, {
+    animation: 'breathe' | 'none' | 'pulse';
+    ariaLabel: string;
+    severity: 'success' | 'warning';
+}> = {
+    active: {
+        animation: 'breathe',
+        ariaLabel: 'Your schedule (active shift)',
+        severity: 'success',
+    },
+    imminent: {
+        animation: 'pulse',
+        ariaLabel: 'Your schedule (upcoming shift within 15 minutes)',
+        severity: 'warning',
+    },
+    upcoming: {
+        animation: 'none',
+        ariaLabel: 'Your schedule (upcoming shift)',
+        severity: 'warning',
+    },
+};
 
 /**
  * Elevated M3 Expressive floating navigation pill container.

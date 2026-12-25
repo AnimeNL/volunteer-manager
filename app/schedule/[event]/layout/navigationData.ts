@@ -14,18 +14,26 @@ import { hasKnowledgeBaseAccess } from '../knowledge/knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
 
 /**
- * Lookahead window, in milliseconds, for highlighting an upcoming shift in desktop navigation.
+ * Lookahead window, in milliseconds, for highlighting an imminent shift with an animated badge.
+ */
+const kImminentShiftWindowMs = /* 15 minutes= */ 15 * 60 * 1000;
+
+/**
+ * Lookahead window, in milliseconds, for highlighting an upcoming shift in schedule navigation.
  */
 const kUpcomingShiftWindowMs = /* 30 minutes= */ 30 * 60 * 1000;
 
 /**
  * Determines whether `assignments` (sorted by `startMs` ascending) contains an active shift at
- * `nowMs` or an upcoming shift starting within `kUpcomingShiftWindowMs`. Active takes precedence.
+ * `nowMs`, an imminent shift starting within `kImminentShiftWindowMs`, or an upcoming shift
+ * starting within `kUpcomingShiftWindowMs`. Active takes precedence over imminent, which takes
+ * precedence over upcoming.
  */
 function computeNavigationShiftStatus(
     assignments: readonly Pick<EventShiftAssignment, 'endMs' | 'startMs'>[],
     nowMs: number): NavigationShiftStatus | undefined
 {
+    const imminentCutoffMs = nowMs + kImminentShiftWindowMs;
     const upcomingCutoffMs = nowMs + kUpcomingShiftWindowMs;
 
     for (const assignment of assignments) {
@@ -34,7 +42,10 @@ function computeNavigationShiftStatus(
         if (assignment.endMs <= nowMs)
             continue;
 
-        return assignment.startMs <= nowMs ? 'active' : 'upcoming';
+        if (assignment.startMs <= nowMs)
+            return 'active';
+
+        return assignment.startMs <= imminentCutoffMs ? 'imminent' : 'upcoming';
     }
 
     return undefined;

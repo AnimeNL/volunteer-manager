@@ -2,9 +2,9 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 /**
- * Live shift status indicator shown next to "Your schedule" in desktop navigation.
+ * Live shift status indicator shown next to "Your schedule" in schedule navigation.
  */
-export type NavigationShiftStatus = 'active' | 'upcoming';
+export type NavigationShiftStatus = 'active' | 'imminent' | 'upcoming';
 
 /**
  * Program area summary rendered in schedule navigation menus.
