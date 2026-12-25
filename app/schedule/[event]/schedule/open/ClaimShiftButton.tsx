@@ -3,14 +3,10 @@
 
 'use client';
 
-import { useState } from 'react';
-
-import Button from '@mui/material/Button';
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import Typography from '@mui/material/Typography';
 
-import { IconBadge } from '../../components/IconBadge';
-import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
+import { ConfirmActionButton } from '../../components/ConfirmActionButton';
 
 import { claimOpenShift } from './OpenShiftActions';
 
@@ -32,46 +28,19 @@ interface ClaimShiftButtonProps {
 export function ClaimShiftButton(props: ClaimShiftButtonProps) {
     const { eventSlug, fullTime, scheduleId, teamName, title } = props;
 
-    const [ open, setOpen ] = useState(false);
-
-    const handleClaim = async () => {
-        return claimOpenShift({
-            event: eventSlug,
-            scheduleId,
-        });
-    };
-
     return (
-        <>
-            <Button
-                onClick={() => setOpen(true)}
-                size="small"
-                variant="contained"
-                sx={{
-                    flexShrink: 0,
-                    minWidth: 0,
-                    px: 1.75,
-                }}>
-                Claim
-            </Button>
-
-            <ResponsiveConfirmationDialog
-                action={handleClaim}
-                confirmColor="primary"
-                confirmLabel="Claim shift"
-                icon={
-                    <IconBadge size="sm" tone="secondary">
-                        <EventAvailableOutlinedIcon fontSize="small" />
-                    </IconBadge>
-                }
-                onClose={() => setOpen(false)}
-                open={open}
-                title="Claim this shift?">
-                <Typography color="textSecondary" variant="body2">
-                    You’re picking up <strong>{title}</strong> for {teamName} ({fullTime}). It’ll
-                    land on your schedule straight away. Thank you for stepping in!
-                </Typography>
-            </ResponsiveConfirmationDialog>
-        </>
+        <ConfirmActionButton
+            action={() => claimOpenShift({ event: eventSlug, scheduleId })}
+            confirmColor="primary"
+            confirmLabel="Claim shift"
+            icon={ <EventAvailableOutlinedIcon fontSize="small" /> }
+            label="Claim"
+            title="Claim this shift?"
+            variant="contained">
+            <Typography color="textSecondary" variant="body2">
+                You’re picking up <strong>{title}</strong> for {teamName} ({fullTime}). It’ll land
+                on your schedule straight away. Thank you for stepping in!
+            </Typography>
+        </ConfirmActionButton>
     );
 }

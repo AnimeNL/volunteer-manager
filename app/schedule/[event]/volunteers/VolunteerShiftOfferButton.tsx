@@ -3,16 +3,12 @@
 
 'use client';
 
-import { useState } from 'react';
-
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 
 import type { ShiftOfferStatus } from './VolunteerDirectory';
-import { ActionPillButton } from '../components/ActionPillButton';
-import { IconBadge } from '../components/IconBadge';
-import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
+import { ConfirmActionButton } from '../components/ConfirmActionButton';
 
 import { offerShift } from './VolunteerShiftOfferActions';
 
@@ -38,56 +34,33 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
         assignmentId, eventSlug, fullTime, offerStatus, requiresOfferApproval = false, title,
     } = props;
 
-    const [ open, setOpen ] = useState(false);
-
-    const handleOffer = async () => {
-        return offerShift({
-            event: eventSlug,
-            scheduleId: assignmentId,
-        });
-    };
-
     return (
-        <>
-            <ActionPillButton
-                disabled={!!offerStatus}
-                onClick={() => setOpen(true)}
-                size="small"
-                startIcon={ <SwapHorizIcon fontSize="small" /> }>
-                Offer
-            </ActionPillButton>
-
-            <ResponsiveConfirmationDialog
-                action={handleOffer}
-                confirmColor="primary"
-                confirmLabel="Offer shift"
-                icon={
-                    <IconBadge size="sm" tone="secondary">
-                        <SwapHorizIcon fontSize="small" />
-                    </IconBadge>
-                }
-                onClose={() => setOpen(false)}
-                open={open}
-                title="Offer this shift?">
-                <Stack spacing={1.5} useFlexGap>
+        <ConfirmActionButton
+            action={() => offerShift({ event: eventSlug, scheduleId: assignmentId })}
+            confirmColor="primary"
+            confirmLabel="Offer shift"
+            disabled={!!offerStatus}
+            icon={ <SwapHorizIcon fontSize="small" /> }
+            label="Offer"
+            startIcon={ <SwapHorizIcon fontSize="small" /> }
+            title="Offer this shift?">
+            <Stack spacing={1.5} useFlexGap>
+                <Typography color="textSecondary" variant="body2">
+                    You’re offering <strong>{title}</strong>{fullTime ? ` (${fullTime})` : ''} for
+                    reassignment. Offering a shift should be rare, and we do count on you to pick
+                    up another one in return.
+                </Typography>
+                { !!requiresOfferApproval &&
                     <Typography color="textSecondary" variant="body2">
-                        You’re offering <strong>{title}</strong>{fullTime ? ` (${fullTime})` : ''} for
-                        reassignment. Offering a shift should be rare, and we do count on you to
-                        pick up another one in return.
-                    </Typography>
-                    { !!requiresOfferApproval &&
-                        <Typography color="textSecondary" variant="body2">
-                            A team lead will be in touch soon. Once approved, it’ll open up for
-                            someone else to claim. Until then, it’s still yours (no disappearing
-                            acts!).
-                        </Typography> }
-                    { !requiresOfferApproval &&
-                        <Typography color="textSecondary" variant="body2">
-                            Your shift will immediately open up for a teammate to claim. Until
-                            someone takes it, it’s still yours (no disappearing acts!).
-                        </Typography> }
-                </Stack>
-            </ResponsiveConfirmationDialog>
-        </>
+                        A team lead will be in touch soon. Once approved, it’ll open up for someone
+                        else to claim. Until then, it’s still yours (no disappearing acts!).
+                    </Typography> }
+                { !requiresOfferApproval &&
+                    <Typography color="textSecondary" variant="body2">
+                        Your shift will immediately open up for a teammate to claim. Until someone
+                        takes it, it’s still yours (no disappearing acts!).
+                    </Typography> }
+            </Stack>
+        </ConfirmActionButton>
     );
 }
