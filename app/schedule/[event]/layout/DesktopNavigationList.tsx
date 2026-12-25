@@ -6,22 +6,20 @@
 import { usePathname } from 'next/navigation';
 
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import Box from '@mui/material/Box';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import HomeIcon from '@mui/icons-material/Home';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import List from '@mui/material/List';
-import Tooltip from '@mui/material/Tooltip';
-import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTypes';
+import { Badge } from '../components/Badge';
 import { ExpandableNavigationSection, NavigationLink,
     createNavigationSubItem } from './NavigationItem';
 import { SecondaryNavigationItems } from './NavigationList';
 import { getRelativeNavigationPath, getSchedulePath, isExpandableNavigationPathActive,
     isNavigationPathActive } from '../lib/navigationTypes';
-import { mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
 
 /**
@@ -103,68 +101,31 @@ function ShiftStatusBadge(props: { status: NavigationShiftStatus }) {
         : 'Upcoming shift within 30 minutes';
 
     return (
-        <Tooltip title={label}>
-            <ShiftStatusDot aria-label={label} role="img" status={props.status} />
-        </Tooltip>
+        <Box component="span" sx={{ display: 'inline-flex', flexShrink: 0, ml: 1, mr: 0.25 }}>
+            <Badge
+                animation={props.status === 'active' ? 'breathe' : 'none'}
+                aria-label={label}
+                severity={props.status === 'active' ? 'success' : 'warning'}
+                title={label}
+                variant="dot" />
+        </Box>
     );
 }
 
 /**
- * Bare tabular numeral displaying the number of active events in a program area.
+ * Compact tonal pill displaying the number of active events in a program area.
  */
 function AreaActivityBadge(props: { count: number }) {
     const label = pluralize(props.count, 'active event');
 
     return (
-        <Tooltip title={label}>
-            <AreaActivityCount
+        <Box component="span" sx={{ display: 'inline-flex', flexShrink: 0, ml: 1 }}>
+            <Badge
                 aria-label={label}
-                color="inherit"
-                component="span"
-                role="status"
-                variant="caption">
-                {props.count}
-            </AreaActivityCount>
-        </Tooltip>
+                count={props.count}
+                severity="secondary"
+                surface="shell"
+                title={label} />
+        </Box>
     );
 }
-
-const AreaActivityCount = styled(Typography)(({ theme }) => ({
-    flexShrink: 0,
-    fontVariantNumeric: 'tabular-nums',
-    fontWeight: 600,
-    marginLeft: theme.spacing(1),
-    opacity: 0.85,
-})) as typeof Typography;
-
-const ShiftStatusDot = styled('span', {
-    shouldForwardProp: prop => prop !== 'status',
-})<{ status: NavigationShiftStatus }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        borderRadius: '50%',
-        display: 'inline-block',
-        flexShrink: 0,
-        height: 8,
-        marginLeft: theme.spacing(1),
-        marginRight: theme.spacing(0.25),
-        width: 8,
-        variants: [
-            {
-                props: { status: 'active' },
-                style: {
-                    backgroundColor: palette.success.main,
-                    boxShadow: `0 0 0 3px ${mixColor(palette.success.main, 22)}`,
-                },
-            },
-            {
-                props: { status: 'upcoming' },
-                style: {
-                    backgroundColor: palette.warning.main,
-                    boxShadow: `0 0 0 3px ${mixColor(palette.warning.main, 22)}`,
-                },
-            },
-        ],
-    };
-});

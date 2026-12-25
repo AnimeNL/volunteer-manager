@@ -10,7 +10,6 @@ import { usePathname } from 'next/navigation';
 import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import AppsIcon from '@mui/icons-material/Apps';
-import Badge from '@mui/material/Badge';
 import ButtonBase from '@mui/material/ButtonBase';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
@@ -22,6 +21,7 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { MobileNavigationTab, SecondaryNavigationData } from '../lib/navigationTypes';
+import { Badge } from '../components/Badge';
 import { MobileMoreSheet } from './MobileMoreSheet';
 import { floatingPillShadow } from '../lib/scheduleStyles';
 import { getActiveMobileTab, getRelativeNavigationPath,
@@ -54,6 +54,10 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
     const hasMoreSheet = Boolean(data);
     const displayTab = hasMoreSheet && moreOpen ? 'more' : activeTab;
     const pendingHelpRequests = data?.pendingHelpRequests ?? 0;
+    const shiftStatus = data?.shiftStatus;
+    const scheduleAriaLabel = shiftStatus === 'active'
+        ? 'Your schedule (active shift)'
+        : (shiftStatus === 'upcoming' ? 'Your schedule (upcoming shift)' : 'Your schedule');
 
     const tabs: {
         ariaLabel?: string;
@@ -73,9 +77,18 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
         {
             id: 'schedule',
             label: 'Schedule',
-            ariaLabel: 'Your schedule',
+            ariaLabel: scheduleAriaLabel,
             segment: '/schedule',
-            icon: <AccessTimeIcon fontSize="small" />,
+            icon: (
+                <Badge
+                    animation={shiftStatus === 'active' ? 'breathe' : 'none'}
+                    severity={shiftStatus === 'active' ? 'success' : 'warning'}
+                    surface={displayTab === 'schedule' ? 'secondary' : 'floatingNav'}
+                    variant="dot"
+                    visible={!!shiftStatus}>
+                    <AccessTimeIcon fontSize="small" />
+                </Badge>
+            ),
         },
         {
             id: 'areas',
@@ -92,7 +105,12 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
                 ? `More (${pluralize(pendingHelpRequests, 'pending help request')})`
                 : undefined,
             icon: (
-                <Badge badgeContent={pendingHelpRequests} color="error" max={9}>
+                <Badge
+                    animation="pulse"
+                    count={pendingHelpRequests}
+                    max={9}
+                    severity="error"
+                    surface={displayTab === 'more' ? 'secondary' : 'floatingNav'}>
                     <AppsIcon fontSize="small" />
                 </Badge>
             ),

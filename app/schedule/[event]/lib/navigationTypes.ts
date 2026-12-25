@@ -40,6 +40,7 @@ export type SecondaryNavigationData = Pick<
     | 'hasHelpRequests'
     | 'hasKnowledgeBase'
     | 'pendingHelpRequests'
+    | 'shiftStatus'
     | 'unreadDutyBook'
 >;
 

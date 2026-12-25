@@ -26,6 +26,7 @@ export async function MobileNavigation(props: MobileNavigationProps) {
         hasHelpRequests: full.hasHelpRequests,
         hasKnowledgeBase: full.hasKnowledgeBase,
         pendingHelpRequests: full.pendingHelpRequests,
+        shiftStatus: full.shiftStatus,
         unreadDutyBook: full.unreadDutyBook,
     } : undefined;
 

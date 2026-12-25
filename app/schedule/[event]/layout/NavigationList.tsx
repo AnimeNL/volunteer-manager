@@ -5,7 +5,6 @@
 
 import BookIcon from '@mui/icons-material/Book';
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
-import Chip from '@mui/material/Chip';
 import GroupIcon from '@mui/icons-material/Group';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import InfoIcon from '@mui/icons-material/Info';
@@ -14,6 +13,7 @@ import NotListedLocationIcon from '@mui/icons-material/NotListedLocation';
 import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocationOutlined';
 
 import type { SecondaryNavigationData } from '../lib/navigationTypes';
+import { Badge } from '../components/Badge';
 import { NavigationLink } from './NavigationItem';
 import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
 
@@ -38,19 +38,22 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
     } = data;
 
     const dutyBookSelected = isNavigationPathActive(relativePathname, '/duty-book');
-    let dutyBookBadge: React.ReactNode;
-    if ((unreadDutyBook ?? 0) > 0) {
-        dutyBookBadge = (
-            <Chip
-                color={dutyBookSelected ? 'primary' : 'secondary'}
-                label={unreadDutyBook}
-                size="small" />
-        );
-    }
+    const helpRequestsSelected = isNavigationPathActive(relativePathname, '/help-requests');
 
-    let helpRequestsBadge: React.ReactNode;
-    if ((pendingHelpRequests ?? 0) > 0)
-        helpRequestsBadge = <Chip color="error" label={pendingHelpRequests} size="small" />;
+    const dutyBookBadge = (unreadDutyBook ?? 0) > 0 ? (
+        <Badge
+            count={unreadDutyBook}
+            severity={dutyBookSelected ? 'primary' : 'secondary'}
+            surface={dutyBookSelected ? 'secondary' : 'shell'} />
+    ) : undefined;
+
+    const helpRequestsBadge = (pendingHelpRequests ?? 0) > 0 ? (
+        <Badge
+            animation="pulse"
+            count={pendingHelpRequests}
+            severity="error"
+            surface={helpRequestsSelected ? 'secondary' : 'shell'} />
+    ) : undefined;
 
     const secondaryLinks = [
         {
