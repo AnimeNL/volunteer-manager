@@ -7,6 +7,7 @@ import type { ChipTypeMap } from '@mui/material/Chip';
 import type { ExtendButtonBase } from '@mui/material/ButtonBase';
 import CheckIcon from '@mui/icons-material/Check';
 import Chip, { chipClasses } from '@mui/material/Chip';
+import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
 import Tooltip from '@mui/material/Tooltip';
 import { styled } from '@mui/material/styles';
 
@@ -50,13 +51,11 @@ interface FilterChipProps {
 
 /**
  * Interactive 30px Material Design 3 filter pill used for team filtering and selection groups.
- * Transitions to a tonal secondary pill with a leading check icon when active.
+ * Transitions to a tonal secondary pill with a leading check icon when active, keeping a fixed
+ * leading icon slot and reserving bold label width so chip widths never shift on toggle.
  */
 export function FilterChip(props: FilterChipProps) {
     const { active, colour, colourDark, disabled = false, label, onClick } = props;
-    const icon = active
-        ? <CheckIcon fontSize="inherit" />
-        : (colour ? <TeamDot color={colour} colorDark={colourDark} size={8} /> : undefined);
 
     return (
         <StyledFilterChip
@@ -65,12 +64,51 @@ export function FilterChip(props: FilterChipProps) {
             clickable
             component="button"
             disabled={disabled}
-            icon={icon}
-            label={label}
+            icon={
+                <FilterChipIconSlot>
+                    { active && <CheckIcon fontSize="inherit" /> }
+                    { !active && !!colour &&
+                        <TeamDot color={colour} colorDark={colourDark} size={8} /> }
+                    { !active && !colour && <GridViewOutlinedIcon fontSize="inherit" /> }
+                </FilterChipIconSlot>
+            }
+            label={
+                <FilterChipLabel data-label={label}>
+                    <span>{label}</span>
+                </FilterChipLabel>
+            }
             onClick={onClick}
             type="button" />
     );
 }
+
+const FilterChipIconSlot = styled('span')({
+    alignItems: 'center',
+    display: 'inline-flex',
+    flexShrink: 0,
+    height: 14,
+    justifyContent: 'center',
+    width: 14,
+});
+
+const FilterChipLabel = styled('span')({
+    alignItems: 'center',
+    display: 'inline-grid',
+    '&::after': {
+        content: 'attr(data-label)',
+        fontWeight: 600,
+        gridArea: '1 / 1',
+        height: 0,
+        overflow: 'hidden',
+        pointerEvents: 'none',
+        userSelect: 'none',
+        visibility: 'hidden',
+    },
+    '& > span': {
+        gridArea: '1 / 1',
+        textAlign: 'center',
+    },
+});
 
 const StyledFilterChip = styled(Chip, {
     shouldForwardProp: prop => prop !== 'active',
