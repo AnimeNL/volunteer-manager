@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined';
 import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
@@ -15,6 +17,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
+import type { SearchLoadError } from './SearchClientCache';
 import type { SearchResultItem } from './searchTypes';
 import { IconBadge } from '../components/IconBadge';
 import { SearchResultRow, getSearchOptionId, prepareHighlightQuery } from './SearchResultRow';
@@ -29,9 +32,11 @@ const kKeyboardHints = [ [ '↑↓', 'Move' ], [ '↵', 'Open' ], [ 'Esc', 'Clos
 interface SearchOverlayProps {
     activeIndex: number;
     anchorEl: HTMLElement | null;
+    error?: SearchLoadError;
     listboxId: string;
     loading: boolean;
     onActiveIndexChange: (index: number) => void;
+    onRetry?: () => void;
     onSelect: (href: string) => void;
     open: boolean;
     query: string;
@@ -45,9 +50,11 @@ export function SearchOverlay(props: SearchOverlayProps) {
     const {
         activeIndex,
         anchorEl,
+        error,
         listboxId,
         loading,
         onActiveIndexChange,
+        onRetry,
         onSelect,
         open,
         query,
@@ -97,6 +104,21 @@ export function SearchOverlay(props: SearchOverlayProps) {
     const trimmedQuery = query.trim();
     const highlightQuery = prepareHighlightQuery(query);
 
+    let errorCopy: { body: string; canRetry: boolean; title: string } | undefined;
+    if (error === 'unauthorized') {
+        errorCopy = {
+            body: 'Sign in again to search the schedule.',
+            canRetry: false,
+            title: 'Search unavailable',
+        };
+    } else if (error) {
+        errorCopy = {
+            body: 'Check your connection and try again.',
+            canRetry: true,
+            title: 'Couldn’t load search',
+        };
+    }
+
     return (
         <Popper
             anchorEl={anchorEl}
@@ -118,7 +140,32 @@ export function SearchOverlay(props: SearchOverlayProps) {
                         Loading search index…
                     </Typography> }
 
-                { !loading && !results.length &&
+                { !loading && !results.length && !!errorCopy &&
+                    <Stack spacing={0.75} sx={{ alignItems: 'center', p: 3 }}>
+                        <IconBadge size="sm" tone="warning">
+                            <CloudOffOutlinedIcon fontSize="small" />
+                        </IconBadge>
+                        <Typography sx={{ fontWeight: 500, textAlign: 'center' }} variant="body2">
+                            {errorCopy.title}
+                        </Typography>
+                        <Typography
+                            color="textSecondary"
+                            sx={{ textAlign: 'center' }}
+                            variant="caption">
+                            {errorCopy.body}
+                        </Typography>
+                        { errorCopy.canRetry && !!onRetry &&
+                            <Button
+                                onClick={onRetry}
+                                onMouseDown={event => event.preventDefault()}
+                                size="small"
+                                sx={{ mt: 0.75 }}
+                                variant="outlined">
+                                Try again
+                            </Button> }
+                    </Stack> }
+
+                { !loading && !results.length && !errorCopy &&
                     <Stack spacing={0.75} sx={{ alignItems: 'center', p: 3 }}>
                         <IconBadge size="sm" tone="muted">
                             <SearchIcon fontSize="small" />

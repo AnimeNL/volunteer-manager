@@ -7,6 +7,16 @@ import type { SearchIndexPayload } from './searchTypes';
 import { SearchEngine } from './SearchEngine';
 import { getSchedulePath } from '../lib/navigationTypes';
 
+/**
+ * Error category returned when fetching the schedule search index fails with no cached fallback.
+ */
+export type SearchLoadError = 'offline' | 'unauthorized' | 'unavailable';
+
+interface SearchLoadResult {
+    engine?: SearchEngine;
+    error?: SearchLoadError;
+}
+
 interface CachedSearchEntry {
     engine: SearchEngine;
     etag?: string;
@@ -22,7 +32,7 @@ export class SearchClientCache {
     static #instance?: SearchClientCache;
 
     readonly #entries = new Map<string, CachedSearchEntry>();
-    readonly #inFlight = new Map<string, Promise<SearchEngine | undefined>>();
+    readonly #inFlight = new Map<string, Promise<SearchLoadResult>>();
     #generation = 0;
 
     /**
@@ -69,13 +79,13 @@ export class SearchClientCache {
         checkInRateSeconds: number;
         eventSlug: string;
         hasTicket: boolean;
-    }): Promise<SearchEngine | undefined> {
+    }): Promise<SearchLoadResult> {
         const { checkInRateSeconds, eventSlug, hasTicket } = params;
         const ttlMs = Math.max(5, checkInRateSeconds) * 1000;
         const existing = this.#entries.get(eventSlug);
 
         if (existing && Date.now() - existing.fetchedAt < ttlMs)
-            return Promise.resolve(this.get(eventSlug, hasTicket));
+            return Promise.resolve({ engine: this.get(eventSlug, hasTicket) });
 
         const inFlight = this.#inFlight.get(eventSlug);
         if (inFlight)
@@ -94,9 +104,10 @@ export class SearchClientCache {
         eventSlug: string;
         existing?: CachedSearchEntry;
         hasTicket: boolean;
-    }): Promise<SearchEngine | undefined> {
+    }): Promise<SearchLoadResult> {
         const { eventSlug, existing, hasTicket } = params;
         const generation = this.#generation;
+        let responseReceived = false;
 
         try {
             const response = await fetch(getSchedulePath(eventSlug, '/search'), {
@@ -104,25 +115,34 @@ export class SearchClientCache {
                 credentials: 'same-origin',
                 headers: existing?.etag ? { 'If-None-Match': existing.etag } : undefined,
             });
+            responseReceived = true;
+
             if (generation !== this.#generation)
-                return undefined;
+                return {};
 
             if (response.status === 304 && existing) {
                 existing.fetchedAt = Date.now();
-                return this.get(eventSlug, hasTicket);
+                return { engine: this.get(eventSlug, hasTicket) };
             }
 
-            if (response.status === 401 || response.status === 403 || response.status === 404) {
+            if (response.status === 401 || response.status === 403) {
                 this.#entries.delete(eventSlug);
-                return undefined;
+                return { error: 'unauthorized' };
             }
 
-            if (!response.ok)
-                return this.get(eventSlug, hasTicket);
+            if (response.status === 404) {
+                this.#entries.delete(eventSlug);
+                return { error: 'unavailable' };
+            }
+
+            if (!response.ok) {
+                const fallback = this.get(eventSlug, hasTicket);
+                return fallback ? { engine: fallback } : { error: 'unavailable' };
+            }
 
             const payload = await response.json() as SearchIndexPayload;
             if (generation !== this.#generation)
-                return undefined;
+                return {};
 
             const engine = new SearchEngine(payload, eventSlug, { hasTicket });
             this.#entries.set(eventSlug, {
@@ -133,9 +153,16 @@ export class SearchClientCache {
                 payload,
             });
 
-            return engine;
+            return { engine };
         } catch {
-            return generation === this.#generation ? this.get(eventSlug, hasTicket) : undefined;
+            if (generation !== this.#generation)
+                return {};
+
+            const fallback = this.get(eventSlug, hasTicket);
+            if (fallback)
+                return { engine: fallback };
+
+            return { error: responseReceived ? 'unavailable' : 'offline' };
         }
     }
 }

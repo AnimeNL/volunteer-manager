@@ -14,6 +14,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import { styled } from '@mui/material/styles';
 
 import type { SearchEngine } from './SearchEngine';
+import type { SearchLoadError } from './SearchClientCache';
 import { SearchClientCache } from './SearchClientCache';
 import { SearchOverlay } from './SearchOverlay';
 import { getSearchOptionId } from './SearchResultRow';
@@ -57,6 +58,7 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
     const [ prevPathname, setPrevPathname ] = useState<string>(pathname);
     const [ engineState, setEngineState ] = useState<{
         engine?: SearchEngine;
+        error?: SearchLoadError;
         scope: string;
     }>(() => ({ engine: cachedEngine, scope: activeScope }));
 
@@ -69,6 +71,9 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
 
     const searchEngine = searchEnabled
         ? (engineState.scope === activeScope ? engineState.engine : cachedEngine)
+        : undefined;
+    const loadError = searchEnabled && !searchEngine && engineState.scope === activeScope
+        ? engineState.error
         : undefined;
     const loading = searchEnabled && loadingScope === activeScope;
 
@@ -86,8 +91,8 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
             setLoadingScope(requestScope);
 
         try {
-            const fresh = await cache.ensure({ checkInRateSeconds, eventSlug, hasTicket });
-            setEngineState({ engine: fresh, scope: requestScope });
+            const result = await cache.ensure({ checkInRateSeconds, eventSlug, hasTicket });
+            setEngineState({ engine: result.engine, error: result.error, scope: requestScope });
         } finally {
             setLoadingScope(current => current === requestScope ? undefined : current);
         }
@@ -134,7 +139,7 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
     function handleQueryChange(event: React.ChangeEvent<HTMLInputElement>) {
         setQuery(event.target.value);
         setActiveIndex(0);
-        if (searchEnabled && !searchEngine && !loading)
+        if (searchEnabled && !searchEngine && !loading && !loadError)
             void warmSearchIndex();
     }
 
@@ -196,7 +201,10 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
             <SearchDock
                 onClick={() => inputRef.current?.focus()}
                 onMouseDown={handleDockMouseDown}
-                onMouseEnter={() => void warmSearchIndex()}
+                onMouseEnter={() => {
+                    if (!loadError)
+                        void warmSearchIndex();
+                }}
                 onPointerDown={() => void warmSearchIndex()}
                 ref={setDockElement}
                 role="search">
@@ -233,9 +241,11 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
             <SearchOverlay
                 activeIndex={safeActiveIndex}
                 anchorEl={dockElement}
+                error={loadError}
                 listboxId={listboxId}
                 loading={loading}
                 onActiveIndexChange={setActiveIndex}
+                onRetry={() => void warmSearchIndex()}
                 onSelect={closeAndResetSearch}
                 open={overlayOpen}
                 query={deferredQuery}
