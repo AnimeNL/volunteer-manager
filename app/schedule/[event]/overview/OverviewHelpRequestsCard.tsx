@@ -39,6 +39,9 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
         ? 'Volunteering display'
         : requests.map(request => `${request.display} (${request.targetLabel})`).join(' · ');
 
+    const href = getSchedulePath(
+        eventSlug, single ? `/help-requests?request=${latest.id}` : '/help-requests');
+
     return (
         <Card sx={{
             bgcolor: mixColor('var(--mui-palette-error-main)', 16, 'var(--mui-palette-m3-sheet)'),
@@ -47,9 +50,7 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
                     'var(--mui-palette-error-main)', 22, 'var(--mui-palette-m3-sheet)'),
             },
         }}>
-            <InteractiveSurface
-                href={getSchedulePath(eventSlug, '/help-requests')}
-                sx={{ px: 1.5, py: 1.25 }}>
+            <InteractiveSurface href={href} sx={{ px: 1.5, py: 1.25 }}>
                 <Stack direction="row" spacing={1.5} sx={{
                     alignItems: 'center',
                     minWidth: 0,

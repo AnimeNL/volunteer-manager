@@ -13,6 +13,11 @@ import { kDisplayHelpRequestTarget } from '@lib/database';
 const kFullTimeFormat = 'dddd[, at ]HH:mm';
 const kShortTimeFormat = 'ddd, HH:mm';
 
+const kWarningResponseThresholdMs = 5 * 60 * 1000;
+const kErrorResponseThresholdMs = 15 * 60 * 1000;
+const kDirectCloseToleranceMs = 1000;
+
+type HelpRequestResponseTone = 'error' | 'neutral' | 'warning';
 type HelpRequestStatus = 'pending' | 'acknowledged' | 'closed';
 
 /**
@@ -23,10 +28,13 @@ export interface HelpRequestEntry {
     acknowledgedDiff?: string;
     acknowledgedFull?: string;
     acknowledgedTime?: string;
+    acknowledgedTone?: HelpRequestResponseTone;
     closedBy?: string;
     closedDiff?: string;
     closedFull?: string;
     closedReason?: string;
+    closedTone?: HelpRequestResponseTone;
+    directClose?: boolean;
     display: string;
     displayTime?: string;
     id: number;
@@ -41,14 +49,17 @@ export interface HelpRequestEntry {
  */
 export interface PendingHelpRequestSummary {
     display: string;
+    id: number;
     receivedMs: number;
     targetLabel: string;
 }
 
 interface RawHelpRequestRow {
     acknowledgedBy?: string;
+    acknowledgedById?: number;
     acknowledgedDate?: Temporal.ZonedDateTime;
     closedBy?: string;
+    closedById?: number;
     closedDate?: Temporal.ZonedDateTime;
     closedReason?: string;
     date: Temporal.ZonedDateTime;
@@ -76,6 +87,7 @@ export class HelpRequests {
                 .select({
                     date: tDisplaysRequests.requestReceivedDate,
                     display: tDisplays.displayLabel.valueWhenNull(tDisplays.displayIdentifier),
+                    id: tDisplaysRequests.requestId,
                     target: tDisplaysRequests.requestReceivedTarget,
                 })
                 .orderBy('date', 'desc')
@@ -83,6 +95,7 @@ export class HelpRequests {
 
             return rows.map(row => ({
                 display: row.display,
+                id: row.id,
                 receivedMs: row.date.epochMilliseconds,
                 targetLabel: row.target === kDisplayHelpRequestTarget.Nardo ? 'Advice' : row.target,
             }));
@@ -114,9 +127,11 @@ export class HelpRequests {
                 display: tDisplays.displayLabel.valueWhenNull(tDisplays.displayIdentifier),
 
                 acknowledgedBy: acknowledgedUserJoin.name,
+                acknowledgedById: tDisplaysRequests.requestAcknowledgedBy,
                 acknowledgedDate: tDisplaysRequests.requestAcknowledgedDate,
 
                 closedBy: closedUserJoin.name,
+                closedById: tDisplaysRequests.requestClosedBy,
                 closedDate: tDisplaysRequests.requestClosedDate,
                 closedReason: tDisplaysRequests.requestClosedReason,
             })
@@ -153,6 +168,27 @@ export class HelpRequests {
         const elapsedSince = (target?: Temporal.ZonedDateTime) =>
             target ? formatDuration(row.date.until(target), { noPrefix: true }) : undefined;
 
+        const toneFor = (target?: Temporal.ZonedDateTime): HelpRequestResponseTone | undefined => {
+            if (!target)
+                return undefined;
+
+            const elapsedMs = target.epochMilliseconds - row.date.epochMilliseconds;
+            if (elapsedMs >= kErrorResponseThresholdMs)
+                return 'error';
+            if (elapsedMs >= kWarningResponseThresholdMs)
+                return 'warning';
+            return 'neutral';
+        };
+
+        const directClose =
+            status === 'closed' &&
+            row.acknowledgedById !== undefined &&
+            row.acknowledgedById === row.closedById &&
+            row.acknowledgedDate !== undefined &&
+            row.closedDate !== undefined &&
+            Math.abs(row.closedDate.epochMilliseconds - row.acknowledgedDate.epochMilliseconds) <
+                kDirectCloseToleranceMs;
+
         return {
             acknowledgedBy: row.acknowledgedBy,
             acknowledgedDiff: elapsedSince(row.acknowledgedDate),
@@ -162,10 +198,13 @@ export class HelpRequests {
             acknowledgedTime: status === 'acknowledged' && acknowledgedZdt
                 ? formatDate(acknowledgedZdt, kShortTimeFormat)
                 : undefined,
+            acknowledgedTone: toneFor(row.acknowledgedDate),
             closedBy: row.closedBy,
             closedDiff: elapsedSince(row.closedDate),
             closedFull: closedZdt ? formatDate(closedZdt, kFullTimeFormat) : undefined,
             closedReason: row.closedReason,
+            closedTone: toneFor(row.closedDate),
+            directClose,
             display: row.display,
             displayTime: status === 'closed' && closedZdt
                 ? formatDate(closedZdt, kShortTimeFormat)

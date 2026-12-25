@@ -95,7 +95,8 @@ export async function updateHelpRequest(formData: unknown) {
                         requestAcknowledgedDate: tx.currentZonedDateTime(),
                     })
                     .where(tDisplaysRequests.requestId.equals(data.requestId)
-                        .and(tDisplaysRequests.requestAcknowledgedBy.isNull()))
+                        .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
+                        .and(tDisplaysRequests.requestClosedBy.isNull()))
                     .executeUpdate();
 
                 if (!updated) {
@@ -110,26 +111,33 @@ export async function updateHelpRequest(formData: unknown) {
                     .where(tDisplays.displayId.equals(helpRequest.displayId))
                     .executeUpdate();
             } else {
-                if (!helpRequest.acknowledgedBy) {
-                    return {
-                        error: 'Please acknowledge this request before resolving it.',
-                        status: 'error' as const,
-                    };
-                }
-
-                const updated = await tx.update(tDisplaysRequests)
-                    .set({
-                        requestClosedBy: user.id,
-                        requestClosedDate: tx.currentZonedDateTime(),
-                        requestClosedReason: data.reason,
-                    })
-                    .where(tDisplaysRequests.requestId.equals(data.requestId)
-                        .and(tDisplaysRequests.requestClosedBy.isNull()))
-                    .executeUpdate();
+                const now = tx.currentZonedDateTime();
+                const updated = !helpRequest.acknowledgedBy
+                    ? await tx.update(tDisplaysRequests)
+                        .set({
+                            requestAcknowledgedBy: user.id,
+                            requestAcknowledgedDate: now,
+                            requestClosedBy: user.id,
+                            requestClosedDate: now,
+                            requestClosedReason: data.reason,
+                        })
+                        .where(tDisplaysRequests.requestId.equals(data.requestId)
+                            .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
+                            .and(tDisplaysRequests.requestClosedBy.isNull()))
+                        .executeUpdate()
+                    : await tx.update(tDisplaysRequests)
+                        .set({
+                            requestClosedBy: user.id,
+                            requestClosedDate: now,
+                            requestClosedReason: data.reason,
+                        })
+                        .where(tDisplaysRequests.requestId.equals(data.requestId)
+                            .and(tDisplaysRequests.requestClosedBy.isNull()))
+                        .executeUpdate();
 
                 if (!updated) {
                     return {
-                        error: 'Someone else has already closed the request!',
+                        error: 'Someone else has already claimed or closed this request!',
                         status: 'error' as const,
                     };
                 }
