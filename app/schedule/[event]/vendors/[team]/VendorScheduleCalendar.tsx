@@ -135,7 +135,7 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
                         </IconButton>
                     </Stack>
                 </Card> }
-            <Card>
+            <Card sx={{ height: kVendorCalendarHeightPx }}>
                 <StandaloneCompactDayViewPremium
                     dateLocale="en-GB"
                     displayTimezone={timeZone}
@@ -143,7 +143,7 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
                     readOnly
                     resources={resources}
                     showCurrentTimeIndicator={showCurrentTimeIndicator}
-                    sx={{ border: 'none', height: kVendorCalendarHeightPx, width: '100%' }}
+                    sx={{ border: 'none' }}
                     visibleDate={visibleDate} />
             </Card>
         </>
