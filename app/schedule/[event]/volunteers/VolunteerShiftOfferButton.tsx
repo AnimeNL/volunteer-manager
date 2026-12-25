@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { ShiftOfferStatus } from './VolunteerDirectory';
+import { IconBadge } from '../components/IconBadge';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { mixColor } from '../lib/scheduleStyles';
 
@@ -62,6 +63,11 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
                 action={handleOffer}
                 confirmColor="primary"
                 confirmLabel="Offer shift"
+                icon={
+                    <IconBadge size="sm" tone="secondary">
+                        <SwapHorizIcon fontSize="small" />
+                    </IconBadge>
+                }
                 onClose={() => setOpen(false)}
                 open={open}
                 title="Offer this shift?">

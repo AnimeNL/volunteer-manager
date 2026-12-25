@@ -6,8 +6,10 @@
 import { useState } from 'react';
 
 import Button from '@mui/material/Button';
+import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import Typography from '@mui/material/Typography';
 
+import { IconBadge } from '../../components/IconBadge';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 
 import { claimOpenShift } from './OpenShiftActions';
@@ -57,6 +59,11 @@ export function ClaimShiftButton(props: ClaimShiftButtonProps) {
                 action={handleClaim}
                 confirmColor="primary"
                 confirmLabel="Claim shift"
+                icon={
+                    <IconBadge size="sm" tone="secondary">
+                        <EventAvailableOutlinedIcon fontSize="small" />
+                    </IconBadge>
+                }
                 onClose={() => setOpen(false)}
                 open={open}
                 title="Claim this shift?">

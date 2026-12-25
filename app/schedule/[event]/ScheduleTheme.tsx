@@ -23,7 +23,7 @@ import type { M3ColorScheme, M3TonalPalette } from './lib/m3ColorScheme';
 import { mixColor } from './lib/scheduleStyles';
 
 import { kCardBorderRadiusPx, kIconBadgeSmBorderRadiusPx, kMobileNavigationClearance,
-    kPillBorderRadius, kSheetBorderRadiusPx } from './Constants';
+    kPillBorderRadius } from './Constants';
 
 /**
  * Subset of M3 tonal tokens exposed on `theme.palette.m3` (tokens without standard MUI palette
@@ -350,13 +350,44 @@ const kThemeComponents: Partial<Components<Theme>> = {
             }),
         },
     },
+    MuiDialog: {
+        styleOverrides: {
+            paper: ({ theme }) => ({
+                backgroundColor: (theme.vars || theme).palette.m3.dock,
+                backgroundImage: 'none',
+                borderRadius: 28,
+            }),
+        },
+    },
+    MuiDialogActions: {
+        styleOverrides: {
+            root: ({ theme }) => ({
+                padding: theme.spacing(0, 3, 2.5),
+            }),
+        },
+    },
+    MuiDialogContent: {
+        styleOverrides: {
+            root: ({ theme }) => ({
+                padding: theme.spacing(1, 3, 2),
+            }),
+        },
+    },
+    MuiDialogTitle: {
+        styleOverrides: {
+            root: ({ theme }) => ({
+                ...theme.typography.h6,
+                padding: theme.spacing(2.5, 3, 1.25),
+            }),
+        },
+    },
     MuiDrawer: {
         styleOverrides: {
             paper: ({ ownerState, theme }) => ownerState.anchor === 'bottom' ? {
                 backgroundColor: (theme.vars || theme).palette.background.default,
                 backgroundImage: 'none',
-                borderTopLeftRadius: kSheetBorderRadiusPx,
-                borderTopRightRadius: kSheetBorderRadiusPx,
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
             } : {},
         },
     },

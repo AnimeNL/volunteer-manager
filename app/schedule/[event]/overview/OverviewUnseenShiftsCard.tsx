@@ -15,6 +15,7 @@ import Typography from '@mui/material/Typography';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 
 import type { OverviewUnseenShiftsData } from './OverviewUnseenShiftsSelector';
+import { IconBadge } from '../components/IconBadge';
 import { OverviewExpandableCard, OverviewVolunteerRow } from './OverviewExpandableCard';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { TeamLabel } from '../components/TeamDot';
@@ -164,6 +165,11 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
                 action={handleMute}
                 confirmColor="error"
                 confirmLabel="Mute"
+                icon={
+                    <IconBadge size="sm" tone="error">
+                        <NotificationsOffOutlinedIcon fontSize="small" />
+                    </IconBadge>
+                }
                 onClose={() => setTarget(null)}
                 open={!!target}
                 title={target ? `Mute warning for ${target.firstName}?` : 'Mute warning?'}>

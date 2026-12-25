@@ -10,7 +10,7 @@ import { ResponsiveFormDialog, type ResponsiveFormDialogProps } from './Responsi
  * Props accepted by the <ResponsiveConfirmationDialog> component.
  */
 type ResponsiveConfirmationDialogProps =
-    Pick<ResponsiveFormDialogProps, 'onClose' | 'open' | 'title'> &
+    Pick<ResponsiveFormDialogProps, 'icon' | 'onClose' | 'open' | 'title'> &
     {
         /**
          * Colour to render the default button for confirming the action in.

@@ -59,6 +59,11 @@ export interface ResponsiveDialogProps<T extends React.JSXElementConstructor<any
     maxWidth?: DialogProps['maxWidth'];
 
     /**
+     * Optional leading icon element rendered beside `title`.
+     */
+    icon?: React.ReactNode;
+
+    /**
      * Callback when the dialog/drawer is closed or cancelled.
      */
     onClose?: () => void;
@@ -77,16 +82,31 @@ export interface ResponsiveDialogProps<T extends React.JSXElementConstructor<any
 /**
  * Styled drawer. Adjusted styling to behave like a Material UI bottom sheet.
  */
-const StyledDrawer = styled(Drawer)(({ theme }) => ({
-    [`& .${drawerClasses.paper}`]: {
-        borderTopLeftRadius: 16,
-        borderTopRightRadius: 16,
-        paddingLeft: theme.spacing(2),
-        paddingRight: theme.spacing(2),
-        paddingBottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
-        paddingTop: theme.spacing(1),
-        maxHeight: '90vh',
-    },
+const StyledDrawer = styled(Drawer)(({ theme }) => {
+    const cornerRadius = Number(theme.shape.borderRadius) >= 12 ? 24 : 16;
+
+    return {
+        [`& .${drawerClasses.paper}`]: {
+            borderTopLeftRadius: cornerRadius,
+            borderTopRightRadius: cornerRadius,
+            paddingLeft: theme.spacing(2),
+            paddingRight: theme.spacing(2),
+            paddingBottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
+            paddingTop: theme.spacing(1.25),
+            maxHeight: '90vh',
+        },
+    };
+});
+
+/**
+ * Compact bottom-sheet drag handle indicator rendered at the top of mobile drawers.
+ */
+const SheetHandle = styled('div')(({ theme }) => ({
+    backgroundColor: (theme.vars || theme).palette.divider,
+    borderRadius: 9999,
+    height: 4,
+    margin: theme.spacing(0, 'auto', 1),
+    width: 36,
 }));
 
 /**
@@ -106,7 +126,12 @@ function ResponsiveDialogDesktop(props: React.PropsWithChildren<ResponsiveDialog
         <Dialog open={props.open} onClose={props.onClose} fullWidth maxWidth={props.maxWidth}>
             <Container {...props.ContainerProps}>
                 <DialogTitle sx={{ pb: 1 }}>
-                    {props.title}
+                    { !!props.icon &&
+                        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                            {props.icon}
+                            <span>{props.title}</span>
+                        </Stack> }
+                    { !props.icon && props.title }
                 </DialogTitle>
                 <DialogContent>
                     <Stack direction="column" spacing={2}>
@@ -139,10 +164,16 @@ function ResponsiveDialogMobile(props: React.PropsWithChildren<ResponsiveDialogP
     return (
         <StyledDrawer anchor="bottom" open={props.open} onClose={props.onClose}>
             <Container {...props.ContainerProps}>
+                <SheetHandle aria-hidden="true" />
                 { !props.title && <DrawerTitle /> }
                 { !!props.title &&
                     <DrawerTitle variant="h6">
-                        {props.title}
+                        { !!props.icon &&
+                            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                                {props.icon}
+                                <span>{props.title}</span>
+                            </Stack> }
+                        { !props.icon && props.title }
                     </DrawerTitle> }
                 <Stack direction="column" spacing={2}>
                     { props.description &&
