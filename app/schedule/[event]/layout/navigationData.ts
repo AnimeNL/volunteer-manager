@@ -7,6 +7,7 @@ import { cache } from 'react';
 import type { EventShiftAssignment } from '@lib/event';
 import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTypes';
 import { HelpRequests } from '../help-requests/HelpRequests';
+import { countActiveEventsByArea, loadActiveProgramOverview } from '../areas/activeEvents';
 import { getScheduleAccess } from '../lib/access';
 import { hasKnowledgeBaseAccess } from '../knowledge/knowledgeData';
 import { readUserSettings } from '@lib/UserSettings';
@@ -52,25 +53,20 @@ export const getNavigationData = cache(
             volunteers: volunteerAccess } = scheduleContext;
 
         const hasHelpRequests = access.can('event.help-requests', { event: event.slug });
-
-        const [ hasKnowledgeBase, pendingRequests, userSettings ] = await Promise.all([
-            hasKnowledgeBaseAccess(scheduleContext),
-            hasHelpRequests ? HelpRequests.getPending(event.id) : [],
-            readUserSettings(user.id, [
-                'user-schedule-expand-events',
-            ]),
-        ]);
-
         const nowMs = currentTime.epochMilliseconds;
         const program = eventState?.scheduleProgram;
 
-        const activeActivitiesByArea = new Map<number, number>();
-        if (program) {
-            for (const slot of program.getActiveTimeslotsAt(nowMs)) {
-                activeActivitiesByArea.set(
-                    slot.areaId, (activeActivitiesByArea.get(slot.areaId) ?? 0) + 1);
-            }
-        }
+        const [ activeOverview, hasKnowledgeBase, pendingRequests, userSettings ] =
+            await Promise.all([
+                loadActiveProgramOverview(program, nowMs),
+                hasKnowledgeBaseAccess(scheduleContext),
+                hasHelpRequests ? HelpRequests.getPending(event.id) : [],
+                readUserSettings(user.id, [
+                    'user-schedule-expand-events',
+                ]),
+            ]);
+
+        const activeActivitiesByArea = countActiveEventsByArea(activeOverview);
 
         const areas = (program?.getAreas() ?? []).map(area => ({
             activeActivities: activeActivitiesByArea.get(area.id) ?? 0,

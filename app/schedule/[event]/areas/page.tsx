@@ -3,9 +3,11 @@
 
 import Chip from '@mui/material/Chip';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 
+import type { ActiveProgramEntry } from './activeEvents';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
 import { MapLinkButton } from '../components/MapLinkButton';
@@ -14,19 +16,39 @@ import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { TeamDot } from '../components/TeamDot';
 import { TooltipIconWrapper } from '@components/TooltipIconWrapper';
+import { countActiveEventsByArea, formatMinutesUntil, loadActiveProgramOverview }
+    from './activeEvents';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { loadActiveProgramOverview } from './activeEvents';
 import { pluralize } from '../lib/format';
 import { requireScheduleAccess } from '../lib/access';
 
-function formatActiveSubtitle(mainCount: number, ongoingCount: number): string {
-    if (mainCount > 0 && ongoingCount > 0)
-        return `${pluralize(mainCount, 'main event')} · ${ongoingCount} ongoing`;
+function formatActiveSubtitle(
+    mainCount: number,
+    upcomingCount: number,
+    ongoingCount: number): string
+{
+    const parts: string[] = [];
     if (mainCount > 0)
-        return pluralize(mainCount, 'main event');
+        parts.push(pluralize(mainCount, 'main event'));
+    if (upcomingCount > 0)
+        parts.push(`${upcomingCount} starting soon`);
+    if (ongoingCount > 0)
+        parts.push(`${ongoingCount} ongoing`);
 
-    return `${ongoingCount} ongoing`;
+    return parts.join(' · ');
+}
+
+function formatStartingSoonSubtitle(
+    upcomingSoon: readonly ActiveProgramEntry[],
+    nowMs: number): string
+{
+    const first = upcomingSoon[0];
+    const countdown = formatMinutesUntil(first.startMs, nowMs);
+    if (upcomingSoon.length === 1)
+        return `${first.title} ${countdown}`;
+
+    return `${first.title} ${countdown} (+${upcomingSoon.length - 1} more)`;
 }
 
 /**
@@ -41,12 +63,10 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
 
     const overview = await loadActiveProgramOverview(program, nowMs);
     const activeTotal = overview.main.length + overview.ongoing.length;
+    const upcomingCount = overview.upcomingSoon.length;
+    const hasSpotlight = activeTotal > 0 || upcomingCount > 0;
 
-    const activeCountByArea = new Map<number, number>();
-    for (const entry of overview.main)
-        activeCountByArea.set(entry.areaId, (activeCountByArea.get(entry.areaId) ?? 0) + 1);
-    for (const entry of overview.ongoing)
-        activeCountByArea.set(entry.areaId, (activeCountByArea.get(entry.areaId) ?? 0) + 1);
+    const activeCountByArea = countActiveEventsByArea(overview);
 
     const areaRows = areas.map(area => {
         const locations = program!
@@ -84,6 +104,8 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
         description = 'Nothing scheduled yet';
     else if (activeTotal > 0)
         description = `${pluralize(areas.length, 'area')} · ${activeTotal} active`;
+    else if (upcomingCount > 0)
+        description = `${pluralize(areas.length, 'area')} · ${upcomingCount} starting soon`;
     else
         description = `${pluralize(areas.length, 'area')} to explore`;
 
@@ -104,29 +126,49 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
                     description={
                         `No programme areas have been announced for ${event.shortName} yet.`
                     } /> }
-            { !!program && areas.length > 0 && activeTotal > 0 &&
+            { !!program && areas.length > 0 && hasSpotlight &&
                 <Stack spacing={2} useFlexGap>
                     <ScheduleList>
-                        <ScheduleListRow
-                            chevron
-                            href={getSchedulePath(event.slug, '/areas/active')}
-                            leading={ <TeamDot /> }
-                            state="active"
-                            subtitle={formatActiveSubtitle(
-                                overview.main.length, overview.ongoing.length)}
-                            title="Happening now"
-                            trailing={
-                                <Chip
-                                    aria-label={pluralize(activeTotal, 'active event')}
-                                    color="primary"
-                                    label={activeTotal} />
-                            } />
+                        { activeTotal > 0 &&
+                            <ScheduleListRow
+                                chevron
+                                href={getSchedulePath(event.slug, '/areas/active')}
+                                leading={ <TeamDot /> }
+                                state="active"
+                                subtitle={formatActiveSubtitle(
+                                    overview.main.length, upcomingCount, overview.ongoing.length)}
+                                title="Happening now"
+                                trailing={
+                                    <Chip
+                                        aria-label={pluralize(activeTotal, 'active event')}
+                                        color="primary"
+                                        label={activeTotal} />
+                                } /> }
+                        { activeTotal === 0 &&
+                            <ScheduleListRow
+                                chevron
+                                href={getSchedulePath(event.slug, '/areas/active')}
+                                leading={
+                                    <ScheduleOutlinedIcon
+                                        fontSize="small"
+                                        sx={{ color: 'primary.main' }} />
+                                }
+                                subtitle={
+                                    formatStartingSoonSubtitle(overview.upcomingSoon, nowMs)
+                                }
+                                title="Starting soon"
+                                trailing={
+                                    <Chip
+                                        aria-label={pluralize(upcomingCount, 'event starting soon')}
+                                        color="secondary"
+                                        label={upcomingCount} />
+                                } /> }
                     </ScheduleList>
                     <ScheduleSection title="Areas" variant="segmented">
                         {areaRows}
                     </ScheduleSection>
                 </Stack> }
-            { !!program && areas.length > 0 && activeTotal === 0 &&
+            { !!program && areas.length > 0 && !hasSpotlight &&
                 <ScheduleList variant="segmented">
                     {areaRows}
                 </ScheduleList> }

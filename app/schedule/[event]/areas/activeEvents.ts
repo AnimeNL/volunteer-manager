@@ -1,6 +1,8 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { cache } from 'react';
+
 import type { EventActivity, EventTimeslot, ScheduleProgram } from '@lib/event';
 import { formatProgramLocationLabel } from '../lib/programTime';
 import { readSettings } from '@lib/Settings';
@@ -157,24 +159,49 @@ export function getActiveProgramOverview(
 }
 
 /**
- * Loads the active-events settings and classifies `program` at `nowMs`.
+ * Counts currently active (`main` and `ongoing`) events per area ID.
  */
-export async function loadActiveProgramOverview(
-    program: ScheduleProgram | undefined,
-    nowMs: number,
-): Promise<ActiveProgramOverview> {
-    if (!program)
-        return { main: [], ongoing: [], upcomingSoon: [] };
+export function countActiveEventsByArea(
+    overview: Pick<ActiveProgramOverview, 'main' | 'ongoing'>,
+): Map<number, number> {
+    const counts = new Map<number, number>();
+    for (const entry of overview.main)
+        counts.set(entry.areaId, (counts.get(entry.areaId) ?? 0) + 1);
+    for (const entry of overview.ongoing)
+        counts.set(entry.areaId, (counts.get(entry.areaId) ?? 0) + 1);
 
-    const settings = await readSettings([
-        'program-ongoing-event-threshold-minutes',
-        'schedule-active-include-hidden',
-        'schedule-active-include-synthetic',
-    ]);
-
-    return getActiveProgramOverview(program, nowMs, {
-        includeHidden: settings['schedule-active-include-hidden'],
-        includeSynthetic: settings['schedule-active-include-synthetic'],
-        ongoingThresholdMinutes: settings['program-ongoing-event-threshold-minutes'],
-    });
+    return counts;
 }
+
+/**
+ * Formats a compact relative countdown label (e.g. `in 12m`) until `startMs`.
+ */
+export function formatMinutesUntil(startMs: number, nowMs: number): string {
+    const minutes = Math.max(1, Math.round((startMs - nowMs) / kMinutesToMs));
+    return `in ${minutes}m`;
+}
+
+/**
+ * Loads the active-events settings and classifies `program` at `nowMs`. Cached per request so
+ * layout navigation and `/areas` routes share a single computation.
+ */
+export const loadActiveProgramOverview = cache(
+    async (
+        program: ScheduleProgram | undefined,
+        nowMs: number,
+    ): Promise<ActiveProgramOverview> => {
+        if (!program)
+            return { main: [], ongoing: [], upcomingSoon: [] };
+
+        const settings = await readSettings([
+            'program-ongoing-event-threshold-minutes',
+            'schedule-active-include-hidden',
+            'schedule-active-include-synthetic',
+        ]);
+
+        return getActiveProgramOverview(program, nowMs, {
+            includeHidden: settings['schedule-active-include-hidden'],
+            includeSynthetic: settings['schedule-active-include-synthetic'],
+            ongoingThresholdMinutes: settings['program-ongoing-event-threshold-minutes'],
+        });
+    });

@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import SensorsOutlinedIcon from '@mui/icons-material/SensorsOutlined';
 import Stack from '@mui/material/Stack';
 
@@ -14,9 +15,9 @@ import { ProgramActivityRow } from '../../events/ProgramActivityRow';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
+import { formatMinutesUntil, loadActiveProgramOverview } from '../activeEvents';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getTimeslotTiming, toEventTime } from '../../lib/programTime';
-import { loadActiveProgramOverview } from '../activeEvents';
 import { pluralize } from '../../lib/format';
 import { requireScheduleAccess } from '../../lib/access';
 
@@ -39,11 +40,6 @@ function formatHeaderDescription(
 function formatOngoingPreview(entries: ActiveProgramEntry[]): string {
     const preview = entries.slice(0, 3).map(entry => entry.title).join(', ');
     return entries.length > 3 ? `${preview} +${entries.length - 3} more` : preview;
-}
-
-function formatMinutesUntil(startMs: number, nowMs: number): string {
-    const minutes = Math.max(1, Math.round((startMs - nowMs) / 60_000));
-    return `in ${minutes}m`;
 }
 
 /**
@@ -86,6 +82,7 @@ export default async function ScheduleActiveEventsPage(
 
     const { main, ongoing, upcomingSoon } = overview;
     const hasAny = main.length > 0 || upcomingSoon.length > 0 || ongoing.length > 0;
+    const startingSoonOnly = !main.length && !ongoing.length && upcomingSoon.length > 0;
     const description = formatHeaderDescription(
         main.length, upcomingSoon.length, ongoing.length);
 
@@ -94,8 +91,12 @@ export default async function ScheduleActiveEventsPage(
             header={
                 <Header
                     description={description}
-                    icon={ <SensorsOutlinedIcon /> }
-                    title="Happening now" />
+                    icon={
+                        startingSoonOnly
+                            ? <ScheduleOutlinedIcon />
+                            : <SensorsOutlinedIcon />
+                    }
+                    title={startingSoonOnly ? 'Starting soon' : 'Happening now'} />
             }>
             { !hasAny &&
                 <EmptyStateCard

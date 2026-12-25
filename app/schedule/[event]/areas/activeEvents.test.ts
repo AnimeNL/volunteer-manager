@@ -2,7 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import { type BuildTestEventStateOptions, buildTestEventState } from '@lib/test/eventState';
-import { getActiveProgramOverview } from './activeEvents';
+import { countActiveEventsByArea, getActiveProgramOverview } from './activeEvents';
 
 import { kActivityType } from '@lib/database';
 
@@ -131,5 +131,43 @@ describe('getActiveProgramOverview', () => {
 
         expect(getActiveProgramOverview(program, kNowMs).upcomingSoon.map(e => e.title))
             .toEqual([ 'Starts in 10m', 'Starts in 30m' ]);
+    });
+
+    it('counts only main and ongoing visible events per area', () => {
+        const program = programFor({
+            areas: [
+                { id: 1, name: 'Main Hall', type: kActivityType.Program },
+                { id: 2, name: 'Dealer Room', type: kActivityType.Program },
+            ],
+            locations: [
+                { id: 10, areaId: 1, name: 'Stage', type: kActivityType.Program },
+                { id: 20, areaId: 2, name: 'Dealer Room', type: kActivityType.Program },
+            ],
+            activities: [
+                { id: 100, title: 'Active Show', type: kActivityType.Program, visible: true },
+                { id: 101, title: 'Hidden Rehearsal', type: kActivityType.Program, visible: false },
+                { id: 102, title: 'Starting Soon', type: kActivityType.Program, visible: true },
+                { id: 103, title: 'Dealer Room', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                timeslot(1, 100, 10, -15, 45),
+                timeslot(2, 101, 10, -10, 20),
+                timeslot(3, 102, 10, 10, 70),
+                timeslot(4, 103, 20, -60, 60),
+            ],
+            shifts: [ { id: 42, teamId: 1, name: 'Steward Patrol', locationId: 10 } ],
+            assignments: [
+                {
+                    id: 1, shiftId: 42, userId: 1,
+                    startMs: kNowMs - 5 * kMinuteMs, endMs: kNowMs + 55 * kMinuteMs,
+                },
+            ],
+        });
+
+        const overview = getActiveProgramOverview(program, kNowMs);
+        expect([ ...countActiveEventsByArea(overview).entries() ]).toEqual([
+            [ 1, 1 ],
+            [ 2, 1 ],
+        ]);
     });
 });
