@@ -128,6 +128,11 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
         });
     }
 
+    const handleClose = () => {
+        if (!submitting)
+            setOpen(false);
+    };
+
     const hasSlots = activeTeam.dayGroups.length > 0;
     const closeLabel = hasSlots ? 'Cancel' : 'Close';
     const emptyCopy = getEmptyStateCopy(activeTeam.emptyReason, data.dailyLimit);
@@ -148,7 +153,8 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                 additionalButtons={
                     hasSlots &&
                     <Button
-                        disabled={submitting || selectedStartMs === undefined}
+                        disabled={selectedStartMs === undefined}
+                        loading={submitting}
                         onClick={handleSubmit}
                         size="small"
                         variant="contained">
@@ -156,7 +162,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                     </Button>
                 }
                 closeLabel={closeLabel}
-                onClose={() => setOpen(false)}
+                onClose={handleClose}
                 open={open}
                 title="Offer backup">
                 <Stack spacing={2} useFlexGap>
@@ -173,6 +179,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                     key={team.teamId}
                                     active={team.teamId === activeTeam.teamId}
                                     colour={team.teamColour}
+                                    disabled={submitting}
                                     label={team.teamName}
                                     onClick={() => handleSelectTeam(team.teamId)} />
                             )) }
@@ -220,6 +227,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                                 return (
                                                     <Grid key={slot.startMs} size={{ xs: 6 }}>
                                                         <SlotTile
+                                                            disabled={submitting}
                                                             onClick={
                                                                 () => setSelectedStartMs(slot.startMs)
                                                             }
@@ -332,6 +340,9 @@ const SlotTile = styled(ButtonBase, {
         padding: theme.spacing(1.25),
         textAlign: 'left',
         width: '100%',
+        '&:disabled': {
+            opacity: 0.6,
+        },
         '&:hover': {
             backgroundColor: mixColor(palette.text.primary, 6, palette.m3.sheet),
         },

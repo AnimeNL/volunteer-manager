@@ -411,6 +411,7 @@ describe('volunteerData', () => {
             volunteers: [ { id: 10, participations: [ { teamId: 1, roleId: 1 } ] } ],
         }, { currentTime: zdt('2026-06-06T09:00:00+02:00') });
 
+        mockConnection.expect('selectOneColumnManyRows', () => []);
         const schedule = await new VolunteerDirectory(context).getSchedule(10);
         const entries = schedule?.days[0]?.entries.filter(e => e.type === 'shift') ?? [];
         expect(entries.map(e => ({
@@ -420,6 +421,40 @@ describe('volunteerData', () => {
             { id: 600, hideNoRelief: true },
             { id: 601, hideNoRelief: undefined },
             { id: 602, hideNoRelief: true },
+        ]);
+    });
+
+    it('projects backup cancel state and suppresses canOffer for self-offered backups', async () => {
+        mockReadSetting.mockResolvedValue(true);
+
+        const context = makeContext({
+            shifts: [
+                { id: 51, teamId: 1, categoryId: 2, categoryName: 'Backup', name: 'Backup' },
+            ],
+            assignments: [
+                { id: 700, shiftId: 51, userId: 10, startMs: kSat('13:20'), endMs: kSat('14:20') },
+                { id: 701, shiftId: 51, userId: 10, startMs: kSat('15:00'), endMs: kSat('16:00') },
+                { id: 702, shiftId: 51, userId: 10, startMs: kSat('17:00'), endMs: kSat('18:00') },
+            ],
+            teams: [ { id: 1, slug: 'crew', name: 'Crew', enableDutyBook: true } ],
+            volunteers: [ { id: 10, participations: [ { teamId: 1, roleId: 1 } ] } ],
+        }, { currentTime: zdt('2026-06-06T13:00:00+02:00') });
+
+        mockConnection.expect('selectOneColumnManyRows', () => [ 700, 701 ]);
+        const schedule = await new VolunteerDirectory(context).getSchedule(10);
+        const entries = schedule?.days[0]?.entries.filter(e => e.type === 'shift') ?? [];
+        expect(entries.map(e => ({
+            backupCancelState: e.backupCancelState,
+            canOffer: e.canOffer,
+            id: e.assignmentId,
+            isSoleBackupCover: e.isSoleBackupCover,
+        }))).toEqual([
+            { backupCancelState: 'past-cutoff', canOffer: false, id: 700,
+                isSoleBackupCover: undefined },
+            { backupCancelState: 'available', canOffer: false, id: 701,
+                isSoleBackupCover: true },
+            { backupCancelState: undefined, canOffer: true, id: 702,
+                isSoleBackupCover: undefined },
         ]);
     });
 

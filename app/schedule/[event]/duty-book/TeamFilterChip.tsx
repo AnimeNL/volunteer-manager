@@ -14,6 +14,7 @@ import { TeamDot } from '../components/TeamDot';
 interface TeamFilterChipProps {
     active: boolean;
     colour?: string;
+    disabled?: boolean;
     label: string;
     onClick: () => void;
 }
@@ -23,13 +24,14 @@ interface TeamFilterChipProps {
  * selection, transitioning to a filled secondary pill when active.
  */
 export function TeamFilterChip(props: TeamFilterChipProps) {
-    const { active, colour, label, onClick } = props;
+    const { active, colour, disabled, label, onClick } = props;
 
     return (
         <FilterChip
             aria-pressed={active}
-            clickable
+            clickable={!disabled}
             color={active ? 'secondary' : 'default'}
+            disabled={disabled}
             icon={ colour ? <TeamDot color={colour} size={8} /> : undefined }
             label={label}
             onClick={onClick}

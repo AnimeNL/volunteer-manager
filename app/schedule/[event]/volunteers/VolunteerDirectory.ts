@@ -18,6 +18,7 @@ import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotT
 import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
 import { type Settings, readSetting, readSettings } from '@lib/Settings';
+import db, { kScheduleMutation, tScheduleLogs } from '@lib/database';
 
 export type { PendingShiftSwap };
 
@@ -35,6 +36,11 @@ export interface VolunteerShiftPerson {
     teamName?: string;
     until?: string;
 }
+
+/**
+ * Self-cancellation state for a volunteer's future self-offered backup shift.
+ */
+type BackupCancelState = 'available' | 'past-cutoff';
 
 /**
  * Two-step offer state for a volunteer's future assigned shift.
@@ -95,10 +101,12 @@ export type VolunteerScheduleEntry =
     | {
         activityId?: number;
         assignmentId: number;
+        backupCancelState?: BackupCancelState;
         canOffer?: boolean;
         endMs: number;
         fullTime?: string;
         isPast: boolean;
+        isSoleBackupCover?: boolean;
         offerStatus?: ShiftOfferStatus;
         pendingSwap?: PendingShiftSwap;
         progress: number | undefined;
@@ -291,12 +299,33 @@ export class VolunteerDirectory {
         const swapStore = viewerHasSwapEnabledTeam
             ? new ShiftSwapStore(event, eventState, nowMs)
             : undefined;
-        const pendingSwaps = isSelf && swapStore
-            ? await swapStore.getPendingOutgoingSwaps(user.id)
-            : undefined;
-        const pendingSwapTargets = !isSelf && swapStore
-            ? await swapStore.getPendingOutgoingSwapTargets(user.id)
-            : undefined;
+        const futureBackupIds = isSelf
+            ? eventState.shifts.getAssignmentsForVolunteer(targetUserId)
+                .filter(assignment =>
+                    assignment.startMs > nowMs &&
+                    volunteerAccess.canSeeShift(assignment.id) &&
+                    eventState.shifts.getShift(assignment.shiftId)?.isBackup)
+                .map(assignment => assignment.id)
+            : [];
+        const [ pendingSwaps, selfOfferedBackupIds, pendingSwapTargets ] = await Promise.all([
+            isSelf && swapStore
+                ? swapStore.getPendingOutgoingSwaps(user.id)
+                : Promise.resolve(undefined),
+            futureBackupIds.length > 0
+                ? db.selectFrom(tScheduleLogs)
+                    .where(tScheduleLogs.eventId.equals(event.id)
+                        .and(tScheduleLogs.scheduleId.in(futureBackupIds))
+                        .and(tScheduleLogs.mutation.equals(kScheduleMutation.Created))
+                        .and(tScheduleLogs.mutationUserId.equals(user.id))
+                        .and(tScheduleLogs.mutationAfterUserId.equals(user.id)))
+                    .selectOneColumn(tScheduleLogs.scheduleId)
+                    .executeSelectMany()
+                    .then(ids => new Set(ids))
+                : Promise.resolve(undefined),
+            !isSelf && swapStore
+                ? swapStore.getPendingOutgoingSwapTargets(user.id)
+                : Promise.resolve(undefined),
+        ]);
 
         const shiftEntries = this.#collectVisibleShiftEntries(
             state, targetUserId, nowMs, {
@@ -306,6 +335,7 @@ export class VolunteerDirectory {
                 offersEnabled: !!offerSettings?.['schedule-enable-shift-offers'],
                 pendingSwapTargets,
                 pendingSwaps,
+                selfOfferedBackupIds,
                 swapsEnabled: !!swapsEnabled,
             });
 
@@ -712,6 +742,7 @@ export class VolunteerDirectory {
             offersEnabled: boolean;
             pendingSwapTargets?: ReadonlyMap<number, string>;
             pendingSwaps?: Map<number, PendingShiftSwap>;
+            selfOfferedBackupIds?: ReadonlySet<number>;
             swapsEnabled: boolean;
         },
     ): VolunteerScheduleEntry[] {
@@ -751,20 +782,42 @@ export class VolunteerDirectory {
                 : this.#collectShiftColleaguesAndRelief(state, assignment);
 
             const isFutureShift = timingState === 'default' && !isPast;
-            const canOffer = options.isSelf && options.offersEnabled && isFutureShift;
-            let requiresOfferApproval: boolean | undefined;
-            if (canOffer) {
-                requiresOfferApproval =
-                    (cutoffMs > 0 && assignment.startMs - nowMs <= cutoffMs) ||
-                    Boolean(eventState.volunteers.getTeam(assignment.teamId)?.shiftOfferApproval);
-            }
-
             let offerStatus: ShiftOfferStatus | undefined;
             if (options.isSelf && isFutureShift) {
                 if (assignment.available)
                     offerStatus = 'approved';
                 else if (assignment.offerRequestedMs !== undefined)
                     offerStatus = 'pending';
+            }
+
+            const isSelfOfferedBackup =
+                options.isSelf &&
+                isFutureShift &&
+                !offerStatus &&
+                !!options.selfOfferedBackupIds?.has(assignment.id);
+            const withinCutoff = cutoffMs > 0 && assignment.startMs - nowMs <= cutoffMs;
+            let backupCancelState: BackupCancelState | undefined;
+            let isSoleBackupCover: boolean | undefined;
+            if (isSelfOfferedBackup) {
+                backupCancelState = withinCutoff ? 'past-cutoff' : 'available';
+                if (!withinCutoff) {
+                    const hasOtherBackup = eventState.shifts.getOverlappingAssignments(
+                        assignment.startMs, assignment.endMs, { teamId: assignment.teamId })
+                        .some(other =>
+                            other.userId !== assignment.userId &&
+                            eventState.shifts.getShift(other.shiftId)?.isBackup);
+                    if (!hasOtherBackup)
+                        isSoleBackupCover = true;
+                }
+            }
+
+            const canOffer = options.isSelf && options.offersEnabled && isFutureShift &&
+                !isSelfOfferedBackup;
+            let requiresOfferApproval: boolean | undefined;
+            if (canOffer) {
+                requiresOfferApproval =
+                    withinCutoff ||
+                    Boolean(eventState.volunteers.getTeam(assignment.teamId)?.shiftOfferApproval);
             }
 
             const hideNoRelief =
@@ -791,10 +844,12 @@ export class VolunteerDirectory {
             entries.push({
                 activityId: scheduleProgram.getActivityIdForShift(shift.id),
                 assignmentId: assignment.id,
+                backupCancelState,
                 canOffer,
                 endMs: assignment.endMs,
                 fullTime: formatTimeRange(start, end, { includeDay: true }),
                 isPast,
+                isSoleBackupCover,
                 offerStatus,
                 pendingSwap,
                 progress,
