@@ -539,6 +539,7 @@ const BlockPagerButton = styled(ButtonBase, {
         color: palette.secondary.contrastText,
         display: 'flex',
         gap: theme.spacing(1.25),
+        justifyContent: 'flex-start',
         minWidth: 0,
         padding: theme.spacing(1.25, 1.5),
         textAlign: 'left',
