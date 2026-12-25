@@ -25,7 +25,6 @@ import { ActionPillButton } from '../components/ActionPillButton';
 import { ChronologicalProgramRow } from './ChronologicalProgramRow';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandChevron } from '../components/ScheduleRowPrimitives';
-import { FilterChip } from '../components/ScheduleChips';
 import { ScheduleList } from '../components/ScheduleList';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { mixColor } from '../lib/scheduleStyles';
@@ -142,6 +141,8 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
         setOngoingOpen(false);
     };
 
+    const dayOptions = days.map(day => ({ label: day.label, value: day.dateKey }));
+
     return (
         <Stack spacing={2} useFlexGap>
             <SegmentedControl
@@ -158,30 +159,27 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
             { !!activeDay &&
                 <>
                     <Stack
-                        direction="row"
+                        direction={{ xs: 'column', sm: 'row' }}
                         spacing={1}
                         sx={{
-                            alignItems: 'center',
-                            flexWrap: 'wrap',
+                            alignItems: { xs: 'stretch', sm: 'center' },
                             justifyContent: 'space-between',
                         }}
                         useFlexGap>
-                        <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap' }} useFlexGap>
-                            { days.map(day => (
-                                <FilterChip
-                                    key={day.dateKey}
-                                    active={day.dateKey === activeDay.dateKey}
-                                    label={day.label}
-                                    onClick={() => {
-                                        void setDayParam(day.dateKey);
-                                        void setBlockParam(null);
-                                        setOngoingOpen(false);
-                                    }} />
-                            )) }
-                        </Stack>
+                        <Box sx={{ width: { xs: '100%', sm: 'auto' } }}>
+                            <SegmentedControl
+                                aria-label="Programme day"
+                                onChange={dateKey => {
+                                    void setDayParam(dateKey);
+                                    void setBlockParam(null);
+                                    setOngoingOpen(false);
+                                }}
+                                options={dayOptions}
+                                value={activeDay.dateKey} />
+                        </Box>
 
                         { !!activeBlock &&
-                            <>
+                            <Box sx={{ alignSelf: { xs: 'flex-end', sm: 'auto' } }}>
                                 <ActionPillButton
                                     aria-controls={menuAnchor ? 'programme-block-menu' : undefined}
                                     aria-expanded={Boolean(menuAnchor)}
@@ -227,7 +225,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                                         </MenuItem>
                                     )) }
                                 </Menu>
-                            </> }
+                            </Box> }
                     </Stack>
 
                     { activeDay.ongoing.length > 0 &&

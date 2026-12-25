@@ -6,8 +6,6 @@
 import ButtonBase from '@mui/material/ButtonBase';
 import { styled } from '@mui/material/styles';
 
-import { mixColor } from '../lib/scheduleStyles';
-
 import { kPillBorderRadius } from '../Constants';
 
 /**
@@ -99,7 +97,6 @@ const Track = styled('div', {
     return {
         backgroundColor: palette.background.paper,
         borderRadius: kPillBorderRadius,
-        boxShadow: `inset 0 0 0 1px ${mixColor(palette.divider, 60)}`,
         display: 'grid',
         gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))`,
         padding: 3,
@@ -135,6 +132,7 @@ const SegmentButton = styled(ButtonBase, {
         fontWeight: 500,
         height: 32,
         justifyContent: 'center',
+        paddingInline: theme.spacing(2.5),
         position: 'relative',
         transition: theme.transitions.create('color', {
             duration: theme.transitions.duration.shorter,
