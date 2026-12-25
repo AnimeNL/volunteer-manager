@@ -3,6 +3,45 @@
 `app/schedule/` is the volunteer schedule portal built around React Server Components backed by
 `@lib/cache`, React View Transitions, and a **Material Design 3 (Material You)** visual language.
 
+## Personas & CUJs
+Use these three personas when agreeing on Critical User Journeys (CUJs) and evaluating new features
+or integrations for `app/schedule/`. Usage is predominantly mobile and concentrated on site during
+the festival (plus the few days beforehand). Because the venue has reliable free Wi-Fi with
+near-complete coverage, offline support is not the highest priority.
+
+* **Attendee**: Currently a signed-in volunteer with no assigned shifts (for example in a non-shift
+  team, unscheduled, or planning off-duty time). This may eventually broaden to a wider festival
+  audience, though we do not yet design or focus on non-volunteers.
+  * *Core CUJs*: Browse the festival programme, find rooms on the venue map, star favourite events
+    to plan their weekend, and access arrival essentials (ticket, hotel, FAQ, announcements).
+  * *Design implications*: Keep navigation, programme browsing, and the home screen uncluttered by
+    shift-management or operational UI that does not apply to them.
+* **Volunteer**: A signed-in volunteer with scheduled shifts who uses the portal to understand and
+  join their shifts, report incidents, and have a smooth volunteering experience.
+  * *Core CUJs*: Check current and upcoming shifts (location, colleagues, relief/handoffs), handle
+    shift changes (offering, swapping, claiming open shifts, or volunteering as backup), configure
+    reminders and calendar sync, answer visitor questions using the programme/map/FAQ, and log
+    incidents or handover notes in the Duty Book.
+  * *Design implications*: Prioritise fast, scannable mobile interactions and low-friction
+    self-service so volunteers can stay focused on the festival.
+* **Senior**: A single-team volunteering lead managing their team’s on-site operation. A small
+  number of cross-team and Operations leads also use the portal; features should work for them (for
+  example, the combined Duty Book view) without needing to be explicitly designed around multi-team
+  workflows.
+  * *Core CUJs*: Spot and respond to shift changes and issues (unseen upcoming shifts, shift-offer
+    approvals, backup availability), respond to venue help requests and Duty Book incidents, look
+    up teammate contact details and private notes, update team event instructions, and consult
+    operational references (vendor schedules, ticket holders).
+  * *Design implications*: Most management belongs in `app/admin/`, and linking there is acceptable
+    even though it is not ideal. Only duplicate management flows inside `app/schedule/` when the
+    decision is sufficiently simple to make quickly on site (such as approving a shift offer or
+    claiming a help request).
+* **Mobile real estate & pushback**: Mobile screen space is limited, so visual elements that are
+  not universally useful carry a high cost. Keep persona-specific or operational cards on Overview,
+  and show them conditionally only for relevant users when something needs attention. Explicitly
+  question and push back against proposed UI that does not benefit everyone, particularly when an
+  alternative exists that does.
+
 ## Routing, Caching & Data Loading
 * `app/schedule/layout.tsx` opts the schedule portal out of Cache Components instant
   navigation (`export const instant = false`). Individual pages should not export `instant` or
