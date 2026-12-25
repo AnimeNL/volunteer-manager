@@ -20,10 +20,15 @@ import type { VendorScheduleMember, VendorScheduleShift } from '../VendorSchedul
 import { MuiLicense } from '@components/MuiLicense';
 
 /**
- * Full 24-hour natural height (89px day header + 24 * 46px hour rows, plus buffer) so the
- * vendor schedule grid renders without an internal scrollbar.
+ * Height of the scheduler's built-in day header row, hidden when the day-navigation bar is shown.
  */
-const kVendorCalendarHeightPx = 1225;
+const kVendorCalendarHeaderHeightPx = 89;
+
+/**
+ * Full 24-hour natural height without the day header (24 * 46px hour rows plus all-day row/buffer)
+ * so the vendor schedule grid renders without an internal scrollbar.
+ */
+const kVendorCalendarHeightPx = 1136;
 
 /**
  * Lazily loads the MUI X Scheduler Premium day view so non-scheduler routes avoid its bundle.
@@ -107,11 +112,12 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
     }));
 
     const visibleDate = new Date(activeDay.date);
+    const hideCalendarHeader = days.length > 1;
 
     return (
         <>
             <MuiLicense />
-            { days.length > 1 &&
+            { hideCalendarHeader &&
                 <Card sx={{ px: 0.75, py: 0.5 }}>
                     <Stack direction="row" sx={{
                         alignItems: 'center',
@@ -135,7 +141,11 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
                         </IconButton>
                     </Stack>
                 </Card> }
-            <Card sx={{ height: kVendorCalendarHeightPx }}>
+            <Card sx={{
+                height: hideCalendarHeader
+                    ? kVendorCalendarHeightPx
+                    : kVendorCalendarHeightPx + kVendorCalendarHeaderHeightPx,
+            }}>
                 <StandaloneCompactDayViewPremium
                     dateLocale="en-GB"
                     displayTimezone={timeZone}
@@ -143,7 +153,9 @@ export function VendorScheduleCalendar(props: VendorScheduleCalendarProps) {
                     readOnly
                     resources={resources}
                     showCurrentTimeIndicator={showCurrentTimeIndicator}
-                    sx={{ border: 'none' }}
+                    sx={hideCalendarHeader
+                        ? { border: 'none', '& > [aria-rowindex="1"]': { display: 'none' } }
+                        : { border: 'none' }}
                     visibleDate={visibleDate} />
             </Card>
         </>
