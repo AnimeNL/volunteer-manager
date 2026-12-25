@@ -166,6 +166,7 @@ export interface VolunteerScheduleData {
     days: VolunteerScheduleDay[];
     firstName?: string;
     hasFavourites: boolean;
+    hasScheduledTeam: boolean;
     hasShifts: boolean;
     id?: number;
     isSelf: boolean;
@@ -338,6 +339,7 @@ export class VolunteerDirectory {
                 canEditAvatar: false,
                 days: groupEntriesByDay(favouriteEntries, eventState.timeZone),
                 hasFavourites: favouriteEntries.length > 0,
+                hasScheduledTeam: false,
                 hasShifts: false,
                 isSelf: true,
                 name: 'Your schedule',
@@ -394,6 +396,14 @@ export class VolunteerDirectory {
         const sharedTeamIds = accessResult.level === 'shared-shift'
             ? accessResult.sharedTeamIds
             : undefined;
+        const visibleTeamIds = isSelf
+            ? undefined
+            : (accessResult.level === 'full'
+                ? accessResult.visibleTeamIds
+                : accessResult.sharedTeamIds);
+        const hasScheduledTeam = volunteer.participations.some(participation =>
+            (!visibleTeamIds || visibleTeamIds.has(participation.teamId)) &&
+            !!eventState.volunteers.getTeam(participation.teamId)?.enableScheduling);
 
         return {
             accessLevel: accessResult.level,
@@ -402,6 +412,7 @@ export class VolunteerDirectory {
             days: groupEntriesByDay([ ...shiftEntries, ...favouriteEntries ], eventState.timeZone),
             firstName: volunteer.firstName,
             hasFavourites: favouriteEntries.length > 0,
+            hasScheduledTeam,
             hasShifts: shiftEntries.length > 0,
             id: volunteer.id,
             isSelf,

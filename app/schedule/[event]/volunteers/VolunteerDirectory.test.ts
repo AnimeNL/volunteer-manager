@@ -492,4 +492,38 @@ describe('volunteerData', () => {
         const pendingRoster = await new VolunteerDirectory(context).getSwapRoster('stewards', 101);
         expect(pendingRoster?.teammates).toEqual([]);
     });
+
+    it('sets hasScheduledTeam only for visible teams with scheduling enabled', async () => {
+        const baseOptions: BuildTestEventStateOptions = {
+            teams: [
+                { id: 1, slug: 'unscheduled', name: 'Unscheduled', enableScheduling: false },
+                { id: 2, slug: 'scheduled', name: 'Scheduled', enableScheduling: true },
+                { id: 3, slug: 'hidden-scheduled', name: 'Hidden', enableScheduling: true },
+            ],
+            volunteers: [
+                { id: 10, name: 'Attendee', firstName: 'Attendee',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 11, name: 'Volunteer', firstName: 'Volunteer',
+                    participations: [ { teamId: 2, roleId: 1 } ] },
+                { id: 12, name: 'Multi Hidden', firstName: 'Multi',
+                    participations: [
+                        { teamId: 1, roleId: 1 },
+                        { teamId: 3, roleId: 1 },
+                    ] },
+            ],
+        };
+
+        const selfUnscheduled = await new VolunteerDirectory(
+            makeContext(baseOptions, { userId: 10 })).getSchedule(10);
+        expect(selfUnscheduled?.hasScheduledTeam).toBe(false);
+
+        const selfScheduled = await new VolunteerDirectory(
+            makeContext(baseOptions, { userId: 11 })).getSchedule(11);
+        expect(selfScheduled?.hasScheduledTeam).toBe(true);
+
+        // Viewer 10 can see team 1 (unscheduled) but not team 3 (hidden-scheduled).
+        const otherWithHiddenTeam = await new VolunteerDirectory(
+            makeContext(baseOptions, { userId: 10 })).getSchedule(12);
+        expect(otherWithHiddenTeam?.hasScheduledTeam).toBe(false);
+    });
 });

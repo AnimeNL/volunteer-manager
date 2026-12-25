@@ -27,6 +27,7 @@ describe('renderOfflineSchedule', () => {
                 canEditAvatar: true,
                 days: options.days ?? [],
                 hasFavourites: false,
+                hasScheduledTeam: false,
                 hasShifts: false,
                 id: 1,
                 isSelf: true,

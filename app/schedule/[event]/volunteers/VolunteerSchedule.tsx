@@ -8,6 +8,7 @@ import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
@@ -159,7 +160,8 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
         preferredSwapAssignmentId, schedule,
     } = props;
     const {
-        accessLevel, days, firstName, hasFavourites, hasShifts, id, isSelf, name, notes,
+        accessLevel, days, firstName, hasFavourites, hasScheduledTeam, hasShifts, id, isSelf, name,
+        notes,
     } = schedule;
     const isBackupOnly = !openShiftsEnabled && backupOffersEnabled;
     const showOpenShiftsButton = isSelf && (openShiftCount > 0 || backupOffersEnabled);
@@ -180,17 +182,42 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
         : undefined;
 
     if (!days.length) {
+        let emptyTitle: string;
+        let emptyDescription: string;
+
+        if (isSelf && !hasScheduledTeam) {
+            emptyTitle = 'Nothing planned yet';
+            emptyDescription =
+                'Star events in the programme to build your personal festival schedule.';
+        } else if (isSelf) {
+            emptyTitle = 'Nothing on your schedule yet';
+            emptyDescription =
+                'Your shifts haven’t been scheduled yet. Star events in the programme to plan ' +
+                'your weekend in the meantime.';
+        } else {
+            emptyTitle = 'No shifts scheduled';
+            emptyDescription = `${name} doesn’t have any shifts scheduled.`;
+        }
+
+        const emptyAction = isSelf ? (
+            <Button
+                component={Link}
+                endIcon={ <ChevronRightIcon fontSize="small" /> }
+                href={getSchedulePath(eventSlug, '/areas')}
+                size="small"
+                variant="contained">
+                Browse events
+            </Button>
+        ) : undefined;
+
         return (
             <Stack spacing={2} useFlexGap>
                 <VolunteerNotesCard action={notesAction} notes={notes} />
                 <EmptyStateCard
-                    description={
-                        isSelf
-                            ? 'Your shifts haven’t been scheduled yet.'
-                            : `${name} hasn’t been assigned any shifts yet.`
-                    }
+                    action={emptyAction}
+                    description={emptyDescription}
                     icon={ <EventNoteOutlinedIcon fontSize="large" /> }
-                    title="No shifts scheduled" />
+                    title={emptyTitle} />
                 { showOpenShiftsButton &&
                     renderOpenShiftsButton({ count: openShiftCount, eventSlug, isBackupOnly }) }
             </Stack>
