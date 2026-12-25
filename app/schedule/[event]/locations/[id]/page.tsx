@@ -1,8 +1,12 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Link from '@app/LinkProxy';
 import { notFound, redirect } from 'next/navigation';
 
+import Box from '@mui/material/Box';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import MuiLink from '@mui/material/Link';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Stack from '@mui/material/Stack';
 
@@ -89,7 +93,38 @@ export default async function ScheduleLocationPage(
                         <MapLinkButton
                             href={getSchedulePath(event.slug, `/map?location=${location.id}`)}
                             label="Show location on map" />}
-                    description={area.name}
+                    description={
+                        <MuiLink
+                            color="primary"
+                            component={Link}
+                            href={getSchedulePath(event.slug, `/areas/${area.id}`)}
+                            sx={{
+                                alignItems: 'center',
+                                display: 'inline-flex',
+                                fontWeight: 500,
+                                gap: 0.25,
+                                maxWidth: '100%',
+                                verticalAlign: 'bottom',
+                                '&:hover > span': {
+                                    textDecoration: 'underline',
+                                },
+                            }}
+                            underline="hover">
+                            <Box
+                                component="span"
+                                sx={{
+                                    minWidth: 0,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                }}>
+                                {area.name}
+                            </Box>
+                            <ChevronRightIcon
+                                fontSize="inherit"
+                                sx={{ flexShrink: 0 }} />
+                        </MuiLink>
+                    }
                     icon={ <PlaceOutlinedIcon /> }
                     title={location.name} />
             }>
