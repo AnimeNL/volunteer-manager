@@ -3,6 +3,7 @@
 
 import type { EventOpenShift, EventShift, EventShiftAssignment, ShiftStateAtTime } from './Types';
 import type { ProgramIndex } from './ProgramIndex';
+import type { ShiftCategoryTone } from '@lib/database';
 import { IntervalIndex } from './IntervalIndex';
 
 /**
@@ -14,6 +15,7 @@ export interface ShiftsSlice {
         readonly teamId: number;
         readonly categoryId: number;
         readonly categoryName: string;
+        readonly categoryTone?: ShiftCategoryTone;
         readonly countsContribution: boolean;
         readonly name: string;
         readonly description?: string;
@@ -389,6 +391,7 @@ export class ShiftIndex {
                 teamId: rawShift.teamId,
                 categoryId: rawShift.categoryId,
                 categoryName: rawShift.categoryName,
+                categoryTone: rawShift.categoryTone,
                 countsContribution: rawShift.countsContribution,
                 name: rawShift.name,
                 description: rawShift.description,

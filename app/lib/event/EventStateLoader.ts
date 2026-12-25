@@ -254,6 +254,7 @@ export class EventStateLoader implements EventStateDataSource {
                 teamId: tShifts.teamId,
                 categoryId: tShifts.shiftCategoryId,
                 categoryName: tShiftsCategories.shiftCategoryName,
+                categoryTone: tShiftsCategories.shiftCategoryTone,
                 countsContribution: tShiftsCategories.shiftCategoryCountContribution,
                 name: tShifts.shiftName,
                 description: tShifts.shiftDescription,

@@ -1,7 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { ActivityType } from '@lib/database';
+import type { ActivityType, ShiftCategoryTone } from '@lib/database';
 import type { MapPolygon } from '@lib/map';
 
 /**
@@ -154,6 +154,7 @@ export interface EventShift {
     readonly teamId: number;
     readonly categoryId: number;
     readonly categoryName: string;
+    readonly categoryTone?: ShiftCategoryTone;
     readonly countsContribution: boolean;
     readonly name: string;
     readonly description?: string;

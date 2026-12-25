@@ -142,6 +142,7 @@ export {
     kTargetType as kReminderTargetType,
 } from './scheme/ScheduleRemindersTable';
 export { kSwapStatus as kScheduleSwapStatus } from './scheme/ScheduleSwapsTable';
+export { type ShiftCategoryTone } from './scheme/ShiftsCategoriesTable';
 export { kShiftDemandOverlap } from './scheme/ShiftsTable';
 export { kFileType } from './scheme/StorageTable';
 export {
