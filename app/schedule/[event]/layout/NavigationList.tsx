@@ -32,7 +32,21 @@ interface SecondaryNavigationItemsProps {
  */
 export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
     const { data, onNavigate, relativePathname } = props;
-    const { eventSlug, hasDutyBook, hasHelpRequests, hasKnowledgeBase, pendingHelpRequests } = data;
+    const {
+        eventSlug, hasDutyBook, hasHelpRequests, hasKnowledgeBase, pendingHelpRequests,
+        unreadDutyBook,
+    } = data;
+
+    const dutyBookSelected = isNavigationPathActive(relativePathname, '/duty-book');
+    let dutyBookBadge: React.ReactNode;
+    if ((unreadDutyBook ?? 0) > 0) {
+        dutyBookBadge = (
+            <Chip
+                color={dutyBookSelected ? 'primary' : 'secondary'}
+                label={unreadDutyBook}
+                size="small" />
+        );
+    }
 
     let helpRequestsBadge: React.ReactNode;
     if ((pendingHelpRequests ?? 0) > 0)
@@ -44,6 +58,7 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
             icon: <BookOutlinedIcon fontSize="small" />,
             label: 'Duty book',
             segment: '/duty-book',
+            trailing: dutyBookBadge,
             visible: hasDutyBook,
         },
         {

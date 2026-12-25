@@ -6,6 +6,7 @@ import { cache } from 'react';
 
 import type { EventShiftAssignment } from '@lib/event';
 import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTypes';
+import { DutyBook } from '../duty-book/DutyBook';
 import { HelpRequests } from '../help-requests/HelpRequests';
 import { countActiveEventsByArea, loadActiveProgramOverview } from '../areas/activeEvents';
 import { getScheduleAccess } from '../lib/access';
@@ -52,19 +53,27 @@ export const getNavigationData = cache(
         const { access, currentTime, event, eventState, user,
             volunteers: volunteerAccess } = scheduleContext;
 
+        const hasDutyBook = (eventState?.volunteers.getTeams() ?? []).some(
+            team => volunteerAccess.canSeeDutyBook(team.id));
         const hasHelpRequests = access.can('event.help-requests', { event: event.slug });
         const nowMs = currentTime.epochMilliseconds;
         const program = eventState?.scheduleProgram;
 
-        const [ activeOverview, hasKnowledgeBase, pendingRequests, userSettings ] =
-            await Promise.all([
-                loadActiveProgramOverview(program, nowMs),
-                hasKnowledgeBaseAccess(scheduleContext),
-                hasHelpRequests ? HelpRequests.getPending(event.id) : [],
-                readUserSettings(user.id, [
-                    'user-schedule-expand-events',
-                ]),
-            ]);
+        const [
+            activeOverview,
+            dutyBookSummary,
+            hasKnowledgeBase,
+            pendingRequests,
+            userSettings,
+        ] = await Promise.all([
+            loadActiveProgramOverview(program, nowMs),
+            hasDutyBook ? new DutyBook(scheduleContext).getUnreadSummary() : undefined,
+            hasKnowledgeBaseAccess(scheduleContext),
+            hasHelpRequests ? HelpRequests.getPending(event.id) : [],
+            readUserSettings(user.id, [
+                'user-schedule-expand-events',
+            ]),
+        ]);
 
         const activeActivitiesByArea = countActiveEventsByArea(activeOverview);
 
@@ -79,9 +88,6 @@ export const getNavigationData = cache(
                 eventState.shifts.getAssignmentsForVolunteer(user.id), nowMs)
             : undefined;
 
-        const hasDutyBook = (eventState?.volunteers.getTeams() ?? []).some(
-            team => volunteerAccess.canSeeDutyBook(team.id));
-
         return {
             areas,
             eventSlug: event.slug,
@@ -91,5 +97,6 @@ export const getNavigationData = cache(
             hasKnowledgeBase,
             pendingHelpRequests: pendingRequests.length || undefined,
             shiftStatus,
+            unreadDutyBook: dutyBookSummary?.unreadCount || undefined,
         };
     });

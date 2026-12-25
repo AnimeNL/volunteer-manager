@@ -168,10 +168,21 @@ export class DutyBook {
      * accessible Duty Books for this event.
      */
     async getPageData(): Promise<DutyBookPageData | undefined> {
-        const { event, user, volunteers } = this.#context;
+        const { access, event, user, volunteers } = this.#context;
         const teams = this.#getAccessibleTeams();
         if (!teams.length)
             return undefined;
+
+        const canViewAdmin = access.can('event.visible', { event: event.slug });
+        const editableTeamIds = new Set<number>();
+        if (canViewAdmin) {
+            for (const team of teams) {
+                const canUpdate = access.can(
+                    'event.duty-book', 'update', { event: event.slug, team: team.slug });
+                if (canUpdate)
+                    editableTeamIds.add(team.id);
+            }
+        }
 
         const teamIds = teams.map(team => team.id);
         const teamsById = new Map(teams.map(team => [ team.id, team ]));
@@ -242,7 +253,7 @@ export class DutyBook {
 
             const canAccessAuthorProfile =
                 canAccessContent && volunteers.queryVolunteer(row.authorUserId) !== undefined;
-            const adminHref = hasAdminAccess
+            const adminHref = canAccessContent && editableTeamIds.has(team.id)
                 ? `/admin/events/${event.slug}/${team.slug}/duty-book/${row.id}`
                 : undefined;
 

@@ -26,6 +26,7 @@ export async function MobileNavigation(props: MobileNavigationProps) {
         hasHelpRequests: full.hasHelpRequests,
         hasKnowledgeBase: full.hasKnowledgeBase,
         pendingHelpRequests: full.pendingHelpRequests,
+        unreadDutyBook: full.unreadDutyBook,
     } : undefined;
 
     return <MobileNavigationBar data={data} eventSlug={props.eventSlug} />;

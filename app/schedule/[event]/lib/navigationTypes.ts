@@ -27,6 +27,7 @@ export interface NavigationData {
     hasKnowledgeBase: boolean;
     pendingHelpRequests?: number;
     shiftStatus?: NavigationShiftStatus;
+    unreadDutyBook?: number;
 }
 
 /**
@@ -34,7 +35,12 @@ export interface NavigationData {
  */
 export type SecondaryNavigationData = Pick<
     NavigationData,
-    'eventSlug' | 'hasDutyBook' | 'hasHelpRequests' | 'hasKnowledgeBase' | 'pendingHelpRequests'
+    | 'eventSlug'
+    | 'hasDutyBook'
+    | 'hasHelpRequests'
+    | 'hasKnowledgeBase'
+    | 'pendingHelpRequests'
+    | 'unreadDutyBook'
 >;
 
 /**
