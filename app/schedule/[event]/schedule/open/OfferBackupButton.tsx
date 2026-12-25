@@ -9,7 +9,6 @@ import { useState, useTransition } from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import ButtonBase from '@mui/material/ButtonBase';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
@@ -19,12 +18,12 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import Stack from '@mui/material/Stack';
 import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import type { BackupOfferEmptyReason, BackupOffersData } from './OpenShiftSelector';
 import { FilterChip } from '../../components/ScheduleChips';
 import { HeaderActionButton } from '../../components/ActionPillButton';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
+import { SelectableTile } from '../../components/SelectableTile';
 import { mixColor } from '../../lib/scheduleStyles';
 
 import { kIconBadgeSmBorderRadiusPx } from '../../Constants';
@@ -227,8 +226,8 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                     <Stack key={group.dayKey} spacing={0.75} useFlexGap>
                                         <Typography
                                             color="textSecondary"
-                                            sx={{ fontWeight: 600 }}
-                                            variant="caption">
+                                            sx={{ px: 0.25 }}
+                                            variant="overline">
                                             {group.dayLabel}
                                         </Typography>
                                         <Grid container spacing={1}>
@@ -236,7 +235,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                                 const selected = slot.startMs === selectedStartMs;
                                                 return (
                                                     <Grid key={slot.startMs} size={{ xs: 6 }}>
-                                                        <SlotTile
+                                                        <SelectableTile
                                                             disabled={submitting}
                                                             onClick={
                                                                 () => setSelectedStartMs(slot.startMs)
@@ -265,15 +264,10 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                                                         label="No cover"
                                                                         variant="tonal" /> }
                                                             </Stack>
-                                                            <Typography
-                                                                sx={{
-                                                                    fontVariantNumeric:
-                                                                        'tabular-nums',
-                                                                }}
-                                                                variant="subtitle2">
+                                                            <Typography variant="subtitle2">
                                                                 {slot.timeLabel}
                                                             </Typography>
-                                                        </SlotTile>
+                                                        </SelectableTile>
                                                     </Grid>
                                                 );
                                             }) }
@@ -315,43 +309,3 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
         </>
     );
 }
-
-const SlotTile = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'selected',
-})<{ selected: boolean }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'flex-start',
-        backgroundColor: palette.m3.sheet,
-        borderRadius: kIconBadgeSmBorderRadiusPx,
-        color: palette.text.primary,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: theme.spacing(0.375),
-        outline: 'none',
-        outlineOffset: -1,
-        padding: theme.spacing(1.25),
-        textAlign: 'left',
-        width: '100%',
-        '&:disabled': {
-            opacity: 0.6,
-        },
-        '&:hover': {
-            backgroundColor: mixColor(palette.text.primary, 6, palette.m3.sheet),
-        },
-        variants: [
-            {
-                props: { selected: true },
-                style: {
-                    backgroundColor: palette.secondary.main,
-                    color: palette.secondary.contrastText,
-                    outline: `2px solid ${palette.primary.main}`,
-                    '&:hover': {
-                        backgroundColor: palette.secondary.main,
-                    },
-                },
-            },
-        ],
-    };
-});

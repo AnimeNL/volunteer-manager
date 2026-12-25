@@ -22,6 +22,7 @@ import type { PendingShiftSwap, ShiftSwapCandidate, ShiftSwapClash, ShiftSwapSta
     from './VolunteerDirectory';
 import { ActionPillButton } from '../components/ActionPillButton';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
+import { SelectableTile } from '../components/SelectableTile';
 import { ShiftStatusBanner } from './ShiftStatusBanner';
 import { toAbsoluteScheduleUrl, useShiftLinkShare } from './shareShiftLink';
 
@@ -99,6 +100,9 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
     }
 
     function handleClose() {
+        if (loading)
+            return;
+
         setOpen(false);
         setCopied(false);
         setError(undefined);
@@ -158,6 +162,7 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                             disabled={loading || !activeSelection}
                             loading={loading}
                             onClick={handleCreate}
+                            size="small"
                             variant="contained">
                             Create swap link
                         </Button>
@@ -197,17 +202,16 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                                 : undefined;
 
                                             return (
-                                                <CandidateRow
+                                                <SelectableTile
                                                     key={candidate.assignmentId}
                                                     aria-pressed={selected}
                                                     disabled={disabled}
                                                     onClick={() => setSelectedId(candidate.assignmentId)}
-                                                    selected={selected}
-                                                    type="button">
+                                                    selected={selected}>
                                                     <CandidateHeader>
                                                         <Typography
                                                             color={selected
-                                                                ? 'primary'
+                                                                ? 'inherit'
                                                                 : 'textPrimary'}
                                                             noWrap
                                                             sx={{ minWidth: 0 }}
@@ -215,7 +219,9 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                                             {candidate.title}
                                                         </Typography>
                                                         <Typography
-                                                            color="textSecondary"
+                                                            color={selected
+                                                                ? 'inherit'
+                                                                : 'textSecondary'}
                                                             sx={{
                                                                 flexShrink: 0,
                                                                 whiteSpace: 'nowrap',
@@ -226,7 +232,9 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                                     </CandidateHeader>
                                                     { !!pendingLabel &&
                                                         <Typography
-                                                            color="textSecondary"
+                                                            color={selected
+                                                                ? 'inherit'
+                                                                : 'textSecondary'}
                                                             noWrap
                                                             sx={{ display: 'block', minWidth: 0 }}
                                                             variant="caption">
@@ -248,7 +256,7 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                                                 {clashLabel}
                                                             </Typography>
                                                         </ConflictFooter> }
-                                                </CandidateRow>
+                                                </SelectableTile>
                                             );
                                         }) }
                                     </Stack>
@@ -358,34 +366,6 @@ export function VolunteerShiftSwapBanner(props: {
             tone="accent" />
     );
 }
-
-const CandidateRow = styled('button', {
-    shouldForwardProp: prop => prop !== 'selected',
-})<{ selected: boolean }>(({ selected, theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        alignItems: 'stretch',
-        backgroundColor: palette.m3.sheet,
-        border: selected
-            ? `2px solid ${palette.primary.main}`
-            : '2px solid transparent',
-        borderRadius: kIconBadgeSmBorderRadiusPx,
-        color: palette.text.primary,
-        cursor: 'pointer',
-        display: 'flex',
-        flexDirection: 'column',
-        fontFamily: 'inherit',
-        gap: theme.spacing(0.5),
-        minWidth: 0,
-        padding: theme.spacing(1, 1.5),
-        textAlign: 'left',
-        width: '100%',
-        '&:disabled': {
-            cursor: 'not-allowed',
-            opacity: 0.55,
-        },
-    };
-});
 
 const CandidateHeader = styled('span')(({ theme }) => ({
     alignItems: 'baseline',

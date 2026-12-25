@@ -161,19 +161,21 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                     selectedOffer &&
                     <>
                         <Button
+                            disabled={!!decision}
+                            loading={decision === 'approve'}
+                            onClick={() => handleDecision(/* approved= */ true)}
+                            size="small"
+                            variant="contained">
+                            Approve
+                        </Button>
+                        <Button
                             color="error"
                             disabled={!!decision}
                             loading={decision === 'decline'}
                             onClick={() => handleDecision(/* approved= */ false)}
-                            variant="outlined">
+                            size="small"
+                            variant="text">
                             Decline
-                        </Button>
-                        <Button
-                            disabled={!!decision}
-                            loading={decision === 'approve'}
-                            onClick={() => handleDecision(/* approved= */ true)}
-                            variant="contained">
-                            Approve
                         </Button>
                     </>
                 }

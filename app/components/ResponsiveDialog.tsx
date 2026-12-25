@@ -114,7 +114,7 @@ const SheetHandle = styled('div')(({ theme }) => ({
  */
 const DrawerTitle = styled(Typography)(({ theme }) => ({
     margin: theme.spacing(1, 0),
-    fontWeight: 'bold',
+    fontWeight: 600,
 }));
 
 /**
@@ -136,14 +136,14 @@ function ResponsiveDialogDesktop(props: React.PropsWithChildren<ResponsiveDialog
                 <DialogContent>
                     <Stack direction="column" spacing={2}>
                         { !!props.description &&
-                            <Typography component="div" variant="body2">
+                            <Typography color="textSecondary" component="div" variant="body2">
                                 {props.description}
                             </Typography> }
                         {props.children}
                         {props.additionalContent}
                     </Stack>
                 </DialogContent>
-                <DialogActions sx={{ p: 2, pt: 0, pr: 3, pb: 2.5 }}>
+                <DialogActions sx={{ px: 3, pb: 2.5, pt: 0 }}>
                     <Stack direction="row-reverse" spacing={1.5}>
                         {props.additionalButtons}
                         <Button onClick={props.onClose} size="small">
@@ -177,7 +177,7 @@ function ResponsiveDialogMobile(props: React.PropsWithChildren<ResponsiveDialogP
                     </DrawerTitle> }
                 <Stack direction="column" spacing={2}>
                     { props.description &&
-                        <Typography component="div" variant="body2" color="text.secondary">
+                        <Typography color="textSecondary" component="div" variant="body2">
                             {props.description}
                         </Typography> }
                     {props.children}

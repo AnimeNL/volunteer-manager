@@ -469,7 +469,7 @@ const kThemeComponents: Partial<Components<Theme>> = {
     MuiDrawer: {
         styleOverrides: {
             paper: ({ ownerState, theme }) => ownerState.anchor === 'bottom' ? {
-                backgroundColor: (theme.vars || theme).palette.background.default,
+                backgroundColor: (theme.vars || theme).palette.m3.dock,
                 backgroundImage: 'none',
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,

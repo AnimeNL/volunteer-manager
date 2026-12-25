@@ -52,11 +52,11 @@ export function MobileMoreSheet(props: MobileMoreSheetProps) {
                 p: 1.5,
                 pb: 'calc(12px + env(safe-area-inset-bottom, 0px))',
             }}>
-                <Box sx={{
+                <Box aria-hidden="true" sx={{
                     bgcolor: 'divider',
-                    borderRadius: kPillBorderRadius,
+                    borderRadius: `${kPillBorderRadius}px`,
                     height: 4,
-                    mb: 1.5,
+                    mb: 1,
                     mx: 'auto',
                     width: 36,
                 }} />
