@@ -3,9 +3,12 @@
 
 import { notFound } from 'next/navigation';
 
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 
 import type { AccessControl } from '@lib/auth/access';
 import type { EventShiftInstruction } from './EventInstructionsSection';
@@ -269,6 +272,23 @@ export default async function ScheduleEventPage(
         </>
     ) : location;
 
+    let hiddenBanner: React.ReactNode;
+    if (!activity.visible) {
+        const bannerTitle = isSynthetic
+            ? 'Internal volunteer shift'
+            : 'Hidden from the public programme';
+        const bannerBody = isSynthetic
+            ? 'Not listed on the public festival programme.'
+            : 'Don’t share this event or its times with visitors.';
+
+        hiddenBanner = (
+            <Alert icon={ <VisibilityOffOutlinedIcon fontSize="small" /> } severity="warning">
+                <AlertTitle>{bannerTitle}</AlertTitle>
+                {bannerBody}
+            </Alert>
+        );
+    }
+
     return (
         <Page
             header={
@@ -285,10 +305,15 @@ export default async function ScheduleEventPage(
                         </>
                     }
                     description={headerDescription}
-                    icon={<EventNoteOutlinedIcon />}
+                    icon={
+                        activity.visible
+                            ? <EventNoteOutlinedIcon />
+                            : <VisibilityOffOutlinedIcon />
+                    }
                     title={activity.title} />
             }>
             <Stack spacing={2} useFlexGap>
+                {hiddenBanner}
                 <ScheduleSection muted={allPast} title="Timeslots">
                     { timeslots.map(timeslot =>
                         <ScheduleListRow
