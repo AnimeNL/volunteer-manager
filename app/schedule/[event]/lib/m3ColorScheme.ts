@@ -177,7 +177,7 @@ let kLastScheme: M3ColorScheme | undefined;
 /**
  * Computes cohesive Light and Dark Material Design 3 tonal palettes from a single hex seed colour
  * (for example `#689f38`). Uses perceptual HCL space to generate tinted neutrals, secondary
- * navigation pills, and expressive primary containers without external color-utility bloat.
+ * navigation pills, and expressive primary containers without external colour-utility bloat.
  */
 export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
     if (kLastSeedColor === seedColor && kLastScheme)
@@ -189,7 +189,7 @@ export function computeM3ColorScheme(seedColor: string): M3ColorScheme {
     const hue = isAchromatic ? 0 : parsed.h;
     const baseChroma = isAchromatic ? 0 : parsed.c;
 
-    // Tonal chroma tiers modeled on Material Design 3's Neutral / Neutral-Variant / Secondary /
+    // Tonal chroma tiers modelled on Material Design 3's Neutral / Neutral-Variant / Secondary /
     // Primary key roles:
     const neutralChroma = isAchromatic ? 0 : Math.min(baseChroma * 0.14, 7);
     const neutralVariantChroma = isAchromatic ? 0 : Math.min(baseChroma * 0.22, 11);

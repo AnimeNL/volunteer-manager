@@ -117,7 +117,7 @@ function renderIcsCalendar(
 
 /**
  * Serves a live RFC 5545 ICS calendar feed for an authenticated volunteer's shifts (and optionally
- * their favourited program events), authorized via a stateless HMAC token.
+ * their favourited programme events), authorised via a stateless HMAC token.
  */
 export async function GET(
     request: NextRequest,

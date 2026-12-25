@@ -99,7 +99,7 @@ function stopMediaStream(stream: MediaStream | null, video: HTMLVideoElement | n
 }
 
 /**
- * Returns whether `track` advertises torch (flashlight) support via `getCapabilities()`.
+ * Returns whether `track` advertises torch support via `getCapabilities()`.
  */
 function trackSupportsTorch(track: MediaStreamTrack | undefined): boolean {
     if (!track || typeof track.getCapabilities !== 'function')
@@ -110,7 +110,7 @@ function trackSupportsTorch(track: MediaStreamTrack | undefined): boolean {
 }
 
 /**
- * Acquires a video-only camera stream and initializes the QR detector in parallel.
+ * Acquires a video-only camera stream and initialises the QR detector in parallel.
  */
 async function acquireCameraAndDetector(
     deviceId: string | undefined): Promise<{ detector: QrDetector; stream: MediaStream }>

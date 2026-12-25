@@ -89,7 +89,7 @@ interface ScheduleThemeProps {
     scheme: M3ColorScheme;
 
     /**
-     * Primary hex colour from the `theme-color` setting used to memoize the theme across renders.
+     * Primary hex colour from the `theme-color` setting used to memoise the theme across renders.
      */
     themeColor: string;
 }
@@ -164,7 +164,7 @@ function ScheduleThemeColorSync(props: { darkColor: string; lightColor: string }
 }
 
 /**
- * Maps an M3 tonal palette into a MUI color-scheme palette definition.
+ * Maps an M3 tonal palette into a MUI colour-scheme palette definition.
  */
 function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOptions {
     return {

@@ -126,7 +126,7 @@ function SearchLeadingVisual(props: { item: SearchResultItem }) {
 const kWhitespacePattern = /\s+/;
 
 /**
- * Pre-normalized search query metadata shared across rendered search rows to avoid re-normalizing
+ * Pre-normalised search query metadata shared across rendered search rows to avoid re-normalising
  * and re-splitting per row.
  */
 interface HighlightQuery {
@@ -136,7 +136,7 @@ interface HighlightQuery {
 }
 
 /**
- * Pre-computes normalized text and highlight tokens for `rawQuery`, or `undefined` when empty.
+ * Pre-computes normalised text and highlight tokens for `rawQuery`, or `undefined` when empty.
  */
 export function prepareHighlightQuery(rawQuery: string): HighlightQuery | undefined {
     const trimmed = rawQuery.trim();

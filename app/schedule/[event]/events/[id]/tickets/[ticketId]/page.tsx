@@ -18,7 +18,7 @@ import { requireScheduleAccess } from '../../../../lib/access';
 import { kActivityType } from '@lib/database';
 
 /**
- * Ticket holders page for a specific program event ticket product.
+ * Ticket holders page for a specific programme event ticket product.
  */
 export default async function ScheduleEventTicketHoldersPage(
     props: PageProps<'/schedule/[event]/events/[id]/tickets/[ticketId]'>)

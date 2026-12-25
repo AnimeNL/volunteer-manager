@@ -148,7 +148,7 @@ describe('volunteerData', () => {
         expect(new VolunteerDirectory(context).getTeamDetail('stewards')).toBeUndefined();
     });
 
-    it('returns self schedule with shifts and favourited program events grouped by day', async () => {
+    it('returns self schedule with shifts and favourited programme events grouped by day', async () => {
         mockGetFavouritedActivityIds.mockResolvedValue(new Set([ 500, 502 ]));
 
         const context = makeContext({

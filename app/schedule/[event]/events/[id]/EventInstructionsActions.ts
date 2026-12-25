@@ -25,7 +25,7 @@ const kUpdateEventShiftInstructionsData = z.object({
 
 /**
  * Server Action updating one or more shift descriptions (instructions) for an event. Each target
- * shift's owning team is authorized independently before any database write is executed.
+ * shift's owning team is authorised independently before any database write is executed.
  */
 export async function updateEventShiftInstructionsAction(formData: unknown) {
     return executeServerAction(formData, kUpdateEventShiftInstructionsData, async (data, props) => {

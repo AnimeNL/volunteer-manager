@@ -129,7 +129,7 @@ export interface VolunteerShiftDetails {
 }
 
 /**
- * Single shift or favourited program entry displayed on a volunteer's schedule.
+ * Single shift or favourited programme entry displayed on a volunteer's schedule.
  */
 export type VolunteerScheduleEntry =
     | {

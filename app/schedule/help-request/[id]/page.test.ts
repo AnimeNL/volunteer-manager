@@ -81,7 +81,7 @@ describe('EventlessHelpRequestPageWithId', () => {
         mockConnection.expect('selectOneRow', () => undefined);
         await expect(callPage('77')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
 
-        // 3. Unauthorized caller redirects to /
+        // 3. Unauthorised caller redirects to /
         mockAuth(false);
         mockConnection.expect('selectOneRow', () => ({ event: '2026' }));
         await expect(callPage('77')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');

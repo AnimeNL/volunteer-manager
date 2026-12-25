@@ -23,7 +23,7 @@ const kMinutesToMs = 60 * 1000;
 const kUpcomingWindowMs = 30 * 60 * 1000;
 
 /**
- * Classified active or upcoming program timeslot entry for the active events overview.
+ * Classified active or upcoming programme timeslot entry for the active events overview.
  */
 interface ActiveProgramEntry {
     activityId: number;
@@ -37,7 +37,7 @@ interface ActiveProgramEntry {
 }
 
 /**
- * Partitioned active and upcoming-soon program events at a point in time.
+ * Partitioned active and upcoming-soon programme events at a point in time.
  */
 interface ActiveProgramOverview {
     main: ActiveProgramEntry[];
@@ -101,7 +101,7 @@ function toEntry(
 }
 
 /**
- * Classifies currently active and soon-to-start program timeslots at `nowMs`, deprioritising
+ * Classifies currently active and soon-to-start programme timeslots at `nowMs`, deprioritising
  * long-running and single-activity-room events into `ongoing`.
  */
 export function getActiveProgramOverview(

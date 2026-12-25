@@ -25,7 +25,7 @@ interface ProgramActivityRowProps {
 }
 
 /**
- * Shared program activity row rendered on area and location schedule pages.
+ * Shared programme activity row rendered on area and location schedule pages.
  */
 export function ProgramActivityRow(props: ProgramActivityRowProps) {
     const {

@@ -22,7 +22,7 @@ import { readUserSetting } from '@lib/UserSettings';
 import { requireScheduleAccess } from '../lib/access';
 
 /**
- * Program areas index page for the schedule portal.
+ * Programme areas index page for the schedule portal.
  */
 export default async function ScheduleAreasPage(props: PageProps<'/schedule/[event]/areas'>) {
     const { event: eventSlug } = await props.params;

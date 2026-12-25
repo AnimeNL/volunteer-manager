@@ -67,12 +67,12 @@ describe('EventlessDutyBookPageWithId', () => {
         mockGetTeam.mockResolvedValue({ domain: 'stewards.animecon.nl', id: 1 });
     });
 
-    it('redirects to / without leaking slugs for missing, unauthorized, closed-window, or hidden entries', async () => {
+    it('redirects to / without leaking slugs for missing, unauthorised, closed-window, or hidden entries', async () => {
         // 1. Missing / deleted incident
         mockConnection.expect('selectOneRow', () => undefined);
         await expect(callPage('42')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
 
-        // 2. Unauthorized team member
+        // 2. Unauthorised team member
         mockConnection.expect('selectOneRow', () => ({
             authorUserId: 99, event: '2026', hidden: 0, teamId: 1,
         }));
@@ -93,7 +93,7 @@ describe('EventlessDutyBookPageWithId', () => {
         mockGetScheduleAccess.mockResolvedValueOnce(buildAccess({ userId: 10, userTeamId: 1 }));
         await expect(callPage('42')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
 
-        // 5. Authorized team member viewing visible incident
+        // 5. Authorised team member viewing visible incident
         mockConnection.expect('selectOneRow', () => ({
             authorUserId: 99, event: '2026', hidden: 0, teamId: 1,
         }));

@@ -20,7 +20,8 @@ interface EventTicketSalesSectionProps {
 }
 
 /**
- * Displays ticket sales and capacity progress for a program event when sales reporting is enabled.
+ * Displays ticket sales and capacity progress for a programme event when sales reporting is
+ * enabled.
  */
 export function EventTicketSalesSection(props: EventTicketSalesSectionProps) {
     const { activityId, canViewTickets, eventSlug, sales } = props;

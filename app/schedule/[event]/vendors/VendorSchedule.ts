@@ -10,7 +10,7 @@ import { Cache } from '@lib/cache';
 import db, { tVendors, tVendorsSchedule } from '@lib/database';
 
 /**
- * Serializable representation of a scheduled vendor team member for calendar display.
+ * Serialisable representation of a scheduled vendor team member for calendar display.
  */
 export interface VendorScheduleMember {
     id: number;
@@ -18,7 +18,7 @@ export interface VendorScheduleMember {
 }
 
 /**
- * Serializable representation of a single scheduled vendor shift for calendar display.
+ * Serialisable representation of a single scheduled vendor shift for calendar display.
  */
 export interface VendorScheduleShift {
     end: string;
@@ -153,7 +153,7 @@ export class VendorSchedule {
     }
 
     /**
-     * Returns the full serializable schedule for `team`, including all scheduled vendors (with full
+     * Returns the full serialisable schedule for `team`, including all scheduled vendors (with full
      * names, sorted alphabetically) and their shifts (sorted chronologically as ISO instant
      * strings).
      */

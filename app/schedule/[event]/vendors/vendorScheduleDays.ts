@@ -6,7 +6,7 @@ import type { VendorScheduleShift } from './VendorSchedule';
 import { formatDate } from '@lib/Temporal';
 
 /**
- * Serializable representation of a single calendar day in the vendor schedule.
+ * Serialisable representation of a single calendar day in the vendor schedule.
  */
 export interface VendorScheduleDay {
     /**

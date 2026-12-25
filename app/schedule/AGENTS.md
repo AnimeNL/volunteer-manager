@@ -100,7 +100,7 @@ near-complete coverage, offline support is not the highest priority.
   event-state queries live in `@lib/event` (`EventState`, `EventStateAtTime`). Keep
   `app/schedule/[event]/lib/` strictly for cross-route portal plumbing (`access/`,
   `m3ColorScheme.ts`, `format.ts`, metadata, and style helpers); never recreate `lib/data/` or
-  centralize unrelated route queries into `lib/`.
+  centralise unrelated route queries into `lib/`.
 
 ## No API Routes for Data Fetching, Unified Access & Server Action Auth
 * Do not add or call `/api/*` endpoints to fetch schedule data. Load data directly in React Server
@@ -162,7 +162,7 @@ near-complete coverage, offline support is not the highest priority.
   responsive visibility tweaks, and for styling inside Server Components where `styled()` cannot be
   called. Never add `'use client'` solely to use `styled()`, and avoid function-valued `sx`
   (`sx={theme => ...}`); prefer theme shorthands (`color: 'text.secondary'`, `borderRadius: 1`) or
-  CSS variables so styles remain RSC-serializable.
+  CSS variables so styles remain RSC-serialisable.
 * In Client Components, use `styled()` from `@mui/material/styles` for non-trivial styles, complex
   selectors, reusable primitives, and repeated list or grid items (static `styled()` objects bypass
   per-render `styleFunctionSx` overhead). Use `variants: [...]` and `shouldForwardProp` for

@@ -138,7 +138,7 @@ function resolveEventShiftInstructions(
 }
 
 /**
- * Program event detail page displaying event details and scheduled timeslots.
+ * Programme event detail page displaying event details and scheduled timeslots.
  */
 export default async function ScheduleEventPage(
     props: PageProps<'/schedule/[event]/events/[id]'>)

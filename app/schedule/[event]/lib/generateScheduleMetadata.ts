@@ -21,7 +21,7 @@ import { kVendorTitles } from '../vendors/vendorPresentation';
 const kFallbackEventName = 'AnimeCon';
 
 /**
- * Loads a public program entity label using `select` for a positive numeric `value`.
+ * Loads a public programme entity label using `select` for a positive numeric `value`.
  */
 async function resolveProgramEntity(
     value: string,
@@ -85,7 +85,7 @@ interface ScheduleMetadataProps {
 }
 
 /**
- * Creates a Next.js `generateMetadata` function for a schedule portal page, modeled on
+ * Creates a Next.js `generateMetadata` function for a schedule portal page, modelled on
  * `app/admin/lib/generatePageMetadata.ts`.
  */
 export function createScheduleMetadataFn(...path: PathValue[]) {

@@ -11,7 +11,7 @@ import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
 
 /**
- * Serializable feedback entry submitted by the signed-in volunteer, including the team's response
+ * Serialisable feedback entry submitted by the signed-in volunteer, including the team's response
  * when one has been recorded.
  */
 export interface FeedbackEntry {

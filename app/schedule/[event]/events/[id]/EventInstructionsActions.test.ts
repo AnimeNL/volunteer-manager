@@ -56,7 +56,7 @@ describe('EventInstructionsActions', () => {
         vi.clearAllMocks();
     });
 
-    it('updates authorized shifts and invalidates per-shift caches', async () => {
+    it('updates authorised shifts and invalidates per-shift caches', async () => {
         setupAccess([ 'crew', 'stewards' ]);
 
         mockConnection.expect('beginTransaction', () => undefined);
@@ -79,7 +79,7 @@ describe('EventInstructionsActions', () => {
             'event.shifts', { eventId: 7, shiftId: 102 });
     });
 
-    it('rejects unauthorized or unknown shifts without performing database writes', async () => {
+    it('rejects unauthorised or unknown shifts without performing database writes', async () => {
         setupAccess([ 'crew' ]);
 
         await expect(updateEventShiftInstructionsAction({

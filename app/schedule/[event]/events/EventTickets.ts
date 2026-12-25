@@ -11,7 +11,7 @@ import { createTicketService, isTicketServiceConfigured } from '@lib/tickets';
 import { formatTicketProductName } from '../lib/format';
 
 /**
- * Aggregated ticket holder entry for a program event's ticket product, merging tickets that share
+ * Aggregated ticket holder entry for a programme event's ticket product, merging tickets that share
  * the same holder name and order number.
  */
 export interface EventTicketHolder {
@@ -22,7 +22,7 @@ export interface EventTicketHolder {
 }
 
 /**
- * Resolved ticket product name and active ticket holders for a program event.
+ * Resolved ticket product name and active ticket holders for a programme event.
  */
 interface EventTicketHoldersResult {
     holders: EventTicketHolder[];
@@ -31,7 +31,7 @@ interface EventTicketHoldersResult {
 }
 
 /**
- * Ticket sales summary for a single product linked to a program event.
+ * Ticket sales summary for a single product linked to a programme event.
  */
 export interface EventTicketSalesEntry {
     id: number;
@@ -50,7 +50,7 @@ interface VolunteerTicketDetails {
 }
 
 /**
- * Request-cached ticket loader for program event ticket sales, ticket holders, and volunteer
+ * Request-cached ticket loader for programme event ticket sales, ticket holders, and volunteer
  * festival tickets.
  */
 export class EventTickets {

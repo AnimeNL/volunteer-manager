@@ -126,7 +126,7 @@ async function resolveScheduleClock(
 }
 
 /**
- * Builds the `ScheduleAccessContext` for an already-authorized visitor, or returns `'forbidden'` if
+ * Builds the `ScheduleAccessContext` for an already-authorised visitor, or returns `'forbidden'` if
  * the portal availability window is closed.
  */
 async function buildScheduleAccessContext(

@@ -279,7 +279,7 @@ describe('VolunteerShiftOfferActions', () => {
         expect(mockInvalidateCache).not.toHaveBeenCalled();
         expect(notifySpy).not.toHaveBeenCalled();
 
-        // 2. Authorized lead approves offer atomically and notifies the volunteer
+        // 2. Authorised lead approves offer atomically and notifies the volunteer
         mockRequireAuth.mockResolvedValueOnce({
             access: new AccessControl({
                 grants: [

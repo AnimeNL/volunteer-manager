@@ -32,7 +32,7 @@ interface DutyBookPhoto {
 }
 
 /**
- * Serializable Duty Book incident rendered in the volunteer schedule portal.
+ * Serialisable Duty Book incident rendered in the volunteer schedule portal.
  */
 export interface DutyBookIncident {
     adminHref?: string;
@@ -166,7 +166,7 @@ export class DutyBook {
 
     /**
      * Loads all accessible Duty Book teams and incidents, redacting hidden entries that the
-     * signed-in volunteer is not authorized to read. Returns `undefined` when the viewer has no
+     * signed-in volunteer is not authorised to read. Returns `undefined` when the viewer has no
      * accessible Duty Books for this event.
      */
     async getPageData(): Promise<DutyBookPageData | undefined> {

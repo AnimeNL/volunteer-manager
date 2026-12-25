@@ -76,7 +76,7 @@ function renderColleagues(entry: VolunteerScheduleEntry): string {
 }
 
 /**
- * Renders a single schedule entry (assigned shift or favourited program event).
+ * Renders a single schedule entry (assigned shift or favourited programme event).
  */
 function renderEntry(entry: VolunteerScheduleEntry): string {
     const title = escapeHtml(entry.title);

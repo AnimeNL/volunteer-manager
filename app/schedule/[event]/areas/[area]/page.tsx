@@ -24,7 +24,7 @@ import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 
 /**
- * Area detail page listing each location in the area and its active and upcoming program events.
+ * Area detail page listing each location in the area and its active and upcoming programme events.
  */
 export default async function ScheduleAreaPage(
     props: PageProps<'/schedule/[event]/areas/[area]'>)

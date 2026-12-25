@@ -19,9 +19,9 @@ function getIcsTokenSecret(): string {
 }
 
 /**
- * Computes a deterministic, URL-safe HMAC token authorizing live ICS calendar subscription access
+ * Computes a deterministic, URL-safe HMAC token authorising live ICS calendar subscription access
  * to `userId`'s schedule for `eventSlug`, bound to `users.session_token` so password resets,
- * deactivation, or anonymization immediately revoke existing subscription URLs.
+ * deactivation, or anonymisation immediately revoke existing subscription URLs.
  */
 export function createCalendarSubscriptionToken(
     eventSlug: string, userId: number, sessionToken: number): string

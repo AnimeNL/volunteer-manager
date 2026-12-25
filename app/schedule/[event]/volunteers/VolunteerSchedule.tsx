@@ -177,7 +177,7 @@ function renderOfferStatusAdornment(
 
 /**
  * Shared day-grouped volunteer schedule view displaying assigned shifts and (when viewing oneself)
- * interleaved favourited program events.
+ * interleaved favourited programme events.
  */
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
     const {

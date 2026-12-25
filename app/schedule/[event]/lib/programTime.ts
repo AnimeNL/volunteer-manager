@@ -180,7 +180,7 @@ export function groupEntriesByDay<T extends { endMs: number; isPast: boolean; st
 }
 
 /**
- * Formats a program location label, appending the area name when it differs from the location.
+ * Formats a programme location label, appending the area name when it differs from the location.
  */
 export function formatProgramLocationLabel(program: ScheduleProgram, locationId: number): string {
     const location = program.getLocation(locationId);

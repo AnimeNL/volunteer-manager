@@ -26,10 +26,10 @@ no hidden-team membership is borrowed onto a cross-team shift such as a shared b
 remains visible on their schedule.
 
 ### Shared shifts & shift handoffs
-Volunteers scheduled on the same shift, or on different shifts attached to the same program
+Volunteers scheduled on the same shift, or on different shifts attached to the same programme
 activity, can see one another whenever their assignments overlap or meet back-to-back (for example,
 an outgoing shift ending at 15:00 and an incoming shift starting at 15:00). Internal shifts not
-linked to a program activity match only within the same shift.
+linked to a programme activity match only within the same shift.
 
 ### Volunteer visibility tiers & non-enumeration
 Every volunteer resolves to one of three access tiers for a given viewer:
@@ -71,7 +71,7 @@ Matching overlapping or zero-gap back-to-back shifts handles shift transitions s
 both outgoing and incoming volunteers without exposing unrelated shifts separated by breaks. If
 schedules later rely on transition gaps, a single tolerance window can be introduced centrally.
 
-### Centralized policy evaluation over per-route checks
+### Centralised policy evaluation over per-route checks
 Evaluating all visibility rules once per request in a dedicated policy layer — mirroring the
 system's core permission engine — keeps access policy decoupled from page rendering, prevents
 policy drift between directories and direct URLs, and ensures restricted profiles cannot

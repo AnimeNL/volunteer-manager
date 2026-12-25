@@ -7,7 +7,7 @@
 export type NavigationShiftStatus = 'active' | 'imminent' | 'upcoming';
 
 /**
- * Program area summary rendered in schedule navigation menus.
+ * Programme area summary rendered in schedule navigation menus.
  */
 interface NavigationArea {
     activeActivities: number;
@@ -16,7 +16,7 @@ interface NavigationArea {
 }
 
 /**
- * Serializable navigation state shared between desktop and mobile schedule menus.
+ * Serialisable navigation state shared between desktop and mobile schedule menus.
  */
 export interface NavigationData {
     areas: NavigationArea[];
@@ -52,7 +52,7 @@ export function getSchedulePath(eventSlug: string, segment?: string): string {
 }
 
 /**
- * Resolves `pathname` relative to the event schedule root, normalizing a trailing slash to `''`.
+ * Resolves `pathname` relative to the event schedule root, normalising a trailing slash to `''`.
  */
 export function getRelativeNavigationPath(pathname: string, eventSlug?: string): string {
     const baseUrl = eventSlug ? getSchedulePath(eventSlug) : '';

@@ -40,7 +40,7 @@ interface PrebuiltProgramCorpus {
 
 /**
  * Builds a permission-filtered schedule search index and deterministic `ETag` for a signed-in
- * volunteer's `ScheduleAccessContext`, reusing shared immutable program and knowledge projections
+ * volunteer's `ScheduleAccessContext`, reusing shared immutable programme and knowledge projections
  * across requests.
  */
 export class SearchIndexBuilder {
@@ -58,7 +58,7 @@ export class SearchIndexBuilder {
     /**
      * Builds the search index and deterministic `ETag`. When `options.ifNoneMatch` matches the
      * computed `ETag`, skips payload projection and returns `{ etag }` so callers can emit
-     * `304 Not Modified` with zero JSON serialization overhead.
+     * `304 Not Modified` with zero JSON serialisation overhead.
      */
     async build(options?: { ifNoneMatch?: string | null }): Promise<{
         etag: string;

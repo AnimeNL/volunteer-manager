@@ -21,7 +21,7 @@ type HelpRequestResponseTone = 'error' | 'neutral' | 'warning';
 type HelpRequestStatus = 'pending' | 'acknowledged' | 'closed';
 
 /**
- * Serializable help request entry rendered on the schedule portal's Help requests page.
+ * Serialisable help request entry rendered on the schedule portal's Help requests page.
  */
 export interface HelpRequestEntry {
     acknowledgedBy?: string;

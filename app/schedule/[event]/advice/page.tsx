@@ -75,7 +75,7 @@ function AdviceLoadingState() {
                        height={100} width={137} />
                 <Typography variant="body2" color="textSecondary"
                             sx={{ maxWidth: 400, textAlign: 'center', textWrap: 'balance' }}>
-                    We’ve received your request for personal advice, and one of our advisors
+                    We’ve received your request for personal advice, and one of our advisers
                     is already crafting a personalised plan just for you! Sit tight, we’ll be
                     sending it your way shortly!
                 </Typography>
@@ -105,7 +105,7 @@ async function AdviceContent(props: {
         return (
             <CardContent>
                 <Typography variant="body2" color="textSecondary">
-                    Our advisors are temporarily out to lunch. Please try again in a moment.
+                    Our advisers are temporarily out to lunch. Please try again in a moment.
                 </Typography>
             </CardContent>
         );

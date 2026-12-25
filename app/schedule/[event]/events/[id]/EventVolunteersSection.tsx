@@ -15,7 +15,7 @@ import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamDot } from '../../components/TeamDot';
 
 /**
- * Serialized display-only volunteer shift entry passed to the client expand toggle.
+ * Serialised display-only volunteer shift entry passed to the client expand toggle.
  */
 export interface EventVolunteerRow {
     focused?: boolean;

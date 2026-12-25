@@ -144,7 +144,7 @@ function ShiftStatusBadge(props: { selected: boolean; status: NavigationShiftSta
 }
 
 /**
- * Compact tonal pill displaying the number of active events in a program area.
+ * Compact tonal pill displaying the number of active events in a programme area.
  */
 function AreaActivityBadge(props: { count: number; selected: boolean }) {
     const label = pluralize(props.count, 'active event');

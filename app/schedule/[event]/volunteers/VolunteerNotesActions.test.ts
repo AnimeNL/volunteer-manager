@@ -89,7 +89,7 @@ describe('VolunteerNotesActions', () => {
             'event.volunteer', { eventId: 7, userId: 20 });
     });
 
-    it('performs no database writes if any target team fails authorization', async () => {
+    it('performs no database writes if any target team fails authorisation', async () => {
         setupAccess([ 'crew' ]);
 
         await expect(updateVolunteerNotesAction({

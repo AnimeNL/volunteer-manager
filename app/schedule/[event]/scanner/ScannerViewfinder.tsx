@@ -31,7 +31,7 @@ interface ScannerViewfinderProps {
 }
 
 /**
- * Live camera viewfinder with initialization overlay, scanning reticle, and overlay controls.
+ * Live camera viewfinder with initialisation overlay, scanning reticle, and overlay controls.
  */
 export function ScannerViewfinder(props: ScannerViewfinderProps) {
     const {
@@ -80,7 +80,7 @@ export function ScannerViewfinder(props: ScannerViewfinderProps) {
                         { hasTorch &&
                             <OverlayIconButton
                                 aria-label={
-                                    torchEnabled ? 'Turn off flashlight' : 'Turn on flashlight'
+                                    torchEnabled ? 'Turn off torch' : 'Turn on torch'
                                 }
                                 aria-pressed={torchEnabled}
                                 onClick={onToggleTorch}

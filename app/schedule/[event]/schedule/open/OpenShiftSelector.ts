@@ -35,7 +35,7 @@ const kBackupOfferClosedStartHour = 2;
 const kBackupOfferClosedEndHour = 8;
 
 /**
- * Serializable open shift entry rendered on `/schedule/[event]/schedule/open`.
+ * Serialisable open shift entry rendered on `/schedule/[event]/schedule/open`.
  */
 interface OpenShiftEntry {
     clash?: {

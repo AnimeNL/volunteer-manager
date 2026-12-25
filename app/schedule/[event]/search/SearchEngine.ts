@@ -29,7 +29,7 @@ const kTypeScoreBonus: Record<SearchResultType, number> = {
 const kWhitespacePattern = /\s+/;
 
 /**
- * Pre-normalized entry retained in memory on the client for zero-allocation keystroke scoring.
+ * Pre-normalised entry retained in memory on the client for zero-allocation keystroke scoring.
  */
 interface IndexedSearchEntry {
     avatar?: string;
@@ -49,7 +49,7 @@ interface IndexedSearchEntry {
 }
 
 /**
- * Pre-compiled, pre-normalized schedule search engine executing synchronous fuzzy queries over
+ * Pre-compiled, pre-normalised schedule search engine executing synchronous fuzzy queries over
  * the compact `SearchIndexPayload` returned by `GET /schedule/[event]/search`.
  */
 export class SearchEngine {

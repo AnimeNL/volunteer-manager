@@ -21,7 +21,7 @@ interface KnowledgeBaseQuestion {
 }
 
 /**
- * Normalized Knowledge Base category and its pre-sorted FAQ questions cached per event in
+ * Normalised Knowledge Base category and its pre-sorted FAQ questions cached per event in
  * `@lib/cache` (`VolunteerPortal`).
  */
 interface CachedKnowledgeCategory {

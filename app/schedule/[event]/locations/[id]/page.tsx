@@ -21,7 +21,7 @@ import { parsePositiveId } from '../../lib/format';
 import { requireScheduleAccess } from '../../lib/access';
 
 /**
- * Location detail page listing scheduled program events grouped by festival day.
+ * Location detail page listing scheduled programme events grouped by festival day.
  * Redirects directly to the event page when the location only hosts a single event.
  */
 export default async function ScheduleLocationPage(

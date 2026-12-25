@@ -19,7 +19,7 @@ const kUpdateEventFavouriteData = z.object({
 });
 
 /**
- * Server Action adding or removing a program event from the signed-in volunteer's favourites.
+ * Server Action adding or removing a programme event from the signed-in volunteer's favourites.
  */
 export async function updateEventFavourite(
     event: string, activityId: number, favourited: boolean)
