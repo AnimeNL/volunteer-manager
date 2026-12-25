@@ -257,6 +257,21 @@ describe('OpenShiftSelector', () => {
         expect(data?.teams[0].emptyReason).toBe('well-covered');
     });
 
+    it('aligns suggested backup slots to whole hours when the event does not start on the hour',
+        () => {
+            const context = buildBackupTestContext({
+                currentTime: '2026-06-06T08:30:00+02:00',
+                startTime: '2026-06-06T09:30:00+02:00',
+                endTime: '2026-06-06T12:00:00+02:00',
+            });
+
+            const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 2 });
+            const slots = data?.teams[0].dayGroups[0].slots ?? [];
+            expect(slots.map(slot => slot.timeLabel)).toEqual([ '10:00–11:00', '11:00–12:00' ]);
+            for (const slot of slots)
+                expect(slot.startMs % kHourMs).toBe(0);
+        });
+
     it('excludes overnight closed hours (02:00–08:00) from suggested slots', () => {
         const context = buildBackupTestContext({
             currentTime: '2026-06-07T00:30:00+02:00',

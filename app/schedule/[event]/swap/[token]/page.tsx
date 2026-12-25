@@ -96,12 +96,6 @@ export default async function ScheduleShiftSwapPage(
                 ? `${targetName} declined this swap invite. Neither schedule has been changed.`
                 : 'You declined this swap invite. Neither schedule has been changed.',
         };
-    } else if (!swapActive) {
-        statusAlert = {
-            severity: 'warning',
-            title: 'Swap unavailable',
-            body: 'One of these shifts has already started or changed. Neither schedule has been modified.',
-        };
     } else if (swap.status === kScheduleSwapStatus.Cancelled) {
         statusAlert = {
             severity: 'info',

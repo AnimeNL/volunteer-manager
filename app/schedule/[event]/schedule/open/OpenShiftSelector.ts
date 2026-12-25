@@ -428,9 +428,9 @@ export class OpenShiftSelector {
         const eventStartMs = this.#context.event.startTime.epochMilliseconds;
         const eventEndMs = this.#context.event.endTime.epochMilliseconds;
 
-        const firstStartMs = Math.max(
-            eventStartMs,
-            Math.ceil((nowMs + 1) / kBackupSlotDurationMs) * kBackupSlotDurationMs);
+        const firstStartMs =
+            Math.ceil(Math.max(eventStartMs, nowMs + 1) / kBackupSlotDurationMs) *
+            kBackupSlotDurationMs;
         const slotCount = Math.max(
             0, Math.floor((eventEndMs - firstStartMs) / kBackupSlotDurationMs));
 
