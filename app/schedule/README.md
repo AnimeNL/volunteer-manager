@@ -194,7 +194,8 @@ Gives leads quick access to private team notes and direct contact buttons for ev
 their team.
 * Open a volunteer’s profile from **Volunteers**.
 * Use the phone or WhatsApp buttons to reach them directly.
-* Read or update the private notes card on their profile (notes are only visible to leads).
+* Tap the collapsed **Private team notes** card on their profile to view or update notes (only
+  visible to leads).
 
 ### Updating Event Instructions for Your Team
 Lets leads share up-to-date shift briefings right on the relevant festival event page.
