@@ -13,10 +13,11 @@ import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 
-import type { PendingShiftSwap, ShiftOfferStatus, ShiftSwapState,
+import type { BackupCancelState, PendingShiftSwap, ShiftOfferStatus, ShiftSwapState,
     VolunteerShiftDetails as VolunteerShiftDetailsData } from './VolunteerDirectory';
 import { ShiftPersonList } from './ShiftPersonList';
 import { ShiftActionPillButton, VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
+import { VolunteerBackupCancelButton } from './VolunteerBackupCancelButton';
 import { VolunteerShiftOfferWarning } from './VolunteerShiftOfferWarning';
 import { VolunteerShiftSwapBanner, VolunteerShiftSwapButton } from './VolunteerShiftSwapButton';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -35,11 +36,13 @@ const kMaxVisibleAfterMobile = 3;
 interface VolunteerShiftDetailsProps {
     activityId?: number;
     assignmentId: number;
+    backupCancelState?: BackupCancelState;
     canOffer?: boolean;
     details: VolunteerShiftDetailsData;
     eventSlug: string;
     fullTime?: string;
     isSelf: boolean;
+    isSoleBackupCover?: boolean;
     offerStatus?: ShiftOfferStatus;
     pendingSwap?: PendingShiftSwap;
     preferredSwapAssignmentId?: number;
@@ -129,11 +132,13 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     const {
         activityId,
         assignmentId,
+        backupCancelState,
         canOffer = false,
         details,
         eventSlug,
         fullTime,
         isSelf,
+        isSoleBackupCover,
         offerStatus,
         pendingSwap,
         preferredSwapAssignmentId,
@@ -148,14 +153,16 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
 
     const hasColleagues = colleagues.length > 0;
     const hasAfter = after.length > 0;
+    const showBackupCancelButton = isSelf && !!backupCancelState;
     const showOfferButton = isSelf && (canOffer || !!offerStatus);
     const showSelfSwapButton = isSelf && !!swapTeamSlug;
     const showSwapButton = !isSelf && !!swapState;
     const showSoloLabel = !location && !hasColleagues;
     const showNoRelief = !hasAfter && !hideNoRelief;
     const showNoReliefPill = !hasColleagues && showNoRelief;
-    const showHeaderRow = !!location || showSoloLabel || showNoReliefPill || showOfferButton ||
-        showSelfSwapButton || showSwapButton || activityId !== undefined;
+    const showHeaderRow = !!location || showSoloLabel || showNoReliefPill ||
+        showBackupCancelButton || showOfferButton || showSelfSwapButton || showSwapButton ||
+        activityId !== undefined;
     const locationNode = location && (
         location.id !== undefined ? (
             <MuiLink
@@ -202,6 +209,14 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                            sx={{ alignItems: 'center', flexShrink: 0, ml: 'auto' }}>
                         { showNoReliefPill &&
                             <NoReliefIndicator variant="pill" /> }
+                        { showBackupCancelButton &&
+                            <VolunteerBackupCancelButton
+                                assignmentId={assignmentId}
+                                eventSlug={eventSlug}
+                                fullTime={fullTime}
+                                isSoleBackupCover={isSoleBackupCover}
+                                pastCutoff={backupCancelState === 'past-cutoff'}
+                                title={title} /> }
                         { showOfferButton &&
                             <VolunteerShiftOfferButton
                                 assignmentId={assignmentId}
@@ -254,6 +269,11 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                             </MuiLink> }
                     </Stack>
                 </Stack> }
+
+            { showBackupCancelButton && backupCancelState === 'past-cutoff' &&
+                <Typography color="textSecondary" sx={{ mt: -0.75, px: 0.25 }} variant="caption">
+                    Starts soon · contact a team lead if you can’t cover this backup slot.
+                </Typography> }
 
             { showSwapButton && !swapState.eligible &&
                 <Typography color="textSecondary" sx={{ mt: -0.75, px: 0.25 }} variant="caption">

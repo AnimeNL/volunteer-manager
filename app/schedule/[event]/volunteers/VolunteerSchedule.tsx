@@ -227,11 +227,13 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                             <VolunteerShiftDetails
                                 activityId={entry.activityId}
                                 assignmentId={entry.assignmentId}
+                                backupCancelState={entry.backupCancelState}
                                 canOffer={entry.canOffer}
                                 details={entry.shiftDetails}
                                 eventSlug={eventSlug}
                                 fullTime={entry.fullTime}
                                 isSelf={isSelf}
+                                isSoleBackupCover={entry.isSoleBackupCover}
                                 offerStatus={entry.offerStatus}
                                 pendingSwap={entry.pendingSwap}
                                 preferredSwapAssignmentId={preferredSwapAssignmentId}

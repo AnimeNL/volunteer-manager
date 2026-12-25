@@ -60,8 +60,8 @@ cover.
 * Under open shifts, check any shift that doesn’t clash with your current schedule, tap it, and
   confirm to claim it.
 * If your team accepts backup volunteers, tap **Offer backup** on that page, choose one of the
-  suggested one-hour slots, and confirm. Contact a team lead if you later need to remove a backup
-  slot you offered.
+  suggested one-hour slots, and confirm. If your plans change, expand the backup slot on
+  **Schedule** and tap **Cancel** before the cut-off; closer to the start time, contact a team lead.
 
 ### Shift Reminders & Adding Your Schedule to Your Calendar
 Keeps you on time by nudging you before a shift starts and showing your shifts in your own phone

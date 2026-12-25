@@ -40,7 +40,7 @@ export interface VolunteerShiftPerson {
 /**
  * Self-cancellation state for a volunteer's future self-offered backup shift.
  */
-type BackupCancelState = 'available' | 'past-cutoff';
+export type BackupCancelState = 'available' | 'past-cutoff';
 
 /**
  * Two-step offer state for a volunteer's future assigned shift.
