@@ -235,13 +235,8 @@ const ExpandableRoot = styled(Box, {
                 },
             },
             {
-                props: { expanded: true, highlightOnExpand: true, rowState: 'muted' },
-                style: {
-                    backgroundColor: mixColor(palette.secondary.main, 35, mutedRowSurface(theme)),
-                },
-            },
-            {
-                props: { expanded: true, highlightOnExpand: true, rowState: 'past' },
+                props: props => props.expanded && !!props.highlightOnExpand &&
+                    (props.rowState === 'muted' || props.rowState === 'past'),
                 style: {
                     backgroundColor: mixColor(palette.secondary.main, 35, mutedRowSurface(theme)),
                 },

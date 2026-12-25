@@ -285,8 +285,12 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
     );
 }
 
+function isSubduedRow(rowState: ScheduleListRowState): boolean {
+    return rowState === 'muted' || rowState === 'past';
+}
+
 /**
- * Shared base surface variants for segmented, active, and past schedule rows.
+ * Shared base surface variants for segmented, active, muted, and past schedule rows.
  */
 export function scheduleRowSurfaceVariants(theme: Theme) {
     const palette = (theme.vars || theme).palette;
@@ -312,13 +316,7 @@ export function scheduleRowSurfaceVariants(theme: Theme) {
             },
         },
         {
-            props: { rowState: 'muted' as ScheduleListRowState },
-            style: {
-                backgroundColor: mutedRowSurface(theme),
-            },
-        },
-        {
-            props: { rowState: 'past' as ScheduleListRowState },
+            props: (props: { rowState: ScheduleListRowState }) => isSubduedRow(props.rowState),
             style: {
                 backgroundColor: mutedRowSurface(theme),
             },
@@ -359,16 +357,8 @@ export function scheduleRowStripeVariants(theme: Theme) {
             },
         },
         {
-            props: { isHidden: true, rowState: 'muted' as ScheduleListRowState },
-            style: {
-                backgroundImage: debossedHatch(lightPastStripe),
-                ...theme.applyStyles('dark', {
-                    backgroundImage: debossedHatch(darkPastStripe),
-                }),
-            },
-        },
-        {
-            props: { isHidden: true, rowState: 'past' as ScheduleListRowState },
+            props: (props: { isHidden?: boolean; rowState: ScheduleListRowState }) =>
+                !!props.isHidden && isSubduedRow(props.rowState),
             style: {
                 backgroundImage: debossedHatch(lightPastStripe),
                 ...theme.applyStyles('dark', {
@@ -380,7 +370,7 @@ export function scheduleRowStripeVariants(theme: Theme) {
 }
 
 /**
- * Shared hover surface variants for segmented, active, and past interactive schedule rows.
+ * Shared hover surface variants for segmented, active, muted, and past interactive schedule rows.
  */
 export function scheduleRowHoverVariants(theme: Theme, whenCollapsed = false) {
     const palette = (theme.vars || theme).palette;
@@ -405,15 +395,8 @@ export function scheduleRowHoverVariants(theme: Theme, whenCollapsed = false) {
             },
         },
         {
-            props: { ...guard, rowState: 'muted' as ScheduleListRowState },
-            style: {
-                '&:hover': {
-                    backgroundColor: mixColor(palette.text.primary, 8, palette.m3.sheet),
-                },
-            },
-        },
-        {
-            props: { ...guard, rowState: 'past' as ScheduleListRowState },
+            props: (props: { expanded?: boolean; rowState: ScheduleListRowState }) =>
+                (!whenCollapsed || !props.expanded) && isSubduedRow(props.rowState),
             style: {
                 '&:hover': {
                     backgroundColor: mixColor(palette.text.primary, 8, palette.m3.sheet),

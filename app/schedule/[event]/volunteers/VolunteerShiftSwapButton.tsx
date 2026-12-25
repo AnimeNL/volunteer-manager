@@ -290,30 +290,17 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                 variant="caption">
                                 {absoluteSwapUrl}
                             </Typography>
-                            { canWebShare &&
-                                <Stack direction="row" spacing={1}>
+                            <Stack direction="row" spacing={1}>
+                                { canWebShare &&
                                     <Button
                                         fullWidth
                                         onClick={() => void share(sharePayload(absoluteSwapUrl))}
                                         startIcon={ <ShareOutlinedIcon fontSize="small" /> }
                                         variant="contained">
                                         Share
-                                    </Button>
-                                    <Button
-                                        color="secondary"
-                                        fullWidth
-                                        onClick={() => void copy(absoluteSwapUrl)}
-                                        startIcon={
-                                            copied
-                                                ? <CheckIcon fontSize="small" />
-                                                : <ContentCopyOutlinedIcon fontSize="small" />
-                                        }
-                                        variant="contained">
-                                        { copied ? 'Copied' : 'Copy link' }
-                                    </Button>
-                                </Stack> }
-                            { !canWebShare &&
+                                    </Button> }
                                 <Button
+                                    color={canWebShare ? 'secondary' : 'primary'}
                                     fullWidth
                                     onClick={() => void copy(absoluteSwapUrl)}
                                     startIcon={
@@ -323,7 +310,8 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                     }
                                     variant="contained">
                                     { copied ? 'Copied' : 'Copy link' }
-                                </Button> }
+                                </Button>
+                            </Stack>
                         </Stack> }
 
                     <Collapse in={!!error} unmountOnExit>

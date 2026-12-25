@@ -142,21 +142,11 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
 
     return (
         <>
-            { compactOnMobile &&
-                <HeaderActionButton
-                    icon={ <AddIcon fontSize="small" /> }
-                    label="Offer backup"
-                    onClick={handleOpen} /> }
-            { !compactOnMobile &&
-                <Button
-                    color="primary"
-                    onClick={handleOpen}
-                    size="small"
-                    startIcon={ <AddIcon fontSize="small" /> }
-                    sx={{ whiteSpace: 'nowrap' }}
-                    variant="contained">
-                    Offer backup
-                </Button> }
+            <HeaderActionButton
+                compactOnMobile={compactOnMobile}
+                icon={ <AddIcon fontSize="small" /> }
+                label="Offer backup"
+                onClick={handleOpen} />
 
             <ResponsiveDialog
                 additionalButtons={
