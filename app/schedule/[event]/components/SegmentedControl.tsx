@@ -147,7 +147,6 @@ const SegmentButton = styled(ButtonBase, {
                 props: { selected: true },
                 style: {
                     color: palette.secondary.contrastText,
-                    fontWeight: 600,
                 },
             },
         ],
