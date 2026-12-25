@@ -10,7 +10,6 @@ import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import Chip from '@mui/material/Chip';
 import CloseIcon from '@mui/icons-material/Close';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
@@ -31,6 +30,7 @@ import type { DutyBookIncident } from './DutyBook';
 import { ExpandableDetailCard } from '../components/ExpandableDetailCard';
 import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';
+import { StatusChip } from '../components/ScheduleChips';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { TeamDot } from '../components/TeamDot';
 
@@ -90,11 +90,9 @@ function DutyBookPhotoLightbox(props: {
                                     {activeIndex + 1} / {photos.length}
                                 </Typography>
                                 { !activePhoto.isPublic &&
-                                    <Chip
-                                        color="warning"
+                                    <StatusChip
                                         label="Only visible to you & leads"
-                                        size="small"
-                                        variant="outlined" /> }
+                                        severity="warning" /> }
                             </Stack>
                             <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center' }}>
                                 { hasMultiple &&

@@ -27,6 +27,7 @@ import { ExpandableScheduleGroup, ExpandableScheduleRow }
     from '../components/ExpandableScheduleRow';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { ScheduleSection } from '../components/ScheduleSection';
+import { StatusChip } from '../components/ScheduleChips';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { mixColor } from '../lib/scheduleStyles';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
@@ -124,7 +125,9 @@ function ActiveHelpRequestCard(props: {
                         </Typography>
                     </Box>
 
-                    <StatusChip label={statusLabel} pending={isPending} size="small" />
+                    <StatusChip
+                        label={statusLabel}
+                        severity={isPending ? 'error' : 'warning'} />
                 </Stack>
 
                 <Divider sx={{ my: 1.25 }} />
@@ -328,19 +331,6 @@ export function HelpRequestsFeed(props: HelpRequestsFeedProps) {
         </Stack>
     );
 }
-
-const StatusChip = styled(Chip, {
-    shouldForwardProp: prop => prop !== 'pending',
-})<{ pending: boolean }>(({ pending, theme }) => {
-    const palette = (theme.vars || theme).palette;
-    const tone = pending ? palette.error.main : palette.warning.main;
-
-    return {
-        backgroundColor: mixColor(tone, 16),
-        color: tone,
-        flexShrink: 0,
-    };
-});
 
 const ActiveCardSurface = styled(Box, {
     shouldForwardProp: prop => prop !== 'highlighted' && prop !== 'pending',

@@ -21,8 +21,8 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { BackupOfferEmptyReason, BackupOffersData } from './OpenShiftSelector';
+import { FilterChip } from '../../components/ScheduleChips';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
-import { TeamFilterChip } from '../../duty-book/TeamFilterChip';
 import { mixColor } from '../../lib/scheduleStyles';
 
 import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../../Constants';
@@ -175,7 +175,7 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                             sx={{ flexWrap: 'wrap' }}
                             useFlexGap>
                             { data.teams.map(team => (
-                                <TeamFilterChip
+                                <FilterChip
                                     key={team.teamId}
                                     active={team.teamId === activeTeam.teamId}
                                     colour={team.teamColour}

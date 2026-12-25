@@ -12,7 +12,6 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
 import MuiLink from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
@@ -26,11 +25,11 @@ import { Avatar } from '@components/Avatar';
 import { OverviewExpandableCard } from './OverviewExpandableCard';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { ScheduleRowContent } from '../components/ScheduleRowPrimitives';
+import { TeamChip } from '../components/ScheduleChips';
 import { TeamDot } from '../components/TeamDot';
 import { VolunteerContactActions } from '../volunteers/VolunteerContactActions';
 import { formatShortRelativeTime, formatVolunteerNames } from '../lib/format';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { mixColor } from '../lib/scheduleStyles';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
@@ -195,19 +194,10 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                                     {selectedOffer.name}
                                 </MuiLink>
                                 <Box>
-                                    <TeamBadgeChip
+                                    <TeamChip
                                         colourDark={selectedOffer.teamColourDark}
                                         colourLight={selectedOffer.teamColourLight}
-                                        label={
-                                            <Stack
-                                                direction="row"
-                                                spacing={0.5}
-                                                sx={{ alignItems: 'center' }}>
-                                                <TeamDot color="currentColor" size={6} />
-                                                <span>{selectedOffer.teamName}</span>
-                                            </Stack>
-                                        }
-                                        size="small" />
+                                        label={selectedOffer.teamName} />
                                 </Box>
                             </Stack>
                             { !!selectedOffer.phoneNumber &&
@@ -262,15 +252,4 @@ const ShiftSummaryTile = styled(Stack)(({ theme }) => ({
     backgroundColor: (theme.vars || theme).palette.m3.sheet,
     borderRadius: kIconBadgeSmBorderRadiusPx,
     padding: theme.spacing(1.25, 1.5),
-}));
-
-const TeamBadgeChip = styled(Chip, {
-    shouldForwardProp: prop => prop !== 'colourDark' && prop !== 'colourLight',
-})<{ colourDark: string; colourLight: string }>(({ colourDark, colourLight, theme }) => ({
-    backgroundColor: mixColor(colourLight, 14),
-    color: colourLight,
-    ...theme.applyStyles('dark', {
-        backgroundColor: mixColor(colourDark, 16),
-        color: colourDark,
-    }),
 }));

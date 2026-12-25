@@ -23,8 +23,8 @@ import { styled } from '@mui/material/styles';
 
 import type { DutyBookTeam } from './DutyBook';
 import type { ResizedPhotoPayload } from '@lib/resizeImageToFullHd';
+import { FilterChip } from '../components/ScheduleChips';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
-import { TeamFilterChip } from './TeamFilterChip';
 import { mixColor } from '../lib/scheduleStyles';
 import { resizeImageToFullHd } from '@lib/resizeImageToFullHd';
 
@@ -74,7 +74,7 @@ function TeamChipField(props: { teams: readonly DutyBookTeam[] }) {
             sx={{ flexWrap: 'wrap' }}
             useFlexGap>
             { props.teams.map(team => (
-                <TeamFilterChip
+                <FilterChip
                     key={team.slug}
                     active={field.value === team.slug}
                     colour={team.colour}

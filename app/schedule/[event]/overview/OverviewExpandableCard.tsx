@@ -8,11 +8,9 @@ import { useId, useState } from 'react';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Card from '@mui/material/Card';
-import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
@@ -22,6 +20,7 @@ import { Badge } from '../components/Badge';
 import { ExpandChevron } from '../components/ScheduleRowPrimitives';
 import { IconBadge } from '../components/IconBadge';
 import { ScheduleListRow } from '../components/ScheduleList';
+import { TeamChip } from '../components/ScheduleChips';
 import { TeamDot } from '../components/TeamDot';
 import { mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
@@ -183,19 +182,12 @@ export function OverviewExpandableCard(
                     </Typography>
                 </Box>
                 { !!singleTeam &&
-                    <Tooltip title={singleTeamLabel}>
-                        <StyledTeamChip
-                            aria-label={singleTeamLabel}
-                            colourDark={singleTeam.colourDark}
-                            colourLight={singleTeam.colourLight}
-                            label={
-                                <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                                    <TeamDot color="currentColor" size={6} />
-                                    <span>{singleTeam.count}</span>
-                                </Stack>
-                            }
-                            size="small" />
-                    </Tooltip> }
+                    <TeamChip
+                        aria-label={singleTeamLabel}
+                        colourDark={singleTeam.colourDark}
+                        colourLight={singleTeam.colourLight}
+                        label={singleTeam.count}
+                        title={singleTeamLabel} /> }
                 { teams.length > 1 &&
                     <Badge
                         aria-label={totalLabel}
@@ -256,15 +248,4 @@ const OverviewToggleRow = styled(ButtonBase)(({ theme }) => ({
     '&:hover': {
         backgroundColor: (theme.vars || theme).palette.action.hover,
     },
-}));
-
-const StyledTeamChip = styled(Chip, {
-    shouldForwardProp: prop => prop !== 'colourDark' && prop !== 'colourLight',
-})<{ colourDark: string; colourLight: string }>(({ colourDark, colourLight, theme }) => ({
-    backgroundColor: mixColor(colourLight, 14),
-    color: colourLight,
-    ...theme.applyStyles('dark', {
-        backgroundColor: mixColor(colourDark, 16),
-        color: colourDark,
-    }),
 }));

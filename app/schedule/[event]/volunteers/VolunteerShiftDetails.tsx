@@ -4,7 +4,6 @@
 import Link from '@app/LinkProxy';
 
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import Chip from '@mui/material/Chip';
 import Grid from '@mui/material/Grid';
 import MuiLink from '@mui/material/Link';
 import OutlinedFlagIcon from '@mui/icons-material/OutlinedFlag';
@@ -16,12 +15,12 @@ import Typography from '@mui/material/Typography';
 import type { BackupCancelState, PendingShiftSwap, ShiftOfferStatus, ShiftSwapState,
     VolunteerShiftDetails as VolunteerShiftDetailsData } from './VolunteerDirectory';
 import { ShiftPersonList } from './ShiftPersonList';
+import { StatusChip } from '../components/ScheduleChips';
 import { ShiftActionPillButton, VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
 import { VolunteerBackupCancelButton } from './VolunteerBackupCancelButton';
 import { VolunteerShiftOfferWarning } from './VolunteerShiftOfferWarning';
 import { VolunteerShiftSwapBanner, VolunteerShiftSwapButton } from './VolunteerShiftSwapButton';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { mixColor } from '../lib/scheduleStyles';
 
 import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../Constants';
 
@@ -61,14 +60,10 @@ interface VolunteerShiftDetailsProps {
 function NoReliefIndicator(props: { variant: 'inline' | 'pill' }) {
     if (props.variant === 'pill') {
         return (
-            <Chip
+            <StatusChip
                 icon={ <OutlinedFlagIcon fontSize="inherit" /> }
                 label="No relief"
-                size="small"
-                sx={{
-                    bgcolor: mixColor('var(--mui-palette-warning-main)', 16),
-                    color: 'warning.main',
-                }} />
+                severity="warning" />
         );
     }
 

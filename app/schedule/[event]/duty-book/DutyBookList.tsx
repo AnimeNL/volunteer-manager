@@ -12,11 +12,11 @@ import Stack from '@mui/material/Stack';
 
 import type { DutyBookIncident, DutyBookTeam } from './DutyBook';
 import { DutyBookIncidentRow } from './DutyBookIncidentRow';
+import { FilterChip } from '../components/ScheduleChips';
 import { GroupedExpandableFeed, groupScheduleEntries } from '../components/GroupedExpandableFeed';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 import { ReportIncidentButton } from './ReportIncidentButton';
-import { TeamFilterChip } from './TeamFilterChip';
 import { pluralize } from '../lib/format';
 
 import { markIncidentAsRead } from './DutyBookActions';
@@ -131,14 +131,14 @@ export function DutyBookList(props: DutyBookListProps) {
                         direction="row"
                         spacing={0.75}
                         sx={{ alignItems: 'center', overflowX: 'auto' }}>
-                        <TeamFilterChip
+                        <FilterChip
                             active={activeTeamSlug === null}
                             label="All teams"
                             onClick={() => void setTeamParam(null)} />
                         { teams.map(team => {
                             const active = activeTeamSlug === team.slug;
                             return (
-                                <TeamFilterChip
+                                <FilterChip
                                     key={team.slug}
                                     active={active}
                                     colour={team.colour}
