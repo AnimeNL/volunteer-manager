@@ -750,6 +750,12 @@ interface LogTypeParameterMap {
         team: string;  // team name
     };
 
+    ScheduleCancelBackup: {
+        event: string;  // short name
+        shift: string;  // shift name
+        team: string;  // team name
+    };
+
     ScheduleCancelShiftOffer: {
         event: string;  // short name
         shift: string;  // shift name

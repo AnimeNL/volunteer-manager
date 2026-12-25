@@ -7,10 +7,11 @@ import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { buildTestEvent, buildTestEventState, ms, zdt } from '@lib/test/eventState';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { offerBackupShift } from './BackupOfferActions';
+import { cancelBackupShift, offerBackupShift } from './BackupOfferActions';
 
 const mockInvalidateCache = spyOnInvalidateCache();
 const mockLogRecord = spyOnRecordedLogs();
+const mockReadSetting = vi.fn();
 const mockReadSettings = vi.fn();
 const mockRequireAuth = vi.fn();
 spyOnAuthUser();
@@ -20,6 +21,7 @@ vi.mock('../../lib/access', () => ({
 }));
 
 vi.mock('@lib/Settings', () => ({
+    readSetting: (...args: unknown[]) => mockReadSetting(...args),
     readSettings: (...args: unknown[]) => mockReadSettings(...args),
 }));
 
@@ -75,6 +77,7 @@ describe('BackupOfferActions', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        mockReadSetting.mockResolvedValue(30);
         mockReadSettings.mockResolvedValue({
             'schedule-backup-offers-daily-limit': 2,
             'schedule-enable-backup-offers': true,
@@ -169,5 +172,69 @@ describe('BackupOfferActions', () => {
                 success: false,
                 error: 'You’ve already reached the daily limit for extra backup shifts.',
             });
+    });
+
+    it('cancels a future self-offered backup shift before cut-off', async () => {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            shiftId: 100,
+            start: '2026-06-06 08:00:00',
+            userId: 42,
+        }));
+        mockConnection.expect('selectOneColumnOneRow', () => 501);
+        mockConnection.expect('update', () => 1);
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('commit');
+
+        const result = await cancelBackupShift({ event: '2026', scheduleId: 501 });
+        expect(result).toEqual({
+            close: true,
+            refresh: true,
+            success: true,
+        });
+        expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
+        expect(mockLogRecord).toHaveBeenCalledTimes(1);
+        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleCancelBackup');
+    });
+
+    it('rejects cancelling a lead-assigned backup shift', async () => {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            shiftId: 100,
+            start: '2026-06-06 08:00:00',
+            userId: 42,
+        }));
+        mockConnection.expect('selectOneColumnOneRow', () => undefined);
+        mockConnection.expect('commit');
+
+        expect(await cancelBackupShift({ event: '2026', scheduleId: 502 })).toEqual({
+            success: false,
+            error:
+                'Only backup shifts you offered yourself can be cancelled. Please contact a team ' +
+                'lead.',
+        });
+        expect(mockInvalidateCache).not.toHaveBeenCalled();
+        expect(mockLogRecord).not.toHaveBeenCalled();
+    });
+
+    it('rejects cancelling a backup shift within the cut-off window', async () => {
+        mockRequireAuth.mockResolvedValueOnce(makeAuth({
+            currentTime: '2026-06-06T09:35:00+02:00',
+        }));
+
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => ({
+            shiftId: 100,
+            start: '2026-06-06 08:00:00',
+            userId: 42,
+        }));
+        mockConnection.expect('commit');
+
+        expect(await cancelBackupShift({ event: '2026', scheduleId: 501 })).toEqual({
+            success: false,
+            error: 'This backup shift starts too soon to cancel here. Please contact a team lead.',
+        });
+        expect(mockInvalidateCache).not.toHaveBeenCalled();
+        expect(mockLogRecord).not.toHaveBeenCalled();
     });
 });

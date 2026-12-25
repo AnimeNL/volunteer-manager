@@ -12,11 +12,9 @@ import { executeServerAction } from '@lib/serverAction';
 import { getLogicalDate, toEventTime } from '../../lib/programTime';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { invalidateCache } from '@lib/cache';
-import { readSettings } from '@lib/Settings';
+import { readSetting, readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
-import db, { tSchedule, tScheduleLogs, tShifts } from '@lib/database';
-
-import { kScheduleMutation } from '@lib/database';
+import db, { kScheduleMutation, tSchedule, tScheduleLogs, tShifts } from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `offerBackupShift`.
@@ -27,16 +25,42 @@ const kOfferBackupShiftData = z.object({
     teamId: z.number().int().positive(),
 });
 
+/**
+ * Zod schema describing the payload accepted by `cancelBackupShift`.
+ */
+const kCancelBackupShiftData = z.object({
+    event: z.string().nonempty(),
+    scheduleId: z.number().int().positive(),
+});
+
 type BackupOfferResult =
     | { status: 'clash' }
     | { status: 'created'; scheduleId: number }
     | { status: 'daily-limit' }
     | { status: 'full' };
 
+type BackupCancelResult =
+    | { status: 'not-backup' }
+    | { status: 'not-self-offered' }
+    | { status: 'ok'; shiftName: string; teamName: string }
+    | { status: 'past-cutoff' }
+    | { status: 'past-or-active' }
+    | { status: 'unavailable' };
+
 const kBackupOfferErrors: Record<Exclude<BackupOfferResult['status'], 'created'>, string> = {
     clash: 'That window overlaps with another shift on your schedule.',
     'daily-limit': 'You’ve already reached the daily limit for extra backup shifts.',
     full: 'Enough volunteers have already signed up for that window.',
+};
+
+const kBackupCancelErrors: Record<Exclude<BackupCancelResult['status'], 'ok'>, string> = {
+    'not-backup': 'Only backup shifts can be cancelled here.',
+    'not-self-offered':
+        'Only backup shifts you offered yourself can be cancelled. Please contact a team lead.',
+    'past-cutoff':
+        'This backup shift starts too soon to cancel here. Please contact a team lead.',
+    'past-or-active': 'This backup shift has already started or finished.',
+    unavailable: 'This backup shift is no longer on your schedule.',
 };
 
 /**
@@ -192,5 +216,114 @@ export async function offerBackupShift(formData: unknown) {
 
         const redirect = `${getSchedulePath(event.slug, '/schedule')}?shift=${result.scheduleId}`;
         return { close: true, redirect, refresh: true, success: true };
+    });
+}
+
+/**
+ * Server Action allowing a volunteer to cancel a future backup shift they offered themselves,
+ * prior to the configured approval cut-off window.
+ */
+export async function cancelBackupShift(formData: unknown) {
+    return executeServerAction(formData, kCancelBackupShiftData, async (data, props) => {
+        const [ { currentTime, event, eventState, user }, cutoffMinutesSetting ] =
+            await Promise.all([
+                requireScheduleAccess(props.authenticationContext, data.event),
+                readSetting('schedule-shift-offer-approval-cutoff-minutes'),
+            ]);
+
+        if (!eventState)
+            return { success: false, error: 'Schedule data is unavailable for this event.' };
+
+        const cutoffMinutes = cutoffMinutesSetting ?? 30;
+        const cutoffMs = cutoffMinutes > 0 ? cutoffMinutes * 60 * 1000 : 0;
+
+        const result: BackupCancelResult = await db.transaction(async tx => {
+            const row = await tx.selectFrom(tSchedule)
+                .where(tSchedule.scheduleId.equals(data.scheduleId)
+                    .and(tSchedule.eventId.equals(event.id))
+                    .and(tSchedule.scheduleDeleted.isNull()))
+                .select({
+                    shiftId: tSchedule.shiftId,
+                    start: tSchedule.scheduleTimeStart,
+                    userId: tSchedule.userId,
+                })
+                .executeSelectNoneOrOne();
+
+            if (!row || row.userId !== user.id || row.shiftId === undefined)
+                return { status: 'unavailable' };
+
+            const shift = eventState.shifts.getShift(row.shiftId);
+            const team = shift ? eventState.volunteers.getTeam(shift.teamId) : undefined;
+            if (!shift?.isBackup || !team)
+                return { status: 'not-backup' };
+
+            const msUntilStart = row.start.epochMilliseconds - currentTime.epochMilliseconds;
+            if (msUntilStart <= 0)
+                return { status: 'past-or-active' };
+
+            if (cutoffMs > 0 && msUntilStart <= cutoffMs)
+                return { status: 'past-cutoff' };
+
+            const selfCreated = await tx.selectFrom(tScheduleLogs)
+                .where(tScheduleLogs.eventId.equals(event.id)
+                    .and(tScheduleLogs.scheduleId.equals(data.scheduleId))
+                    .and(tScheduleLogs.mutation.equals(kScheduleMutation.Created))
+                    .and(tScheduleLogs.mutationUserId.equals(user.id))
+                    .and(tScheduleLogs.mutationAfterUserId.equals(user.id)))
+                .selectOneColumn(tScheduleLogs.scheduleId)
+                .limit(1)
+                .executeSelectNoneOrOne();
+
+            if (selfCreated === null || selfCreated === undefined)
+                return { status: 'not-self-offered' };
+
+            const affectedRows = await tx.update(tSchedule)
+                .set({
+                    scheduleDeleted: tx.currentZonedDateTime(),
+                    scheduleUpdatedBy: user.id,
+                    scheduleUpdated: tx.currentZonedDateTime(),
+                })
+                .where(tSchedule.scheduleId.equals(data.scheduleId)
+                    .and(tSchedule.eventId.equals(event.id))
+                    .and(tSchedule.userId.equals(user.id))
+                    .and(tSchedule.scheduleDeleted.isNull())
+                    .and(tSchedule.scheduleTimeStart.greaterThan(currentTime)))
+                .executeUpdate();
+
+            if (!affectedRows)
+                return { status: 'unavailable' };
+
+            await tx.insertInto(tScheduleLogs)
+                .set({
+                    eventId: event.id,
+                    scheduleId: data.scheduleId,
+                    mutation: kScheduleMutation.Deleted,
+                    mutationBeforeShiftId: shift.id,
+                    mutationBeforeUserId: user.id,
+                    mutationUserId: user.id,
+                })
+                .executeInsert();
+
+            return {
+                status: 'ok',
+                shiftName: shift.name,
+                teamName: team.name,
+            };
+        });
+
+        if (result.status !== 'ok')
+            return { success: false, error: kBackupCancelErrors[result.status] };
+
+        invalidateCache('event.schedule', { eventId: event.id });
+
+        LogBuilder.for('ScheduleCancelBackup')
+            .withInitiatorUser(props.user)
+            .record({
+                event: event.shortName,
+                shift: result.shiftName,
+                team: result.teamName,
+            });
+
+        return { close: true, refresh: true, success: true };
     });
 }
