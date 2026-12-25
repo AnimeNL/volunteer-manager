@@ -205,8 +205,8 @@ Helps you check who holds a valid ticket at the door for workshops, concerts, or
 ### Managing Duty Book Entries
 Lets leads review hidden entries, non-public photos, and make corrections when a volunteer asks.
 * Hidden entries you’re allowed to see appear inside **Duty book** alongside regular entries.
-* Leads with Duty Book editing access see the **Edit in admin** icon on an entry to edit, hide, or
-  manage its photos in the admin area.
+* Tap the **Manage in admin** icon on an entry to edit, hide, or manage its photos in the admin
+  area.
 
 ---
 

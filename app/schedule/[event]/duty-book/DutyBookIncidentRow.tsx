@@ -21,7 +21,6 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import MuiLink from '@mui/material/Link';
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
-import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -41,6 +40,11 @@ import { kIconBadgeSmBorderRadiusPx } from '../Constants';
  */
 const kSummaryPendingMessage =
     'We’re still writing a brief summary of this incident, stay tuned…';
+
+/**
+ * Matches runs of whitespace when collapsing a pending incident’s text into a single-line excerpt.
+ */
+const kWhitespaceRegex = /\s+/g;
 
 /**
  * Keyboard-navigable lightbox modal for viewing Duty Book incident photo attachments.
@@ -174,11 +178,11 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
     );
 
     const headerAction = !!incident.adminHref && (
-        <Tooltip title="Edit in admin">
+        <Tooltip title="Manage in admin">
             {/* Negative margins are intentional so the 30px IconButton does not inflate the ~19px
                 byline row vertically or inset the icon. */}
             <IconButton
-                aria-label="Edit incident in admin"
+                aria-label="Manage incident in admin"
                 color="primary"
                 component={Link}
                 href={incident.adminHref}
@@ -236,7 +240,7 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                     )) }
                 </Stack> }
 
-            { incident.isSelf &&
+            { incident.isSelf && !incident.adminHref &&
                 <>
                     <Divider sx={{ my: 0.5 }} />
                     <Stack direction="row" spacing={0.75} useFlexGap sx={{
@@ -292,6 +296,10 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
         );
     }
 
+    const fallbackTitle = !incident.summary && incident.text
+        ? incident.text.trim().replace(kWhitespaceRegex, ' ')
+        : undefined;
+
     return (
         <ExpandableScheduleRow
             highlightOnExpand={false}
@@ -303,10 +311,16 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
             striped={incident.hidden}
             title={
                 incident.summary ?? (
-                    <Skeleton
-                        animation="wave"
-                        sx={{ maxWidth: '100%', width: { xs: 140, sm: 220 } }}
-                        variant="text" />
+                    fallbackTitle
+                        ? (
+                            <Box component="span" sx={{
+                                color: 'text.secondary',
+                                fontStyle: 'italic',
+                            }}>
+                                {fallbackTitle}
+                            </Box>
+                        )
+                        : 'Incident report'
                 )
             }
             trailing={incident.time}

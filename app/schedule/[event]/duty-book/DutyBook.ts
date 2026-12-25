@@ -176,13 +176,13 @@ export class DutyBook {
             return undefined;
 
         const canViewAdmin = access.can('event.visible', { event: event.slug });
-        const editableTeamIds = new Set<number>();
+        const adminTeamIds = new Set<number>();
         if (canViewAdmin) {
             for (const team of teams) {
-                const canUpdate = access.can(
-                    'event.duty-book', 'update', { event: event.slug, team: team.slug });
-                if (canUpdate)
-                    editableTeamIds.add(team.id);
+                const canReadInAdmin = access.can(
+                    'event.duty-book', 'read', { event: event.slug, team: team.slug });
+                if (canReadInAdmin)
+                    adminTeamIds.add(team.id);
             }
         }
 
@@ -255,7 +255,7 @@ export class DutyBook {
 
             const canAccessAuthorProfile =
                 canAccessContent && volunteers.queryVolunteer(row.authorUserId) !== undefined;
-            const adminHref = canAccessContent && editableTeamIds.has(team.id)
+            const adminHref = canAccessContent && adminTeamIds.has(team.id)
                 ? `/admin/events/${event.slug}/${team.slug}/duty-book/${row.id}`
                 : undefined;
 
