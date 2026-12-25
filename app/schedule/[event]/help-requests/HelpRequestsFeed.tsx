@@ -70,37 +70,37 @@ function ActiveHelpRequestCard(props: {
 }) {
     const { eventSlug, highlighted, request } = props;
 
-    const [ dialogOpen, setDialogOpen ] = useState(false);
+    const [ dialog, setDialog ] = useState<{ mode: 'acknowledge' | 'close'; open: boolean }>({
+        mode: request.status === 'pending' ? 'acknowledge' : 'close',
+        open: false,
+    });
     const { elementRef } = useScrollIntoViewOnExpand<HTMLDivElement>(highlighted);
 
     const isPending = request.status === 'pending';
-    const config = isPending
-        ? {
-            buttonColor: 'primary' as const,
-            buttonIcon: <DirectionsRunOutlinedIcon fontSize="small" />,
-            buttonLabel: 'On my way!',
-            dialogDescription:
-                'Only claim this if you can get there within five minutes. Otherwise, let ' +
-                'someone closer step in.',
-            dialogTitle: 'Taking this one?',
-            statusLabel: 'Needs response',
-            submitLabel: 'On my way!',
-            summary: `Waiting for a response · ${request.receivedFull}`,
-        }
-        : {
-            buttonColor: 'secondary' as const,
-            buttonIcon: <DoneAllIcon fontSize="small" />,
-            buttonLabel: 'Resolve request',
-            dialogDescription:
-                'Only close requests you’ve handled yourself (or checked with the person who ' +
-                'did). Your note gets logged for posterity.',
-            dialogTitle: 'Resolve help request',
-            statusLabel: 'On the way',
-            submitLabel: 'Resolve',
-            summary:
-                `${request.acknowledgedBy} is on their way · ` +
-                `${request.acknowledgedTime} (+${request.acknowledgedDiff})`,
-        };
+    const isAcknowledgeDialog = dialog.mode === 'acknowledge';
+    const statusLabel = isPending ? 'Needs response' : 'On the way';
+    const summary = isPending
+        ? `Waiting for a response · ${request.receivedFull}`
+        : `${request.acknowledgedBy} is on their way · ` +
+            `${request.acknowledgedTime} (+${request.acknowledgedDiff})`;
+
+    let dialogDescription: string;
+    if (isAcknowledgeDialog) {
+        dialogDescription =
+            'Only claim this if you can get there within five minutes. Otherwise, let ' +
+            'someone closer step in.';
+    } else if (isPending) {
+        dialogDescription =
+            'Already handled this in person? Closing it marks the request acknowledged and ' +
+            'resolved in one step.';
+    } else {
+        dialogDescription =
+            'Only close requests you’ve handled yourself (or checked with the person who ' +
+            'did). Your note gets logged for posterity.';
+    }
+
+    const dialogTitle = isAcknowledgeDialog ? 'Taking this one?' : 'Resolve help request';
+    const submitLabel = isAcknowledgeDialog ? 'On my way!' : 'Resolve';
 
     return (
         <>
@@ -120,17 +120,18 @@ function ActiveHelpRequestCard(props: {
                             </Typography>
                         </Stack>
                         <Typography color="textSecondary" sx={{ mt: 0.75 }} variant="body2">
-                            {config.summary}
+                            {summary}
                         </Typography>
                     </Box>
 
-                    <StatusChip label={config.statusLabel} pending={isPending} size="small" />
+                    <StatusChip label={statusLabel} pending={isPending} size="small" />
                 </Stack>
 
                 <Divider sx={{ my: 1.25 }} />
 
-                <Stack direction="row" spacing={1} sx={{
+                <Stack direction="row" spacing={1} useFlexGap sx={{
                     alignItems: 'center',
+                    flexWrap: 'wrap',
                     justifyContent: 'space-between',
                 }}>
                     <Typography
@@ -140,25 +141,41 @@ function ActiveHelpRequestCard(props: {
                         Requested {request.receivedTime}
                     </Typography>
 
-                    <Button
-                        color={config.buttonColor}
-                        onClick={() => setDialogOpen(true)}
-                        size="small"
-                        startIcon={config.buttonIcon}
-                        sx={{ flexShrink: 0, px: 1.75 }}
-                        variant="contained">
-                        {config.buttonLabel}
-                    </Button>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+                        { isPending &&
+                            <Button
+                                color="inherit"
+                                onClick={() => setDialog({ mode: 'close', open: true })}
+                                size="small"
+                                variant="outlined">
+                                Resolve
+                            </Button> }
+                        <Button
+                            color={isPending ? 'primary' : 'secondary'}
+                            onClick={() =>
+                                setDialog({ mode: isPending ? 'acknowledge' : 'close', open: true })
+                            }
+                            size="small"
+                            startIcon={
+                                isPending
+                                    ? <DirectionsRunOutlinedIcon fontSize="small" />
+                                    : <DoneAllIcon fontSize="small" />
+                            }
+                            sx={{ flexShrink: 0, px: 1.75 }}
+                            variant="contained">
+                            {isPending ? 'On my way!' : 'Resolve request'}
+                        </Button>
+                    </Stack>
                 </Stack>
             </ActiveCardSurface>
 
             <ResponsiveFormDialog<{ reason?: string }>
                 closeLabel="Cancel"
                 defaultValues={{ reason: '' }}
-                description={config.dialogDescription}
-                onClose={() => setDialogOpen(false)}
+                description={dialogDescription}
+                onClose={() => setDialog(current => ({ ...current, open: false }))}
                 onSubmit={data => updateHelpRequest(
-                    isPending
+                    isAcknowledgeDialog
                         ? { event: eventSlug, mutation: 'acknowledge', requestId: request.id }
                         : {
                             event: eventSlug,
@@ -166,10 +183,10 @@ function ActiveHelpRequestCard(props: {
                             reason: data.reason ?? '',
                             requestId: request.id,
                         })}
-                open={dialogOpen}
-                submitLabel={config.submitLabel}
-                title={config.dialogTitle}>
-                { !isPending &&
+                open={dialog.open}
+                submitLabel={submitLabel}
+                title={dialogTitle}>
+                { !isAcknowledgeDialog &&
                     <TextFieldElement
                         autoFocus
                         fullWidth
@@ -184,11 +201,24 @@ function ActiveHelpRequestCard(props: {
     );
 }
 
+function getResponseToneColor(
+    tone: HelpRequestEntry['acknowledgedTone'],
+): 'error' | 'textSecondary' | 'warning' {
+    if (tone === 'error')
+        return 'error';
+    if (tone === 'warning')
+        return 'warning';
+    return 'textSecondary';
+}
+
 /**
- * Renders the 3-step lifecycle summary inside an expanded closed help request row.
+ * Renders the lifecycle summary inside an expanded closed help request row, collapsing 1-step
+ * direct resolutions into a single concise line.
  */
 function ClosedHelpRequestDetails(props: { request: HelpRequestEntry }) {
     const { request } = props;
+    const isDirectClose = Boolean(
+        request.directClose && request.closedBy && request.closedFull);
 
     return (
         <ExpandableDetailCard spacing={0.75}>
@@ -196,18 +226,36 @@ function ClosedHelpRequestDetails(props: { request: HelpRequestEntry }) {
                 Requested on {request.receivedFull}
             </Typography>
 
-            { !!request.acknowledgedBy && !!request.acknowledgedFull &&
+            { isDirectClose &&
+                <Typography variant="body2">
+                    Resolved directly by {request.closedBy} on {request.closedFull} (
+                    <Typography
+                        component="span"
+                        color={getResponseToneColor(request.closedTone)}
+                        variant="body2">
+                        +{request.closedDiff}
+                    </Typography>
+                    ): “<em>{request.closedReason || 'no reason'}</em>”
+                </Typography> }
+
+            { !isDirectClose && !!request.acknowledgedBy && !!request.acknowledgedFull &&
                 <Typography variant="body2">
                     Acknowledged by {request.acknowledgedBy} on {request.acknowledgedFull} (
-                    <Typography component="span" color="error" variant="body2">
+                    <Typography
+                        component="span"
+                        color={getResponseToneColor(request.acknowledgedTone)}
+                        variant="body2">
                         +{request.acknowledgedDiff}
                     </Typography>)
                 </Typography> }
 
-            { !!request.closedBy && !!request.closedFull &&
+            { !isDirectClose && !!request.closedBy && !!request.closedFull &&
                 <Typography variant="body2">
                     Closed by {request.closedBy} on {request.closedFull} (
-                    <Typography component="span" color="error" variant="body2">
+                    <Typography
+                        component="span"
+                        color={getResponseToneColor(request.closedTone)}
+                        variant="body2">
                         +{request.closedDiff}
                     </Typography>
                     ): “<em>{request.closedReason || 'no reason'}</em>”

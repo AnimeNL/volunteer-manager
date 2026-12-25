@@ -145,7 +145,8 @@ Keeps your schedule readable even when convention hall signal drops out.
 Lets operations respond quickly when a venue screen requests assistance.
 * Tap the red **Help requests** alert on **Overview**, open **More** → **Help requests**, or tap
   the link from a notification.
-* Tap **On my way!** on a pending request to claim it so the rest of the team knows it’s covered.
+* Tap **On my way!** on a pending request to claim it so the rest of the team knows it’s covered,
+  or tap **Resolve** directly if it was already handled in person.
 * Once handled, tap **Resolve request**, briefly describe what happened, and save.
 
 ### Checking Who Hasn’t Seen Their Upcoming Shift
