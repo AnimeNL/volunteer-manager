@@ -28,7 +28,7 @@ test.describe('Schedule programme, reminders, and calendar feed', () => {
         await bootstrapDatabase(db);
     });
 
-    test('browses areas, Happening now, hidden warning, and stars a favourite onto Schedule and Offline',
+    test('browses programme, areas, hidden warning, and stars a favourite onto Schedule and Offline',
         async ({ page }) => {
             const pageErrors: string[] = [];
             const consoleErrors: string[] = [];
@@ -118,16 +118,18 @@ test.describe('Schedule programme, reminders, and calendar feed', () => {
                 ])
                 .executeInsert();
 
-            // (1) Browse Events -> Happening now and open the live event.
+            // (1) Browse Events -> Program and Areas, then open the live event.
             await signInVolunteer(page, kBootstrapVolunteer);
             await page.goto(`/schedule/${eventSlug}/areas`);
+            await expect(page.getByText('Cosplay Competition')).toBeVisible();
+
+            await page.getByRole('radio', { name: 'Areas' }).click();
             await expect(
                 page.getByRole('link', { name: /Main Stage Hall Main Theatre/ }),
             ).toBeVisible();
-            await page.locator('main').getByText('Happening now').click();
+            await expect(page.locator('main').getByText('Happening now')).not.toBeVisible();
 
-            await expect(page).toHaveURL(new RegExp(`/schedule/${eventSlug}/areas/active$`));
-            await expect(page.getByText('On right now')).toBeVisible();
+            await page.getByRole('radio', { name: 'Program' }).click();
             await page.getByText('Cosplay Competition').click();
 
             // (2) Star the event as a favourite.

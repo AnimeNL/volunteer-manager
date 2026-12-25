@@ -25,7 +25,7 @@ const kUpcomingWindowMs = 30 * 60 * 1000;
 /**
  * Classified active or upcoming program timeslot entry for the active events overview.
  */
-export interface ActiveProgramEntry {
+interface ActiveProgramEntry {
     activityId: number;
     areaId: number;
     endMs: number;
@@ -171,14 +171,6 @@ export function countActiveEventsByArea(
         counts.set(entry.areaId, (counts.get(entry.areaId) ?? 0) + 1);
 
     return counts;
-}
-
-/**
- * Formats a compact relative countdown label (e.g. `in 12m`) until `startMs`.
- */
-export function formatMinutesUntil(startMs: number, nowMs: number): string {
-    const minutes = Math.max(1, Math.round((startMs - nowMs) / kMinutesToMs));
-    return `in ${minutes}m`;
 }
 
 /**

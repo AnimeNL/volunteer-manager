@@ -82,7 +82,7 @@ calendar.
   brand-new changes. Always trust the portal itself for last-minute shift swaps. If you reset your
   password, remember to re-add the calendar link.
 
-### Festival Programme, “Happening Now” & Favourites
+### Festival Programme & Favourites
 Helps you answer visitor questions and keep track of talks, panels, or shows you want to catch off
 shift.
 * Open **Events** to browse the **Program** chronologically by day and time block (Morning,
@@ -91,9 +91,6 @@ shift.
 * In **Program**, use the day chips and time-block picker at the top or the **Previous** and
   **Next** buttons at the bottom to step through the weekend, and tap the **Ongoing & all-day
   spaces** pill to see all-day rooms.
-* In **Areas**, tap **Happening now** (which switches to **Starting soon** when nothing is running
-  yet, and is hidden if nothing starts within 30 minutes) to see time-bounded sessions running right
-  now or starting in the next 30 minutes alongside a collapsible list of ongoing and all-day spaces.
 * Tap an area to see active and upcoming items in each room, or tap a room’s **Full schedule** link
   for the whole festival.
 * Tap any event to read its details and tap the **star icon** to save it to your personal

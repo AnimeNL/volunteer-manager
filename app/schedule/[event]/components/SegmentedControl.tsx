@@ -124,11 +124,11 @@ const SegmentButton = styled(ButtonBase, {
     const palette = (theme.vars || theme).palette;
 
     return {
+        ...theme.typography.caption,
         alignItems: 'center',
         borderRadius: kPillBorderRadius,
         color: palette.text.secondary,
         display: 'inline-flex',
-        fontSize: theme.typography.caption.fontSize,
         fontWeight: 500,
         height: 32,
         justifyContent: 'center',

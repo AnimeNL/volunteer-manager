@@ -2,10 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
-import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
-import Stack from '@mui/material/Stack';
 
-import type { ActiveProgramEntry } from './activeEvents';
 import { AreasViewSwitcher } from './AreasViewSwitcher';
 import { Badge } from '../components/Badge';
 import { EmptyStateCard } from '../components/EmptyStateCard';
@@ -15,9 +12,7 @@ import { MapLinkButton } from '../components/MapLinkButton';
 import { Page } from '../components/Page';
 import { ProgrammeSchedule } from './programmeData';
 import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
-import { ScheduleSection } from '../components/ScheduleSection';
-import { countActiveEventsByArea, formatMinutesUntil, loadActiveProgramOverview }
-    from './activeEvents';
+import { countActiveEventsByArea, loadActiveProgramOverview } from './activeEvents';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
 import { getFavouritedActivityIds } from '../lib/favourites';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -25,34 +20,6 @@ import { pluralize } from '../lib/format';
 import { readSetting } from '@lib/Settings';
 import { readUserSetting } from '@lib/UserSettings';
 import { requireScheduleAccess } from '../lib/access';
-
-function formatActiveSubtitle(
-    mainCount: number,
-    upcomingCount: number,
-    ongoingCount: number): string
-{
-    const parts: string[] = [];
-    if (mainCount > 0)
-        parts.push(pluralize(mainCount, 'main event'));
-    if (upcomingCount > 0)
-        parts.push(`${upcomingCount} starting soon`);
-    if (ongoingCount > 0)
-        parts.push(`${ongoingCount} ongoing`);
-
-    return parts.join(' · ');
-}
-
-function formatStartingSoonSubtitle(
-    upcomingSoon: readonly ActiveProgramEntry[],
-    nowMs: number): string
-{
-    const first = upcomingSoon[0];
-    const countdown = formatMinutesUntil(first.startMs, nowMs);
-    if (upcomingSoon.length === 1)
-        return `${first.title} ${countdown}`;
-
-    return `${first.title} ${countdown} (+${upcomingSoon.length - 1} more)`;
-}
 
 /**
  * Program areas index page for the schedule portal.
@@ -82,7 +49,6 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
 
     const activeTotal = overview.main.length + overview.ongoing.length;
     const upcomingCount = overview.upcomingSoon.length;
-    const hasSpotlight = activeTotal > 0 || upcomingCount > 0;
     const activeCountByArea = countActiveEventsByArea(overview);
 
     const programmeData = program
@@ -140,56 +106,7 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
                         `No programme areas have been announced for ${event.shortName} yet.`
                     }
                     icon={ <EventNoteOutlinedIcon fontSize="large" /> } /> }
-            { !!program && areas.length > 0 && hasSpotlight &&
-                <Stack spacing={1.5} useFlexGap>
-                    <ScheduleList>
-                        { activeTotal > 0 &&
-                            <ScheduleListRow
-                                chevron
-                                href={getSchedulePath(event.slug, '/areas/active')}
-                                leading={
-                                    <Badge
-                                        animation="breathe"
-                                        severity="primary"
-                                        variant="dot" />
-                                }
-                                state="active"
-                                subtitle={formatActiveSubtitle(
-                                    overview.main.length, upcomingCount, overview.ongoing.length)}
-                                title="Happening now"
-                                trailing={
-                                    <Badge
-                                        aria-label={pluralize(activeTotal, 'active event')}
-                                        count={activeTotal}
-                                        severity="primary"
-                                        surface="activeRow" />
-                                } /> }
-                        { activeTotal === 0 &&
-                            <ScheduleListRow
-                                chevron
-                                href={getSchedulePath(event.slug, '/areas/active')}
-                                leading={
-                                    <ScheduleOutlinedIcon
-                                        fontSize="small"
-                                        sx={{ color: 'primary.main' }} />
-                                }
-                                subtitle={
-                                    formatStartingSoonSubtitle(overview.upcomingSoon, nowMs)
-                                }
-                                title="Starting soon"
-                                trailing={
-                                    <Badge
-                                        aria-label={pluralize(upcomingCount, 'event starting soon')}
-                                        count={upcomingCount}
-                                        severity="secondary"
-                                        surface="card" />
-                                } /> }
-                    </ScheduleList>
-                    <ScheduleSection title="Areas" variant="segmented">
-                        {areaRows}
-                    </ScheduleSection>
-                </Stack> }
-            { !!program && areas.length > 0 && !hasSpotlight &&
+            { !!program && areas.length > 0 &&
                 <ScheduleList variant="segmented">
                     {areaRows}
                 </ScheduleList> }
