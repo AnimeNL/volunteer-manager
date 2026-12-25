@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
 
+import AddIcon from '@mui/icons-material/Add';
 import Box from '@mui/material/Box';
 import ButtonBase, { buttonBaseClasses } from '@mui/material/ButtonBase';
 import CheckIcon from '@mui/icons-material/Check';
@@ -19,7 +20,6 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
-import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
@@ -323,7 +323,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
             onClick={handleAllDayToggle}
             selected={allDay}>
             { allDay && <CheckIcon fontSize="small" /> }
-            { !allDay && <StorefrontOutlinedIcon fontSize="small" /> }
+            { !allDay && <AddIcon fontSize="small" sx={{ color: 'primary.main' }} /> }
             <Typography variant="caption" sx={{ fontWeight: 600 }}>
                 All-day
             </Typography>
@@ -582,10 +582,9 @@ const AllDayToggleButton = styled(ButtonBase, {
 
     return {
         alignItems: 'center',
-        backgroundColor: palette.background.paper,
+        backgroundColor: mixColor(palette.secondary.main, 22, palette.background.paper),
         borderRadius: kPillBorderRadius,
-        boxShadow: `inset 0 0 0 1px ${palette.divider}`,
-        color: palette.text.secondary,
+        color: palette.text.primary,
         display: 'inline-flex',
         gap: theme.spacing(0.75),
         minHeight: 38,
@@ -594,15 +593,13 @@ const AllDayToggleButton = styled(ButtonBase, {
             duration: theme.transitions.duration.shorter,
         }),
         '&:hover': {
-            backgroundColor: palette.action.hover,
-            color: palette.text.primary,
+            backgroundColor: mixColor(palette.secondary.main, 34, palette.background.paper),
         },
         variants: [
             {
                 props: { selected: true },
                 style: {
                     backgroundColor: palette.secondary.main,
-                    boxShadow: 'none',
                     color: palette.secondary.contrastText,
                     '&:hover': {
                         backgroundColor:
