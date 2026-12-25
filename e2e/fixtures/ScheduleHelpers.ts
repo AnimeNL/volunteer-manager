@@ -48,7 +48,13 @@ export async function seedIsolatedScheduleEvent(
 
     const connection = db.connection;
     const now = Temporal.Now.zonedDateTimeISO('UTC');
-    const eventStart = now.add({ days: eventStartOffsetDays });
+    const eventStart = now.add({ days: eventStartOffsetDays }).with({
+        minute: 0,
+        second: 0,
+        millisecond: 0,
+        microsecond: 0,
+        nanosecond: 0,
+    });
     const eventEnd = eventStart.add({ days: eventDurationDays });
     const eventSlug = `${prefix}-${crypto.randomBytes(4).toString('hex')}`;
     if (eventSlug.length > 16)
