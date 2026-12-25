@@ -10,6 +10,7 @@ import Stack from '@mui/material/Stack';
 import { Header } from '../../../components/Header';
 import { Page } from '../../../components/Page';
 import { VolunteerDirectory } from '../../VolunteerDirectory';
+import { VolunteerSwapRoster } from '../../VolunteerSwapRoster';
 import { VolunteerTeamRoster } from '../../VolunteerTeamRoster';
 import { createScheduleMetadataFn } from '../../../lib/generateScheduleMetadata';
 import { formatTimeRange, toEventTime } from '../../../lib/programTime';
@@ -27,36 +28,31 @@ export default async function ScheduleVolunteerTeamPage(
         props.searchParams,
     ]);
     const scheduleContext = await requireScheduleAccess(eventSlug);
-    const team = new VolunteerDirectory(scheduleContext).getTeamDetail(teamSlug);
+    const directory = new VolunteerDirectory(scheduleContext);
+    const team = directory.getTeamDetail(teamSlug);
     if (!team)
         notFound();
 
     const swapParam = Array.isArray(searchParams.swap) ? searchParams.swap[0] : searchParams.swap;
     const candidateSwapId = swapParam ? parsePositiveId(swapParam) : undefined;
-    let swapAssignmentId: number | undefined;
-    let swapBannerText: string | undefined;
+    const swapRoster = candidateSwapId !== undefined
+        ? await directory.getSwapRoster(teamSlug, candidateSwapId)
+        : undefined;
 
-    if (candidateSwapId !== undefined && scheduleContext.eventState) {
-        const { currentTime, eventState, user } = scheduleContext;
-        const teamRecord = eventState.volunteers.getTeam(teamSlug);
-        const assignment = eventState.shifts.getAssignment(candidateSwapId);
-        const shift = assignment ? eventState.shifts.getShift(assignment.shiftId) : undefined;
-        if (teamRecord?.enableShiftSwaps &&
-            assignment &&
-            shift?.countsContribution &&
-            assignment.userId === user.id &&
-            assignment.teamId === teamRecord.id &&
-            assignment.startMs > currentTime.epochMilliseconds &&
-            !assignment.available &&
-            assignment.offerRequestedMs === undefined)
-        {
+    let swapBannerText: string | undefined;
+    if (swapRoster && scheduleContext.eventState) {
+        const assignment = scheduleContext.eventState.shifts.getAssignment(
+            swapRoster.swapAssignmentId);
+        const shift = assignment
+            ? scheduleContext.eventState.shifts.getShift(assignment.shiftId)
+            : undefined;
+        if (assignment && shift) {
             const timeLabel = formatTimeRange(
-                toEventTime(assignment.startMs, eventState.timeZone),
-                toEventTime(assignment.endMs, eventState.timeZone),
+                toEventTime(assignment.startMs, scheduleContext.eventState.timeZone),
+                toEventTime(assignment.endMs, scheduleContext.eventState.timeZone),
                 { includeDay: true });
-            swapAssignmentId = assignment.id;
             swapBannerText =
-                `Trading ${shift.name} (${timeLabel}) · Pick a teammate to choose their shift.`;
+                `Trading ${shift.name} (${timeLabel}) · Pick a teammate to swap shifts directly.`;
         }
     }
 
@@ -78,11 +74,15 @@ export default async function ScheduleVolunteerTeamPage(
                     <Alert severity="info">
                         {swapBannerText}
                     </Alert> }
-                <VolunteerTeamRoster
-                    eventSlug={scheduleContext.event.slug}
-                    swapAssignmentId={swapAssignmentId}
-                    teamName={team.name}
-                    volunteers={team.volunteers} />
+                { !!swapRoster &&
+                    <VolunteerSwapRoster
+                        eventSlug={scheduleContext.event.slug}
+                        roster={swapRoster} /> }
+                { !swapRoster &&
+                    <VolunteerTeamRoster
+                        eventSlug={scheduleContext.event.slug}
+                        teamName={team.name}
+                        volunteers={team.volunteers} /> }
             </Stack>
         </Page>
     );
