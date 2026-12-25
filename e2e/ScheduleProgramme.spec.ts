@@ -139,9 +139,10 @@ test.describe('Schedule programme, reminders, and calendar feed', () => {
             await expect(unstarButton).toBeVisible();
             await expect(unstarButton).toHaveAttribute('aria-pressed', 'true');
 
-            // (3) Confirm hidden activities display the internal warning banner.
+            // (3) Confirm hidden activities display the visibility warning in Details.
             await page.goto(`/schedule/${eventSlug}/events/9302`);
-            await expect(page.getByText('Hidden from the public programme')).toBeVisible();
+            await expect(page.getByText('Don’t share with visitors')).toBeVisible();
+            await expect(page.getByText('Hidden', { exact: true })).toBeVisible();
 
             // (4) Confirm the starred event appears on both Schedule and Offline snapshot.
             await page.goto(`/schedule/${eventSlug}/schedule`);
