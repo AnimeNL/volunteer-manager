@@ -51,7 +51,7 @@ export function EventDescriptionRow(props: { description: string }) {
         <>
             <SubjectOutlinedIcon
                 fontSize="small"
-                sx={{ color: 'text.secondary', flexShrink: 0, mt: 0.25 }} />
+                sx={{ color: 'text.secondary', flexShrink: 0 }} />
             <DescriptionText
                 ref={textRef}
                 color="textSecondary"
@@ -60,7 +60,7 @@ export function EventDescriptionRow(props: { description: string }) {
                 {description}
             </DescriptionText>
             { isExpandable &&
-                <ExpandChevron expanded={expanded} fontSize="small" sx={{ mt: 0.125 }} /> }
+                <ExpandChevron expanded={expanded} fontSize="small" /> }
         </>
     );
 
@@ -103,6 +103,7 @@ const DescriptionText = styled(Typography, {
     shouldForwardProp: prop => prop !== 'expanded',
 })<{ expanded: boolean }>(({ expanded }) => ({
     flex: '1 1 auto',
+    lineHeight: '20px',
     minWidth: 0,
     overflowWrap: 'anywhere',
     whiteSpace: 'pre-line',
