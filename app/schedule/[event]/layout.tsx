@@ -19,6 +19,7 @@ import { computeM3ColorScheme, resolveThemeColor } from './lib/m3ColorScheme';
 import { formatDate } from '@lib/Temporal';
 import { getAuthenticationContext } from '@lib/auth';
 import { getScheduleAccess } from './lib/access';
+import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerOverviewTileStatus } from './overview/overviewTileStatus';
 import { readSetting } from '@lib/Settings';
 
@@ -45,6 +46,9 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
     const hasDismissedTiles = (hasHotelRoom && hotelDismissed) || (hasTicket && ticketDismissed);
     const simulatedTime = scheduleContext && scheduleContext.timeOffsetSource !== 'none'
         ? {
+            href: hasDevelopment
+                ? getSchedulePath(scheduleContext.event.slug, '/settings')
+                : undefined,
             label: formatDate(scheduleContext.currentTime, 'ddd HH:mm'),
             source: scheduleContext.timeOffsetSource,
         }
