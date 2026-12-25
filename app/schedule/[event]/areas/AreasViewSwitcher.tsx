@@ -7,10 +7,10 @@ import { useState } from 'react';
 
 import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
 
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
+import ButtonBase, { buttonBaseClasses } from '@mui/material/ButtonBase';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
@@ -23,7 +23,6 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { ProgrammeTimeBlockId, ProgrammeViewData } from './programmeData';
-import { ActionPillButton } from '../components/ActionPillButton';
 import { Badge } from '../components/Badge';
 import { ChronologicalProgramRow } from './ChronologicalProgramRow';
 import { EmptyStateCard } from '../components/EmptyStateCard';
@@ -153,6 +152,9 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
         void setBlockParam(entry.blockId);
         setOngoingOpen(false);
     };
+
+    const prevLabel = prevEntry ? formatNavLabel(prevEntry) : 'Start of programme';
+    const nextLabel = nextEntry ? formatNavLabel(nextEntry) : 'End of programme';
 
     const dayOptions = days.map(day => ({ label: day.label, value: day.dateKey }));
 
@@ -401,29 +403,58 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                             icon={ <EventNoteOutlinedIcon fontSize="large" /> } /> }
 
                     { sequence.length > 1 &&
-                        <Stack
-                            direction="row"
-                            spacing={1}
-                            sx={{ justifyContent: 'space-between' }}>
-                            <ActionPillButton
+                        <BlockPagerBar>
+                            <BlockPagerButton
+                                align="left"
                                 disabled={!prevEntry}
-                                onClick={() => prevEntry && navigateTo(prevEntry)}
-                                size="small"
-                                startIcon={ <ArrowBackIcon fontSize="small" /> }>
-                                { prevEntry
-                                    ? `Previous: ${formatNavLabel(prevEntry)}`
-                                    : 'Previous' }
-                            </ActionPillButton>
-                            <ActionPillButton
+                                onClick={() => prevEntry && navigateTo(prevEntry)}>
+                                <ChevronLeftIcon fontSize="small" sx={{ flexShrink: 0 }} />
+                                <Box sx={{ minWidth: 0 }}>
+                                    <Typography
+                                        component="div"
+                                        sx={{
+                                            display: 'block',
+                                            lineHeight: 1.25,
+                                            opacity: prevEntry ? 0.8 : 1,
+                                        }}
+                                        variant="caption">
+                                        Previous
+                                    </Typography>
+                                    <Typography
+                                        component="div"
+                                        noWrap
+                                        sx={{ display: 'block', fontWeight: 600 }}
+                                        variant="caption">
+                                        {prevLabel}
+                                    </Typography>
+                                </Box>
+                            </BlockPagerButton>
+                            <BlockPagerButton
+                                align="right"
                                 disabled={!nextEntry}
-                                endIcon={ <ArrowForwardIcon fontSize="small" /> }
-                                onClick={() => nextEntry && navigateTo(nextEntry)}
-                                size="small">
-                                { nextEntry
-                                    ? `Next: ${formatNavLabel(nextEntry)}`
-                                    : 'Next' }
-                            </ActionPillButton>
-                        </Stack> }
+                                onClick={() => nextEntry && navigateTo(nextEntry)}>
+                                <Box sx={{ minWidth: 0 }}>
+                                    <Typography
+                                        component="div"
+                                        sx={{
+                                            display: 'block',
+                                            lineHeight: 1.25,
+                                            opacity: nextEntry ? 0.8 : 1,
+                                        }}
+                                        variant="caption">
+                                        Next
+                                    </Typography>
+                                    <Typography
+                                        component="div"
+                                        noWrap
+                                        sx={{ display: 'block', fontWeight: 600 }}
+                                        variant="caption">
+                                        {nextLabel}
+                                    </Typography>
+                                </Box>
+                                <ChevronRightIcon fontSize="small" sx={{ flexShrink: 0 }} />
+                            </BlockPagerButton>
+                        </BlockPagerBar> }
                 </> }
         </Stack>
     );
@@ -483,5 +514,53 @@ const LookaheadSubheader = styled('div')(({ theme }) => {
         fontSize: theme.typography.caption.fontSize,
         fontWeight: 600,
         padding: theme.spacing(0.75, 1.5),
+    };
+});
+
+const BlockPagerBar = styled(Box)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        backgroundColor: palette.secondary.main,
+        borderRadius: theme.shape.borderRadius,
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        overflow: 'hidden',
+    };
+});
+
+const BlockPagerButton = styled(ButtonBase, {
+    shouldForwardProp: prop => prop !== 'align',
+})<{ align: 'left' | 'right' }>(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        alignItems: 'center',
+        color: palette.secondary.contrastText,
+        display: 'flex',
+        gap: theme.spacing(1.25),
+        minWidth: 0,
+        padding: theme.spacing(1.25, 1.5),
+        textAlign: 'left',
+        transition: theme.transitions.create('background-color', {
+            duration: theme.transitions.duration.shorter,
+        }),
+        '&:hover': {
+            backgroundColor:
+                mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
+        },
+        [`&.${buttonBaseClasses.disabled}`]: {
+            color: mixColor(palette.secondary.contrastText, 38),
+        },
+        variants: [
+            {
+                props: { align: 'right' },
+                style: {
+                    borderLeft: `1px solid ${mixColor(palette.secondary.contrastText, 18)}`,
+                    justifyContent: 'flex-end',
+                    textAlign: 'right',
+                },
+            },
+        ],
     };
 });
