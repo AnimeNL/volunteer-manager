@@ -153,6 +153,40 @@ export class ProgrammeSchedule {
      */
     build(): ProgrammeViewData {
         const dayMap = new Map<string, DayAccumulator>();
+        const currentTime = toEventTime(this.#nowMs, this.#timeZone);
+        const currentLogicalDate = getLogicalDate(currentTime);
+        const currentLogicalKey = currentLogicalDate.toString();
+        const currentBlockId = ProgrammeSchedule.getTimeBlockForHour(currentTime.hour);
+
+        const getOrCreateDay = (
+            dateKey: string,
+            logicalDate: ReturnType<typeof getLogicalDate>): DayAccumulator =>
+        {
+            let day = dayMap.get(dateKey);
+            if (!day) {
+                day = {
+                    blockMap: new Map(),
+                    dateKey,
+                    label: formatDate(logicalDate, 'ddd'),
+                    ongoing: [],
+                };
+                dayMap.set(dateKey, day);
+            }
+            return day;
+        };
+
+        const addToBlock = (
+            day: DayAccumulator,
+            blockId: ProgrammeTimeBlockId,
+            session: ProgrammeSession): void =>
+        {
+            let bucket = day.blockMap.get(blockId);
+            if (!bucket) {
+                bucket = [];
+                day.blockMap.set(blockId, bucket);
+            }
+            bucket.push(session);
+        };
 
         for (const activity of this.#program.getActivities()) {
             if (this.#program.isSyntheticActivity(activity.id))
@@ -163,17 +197,7 @@ export class ProgrammeSchedule {
                 const end = toEventTime(slot.endMs, this.#timeZone);
                 const logicalDate = getLogicalDate(start);
                 const dateKey = logicalDate.toString();
-
-                let day = dayMap.get(dateKey);
-                if (!day) {
-                    day = {
-                        blockMap: new Map(),
-                        dateKey,
-                        label: formatDate(logicalDate, 'ddd'),
-                        ongoing: [],
-                    };
-                    dayMap.set(dateKey, day);
-                }
+                const day = getOrCreateDay(dateKey, logicalDate);
 
                 const timing = getTimeslotTiming(slot.startMs, slot.endMs, this.#nowMs);
                 const session: ProgrammeSession = {
@@ -196,12 +220,14 @@ export class ProgrammeSchedule {
                     day.ongoing.push(session);
                 } else {
                     const blockId = ProgrammeSchedule.getTimeBlockForHour(start.hour);
-                    let bucket = day.blockMap.get(blockId);
-                    if (!bucket) {
-                        bucket = [];
-                        day.blockMap.set(blockId, bucket);
+                    addToBlock(day, blockId, session);
+
+                    if (session.state === 'active' &&
+                        (dateKey !== currentLogicalKey || blockId !== currentBlockId))
+                    {
+                        const currentDay = getOrCreateDay(currentLogicalKey, currentLogicalDate);
+                        addToBlock(currentDay, currentBlockId, session);
                     }
-                    bucket.push(session);
                 }
             }
         }
@@ -234,13 +260,10 @@ export class ProgrammeSchedule {
                 };
             });
 
-        const currentTime = toEventTime(this.#nowMs, this.#timeZone);
-        const currentLogicalKey = getLogicalDate(currentTime).toString();
         const activeDay = days.find(day => day.dateKey === currentLogicalKey) ?? days[0];
 
         let defaultBlockId: ProgrammeTimeBlockId | undefined;
         if (activeDay) {
-            const currentBlockId = ProgrammeSchedule.getTimeBlockForHour(currentTime.hour);
             if (activeDay.dateKey === currentLogicalKey &&
                 activeDay.blocks.some(block => block.id === currentBlockId))
             {

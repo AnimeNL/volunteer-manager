@@ -191,4 +191,93 @@ describe('ProgrammeSchedule', () => {
         // Current block (morning) is empty, so smart default falls back to first non-empty block.
         expect(view.defaultBlockId).toBe('afternoon');
     });
+
+    it('includes active sessions started in an earlier block inside the current block', () => {
+        const program = programFor({
+            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Main Stage', type: kActivityType.Program } ],
+            activities: [
+                { id: 100, title: 'Finished Morning Talk', type: kActivityType.Program, visible: true },
+                { id: 101, title: 'Carryover Workshop', type: kActivityType.Program, visible: true },
+                { id: 102, title: 'Afternoon Panel', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                {
+                    id: 1,
+                    activityId: 100,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T11:00:00+02:00'),
+                    endMs: ms('2026-06-05T12:00:00+02:00'),
+                },
+                {
+                    id: 2,
+                    activityId: 101,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T12:30:00+02:00'),
+                    endMs: ms('2026-06-05T13:30:00+02:00'),
+                },
+                {
+                    id: 3,
+                    activityId: 102,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T13:30:00+02:00'),
+                    endMs: ms('2026-06-05T14:30:00+02:00'),
+                },
+            ],
+        });
+
+        const view = new ProgrammeSchedule(
+            program, kTimeZone, ms('2026-06-05T13:15:00+02:00')).build();
+
+        const morning = view.days[0].blocks.find(b => b.id === 'morning');
+        const afternoon = view.days[0].blocks.find(b => b.id === 'afternoon');
+
+        expect(morning?.sessions.map(s => s.title)).toEqual([
+            'Finished Morning Talk',
+            'Carryover Workshop',
+        ]);
+        expect(afternoon?.sessions.map(s => s.title)).toEqual([
+            'Carryover Workshop',
+            'Afternoon Panel',
+        ]);
+        expect(view.defaultBlockId).toBe('afternoon');
+    });
+
+    it('carries active sessions across the 04:00 logical day rollover', () => {
+        const program = programFor({
+            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Stage', type: kActivityType.Program } ],
+            activities: [
+                { id: 100, title: 'Late Night Talk', type: kActivityType.Program, visible: true },
+                { id: 101, title: 'Overnight Screening', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                {
+                    id: 1,
+                    activityId: 100,
+                    locationId: 10,
+                    startMs: ms('2026-06-06T02:00:00+02:00'),
+                    endMs: ms('2026-06-06T03:00:00+02:00'),
+                },
+                {
+                    id: 2,
+                    activityId: 101,
+                    locationId: 10,
+                    startMs: ms('2026-06-06T03:30:00+02:00'),
+                    endMs: ms('2026-06-06T04:30:00+02:00'),
+                },
+            ],
+        });
+
+        const view = new ProgrammeSchedule(
+            program, kTimeZone, ms('2026-06-06T04:15:00+02:00')).build();
+
+        expect(view.days.map(d => d.dateKey)).toEqual([ '2026-06-05', '2026-06-06' ]);
+        expect(view.days[0].blocks.find(b => b.id === 'late-night')?.sessions.map(s => s.title))
+            .toEqual([ 'Late Night Talk', 'Overnight Screening' ]);
+        expect(view.days[1].blocks.find(b => b.id === 'morning')?.sessions.map(s => s.title))
+            .toEqual([ 'Overnight Screening' ]);
+        expect(view.defaultDayKey).toBe('2026-06-06');
+        expect(view.defaultBlockId).toBe('morning');
+    });
 });
