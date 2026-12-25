@@ -3,6 +3,34 @@
 `app/schedule/` is the volunteer schedule portal built around React Server Components backed by
 `@lib/cache`, React View Transitions, and a **Material Design 3 (Material You)** visual language.
 
+## The Festival
+`app/schedule/` serves **AnimeCon**, an annual three-day Japanese pop culture, anime, cosplay, and
+gaming festival in the Netherlands (`Europe/Amsterdam`). Keep features and copy **venue-agnostic**:
+even when the festival returns to the same venue, areas, rooms, and layouts change substantially
+year on year.
+
+* **Timing & logical days**: Runs Friday to Sunday with different opening hours each day (typically
+  Friday ~14:00–02:00, Saturday ~10:00–02:00, and Sunday ~10:00–19:00). Individual spaces often
+  close earlier than the main grounds (for example the dealer room, or the game room on Sunday),
+  while volunteer shifts extend beyond visitor hours for briefings, setup, and sweeps. **Logical
+  festival days last until 04:00**, not midnight. Thursday (build-up) and Monday (tear-down) exist
+  for preference collection, though `app/schedule/` does not currently add value on those days.
+* **Programme & spaces**: Combines continuous all-day halls and facilities (dealer room, game room,
+  expo/community spaces, food courts, cloakroom/bag room and lockers, dressing rooms, registration
+  desk) with discrete timed sessions: theatre and stage events (ceremonies, concerts, cosplay
+  competitions, shows), event rooms (panels, lectures, workshops), dedicated video rooms, and
+  ticketed or capacity-limited sessions (such as 18+ tastings and cooking or craft workshops) that
+  require door or age checks.
+* **Scale**: Roughly **5,000 visitors per day** and **200–300 volunteers** using the portal. The
+  largest team has around 75 volunteers, and several participating teams do not have shifts
+  assigned.
+* **On-site rhythms & queues**: Queues are a recurring reality at opening, during lunchtimes, and
+  ahead of major theatre events. Certain teams carry walkie-talkies or wear yellow jackets. Most
+  teams hold a briefing early on Friday, and all volunteers take part in a group picture.
+* **Volunteer perks (non-goals)**: Volunteers receive a free festival ticket, a t-shirt, and swag
+  to pick up. We do not issue vouchers or other compensation, and benefits are never tied to the
+  number of hours worked (avoid designing hour-based reward tiers, counters, or voucher flows).
+
 ## Personas & CUJs
 Use these three personas when agreeing on Critical User Journeys (CUJs) and evaluating new features
 or integrations for `app/schedule/`. Usage is predominantly mobile and concentrated on site during
