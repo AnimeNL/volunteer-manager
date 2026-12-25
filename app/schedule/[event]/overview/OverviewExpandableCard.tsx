@@ -18,6 +18,7 @@ import { styled } from '@mui/material/styles';
 
 import type { OverviewTeamSummary } from './overviewTeamSummaries';
 import { Avatar } from '@components/Avatar';
+import { Badge } from '../components/Badge';
 import { ExpandChevron } from '../components/ScheduleRowPrimitives';
 import { IconBadge } from '../components/IconBadge';
 import { ScheduleListRow } from '../components/ScheduleList';
@@ -196,13 +197,12 @@ export function OverviewExpandableCard(
                             size="small" />
                     </Tooltip> }
                 { teams.length > 1 &&
-                    <Tooltip title={totalLabel}>
-                        <StyledTotalChip
-                            aria-label={totalLabel}
-                            cardTone={tone}
-                            label={totalCount}
-                            size="small" />
-                    </Tooltip> }
+                    <Badge
+                        aria-label={totalLabel}
+                        count={totalCount}
+                        severity={tone === 'error' ? 'error' : 'info'}
+                        surface={tone === 'error' ? 'errorCard' : 'card'}
+                        title={totalLabel} /> }
                 <ExpandChevron expanded={expanded} fontSize="small" />
             </OverviewToggleRow>
 
@@ -268,37 +268,3 @@ const StyledTeamChip = styled(Chip, {
         color: colourDark,
     }),
 }));
-
-const StyledTotalChip = styled(Chip, {
-    shouldForwardProp: prop => prop !== 'cardTone',
-})<{ cardTone: 'default' | 'error' }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        flexShrink: 0,
-        variants: [
-            {
-                props: { cardTone: 'default' },
-                style: {
-                    backgroundColor: mixColor(palette.info.main, 14),
-                    color: palette.info.main,
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: mixColor(palette.info.main, 18),
-                        color: palette.info.light,
-                    }),
-                },
-            },
-            {
-                props: { cardTone: 'error' },
-                style: {
-                    backgroundColor: mixColor(palette.error.main, 16),
-                    color: palette.error.main,
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: mixColor(palette.error.main, 20),
-                        color: palette.error.light,
-                    }),
-                },
-            },
-        ],
-    };
-});

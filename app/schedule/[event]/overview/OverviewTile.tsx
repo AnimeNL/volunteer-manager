@@ -6,13 +6,13 @@
 import type SvgIcon from '@mui/material/SvgIcon';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
-import Chip from '@mui/material/Chip';
 import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
+import { Badge } from '../components/Badge';
 import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { mixColor } from '../lib/scheduleStyles';
@@ -163,17 +163,13 @@ export function OverviewTile(props: OverviewTileProps) {
     );
 
     const countBadge = hasBadge ? (
-        <Chip
+        <Badge
+            animation="pulse"
             aria-label={`${badge} unread`}
-            color="error"
-            label={
-                <Stack direction="row" spacing={0.625} sx={{ alignItems: 'center' }}>
-                    <TileCountDot aria-hidden="true" />
-                    <span>{badge}</span>
-                </Stack>
-            }
-            size="small"
-            sx={{ flexShrink: 0, fontWeight: 600 }} />
+            count={badge}
+            cutoutColor={tone.background}
+            liveDot
+            severity="error" />
     ) : null;
 
     const surface = (
@@ -234,34 +230,6 @@ export function OverviewTile(props: OverviewTileProps) {
         </TileWrapper>
     );
 }
-
-/**
- * Pulsing live indicator dot rendered inside the unread count chip.
- */
-const TileCountDot = styled('span')({
-    backgroundColor: 'currentColor',
-    borderRadius: '50%',
-    display: 'inline-block',
-    height: 6,
-    position: 'relative',
-    width: 6,
-
-    '&::before': {
-        animation: 'schedule-pulse-ring 2.2s cubic-bezier(0, 0, 0.2, 1) infinite',
-        backgroundColor: 'currentColor',
-        borderRadius: '50%',
-        content: '""',
-        inset: 0,
-        position: 'absolute',
-    },
-
-    '@media (prefers-reduced-motion: reduce)': {
-        '&::before': {
-            animation: 'none',
-            opacity: 0,
-        },
-    },
-});
 
 const TileWrapper = styled('div')({
     height: '100%',

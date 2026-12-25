@@ -9,6 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { PendingHelpRequestSummary } from '../help-requests/HelpRequests';
+import { Badge } from '../components/Badge';
 import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { formatShortRelativeTime } from '../lib/format';
@@ -56,35 +57,11 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
                     minWidth: 0,
                     width: '100%',
                 }}>
-                    <Box sx={{ flexShrink: 0, position: 'relative' }}>
+                    <Badge animation="pulse" severity="error" surface="errorCard" variant="dot">
                         <IconBadge size="sm" tone="error">
                             <NotListedLocationOutlinedIcon fontSize="small" />
                         </IconBadge>
-                        <Box
-                            aria-hidden="true"
-                            component="span"
-                            sx={{
-                                bgcolor: 'var(--mui-palette-error-main)',
-                                borderRadius: '50%',
-                                height: 8,
-                                position: 'absolute',
-                                right: -2,
-                                top: -2,
-                                width: 8,
-                                '&::after': {
-                                    animation: 'schedule-pulse-ring 1.8s ' +
-                                        'cubic-bezier(0.24, 0, 0.38, 1) infinite',
-                                    bgcolor: 'var(--mui-palette-error-main)',
-                                    borderRadius: '50%',
-                                    content: '""',
-                                    inset: 0,
-                                    position: 'absolute',
-                                },
-                                '@media (prefers-reduced-motion: reduce)': {
-                                    '&::after': { animation: 'none' },
-                                },
-                            }} />
-                    </Box>
+                    </Badge>
 
                     <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>

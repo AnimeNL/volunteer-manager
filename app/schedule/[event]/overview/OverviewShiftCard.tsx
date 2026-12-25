@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { OverviewShifts } from './overviewShifts';
+import { Badge } from '../components/Badge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { MapLinkButton } from '../components/MapLinkButton';
 import { OverviewCardFooterContent } from './OverviewCardFooterContent';
@@ -236,7 +237,9 @@ function ProgressRing(props: { progress: number }) {
                     strokeLinecap="round"
                     strokeWidth="2.75" />
             </Box>
-            <LiveDot />
+            <Box sx={{ display: 'inline-flex', position: 'absolute' }}>
+                <Badge animation="breathe" severity="primary" variant="dot" />
+            </Box>
         </Box>
     );
 }
@@ -301,19 +304,6 @@ const UpcomingShiftRow = styled(InteractiveSurface, {
         ],
     };
 });
-
-const LiveDot = styled('span')(({ theme }) => ({
-    animation: 'schedule-pulse-dot 2.2s ease-in-out infinite',
-    backgroundColor: (theme.vars || theme).palette.primary.main,
-    borderRadius: '50%',
-    height: 8,
-    position: 'absolute',
-    width: 8,
-
-    '@media (prefers-reduced-motion: reduce)': {
-        animation: 'none',
-    },
-}));
 
 const MapButtonSlot = styled(Box)({
     position: 'absolute',
