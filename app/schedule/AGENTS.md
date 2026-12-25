@@ -113,11 +113,12 @@
   2. Standard MUI defaults (`MuiAlert`, `MuiAlertTitle`, `MuiChip`, etc.) live in
      `app/schedule/[event]/ScheduleTheme.tsx` rather than custom wrapper components.
   3. App Shell chrome and navigation data live in `app/schedule/[event]/layout/`; shared schedule
-     primitives live in `app/schedule/[event]/components/` (`Badge`, `EmptyStateCard`,
-     `ExpandableScheduleRow` / `ExpandableScheduleGroup`, `Header`, `IconBadge`,
-     `InteractiveSurface` / `useActivityRippleKey`, `Page`, `ScheduleList` / `ScheduleListRow` /
-     `ScheduleSection`, `ScheduleRowPrimitives`, `TeamDot`); route-specific UI stays co-located in
-     its route folder under `app/schedule/[event]/`.
+     primitives live in `app/schedule/[event]/components/` (`ActionPillButton`, `Badge`,
+     `CollapsibleCard`, `CopyButton`, `EmptyStateCard`, `ExpandableScheduleRow` /
+     `ExpandableScheduleGroup`, `Header`, `IconBadge`, `InteractiveSurface` /
+     `useActivityRippleKey`, `Page`, `ScheduleChips`, `ScheduleList` / `ScheduleListRow` /
+     `ScheduleSection`, `ScheduleRowPrimitives`, `SearchField`, `SegmentedControl`, `TeamDot`);
+     route-specific UI stays co-located in its route folder under `app/schedule/[event]/`.
 * **Slot composition over boolean prop proliferation**: Compose `badge`, `leading`, `trailing`,
   `trailingAdornment`, and `striped` slots on `<ScheduleListRow>` / `<ExpandableScheduleRow>` (with
   exported helpers such as `<HiddenStatusIcon>`, `<FavouriteStatusIcon>`, `<TicketedStatusIcon>`)

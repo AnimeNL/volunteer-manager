@@ -1,31 +1,18 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-'use client';
-
-import { useId, useState } from 'react';
-
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
-import Card from '@mui/material/Card';
-import Collapse from '@mui/material/Collapse';
-import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import type { OverviewTeamSummary } from './overviewTeamSummaries';
 import { Avatar } from '@components/Avatar';
 import { Badge } from '../components/Badge';
-import { ExpandChevron } from '../components/ScheduleRowPrimitives';
+import { CollapsibleCard } from '../components/CollapsibleCard';
 import { IconBadge } from '../components/IconBadge';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { TeamChip } from '../components/ScheduleChips';
 import { TeamDot } from '../components/TeamDot';
-import { mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
-
-import { kCollapseTimeoutMs } from '../Constants';
 
 /**
  * Props accepted by `<OverviewVolunteerRow>`.
@@ -146,9 +133,6 @@ export function OverviewExpandableCard(
         unitLabel = 'volunteer',
     } = props;
 
-    const [ expanded, setExpanded ] = useState(false);
-    const drawerId = useId();
-
     const singleTeam = teams.length === 1 ? teams[0] : undefined;
     const singleTeamColor = tone === 'default' && singleTeam
         ? { dark: singleTeam.colourDark, light: singleTeam.colourLight }
@@ -159,93 +143,45 @@ export function OverviewExpandableCard(
     const totalCount = teams.reduce((sum, team) => sum + team.count, 0);
     const totalLabel = `${pluralize(totalCount, unitLabel)} across ${teams.length} teams`;
 
-    const handleToggle = () => setExpanded(current => !current);
+    const leading = (
+        <IconBadge
+            customColor={singleTeamColor}
+            size="sm"
+            tone={tone === 'default' ? 'info' : tone}>
+            {icon}
+        </IconBadge>
+    );
+
+    let trailing: React.ReactNode;
+    if (singleTeam) {
+        trailing = (
+            <TeamChip
+                aria-label={singleTeamLabel}
+                colourDark={singleTeam.colourDark}
+                colourLight={singleTeam.colourLight}
+                label={singleTeam.count}
+                title={singleTeamLabel} />
+        );
+    } else if (teams.length > 1) {
+        trailing = (
+            <Badge
+                aria-label={totalLabel}
+                count={totalCount}
+                severity={tone === 'error' ? 'error' : 'info'}
+                surface={tone === 'error' ? 'errorCard' : 'card'}
+                title={totalLabel} />
+        );
+    }
 
     return (
-        <ExpandableCardRoot cardTone={tone}>
-            <OverviewToggleRow
-                aria-controls={expanded ? drawerId : undefined}
-                aria-expanded={expanded}
-                onClick={handleToggle}>
-                <IconBadge
-                    customColor={singleTeamColor}
-                    size="sm"
-                    tone={tone === 'default' ? 'info' : tone}>
-                    {icon}
-                </IconBadge>
-                <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                    <Typography color="textPrimary" noWrap variant="subtitle2">
-                        {title}
-                    </Typography>
-                    <Typography color="textSecondary" noWrap variant="body2">
-                        {subtitle}
-                    </Typography>
-                </Box>
-                { !!singleTeam &&
-                    <TeamChip
-                        aria-label={singleTeamLabel}
-                        colourDark={singleTeam.colourDark}
-                        colourLight={singleTeam.colourLight}
-                        label={singleTeam.count}
-                        title={singleTeamLabel} /> }
-                { teams.length > 1 &&
-                    <Badge
-                        aria-label={totalLabel}
-                        count={totalCount}
-                        severity={tone === 'error' ? 'error' : 'info'}
-                        surface={tone === 'error' ? 'errorCard' : 'card'}
-                        title={totalLabel} /> }
-                <ExpandChevron expanded={expanded} fontSize="small" />
-            </OverviewToggleRow>
-
-            { !!collapsedFooter &&
-                <Collapse in={!expanded} timeout={kCollapseTimeoutMs}>
-                    <Divider />
-                    <OverviewToggleRow onClick={handleToggle} sx={{ px: 1.5, py: 1 }}>
-                        {collapsedFooter}
-                    </OverviewToggleRow>
-                </Collapse> }
-
-            <Collapse id={drawerId} in={expanded} mountOnEnter timeout={kCollapseTimeoutMs}>
-                <Divider />
-                {children}
-            </Collapse>
-        </ExpandableCardRoot>
+        <CollapsibleCard
+            collapsedFooter={collapsedFooter}
+            leading={leading}
+            subtitle={subtitle}
+            surface={tone === 'error' ? 'error' : 'card'}
+            title={title}
+            trailing={trailing}>
+            {children}
+        </CollapsibleCard>
     );
 }
-
-const ExpandableCardRoot = styled(Card, {
-    shouldForwardProp: prop => prop !== 'cardTone',
-})<{ cardTone: 'default' | 'error' }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        variants: [
-            {
-                props: { cardTone: 'error' },
-                style: {
-                    backgroundColor: mixColor(palette.error.main, 16, palette.m3.sheet),
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: mixColor(palette.error.main, 22, palette.m3.sheet),
-                    }),
-                },
-            },
-        ],
-    };
-});
-
-const OverviewToggleRow = styled(ButtonBase)(({ theme }) => ({
-    alignItems: 'center',
-    display: 'flex',
-    gap: theme.spacing(1.5),
-    padding: theme.spacing(1.25, 1.5),
-    textAlign: 'left',
-    transition: theme.transitions.create('background-color', {
-        duration: theme.transitions.duration.shorter,
-    }),
-    width: '100%',
-
-    '&:hover': {
-        backgroundColor: (theme.vars || theme).palette.action.hover,
-    },
-}));
