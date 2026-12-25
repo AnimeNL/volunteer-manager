@@ -39,19 +39,6 @@ describe('ScheduleAutoRefresh', () => {
         vi.useRealTimers();
     });
 
-    it('periodically refreshes at the configured interval while focused', () => {
-        render(<ScheduleAutoRefresh intervalSeconds={60} />);
-
-        vi.advanceTimersByTime(59_999);
-        expect(refreshMock).not.toHaveBeenCalled();
-
-        vi.advanceTimersByTime(1);
-        expect(refreshMock).toHaveBeenCalledTimes(1);
-
-        vi.advanceTimersByTime(60_000);
-        expect(refreshMock).toHaveBeenCalledTimes(2);
-    });
-
     it('pauses periodic refreshes while blurred or hidden', () => {
         render(<ScheduleAutoRefresh intervalSeconds={60} />);
 
@@ -69,60 +56,39 @@ describe('ScheduleAutoRefresh', () => {
         expect(refreshMock).not.toHaveBeenCalled();
     });
 
-    it('refreshes on focus regain once half the interval has elapsed and resets the timer', () => {
+    it('refreshes on cadence, rate-limits focus regain, deduplicates events, and resets timer',
+        () =>
+    {
         render(<ScheduleAutoRefresh intervalSeconds={60} />);
 
+        // Early focus regain (< 30s) is ignored and regular 60s cadence fires.
         hasFocusValue = false;
         window.dispatchEvent(new Event('blur'));
-
-        vi.advanceTimersByTime(30_000);
-        expect(refreshMock).not.toHaveBeenCalled();
-
-        hasFocusValue = true;
-        window.dispatchEvent(new Event('focus'));
-        expect(refreshMock).toHaveBeenCalledTimes(1);
-
-        vi.advanceTimersByTime(59_999);
-        expect(refreshMock).toHaveBeenCalledTimes(1);
-
-        vi.advanceTimersByTime(1);
-        expect(refreshMock).toHaveBeenCalledTimes(2);
-    });
-
-    it('rate-limits focus regain refreshes to at most once per half interval', () => {
-        render(<ScheduleAutoRefresh intervalSeconds={60} />);
-
-        hasFocusValue = false;
-        window.dispatchEvent(new Event('blur'));
-
         vi.advanceTimersByTime(20_000);
         hasFocusValue = true;
         window.dispatchEvent(new Event('focus'));
         expect(refreshMock).not.toHaveBeenCalled();
 
-        // Remaining 40s until the regular 60s cadence completes.
         vi.advanceTimersByTime(39_999);
         expect(refreshMock).not.toHaveBeenCalled();
-
         vi.advanceTimersByTime(1);
         expect(refreshMock).toHaveBeenCalledTimes(1);
-    });
 
-    it('deduplicates back-to-back visibilitychange and focus events', () => {
-        render(<ScheduleAutoRefresh intervalSeconds={60} />);
-
+        // After 45s (>= 30s), back-to-back visibilitychange + focus fire once and reset timer.
         hasFocusValue = false;
         setVisibilityState('hidden');
         document.dispatchEvent(new Event('visibilitychange'));
-
         vi.advanceTimersByTime(45_000);
-
         hasFocusValue = true;
         setVisibilityState('visible');
         document.dispatchEvent(new Event('visibilitychange'));
         window.dispatchEvent(new Event('focus'));
+        expect(refreshMock).toHaveBeenCalledTimes(2);
 
-        expect(refreshMock).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(59_999);
+        expect(refreshMock).toHaveBeenCalledTimes(2);
+        vi.advanceTimersByTime(1);
+        expect(refreshMock).toHaveBeenCalledTimes(3);
     });
 
     it('skips refreshes while offline and refreshes when connectivity returns', () => {

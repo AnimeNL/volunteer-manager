@@ -1,7 +1,6 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventShiftAssignment } from '@lib/event';
 import type { ScheduleAccessContext } from '../../lib/access';
 import { AccessControl } from '@lib/auth/access';
 import { OpenShiftSelector } from './OpenShiftSelector';
@@ -11,13 +10,15 @@ import { buildTestEvent, buildTestEventState, ms, zdt } from '@lib/test/eventSta
 const kHourMs = 3_600_000;
 const kSat = (time: string) => ms(`2026-06-06T${time}:00+02:00`);
 
-const kAssignments: EventShiftAssignment[] = [
-    { id: 1, shiftId: 10, userId: 42, teamId: 1, startMs: 14_000, endMs: 16_000 },
-    { id: 2, shiftId: 11, userId: 42, teamId: 1, startMs: 18_000, endMs: 20_000 },
-];
-
-function buildBackupTestContext(params?: {
-    assignments?: { endMs: number; id: number; shiftId: number; startMs: number; userId: number }[];
+function buildTestContext(params?: {
+    assignments?: {
+        available?: boolean;
+        endMs: number;
+        id: number;
+        shiftId: number;
+        startMs: number;
+        userId: number;
+    }[];
     currentTime?: string;
     endTime?: string;
     startTime?: string;
@@ -32,8 +33,10 @@ function buildBackupTestContext(params?: {
         shifts: [
             { id: 100, teamId: 1, categoryName: 'Backup', name: 'Backup' },
             { id: 101, teamId: 1, categoryName: 'Steward', name: 'Main Stage' },
+            { id: 102, teamId: 1, categoryName: 'Steward', name: 'Entrance Patrol' },
+            { id: 103, teamId: 1, categoryName: 'Steward', name: 'Free Later' },
         ],
-        assignments: (params?.assignments ?? []).map(a => ({ ...a, available: false })),
+        assignments: (params?.assignments ?? []).map(a => ({ available: false, ...a })),
         teams: [ { id: 1, slug: 'stewards', name: 'Stewards', enableDutyBook: true } ],
         volunteers: [
             { id: 10, name: 'You', participations: [ { teamId: 1, roleId: 1 } ] },
@@ -59,117 +62,31 @@ function buildBackupTestContext(params?: {
 }
 
 describe('OpenShiftSelector', () => {
-    it('detects overlapping intervals and ignores adjacent back-to-back shifts', () => {
-        expect(OpenShiftSelector.findClashingAssignment(
-            { startMs: 12_000, endMs: 14_000 }, kAssignments)).toBeUndefined();
-        expect(OpenShiftSelector.findClashingAssignment(
-            { startMs: 16_000, endMs: 18_000 }, kAssignments)).toBeUndefined();
-        expect(OpenShiftSelector.findClashingAssignment(
-            { startMs: 15_000, endMs: 17_000 }, kAssignments)?.id).toBe(1);
-        expect(OpenShiftSelector.findClashingAssignment(
-            { startMs: 18_500, endMs: 19_500 }, kAssignments)?.id).toBe(2);
-        expect(OpenShiftSelector.findClashingAssignment(
-            { startMs: 20_500, endMs: 22_000 }, kAssignments)).toBeUndefined();
-    });
-
-    it('includes the volunteer’s own offered shifts without self-clashing', () => {
-        const eventState = buildTestEventState({
-            event: {
-                id: 15,
-                startTime: zdt('2026-04-17T12:00:00+02:00'),
-                endTime: zdt('2026-04-19T18:00:00+02:00'),
-            },
-            teams: [ { id: 2, slug: 'stewards', name: 'Stewards', enableDutyBook: true } ],
-            shifts: [
-                { id: 100, teamId: 2, categoryName: 'Steward', name: 'Heat Blasters' },
-                { id: 101, teamId: 2, categoryName: 'Steward', name: 'Entrance Patrol' },
-            ],
+    it('includes own offers without self-clashing and counts only claimable shifts', () => {
+        const selector = new OpenShiftSelector(buildTestContext({
             assignments: [
-                {
-                    id: 501, shiftId: 100, userId: 1, available: true,
-                    startMs: ms('2026-04-18T18:00:00+02:00'),
-                    endMs: ms('2026-04-18T21:30:00+02:00'),
-                },
-                {
-                    id: 502, shiftId: 101, userId: 99, available: true,
-                    startMs: ms('2026-04-18T19:00:00+02:00'),
-                    endMs: ms('2026-04-18T21:00:00+02:00'),
-                },
+                { id: 501, shiftId: 101, userId: 10, available: true,
+                    startMs: kSat('10:00'), endMs: kSat('12:00') },
+                { id: 502, shiftId: 102, userId: 11, available: true,
+                    startMs: kSat('11:00'), endMs: kSat('13:00') },
+                { id: 503, shiftId: 102, userId: 11, available: true,
+                    startMs: kSat('12:00'), endMs: kSat('13:30') },
+                { id: 504, shiftId: 103, userId: 11, available: true,
+                    startMs: kSat('13:30'), endMs: kSat('14:30') },
             ],
-            volunteers: [
-                { id: 1, name: 'Peter Beverloo', participations: [ { teamId: 2, roleId: 1 } ] },
-                { id: 99, name: 'Other Volunteer', participations: [ { teamId: 2, roleId: 1 } ] },
-            ],
-            boundaryHours: { beforeStart: 2, afterEnd: 2 },
-        });
+        }));
 
-        const context = {
-            currentTime: zdt('2026-04-18T12:00:00+02:00'),
-            eventState,
-            user: { id: 1 },
-        } as unknown as ScheduleAccessContext;
-
-        const days = new OpenShiftSelector(context).selectOpenShifts();
+        const days = selector.selectOpenShifts();
         expect(days).toHaveLength(1);
-        expect(days[0].entries).toHaveLength(2);
+        expect(days[0].entries).toHaveLength(4);
 
-        const [ ownOffer, otherOffer ] = days[0].entries;
-        expect(ownOffer).toMatchObject({ id: 501, title: 'Heat Blasters', isOwnOffer: true });
-        expect(ownOffer.clash).toBeUndefined();
-        expect(otherOffer).toMatchObject({ id: 502, title: 'Entrance Patrol', isOwnOffer: false });
-        expect(otherOffer.clash?.title).toBe('Heat Blasters');
-    });
-
-    it('counts only claimable open shifts, excluding own offers and overlapping shifts', () => {
-        const eventState = buildTestEventState({
-            event: {
-                id: 15,
-                startTime: zdt('2026-04-17T12:00:00+02:00'),
-                endTime: zdt('2026-04-19T18:00:00+02:00'),
-            },
-            teams: [ { id: 2, slug: 'stewards', name: 'Stewards', enableDutyBook: true } ],
-            shifts: [
-                { id: 100, teamId: 2, categoryName: 'Steward', name: 'Own Offer' },
-                { id: 101, teamId: 2, categoryName: 'Steward', name: 'Overlapping' },
-                { id: 102, teamId: 2, categoryName: 'Steward', name: 'Adjacent' },
-                { id: 103, teamId: 2, categoryName: 'Steward', name: 'Free Later' },
-            ],
-            assignments: [
-                {
-                    id: 601, shiftId: 100, userId: 1, available: true,
-                    startMs: ms('2026-04-18T14:00:00+02:00'),
-                    endMs: ms('2026-04-18T16:00:00+02:00'),
-                },
-                {
-                    id: 602, shiftId: 101, userId: 99, available: true,
-                    startMs: ms('2026-04-18T15:00:00+02:00'),
-                    endMs: ms('2026-04-18T17:00:00+02:00'),
-                },
-                {
-                    id: 603, shiftId: 102, userId: 99, available: true,
-                    startMs: ms('2026-04-18T16:00:00+02:00'),
-                    endMs: ms('2026-04-18T18:00:00+02:00'),
-                },
-                {
-                    id: 604, shiftId: 103, userId: 99, available: true,
-                    startMs: ms('2026-04-18T19:00:00+02:00'),
-                    endMs: ms('2026-04-18T21:00:00+02:00'),
-                },
-            ],
-            volunteers: [
-                { id: 1, name: 'You', participations: [ { teamId: 2, roleId: 1 } ] },
-                { id: 99, name: 'Other', participations: [ { teamId: 2, roleId: 1 } ] },
-            ],
-            boundaryHours: { beforeStart: 2, afterEnd: 2 },
-        });
-
-        const context = {
-            currentTime: zdt('2026-04-18T12:00:00+02:00'),
-            eventState,
-            user: { id: 1 },
-        } as unknown as ScheduleAccessContext;
-
-        expect(new OpenShiftSelector(context).countOpenShifts()).toBe(2);
+        const [ ownOffer, overlapping, adjacent, freeLater ] = days[0].entries;
+        expect(ownOffer).toMatchObject({ id: 501, isOwnOffer: true, clash: undefined });
+        expect(overlapping).toMatchObject({ id: 502, isOwnOffer: false });
+        expect(overlapping.clash?.title).toBe('Main Stage');
+        expect(adjacent.clash).toBeUndefined();
+        expect(freeLater.clash).toBeUndefined();
+        expect(selector.countOpenShifts()).toBe(2);
     });
 
     it('prioritises 0-backup slots, excludes >= 3 coverage, and skips clashes', () => {
@@ -178,7 +95,7 @@ describe('OpenShiftSelector', () => {
         const h12 = h11 + kHourMs;
         const h13 = h12 + kHourMs;
 
-        const context = buildBackupTestContext({
+        const data = new OpenShiftSelector(buildTestContext({
             assignments: [
                 { id: 1, shiftId: 100, userId: 11, startMs: h10 - kHourMs, endMs: h10 },
                 { id: 2, shiftId: 100, userId: 12, startMs: h10 - kHourMs, endMs: h10 },
@@ -188,9 +105,8 @@ describe('OpenShiftSelector', () => {
                 { id: 6, shiftId: 100, userId: 11, startMs: h13, endMs: h13 + kHourMs },
                 { id: 7, shiftId: 100, userId: 12, startMs: h13, endMs: h13 + kHourMs },
             ],
-        });
+        })).selectBackupOffers({ dailyLimit: 2 });
 
-        const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 2 });
         expect(data?.teams).toHaveLength(1);
         expect(data?.teams[0].defaultStartMs).toBe(h12);
         expect(data?.teams[0].dayGroups.map(group => ({
@@ -213,59 +129,54 @@ describe('OpenShiftSelector', () => {
         ]);
     });
 
-    it('reports limit-reached when all candidate days hit the daily cap', () => {
-        const context = buildBackupTestContext({
+    it('reports distinct empty reasons for limit-reached, all-clash, and well-covered states',
+        () =>
+    {
+        const limitData = new OpenShiftSelector(buildTestContext({
             assignments: [
                 { id: 1, shiftId: 100, userId: 10, startMs: kSat('10:00'), endMs: kSat('11:00') },
             ],
+        })).selectBackupOffers({ dailyLimit: 1 });
+        expect(limitData?.teams[0]).toMatchObject({
+            cappedDays: [ 'Saturday' ],
+            dayGroups: [],
+            defaultStartMs: undefined,
+            emptyReason: 'limit-reached',
         });
 
-        const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 1 });
-        expect(data?.teams[0].dayGroups).toEqual([]);
-        expect(data?.teams[0].defaultStartMs).toBeUndefined();
-        expect(data?.teams[0].emptyReason).toBe('limit-reached');
-        expect(data?.teams[0].cappedDays).toEqual([ 'Saturday' ]);
-    });
-
-    it('reports all-clash when under-covered slots overlap volunteer shifts', () => {
-        const context = buildBackupTestContext({
+        const clashData = new OpenShiftSelector(buildTestContext({
             assignments: [
                 { id: 1, shiftId: 101, userId: 10, startMs: kSat('09:00'), endMs: kSat('15:00') },
             ],
+        })).selectBackupOffers({ dailyLimit: 2 });
+        expect(clashData?.teams[0]).toMatchObject({
+            dayGroups: [],
+            defaultStartMs: undefined,
+            emptyReason: 'all-clash',
         });
 
-        const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 2 });
-        expect(data?.teams[0].dayGroups).toEqual([]);
-        expect(data?.teams[0].defaultStartMs).toBeUndefined();
-        expect(data?.teams[0].emptyReason).toBe('all-clash');
-    });
-
-    it('reports well-covered when every window has >= 3 backup volunteers', () => {
-        const startMs = kSat('09:00');
-        const endMs = kSat('15:00');
-        const context = buildBackupTestContext({
+        const fullData = new OpenShiftSelector(buildTestContext({
             assignments: [
-                { id: 1, shiftId: 100, userId: 11, startMs, endMs },
-                { id: 2, shiftId: 100, userId: 12, startMs, endMs },
-                { id: 3, shiftId: 100, userId: 13, startMs, endMs },
+                { id: 1, shiftId: 100, userId: 11, startMs: kSat('09:00'), endMs: kSat('15:00') },
+                { id: 2, shiftId: 100, userId: 12, startMs: kSat('09:00'), endMs: kSat('15:00') },
+                { id: 3, shiftId: 100, userId: 13, startMs: kSat('09:00'), endMs: kSat('15:00') },
             ],
+        })).selectBackupOffers({ dailyLimit: 2 });
+        expect(fullData?.teams[0]).toMatchObject({
+            dayGroups: [],
+            defaultStartMs: undefined,
+            emptyReason: 'well-covered',
         });
-
-        const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 2 });
-        expect(data?.teams[0].dayGroups).toEqual([]);
-        expect(data?.teams[0].defaultStartMs).toBeUndefined();
-        expect(data?.teams[0].emptyReason).toBe('well-covered');
     });
 
     it('aligns suggested backup slots to whole hours when the event does not start on the hour',
         () => {
-            const context = buildBackupTestContext({
+            const data = new OpenShiftSelector(buildTestContext({
                 currentTime: '2026-06-06T08:30:00+02:00',
                 startTime: '2026-06-06T09:30:00+02:00',
                 endTime: '2026-06-06T12:00:00+02:00',
-            });
+            })).selectBackupOffers({ dailyLimit: 2 });
 
-            const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 2 });
             const slots = data?.teams[0].dayGroups[0].slots ?? [];
             expect(slots.map(slot => slot.timeLabel)).toEqual([ '10:00–11:00', '11:00–12:00' ]);
             for (const slot of slots)
@@ -273,13 +184,12 @@ describe('OpenShiftSelector', () => {
         });
 
     it('excludes overnight closed hours (02:00–08:00) from suggested slots', () => {
-        const context = buildBackupTestContext({
+        const data = new OpenShiftSelector(buildTestContext({
             currentTime: '2026-06-07T00:30:00+02:00',
             startTime: '2026-06-07T01:00:00+02:00',
             endTime: '2026-06-07T09:00:00+02:00',
-        });
+        })).selectBackupOffers({ dailyLimit: 2 });
 
-        const data = new OpenShiftSelector(context).selectBackupOffers({ dailyLimit: 2 });
         expect(data?.teams[0].dayGroups.map(group => ({
             day: group.dayLabel,
             slots: group.slots.map(s => ({

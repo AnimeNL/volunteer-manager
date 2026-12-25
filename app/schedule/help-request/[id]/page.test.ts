@@ -7,34 +7,10 @@ import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import EventlessHelpRequestPageWithId from './page';
 
-class RedirectSignal extends Error {
-    readonly url: string;
-
-    constructor(url: string) {
-        super(`Redirect to ${url}`);
-        this.url = url;
-    }
-}
-
-class UnauthorizedSignal extends Error {
-    constructor() {
-        super('Unauthorized');
-    }
-}
-
 const mockDetermineEnvironment = vi.fn();
 const mockGetAuthenticationContext = vi.fn();
 const mockGetEventState = vi.fn();
 const mockGetTeam = vi.fn();
-
-vi.mock('next/navigation', () => ({
-    redirect: (url: string) => {
-        throw new RedirectSignal(url);
-    },
-    unauthorized: () => {
-        throw new UnauthorizedSignal();
-    },
-}));
 
 vi.mock('@lib/Environment', () => ({
     determineEnvironment: (...args: unknown[]) => mockDetermineEnvironment(...args),
@@ -52,28 +28,24 @@ vi.mock('@lib/event', async importOriginal => {
     };
 });
 
-vi.mock('@lib/cache', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/cache')>();
-    return {
-        ...actual,
-        getTeam: (...args: unknown[]) => mockGetTeam(...args),
-    };
-});
+vi.mock('@lib/cache/getTeam', () => ({
+    getTeam: (...args: unknown[]) => mockGetTeam(...args),
+}));
 
-async function resolveOutcome(id: string): Promise<'unauthorized' | string> {
-    try {
-        await EventlessHelpRequestPageWithId({
-            params: Promise.resolve({ id }),
-            searchParams: Promise.resolve({}),
-        });
-    } catch (error) {
-        if (error instanceof UnauthorizedSignal)
-            return 'unauthorized';
-        if (error instanceof RedirectSignal)
-            return error.url;
-        throw error;
-    }
-    throw new Error('Expected redirect() or unauthorized() to be called.');
+function callPage(id: string) {
+    return EventlessHelpRequestPageWithId({
+        params: Promise.resolve({ id }),
+        searchParams: Promise.resolve({}),
+    });
+}
+
+function mockAuth(canHelpRequests: boolean, userId: number | null = 10) {
+    mockGetAuthenticationContext.mockResolvedValueOnce({
+        access: new AccessControl({
+            grants: canHelpRequests ? [ { event: '2026', permission: 'event.help-requests' } ] : [],
+        }),
+        user: userId !== null ? { id: userId } : undefined,
+    });
 }
 
 describe('EventlessHelpRequestPageWithId', () => {
@@ -101,45 +73,31 @@ describe('EventlessHelpRequestPageWithId', () => {
 
     it('preserves sign-in URLs, blocks leaks, and resolves multi-team hosts deterministically', async () => {
         // 1. Signed-out caller receives unauthorized() (preserves URL)
-        mockGetAuthenticationContext.mockResolvedValueOnce({
-            access: new AccessControl({}),
-            user: undefined,
-        });
-        expect(await resolveOutcome('77')).toBe('unauthorized');
+        mockAuth(false, null);
+        await expect(callPage('77')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;401');
 
         // 2. Missing request redirects to /
-        mockGetAuthenticationContext.mockResolvedValueOnce({
-            access: new AccessControl({ grants: [ { event: '2026', permission: 'event.help-requests' } ] }),
-            user: { id: 10 },
-        });
+        mockAuth(true);
         mockConnection.expect('selectOneRow', () => undefined);
-        expect(await resolveOutcome('77')).toBe('/');
+        await expect(callPage('77')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
 
         // 3. Unauthorized caller redirects to /
-        mockGetAuthenticationContext.mockResolvedValueOnce({
-            access: new AccessControl({}),
-            user: { id: 10 },
-        });
+        mockAuth(false);
         mockConnection.expect('selectOneRow', () => ({ event: '2026' }));
-        expect(await resolveOutcome('77')).toBe('/');
+        await expect(callPage('77')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
 
         // 4. Multi-team lead already on one of their team domains stays relative (single hop)
-        mockGetAuthenticationContext.mockResolvedValueOnce({
-            access: new AccessControl({ grants: [ { event: '2026', permission: 'event.help-requests' } ] }),
-            user: { id: 10 },
-        });
+        mockAuth(true);
         mockDetermineEnvironment.mockResolvedValueOnce({ domain: 'beta.animecon.nl' });
         mockConnection.expect('selectOneRow', () => ({ event: '2026' }));
-        expect(await resolveOutcome('77')).toBe('/schedule/2026/help-requests?request=77');
+        await expect(callPage('77'))
+            .rejects.toThrow('NEXT_REDIRECT;replace;/schedule/2026/help-requests?request=77;307;');
 
         // 5. Multi-team lead on another domain bounces deterministically to lowest teamId
-        mockGetAuthenticationContext.mockResolvedValueOnce({
-            access: new AccessControl({ grants: [ { event: '2026', permission: 'event.help-requests' } ] }),
-            user: { id: 10 },
-        });
+        mockAuth(true);
         mockDetermineEnvironment.mockResolvedValueOnce({ domain: 'animecon.team' });
         mockConnection.expect('selectOneRow', () => ({ event: '2026' }));
-        expect(await resolveOutcome('77'))
-            .toBe('https://alpha.animecon.nl/schedule/2026/help-requests?request=77');
+        await expect(callPage('77')).rejects.toThrow(
+            'NEXT_REDIRECT;replace;https://alpha.animecon.nl/schedule/2026/help-requests?request=77;307;');
     });
 });

@@ -61,11 +61,6 @@ describe('SearchIndexBuilder', () => {
     const t14 = ms('2026-06-13T14:00:00+02:00');
     const t16 = ms('2026-06-13T16:00:00+02:00');
 
-    afterEach(() => {
-        Cache.getInstance('Settings').clear();
-        Cache.getInstance('VolunteerPortal').clear();
-    });
-
     it('enforces volunteer, shift, synthetic activity, and FAQ visibility boundaries', async () => {
         seedSettings({ scanner: true });
         Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'duty-book' }, []);

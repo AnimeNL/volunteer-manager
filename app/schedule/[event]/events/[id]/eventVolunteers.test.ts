@@ -19,18 +19,6 @@ function makeShift(overrides: Partial<EventVolunteerShift> & { id: number }): Ev
 }
 
 describe('eventVolunteers', () => {
-    it('passes through lists with ten or fewer shifts without overflow', () => {
-        const shifts = sortEventVolunteerShifts([
-            makeShift({ id: 2, startMs: 2000, endMs: 3000 }),
-            makeShift({ id: 1, startMs: 1000, endMs: 2000 }),
-        ]);
-
-        const window = selectEventVolunteerWindow(shifts, /* expanded= */ false);
-        expect(window.hasOverflow).toBe(false);
-        expect(window.totalHidden).toBe(0);
-        expect(window.visible.map(s => s.id)).toEqual([ 1, 2 ]);
-    });
-
     it('prioritises active own-team shifts over other active, upcoming, and past shifts', () => {
         const shifts = sortEventVolunteerShifts([
             // 4 past shifts

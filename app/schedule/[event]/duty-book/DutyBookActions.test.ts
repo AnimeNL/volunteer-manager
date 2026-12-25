@@ -3,12 +3,13 @@
 
 import { buildTestEventState } from '@lib/test/eventState';
 import { spyOnAuthUser } from '@lib/test/authMock';
+import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { reportIncident } from './DutyBookActions';
 
-const mockInvalidateCache = vi.fn();
+const mockInvalidateCache = spyOnInvalidateCache();
 const mockLogRecord = spyOnRecordedLogs();
 const mockRequireScheduleAccess = vi.fn();
 const mockScheduleSummary = vi.fn();
@@ -18,14 +19,6 @@ spyOnAuthUser();
 vi.mock('../lib/access', () => ({
     requireScheduleAccess: (...args: unknown[]) => mockRequireScheduleAccess(...args),
 }));
-
-vi.mock('@lib/cache', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/cache')>();
-    return {
-        ...actual,
-        invalidateCache: (...args: unknown[]) => mockInvalidateCache(...args),
-    };
-});
 
 vi.mock('@lib/scheduler/tasks/DutyBookSummaryTask', () => ({
     DutyBookSummaryTask: {

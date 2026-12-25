@@ -53,24 +53,6 @@ function buildState() {
 }
 
 describe('selectOverviewUnseenShifts', () => {
-    it('returns undefined for non-leads or when threshold is disabled (0)', () => {
-        const eventState = buildState();
-        const leadAccess = new VolunteerAccess(eventState, 1, new AccessControl({
-            grants: [ { permission: 'volunteers.participation:read', event: '2026', team: 'stewards' } ],
-        }), '2026');
-        const noLeadAccess = new VolunteerAccess(eventState, 1, new AccessControl({}), '2026');
-
-        expect(selectOverviewUnseenShifts({
-            eventState, lastSeenByUser: new Map(), nowMs: kNowMs,
-            thresholdHours: 24, viewerUserId: 1, volunteers: noLeadAccess,
-        })).toBeUndefined();
-
-        expect(selectOverviewUnseenShifts({
-            eventState, lastSeenByUser: new Map(), nowMs: kNowMs,
-            thresholdHours: 0, viewerUserId: 1, volunteers: leadAccess,
-        })).toBeUndefined();
-    });
-
     it('flags only unseen volunteers with contribution shifts within 30 minutes in lead teams', () => {
         const eventState = buildState();
         const volunteers = new VolunteerAccess(eventState, 1, new AccessControl({

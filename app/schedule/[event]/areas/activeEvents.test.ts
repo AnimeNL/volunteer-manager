@@ -47,6 +47,7 @@ describe('getActiveProgramOverview', () => {
                 timeslot(2, 101, 10, 120, 180),   // later event on Main Stage
                 timeslot(3, 102, 11, -60, 240),   // 5h long-running (>= 3h threshold)
                 timeslot(4, 103, 20, -60, 60),    // 2h in single-activity location
+                timeslot(5, 101, 11, 300, 360),   // later event on Theatre 1 (multi-activity)
             ],
         });
 
@@ -58,23 +59,14 @@ describe('getActiveProgramOverview', () => {
                 { title: 'Bag Room', locationLabel: 'Bag Room' },
                 { title: 'All-Day Expo', locationLabel: 'Theatre 1 · Main Hall' },
             ]);
-    });
-
-    it('applies custom ongoingThresholdMinutes on the exact boundary', () => {
-        const program = programFor({
-            areas: [ { id: 1, name: 'Events', type: kActivityType.Program } ],
-            locations: [ { id: 10, areaId: 1, name: 'Room A', type: kActivityType.Program } ],
-            activities: [
-                { id: 100, title: 'Two-Hour Panel', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Later Panel', type: kActivityType.Program, visible: true },
-            ],
-            timeslots: [ timeslot(1, 100, 10, -60, 60), timeslot(2, 101, 10, 120, 180) ],
-        });
-
-        expect(getActiveProgramOverview(program, kNowMs, { ongoingThresholdMinutes: 120 }).ongoing)
-            .toHaveLength(1);
-        expect(getActiveProgramOverview(program, kNowMs, { ongoingThresholdMinutes: 180 }).main)
-            .toHaveLength(1);
+        expect([ ...countActiveEventsByArea(overview).entries() ]).toEqual([
+            [ 1, 2 ],
+            [ 2, 1 ],
+        ]);
+        expect(getActiveProgramOverview(program, kNowMs, { ongoingThresholdMinutes: 300 }).ongoing)
+            .toHaveLength(2);
+        expect(getActiveProgramOverview(program, kNowMs, { ongoingThresholdMinutes: 301 }).main)
+            .toHaveLength(2);
     });
 
     it('controls hidden and synthetic activities independently', () => {
@@ -131,43 +123,5 @@ describe('getActiveProgramOverview', () => {
 
         expect(getActiveProgramOverview(program, kNowMs).upcomingSoon.map(e => e.title))
             .toEqual([ 'Starts in 10m', 'Starts in 30m' ]);
-    });
-
-    it('counts only main and ongoing visible events per area', () => {
-        const program = programFor({
-            areas: [
-                { id: 1, name: 'Main Hall', type: kActivityType.Program },
-                { id: 2, name: 'Dealer Room', type: kActivityType.Program },
-            ],
-            locations: [
-                { id: 10, areaId: 1, name: 'Stage', type: kActivityType.Program },
-                { id: 20, areaId: 2, name: 'Dealer Room', type: kActivityType.Program },
-            ],
-            activities: [
-                { id: 100, title: 'Active Show', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Hidden Rehearsal', type: kActivityType.Program, visible: false },
-                { id: 102, title: 'Starting Soon', type: kActivityType.Program, visible: true },
-                { id: 103, title: 'Dealer Room', type: kActivityType.Program, visible: true },
-            ],
-            timeslots: [
-                timeslot(1, 100, 10, -15, 45),
-                timeslot(2, 101, 10, -10, 20),
-                timeslot(3, 102, 10, 10, 70),
-                timeslot(4, 103, 20, -60, 60),
-            ],
-            shifts: [ { id: 42, teamId: 1, name: 'Steward Patrol', locationId: 10 } ],
-            assignments: [
-                {
-                    id: 1, shiftId: 42, userId: 1,
-                    startMs: kNowMs - 5 * kMinuteMs, endMs: kNowMs + 55 * kMinuteMs,
-                },
-            ],
-        });
-
-        const overview = getActiveProgramOverview(program, kNowMs);
-        expect([ ...countActiveEventsByArea(overview).entries() ]).toEqual([
-            [ 1, 1 ],
-            [ 2, 1 ],
-        ]);
     });
 });
