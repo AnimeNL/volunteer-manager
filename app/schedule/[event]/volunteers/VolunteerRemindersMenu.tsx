@@ -228,7 +228,7 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
                             primary={label}
                             secondary={disabled ? missingHint : undefined} />
                         { channel === value &&
-                            <CheckIcon color="primary" fontSize="small" sx={{ ml: 1.5 }} /> }
+                            <CheckIcon color="inherit" fontSize="small" sx={{ ml: 1.5 }} /> }
                     </MenuItem>
                 )) }
             </Menu>

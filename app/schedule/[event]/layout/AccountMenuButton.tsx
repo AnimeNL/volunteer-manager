@@ -24,12 +24,11 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import SettingsBrightnessIcon from '@mui/icons-material/SettingsBrightness';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { useColorScheme } from '@mui/material/styles';
 
 import { Avatar } from '@components/Avatar';
 import { SearchClientCache } from '../search/SearchClientCache';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { clearOfflineScheduleCache } from './ScheduleOfflineSync';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { useInstallPrompt } from '../lib/installPrompt';
@@ -299,25 +298,21 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
 function ColorSchemeToggle() {
     const { mode, setMode } = useColorScheme();
 
-    function handleModeChange(_event: unknown, value: string | null) {
-        if (value === 'dark' || value === 'light' || value === 'system')
-            setMode(value);
-    }
-
     return (
-        <Box sx={{ px: 2, pt: 0.5 }}>
-            <ToggleButtonGroup exclusive fullWidth onChange={handleModeChange} size="small"
-                               value={mode ?? 'dark'}>
-                <ToggleButton aria-label="Light mode" value="light">
-                    <LightModeIcon fontSize="small" />
-                </ToggleButton>
-                <ToggleButton aria-label="System colour scheme" value="system">
-                    <SettingsBrightnessIcon fontSize="small" />
-                </ToggleButton>
-                <ToggleButton aria-label="Dark mode" value="dark">
-                    <DarkModeIcon fontSize="small" />
-                </ToggleButton>
-            </ToggleButtonGroup>
+        <Box sx={{ px: 1, pt: 0.5 }}>
+            <SegmentedControl
+                aria-label="Colour scheme"
+                onChange={setMode}
+                options={[
+                    { icon: <LightModeIcon fontSize="small" />, label: 'Light mode', value: 'light' },
+                    {
+                        icon: <SettingsBrightnessIcon fontSize="small" />,
+                        label: 'System colour scheme',
+                        value: 'system',
+                    },
+                    { icon: <DarkModeIcon fontSize="small" />, label: 'Dark mode', value: 'dark' },
+                ]}
+                value={mode ?? 'dark'} />
         </Box>
     );
 }

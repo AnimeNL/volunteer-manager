@@ -184,7 +184,7 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
                     </ListItemIcon>
                     <ListItemText primary="Include favourites" />
                     { includeFavourites &&
-                        <CheckIcon color="primary" fontSize="small" sx={{ ml: 1.5 }} /> }
+                        <CheckIcon color="inherit" fontSize="small" sx={{ ml: 1.5 }} /> }
                 </MenuItem>
 
                 <Divider sx={{ mt: 0.5 }} />

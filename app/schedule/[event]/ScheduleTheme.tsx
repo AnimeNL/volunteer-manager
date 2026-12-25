@@ -16,6 +16,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
+import { menuItemClasses } from '@mui/material/MenuItem';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { ThemeProvider, createTheme, styled, useColorScheme } from '@mui/material/styles';
 
@@ -429,8 +430,33 @@ const kThemeComponents: Partial<Components<Theme>> = {
         styleOverrides: {
             paper: ({ theme }) => ({
                 backgroundColor: (theme.vars || theme).palette.m3.dock,
+                borderRadius: 18,
                 marginTop: theme.spacing(1),
+                padding: theme.spacing(0.5),
             }),
+        },
+    },
+    MuiMenuItem: {
+        styleOverrides: {
+            root: ({ theme }) => {
+                const palette = (theme.vars || theme).palette;
+
+                return {
+                    borderRadius: kPillBorderRadius,
+                    marginInline: theme.spacing(0.5),
+                    minHeight: 38,
+                    paddingInline: theme.spacing(1.5),
+                    [`&.${menuItemClasses.selected}`]: {
+                        backgroundColor: palette.secondary.main,
+                        color: palette.secondary.contrastText,
+                        fontWeight: 600,
+                        '&:hover': {
+                            backgroundColor:
+                                mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
+                        },
+                    },
+                };
+            },
         },
     },
     MuiPaper: {
