@@ -17,6 +17,18 @@ const kDefaultOngoingThresholdMinutes = 180;
 const kMinutesToMs = 60 * 1000;
 
 /**
+ * Remaining time in the current block below which upcoming sessions from the next block are
+ * previewed inside the `Now` view.
+ */
+const kLookaheadTriggerMs = 60 * kMinutesToMs;
+
+/**
+ * Start-time window into the next block included inside the `Now` view once the look-ahead
+ * trigger threshold is reached (inclusive).
+ */
+const kLookaheadWindowMs = 15 * kMinutesToMs;
+
+/**
  * Logical hour of the morning at which a festival day starts.
  */
 const kLogicalDayStartHour = 4;
@@ -25,6 +37,11 @@ const kLogicalDayStartHour = 4;
  * Identifier for one of the four chronological time blocks within a festival day.
  */
 export type ProgrammeTimeBlockId = 'afternoon' | 'evening' | 'late-night' | 'morning';
+
+/**
+ * Selectable programme view entry: one of the four time blocks or the live `now` view.
+ */
+type ProgrammeBlockSelection = ProgrammeTimeBlockId | 'now';
 
 /**
  * Ordered metadata for the four time blocks within a logical festival day.
@@ -66,12 +83,26 @@ interface ProgrammeTimeBlock {
 }
 
 /**
+ * Live `Now` view data for the current logical day, holding active and upcoming sessions in the
+ * current block plus optional next-block look-ahead sessions near the block boundary.
+ */
+interface ProgrammeNowBlock {
+    blockId: ProgrammeTimeBlockId;
+    count: number;
+    lookahead: ProgrammeSession[];
+    lookaheadBlockLabel?: string;
+    lookaheadStartTime?: string;
+    sessions: ProgrammeSession[];
+}
+
+/**
  * Logical festival day containing ongoing/all-day spaces and non-empty chronological time blocks.
  */
 interface ProgrammeDay {
     blocks: ProgrammeTimeBlock[];
     dateKey: string;
     label: string;
+    now?: ProgrammeNowBlock;
     ongoing: ProgrammeSession[];
 }
 
@@ -80,7 +111,7 @@ interface ProgrammeDay {
  */
 export interface ProgrammeViewData {
     days: ProgrammeDay[];
-    defaultBlockId?: ProgrammeTimeBlockId;
+    defaultBlockId?: ProgrammeBlockSelection;
     defaultDayKey?: string;
 }
 
@@ -153,14 +184,19 @@ export class ProgrammeSchedule {
      */
     build(): ProgrammeViewData {
         const dayMap = new Map<string, DayAccumulator>();
+        const lookaheadSessions: ProgrammeSession[] = [];
         const currentTime = toEventTime(this.#nowMs, this.#timeZone);
         const currentLogicalDate = getLogicalDate(currentTime);
         const currentLogicalKey = currentLogicalDate.toString();
         const currentBlockId = ProgrammeSchedule.getTimeBlockForHour(currentTime.hour);
+        const nextBoundary =
+            getNextBlockBoundary(currentBlockId, currentLogicalDate, this.#timeZone);
+        const includeLookahead = nextBoundary.startMs > this.#nowMs &&
+            nextBoundary.startMs - this.#nowMs <= kLookaheadTriggerMs;
 
         const getOrCreateDay = (
             dateKey: string,
-            logicalDate: ReturnType<typeof getLogicalDate>): DayAccumulator =>
+            logicalDate: Temporal.PlainDate): DayAccumulator =>
         {
             let day = dayMap.get(dateKey);
             if (!day) {
@@ -228,8 +264,20 @@ export class ProgrammeSchedule {
                         const currentDay = getOrCreateDay(currentLogicalKey, currentLogicalDate);
                         addToBlock(currentDay, currentBlockId, session);
                     }
+
+                    if (includeLookahead &&
+                        slot.startMs >= nextBoundary.startMs &&
+                        slot.startMs <= nextBoundary.startMs + kLookaheadWindowMs)
+                    {
+                        lookaheadSessions.push(session);
+                    }
                 }
             }
+        }
+
+        if (lookaheadSessions.length > 0) {
+            lookaheadSessions.sort(compareSessions);
+            getOrCreateDay(currentLogicalKey, currentLogicalDate);
         }
 
         const days = [ ...dayMap.values() ]
@@ -252,19 +300,43 @@ export class ProgrammeSchedule {
                     });
                 }
 
+                let now: ProgrammeNowBlock | undefined;
+                if (day.dateKey === currentLogicalKey) {
+                    const currentBlockSessions = (day.blockMap.get(currentBlockId) ?? [])
+                        .filter(session => session.state !== 'past');
+
+                    if (currentBlockSessions.length > 0 || lookaheadSessions.length > 0) {
+                        now = {
+                            blockId: currentBlockId,
+                            count: currentBlockSessions.length + lookaheadSessions.length,
+                            lookahead: lookaheadSessions,
+                            lookaheadBlockLabel: lookaheadSessions.length > 0
+                                ? nextBoundary.label
+                                : undefined,
+                            lookaheadStartTime: lookaheadSessions.length > 0
+                                ? nextBoundary.startTime
+                                : undefined,
+                            sessions: currentBlockSessions,
+                        };
+                    }
+                }
+
                 return {
                     blocks,
                     dateKey: day.dateKey,
                     label: day.label,
+                    now,
                     ongoing: day.ongoing,
                 };
             });
 
         const activeDay = days.find(day => day.dateKey === currentLogicalKey) ?? days[0];
 
-        let defaultBlockId: ProgrammeTimeBlockId | undefined;
+        let defaultBlockId: ProgrammeBlockSelection | undefined;
         if (activeDay) {
-            if (activeDay.dateKey === currentLogicalKey &&
+            if (activeDay.dateKey === currentLogicalKey && activeDay.now) {
+                defaultBlockId = 'now';
+            } else if (activeDay.dateKey === currentLogicalKey &&
                 activeDay.blocks.some(block => block.id === currentBlockId))
             {
                 defaultBlockId = currentBlockId;
@@ -286,6 +358,39 @@ export class ProgrammeSchedule {
 
         return this.#program.getSingleActivityForLocation(slot.locationId) !== undefined;
     }
+}
+
+function getNextBlockBoundary(
+    blockId: ProgrammeTimeBlockId,
+    logicalDate: Temporal.PlainDate,
+    timeZone: string): { label: string; startMs: number; startTime: string }
+{
+    let targetDate = logicalDate;
+    let label: string;
+    let startTime: string;
+
+    switch (blockId) {
+        case 'morning':
+            label = 'Afternoon';
+            startTime = '13:00';
+            break;
+        case 'afternoon':
+            label = 'Evening';
+            startTime = '17:00';
+            break;
+        case 'evening':
+            label = 'Late night';
+            startTime = '21:00';
+            break;
+        case 'late-night':
+            targetDate = logicalDate.add({ days: 1 });
+            label = 'Morning';
+            startTime = '04:00';
+            break;
+    }
+
+    const boundary = targetDate.toZonedDateTime({ plainTime: startTime, timeZone });
+    return { label, startMs: boundary.epochMilliseconds, startTime };
 }
 
 function compareSessions(lhs: ProgrammeSession, rhs: ProgrammeSession): number {

@@ -95,7 +95,9 @@ describe('ProgrammeSchedule', () => {
             { id: 'evening', count: 1 },
         ]);
         expect(view.defaultDayKey).toBe('2026-06-05');
-        expect(view.defaultBlockId).toBe('evening');
+        expect(view.defaultBlockId).toBe('now');
+        expect(view.days[0].now?.blockId).toBe('evening');
+        expect(view.days[0].now?.sessions.map(s => s.title)).toEqual([ 'Cosplay Final' ]);
     });
 
     it('respects the 04:00 logical day rollover boundary for post-midnight sessions', () => {
@@ -240,7 +242,12 @@ describe('ProgrammeSchedule', () => {
             'Carryover Workshop',
             'Afternoon Panel',
         ]);
-        expect(view.defaultBlockId).toBe('afternoon');
+        expect(view.defaultBlockId).toBe('now');
+        expect(view.days[0].now?.blockId).toBe('afternoon');
+        expect(view.days[0].now?.sessions.map(s => s.title)).toEqual([
+            'Carryover Workshop',
+            'Afternoon Panel',
+        ]);
     });
 
     it('carries active sessions across the 04:00 logical day rollover', () => {
@@ -278,6 +285,124 @@ describe('ProgrammeSchedule', () => {
         expect(view.days[1].blocks.find(b => b.id === 'morning')?.sessions.map(s => s.title))
             .toEqual([ 'Overnight Screening' ]);
         expect(view.defaultDayKey).toBe('2026-06-06');
-        expect(view.defaultBlockId).toBe('morning');
+        expect(view.defaultBlockId).toBe('now');
+        expect(view.days[1].now?.blockId).toBe('morning');
+        expect(view.days[1].now?.sessions.map(s => s.title)).toEqual([ 'Overnight Screening' ]);
+    });
+
+    it('includes next-block look-ahead up to 15 minutes when <= 1 hour remains', () => {
+        const program = programFor({
+            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Main Stage', type: kActivityType.Program } ],
+            activities: [
+                { id: 100, title: 'Finished Talk', type: kActivityType.Program, visible: true },
+                { id: 101, title: 'Closing Panel', type: kActivityType.Program, visible: true },
+                { id: 102, title: 'Evening Start', type: kActivityType.Program, visible: true },
+                { id: 103, title: 'Evening +15m', type: kActivityType.Program, visible: true },
+                { id: 104, title: 'Evening +16m', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                {
+                    id: 1,
+                    activityId: 100,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T13:00:00+02:00'),
+                    endMs: ms('2026-06-05T14:00:00+02:00'),
+                },
+                {
+                    id: 2,
+                    activityId: 101,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T16:15:00+02:00'),
+                    endMs: ms('2026-06-05T17:15:00+02:00'),
+                },
+                {
+                    id: 3,
+                    activityId: 102,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T17:00:00+02:00'),
+                    endMs: ms('2026-06-05T18:00:00+02:00'),
+                },
+                {
+                    id: 4,
+                    activityId: 103,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T17:15:00+02:00'),
+                    endMs: ms('2026-06-05T18:15:00+02:00'),
+                },
+                {
+                    id: 5,
+                    activityId: 104,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T17:16:00+02:00'),
+                    endMs: ms('2026-06-05T18:16:00+02:00'),
+                },
+            ],
+        });
+
+        // 61 minutes before 17:00: no look-ahead yet.
+        const beforeTrigger = new ProgrammeSchedule(
+            program, kTimeZone, ms('2026-06-05T15:59:00+02:00')).build();
+        expect(beforeTrigger.days[0].now?.lookahead).toEqual([]);
+        expect(beforeTrigger.days[0].now?.lookaheadBlockLabel).toBeUndefined();
+
+        // Exact 60-minute boundary (16:00): includes 17:00 and 17:15, excludes 17:16.
+        const atTrigger = new ProgrammeSchedule(
+            program, kTimeZone, ms('2026-06-05T16:00:00+02:00')).build();
+        expect(atTrigger.days[0].now?.sessions.map(s => s.title)).toEqual([ 'Closing Panel' ]);
+        expect(atTrigger.days[0].now?.lookaheadBlockLabel).toBe('Evening');
+        expect(atTrigger.days[0].now?.lookaheadStartTime).toBe('17:00');
+        expect(atTrigger.days[0].now?.lookahead.map(s => s.title)).toEqual([
+            'Evening Start',
+            'Evening +15m',
+        ]);
+        expect(atTrigger.days[0].now?.count).toBe(3);
+
+        // 10 minutes before 17:00: still excludes finished talk and keeps 17:00–17:15 look-ahead.
+        const lateAfternoon = new ProgrammeSchedule(
+            program, kTimeZone, ms('2026-06-05T16:50:00+02:00')).build();
+        expect(lateAfternoon.days[0].now?.sessions.map(s => s.title)).toEqual([ 'Closing Panel' ]);
+        expect(lateAfternoon.days[0].now?.lookahead.map(s => s.title)).toEqual([
+            'Evening Start',
+            'Evening +15m',
+        ]);
+    });
+
+    it('includes next-day Morning look-ahead across the 04:00 rollover', () => {
+        const program = programFor({
+            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Stage', type: kActivityType.Program } ],
+            activities: [
+                { id: 100, title: 'Late Anime', type: kActivityType.Program, visible: true },
+                { id: 101, title: 'Early Yoga', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                {
+                    id: 1,
+                    activityId: 100,
+                    locationId: 10,
+                    startMs: ms('2026-06-06T02:00:00+02:00'),
+                    endMs: ms('2026-06-06T03:00:00+02:00'),
+                },
+                {
+                    id: 2,
+                    activityId: 101,
+                    locationId: 10,
+                    startMs: ms('2026-06-06T04:15:00+02:00'),
+                    endMs: ms('2026-06-06T05:00:00+02:00'),
+                },
+            ],
+        });
+
+        const view = new ProgrammeSchedule(
+            program, kTimeZone, ms('2026-06-06T03:30:00+02:00')).build();
+
+        expect(view.defaultDayKey).toBe('2026-06-05');
+        expect(view.defaultBlockId).toBe('now');
+        expect(view.days[0].now?.sessions).toEqual([]);
+        expect(view.days[0].now?.lookaheadBlockLabel).toBe('Morning');
+        expect(view.days[0].now?.lookaheadStartTime).toBe('04:00');
+        expect(view.days[0].now?.lookahead.map(s => s.title)).toEqual([ 'Early Yoga' ]);
+        expect(view.days[0].now?.count).toBe(1);
     });
 });
