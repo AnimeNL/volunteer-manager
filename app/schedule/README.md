@@ -194,7 +194,7 @@ Gives leads quick access to private team notes and direct contact buttons for ev
 their team.
 * Open a volunteer’s profile from **Volunteers**.
 * Use the phone or WhatsApp buttons to reach them directly.
-* Tap the collapsed **Private team notes** card on their profile to view or update notes (only
+* Tap the collapsed **Private notes** pill on their profile to view or update notes (only
   visible to leads).
 
 ### Updating Event Instructions for Your Team

@@ -29,7 +29,6 @@ import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { type ScheduleRowAccent, StatusIcon } from '../components/ScheduleRowPrimitives';
 import { VolunteerNotesCard } from './VolunteerNotesCard';
-import { VolunteerNotesEditor } from './VolunteerNotesEditor';
 import { VolunteerShiftDetails } from './VolunteerShiftDetails';
 import { getSchedulePath } from '../lib/navigationTypes';
 
@@ -193,20 +192,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
     const isBackupOnly = !openShiftsEnabled && backupOffersEnabled;
     const showOpenShiftsButton = isSelf && (openShiftCount > 0 || backupOffersEnabled);
 
-    const editableNotes = notes.filter(entry => entry.canEdit);
-    const hasExistingNotes = notes.some(entry => !!entry.notes);
     const hasMixedEntries = hasShifts && hasFavourites;
-
-    const notesAction = editableNotes.length > 0 && id !== undefined
-        ? (
-            <VolunteerNotesEditor
-                editableNotes={editableNotes}
-                eventSlug={eventSlug}
-                hasExistingNotes={hasExistingNotes}
-                userId={id}
-                volunteerName={name} />
-        )
-        : undefined;
 
     if (!days.length) {
         let emptyTitle: string;
@@ -239,7 +225,11 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
 
         return (
             <Stack spacing={2} useFlexGap>
-                <VolunteerNotesCard action={notesAction} notes={notes} />
+                <VolunteerNotesCard
+                    eventSlug={eventSlug}
+                    notes={notes}
+                    userId={id}
+                    volunteerName={name} />
                 <EmptyStateCard
                     action={emptyAction}
                     description={emptyDescription}
@@ -322,7 +312,11 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
 
     return (
         <Stack spacing={2} useFlexGap>
-            <VolunteerNotesCard action={notesAction} notes={notes} />
+            <VolunteerNotesCard
+                eventSlug={eventSlug}
+                notes={notes}
+                userId={id}
+                volunteerName={name} />
             { accessLevel === 'shared-shift' &&
                 <Alert severity="info">
                     <AlertTitle>Shared shift view</AlertTitle>
