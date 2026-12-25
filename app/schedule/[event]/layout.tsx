@@ -15,6 +15,7 @@ import { MobileNavigation } from './layout/MobileNavigation';
 import { ScheduleAutoRefresh } from './layout/ScheduleAutoRefresh';
 import { ScheduleOfflineSync } from './layout/ScheduleOfflineSync';
 import { ScheduleTheme } from './ScheduleTheme';
+import { ScheduleToastProvider } from './components/ScheduleToastProvider';
 import { computeM3ColorScheme, resolveThemeColor } from './lib/m3ColorScheme';
 import { formatDate } from '@lib/Temporal';
 import { getAuthenticationContext } from '@lib/auth';
@@ -129,42 +130,44 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule/[even
 
     return (
         <ScheduleTheme nonce={nonce} scheme={scheme} themeColor={themeColor}>
-            <NuqsAdapter>
-                <ScheduleAutoRefresh intervalSeconds={configuredCheckInRateSeconds} />
-                <Stack direction="row" sx={{
-                    flex: '1 1 auto',
-                    gap: { md: 1.5 },
-                    marginX: 'auto',
-                    maxWidth: { md: kDesktopMaxWidthPx },
-                    minHeight: { xs: 0, md: 'auto' },
-                    padding: { xs: 0, md: 1.5 },
-                    width: '100%',
-                }}>
-                    <DesktopNavigation eventSlug={eventSlug} />
-
-                    <Stack direction="column" spacing={1.5} sx={{
+            <ScheduleToastProvider>
+                <NuqsAdapter>
+                    <ScheduleAutoRefresh intervalSeconds={configuredCheckInRateSeconds} />
+                    <Stack direction="row" sx={{
                         flex: '1 1 auto',
+                        gap: { md: 1.5 },
+                        marginX: 'auto',
+                        maxWidth: { md: kDesktopMaxWidthPx },
                         minHeight: { xs: 0, md: 'auto' },
-                        minWidth: 0,
+                        padding: { xs: 0, md: 1.5 },
+                        width: '100%',
                     }}>
-                        <ScheduleApplicationBar
-                            checkInRateSeconds={configuredCheckInRateSeconds}
-                            eventSlug={eventSlug} />
-                        <Stack component="main" spacing={1.5} useFlexGap sx={{
-                            bgcolor: { xs: 'transparent', md: 'm3.sheet' },
-                            borderRadius: { md: `${kSheetBorderRadiusPx}px` },
+                        <DesktopNavigation eventSlug={eventSlug} />
+
+                        <Stack direction="column" spacing={1.5} sx={{
                             flex: '1 1 auto',
                             minHeight: { xs: 0, md: 'auto' },
                             minWidth: 0,
-                            p: { xs: 0, md: 1.5 },
                         }}>
-                            {props.children}
+                            <ScheduleApplicationBar
+                                checkInRateSeconds={configuredCheckInRateSeconds}
+                                eventSlug={eventSlug} />
+                            <Stack component="main" spacing={1.5} useFlexGap sx={{
+                                bgcolor: { xs: 'transparent', md: 'm3.sheet' },
+                                borderRadius: { md: `${kSheetBorderRadiusPx}px` },
+                                flex: '1 1 auto',
+                                minHeight: { xs: 0, md: 'auto' },
+                                minWidth: 0,
+                                p: { xs: 0, md: 1.5 },
+                            }}>
+                                {props.children}
+                            </Stack>
                         </Stack>
                     </Stack>
-                </Stack>
 
-                <MobileNavigation eventSlug={eventSlug} />
-            </NuqsAdapter>
+                    <MobileNavigation eventSlug={eventSlug} />
+                </NuqsAdapter>
+            </ScheduleToastProvider>
         </ScheduleTheme>
     );
 }
