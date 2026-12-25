@@ -59,6 +59,62 @@ export type BackupCancelState = 'available' | 'past-cutoff';
 export type ShiftOfferStatus = 'pending' | 'approved';
 
 /**
+ * Unified shift-offer action available on the signed-in volunteer's future shift.
+ */
+type ShiftOfferAction = 'chooser' | 'direct-offer' | 'past-cutoff';
+
+/**
+ * Available shift belonging to a teammate for swapping on the unified offer page.
+ */
+interface ShiftOfferAvailableShift {
+    assignmentId: number;
+    dayKey: string;
+    dayLabel: string;
+    fullTime: string;
+    startMs: number;
+    time: string;
+    title: string;
+}
+
+/**
+ * Teammate with at least one shift available for swapping on the unified offer page.
+ */
+interface ShiftOfferTeammate {
+    avatar?: string;
+    firstName: string;
+    id: number;
+    name: string;
+    role: string;
+    roleLeader?: boolean;
+    shifts: ShiftOfferAvailableShift[];
+}
+
+/**
+ * Data payload rendered on `/schedule/[event]/schedule/offer/[id]`.
+ */
+interface ShiftOfferPageData {
+    assignmentId: number;
+    canOfferToAnyone: boolean;
+    canSwap: boolean;
+    closedWithinCutoff: boolean;
+    cutoffMinutes: number;
+    days: SwapRosterDay[];
+    fullTime: string;
+    omittedTeammatesCount: number;
+    requiresOfferApproval: boolean;
+    teamName: string;
+    teammates: ShiftOfferTeammate[];
+    title: string;
+}
+
+/**
+ * Outcome of loading `/schedule/[event]/schedule/offer/[id]` for an assignment.
+ */
+type ShiftOfferLookupResult =
+    | { status: 'active-state' }
+    | { data: ShiftOfferPageData; status: 'ready' };
+
+/**
  * Expandable operational details for a scheduled shift on a volunteer's schedule.
  */
 export interface VolunteerShiftDetails {
@@ -86,6 +142,7 @@ export type VolunteerScheduleEntry =
         fullTime?: string;
         isPast: boolean;
         isSoleBackupCover?: boolean;
+        offerAction?: ShiftOfferAction;
         offerStatus?: ShiftOfferStatus;
         pendingSwap?: PendingShiftSwap;
         progress: number | undefined;
@@ -94,6 +151,7 @@ export type VolunteerScheduleEntry =
         startMs: number;
         state: 'active' | 'default' | 'past';
         swapTeamSlug?: string;
+        teamName?: string;
         time: string;
         title: string;
         type: 'shift';
@@ -614,6 +672,186 @@ export class VolunteerDirectory {
         };
     }
 
+    /**
+     * Loads the unified shift-offer and teammate-swap data for `assignmentId` owned by the
+     * signed-in volunteer, or returns `{ status: 'active-state' }` when an offer or pending swap
+     * already exists. Returns `undefined` when the assignment is missing or ineligible.
+     */
+    async getShiftOfferData(assignmentId: number): Promise<ShiftOfferLookupResult | undefined> {
+        const state = this.#resolveState();
+        if (!state)
+            return undefined;
+
+        const { eventState, volunteerAccess } = state;
+        const { currentTime, event, user } = this.#context;
+        const nowMs = currentTime.epochMilliseconds;
+
+        const assignment = eventState.shifts.getAssignment(assignmentId);
+        const shift = assignment ? eventState.shifts.getShift(assignment.shiftId) : undefined;
+        const team = assignment ? eventState.volunteers.getTeam(assignment.teamId) : undefined;
+
+        if (!assignment ||
+            !isTransferableShift(shift) ||
+            assignment.userId !== user.id ||
+            assignment.startMs <= nowMs ||
+            !team ||
+            !volunteerAccess.canSeeTeam(team.id))
+        {
+            return undefined;
+        }
+
+        const [ settings, hasPendingSwap ] = await Promise.all([
+            readSettings([
+                'schedule-enable-shift-offers',
+                'schedule-enable-shift-swaps',
+                'schedule-shift-offer-cutoff-minutes',
+            ]),
+            new ShiftSwapStore(event, eventState, nowMs).hasPendingOutgoingSwap(
+                user.id, assignment.id),
+        ]);
+
+        if (assignment.available || assignment.offerRequestedMs !== undefined || hasPendingSwap)
+            return { status: 'active-state' };
+
+        const offersEnabled = Boolean(settings['schedule-enable-shift-offers']);
+        const canSwap = Boolean(settings['schedule-enable-shift-swaps'] && team.enableShiftSwaps);
+        const cutoffMinutes = settings['schedule-shift-offer-cutoff-minutes'] ?? 30;
+        const withinCutoff =
+            cutoffMinutes > 0 && assignment.startMs - nowMs <= cutoffMinutes * 60 * 1000;
+        const canOfferToAnyone = offersEnabled && !withinCutoff;
+        const closedWithinCutoff = offersEnabled && withinCutoff;
+
+        if (!canOfferToAnyone && !canSwap)
+            return undefined;
+
+        const start = toEventTime(assignment.startMs, eventState.timeZone);
+        const end = toEventTime(assignment.endMs, eventState.timeZone);
+        const fullTime = formatTimeRange(start, end, { includeDay: true });
+
+        const { days, omittedTeammatesCount, teammates } = canSwap
+            ? this.#collectAvailableSwapTeammates(state, team, assignment, nowMs)
+            : { days: [], omittedTeammatesCount: 0, teammates: [] };
+
+        return {
+            status: 'ready',
+            data: {
+                assignmentId: assignment.id,
+                canOfferToAnyone,
+                canSwap,
+                closedWithinCutoff,
+                cutoffMinutes,
+                days,
+                fullTime,
+                omittedTeammatesCount,
+                requiresOfferApproval: Boolean(team.shiftOfferApproval),
+                teamName: team.name,
+                teammates,
+                title: shift.name,
+            },
+        };
+    }
+
+    #collectAvailableSwapTeammates(
+        state: ResolvedVolunteerState,
+        team: EventTeam,
+        targetAssignment: EventShiftAssignment,
+        nowMs: number,
+    ): {
+        days: SwapRosterDay[];
+        omittedTeammatesCount: number;
+        teammates: ShiftOfferTeammate[];
+    } {
+        const { eventState, volunteerAccess } = state;
+        const viewerId = this.#context.user.id;
+        const viewerAssignments = eventState.shifts.getAssignmentsForVolunteer(viewerId);
+        const dayMap = new Map<string, string>();
+        const teammates: ShiftOfferTeammate[] = [];
+        let totalOtherTeammates = 0;
+
+        for (const volunteer of eventState.volunteers.getVolunteers({ teamId: team.id })) {
+            if (volunteer.id === viewerId)
+                continue;
+
+            totalOtherTeammates++;
+
+            const teammateAssignments = eventState.shifts.getAssignmentsForVolunteer(volunteer.id);
+            const availableShifts: ShiftOfferAvailableShift[] = [];
+
+            for (const assignment of teammateAssignments) {
+                if (assignment.teamId !== team.id ||
+                    assignment.startMs <= nowMs ||
+                    assignment.available ||
+                    assignment.offerRequestedMs !== undefined ||
+                    !volunteerAccess.canSeeShift(assignment.id))
+                {
+                    continue;
+                }
+
+                const shift = eventState.shifts.getShift(assignment.shiftId);
+                if (!isTransferableShift(shift))
+                    continue;
+
+                const isSameShift = assignment.shiftId === targetAssignment.shiftId &&
+                    assignment.startMs === targetAssignment.startMs &&
+                    assignment.endMs === targetAssignment.endMs;
+                if (isSameShift)
+                    continue;
+
+                if (this.#hasOverlap(
+                    viewerAssignments, assignment.startMs, assignment.endMs, targetAssignment.id) ||
+                    this.#hasOverlap(
+                        teammateAssignments, targetAssignment.startMs, targetAssignment.endMs,
+                        assignment.id))
+                {
+                    continue;
+                }
+
+                const start = toEventTime(assignment.startMs, eventState.timeZone);
+                const end = toEventTime(assignment.endMs, eventState.timeZone);
+                const logicalDate = getLogicalDate(start);
+                const dayKey = logicalDate.toString();
+                const dayLabel = formatDate(logicalDate, 'ddd');
+                dayMap.set(dayKey, dayLabel);
+
+                availableShifts.push({
+                    assignmentId: assignment.id,
+                    dayKey,
+                    dayLabel,
+                    fullTime: formatTimeRange(start, end, { includeDay: true }),
+                    startMs: assignment.startMs,
+                    time: formatTimeRange(start, end),
+                    title: shift.name,
+                });
+            }
+
+            if (!availableShifts.length)
+                continue;
+
+            availableShifts.sort((lhs, rhs) => lhs.startMs - rhs.startMs);
+            const role = eventState.volunteers.getVolunteerRole(volunteer.id, team.id);
+            teammates.push({
+                avatar: volunteer.avatar,
+                firstName: volunteer.firstName,
+                id: volunteer.id,
+                name: volunteer.name,
+                role: role?.name ?? team.title,
+                roleLeader: role?.isLeader ? true : undefined,
+                shifts: availableShifts,
+            });
+        }
+
+        teammates.sort((lhs, rhs) => kNameCollator.compare(lhs.name, rhs.name));
+        const days = [ ...dayMap.entries() ]
+            .sort(([ lhs ], [ rhs ]) => lhs.localeCompare(rhs))
+            .map(([ dateKey, label ]) => ({ dateKey, label }));
+
+        return {
+            days,
+            omittedTeammatesCount: totalOtherTeammates - teammates.length,
+            teammates,
+        };
+    }
+
     #resolveState(): ResolvedVolunteerState | undefined {
         const { eventState, volunteers } = this.#context;
         if (!eventState)
@@ -901,6 +1139,18 @@ export class VolunteerDirectory {
                 ? team.slug
                 : undefined;
 
+            let offerAction: ShiftOfferAction | undefined;
+            if (options.isSelf && isFutureShift && !isSelfOfferedBackup &&
+                isTransferableShift(shift) && !offerStatus && !pendingSwap)
+            {
+                if (options.swapsEnabled && team?.enableShiftSwaps)
+                    offerAction = 'chooser';
+                else if (options.offersEnabled && !withinCutoff)
+                    offerAction = 'direct-offer';
+                else if (options.offersEnabled && withinCutoff)
+                    offerAction = 'past-cutoff';
+            }
+
             entries.push({
                 activityId: scheduleProgram.getActivityIdForShift(shift.id),
                 assignmentId: assignment.id,
@@ -911,6 +1161,7 @@ export class VolunteerDirectory {
                 fullTime: formatTimeRange(start, end, { includeDay: true }),
                 isPast,
                 isSoleBackupCover,
+                offerAction,
                 offerStatus,
                 pendingSwap,
                 progress,
@@ -925,6 +1176,7 @@ export class VolunteerDirectory {
                 startMs: assignment.startMs,
                 state: timingState,
                 swapTeamSlug,
+                teamName: team?.name,
                 time: formatTimeRange(start, end),
                 title: shift.name,
                 type: 'shift',

@@ -274,6 +274,14 @@ export class ShiftSwapStore {
     }
 
     /**
+     * Returns whether `userId` has an active pending outgoing shift swap for `scheduleId`.
+     */
+    async hasPendingOutgoingSwap(userId: number, scheduleId: number): Promise<boolean> {
+        const rows = await this.#selectActivePendingRows('outgoing', userId);
+        return rows.some(row => row.requesterScheduleId === scheduleId);
+    }
+
+    /**
      * Loads active pending incoming shift swaps addressed to `userId`, ordered by the recipient's
      * shift start time. Excludes offered shifts and teams with shift swaps disabled.
      */

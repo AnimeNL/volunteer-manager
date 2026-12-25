@@ -496,4 +496,152 @@ describe('volunteerData', () => {
                 expect(thirteenEntry.shiftDetails.after).toHaveLength(1);
             }
         });
+
+    it('loads unified offer data, omits overlapping teammates, and tracks omitted count',
+        async () =>
+    {
+        mockReadSetting.mockResolvedValue(true);
+
+        const baseOptions: BuildTestEventStateOptions = {
+            shifts: [
+                { id: 1, teamId: 1, name: 'Main Stage', countsContribution: true },
+                { id: 2, teamId: 1, name: 'Info Desk', countsContribution: true },
+                { id: 3, teamId: 1, name: 'Backup', countsContribution: false },
+            ],
+            assignments: [
+                // Viewer (10): Saturday 14:00-16:00 + Sunday 10:00-12:00
+                { id: 101, shiftId: 1, userId: 10, startMs: kSat('14:00'), endMs: kSat('16:00') },
+                { id: 102, shiftId: 2, userId: 10,
+                    startMs: ms('2026-06-07T10:00:00+02:00'),
+                    endMs: ms('2026-06-07T12:00:00+02:00') },
+                // Zara (20): available Sunday 14:00-16:00 + overlapping Sun 10:00-12:00
+                { id: 201, shiftId: 2, userId: 20,
+                    startMs: ms('2026-06-07T14:00:00+02:00'),
+                    endMs: ms('2026-06-07T16:00:00+02:00') },
+                { id: 202, shiftId: 1, userId: 20,
+                    startMs: ms('2026-06-07T10:00:00+02:00'),
+                    endMs: ms('2026-06-07T12:00:00+02:00') },
+                // Aaron (30): available Saturday 18:00-20:00
+                { id: 301, shiftId: 2, userId: 30, startMs: kSat('18:00'), endMs: kSat('20:00') },
+                // Clasher (40): only overlapping shift at Saturday 14:00-16:00 (omitted)
+                { id: 401, shiftId: 1, userId: 40, startMs: kSat('14:00'), endMs: kSat('16:00') },
+                // BackupOnly (50): only non-contributing backup shift (omitted)
+                { id: 501, shiftId: 3, userId: 50, startMs: kSat('18:00'), endMs: kSat('20:00') },
+            ],
+            teams: [ { id: 1, slug: 'stewards', name: 'Stewards', enableShiftSwaps: true,
+                shiftOfferApproval: true } ],
+            volunteers: [
+                { id: 10, name: 'Alex', firstName: 'Alex',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 20, name: 'Zara', firstName: 'Zara',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 30, name: 'Aaron', firstName: 'Aaron',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 40, name: 'Clasher', firstName: 'Clasher',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 50, name: 'BackupOnly', firstName: 'BackupOnly',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+            ],
+        };
+
+        mockConnection.expect('selectManyRows', () => []);
+        const ready = await new VolunteerDirectory(makeContext(baseOptions))
+            .getShiftOfferData(101);
+        expect(ready?.status).toBe('ready');
+        if (ready?.status === 'ready') {
+            expect(ready.data.canOfferToAnyone).toBe(true);
+            expect(ready.data.canSwap).toBe(true);
+            expect(ready.data.closedWithinCutoff).toBe(false);
+            expect(ready.data.requiresOfferApproval).toBe(true);
+            expect(ready.data.omittedTeammatesCount).toBe(2);
+            expect(ready.data.days).toEqual([
+                { dateKey: '2026-06-06', label: 'Sat' },
+                { dateKey: '2026-06-07', label: 'Sun' },
+            ]);
+            expect(ready.data.teammates.map(t => ({
+                name: t.name,
+                shiftIds: t.shifts.map(s => s.assignmentId),
+            }))).toEqual([
+                { name: 'Aaron', shiftIds: [ 301 ] },
+                { name: 'Zara', shiftIds: [ 201 ] },
+            ]);
+        }
+
+        // Pending outgoing swap returns active-state so the route redirects back to schedule:
+        mockConnection.expect('selectManyRows', () => [
+            { requesterScheduleId: 101, requesterUserId: 10, swapId: 1, swapToken: 't1',
+                targetScheduleId: 301, targetUserId: 30, teamId: 1 },
+        ]);
+        expect(await new VolunteerDirectory(makeContext(baseOptions)).getShiftOfferData(101))
+            .toEqual({ status: 'active-state' });
+
+        // Inside the 30-min cut-off: open offers close while swaps remain open if enabled:
+        const cutoffContext = makeContext(baseOptions, {
+            currentTime: zdt('2026-06-06T13:45:00+02:00'),
+        });
+        mockConnection.expect('selectManyRows', () => []);
+        const cutoffResult = await new VolunteerDirectory(cutoffContext).getShiftOfferData(101);
+        expect(cutoffResult?.status).toBe('ready');
+        if (cutoffResult?.status === 'ready') {
+            expect(cutoffResult.data.canOfferToAnyone).toBe(false);
+            expect(cutoffResult.data.closedWithinCutoff).toBe(true);
+            expect(cutoffResult.data.canSwap).toBe(true);
+        }
+
+        // Inside cut-off with swaps disabled on the team -> ineligible (undefined):
+        const offersOnlyCutoff = makeContext({
+            ...baseOptions,
+            teams: [ { id: 1, slug: 'stewards', name: 'Stewards', enableShiftSwaps: false } ],
+        }, { currentTime: zdt('2026-06-06T13:45:00+02:00') });
+        mockConnection.expect('selectManyRows', () => []);
+        expect(await new VolunteerDirectory(offersOnlyCutoff).getShiftOfferData(101))
+            .toBeUndefined();
+    });
+
+    it('derives unified offerAction on own schedule across cut-off, team flags, and active state',
+        async () =>
+    {
+        mockReadSetting.mockResolvedValue(true);
+
+        const options: BuildTestEventStateOptions = {
+            shifts: [
+                { id: 1, teamId: 1, name: 'Swap Team Shift', countsContribution: true },
+                { id: 2, teamId: 2, name: 'Offer Only Shift', countsContribution: true },
+            ],
+            assignments: [
+                // Swap-enabled team, inside cut-off (still 'chooser' because swaps stay open):
+                { id: 101, shiftId: 1, userId: 10, startMs: kSat('13:15'), endMs: kSat('14:00') },
+                // Offers-only team, inside cut-off ('past-cutoff'):
+                { id: 102, shiftId: 2, userId: 10, startMs: kSat('13:20'), endMs: kSat('14:00') },
+                // Offers-only team, outside cut-off ('direct-offer'):
+                { id: 103, shiftId: 2, userId: 10, startMs: kSat('16:00'), endMs: kSat('17:00') },
+                // Offered shift -> offerAction suppressed:
+                { id: 104, shiftId: 1, userId: 10, startMs: kSat('18:00'), endMs: kSat('19:00'),
+                    available: true },
+            ],
+            teams: [
+                { id: 1, slug: 'stewards', name: 'Stewards', enableShiftSwaps: true },
+                { id: 2, slug: 'crew', name: 'Crew', enableShiftSwaps: false },
+            ],
+            volunteers: [
+                { id: 10, name: 'Alex', firstName: 'Alex',
+                    participations: [
+                        { teamId: 1, roleId: 1 },
+                        { teamId: 2, roleId: 1 },
+                    ] },
+            ],
+        };
+
+        mockConnection.expect('selectManyRows', () => []);
+        const schedule = await new VolunteerDirectory(makeContext(options)).getSchedule(10, {
+            offerSettings: { 'schedule-enable-shift-offers': true },
+        });
+        const entries = schedule?.days[0]?.entries.filter(e => e.type === 'shift') ?? [];
+        expect(entries.map(e => ({ id: e.assignmentId, offerAction: e.offerAction }))).toEqual([
+            { id: 101, offerAction: 'chooser' },
+            { id: 102, offerAction: 'past-cutoff' },
+            { id: 103, offerAction: 'direct-offer' },
+            { id: 104, offerAction: undefined },
+        ]);
+    });
 });
