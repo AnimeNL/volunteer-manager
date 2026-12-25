@@ -1,0 +1,194 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import { type BuildTestEventStateOptions, buildTestEventState, ms } from '@lib/test/eventState';
+import { ProgrammeSchedule } from './programmeData';
+
+import { kActivityType } from '@lib/database';
+
+const kTimeZone = 'Europe/Amsterdam';
+
+function programFor(options: BuildTestEventStateOptions) {
+    return buildTestEventState(options).scheduleProgram;
+}
+
+describe('ProgrammeSchedule', () => {
+    it('buckets sessions into chronological blocks, hides empty blocks, and excludes synthetic shifts', () => {
+        const program = programFor({
+            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Main Stage', type: kActivityType.Program } ],
+            activities: [
+                { id: 100, title: 'Opening Talk', type: kActivityType.Program, visible: true },
+                { id: 101, title: 'Afternoon Panel', type: kActivityType.Program, visible: true },
+                { id: 102, title: 'Cosplay Final', type: kActivityType.Program, visible: true },
+                { id: 103, title: 'Midnight Concert', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                {
+                    id: 1,
+                    activityId: 100,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T10:30:00+02:00'),
+                    endMs: ms('2026-06-05T11:30:00+02:00'),
+                },
+                {
+                    id: 2,
+                    activityId: 101,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T13:00:00+02:00'),
+                    endMs: ms('2026-06-05T14:00:00+02:00'),
+                },
+                {
+                    id: 3,
+                    activityId: 102,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T17:00:00+02:00'),
+                    endMs: ms('2026-06-05T18:30:00+02:00'),
+                },
+                {
+                    id: 4,
+                    activityId: 103,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T21:00:00+02:00'),
+                    endMs: ms('2026-06-05T22:30:00+02:00'),
+                },
+                // Saturday has only Morning and Evening (Afternoon & Late night should be omitted).
+                {
+                    id: 5,
+                    activityId: 100,
+                    locationId: 10,
+                    startMs: ms('2026-06-06T12:59:00+02:00'),
+                    endMs: ms('2026-06-06T13:30:00+02:00'),
+                },
+                {
+                    id: 6,
+                    activityId: 102,
+                    locationId: 10,
+                    startMs: ms('2026-06-06T20:59:00+02:00'),
+                    endMs: ms('2026-06-06T21:30:00+02:00'),
+                },
+            ],
+            shifts: [ { id: 42, teamId: 1, name: 'Steward Patrol', locationId: 10 } ],
+            assignments: [
+                {
+                    id: 1,
+                    shiftId: 42,
+                    userId: 1,
+                    startMs: ms('2026-06-05T14:00:00+02:00'),
+                    endMs: ms('2026-06-05T16:00:00+02:00'),
+                },
+            ],
+        });
+
+        const view = new ProgrammeSchedule(
+            program, kTimeZone, ms('2026-06-05T17:30:00+02:00')).build();
+
+        expect(view.days).toHaveLength(2);
+        expect(view.days[0].blocks.map(b => ({ id: b.id, count: b.count }))).toEqual([
+            { id: 'morning', count: 1 },
+            { id: 'afternoon', count: 1 },
+            { id: 'evening', count: 1 },
+            { id: 'late-night', count: 1 },
+        ]);
+        expect(view.days[1].blocks.map(b => ({ id: b.id, count: b.count }))).toEqual([
+            { id: 'morning', count: 1 },
+            { id: 'evening', count: 1 },
+        ]);
+        expect(view.defaultDayKey).toBe('2026-06-05');
+        expect(view.defaultBlockId).toBe('evening');
+    });
+
+    it('respects the 04:00 logical day rollover boundary for post-midnight sessions', () => {
+        const program = programFor({
+            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Stage', type: kActivityType.Program } ],
+            activities: [
+                { id: 100, title: 'Late Anime', type: kActivityType.Program, visible: true },
+                { id: 101, title: 'Early Yoga', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                // 03:59 on Saturday belongs to Friday Late night.
+                {
+                    id: 1,
+                    activityId: 100,
+                    locationId: 10,
+                    startMs: ms('2026-06-06T03:59:00+02:00'),
+                    endMs: ms('2026-06-06T04:30:00+02:00'),
+                },
+                // 04:00 on Saturday starts Saturday Morning.
+                {
+                    id: 2,
+                    activityId: 101,
+                    locationId: 10,
+                    startMs: ms('2026-06-06T04:00:00+02:00'),
+                    endMs: ms('2026-06-06T05:00:00+02:00'),
+                },
+            ],
+        });
+
+        const view = new ProgrammeSchedule(
+            program, kTimeZone, ms('2026-06-01T10:00:00+02:00')).build();
+
+        expect(view.days.map(d => d.dateKey)).toEqual([ '2026-06-05', '2026-06-06' ]);
+        expect(view.days[0].blocks.map(b => b.id)).toEqual([ 'late-night' ]);
+        expect(view.days[0].blocks[0].sessions.map(s => s.title)).toEqual([ 'Late Anime' ]);
+        expect(view.days[1].blocks.map(b => b.id)).toEqual([ 'morning' ]);
+        expect(view.days[1].blocks[0].sessions.map(s => s.title)).toEqual([ 'Early Yoga' ]);
+
+        // Pre-event defaults to first day and its first non-empty block.
+        expect(view.defaultDayKey).toBe('2026-06-05');
+        expect(view.defaultBlockId).toBe('late-night');
+    });
+
+    it('separates ongoing and single-activity spaces from timed blocks', () => {
+        const program = programFor({
+            areas: [
+                { id: 1, name: 'Main Hall', type: kActivityType.Program },
+                { id: 2, name: 'Dealer Room', type: kActivityType.Program },
+            ],
+            locations: [
+                { id: 10, areaId: 1, name: 'Theatre', type: kActivityType.Program },
+                { id: 20, areaId: 2, name: 'Dealer Room', type: kActivityType.Program },
+            ],
+            activities: [
+                { id: 100, title: 'Short Panel', type: kActivityType.Program, visible: true },
+                { id: 101, title: 'All-Day Marathon', type: kActivityType.Program, visible: true },
+                { id: 102, title: 'Dealer Room', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                {
+                    id: 1,
+                    activityId: 100,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T14:00:00+02:00'),
+                    endMs: ms('2026-06-05T15:00:00+02:00'),
+                },
+                {
+                    id: 2,
+                    activityId: 101,
+                    locationId: 10,
+                    startMs: ms('2026-06-05T10:00:00+02:00'),
+                    endMs: ms('2026-06-05T14:00:00+02:00'),
+                },
+                {
+                    id: 3,
+                    activityId: 102,
+                    locationId: 20,
+                    startMs: ms('2026-06-05T10:00:00+02:00'),
+                    endMs: ms('2026-06-05T12:00:00+02:00'),
+                },
+            ],
+        });
+
+        const view = new ProgrammeSchedule(
+            program, kTimeZone, ms('2026-06-05T11:00:00+02:00')).build();
+
+        expect(view.days[0].ongoing.map(s => s.title)).toEqual([
+            'Dealer Room',
+            'All-Day Marathon',
+        ]);
+        expect(view.days[0].blocks.map(b => b.id)).toEqual([ 'afternoon' ]);
+        // Current block (morning) is empty, so smart default falls back to first non-empty block.
+        expect(view.defaultBlockId).toBe('afternoon');
+    });
+});
