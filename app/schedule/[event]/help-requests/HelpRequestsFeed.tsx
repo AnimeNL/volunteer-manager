@@ -27,7 +27,6 @@ import { ExpandableScheduleGroup, ExpandableScheduleRow }
     from '../components/ExpandableScheduleRow';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { ScheduleSection } from '../components/ScheduleSection';
-import { StatusChip } from '../components/ScheduleChips';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { mixColor } from '../lib/scheduleStyles';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
@@ -125,9 +124,10 @@ function ActiveHelpRequestCard(props: {
                         </Typography>
                     </Box>
 
-                    <StatusChip
+                    <Chip
+                        color={isPending ? 'error' : 'warning'}
                         label={statusLabel}
-                        severity={isPending ? 'error' : 'warning'} />
+                        variant="tonal" />
                 </Stack>
 
                 <Divider sx={{ my: 1.25 }} />

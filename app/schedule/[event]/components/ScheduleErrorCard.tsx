@@ -7,6 +7,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Chip from '@mui/material/Chip';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import SearchOffOutlinedIcon from '@mui/icons-material/SearchOffOutlined';
@@ -15,7 +16,6 @@ import Typography from '@mui/material/Typography';
 
 import { IconBadge } from './IconBadge';
 import { Page } from './Page';
-import { StatusChip } from './ScheduleChips';
 import { mixColor } from '../lib/scheduleStyles';
 
 /**
@@ -89,7 +89,7 @@ export function ScheduleErrorCard(props: ScheduleErrorCardProps) {
                                 {renderStatusIcon(props.statusCode)}
                             </IconBadge>
                         </Box>
-                        <StatusChip label={`Error ${props.statusCode}`} severity={tone} />
+                        <Chip color={tone} label={`Error ${props.statusCode}`} variant="tonal" />
                         <Stack spacing={0.5} sx={{ alignItems: 'center', maxWidth: 380 }}>
                             <Typography component="h1" variant="h6">
                                 {props.title}

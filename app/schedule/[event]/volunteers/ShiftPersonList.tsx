@@ -7,12 +7,12 @@ import Link from '@app/LinkProxy';
 import { useState } from 'react';
 
 import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import MuiLink from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { VolunteerShiftPerson } from './VolunteerDirectory';
-import { ExpandChip } from '../components/ExpandChip';
 import { TeamDot } from '../components/TeamDot';
 import { getSchedulePath } from '../lib/navigationTypes';
 
@@ -118,8 +118,9 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
             </Stack>
             { hasMobileOverflow &&
                 <Box sx={{ display: hasDesktopOverflow ? undefined : { md: 'none' }, pt: 0.5 }}>
-                    <ExpandChip
+                    <Chip
                         clickable
+                        color="primary"
                         label={
                             <>
                                 { expanded && 'Show fewer' }
@@ -141,7 +142,8 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
                             </>
                         }
                         onClick={() => setExpanded(prev => !prev)}
-                        size="small" />
+                        size="small"
+                        variant="tonal" />
                 </Box> }
         </>
     );

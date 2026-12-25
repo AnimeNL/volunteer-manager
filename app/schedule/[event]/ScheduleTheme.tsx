@@ -56,6 +56,12 @@ declare module '@mui/material/styles' {
     }
 }
 
+declare module '@mui/material/Chip' {
+    interface ChipPropsVariantOverrides {
+        tonal: true;
+    }
+}
+
 /**
  * The Inter font, loaded through Next.js' font stack, matching the administration panel.
  */
@@ -325,39 +331,108 @@ const kThemeComponents: Partial<Components<Theme>> = {
     },
     MuiChip: {
         styleOverrides: {
-            root: ({ theme }) => ({
-                ...theme.typography.caption,
-                borderRadius: kPillBorderRadius,
-                fontVariantNumeric: 'tabular-nums',
-                fontWeight: 600,
-                height: 22,
-                minWidth: 22,
-            }),
-            sizeSmall: ({ theme }) => ({
-                height: 19,
-                minWidth: 20,
-                [`& .${chipClasses.label}`]: {
-                    paddingLeft: theme.spacing(0.625),
-                    paddingRight: theme.spacing(0.625),
-                },
-                [`& .${chipClasses.icon}`]: {
-                    fontSize: 'inherit',
-                    marginLeft: theme.spacing(0.5),
-                    marginRight: theme.spacing(-0.25),
-                },
-            }),
+            root: ({ theme }) => {
+                const palette = (theme.vars || theme).palette;
+
+                return {
+                    ...theme.typography.caption,
+                    borderRadius: kPillBorderRadius,
+                    fontVariantNumeric: 'tabular-nums',
+                    fontWeight: 600,
+                    height: 22,
+                    minWidth: 22,
+                    variants: [
+                        {
+                            props: { size: 'small' },
+                            style: {
+                                height: 19,
+                                minWidth: 20,
+                                [`& .${chipClasses.label}`]: {
+                                    paddingLeft: theme.spacing(0.625),
+                                    paddingRight: theme.spacing(0.625),
+                                },
+                                [`& .${chipClasses.icon}`]: {
+                                    fontSize: 'inherit',
+                                    marginLeft: theme.spacing(0.5),
+                                    marginRight: theme.spacing(-0.25),
+                                },
+                            },
+                        },
+                        {
+                            props: { color: 'primary', variant: 'filled' },
+                            style: {
+                                backgroundColor: palette.primary.main,
+                                color: palette.primary.contrastText,
+                                fontWeight: 700,
+                            },
+                        },
+                        {
+                            props: { color: 'secondary', variant: 'filled' },
+                            style: {
+                                backgroundColor: palette.secondary.main,
+                                color: palette.secondary.contrastText,
+                            },
+                        },
+                        {
+                            props: { variant: 'tonal' },
+                            style: {
+                                lineHeight: 1,
+                                [`& .${chipClasses.label}`]: {
+                                    paddingLeft: theme.spacing(1),
+                                    paddingRight: theme.spacing(1),
+                                },
+                                [`& .${chipClasses.icon}`]: {
+                                    color: 'inherit',
+                                    fontSize: 'inherit',
+                                    marginLeft: theme.spacing(1),
+                                    marginRight: theme.spacing(-0.5),
+                                },
+                            },
+                        },
+                        {
+                            props: { color: 'secondary', variant: 'tonal' },
+                            style: {
+                                backgroundColor: palette.secondary.main,
+                                color: palette.secondary.contrastText,
+                            },
+                        },
+                        ...([ 'error', 'info', 'primary', 'success', 'warning' ] as const).map(
+                            color => ({
+                                props: { color, variant: 'tonal' as const },
+                                style: {
+                                    backgroundColor: mixColor(palette[color].main, 15),
+                                    boxShadow: `inset 0 0 0 1px ${mixColor(palette[color].main, 24)}`,
+                                    color: palette[color].main,
+                                    ...theme.applyStyles('dark', {
+                                        backgroundColor: mixColor(palette[color].main, 20),
+                                        boxShadow:
+                                            `inset 0 0 0 1px ${mixColor(palette[color].main, 30)}`,
+                                    }),
+                                },
+                            })),
+                        {
+                            props: { clickable: true, color: 'primary', variant: 'tonal' },
+                            style: {
+                                backgroundColor: mixColor(palette.primary.main, 14),
+                                boxShadow: 'none',
+                                height: 24,
+                                paddingLeft: theme.spacing(0.625),
+                                paddingRight: theme.spacing(0.625),
+                                '&:hover': {
+                                    backgroundColor: mixColor(palette.primary.main, 22),
+                                },
+                                [`& .${chipClasses.label}`]: {
+                                    paddingLeft: theme.spacing(0.625),
+                                    paddingRight: theme.spacing(0.625),
+                                },
+                            },
+                        },
+                    ],
+                };
+            },
             label: ({ theme }) => ({
                 paddingLeft: theme.spacing(0.75),
                 paddingRight: theme.spacing(0.75),
-            }),
-            colorPrimary: ({ theme }) => ({
-                backgroundColor: (theme.vars || theme).palette.primary.main,
-                color: (theme.vars || theme).palette.primary.contrastText,
-                fontWeight: 700,
-            }),
-            colorSecondary: ({ theme }) => ({
-                backgroundColor: (theme.vars || theme).palette.secondary.main,
-                color: (theme.vars || theme).palette.secondary.contrastText,
             }),
         },
     },

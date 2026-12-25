@@ -5,11 +5,11 @@
 
 import { useState } from 'react';
 
+import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { ScheduleListRowState } from '../../components/ScheduleListContext';
-import { ExpandChip } from '../../components/ExpandChip';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamDot } from '../../components/TeamDot';
@@ -93,13 +93,15 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
                 direction="row"
                 spacing={1.5}
                 sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                <ExpandChip
+                <Chip
                     clickable
+                    color="primary"
                     label={expanded
                         ? 'Show fewer'
                         : `Expand schedule (+${totalHidden} more)`}
                     onClick={() => setExpanded(prev => !prev)}
-                    size="small" />
+                    size="small"
+                    variant="tonal" />
                 { !expanded && !!hiddenHint &&
                     <Typography
                         color="textSecondary"

@@ -4,6 +4,7 @@
 import Link from '@app/LinkProxy';
 
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import Chip from '@mui/material/Chip';
 import Grid from '@mui/material/Grid';
 import MuiLink from '@mui/material/Link';
 import OutlinedFlagIcon from '@mui/icons-material/OutlinedFlag';
@@ -16,7 +17,6 @@ import type { BackupCancelState, PendingShiftSwap, ShiftOfferStatus, ShiftSwapSt
     VolunteerShiftDetails as VolunteerShiftDetailsData } from './VolunteerDirectory';
 import { ActionPillButton } from '../components/ActionPillButton';
 import { ShiftPersonList } from './ShiftPersonList';
-import { StatusChip } from '../components/ScheduleChips';
 import { VolunteerBackupCancelButton } from './VolunteerBackupCancelButton';
 import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
 import { VolunteerShiftOfferWarning } from './VolunteerShiftOfferWarning';
@@ -61,10 +61,11 @@ interface VolunteerShiftDetailsProps {
 function NoReliefIndicator(props: { variant: 'inline' | 'pill' }) {
     if (props.variant === 'pill') {
         return (
-            <StatusChip
+            <Chip
+                color="warning"
                 icon={ <OutlinedFlagIcon fontSize="inherit" /> }
                 label="No relief"
-                severity="warning" />
+                variant="tonal" />
         );
     }
 

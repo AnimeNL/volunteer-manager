@@ -3,20 +3,15 @@
 
 'use client';
 
-import ButtonBase from '@mui/material/ButtonBase';
+import type { ChipTypeMap } from '@mui/material/Chip';
+import type { ExtendButtonBase } from '@mui/material/ButtonBase';
 import CheckIcon from '@mui/icons-material/Check';
+import Chip, { chipClasses } from '@mui/material/Chip';
 import Tooltip from '@mui/material/Tooltip';
 import { styled } from '@mui/material/styles';
 
 import { TeamDot } from './TeamDot';
 import { mixColor } from '../lib/scheduleStyles';
-
-import { kPillBorderRadius } from '../Constants';
-
-/**
- * Semantic Material Design 3 severity tones supported by `<StatusChip>`.
- */
-type StatusChipSeverity = 'error' | 'info' | 'primary' | 'secondary' | 'success' | 'warning';
 
 /**
  * Props accepted by `<FilterChip>`.
@@ -54,47 +49,51 @@ interface FilterChipProps {
  */
 export function FilterChip(props: FilterChipProps) {
     const { active, colour, disabled = false, label, onClick } = props;
+    const icon = active
+        ? <CheckIcon fontSize="inherit" />
+        : (colour ? <TeamDot color={colour} size={8} /> : undefined);
 
     return (
         <StyledFilterChip
             active={active}
             aria-pressed={active}
+            clickable
+            component="button"
             disabled={disabled}
+            icon={icon}
+            label={label}
             onClick={onClick}
-            type="button">
-            { active && <CheckIcon fontSize="inherit" /> }
-            { !active && !!colour && <TeamDot color={colour} size={8} /> }
-            <span>{label}</span>
-        </StyledFilterChip>
+            type="button" />
     );
 }
 
-const StyledFilterChip = styled(ButtonBase, {
+const StyledFilterChip = styled(Chip, {
     shouldForwardProp: prop => prop !== 'active',
 })<{ active: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
-        alignItems: 'center',
         backgroundColor: palette.background.paper,
-        borderRadius: kPillBorderRadius,
         boxShadow: `inset 0 0 0 1px ${palette.divider}`,
         color: palette.text.secondary,
-        display: 'inline-flex',
         flexShrink: 0,
-        fontSize: theme.typography.caption.fontSize,
         fontWeight: 500,
         gap: theme.spacing(0.75),
         height: 30,
-        justifyContent: 'center',
         lineHeight: 1,
         paddingLeft: theme.spacing(1.5),
         paddingRight: theme.spacing(1.5),
         transition: theme.transitions.create([ 'background-color', 'color', 'transform' ], {
             duration: theme.transitions.duration.shorter,
         }),
-        whiteSpace: 'nowrap',
-
+        [`& .${chipClasses.icon}`]: {
+            color: 'inherit',
+            fontSize: 'inherit',
+            margin: 0,
+        },
+        [`& .${chipClasses.label}`]: {
+            padding: 0,
+        },
         '&:hover': {
             backgroundColor: palette.action.hover,
         },
@@ -105,14 +104,12 @@ const StyledFilterChip = styled(ButtonBase, {
             color: palette.text.disabled,
             opacity: 0.6,
         },
-
         '@media (prefers-reduced-motion: reduce)': {
             transition: 'none',
             '&:active': {
                 transform: 'none',
             },
         },
-
         variants: [
             {
                 props: { active: true },
@@ -129,87 +126,7 @@ const StyledFilterChip = styled(ButtonBase, {
             },
         ],
     };
-});
-
-/**
- * Props accepted by `<StatusChip>`.
- */
-interface StatusChipProps {
-    /**
-     * Optional leading icon element.
-     */
-    icon?: React.ReactNode;
-
-    /**
-     * Concise status text rendered inside the chip.
-     */
-    label: React.ReactNode;
-
-    /**
-     * Material Design 3 tonal severity preset.
-     */
-    severity: StatusChipSeverity;
-}
-
-/**
- * Compact 22px Material Design 3 tonal status chip sharing the same surface blending and hairline
- * ring language as `<Badge>`.
- */
-export function StatusChip(props: StatusChipProps) {
-    const { icon, label, severity } = props;
-
-    return (
-        <StyledStatusChip severity={severity}>
-            {icon}
-            <span>{label}</span>
-        </StyledStatusChip>
-    );
-}
-
-const StyledStatusChip = styled('span', {
-    shouldForwardProp: prop => prop !== 'severity',
-})<{ severity: StatusChipSeverity }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        borderRadius: kPillBorderRadius,
-        display: 'inline-flex',
-        flexShrink: 0,
-        fontSize: theme.typography.caption.fontSize,
-        fontVariantNumeric: 'tabular-nums',
-        fontWeight: 600,
-        gap: 4,
-        height: 22,
-        justifyContent: 'center',
-        lineHeight: 1,
-        paddingLeft: theme.spacing(1),
-        paddingRight: theme.spacing(1),
-        whiteSpace: 'nowrap',
-
-        variants: [
-            {
-                props: { severity: 'secondary' },
-                style: {
-                    backgroundColor: palette.secondary.main,
-                    color: palette.secondary.contrastText,
-                },
-            },
-            ...([ 'error', 'info', 'primary', 'success', 'warning' ] as const).map(severity => ({
-                props: { severity },
-                style: {
-                    backgroundColor: mixColor(palette[severity].main, 15),
-                    boxShadow: `inset 0 0 0 1px ${mixColor(palette[severity].main, 24)}`,
-                    color: palette[severity].main,
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: mixColor(palette[severity].main, 20),
-                        boxShadow: `inset 0 0 0 1px ${mixColor(palette[severity].main, 30)}`,
-                    }),
-                },
-            })),
-        ],
-    };
-});
+}) as ExtendButtonBase<ChipTypeMap<{ active: boolean }>>;
 
 /**
  * Props accepted by `<TeamChip>`.
@@ -264,10 +181,10 @@ export function TeamChip(props: TeamChipProps) {
         <StyledTeamChip
             aria-label={ariaLabel}
             colourDark={colourDark}
-            colourLight={colourLight}>
-            { showDot && <TeamDot color="currentColor" size={6} /> }
-            <span>{label}</span>
-        </StyledTeamChip>
+            colourLight={colourLight}
+            icon={showDot ? <TeamDot color="currentColor" size={6} /> : undefined}
+            label={label}
+            variant="tonal" />
     );
 
     if (title)
@@ -276,26 +193,12 @@ export function TeamChip(props: TeamChipProps) {
     return pill;
 }
 
-const StyledTeamChip = styled('span', {
+const StyledTeamChip = styled(Chip, {
     shouldForwardProp: prop => prop !== 'colourDark' && prop !== 'colourLight',
 })<{ colourDark: string; colourLight: string }>(({ colourDark, colourLight, theme }) => ({
-    alignItems: 'center',
     backgroundColor: mixColor(colourLight, 14),
-    borderRadius: kPillBorderRadius,
     boxShadow: `inset 0 0 0 1px ${mixColor(colourLight, 24)}`,
     color: colourLight,
-    display: 'inline-flex',
-    flexShrink: 0,
-    fontSize: theme.typography.caption.fontSize,
-    fontVariantNumeric: 'tabular-nums',
-    fontWeight: 600,
-    gap: 4,
-    height: 22,
-    justifyContent: 'center',
-    lineHeight: 1,
-    paddingLeft: theme.spacing(1),
-    paddingRight: theme.spacing(1),
-    whiteSpace: 'nowrap',
     ...theme.applyStyles('dark', {
         backgroundColor: mixColor(colourDark, 16),
         boxShadow: `inset 0 0 0 1px ${mixColor(colourDark, 28)}`,
