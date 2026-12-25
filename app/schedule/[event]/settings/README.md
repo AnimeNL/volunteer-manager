@@ -20,7 +20,7 @@ explicit enable switch and a clock offset in seconds. When enabled:
   resolves time in order: **per-user override → global dry-run offset → wall clock**.
 * **Visual cue**: Whenever either a global dry-run offset or a personal override is active, the
   portal header displays a read-only simulated clock pill, and `/schedule/[event]/settings` shows a
-  warning banner with the global dry-run time.
+  warning banner indicating the active clock state and precedence.
 * **Intentionally narrow scope**: Portal availability windows remain strictly evaluated against
   wall-clock time, and last-seen schedule timestamps are not recorded while any time offset is
   active so dry-run visits never pollute real event state.
@@ -31,7 +31,7 @@ Outgoing schedule-related notifications are gated at the task layer so a dry run
 against real event data without contacting volunteers who are not part of the rehearsal:
 
 * **Per-user opt-in**: Developers opt their own account in or out via the *Participate in dry run*
-  checkbox on `/schedule/[event]/settings`.
+  switch on `/schedule/[event]/settings`.
 * **Task-level bail-out**: While dry run mode is enabled, e-mail, SMS, and WhatsApp delivery tasks
   originating from schedule subscriptions (help requests, Duty Book incidents, shift offers) and
   schedule reminders check whether the target user is participating. Tasks for non-participating

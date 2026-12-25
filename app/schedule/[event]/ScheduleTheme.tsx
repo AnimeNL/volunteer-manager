@@ -17,6 +17,7 @@ import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
 import { menuItemClasses } from '@mui/material/MenuItem';
+import { switchClasses } from '@mui/material/Switch';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { ThemeProvider, createTheme, styled, useColorScheme } from '@mui/material/styles';
 
@@ -267,6 +268,8 @@ const kThemeComponents: Partial<Components<Theme>> = {
             },
             message: ({ theme }) => ({
                 ...theme.typography.body2,
+                flex: 1,
+                minWidth: 0,
                 padding: 0,
             }),
         },
@@ -551,6 +554,78 @@ const kThemeComponents: Partial<Components<Theme>> = {
                 [theme.breakpoints.up('md')]: {
                     bottom: 24,
                 },
+            },
+        },
+    },
+    MuiSwitch: {
+        styleOverrides: {
+            root: {
+                height: 28,
+                overflow: 'visible',
+                padding: 0,
+                width: 48,
+            },
+            switchBase: ({ theme }) => {
+                const palette = (theme.vars || theme).palette;
+
+                return {
+                    alignItems: 'center',
+                    display: 'flex',
+                    height: 28,
+                    justifyContent: 'center',
+                    left: 0,
+                    padding: 0,
+                    top: 0,
+                    transitionDuration: '180ms',
+                    width: 28,
+                    [`&.${switchClasses.checked}`]: {
+                        color: palette.primary.contrastText,
+                        transform: 'translateX(20px)',
+                        [`& .${switchClasses.thumb}`]: {
+                            backgroundColor: palette.primary.contrastText,
+                            height: 20,
+                            width: 20,
+                        },
+                        [`& + .${switchClasses.track}`]: {
+                            backgroundColor: palette.primary.main,
+                            boxShadow: 'none',
+                            opacity: 1,
+                        },
+                    },
+                    [`&.${switchClasses.disabled}`]: {
+                        [`& + .${switchClasses.track}`]: {
+                            opacity: 0.45,
+                        },
+                    },
+                };
+            },
+            thumb: ({ theme }) => ({
+                backgroundColor: (theme.vars || theme).palette.text.secondary,
+                boxShadow: 'none',
+                height: 16,
+                transition: theme.transitions.create([ 'background-color', 'height', 'width' ], {
+                    duration: theme.transitions.duration.shorter,
+                }),
+                width: 16,
+                '@media (prefers-reduced-motion: reduce)': {
+                    transition: 'none',
+                },
+            }),
+            track: ({ theme }) => {
+                const palette = (theme.vars || theme).palette;
+
+                return {
+                    backgroundColor: mixColor(palette.text.primary, 12, palette.m3.sheet),
+                    borderRadius: kPillBorderRadius,
+                    boxShadow: `inset 0 0 0 1px ${palette.divider}`,
+                    opacity: 1,
+                    transition: theme.transitions.create([ 'background-color', 'box-shadow' ], {
+                        duration: theme.transitions.duration.shorter,
+                    }),
+                    '@media (prefers-reduced-motion: reduce)': {
+                        transition: 'none',
+                    },
+                };
             },
         },
     },
