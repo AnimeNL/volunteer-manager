@@ -141,19 +141,11 @@ export function SearchOverlay(props: SearchOverlayProps) {
                     </Typography> }
 
                 { !loading && !results.length && !!errorCopy &&
-                    <Stack spacing={0.75} sx={{ alignItems: 'center', p: 3 }}>
-                        <IconBadge size="sm" tone="warning">
-                            <CloudOffOutlinedIcon fontSize="small" />
-                        </IconBadge>
-                        <Typography sx={{ fontWeight: 500, textAlign: 'center' }} variant="body2">
-                            {errorCopy.title}
-                        </Typography>
-                        <Typography
-                            color="textSecondary"
-                            sx={{ textAlign: 'center' }}
-                            variant="caption">
-                            {errorCopy.body}
-                        </Typography>
+                    <OverlayStatus
+                        body={errorCopy.body}
+                        icon={ <CloudOffOutlinedIcon fontSize="small" /> }
+                        title={errorCopy.title}
+                        tone="warning">
                         { errorCopy.canRetry && !!onRetry &&
                             <Button
                                 onClick={onRetry}
@@ -163,23 +155,14 @@ export function SearchOverlay(props: SearchOverlayProps) {
                                 variant="outlined">
                                 Try again
                             </Button> }
-                    </Stack> }
+                    </OverlayStatus> }
 
                 { !loading && !results.length && !errorCopy &&
-                    <Stack spacing={0.75} sx={{ alignItems: 'center', p: 3 }}>
-                        <IconBadge size="sm" tone="muted">
-                            <SearchIcon fontSize="small" />
-                        </IconBadge>
-                        <Typography sx={{ fontWeight: 500, textAlign: 'center' }} variant="body2">
-                            No matches for “{trimmedQuery}”
-                        </Typography>
-                        <Typography
-                            color="textSecondary"
-                            sx={{ textAlign: 'center' }}
-                            variant="caption">
-                            Try a volunteer’s name, event, location, or FAQ keyword.
-                        </Typography>
-                    </Stack> }
+                    <OverlayStatus
+                        body="Try a volunteer’s name, event, location, or FAQ keyword."
+                        icon={ <SearchIcon fontSize="small" /> }
+                        title={`No matches for “${trimmedQuery}”`}
+                        tone="muted" /> }
 
                 { results.length > 0 &&
                     <>
@@ -213,6 +196,26 @@ export function SearchOverlay(props: SearchOverlayProps) {
                     </> }
             </OverlaySurface>
         </Popper>
+    );
+}
+
+function OverlayStatus(props: React.PropsWithChildren<{
+    body: string;
+    icon: React.ReactNode;
+    title: string;
+    tone: 'muted' | 'warning';
+}>) {
+    return (
+        <Stack spacing={0.75} sx={{ alignItems: 'center', p: 3 }}>
+            <IconBadge size="sm" tone={props.tone}>{props.icon}</IconBadge>
+            <Typography sx={{ fontWeight: 500, textAlign: 'center' }} variant="body2">
+                {props.title}
+            </Typography>
+            <Typography color="textSecondary" sx={{ textAlign: 'center' }} variant="caption">
+                {props.body}
+            </Typography>
+            {props.children}
+        </Stack>
     );
 }
 

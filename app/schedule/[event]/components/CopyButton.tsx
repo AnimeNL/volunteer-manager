@@ -20,44 +20,11 @@ const kCopiedResetMs = 2000;
  * Props accepted by `<CopyButton>`.
  */
 interface CopyButtonProps {
-    /**
-     * Accessible label shown before copying.
-     */
     ariaLabel: string;
-
-    /**
-     * Accessible label shown while displaying confirmation. Defaults to `toastMessage`.
-     */
     copiedAriaLabel?: string;
-
-    /**
-     * Visible button label while displaying confirmation. Defaults to `'Copied'`.
-     */
-    copiedLabel?: string;
-
-    /**
-     * Visible button label before copying. Defaults to `'Copy'`.
-     */
-    label?: string;
-
-    /**
-     * Toast message displayed if clipboard access fails.
-     */
     toastError?: string;
-
-    /**
-     * Coalescing key passed to `<ScheduleToastProvider>`.
-     */
     toastKey: string;
-
-    /**
-     * Toast message displayed when copying succeeds.
-     */
     toastMessage: string;
-
-    /**
-     * Plain-text string written to the clipboard.
-     */
     value: string;
 }
 
@@ -69,8 +36,6 @@ export function CopyButton(props: CopyButtonProps) {
     const {
         ariaLabel,
         copiedAriaLabel,
-        copiedLabel = 'Copied',
-        label = 'Copy',
         toastError = 'Unable to copy to clipboard.',
         toastKey,
         toastMessage,
@@ -131,7 +96,7 @@ export function CopyButton(props: CopyButtonProps) {
             }
             sx={{ px: 1.5 }}
             tone={copied ? 'success' : 'surface'}>
-            {copied ? copiedLabel : label}
+            {copied ? 'Copied' : 'Copy'}
         </ActionPillButton>
     );
 }

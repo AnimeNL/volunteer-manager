@@ -110,6 +110,10 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
     const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
     const [ isPending, startTransition ] = useTransition();
 
+    function notify(message: string, tone: 'error' | 'success') {
+        showToast({ durationMs: 2500, key: 'account-feedback', message, tone });
+    }
+
     function handleInstall() {
         setAnchorEl(null);
         void install();
@@ -124,28 +128,13 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
             try {
                 const response = await resetOverviewActionTiles();
                 if (response.success) {
-                    showToast({
-                        durationMs: 2500,
-                        key: 'account-feedback',
-                        message: 'Dashboard tiles restored',
-                        tone: 'success',
-                    });
+                    notify('Dashboard tiles restored', 'success');
                     router.refresh();
                 } else {
-                    showToast({
-                        durationMs: 2500,
-                        key: 'account-feedback',
-                        message: response.error ?? 'Unable to reset dashboard.',
-                        tone: 'error',
-                    });
+                    notify(response.error ?? 'Unable to reset dashboard.', 'error');
                 }
             } catch {
-                showToast({
-                    durationMs: 2500,
-                    key: 'account-feedback',
-                    message: 'Unable to reset dashboard.',
-                    tone: 'error',
-                });
+                notify('Unable to reset dashboard.', 'error');
             }
         });
     }
@@ -160,12 +149,7 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
             try {
                 response = await signOutAction();
             } catch {
-                showToast({
-                    durationMs: 2500,
-                    key: 'account-feedback',
-                    message: 'Unable to sign out.',
-                    tone: 'error',
-                });
+                notify('Unable to sign out.', 'error');
                 return;
             }
 
@@ -178,12 +162,7 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                 }
                 window.location.href = response.returnUrl ?? '/';
             } else {
-                showToast({
-                    durationMs: 2500,
-                    key: 'account-feedback',
-                    message: 'Unable to sign out.',
-                    tone: 'error',
-                });
+                notify('Unable to sign out.', 'error');
             }
         });
     }

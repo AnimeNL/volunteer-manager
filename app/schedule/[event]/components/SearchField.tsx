@@ -5,6 +5,7 @@
 
 import { useRef } from 'react';
 
+import type { InputBaseProps } from '@mui/material/InputBase';
 import Box from '@mui/material/Box';
 import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
@@ -20,50 +21,23 @@ import { kHeaderBarHeightPx, kPillBorderRadius } from '../Constants';
  * Props accepted by `<SearchField>`.
  */
 interface SearchFieldProps {
-    /**
-     * Accessible label applied to the underlying search input.
-     */
     ariaLabel: string;
-
-    /**
-     * Browser autocomplete attribute. Defaults to `'off'`.
-     */
-    autoComplete?: string;
-
-    /**
-     * Accessible label for the clear button. Defaults to `'Clear filter'`.
-     */
     clearLabel?: string;
-
-    /**
-     * Optional trailing element (such as a live match count `<Badge>`).
-     */
+    disabled?: boolean;
     endAdornment?: React.ReactNode;
-
-    /**
-     * Optional ref forwarded to the underlying `<input>` element.
-     */
+    inputProps?: InputBaseProps['inputProps'];
     inputRef?: React.RefObject<HTMLInputElement | null>;
-
-    /**
-     * Callback invoked whenever the input text changes.
-     */
+    onBlur?: React.FocusEventHandler<HTMLInputElement>;
     onChange: (value: string) => void;
-
-    /**
-     * Optional callback invoked after clearing the field via button or `Escape`.
-     */
-    onClear?: () => void;
-
-    /**
-     * Placeholder text displayed while the field is empty.
-     */
+    onFocus?: React.FocusEventHandler<HTMLInputElement>;
+    onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+    onMouseEnter?: React.MouseEventHandler<HTMLDivElement>;
+    onPointerDown?: React.PointerEventHandler<HTMLDivElement>;
     placeholder?: string;
-
-    /**
-     * Current controlled input value.
-     */
+    role?: string;
+    rootRef?: React.Ref<HTMLDivElement>;
     value: string;
+    variant?: 'card' | 'dock';
 }
 
 /**
@@ -73,14 +47,22 @@ interface SearchFieldProps {
 export function SearchField(props: SearchFieldProps) {
     const {
         ariaLabel,
-        autoComplete = 'off',
         clearLabel = 'Clear filter',
+        disabled = false,
         endAdornment,
+        inputProps,
         inputRef,
+        onBlur,
         onChange,
-        onClear,
+        onFocus,
+        onKeyDown,
+        onMouseEnter,
+        onPointerDown,
         placeholder,
+        role,
+        rootRef,
         value,
+        variant = 'card',
     } = props;
 
     const internalRef = useRef<HTMLInputElement>(null);
@@ -88,11 +70,14 @@ export function SearchField(props: SearchFieldProps) {
 
     function handleClear() {
         onChange('');
-        onClear?.();
         resolvedRef.current?.focus();
     }
 
     function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+        onKeyDown?.(event);
+        if (event.defaultPrevented)
+            return;
+
         if (event.key === 'Escape' && value.length > 0) {
             event.preventDefault();
             handleClear();
@@ -107,21 +92,33 @@ export function SearchField(props: SearchFieldProps) {
 
     return (
         <FieldRoot
-            onClick={() => resolvedRef.current?.focus()}
-            onMouseDown={handleBarMouseDown}>
-            <SearchIcon fontSize="small" sx={{ color: 'text.secondary', flexShrink: 0 }} />
+            aria-disabled={disabled || undefined}
+            disabled={disabled}
+            onClick={disabled ? undefined : () => resolvedRef.current?.focus()}
+            onMouseDown={disabled ? undefined : handleBarMouseDown}
+            onMouseEnter={disabled ? undefined : onMouseEnter}
+            onPointerDown={disabled ? undefined : onPointerDown}
+            ref={rootRef}
+            role={role}
+            variant={variant}>
+            <SearchIcon
+                fontSize="small"
+                sx={{ color: disabled ? 'text.disabled' : 'text.secondary', flexShrink: 0 }} />
             <InputBase
-                autoComplete={autoComplete}
+                autoComplete="off"
+                disabled={disabled}
                 fullWidth
-                inputProps={{ 'aria-label': ariaLabel }}
+                inputProps={{ 'aria-label': ariaLabel, ...inputProps }}
                 inputRef={resolvedRef}
+                onBlur={onBlur}
                 onChange={event => onChange(event.target.value)}
+                onFocus={onFocus}
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
                 sx={{ [`& .${inputBaseClasses.input}`]: { p: 0 } }}
                 value={value} />
             {endAdornment}
-            { value.length > 0 &&
+            { !disabled && value.length > 0 &&
                 <IconButton
                     aria-label={clearLabel}
                     onClick={event => {
@@ -137,13 +134,13 @@ export function SearchField(props: SearchFieldProps) {
     );
 }
 
-const FieldRoot = styled(Box)(({ theme }) => {
+const FieldRoot = styled(Box, {
+    shouldForwardProp: prop => prop !== 'disabled' && prop !== 'variant',
+})<{ disabled: boolean; variant: 'card' | 'dock' }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
         alignItems: 'center',
-        backgroundColor: palette.background.paper,
-        border: `1px solid ${mixColor(palette.divider, 65)}`,
         borderRadius: kPillBorderRadius,
         color: palette.text.primary,
         cursor: 'text',
@@ -153,16 +150,58 @@ const FieldRoot = styled(Box)(({ theme }) => {
         minWidth: 0,
         paddingLeft: theme.spacing(1.75),
         paddingRight: theme.spacing(1),
-        transition: theme.transitions.create([ 'border-color', 'background-color' ], {
-            duration: theme.transitions.duration.short,
-        }),
 
-        '&:hover': {
-            borderColor: palette.divider,
-        },
-
-        '&:focus-within': {
-            borderColor: palette.primary.main,
-        },
+        variants: [
+            {
+                props: { variant: 'card' },
+                style: {
+                    backgroundColor: palette.background.paper,
+                    border: `1px solid ${mixColor(palette.divider, 65)}`,
+                    transition: theme.transitions.create([ 'border-color', 'background-color' ], {
+                        duration: theme.transitions.duration.short,
+                    }),
+                    '&:hover': { borderColor: palette.divider },
+                    '&:focus-within': { borderColor: palette.primary.main },
+                },
+            },
+            {
+                props: { variant: 'dock' },
+                style: {
+                    backgroundColor: palette.m3.dock,
+                    boxShadow: `0 1px 2px ${mixColor(palette.common.black, 5)}`,
+                    flex: '1 1 auto',
+                    overflow: 'hidden',
+                    transition: theme.transitions.create([ 'background-color', 'box-shadow' ], {
+                        duration: theme.transitions.duration.short,
+                    }),
+                    ...theme.applyStyles('dark', {
+                        boxShadow: `0 0 0 1px ${mixColor(palette.divider, 65)}`,
+                    }),
+                },
+            },
+            {
+                props: { disabled: false, variant: 'dock' },
+                style: {
+                    '&:hover': {
+                        backgroundColor: mixColor(palette.m3.dock, 95, palette.text.primary),
+                        boxShadow: `0 2px 6px ${mixColor(palette.common.black, 8)}`,
+                        ...theme.applyStyles('dark', {
+                            backgroundColor: mixColor(palette.m3.dock, 92, palette.text.primary),
+                            boxShadow: `0 0 0 1px ${palette.divider}`,
+                        }),
+                    },
+                    '&:focus-within': {
+                        backgroundColor: palette.m3.dockActive,
+                    },
+                },
+            },
+            {
+                props: { disabled: true },
+                style: {
+                    color: palette.text.disabled,
+                    cursor: 'default',
+                },
+            },
+        ],
     };
 });

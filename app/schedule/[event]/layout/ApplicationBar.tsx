@@ -6,7 +6,6 @@
 import Link from '@app/LinkProxy';
 
 import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
-import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import ScienceOutlinedIcon from '@mui/icons-material/ScienceOutlined';
@@ -70,7 +69,9 @@ interface ApplicationBarProps {
     timeOffsetMs?: number;
 }
 
-function simulatedTimePillStyles(theme: Theme, interactive: boolean) {
+const SimulatedTimeSurface = styled(ButtonBase, {
+    shouldForwardProp: prop => prop !== 'interactive' && prop !== 'source',
+})<{ interactive: boolean; source: 'dry-run' | 'user' }>(({ interactive, source, theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -82,8 +83,8 @@ function simulatedTimePillStyles(theme: Theme, interactive: boolean) {
         height: kHeaderBarHeightPx,
         paddingInline: theme.spacing(1.5),
         textDecoration: 'none',
-        userSelect: 'none' as const,
-        whiteSpace: 'nowrap' as const,
+        userSelect: 'none',
+        whiteSpace: 'nowrap',
         ...(interactive ? {
             cursor: 'pointer',
             transition: theme.transitions.create('background-color', {
@@ -94,54 +95,33 @@ function simulatedTimePillStyles(theme: Theme, interactive: boolean) {
                 outlineOffset: 2,
             },
         } : undefined),
-        variants: [
-            {
-                props: { source: 'dry-run' as const },
-                style: {
-                    backgroundColor: mixColor(palette.warning.main, 16, palette.m3.dock),
-                    color: palette.warning.dark,
-                    ...(interactive ? {
-                        '&:hover': {
-                            backgroundColor: mixColor(palette.warning.main, 24, palette.m3.dock),
-                        },
-                    } : undefined),
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: mixColor(palette.warning.main, 22, palette.m3.dock),
-                        color: palette.warning.light,
-                        ...(interactive ? {
-                            '&:hover': {
-                                backgroundColor: mixColor(
-                                    palette.warning.main, 30, palette.m3.dock),
-                            },
-                        } : undefined),
-                    }),
+        ...(source === 'dry-run' ? {
+            backgroundColor: mixColor(palette.warning.main, 16, palette.m3.dock),
+            color: palette.warning.dark,
+            ...(interactive && {
+                '&:hover': { backgroundColor: mixColor(palette.warning.main, 24, palette.m3.dock) },
+            }),
+            ...theme.applyStyles('dark', {
+                backgroundColor: mixColor(palette.warning.main, 22, palette.m3.dock),
+                color: palette.warning.light,
+                ...(interactive && {
+                    '&:hover': {
+                        backgroundColor: mixColor(palette.warning.main, 30, palette.m3.dock),
+                    },
+                }),
+            }),
+        } : {
+            backgroundColor: palette.secondary.main,
+            color: palette.secondary.contrastText,
+            ...(interactive && {
+                '&:hover': {
+                    backgroundColor: mixColor(
+                        palette.secondary.contrastText, 8, palette.secondary.main),
                 },
-            },
-            {
-                props: { source: 'user' as const },
-                style: {
-                    backgroundColor: palette.secondary.main,
-                    color: palette.secondary.contrastText,
-                    ...(interactive ? {
-                        '&:hover': {
-                            backgroundColor: mixColor(
-                                palette.secondary.contrastText, 8, palette.secondary.main),
-                        },
-                    } : undefined),
-                },
-            },
-        ],
+            }),
+        }),
     };
-}
-
-const SimulatedTimePill = styled('div', {
-    shouldForwardProp: prop => prop !== 'source',
-})<{ source: 'dry-run' | 'user' }>(({ theme }) => simulatedTimePillStyles(theme, false));
-
-const SimulatedTimeButton = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'source',
-})<{ source: 'dry-run' | 'user' }>(({ theme }) => simulatedTimePillStyles(theme, true)) as
-    ExtendButtonBase<ButtonBaseTypeMap<{ source: 'dry-run' | 'user' }>>;
+}) as ExtendButtonBase<ButtonBaseTypeMap<{ interactive: boolean; source: 'dry-run' | 'user' }>>;
 
 /**
  * Outer M3 Expressive search pill dock and circular account button for the schedule portal.
@@ -190,10 +170,11 @@ export function ApplicationBar(props: ApplicationBarProps) {
                 timeOffsetMs={timeOffsetMs} />
             { !!simulatedTime && !!simulatedTime.href &&
                 <Tooltip title="Adjust simulated time in Settings">
-                    <SimulatedTimeButton
+                    <SimulatedTimeSurface
                         aria-label={simulatedTimeAriaLabel}
                         component={Link}
                         href={simulatedTime.href}
+                        interactive
                         source={simulatedTime.source}>
                         {simulatedTimeContent}
                         <TuneOutlinedIcon
@@ -202,14 +183,16 @@ export function ApplicationBar(props: ApplicationBarProps) {
                                 fontSize: 15,
                                 opacity: 0.8,
                             }} />
-                    </SimulatedTimeButton>
+                    </SimulatedTimeSurface>
                 </Tooltip> }
             { !!simulatedTime && !simulatedTime.href &&
-                <SimulatedTimePill
+                <SimulatedTimeSurface
                     aria-label={simulatedTimeAriaLabel}
+                    component="div"
+                    interactive={false}
                     source={simulatedTime.source}>
                     {simulatedTimeContent}
-                </SimulatedTimePill> }
+                </SimulatedTimeSurface> }
             {accountMenu}
         </Stack>
     );

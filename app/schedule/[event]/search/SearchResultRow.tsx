@@ -76,77 +76,51 @@ function TeamBadgedIcon(props: { icon: React.ReactNode; teamColour?: string }) {
 function SearchLeadingVisual(props: { item: SearchResultItem }) {
     const { item } = props;
 
-    switch (item.type) {
-        case 'volunteer':
-            return (
-                <Avatar
-                    size="small"
-                    src={item.avatar}
-                    sx={{ flexShrink: 0, fontSize: '0.75rem', height: 32, width: 32 }}>
-                    {item.label}
-                </Avatar>
-            );
-
-        case 'team':
-            return (
-                <IconBadge size="sm">
-                    <TeamDot color={item.teamColour} size={10} />
-                </IconBadge>
-            );
-
-        case 'vendor':
-            return (
-                <IconBadge size="sm">
-                    { item.icon === 'first-aid'
-                        ? <LocalHospitalOutlinedIcon fontSize="small" />
-                        : <ShieldOutlinedIcon fontSize="small" /> }
-                </IconBadge>
-            );
-
-        case 'shift':
-            return (
-                <TeamBadgedIcon
-                    icon={ <AccessTimeIcon fontSize="small" /> }
-                    teamColour={item.teamColour} />
-            );
-
-        case 'duty-book':
-            return (
-                <TeamBadgedIcon
-                    icon={ <BookOutlinedIcon fontSize="small" /> }
-                    teamColour={item.teamColour} />
-            );
-
-        case 'activity':
-        case 'area':
-        case 'location': {
-            const Icon = kSimpleIconMap[item.type];
-            return (
-                <IconBadge size="sm">
-                    <Icon fontSize="small" />
-                </IconBadge>
-            );
-        }
-
-        case 'knowledge':
-            return (
-                <IconBadge size="sm">
-                    { !!item.icon && <KnowledgeBaseIcon fontSize="small" variant={item.icon} /> }
-                    { !item.icon && <InfoOutlinedIcon fontSize="small" /> }
-                </IconBadge>
-            );
-
-        case 'shortcut': {
-            const Icon = item.icon && item.icon in kShortcutIconMap
-                ? kShortcutIconMap[item.icon as SearchShortcutIcon]
-                : InfoOutlinedIcon;
-            return (
-                <IconBadge size="sm" tone="muted">
-                    <Icon fontSize="small" />
-                </IconBadge>
-            );
-        }
+    if (item.type === 'volunteer') {
+        return (
+            <Avatar
+                size="small"
+                src={item.avatar}
+                sx={{ flexShrink: 0, fontSize: '0.75rem', height: 32, width: 32 }}>
+                {item.label}
+            </Avatar>
+        );
     }
+
+    if (item.type === 'shift' || item.type === 'duty-book') {
+        return (
+            <TeamBadgedIcon
+                icon={item.type === 'shift'
+                    ? <AccessTimeIcon fontSize="small" />
+                    : <BookOutlinedIcon fontSize="small" />}
+                teamColour={item.teamColour} />
+        );
+    }
+
+    let icon: React.ReactNode;
+    let tone: 'muted' | undefined;
+    if (item.type === 'team') {
+        icon = <TeamDot color={item.teamColour} size={10} />;
+    } else if (item.type === 'vendor') {
+        icon = item.icon === 'first-aid'
+            ? <LocalHospitalOutlinedIcon fontSize="small" />
+            : <ShieldOutlinedIcon fontSize="small" />;
+    } else if (item.type === 'knowledge') {
+        icon = item.icon
+            ? <KnowledgeBaseIcon fontSize="small" variant={item.icon} />
+            : <InfoOutlinedIcon fontSize="small" />;
+    } else if (item.type === 'shortcut') {
+        const Icon = item.icon && item.icon in kShortcutIconMap
+            ? kShortcutIconMap[item.icon as SearchShortcutIcon]
+            : InfoOutlinedIcon;
+        icon = <Icon fontSize="small" />;
+        tone = 'muted';
+    } else {
+        const Icon = kSimpleIconMap[item.type];
+        icon = <Icon fontSize="small" />;
+    }
+
+    return <IconBadge size="sm" tone={tone}>{icon}</IconBadge>;
 }
 
 const kWhitespacePattern = /\s+/;

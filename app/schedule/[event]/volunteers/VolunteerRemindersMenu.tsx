@@ -134,25 +134,21 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
         if (nextChannel === channel || isPending)
             return;
 
+        const showError = (message?: string) => showToast({
+            durationMs: 4000,
+            key: 'volunteer-reminders',
+            message: message ?? 'Unable to update your reminder preference.',
+            tone: 'error',
+        });
+
         startTransition(async () => {
             setOptimisticChannel(nextChannel);
             try {
                 const result = await updateReminderChannel(eventSlug, nextChannel);
-                if (!result.success) {
-                    showToast({
-                        durationMs: 4000,
-                        key: 'volunteer-reminders',
-                        message: result.error ?? 'Unable to update your reminder preference.',
-                        tone: 'error',
-                    });
-                }
+                if (!result.success)
+                    showError(result.error);
             } catch {
-                showToast({
-                    durationMs: 4000,
-                    key: 'volunteer-reminders',
-                    message: 'Unable to update your reminder preference.',
-                    tone: 'error',
-                });
+                showError();
             }
         });
     }
