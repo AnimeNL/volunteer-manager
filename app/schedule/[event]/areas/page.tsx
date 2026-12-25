@@ -6,18 +6,23 @@ import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
 
 import type { ActiveProgramEntry } from './activeEvents';
+import { AreasViewSwitcher } from './AreasViewSwitcher';
 import { Badge } from '../components/Badge';
 import { EmptyStateCard } from '../components/EmptyStateCard';
+import { EventTickets } from '../events/EventTickets';
 import { Header } from '../components/Header';
 import { MapLinkButton } from '../components/MapLinkButton';
 import { Page } from '../components/Page';
+import { ProgrammeSchedule } from './programmeData';
 import { ScheduleList, ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { countActiveEventsByArea, formatMinutesUntil, loadActiveProgramOverview }
     from './activeEvents';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
+import { getFavouritedActivityIds } from '../lib/favourites';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { pluralize } from '../lib/format';
+import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
 
 function formatActiveSubtitle(
@@ -53,17 +58,31 @@ function formatStartingSoonSubtitle(
  */
 export default async function ScheduleAreasPage(props: PageProps<'/schedule/[event]/areas'>) {
     const { event: eventSlug } = await props.params;
-    const { currentTime, event, eventState } = await requireScheduleAccess(eventSlug);
+    const { currentTime, event, eventState, user } = await requireScheduleAccess(eventSlug);
     const program = eventState?.scheduleProgram;
     const areas = program?.getAreas() ?? [];
     const nowMs = currentTime.epochMilliseconds;
 
-    const overview = await loadActiveProgramOverview(program, nowMs);
+    const [ overview, favouritedActivityIds, ticketedActivityIds, ongoingThresholdMinutes ] =
+        await Promise.all([
+            loadActiveProgramOverview(program, nowMs),
+            getFavouritedActivityIds(event.id, user.id),
+            new EventTickets(event).getTicketedActivityIds(),
+            readSetting('program-ongoing-event-threshold-minutes'),
+        ]);
+
     const activeTotal = overview.main.length + overview.ongoing.length;
     const upcomingCount = overview.upcomingSoon.length;
     const hasSpotlight = activeTotal > 0 || upcomingCount > 0;
-
     const activeCountByArea = countActiveEventsByArea(overview);
+
+    const programmeData = program
+        ? new ProgrammeSchedule(program, event.timeZone, nowMs, {
+            favouritedActivityIds,
+            ongoingThresholdMinutes: ongoingThresholdMinutes ?? undefined,
+            ticketedActivityIds,
+        }).build()
+        : undefined;
 
     const areaRows = areas.map(area => {
         const locations = program!
@@ -104,18 +123,8 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
     else
         description = `${pluralize(areas.length, 'area')} to explore`;
 
-    return (
-        <Page
-            header={
-                <Header
-                    actions={!!event.mapUrl &&
-                        <MapLinkButton
-                            href={getSchedulePath(event.slug, '/map')}
-                            label="View festival map" />}
-                    description={description}
-                    icon={ <EventNoteOutlinedIcon /> }
-                    title="Events" />
-            }>
+    const areasContent = (
+        <>
             { (!program || !areas.length) &&
                 <EmptyStateCard
                     description={
@@ -175,6 +184,25 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
                 <ScheduleList variant="segmented">
                     {areaRows}
                 </ScheduleList> }
+        </>
+    );
+
+    return (
+        <Page
+            header={
+                <Header
+                    actions={!!event.mapUrl &&
+                        <MapLinkButton
+                            href={getSchedulePath(event.slug, '/map')}
+                            label="View festival map" />}
+                    description={description}
+                    icon={ <EventNoteOutlinedIcon /> }
+                    title="Events" />
+            }>
+            <AreasViewSwitcher
+                areasContent={areasContent}
+                eventSlug={event.slug}
+                programmeData={programmeData} />
         </Page>
     );
 }
