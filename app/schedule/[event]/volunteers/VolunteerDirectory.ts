@@ -23,6 +23,12 @@ export type { PendingShiftSwap };
 const kNameCollator = new Intl.Collator();
 
 /**
+ * Maximum number of colleagues displayed inline on a shift card before hiding the list and
+ * relief notice altogether.
+ */
+const kMaxDisplayedColleagues = 12;
+
+/**
  * Returns whether `shift` is a regular contributing shift eligible for offering or swapping.
  */
 function isTransferableShift(shift: EventShift | undefined): shift is EventShift {
@@ -93,6 +99,7 @@ export type ShiftSwapState =
 export interface VolunteerShiftDetails {
     after: VolunteerShiftPerson[];
     colleagues: VolunteerShiftPerson[];
+    hideColleagues?: boolean;
     hideNoRelief?: boolean;
     location?: {
         id?: number;
@@ -992,6 +999,8 @@ export class VolunteerDirectory {
             const { after, colleagues } = shift.hideColleagues
                 ? { after: [], colleagues: [] }
                 : this.#collectShiftColleaguesAndRelief(state, assignment);
+            const hideColleagues =
+                shift.hideColleagues || colleagues.length > kMaxDisplayedColleagues;
 
             const isFutureShift = timingState === 'default' && !isPast;
             let offerStatus: ShiftOfferStatus | undefined;
@@ -1033,7 +1042,7 @@ export class VolunteerDirectory {
             }
 
             const hideNoRelief =
-                shift.isBackup || shift.hideColleagues ||
+                shift.isBackup || hideColleagues ||
                     this.#hasSelfContinuation(assignment, assignments)
                     ? true
                     : undefined;
@@ -1069,7 +1078,8 @@ export class VolunteerDirectory {
                 requiresOfferApproval,
                 shiftDetails: {
                     after,
-                    colleagues,
+                    colleagues: hideColleagues ? [ /* none */ ] : colleagues,
+                    hideColleagues: hideColleagues ? true : undefined,
                     hideNoRelief,
                     location,
                 },

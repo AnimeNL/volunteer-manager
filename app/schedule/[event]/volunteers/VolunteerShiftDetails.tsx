@@ -146,7 +146,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
         targetName,
         title,
     } = props;
-    const { after, colleagues, hideNoRelief = false, location } = details;
+    const { after, colleagues, hideColleagues = false, hideNoRelief = false, location } = details;
 
     const hasColleagues = colleagues.length > 0;
     const hasAfter = after.length > 0;
@@ -154,7 +154,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     const showOfferButton = isSelf && (canOffer || !!offerStatus);
     const showSelfSwapButton = isSelf && !!swapTeamSlug;
     const showSwapButton = !isSelf && !!swapState;
-    const showSoloLabel = !location && !hasColleagues;
+    const showSoloLabel = !location && !hasColleagues && !hideColleagues;
     const showNoRelief = !hasAfter && !hideNoRelief;
     const showNoReliefPill = !hasColleagues && showNoRelief;
     const showHeaderRow = !!location || showSoloLabel || showNoReliefPill ||
@@ -278,7 +278,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                         <ShiftDetailTile
                             halfWidth={hasColleagues}
                             heading={isSelf ? 'After your shift' : 'After this shift'}
-                            trailing={!hasColleagues &&
+                            trailing={!hasColleagues && !hideColleagues &&
                                 <Typography color="textSecondary" variant="caption">
                                     Solo shift
                                 </Typography>}>

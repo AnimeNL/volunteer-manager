@@ -567,4 +567,71 @@ describe('volunteerData', () => {
         const peerBriefing = peerSchedule?.days[0]?.entries[0];
         expect(peerBriefing?.type === 'shift' && peerBriefing.swapState).toBeUndefined();
     });
+
+    it('hides colleagues and no-relief notices when more than 12 colleagues share a shift',
+        async () => {
+            const volunteers = Array.from({ length: 15 }, (_, index) => ({
+                id: 10 + index,
+                name: `Volunteer ${String(index + 1).padStart(2, '0')}`,
+                firstName: `Volunteer${index + 1}`,
+                participations: [ { teamId: 1, roleId: 1 } ],
+            }));
+
+            const options: BuildTestEventStateOptions = {
+                shifts: [
+                    { id: 1, teamId: 1, name: 'Twelve Colleagues', countsContribution: true },
+                    { id: 2, teamId: 1, name: 'Thirteen Colleagues', countsContribution: true },
+                ],
+                assignments: [
+                    // 13 volunteers on shift 1 => 12 colleagues for volunteer 10:
+                    ...volunteers.slice(0, 13).map((volunteer, index) => ({
+                        id: 100 + index,
+                        shiftId: 1,
+                        userId: volunteer.id,
+                        startMs: kSat('12:00'),
+                        endMs: kSat('14:00'),
+                    })),
+                    // 14 volunteers on shift 2 => 13 colleagues for volunteer 10:
+                    ...volunteers.slice(0, 14).map((volunteer, index) => ({
+                        id: 200 + index,
+                        shiftId: 2,
+                        userId: volunteer.id,
+                        startMs: kSat('15:00'),
+                        endMs: kSat('17:00'),
+                    })),
+                    // Relief volunteer after shift 2:
+                    {
+                        id: 300,
+                        shiftId: 2,
+                        userId: volunteers[14].id,
+                        startMs: kSat('17:00'),
+                        endMs: kSat('19:00'),
+                    },
+                ],
+                teams: [ { id: 1, slug: 'stewards', name: 'Stewards' } ],
+                volunteers,
+            };
+
+            const schedule = await new VolunteerDirectory(
+                makeContext(options, { userId: 10 })).getSchedule(10);
+            const entries = schedule?.days[0]?.entries ?? [];
+            expect(entries).toHaveLength(2);
+
+            const twelveEntry = entries[0];
+            expect(twelveEntry.type).toBe('shift');
+            if (twelveEntry.type === 'shift') {
+                expect(twelveEntry.shiftDetails.colleagues).toHaveLength(12);
+                expect(twelveEntry.shiftDetails.hideColleagues).toBeUndefined();
+                expect(twelveEntry.shiftDetails.hideNoRelief).toBeUndefined();
+            }
+
+            const thirteenEntry = entries[1];
+            expect(thirteenEntry.type).toBe('shift');
+            if (thirteenEntry.type === 'shift') {
+                expect(thirteenEntry.shiftDetails.colleagues).toEqual([ /* none */ ]);
+                expect(thirteenEntry.shiftDetails.hideColleagues).toBe(true);
+                expect(thirteenEntry.shiftDetails.hideNoRelief).toBe(true);
+                expect(thirteenEntry.shiftDetails.after).toHaveLength(1);
+            }
+        });
 });
