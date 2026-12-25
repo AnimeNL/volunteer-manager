@@ -3,8 +3,6 @@
 
 import { notFound } from 'next/navigation';
 
-import Alert from '@mui/material/Alert';
-import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import Stack from '@mui/material/Stack';
@@ -277,22 +275,9 @@ export default async function ScheduleEventPage(
         </>
     ) : location;
 
-    let hiddenBanner: React.ReactNode;
-    if (!activity.visible) {
-        const bannerTitle = isSynthetic
-            ? 'Internal volunteer shift'
-            : 'Hidden from the public programme';
-        const bannerBody = isSynthetic
-            ? 'Not listed on the public festival programme.'
-            : 'Don’t share this event or its times with visitors.';
-
-        hiddenBanner = (
-            <Alert icon={ <VisibilityOffOutlinedIcon fontSize="small" /> } severity="warning">
-                <AlertTitle>{bannerTitle}</AlertTitle>
-                {bannerBody}
-            </Alert>
-        );
-    }
+    const visibility = !activity.visible
+        ? (isSynthetic ? 'internal' : 'hidden')
+        : undefined;
 
     const headerActions = !isSynthetic || !!mapHref
         ? (
@@ -323,7 +308,6 @@ export default async function ScheduleEventPage(
                     title={activity.title} />
             }>
             <Stack spacing={2} useFlexGap>
-                {hiddenBanner}
                 <ScheduleSection muted={allPast} title="Timeslots">
                     { timeslots.map(timeslot =>
                         <ScheduleListRow
@@ -347,7 +331,8 @@ export default async function ScheduleEventPage(
                     adultsOnly={activityDetails?.adultsOnly}
                     description={description}
                     maxVisitors={activityDetails?.maxVisitors}
-                    url={websiteUrl} />
+                    url={websiteUrl}
+                    visibility={visibility} />
                 <EventInstructionsSection
                     eventSlug={event.slug}
                     eventTitle={activity.title}

@@ -3,12 +3,14 @@
 
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
+import Chip from '@mui/material/Chip';
 import EighteenUpRatingOutlinedIcon from '@mui/icons-material/EighteenUpRatingOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import LanguageOutlinedIcon from '@mui/icons-material/LanguageOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 
 import { EventDescriptionRow } from './EventDescriptionRow';
 import { ScheduleListRow } from '../../components/ScheduleList';
@@ -23,20 +25,51 @@ interface EventDetailsSectionProps {
     description?: string;
     maxVisitors?: number;
     url?: string;
+    /**
+     * When set, renders a warning row at the top of the Details section for internal or hidden
+     * events.
+     */
+    visibility?: 'hidden' | 'internal';
 }
 
 /**
- * Displays inline event details (description, capacity, age restriction, and website link) in a
- * native Material Design 3 conjoined list.
+ * Displays inline event details (visibility warning, description, capacity, age restriction, and
+ * website link) in a native Material Design 3 conjoined list.
  */
 export function EventDetailsSection(props: EventDetailsSectionProps) {
-    const { adultsOnly, description, maxVisitors, url } = props;
+    const { adultsOnly, description, maxVisitors, url, visibility } = props;
 
-    if (!description && !maxVisitors && !adultsOnly && !url)
+    if (!visibility && !description && !maxVisitors && !adultsOnly && !url)
         return null;
+
+    const visibilityLabel = visibility === 'internal'
+        ? 'Not listed on the public programme'
+        : 'Don’t share with visitors';
+    const visibilityChip = visibility === 'internal' ? 'Internal' : 'Hidden';
 
     return (
         <ScheduleSection title="Details">
+            { !!visibility &&
+                <Stack
+                    direction="row"
+                    spacing={1.5}
+                    sx={{
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        px: 1.5,
+                        py: 1.125,
+                    }}>
+                    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
+                        <VisibilityOffOutlinedIcon
+                            color="warning"
+                            fontSize="small"
+                            sx={{ flexShrink: 0 }} />
+                        <Typography sx={{ color: 'warning.main', fontWeight: 500 }} variant="body2">
+                            {visibilityLabel}
+                        </Typography>
+                    </Stack>
+                    <Chip color="warning" label={visibilityChip} size="small" variant="tonal" />
+                </Stack> }
             { !!description && <EventDescriptionRow description={description} /> }
             { !!maxVisitors &&
                 <ScheduleListRow
