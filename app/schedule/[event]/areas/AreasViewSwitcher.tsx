@@ -417,7 +417,10 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                                             <span>All-day</span>
                                         </MobileAllDayChip> }
                                     { activeOngoing.length > 0 && !allDay &&
-                                        <Typography color="textSecondary" variant="caption">
+                                        <Typography
+                                            color="textSecondary"
+                                            sx={{ fontWeight: 500 }}
+                                            variant="caption">
                                             {`+${activeOngoing.length} all-day`}
                                         </Typography> }
                                     <TuneOutlinedIcon
