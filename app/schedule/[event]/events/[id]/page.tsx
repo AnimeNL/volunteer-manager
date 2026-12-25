@@ -327,7 +327,7 @@ export default async function ScheduleEventPage(
                     eventSlug={event.slug}
                     sales={sales} />
                 <EventDetailsSection
-                    key={activityId}
+                    key={`details-${activityId}`}
                     adultsOnly={activityDetails?.adultsOnly}
                     description={description}
                     maxVisitors={activityDetails?.maxVisitors}
@@ -339,7 +339,7 @@ export default async function ScheduleEventPage(
                     instructions={shiftInstructions} />
                 { volunteerRows.length > 0 &&
                     <EventVolunteersSection
-                        key={activityId}
+                        key={`volunteers-${activityId}`}
                         allPast={allVolunteersPast}
                         hiddenHint={hiddenVolunteersHint}
                         shifts={volunteerRows}
