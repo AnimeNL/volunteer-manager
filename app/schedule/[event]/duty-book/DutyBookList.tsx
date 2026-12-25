@@ -7,12 +7,17 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
+import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
 import Stack from '@mui/material/Stack';
 
 import type { DutyBookIncident, DutyBookTeam } from './DutyBook';
 import { DutyBookIncidentRow } from './DutyBookIncidentRow';
 import { GroupedExpandableFeed, groupScheduleEntries } from '../components/GroupedExpandableFeed';
+import { Header } from '../components/Header';
+import { Page } from '../components/Page';
+import { ReportIncidentButton } from './ReportIncidentButton';
 import { TeamFilterChip } from './TeamFilterChip';
+import { pluralize } from '../lib/format';
 
 import { markIncidentAsRead } from './DutyBookActions';
 
@@ -20,23 +25,29 @@ import { markIncidentAsRead } from './DutyBookActions';
  * Props accepted by `<DutyBookList>`.
  */
 interface DutyBookListProps {
+    defaultTeamSlug: string;
     eventSlug: string;
     incidents: readonly DutyBookIncident[];
     teams: readonly DutyBookTeam[];
 }
 
 /**
- * Singular day-grouped Duty Book feed with optional team filter chips, URL-synced expansion, and
- * unread-until-collapsed visual state tracking.
+ * Singular day-grouped Duty Book feed with live optimistic header unread counts, optional team
+ * filter chips, URL-synced expansion, and unread-until-collapsed visual state tracking.
  */
 export function DutyBookList(props: DutyBookListProps) {
-    const { eventSlug, incidents, teams } = props;
+    const { defaultTeamSlug, eventSlug, incidents, teams } = props;
 
     const [ activeIncidentId ] = useQueryState('incident', parseAsString);
     const [ teamParam, setTeamParam ] = useQueryState('team', parseAsString);
 
     const [ sessionReadIds, setSessionReadIds ] = useState<ReadonlySet<number>>(() => new Set());
+    const [ activeNewlyReadId, setActiveNewlyReadId ] = useState<number | undefined>();
     const reportedReadRef = useRef<Set<number>>(new Set());
+
+    const expandedIncidentId = activeIncidentId ? Number(activeIncidentId) : undefined;
+    if (activeNewlyReadId !== undefined && expandedIncidentId !== activeNewlyReadId)
+        setActiveNewlyReadId(undefined);
 
     const showTeams = teams.length > 1;
     const activeTeamSlug = showTeams && teamParam && teams.some(team => team.slug === teamParam)
@@ -52,6 +63,7 @@ export function DutyBookList(props: DutyBookListProps) {
         }
 
         reportedReadRef.current.add(incidentId);
+        setActiveNewlyReadId(incidentId);
         setSessionReadIds(previous => {
             const next = new Set(previous);
             next.add(incidentId);
@@ -72,6 +84,25 @@ export function DutyBookList(props: DutyBookListProps) {
             recordIncidentRead(parsedId);
     }, [ activeIncidentId ]);
 
+    const totalCount = incidents.length;
+    const unreadCount = incidents.filter(
+        incident => !incident.read && !incident.redacted && !sessionReadIds.has(incident.id))
+        .length;
+
+    let description: string;
+    if (showTeams) {
+        if (totalCount === 0)
+            description = 'All quiet so far';
+        else if (unreadCount > 0)
+            description = `${unreadCount} unread · ${pluralize(totalCount, 'entry', 'entries')}`;
+        else
+            description = pluralize(totalCount, 'entry', 'entries');
+    } else {
+        description = unreadCount > 0
+            ? `${teams[0].name} · ${unreadCount} unread`
+            : teams[0].name;
+    }
+
     const filteredIncidents = activeTeamSlug
         ? incidents.filter(incident => incident.teamSlug === activeTeamSlug)
         : incidents;
@@ -80,45 +111,59 @@ export function DutyBookList(props: DutyBookListProps) {
         filteredIncidents,
         incident => ({ key: incident.dateKey, label: incident.dayLabel }));
 
-    const expandedIncidentId = activeIncidentId ? Number(activeIncidentId) : undefined;
-
     return (
-        <Stack spacing={1.5} useFlexGap>
-            { showTeams &&
-                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', overflowX: 'auto' }}>
-                    <TeamFilterChip
-                        active={activeTeamSlug === null}
-                        label="All teams"
-                        onClick={() => void setTeamParam(null)} />
-                    { teams.map(team => {
-                        const active = activeTeamSlug === team.slug;
-                        return (
-                            <TeamFilterChip
-                                key={team.slug}
-                                active={active}
-                                colour={team.colour}
-                                label={team.name}
-                                onClick={() => void setTeamParam(active ? null : team.slug)} />
-                        );
-                    }) }
-                </Stack> }
+        <Page
+            header={
+                <Header
+                    actions={
+                        <ReportIncidentButton
+                            defaultTeamSlug={defaultTeamSlug}
+                            eventSlug={eventSlug}
+                            teams={teams} />
+                    }
+                    description={description}
+                    icon={ <BookOutlinedIcon /> }
+                    title="Duty book" />
+            }>
+            <Stack spacing={1.5} useFlexGap>
+                { showTeams &&
+                    <Stack
+                        direction="row"
+                        spacing={0.75}
+                        sx={{ alignItems: 'center', overflowX: 'auto' }}>
+                        <TeamFilterChip
+                            active={activeTeamSlug === null}
+                            label="All teams"
+                            onClick={() => void setTeamParam(null)} />
+                        { teams.map(team => {
+                            const active = activeTeamSlug === team.slug;
+                            return (
+                                <TeamFilterChip
+                                    key={team.slug}
+                                    active={active}
+                                    colour={team.colour}
+                                    label={team.name}
+                                    onClick={() => void setTeamParam(active ? null : team.slug)} />
+                            );
+                        }) }
+                    </Stack> }
 
-            <GroupedExpandableFeed
-                emptyDescription="Perhaps everything is going to plan this year?"
-                emptyTitle="No incidents reported yet"
-                groups={days}
-                queryParam="incident"
-                renderItem={incident => (
-                    <DutyBookIncidentRow
-                        key={incident.id}
-                        incident={incident}
-                        showTeam={showTeams}
-                        visuallyUnread={
-                            !incident.read &&
-                            (!sessionReadIds.has(incident.id) ||
-                                expandedIncidentId === incident.id)
-                        } />
-                )} />
-        </Stack>
+                <GroupedExpandableFeed
+                    emptyDescription="Perhaps everything is going to plan this year?"
+                    emptyTitle="No incidents reported yet"
+                    groups={days}
+                    queryParam="incident"
+                    renderItem={incident => (
+                        <DutyBookIncidentRow
+                            key={incident.id}
+                            incident={incident}
+                            showTeam={showTeams}
+                            visuallyUnread={
+                                (!incident.read && !sessionReadIds.has(incident.id)) ||
+                                activeNewlyReadId === incident.id
+                            } />
+                    )} />
+            </Stack>
+        </Page>
     );
 }

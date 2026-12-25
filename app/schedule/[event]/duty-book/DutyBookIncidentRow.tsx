@@ -8,6 +8,8 @@ import { useState } from 'react';
 
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Chip from '@mui/material/Chip';
 import CloseIcon from '@mui/icons-material/Close';
 import Dialog from '@mui/material/Dialog';
@@ -41,12 +43,108 @@ const kSummaryPendingMessage =
     'We’re still writing a brief summary of this incident, stay tuned…';
 
 /**
+ * Keyboard-navigable lightbox modal for viewing Duty Book incident photo attachments.
+ */
+function DutyBookPhotoLightbox(props: {
+    activeIndex: number | null;
+    onChangeIndex: (index: number | null) => void;
+    photos: DutyBookIncident['photos'];
+}) {
+    const { activeIndex, onChangeIndex, photos } = props;
+    const activePhoto = activeIndex !== null ? photos[activeIndex] : undefined;
+    const hasMultiple = photos.length > 1;
+    const canGoPrevious = activeIndex !== null && activeIndex > 0;
+    const canGoNext = activeIndex !== null && activeIndex < photos.length - 1;
+
+    function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+        if (!hasMultiple || activeIndex === null)
+            return;
+
+        if (event.key === 'ArrowLeft' && canGoPrevious) {
+            event.preventDefault();
+            onChangeIndex(activeIndex - 1);
+        } else if (event.key === 'ArrowRight' && canGoNext) {
+            event.preventDefault();
+            onChangeIndex(activeIndex + 1);
+        }
+    }
+
+    return (
+        <Dialog
+            maxWidth="md"
+            onClose={() => onChangeIndex(null)}
+            onKeyDown={handleKeyDown}
+            open={!!activePhoto}>
+            { !!activePhoto && activeIndex !== null &&
+                <DialogContent sx={{ p: 1.5 }}>
+                    <Stack spacing={1}>
+                        <Stack
+                            direction="row"
+                            spacing={1}
+                            sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                                <Typography
+                                    color="textSecondary"
+                                    sx={{ fontVariantNumeric: 'tabular-nums' }}
+                                    variant="caption">
+                                    {activeIndex + 1} / {photos.length}
+                                </Typography>
+                                { !activePhoto.isPublic &&
+                                    <Chip
+                                        color="warning"
+                                        label="Only visible to you & leads"
+                                        size="small"
+                                        variant="outlined" /> }
+                            </Stack>
+                            <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center' }}>
+                                { hasMultiple &&
+                                    <>
+                                        <IconButton
+                                            aria-label="Previous photo"
+                                            disabled={!canGoPrevious}
+                                            onClick={() => onChangeIndex(activeIndex - 1)}
+                                            size="small">
+                                            <ChevronLeftIcon fontSize="small" />
+                                        </IconButton>
+                                        <IconButton
+                                            aria-label="Next photo"
+                                            disabled={!canGoNext}
+                                            onClick={() => onChangeIndex(activeIndex + 1)}
+                                            size="small">
+                                            <ChevronRightIcon fontSize="small" />
+                                        </IconButton>
+                                    </> }
+                                <IconButton
+                                    aria-label="Close photo"
+                                    onClick={() => onChangeIndex(null)}
+                                    size="small">
+                                    <CloseIcon fontSize="small" />
+                                </IconButton>
+                            </Stack>
+                        </Stack>
+                        <Box
+                            alt={`Incident photo ${activeIndex + 1}`}
+                            component="img"
+                            src={activePhoto.url}
+                            sx={{
+                                borderRadius: 1,
+                                display: 'block',
+                                maxHeight: '75dvh',
+                                maxWidth: '100%',
+                                objectFit: 'contain',
+                            }} />
+                    </Stack>
+                </DialogContent> }
+        </Dialog>
+    );
+}
+
+/**
  * Renders the sunken detail card inside an expanded Duty Book row.
  */
 function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: boolean }) {
     const { incident, showTeam } = props;
     const [ activePhotoIndex, setActivePhotoIndex ] = useState<number | null>(null);
-    const activePhoto = activePhotoIndex !== null ? incident.photos[activePhotoIndex] : undefined;
 
     const header = (
         <>
@@ -160,49 +258,10 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                     </Stack>
                 </> }
 
-            <Dialog
-                maxWidth="md"
-                onClose={() => setActivePhotoIndex(null)}
-                open={!!activePhoto}>
-                { !!activePhoto && activePhotoIndex !== null &&
-                    <DialogContent sx={{ p: 1.5 }}>
-                        <Stack spacing={1}>
-                            <Stack
-                                direction="row"
-                                spacing={1}
-                                sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                                    <Typography color="textSecondary" variant="caption">
-                                        Photo {activePhotoIndex + 1} of {incident.photos.length}
-                                    </Typography>
-                                    { !activePhoto.isPublic &&
-                                        <Chip
-                                            color="warning"
-                                            label="Only visible to you & leads"
-                                            size="small"
-                                            variant="outlined" /> }
-                                </Stack>
-                                <IconButton
-                                    aria-label="Close photo"
-                                    onClick={() => setActivePhotoIndex(null)}
-                                    size="small">
-                                    <CloseIcon fontSize="small" />
-                                </IconButton>
-                            </Stack>
-                            <Box
-                                alt={`Incident photo ${activePhotoIndex + 1}`}
-                                component="img"
-                                src={activePhoto.url}
-                                sx={{
-                                    borderRadius: 1,
-                                    display: 'block',
-                                    maxHeight: '75dvh',
-                                    maxWidth: '100%',
-                                    objectFit: 'contain',
-                                }} />
-                        </Stack>
-                    </DialogContent> }
-            </Dialog>
+            <DutyBookPhotoLightbox
+                activeIndex={activePhotoIndex}
+                onChangeIndex={setActivePhotoIndex}
+                photos={incident.photos} />
         </ExpandableDetailCard>
     );
 }

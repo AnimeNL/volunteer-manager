@@ -4,11 +4,13 @@
 'use server';
 
 import { forbidden, notFound } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod/v4';
 
 import { DutyBookSummaryTask } from '@lib/scheduler/tasks/DutyBookSummaryTask';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
+import { getSchedulePath } from '../lib/navigationTypes';
 import { invalidateCache } from '@lib/cache';
 import { requireScheduleAccess } from '../lib/access';
 import { storeBlobData } from '@lib/database/BlobStore';
@@ -90,6 +92,7 @@ export async function markIncidentAsRead(formData: unknown) {
             .onConflictDoNothing()
             .executeInsert();
 
+        revalidatePath(getSchedulePath(event.slug), 'layout');
         return { success: true };
     });
 }
