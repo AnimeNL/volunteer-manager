@@ -463,4 +463,7 @@ const ShiftRow = styled('div')(({ theme }) => ({
     gap: theme.spacing(1.5),
     minWidth: 0,
     padding: theme.spacing(0.75, 0),
+    '&:last-child': {
+        paddingBottom: 0,
+    },
 }));
