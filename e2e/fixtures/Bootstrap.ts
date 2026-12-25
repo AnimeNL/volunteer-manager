@@ -7,9 +7,11 @@ import crypto from 'node:crypto';
 import type { DBConnection } from '@lib/database';
 import type { E2eDatabase } from './Database';
 import {
-    tContent, tEnvironments, tEnvironmentsEvents, tEvents, tEventsTeams, tLogs, tPermissions,
-    tRoles, tSchedule, tScheduleLogs, tScheduleSwaps, tSettings, tShifts, tShiftsCategories,
-    tTasks, tTeams, tTeamsRoles, tUsers, tUsersAuth, tUsersEvents,
+    tActivities, tActivitiesAreas, tActivitiesLocations, tActivitiesTimeslots, tContent,
+    tDisplays, tDisplaysRequests, tEnvironments, tEnvironmentsEvents, tEvents, tEventsTeams,
+    tLogs, tPermissions, tRoles, tSchedule, tScheduleLogs, tScheduleReminders, tScheduleSwaps,
+    tSettings, tShifts, tShiftsCategories, tSubscriptions, tSubscriptionsPublications, tTasks,
+    tTeams, tTeamsRoles, tUsers, tUsersAuth, tUsersEvents, tUsersEventsFavourites,
     tUsersEventsPreferencesAvailability, tUsersEventsPreferencesHotel,
     tUsersEventsPreferencesParticipation, tUsersEventsPreferencesRefunds,
     tUsersEventsPreferencesTraining, tUsersPasskeys, tUsersSessions, tUsersSettings,
@@ -194,8 +196,44 @@ const permissions: InsertableRow<typeof tPermissions>[] = [
 
 const settings: InsertableRow<typeof tSettings>[] = [
     {
+        settingName: 'schedule-backup-offers-daily-limit',
+        settingValue: '2',
+    },
+    {
+        settingName: 'schedule-emergency-phone-number',
+        settingValue: '"tel:+31600000000"',
+    },
+    {
+        settingName: 'schedule-enable-backup-offers',
+        settingValue: 'true',
+    },
+    {
+        settingName: 'schedule-enable-calendar-subscription',
+        settingValue: 'true',
+    },
+    {
+        settingName: 'schedule-enable-open-shifts',
+        settingValue: 'true',
+    },
+    {
+        settingName: 'schedule-enable-shift-offers',
+        settingValue: 'true',
+    },
+    {
         settingName: 'schedule-enable-shift-swaps',
         settingValue: 'true',
+    },
+    {
+        settingName: 'schedule-reminders-channel-email',
+        settingValue: 'true',
+    },
+    {
+        settingName: 'schedule-reminders-include-favourites',
+        settingValue: 'true',
+    },
+    {
+        settingName: 'schedule-reminders-lead-minutes',
+        settingValue: '15',
     },
 ];
 
@@ -313,6 +351,16 @@ const kBootstrapTables: readonly BootstrapTableEntry[] = [
     defineBootstrapTable(tUsersEventsPreferencesRefunds, []),
     defineBootstrapTable(tUsersEventsPreferencesTraining, []),
     defineBootstrapTable(tShifts, []),
+    defineBootstrapTable(tActivitiesAreas, []),
+    defineBootstrapTable(tActivitiesLocations, []),
+    defineBootstrapTable(tActivities, []),
+    defineBootstrapTable(tActivitiesTimeslots, []),
+    defineBootstrapTable(tUsersEventsFavourites, []),
+    defineBootstrapTable(tDisplays, []),
+    defineBootstrapTable(tDisplaysRequests, []),
+    defineBootstrapTable(tSubscriptions, []),
+    defineBootstrapTable(tSubscriptionsPublications, []),
+    defineBootstrapTable(tScheduleReminders, []),
     defineBootstrapTable(tSchedule, []),
     defineBootstrapTable(tScheduleLogs, []),
     defineBootstrapTable(tScheduleSwaps, []),

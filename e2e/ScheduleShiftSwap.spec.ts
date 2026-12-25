@@ -3,16 +3,15 @@
 
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import crypto from 'node:crypto';
 
 import { E2eDatabase } from './fixtures/Database';
 import {
+    attachErrorCollectors, seedIsolatedScheduleEvent, signInVolunteer,
+} from './fixtures/ScheduleHelpers';
+import {
     bootstrapDatabase, kBootstrapAdmin, kBootstrapSecondVolunteer, kBootstrapVolunteer,
 } from './fixtures/Bootstrap';
-import {
-    kEventAvailabilityStatus, kRegistrationStatus, tEnvironmentsEvents, tEvents, tEventsTeams,
-    tSchedule, tShifts, tShiftsCategories, tUsersEvents,
-} from '@lib/database';
+import { tSchedule, tShifts } from '@lib/database';
 
 /**
  * Seeds an isolated event, two accepted same-team volunteers, and two non-overlapping future shifts
@@ -20,77 +19,14 @@ import {
  */
 async function seedShiftSwapScenario(db: E2eDatabase) {
     const connection = db.connection;
-    const now = Temporal.Now.zonedDateTimeISO('UTC');
-    const eventStart = now.add({ days: 30 });
-    const eventEnd = now.add({ days: 32 });
-    const eventSlug = `swap-${crypto.randomBytes(4).toString('hex')}`;
-
-    const eventId = await connection.insertInto(tEvents)
-        .values({
-            eventName: `AnimeCon 2026: ${eventSlug}`,
-            eventShortName: 'AnimeCon 2026',
-            eventSlug,
-            eventStartTime: eventStart,
-            eventEndTime: eventEnd,
-            eventTimingPublished: true,
-            eventAvailabilityStatus: kEventAvailabilityStatus.Available,
-            eventLocation: 'Broodfabriek, Rijswijk',
-            eventTimezone: 'Europe/Amsterdam',
-        })
-        .returningLastInsertedId()
-        .executeInsert();
-
-    await connection.insertInto(tEventsTeams)
-        .values({
-            eventId,
-            teamId: 1,
-            teamTargetSize: 20,
-            enableTeam: true,
-        })
-        .executeInsert();
-
-    await connection.insertInto(tEnvironmentsEvents)
-        .values({
-            environmentId: 1,
-            eventId,
-            environmentAcceptApplicationsStart: now.subtract({ days: 7 }),
-            environmentAcceptApplicationsEnd: now.add({ days: 21 }),
-            environmentPublishContentStart: now.subtract({ days: 7 }),
-            environmentPublishContentEnd: now.add({ days: 60 }),
-            environmentPublishPortalStart: now.subtract({ days: 1 }),
-            environmentPublishPortalEnd: now.add({ days: 35 }),
-        })
-        .executeInsert();
-
-    await connection.insertInto(tUsersEvents)
-        .values([
-            {
-                userId: kBootstrapVolunteer.userId,
-                eventId,
-                teamId: 1,
-                roleId: 1,
-                registrationStatus: kRegistrationStatus.Accepted,
-            },
-            {
-                userId: kBootstrapSecondVolunteer.userId,
-                eventId,
-                teamId: 1,
-                roleId: 1,
-                registrationStatus: kRegistrationStatus.Accepted,
-            },
-        ])
-        .executeInsert();
-
-    const shiftCategoryId = await connection.insertInto(tShiftsCategories)
-        .values({
-            shiftCategoryName: 'Stewarding',
-            shiftCategoryColour: '#1b5e20',
-            shiftCategoryExcitement: 0.5,
-            shiftCategoryCountContribution: true,
-            shiftCategoryOrder: 1,
-        })
-        .returningLastInsertedId()
-        .executeInsert();
+    const { eventId, eventSlug, eventStart, now, shiftCategoryId } =
+        await seedIsolatedScheduleEvent(db, {
+            prefix: 'swap',
+            volunteerUserIds: [
+                kBootstrapVolunteer.userId,
+                kBootstrapSecondVolunteer.userId,
+            ],
+        });
 
     const requesterShiftName = 'Main Entrance';
     const targetShiftName = 'Bag Check';
@@ -141,40 +77,6 @@ async function seedShiftSwapScenario(db: E2eDatabase) {
         .executeInsert();
 
     return { eventSlug, requesterShiftName, targetShiftName };
-}
-
-/**
- * Signs a volunteer in through the landing-page authentication dialog.
- */
-async function signIn(
-    page: Page,
-    volunteer: { email: string; firstName: string; password: string })
-{
-    await page.goto('/');
-    await page.getByText('Sign in').click();
-    await expect(page.getByText('Hello there!')).toBeVisible();
-
-    await page.getByLabel('E-mail').fill(volunteer.email);
-    await page.getByRole('button', { name: 'Proceed' }).click();
-
-    await expect(page.getByText('Please enter your password')).toBeVisible();
-    await page.getByLabel('Password').fill(volunteer.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-
-    await expect(page.getByText(volunteer.firstName)).toBeVisible();
-}
-
-/**
- * Records uncaught page errors and console errors emitted by `page` for end-of-test assertions.
- */
-function attachErrorCollectors(
-    page: Page, pageErrors: string[], consoleErrors: string[])
-{
-    page.on('pageerror', error => pageErrors.push(error.message));
-    page.on('console', message => {
-        if (message.type() === 'error')
-            consoleErrors.push(message.text());
-    });
 }
 
 /**
@@ -265,7 +167,7 @@ test.describe('Schedule shift swaps', () => {
                 `${kBootstrapSecondVolunteer.firstName} ${kBootstrapSecondVolunteer.lastName}`;
 
             // (1) Volunteer A signs in, opens Volunteer B's schedule, and creates a swap link.
-            await signIn(page, kBootstrapVolunteer);
+            await signInVolunteer(page, kBootstrapVolunteer);
             const swapPath = await createSwapInviteLink(page, {
                 colleagueId: kBootstrapSecondVolunteer.userId,
                 colleagueName,
@@ -288,7 +190,7 @@ test.describe('Schedule shift swaps', () => {
                 const recipientPage = await recipientContext.newPage();
                 attachErrorCollectors(recipientPage, pageErrors, consoleErrors);
 
-                await signIn(recipientPage, kBootstrapSecondVolunteer);
+                await signInVolunteer(recipientPage, kBootstrapSecondVolunteer);
                 await recipientPage.goto(swapPath);
 
                 await expect(recipientPage.getByText('You give up')).toBeVisible();
@@ -332,7 +234,7 @@ test.describe('Schedule shift swaps', () => {
             const colleagueName =
                 `${kBootstrapSecondVolunteer.firstName} ${kBootstrapSecondVolunteer.lastName}`;
 
-            await signIn(page, kBootstrapVolunteer);
+            await signInVolunteer(page, kBootstrapVolunteer);
             const swapPath = await createSwapInviteLink(page, {
                 colleagueId: kBootstrapSecondVolunteer.userId,
                 colleagueName,
@@ -346,7 +248,7 @@ test.describe('Schedule shift swaps', () => {
                 const recipientPage = await recipientContext.newPage();
                 attachErrorCollectors(recipientPage, pageErrors, consoleErrors);
 
-                await signIn(recipientPage, kBootstrapSecondVolunteer);
+                await signInVolunteer(recipientPage, kBootstrapSecondVolunteer);
                 await recipientPage.goto(swapPath);
 
                 await expect(recipientPage.getByText('You give up')).toBeVisible();
@@ -391,7 +293,7 @@ test.describe('Schedule shift swaps', () => {
             const colleagueName =
                 `${kBootstrapSecondVolunteer.firstName} ${kBootstrapSecondVolunteer.lastName}`;
 
-            await signIn(page, kBootstrapVolunteer);
+            await signInVolunteer(page, kBootstrapVolunteer);
             const swapPath = await createSwapInviteLink(page, {
                 colleagueId: kBootstrapSecondVolunteer.userId,
                 colleagueName,
@@ -416,7 +318,7 @@ test.describe('Schedule shift swaps', () => {
                 const recipientPage = await recipientContext.newPage();
                 attachErrorCollectors(recipientPage, pageErrors, consoleErrors);
 
-                await signIn(recipientPage, kBootstrapSecondVolunteer);
+                await signInVolunteer(recipientPage, kBootstrapSecondVolunteer);
                 await recipientPage.goto(swapPath);
 
                 await expect(recipientPage.getByText('Swap cancelled')).toBeVisible();

@@ -125,7 +125,7 @@ test.describe('Content Security Policy', () => {
 
             const adminResponse = await page.goto('/admin');
             expect(adminResponse?.status()).toBe(200);
-            await expect(page.getByText(kBootstrapAdmin.firstName)).toBeVisible();
+            await expect(page.getByText(kBootstrapAdmin.firstName).first()).toBeVisible();
             expect(await readCspViolations(page)).toEqual([]);
 
             const logsResponse = await page.goto('/admin/system/diagnostics/logs');
