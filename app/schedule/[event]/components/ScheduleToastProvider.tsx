@@ -67,20 +67,18 @@ interface ToastEntry {
 
 interface ToastSnapshot {
     active?: ToastEntry;
-    bottomOffsetPx: number;
     open: boolean;
 }
 
 /**
- * External store managing the schedule portal's FIFO toast queue, key coalescing, and ref-counted
- * bottom offsets so updates only re-render the leaf `<ScheduleToastViewport>`.
+ * External store managing the schedule portal's FIFO toast queue and key coalescing so updates
+ * only re-render the leaf `<ScheduleToastViewport>`.
  */
 class ScheduleToastStore {
     #listeners = new Set<() => void>();
     #nextId = 1;
-    #offsets = new Map<symbol, number>();
     #queue: ToastEntry[] = [];
-    #snapshot: ToastSnapshot = { bottomOffsetPx: 0, open: false };
+    #snapshot: ToastSnapshot = { open: false };
 
     subscribe = (listener: () => void): (() => void) => {
         this.#listeners.add(listener);
@@ -148,33 +146,6 @@ class ScheduleToastStore {
             this.#updateSnapshot({ active: undefined, open: false });
     }
 
-    registerOffset(offsetPx: number): () => void {
-        const token = Symbol();
-        const clamped = Math.max(0, offsetPx);
-        this.#offsets.set(token, clamped);
-        this.#syncBottomOffset();
-
-        let active = true;
-        return () => {
-            if (!active)
-                return;
-            active = false;
-            this.#offsets.delete(token);
-            this.#syncBottomOffset();
-        };
-    }
-
-    #syncBottomOffset() {
-        let maxOffset = 0;
-        for (const value of this.#offsets.values()) {
-            if (value > maxOffset)
-                maxOffset = value;
-        }
-
-        if (maxOffset !== this.#snapshot.bottomOffsetPx)
-            this.#updateSnapshot({ bottomOffsetPx: maxOffset });
-    }
-
     #updateSnapshot(patch: Partial<ToastSnapshot>) {
         this.#snapshot = { ...this.#snapshot, ...patch };
         for (const listener of this.#listeners)
@@ -192,12 +163,6 @@ interface ScheduleToastContextValue {
     dismissToast: (key?: string) => void;
 
     /**
-     * Registers an extra bottom clearance in pixels (e.g. for floating action bars) and returns an
-     * idempotent cleanup callback.
-     */
-    registerOffset: (offsetPx: number) => () => void;
-
-    /**
      * Enqueues a toast notification in FIFO order with optional key coalescing.
      */
     showToast: (options: ScheduleToastOptions) => void;
@@ -207,13 +172,12 @@ const ScheduleToastContext = createContext<ScheduleToastContextValue | undefined
 
 /**
  * Provides a single shared, FIFO-queued toast snackbar for the schedule portal with key-based
- * coalescing, optional tone icons, and a ref-counted bottom offset system.
+ * coalescing and optional tone icons.
  */
 export function ScheduleToastProvider(props: React.PropsWithChildren) {
     const [ store ] = useState(() => new ScheduleToastStore());
     const [ api ] = useState<ScheduleToastContextValue>(() => ({
         dismissToast: (key?: string) => store.dismiss(key),
-        registerOffset: (offsetPx: number) => store.registerOffset(offsetPx),
         showToast: (options: ScheduleToastOptions) => store.show(options),
     }));
 
@@ -226,7 +190,7 @@ export function ScheduleToastProvider(props: React.PropsWithChildren) {
 }
 
 /**
- * Returns the schedule portal's toast controller (`showToast`, `dismissToast`, `registerOffset`).
+ * Returns the schedule portal's toast controller (`showToast`, `dismissToast`).
  */
 export function useScheduleToast(): ScheduleToastContextValue {
     const context = useContext(ScheduleToastContext);
@@ -242,7 +206,7 @@ export function useScheduleToast(): ScheduleToastContextValue {
  */
 function ScheduleToastViewport(props: { store: ScheduleToastStore }) {
     const { store } = props;
-    const { active, bottomOffsetPx, open } = useSyncExternalStore(
+    const { active, open } = useSyncExternalStore(
         store.subscribe, store.getSnapshot, store.getSnapshot);
 
     const handleClose = (_event: React.SyntheticEvent | Event, reason: string) => {
@@ -287,11 +251,6 @@ function ScheduleToastViewport(props: { store: ScheduleToastStore }) {
             onClose={handleClose}
             open={open}
             slotProps={{
-                root: {
-                    style: {
-                        '--schedule-toast-offset': `${bottomOffsetPx}px`,
-                    } as React.CSSProperties,
-                },
                 transition: {
                     onExited: () => store.handleExited(),
                 },

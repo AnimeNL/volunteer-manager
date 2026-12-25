@@ -6,8 +6,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 
-import { snackbarClasses } from '@mui/material/Snackbar';
-
 import { ScheduleToastProvider, useScheduleToast } from './ScheduleToastProvider';
 
 function ToastHarness(props: {
@@ -127,35 +125,5 @@ describe('ScheduleToastProvider', () => {
         flushExit();
 
         expect(screen.getByText('Toast C')).toBeTruthy();
-    });
-
-    it('tracks the maximum registered bottom offset and releases idempotently', () => {
-        const api = setup();
-
-        let releaseSmall!: () => void;
-        let releaseLarge!: () => void;
-
-        act(() => {
-            api.showToast({ message: 'Offset test' });
-            releaseSmall = api.registerOffset(32);
-            releaseLarge = api.registerOffset(64);
-        });
-
-        const getOffset = () =>
-            document.querySelector<HTMLElement>(`.${snackbarClasses.root}`)
-                ?.style.getPropertyValue('--schedule-toast-offset');
-
-        expect(getOffset()).toBe('64px');
-
-        act(() => {
-            releaseLarge();
-            releaseLarge();
-        });
-        expect(getOffset()).toBe('32px');
-
-        act(() => {
-            releaseSmall();
-        });
-        expect(getOffset()).toBe('0px');
     });
 });

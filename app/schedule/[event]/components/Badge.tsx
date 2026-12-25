@@ -54,8 +54,7 @@ interface BadgeProps {
     children?: React.ReactNode;
 
     /**
-     * Numeric count rendered when `variant` is `'count'`. Values `<= 0` hide the badge unless
-     * `showZero` is enabled.
+     * Numeric count rendered when `variant` is `'count'`. Values `<= 0` hide the badge.
      */
     count?: number;
 
@@ -82,11 +81,6 @@ interface BadgeProps {
     severity?: BadgeSeverity;
 
     /**
-     * Whether zero counts remain visible. Defaults to `false`.
-     */
-    showZero?: boolean;
-
-    /**
      * Surface token sitting behind the badge for tonal blending and cutout rings. Defaults to
      * `'sheet'`.
      */
@@ -103,8 +97,8 @@ interface BadgeProps {
     variant?: BadgeVariant;
 
     /**
-     * Explicit visibility override. Defaults to `true` for dots and `showZero || (count ?? 0) > 0`
-     * for numeric counts.
+     * Explicit visibility override. Defaults to `true` for dots and `(count ?? 0) > 0` for numeric
+     * counts.
      */
     visible?: boolean;
 }
@@ -123,7 +117,6 @@ export function Badge(props: BadgeProps) {
         liveDot = false,
         max = 99,
         severity = 'secondary',
-        showZero = false,
         surface = 'sheet',
         title,
         variant,
@@ -134,7 +127,7 @@ export function Badge(props: BadgeProps) {
     const isAnchored = children !== undefined;
     const isVisible = visible !== undefined
         ? visible
-        : (resolvedVariant === 'dot' || showZero || (count ?? 0) > 0);
+        : (resolvedVariant === 'dot' || (count ?? 0) > 0);
     const showLiveDot = liveDot && !isAnchored && resolvedVariant === 'count';
 
     const [ prevState, setPrevState ] = useState<{
@@ -278,6 +271,39 @@ const StyledBadge = styled('span', {
 })<StyledBadgeProps>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
+    const surfaceTokens: Record<BadgeSurface, Record<string, unknown>> = {
+        sheet: { '--schedule-badge-surface': palette.m3.sheet },
+        card: { '--schedule-badge-surface': palette.background.paper },
+        shell: { '--schedule-badge-surface': palette.background.default },
+        floatingNav: { '--schedule-badge-surface': palette.m3.floatingNav },
+        secondary: { '--schedule-badge-surface': palette.secondary.main },
+        activeRow: {
+            '--schedule-badge-surface':
+                mixColor(palette.secondary.main, 65, palette.background.paper),
+        },
+        errorCard: {
+            '--schedule-badge-surface': mixColor(palette.error.main, 16, palette.m3.sheet),
+            ...theme.applyStyles('dark', {
+                '--schedule-badge-surface': mixColor(palette.error.main, 22, palette.m3.sheet),
+            }),
+        },
+        header: {
+            '--schedule-badge-surface': palette.background.default,
+            [theme.breakpoints.up('md')]: {
+                '--schedule-badge-surface': palette.m3.sheet,
+            },
+        },
+    };
+
+    const toneColors: Record<BadgeSeverity, string> = {
+        error: palette.error.main,
+        warning: palette.warning.main,
+        info: palette.info.main,
+        success: palette.success.main,
+        primary: palette.primary.main,
+        secondary: palette.text.secondary,
+    };
+
     return {
         alignItems: 'center',
         borderRadius: kPillBorderRadius,
@@ -292,76 +318,13 @@ const StyledBadge = styled('span', {
         whiteSpace: 'nowrap',
 
         variants: [
-            {
-                props: { surface: 'sheet' },
-                style: { '--schedule-badge-surface': palette.m3.sheet },
-            },
-            {
-                props: { surface: 'card' },
-                style: { '--schedule-badge-surface': palette.background.paper },
-            },
-            {
-                props: { surface: 'shell' },
-                style: { '--schedule-badge-surface': palette.background.default },
-            },
-            {
-                props: { surface: 'floatingNav' },
-                style: { '--schedule-badge-surface': palette.m3.floatingNav },
-            },
-            {
-                props: { surface: 'secondary' },
-                style: { '--schedule-badge-surface': palette.secondary.main },
-            },
-            {
-                props: { surface: 'activeRow' },
-                style: {
-                    '--schedule-badge-surface':
-                        mixColor(palette.secondary.main, 65, palette.background.paper),
-                },
-            },
-            {
-                props: { surface: 'errorCard' },
-                style: {
-                    '--schedule-badge-surface': mixColor(palette.error.main, 16, palette.m3.sheet),
-                    ...theme.applyStyles('dark', {
-                        '--schedule-badge-surface':
-                            mixColor(palette.error.main, 22, palette.m3.sheet),
-                    }),
-                },
-            },
-            {
-                props: { surface: 'header' },
-                style: {
-                    '--schedule-badge-surface': palette.background.default,
-                    [theme.breakpoints.up('md')]: {
-                        '--schedule-badge-surface': palette.m3.sheet,
-                    },
-                },
-            },
-            {
-                props: { severity: 'error' },
-                style: { '--schedule-badge-tone': palette.error.main },
-            },
-            {
-                props: { severity: 'warning' },
-                style: { '--schedule-badge-tone': palette.warning.main },
-            },
-            {
-                props: { severity: 'info' },
-                style: { '--schedule-badge-tone': palette.info.main },
-            },
-            {
-                props: { severity: 'success' },
-                style: { '--schedule-badge-tone': palette.success.main },
-            },
-            {
-                props: { severity: 'primary' },
-                style: { '--schedule-badge-tone': palette.primary.main },
-            },
-            {
-                props: { severity: 'secondary' },
-                style: { '--schedule-badge-tone': palette.text.secondary },
-            },
+            ...(Object.entries(surfaceTokens) as [ BadgeSurface, Record<string, unknown> ][])
+                .map(([ surface, style ]) => ({ props: { surface }, style })),
+            ...(Object.entries(toneColors) as [ BadgeSeverity, string ][])
+                .map(([ severity, color ]) => ({
+                    props: { severity },
+                    style: { '--schedule-badge-tone': color },
+                })),
             {
                 props: { badgeVariant: 'count' },
                 style: {
@@ -457,14 +420,6 @@ const StyledBadge = styled('span', {
                 },
             },
             {
-                props: { anchored: false, animation: 'breathe', badgeVariant: 'dot' },
-                style: {
-                    '@media (prefers-reduced-motion: reduce)': {
-                        boxShadow: `0 0 0 3.5px ${mixColor('var(--schedule-badge-tone)', 30)}`,
-                    },
-                },
-            },
-            {
                 props: { animation: 'pulse', badgeVariant: 'dot' },
                 style: {
                     '&::before': {
@@ -479,7 +434,8 @@ const StyledBadge = styled('span', {
                 },
             },
             {
-                props: { anchored: false, animation: 'pulse', badgeVariant: 'dot' },
+                props: props => !props.anchored && props.badgeVariant === 'dot' &&
+                    (props.animation === 'breathe' || props.animation === 'pulse'),
                 style: {
                     '@media (prefers-reduced-motion: reduce)': {
                         boxShadow: `0 0 0 3.5px ${mixColor('var(--schedule-badge-tone)', 30)}`,

@@ -470,10 +470,10 @@ const kThemeComponents: Partial<Components<Theme>> = {
         styleOverrides: {
             root: ({ ownerState, theme }) => ownerState.anchorOrigin?.vertical === 'top' ? {} : {
                 [theme.breakpoints.down('md')]: {
-                    bottom: `calc(${kMobileNavigationClearance} + var(--schedule-toast-offset, 0px))`,
+                    bottom: kMobileNavigationClearance,
                 },
                 [theme.breakpoints.up('md')]: {
-                    bottom: 'calc(24px + var(--schedule-toast-offset, 0px))',
+                    bottom: 24,
                 },
             },
         },
