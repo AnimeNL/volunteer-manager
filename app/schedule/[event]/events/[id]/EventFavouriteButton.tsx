@@ -7,10 +7,11 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import IconButton from '@mui/material/IconButton';
-import Snackbar from '@mui/material/Snackbar';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 import StarIcon from '@mui/icons-material/Star';
 import Tooltip from '@mui/material/Tooltip';
+
+import { useScheduleToast } from '../../components/ScheduleToastProvider';
 
 import { updateEventFavourite } from './EventActions';
 
@@ -29,10 +30,10 @@ interface EventFavouriteButtonProps {
  */
 export function EventFavouriteButton(props: EventFavouriteButtonProps) {
     const router = useRouter();
+    const { showToast } = useScheduleToast();
 
     const [ optimistic, setOptimistic ] =
         useState<{ forProp: boolean; value: boolean } | undefined>();
-    const [ feedback, setFeedback ] = useState<string | undefined>();
     const [ isPending, startTransition ] = useTransition();
 
     const favourited = optimistic?.forProp === props.initialFavourited
@@ -51,15 +52,32 @@ export function EventFavouriteButton(props: EventFavouriteButtonProps) {
                 const response = await updateEventFavourite(
                     props.eventSlug, props.activityId, nextFavourited);
                 if (response.success) {
-                    setFeedback(nextFavourited ? 'Added to favourites' : 'Removed from favourites');
+                    showToast({
+                        durationMs: 2500,
+                        key: `event-favourite-${props.activityId}`,
+                        message: nextFavourited
+                            ? 'Added to favourites'
+                            : 'Removed from favourites',
+                        tone: 'success',
+                    });
                     router.refresh();
                 } else {
                     setOptimistic(undefined);
-                    setFeedback(response.error ?? 'Unable to update favourite status.');
+                    showToast({
+                        durationMs: 2500,
+                        key: `event-favourite-${props.activityId}`,
+                        message: response.error ?? 'Unable to update favourite status.',
+                        tone: 'error',
+                    });
                 }
             } catch {
                 setOptimistic(undefined);
-                setFeedback('Unable to update favourite status.');
+                showToast({
+                    durationMs: 2500,
+                    key: `event-favourite-${props.activityId}`,
+                    message: 'Unable to update favourite status.',
+                    tone: 'error',
+                });
             }
         });
     }
@@ -67,22 +85,15 @@ export function EventFavouriteButton(props: EventFavouriteButtonProps) {
     const label = favourited ? 'Remove from favourites' : 'Add to favourites';
 
     return (
-        <>
-            <Tooltip title={label}>
-                <IconButton
-                    aria-label={label}
-                    aria-pressed={favourited}
-                    color={favourited ? 'primary' : 'default'}
-                    onClick={handleToggle}>
-                    { favourited && <StarIcon /> }
-                    { !favourited && <StarBorderIcon /> }
-                </IconButton>
-            </Tooltip>
-            <Snackbar
-                autoHideDuration={2500}
-                message={feedback}
-                onClose={() => setFeedback(undefined)}
-                open={!!feedback} />
-        </>
+        <Tooltip title={label}>
+            <IconButton
+                aria-label={label}
+                aria-pressed={favourited}
+                color={favourited ? 'primary' : 'default'}
+                onClick={handleToggle}>
+                { favourited && <StarIcon /> }
+                { !favourited && <StarBorderIcon /> }
+            </IconButton>
+        </Tooltip>
     );
 }

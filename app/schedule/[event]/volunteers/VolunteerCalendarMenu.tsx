@@ -18,10 +18,11 @@ import ListItemText from '@mui/material/ListItemText';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
-import Snackbar from '@mui/material/Snackbar';
 import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+
+import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 /**
  * Props accepted by `<VolunteerCalendarMenu>`.
@@ -62,9 +63,9 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
 
     const menuId = useId();
     const applePlatform = useIsApplePlatform();
+    const { showToast } = useScheduleToast();
     const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
     const [ includeFavourites, setIncludeFavourites ] = useState(true);
-    const [ feedback, setFeedback ] = useState<string | undefined>();
 
     const menuOpen = !!anchorEl;
     const resolvedPath = includeFavourites ? `${subscriptionPath}&f=1` : subscriptionPath;
@@ -97,9 +98,19 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
         const url = `${window.location.origin}${resolvedPath}`;
         try {
             await navigator.clipboard.writeText(url);
-            setFeedback('Subscription link copied');
+            showToast({
+                durationMs: 4000,
+                key: 'volunteer-calendar',
+                message: 'Subscription link copied',
+                tone: 'success',
+            });
         } catch {
-            setFeedback('Unable to copy subscription link');
+            showToast({
+                durationMs: 4000,
+                key: 'volunteer-calendar',
+                message: 'Unable to copy subscription link',
+                tone: 'error',
+            });
         }
     }
 
@@ -192,12 +203,6 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
                     </Typography>
                 </Box>
             </Menu>
-
-            <Snackbar
-                autoHideDuration={4000}
-                message={feedback}
-                onClose={() => setFeedback(undefined)}
-                open={!!feedback} />
         </>
     );
 }

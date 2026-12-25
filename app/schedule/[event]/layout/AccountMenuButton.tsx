@@ -24,7 +24,6 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import SettingsBrightnessIcon from '@mui/icons-material/SettingsBrightness';
-import Snackbar from '@mui/material/Snackbar';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { useColorScheme } from '@mui/material/styles';
@@ -34,6 +33,7 @@ import { SearchClientCache } from '../search/SearchClientCache';
 import { clearOfflineScheduleCache } from './ScheduleOfflineSync';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { useInstallPrompt } from '../lib/installPrompt';
+import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 import { kHeaderBarHeightPx } from '../Constants';
 
@@ -105,10 +105,10 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
     } = props;
 
     const { canInstall, install } = useInstallPrompt();
+    const { showToast } = useScheduleToast();
     const router = useRouter();
 
     const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
-    const [ feedback, setFeedback ] = useState<string | undefined>();
     const [ isPending, startTransition ] = useTransition();
 
     function handleInstall() {
@@ -125,13 +125,28 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
             try {
                 const response = await resetOverviewActionTiles();
                 if (response.success) {
-                    setFeedback('Dashboard tiles restored');
+                    showToast({
+                        durationMs: 2500,
+                        key: 'account-feedback',
+                        message: 'Dashboard tiles restored',
+                        tone: 'success',
+                    });
                     router.refresh();
                 } else {
-                    setFeedback(response.error ?? 'Unable to reset dashboard.');
+                    showToast({
+                        durationMs: 2500,
+                        key: 'account-feedback',
+                        message: response.error ?? 'Unable to reset dashboard.',
+                        tone: 'error',
+                    });
                 }
             } catch {
-                setFeedback('Unable to reset dashboard.');
+                showToast({
+                    durationMs: 2500,
+                    key: 'account-feedback',
+                    message: 'Unable to reset dashboard.',
+                    tone: 'error',
+                });
             }
         });
     }
@@ -146,7 +161,12 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
             try {
                 response = await signOutAction();
             } catch {
-                setFeedback('Unable to sign out.');
+                showToast({
+                    durationMs: 2500,
+                    key: 'account-feedback',
+                    message: 'Unable to sign out.',
+                    tone: 'error',
+                });
                 return;
             }
 
@@ -159,7 +179,12 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                 }
                 window.location.href = response.returnUrl ?? '/';
             } else {
-                setFeedback('Unable to sign out.');
+                showToast({
+                    durationMs: 2500,
+                    key: 'account-feedback',
+                    message: 'Unable to sign out.',
+                    tone: 'error',
+                });
             }
         });
     }
@@ -264,12 +289,6 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                     </MenuItem>
                 ) }
             </Menu>
-
-            <Snackbar
-                autoHideDuration={2500}
-                message={feedback}
-                onClose={() => setFeedback(undefined)}
-                open={!!feedback} />
         </>
     );
 }

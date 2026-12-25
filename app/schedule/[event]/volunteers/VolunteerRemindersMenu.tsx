@@ -19,7 +19,6 @@ import ListItemText from '@mui/material/ListItemText';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import SmsOutlinedIcon from '@mui/icons-material/SmsOutlined';
-import Snackbar from '@mui/material/Snackbar';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
@@ -28,6 +27,7 @@ import {
     type ReminderChannel, getReminderChannelLabel, isPhoneReminderChannel,
 } from '@lib/reminders/ReminderChannels';
 import { pluralize } from '../lib/format';
+import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 import { updateReminderChannel } from './VolunteerReminderActions';
 
@@ -93,9 +93,9 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
     const { config, eventSlug } = props;
 
     const menuId = useId();
+    const { showToast } = useScheduleToast();
     const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
     const [ channel, setOptimisticChannel ] = useOptimistic(config.channel);
-    const [ error, setError ] = useState<string | undefined>();
     const [ isPending, startTransition ] = useTransition();
 
     const menuOpen = !!anchorEl;
@@ -135,15 +135,25 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
         if (nextChannel === channel || isPending)
             return;
 
-        setError(undefined);
         startTransition(async () => {
             setOptimisticChannel(nextChannel);
             try {
                 const result = await updateReminderChannel(eventSlug, nextChannel);
-                if (!result.success)
-                    setError(result.error ?? 'Unable to update your reminder preference.');
+                if (!result.success) {
+                    showToast({
+                        durationMs: 4000,
+                        key: 'volunteer-reminders',
+                        message: result.error ?? 'Unable to update your reminder preference.',
+                        tone: 'error',
+                    });
+                }
             } catch {
-                setError('Unable to update your reminder preference.');
+                showToast({
+                    durationMs: 4000,
+                    key: 'volunteer-reminders',
+                    message: 'Unable to update your reminder preference.',
+                    tone: 'error',
+                });
             }
         });
     }
@@ -230,12 +240,6 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
                     </MenuItem>
                 )) }
             </Menu>
-
-            <Snackbar
-                autoHideDuration={4000}
-                message={error}
-                onClose={() => setError(undefined)}
-                open={!!error} />
         </>
     );
 }
