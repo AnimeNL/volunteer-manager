@@ -23,6 +23,7 @@ import { getFavouritedActivityIds } from '../lib/favourites';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { pluralize } from '../lib/format';
 import { readSetting } from '@lib/Settings';
+import { readUserSetting } from '@lib/UserSettings';
 import { requireScheduleAccess } from '../lib/access';
 
 function formatActiveSubtitle(
@@ -63,13 +64,21 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
     const areas = program?.getAreas() ?? [];
     const nowMs = currentTime.epochMilliseconds;
 
-    const [ overview, favouritedActivityIds, ticketedActivityIds, ongoingThresholdMinutes ] =
-        await Promise.all([
-            loadActiveProgramOverview(program, nowMs),
-            getFavouritedActivityIds(event.id, user.id),
-            new EventTickets(event).getTicketedActivityIds(),
-            readSetting('program-ongoing-event-threshold-minutes'),
-        ]);
+    const [
+        overview,
+        favouritedActivityIds,
+        ticketedActivityIds,
+        ongoingThresholdMinutes,
+        storedEventsView,
+    ] = await Promise.all([
+        loadActiveProgramOverview(program, nowMs),
+        getFavouritedActivityIds(event.id, user.id),
+        new EventTickets(event).getTicketedActivityIds(),
+        readSetting('program-ongoing-event-threshold-minutes'),
+        readUserSetting(user.id, 'user-schedule-events-view'),
+    ]);
+
+    const defaultView = storedEventsView === 'areas' ? 'areas' : 'program';
 
     const activeTotal = overview.main.length + overview.ongoing.length;
     const upcomingCount = overview.upcomingSoon.length;
@@ -201,6 +210,7 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
             }>
             <AreasViewSwitcher
                 areasContent={areasContent}
+                defaultView={defaultView}
                 eventSlug={event.slug}
                 programmeData={programmeData} />
         </Page>

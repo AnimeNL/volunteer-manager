@@ -33,11 +33,14 @@ import { pluralize } from '../lib/format';
 
 import { kCollapseTimeoutMs, kPillBorderRadius } from '../Constants';
 
+import { updateEventsView } from './AreasActions';
+
 /**
  * Props accepted by `<AreasViewSwitcher>`.
  */
 interface AreasViewSwitcherProps {
     areasContent: React.ReactNode;
+    defaultView: 'areas' | 'program';
     eventSlug: string;
     programmeData?: ProgrammeViewData;
 }
@@ -62,10 +65,10 @@ const kViewOptions = [
  * server-rendered Areas overview, synced to query parameters and user settings.
  */
 export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
-    const { areasContent, eventSlug, programmeData } = props;
+    const { areasContent, defaultView, eventSlug, programmeData } = props;
 
     const [ view, setView ] = useQueryState(
-        'view', parseAsStringLiteral([ 'areas', 'program' ] as const).withDefault('program'));
+        'view', parseAsStringLiteral([ 'areas', 'program' ] as const).withDefault(defaultView));
     const [ dayParam, setDayParam ] = useQueryState('day', parseAsString);
     const [ blockParam, setBlockParam ] = useQueryState('block', parseAsString);
 
@@ -73,11 +76,12 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
     const [ ongoingOpen, setOngoingOpen ] = useState(false);
 
     const handleViewChange = (nextView: 'areas' | 'program') => {
-        void setView(nextView === 'program' ? null : nextView);
+        void setView(nextView === defaultView ? null : nextView);
         if (nextView === 'areas') {
             void setDayParam(null);
             void setBlockParam(null);
         }
+        void updateEventsView(nextView);
     };
 
     if (view === 'areas') {
