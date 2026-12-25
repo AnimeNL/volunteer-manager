@@ -33,23 +33,29 @@ working with you and taking over afterwards.
 ### Offering a Shift You Can’t Make
 Lets you hand back a future shift safely instead of leaving your team short.
 * Open **Schedule** and tap the future shift you can’t make.
-* Tap **Offer** and read the confirmation message. Depending on your team’s rules and how soon the
-  shift starts, the shift either goes straight onto the open shifts list or goes to a team lead to
-  approve.
+* Tap **Offer**. If your team supports direct swaps, you’ll see the **Offer to anyone** card at
+  the top (above the teammate swap list); otherwise a confirmation dialog opens directly.
+* Confirm **Offer shift**. Depending on your team’s rules, the shift either goes straight onto the
+  open shifts list or goes to a team lead to approve. Note that offering a shift doesn’t trade for
+  another one, you’re still expected to work it until claimed, and team leads may re-book the
+  freed-up time if required.
+* Within 30 minutes of a shift starting, open offers close so only direct teammate swaps (when
+  enabled) or contacting a team lead remain available.
 * An amber icon appears next to the shift while it is offered. Once it is open for cover, tap
   **Share** or **Copy link** to post it in your team chat. You’ll get a notification by SMS (if you
   enabled SMS reminders) or e-mail when your offer is approved, declined, or claimed by a teammate.
   If your plans change, tap the shift again and select **Cancel**.
 
 ### Swapping a Shift With a Teammate
-Lets you trade one of your future shifts directly for a teammate’s shift when you both agree.
-* Expand one of your future shifts on **Schedule** and tap **Swap** to see teammates on your
-  team who have non-clashing shifts available to trade, sorted alphabetically. Use the day chips
-  (**All days**, **Fri**, **Sat**, **Sun**) to narrow by day, then tap a teammate to expand their
-  matching shifts (when four or fewer teammates remain, shifts expand automatically).
-* Tap **Swap** on the shift you want to take and create the swap link directly from the roster (or
-  choose **Offer shift instead** if no compatible swap targets remain). You can also browse to
-  **More** → **Volunteers** directly and open a teammate’s shift.
+Lets you trade one of your future shifts directly for a teammate’s shift when you both agree,
+without needing lead approval.
+* Expand one of your future shifts on **Schedule** and tap **Offer** to see teammates on your
+  team who have non-clashing future shifts available to trade, sorted alphabetically. Use the
+  search box or day chips (**All**, **Fri**, **Sat**, **Sun**) to narrow the list, then tap a
+  teammate to expand their available shifts (when four or fewer teammates match, shifts expand
+  automatically).
+* Tap **Swap** on the shift you want to take, review the **You give up** / **You take** summary,
+  and create the swap link.
 * Send the link using **Share** or **Copy link**. Your teammate will also see incoming invites
   under **Shift swap requests** on **Overview** so they don’t get buried in chat.
 * Once they open it and tap **Accept swap**, both schedules update automatically and you’ll get

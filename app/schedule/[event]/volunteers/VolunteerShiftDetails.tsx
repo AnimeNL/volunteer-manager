@@ -13,7 +13,7 @@ import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 
-import type { BackupCancelState, PendingShiftSwap, ShiftOfferStatus,
+import type { BackupCancelState, PendingShiftSwap, ShiftOfferAction, ShiftOfferStatus,
     VolunteerShiftDetails as VolunteerShiftDetailsData } from './VolunteerDirectory';
 import { ActionPillButton } from '../components/ActionPillButton';
 import { ShiftPersonList } from './ShiftPersonList';
@@ -37,16 +37,16 @@ interface VolunteerShiftDetailsProps {
     activityId?: number;
     assignmentId: number;
     backupCancelState?: BackupCancelState;
-    canOffer?: boolean;
     details: VolunteerShiftDetailsData;
     eventSlug: string;
     fullTime?: string;
     isSelf: boolean;
     isSoleBackupCover?: boolean;
+    offerAction?: ShiftOfferAction;
     offerStatus?: ShiftOfferStatus;
     pendingSwap?: PendingShiftSwap;
     requiresOfferApproval?: boolean;
-    swapTeamSlug?: string;
+    teamName?: string;
     title: string;
 }
 
@@ -126,16 +126,16 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
         activityId,
         assignmentId,
         backupCancelState,
-        canOffer = false,
         details,
         eventSlug,
         fullTime,
         isSelf,
         isSoleBackupCover,
+        offerAction,
         offerStatus,
         pendingSwap,
         requiresOfferApproval,
-        swapTeamSlug,
+        teamName,
         title,
     } = props;
     const { after, colleagues, hideColleagues = false, hideNoRelief = false, location } = details;
@@ -143,14 +143,12 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
     const hasColleagues = colleagues.length > 0;
     const hasAfter = after.length > 0;
     const showBackupCancelButton = isSelf && !!backupCancelState;
-    const showOfferButton = isSelf && (canOffer || !!offerStatus);
-    const showSelfSwapButton = isSelf && !!swapTeamSlug;
+    const showOfferButton = isSelf && !!offerAction;
     const showSoloLabel = !location && !hasColleagues && !hideColleagues;
     const showNoRelief = !hasAfter && !hideNoRelief;
     const showNoReliefPill = !hasColleagues && showNoRelief;
     const showHeaderRow = !!location || showSoloLabel || showNoReliefPill ||
-        showBackupCancelButton || showOfferButton || showSelfSwapButton ||
-        activityId !== undefined;
+        showBackupCancelButton || showOfferButton || activityId !== undefined;
     const locationNode = location && (
         location.id !== undefined ? (
             <MuiLink
@@ -205,23 +203,29 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 isSoleBackupCover={isSoleBackupCover}
                                 pastCutoff={backupCancelState === 'past-cutoff'}
                                 title={title} /> }
-                        { showOfferButton &&
+                        { showOfferButton && offerAction === 'chooser' &&
+                            <ActionPillButton
+                                LinkComponent={Link}
+                                href={getSchedulePath(
+                                    eventSlug, `/schedule/offer/${assignmentId}`)}
+                                size="small"
+                                startIcon={ <SwapHorizIcon fontSize="small" /> }>
+                                Offer
+                            </ActionPillButton> }
+                        { showOfferButton && offerAction === 'direct-offer' &&
                             <VolunteerShiftOfferButton
                                 assignmentId={assignmentId}
                                 eventSlug={eventSlug}
                                 fullTime={fullTime}
-                                offerStatus={offerStatus}
                                 requiresOfferApproval={requiresOfferApproval}
+                                teamName={teamName}
                                 title={title} /> }
-                        { showSelfSwapButton &&
+                        { showOfferButton && offerAction === 'past-cutoff' &&
                             <ActionPillButton
-                                LinkComponent={Link}
-                                href={getSchedulePath(
-                                    eventSlug,
-                                    `/volunteers/teams/${swapTeamSlug}?swap=${assignmentId}`)}
+                                disabled
                                 size="small"
                                 startIcon={ <SwapHorizIcon fontSize="small" /> }>
-                                Swap
+                                Offer
                             </ActionPillButton> }
                         { activityId !== undefined &&
                             <ActionPillButton
@@ -238,6 +242,11 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
             { showBackupCancelButton && backupCancelState === 'past-cutoff' &&
                 <Typography color="textSecondary" sx={{ mt: -0.75, px: 0.25 }} variant="caption">
                     Starts soon · contact a team lead if you can’t cover this backup slot.
+                </Typography> }
+
+            { showOfferButton && offerAction === 'past-cutoff' &&
+                <Typography color="textSecondary" sx={{ mt: -0.75, px: 0.25 }} variant="caption">
+                    Starts soon · contact a team lead if you can’t make this shift.
                 </Typography> }
 
             { (hasColleagues || hasAfter) &&

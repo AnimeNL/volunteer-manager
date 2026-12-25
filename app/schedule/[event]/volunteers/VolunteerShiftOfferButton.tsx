@@ -12,7 +12,6 @@ import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { ShiftOfferStatus } from './VolunteerDirectory';
 import { ConfirmActionButton } from '../components/ConfirmActionButton';
 import { IconBadge } from '../components/IconBadge';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
@@ -26,7 +25,6 @@ interface VolunteerShiftOfferButtonProps {
     assignmentId: number;
     eventSlug: string;
     fullTime?: string;
-    offerStatus?: ShiftOfferStatus;
     requiresOfferApproval?: boolean;
     teamName?: string;
     title: string;
@@ -39,7 +37,7 @@ interface VolunteerShiftOfferButtonProps {
  */
 export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps) {
     const {
-        assignmentId, eventSlug, fullTime, offerStatus, requiresOfferApproval = false,
+        assignmentId, eventSlug, fullTime, requiresOfferApproval = false,
         teamName, title, tone = 'surface',
     } = props;
 
@@ -76,7 +74,11 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
                     action={() => offerShift({ event: eventSlug, scheduleId: assignmentId })}
                     confirmColor="primary"
                     confirmLabel="Offer shift"
-                    icon={ <IconBadge size="sm" tone="secondary"><SwapHorizIcon fontSize="small" /></IconBadge> }
+                    icon={
+                        <IconBadge size="sm" tone="secondary">
+                            <SwapHorizIcon fontSize="small" />
+                        </IconBadge>
+                    }
                     onClose={() => setOpen(false)}
                     open={open}
                     title="Offer this shift?">
@@ -91,7 +93,6 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
             action={() => offerShift({ event: eventSlug, scheduleId: assignmentId })}
             confirmColor="primary"
             confirmLabel="Offer shift"
-            disabled={!!offerStatus}
             icon={ <SwapHorizIcon fontSize="small" /> }
             label="Offer"
             startIcon={ <SwapHorizIcon fontSize="small" /> }

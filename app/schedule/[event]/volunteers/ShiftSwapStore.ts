@@ -258,22 +258,6 @@ export class ShiftSwapStore {
     }
 
     /**
-     * Loads active pending outgoing shift swaps for `userId`, keyed by `requesterScheduleId`,
-     * mapping each to the target colleague's first name without resolving team domains.
-     */
-    async getPendingOutgoingSwapTargets(userId: number): Promise<Map<number, string>> {
-        const rows = await this.#selectActivePendingRows('outgoing', userId);
-        const map = new Map<number, string>();
-        for (const row of rows) {
-            const firstName =
-                this.#eventState.volunteers.getVolunteer(row.targetUserId)?.firstName ?? '';
-            map.set(row.requesterScheduleId, firstName);
-        }
-
-        return map;
-    }
-
-    /**
      * Returns whether `userId` has an active pending outgoing shift swap for `scheduleId`.
      */
     async hasPendingOutgoingSwap(userId: number, scheduleId: number): Promise<boolean> {

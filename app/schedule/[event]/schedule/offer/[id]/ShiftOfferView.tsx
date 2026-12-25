@@ -27,8 +27,8 @@ import { SearchField } from '../../../components/SearchField';
 import { SegmentedControl } from '../../../components/SegmentedControl';
 import { VolunteerShiftOfferButton } from '../../../volunteers/VolunteerShiftOfferButton';
 import { VolunteerShiftSwapButton } from '../../../volunteers/VolunteerShiftSwapButton';
-import { pluralize } from '../../../lib/format';
 import { cardHoverSurface, mixColor } from '../../../lib/scheduleStyles';
+import { pluralize } from '../../../lib/format';
 
 import { kCollapseTimeoutMs, kIconBadgeSmBorderRadiusPx, kSegmentedRowBorderRadiusPx }
     from '../../../Constants';

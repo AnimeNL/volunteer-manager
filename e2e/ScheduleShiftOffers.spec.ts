@@ -132,11 +132,16 @@ test.describe('Schedule shift offers and open shifts', () => {
             await signInVolunteer(page, kBootstrapVolunteer);
             await page.goto(`/schedule/${eventSlug}/schedule`);
             await page.getByText('Main Entrance').click();
+            await page.getByRole('link', { name: 'Offer' }).click();
+            await expect(page).toHaveURL(
+                new RegExp(`/schedule/${eventSlug}/schedule/offer/\\d+$`));
             await page.getByRole('button', { name: 'Offer' }).click();
 
             const offerDialog = page.getByRole('dialog');
             await expect(offerDialog.getByText('Offer this shift?')).toBeVisible();
             await offerDialog.getByRole('button', { name: 'Offer shift' }).click();
+            await expect(page).toHaveURL(
+                new RegExp(`/schedule/${eventSlug}/schedule\\?shift=\\d+$`));
             await expect(page.getByText('Waiting for lead approval')).toBeVisible();
 
             // (2) Carol reviews and approves the shift offer directly on Overview.
@@ -243,8 +248,13 @@ test.describe('Schedule shift offers and open shifts', () => {
             await signInVolunteer(page, kBootstrapVolunteer);
             await page.goto(`/schedule/${approvalEvent.eventSlug}/schedule`);
             await page.getByText('Main Entrance').click();
+            await page.getByRole('link', { name: 'Offer' }).click();
+            await expect(page).toHaveURL(
+                new RegExp(`/schedule/${approvalEvent.eventSlug}/schedule/offer/\\d+$`));
             await page.getByRole('button', { name: 'Offer' }).click();
             await page.getByRole('dialog').getByRole('button', { name: 'Offer shift' }).click();
+            await expect(page).toHaveURL(
+                new RegExp(`/schedule/${approvalEvent.eventSlug}/schedule\\?shift=\\d+$`));
             await expect(page.getByText('Waiting for lead approval')).toBeVisible();
 
             const leadContext = await browser.newContext();
@@ -309,8 +319,13 @@ test.describe('Schedule shift offers and open shifts', () => {
             await signInVolunteer(page, kBootstrapVolunteer);
             await page.goto(`/schedule/${directEvent.eventSlug}/schedule`);
             await page.getByText('Bag Check').click();
+            await page.getByRole('link', { name: 'Offer' }).click();
+            await expect(page).toHaveURL(
+                new RegExp(`/schedule/${directEvent.eventSlug}/schedule/offer/\\d+$`));
             await page.getByRole('button', { name: 'Offer' }).click();
             await page.getByRole('dialog').getByRole('button', { name: 'Offer shift' }).click();
+            await expect(page).toHaveURL(
+                new RegExp(`/schedule/${directEvent.eventSlug}/schedule\\?shift=\\d+$`));
             await expect(page.getByText('Open for cover', { exact: true })).toBeVisible();
 
             await page.getByRole('button', { name: 'Cancel' }).click();

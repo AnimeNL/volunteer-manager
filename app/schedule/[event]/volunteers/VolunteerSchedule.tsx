@@ -274,16 +274,16 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                                 activityId={entry.activityId}
                                 assignmentId={entry.assignmentId}
                                 backupCancelState={entry.backupCancelState}
-                                canOffer={entry.canOffer}
                                 details={entry.shiftDetails}
                                 eventSlug={eventSlug}
                                 fullTime={entry.fullTime}
                                 isSelf={isSelf}
                                 isSoleBackupCover={entry.isSoleBackupCover}
+                                offerAction={entry.offerAction}
                                 offerStatus={entry.offerStatus}
                                 pendingSwap={entry.pendingSwap}
                                 requiresOfferApproval={entry.requiresOfferApproval}
-                                swapTeamSlug={entry.swapTeamSlug}
+                                teamName={entry.teamName}
                                 title={entry.title} />
                         </ExpandableScheduleRow>
                     );
