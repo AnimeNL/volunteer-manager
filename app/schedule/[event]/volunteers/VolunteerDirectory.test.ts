@@ -424,4 +424,72 @@ describe('volunteerData', () => {
             reason: 'Clashes with Cara’s schedule.',
         });
     });
+
+    it('filters and alphabetically sorts compatible swap teammates in getSwapRoster', async () => {
+        mockReadSetting.mockResolvedValue(true);
+
+        const context = makeContext({
+            shifts: [
+                { id: 1, teamId: 1, name: 'Main Stage', countsContribution: true },
+                { id: 2, teamId: 1, name: 'Info Desk', countsContribution: true },
+                { id: 3, teamId: 1, name: 'Backup', countsContribution: false },
+            ],
+            assignments: [
+                // Viewer (10): Saturday 14:00-16:00 (target swap) + Sunday 10:00-12:00
+                { id: 101, shiftId: 1, userId: 10, startMs: kSat('14:00'), endMs: kSat('16:00') },
+                { id: 102, shiftId: 2, userId: 10,
+                    startMs: ms('2026-06-07T10:00:00+02:00'),
+                    endMs: ms('2026-06-07T12:00:00+02:00') },
+                // Zara (20): compatible shift on Sunday 14:00-16:00, plus overlapping Sun 10:00-12:00
+                { id: 201, shiftId: 2, userId: 20,
+                    startMs: ms('2026-06-07T14:00:00+02:00'),
+                    endMs: ms('2026-06-07T16:00:00+02:00') },
+                { id: 202, shiftId: 1, userId: 20,
+                    startMs: ms('2026-06-07T10:00:00+02:00'),
+                    endMs: ms('2026-06-07T12:00:00+02:00') },
+                // Aaron (30): compatible shift on Saturday 18:00-20:00
+                { id: 301, shiftId: 2, userId: 30, startMs: kSat('18:00'), endMs: kSat('20:00') },
+                // Clasher (40): only has an overlapping shift at Saturday 14:00-16:00 (omitted)
+                { id: 401, shiftId: 1, userId: 40, startMs: kSat('14:00'), endMs: kSat('16:00') },
+                // BackupOnly (50): only has non-contributing backup shift (omitted)
+                { id: 501, shiftId: 3, userId: 50, startMs: kSat('18:00'), endMs: kSat('20:00') },
+            ],
+            teams: [ { id: 1, slug: 'stewards', name: 'Stewards', enableShiftSwaps: true } ],
+            volunteers: [
+                { id: 10, name: 'Alex', firstName: 'Alex',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 20, name: 'Zara', firstName: 'Zara',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 30, name: 'Aaron', firstName: 'Aaron',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 40, name: 'Clasher', firstName: 'Clasher',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 50, name: 'BackupOnly', firstName: 'BackupOnly',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+            ],
+        });
+
+        mockConnection.expect('selectManyRows', () => []);
+        const roster = await new VolunteerDirectory(context).getSwapRoster('stewards', 101);
+        expect(roster).toBeDefined();
+        expect(roster?.days).toEqual([
+            { dateKey: '2026-06-06', label: 'Sat' },
+            { dateKey: '2026-06-07', label: 'Sun' },
+        ]);
+        expect(roster?.teammates.map(t => ({
+            name: t.name,
+            shiftIds: t.shifts.map(s => s.assignmentId),
+        }))).toEqual([
+            { name: 'Aaron', shiftIds: [ 301 ] },
+            { name: 'Zara', shiftIds: [ 201 ] },
+        ]);
+
+        // When the viewer's target shift already has a pending outgoing swap, 0 targets remain.
+        mockConnection.expect('selectManyRows', () => [
+            { requesterScheduleId: 101, requesterUserId: 10, swapId: 1, swapToken: 't1',
+                targetScheduleId: 301, targetUserId: 30, teamId: 1 },
+        ]);
+        const pendingRoster = await new VolunteerDirectory(context).getSwapRoster('stewards', 101);
+        expect(pendingRoster?.teammates).toEqual([]);
+    });
 });
