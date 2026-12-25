@@ -10,9 +10,11 @@ bar and your profile picture are always at the top.
 
 ### Home Screen (Overview) & Announcements
 Gives you one quick glance at what matters right now without having to hunt through menus.
-* Open **Overview** to see your current or next shift, with a countdown and a map button if the
-  location is on the venue map.
-* Read any pinned **Announcements** from your team near the top of the page.
+* Open **Overview** to see your current or next shift (when you have shifts assigned), with its end
+  or start time and a map button if the location is on the venue map.
+* Read any pinned **Announcements** from your team on the page.
+* On your phone, tap the red **Need help?** button on the top banner to call Operations in an
+  emergency (when an emergency number is configured).
 * Tap quick tiles to jump straight to your **Ticket**, **Hotel**, **Duty book**, **Events**,
   **Schedule**, **FAQ**, or **Feedback**.
 * If you tap the small cross on your Ticket or Hotel tile to tidy up your home screen, you can
@@ -35,9 +37,9 @@ Lets you hand back a future shift safely instead of leaving your team short.
   shift starts, the shift either goes straight onto the open shifts list or goes to a team lead to
   approve.
 * An amber icon appears next to the shift while it is offered. Once it is open for cover, tap
-  **Share** or **Copy link** to post it in your team chat. You’ll get a notification when your
-  offer is approved, declined, or claimed by a teammate. If your plans change, tap the shift
-  again and select **Cancel**.
+  **Share** or **Copy link** to post it in your team chat. You’ll get a notification by SMS (if you
+  enabled SMS reminders) or e-mail when your offer is approved, declined, or claimed by a teammate.
+  If your plans change, tap the shift again and select **Cancel**.
 
 ### Swapping a Shift With a Teammate
 Lets you trade one of your future shifts directly for a teammate’s shift when you both agree.
@@ -48,15 +50,16 @@ Lets you trade one of your future shifts directly for a teammate’s shift when 
 * Send the link using **Share** or **Copy link**. Your teammate will also see incoming invites
   under **Shift swap requests** on **Overview** so they don’t get buried in chat.
 * Once they open it and tap **Accept swap**, both schedules update automatically and you’ll get
-  a notification when they accept or decline.
+  a notification by SMS (if you enabled SMS reminders) or e-mail when they accept or decline.
 * An amber icon marks shifts with a pending swap on your **Schedule** page. Expand the shift or
   re-open your swap link to share, copy, or cancel it.
 
 ### Picking Up an Open Shift or Offering Backup
 Helps you pick up extra hours when you’re free, or put yourself down as backup when your team needs
 cover.
-* Scroll to the bottom of your **Schedule** page and tap **Up for another shift?** (or **Offer
-  backup cover?** when only backup volunteering is open).
+* On your **Schedule** page (below your upcoming days), tap **Up for another shift?** (or **Offer
+  backup cover?** when only backup volunteering is open). This button appears whenever claimable
+  open shifts or backup volunteering are available.
 * Under open shifts, check any shift that doesn’t clash with your current schedule, tap it, and
   confirm to claim it.
 * If your team accepts backup volunteers, tap **Offer backup** on that page, choose one of the
@@ -66,11 +69,12 @@ cover.
 ### Shift Reminders & Adding Your Schedule to Your Calendar
 Keeps you on time by nudging you before a shift starts and showing your shifts in your own phone
 calendar.
-* On your **Schedule** page, tap the **bell icon** at the top to pick **E-mail**, **SMS**, or
-  **WhatsApp** reminders (or turn them **Off**). If a phone option is greyed out, add a phone
-  number to your volunteer account first.
-* Tap the **calendar icon** next to the bell to add your schedule to your calendar app (you can
-  choose whether to include your starred events).
+* On your **Schedule** page, tap the **alarm clock icon** at the top to pick **E-mail**, **SMS**,
+  or **WhatsApp** reminders (or turn them **Off**). If a phone option is greyed out, add a phone
+  number to your volunteer account first. When enabled for the festival, reminders also cover your
+  starred events.
+* Tap the **calendar icon** next to the alarm clock to add your schedule to your calendar app (you
+  can choose whether to include your starred events).
 * Note: Google Calendar checks for updates automatically, though it can take up to 24 hours to show
   brand-new changes. Always trust the portal itself for last-minute shift swaps. If you reset your
   password, remember to re-add the calendar link.
@@ -78,8 +82,10 @@ calendar.
 ### Festival Programme, “Happening Now” & Favourites
 Helps you answer visitor questions and keep track of talks, panels, or shows you want to catch off
 shift.
-* Open **Events** to browse areas of the venue, or tap **Happening now** to see what’s running
-  right now and starting in the next 30 minutes.
+* Open **Events** to browse areas of the venue, or tap **Happening now** (which switches to
+  **Starting soon** when nothing is running yet, and is hidden if nothing starts within 30 minutes)
+  to see time-bounded sessions running right now or starting in the next 30 minutes alongside a
+  collapsible list of ongoing and all-day spaces.
 * Tap an area to see active and upcoming items in each room, or tap a room’s **Full schedule** link
   for the whole festival.
 * Tap any event to read its details and tap the **star icon** to save it to your personal
@@ -88,7 +94,8 @@ shift.
 ### Venue Map
 Helps you find rooms and guide visitors around the convention quickly.
 * On your phone, tap the map icon on the banner at the top of **Overview**, or tap the map button
-  next to an area, room, event, or shift card.
+  at the top of **Events** (the quickest way to open the full map on a computer), or next to an
+  area, room, event, or shift card.
 * Pinch with two fingers, double-tap, or use the **+** and **−** buttons to zoom, drag to move
   around, and tap **Focus** to jump back to the highlighted room or area.
 
@@ -130,8 +137,9 @@ organisers.
 
 ### Using the Portal Offline & Adding It to Your Home Screen
 Keeps your schedule readable even when convention hall signal drops out.
-* Open the portal once while online so your phone saves an offline copy of your shifts and starred
-  events (along with the emergency phone number, if configured).
+* Open the portal once while online so your phone saves an offline copy of your shifts (times,
+  locations, and colleagues), starred event titles and times, and the emergency phone number (if
+  configured). It refreshes periodically while online and updates automatically when you reconnect.
 * On Android and desktop Chrome/Edge, open your profile picture menu and tap **Install app…** to
   add the portal to your home screen. On iPhone or iPad, use your browser’s **Share** button and
   choose **Add to Home Screen**.
@@ -145,8 +153,9 @@ Keeps your schedule readable even when convention hall signal drops out.
 Lets operations respond quickly when a venue screen requests assistance.
 * Tap the red **Help requests** alert on **Overview**, open **More** → **Help requests**, or tap
   the link from a notification.
-* Tap **On my way!** on a pending request to claim it so the rest of the team knows it’s covered,
-  or tap **Resolve** directly if it was already handled in person.
+* Tap **On my way!** on a pending request to claim it so the rest of the team knows it’s covered
+  (this clears the Overview alert while keeping the request active on **Help requests** until
+  resolved), or tap **Resolve** directly if it was already handled in person.
 * Once handled, tap **Resolve request**, briefly describe what happened, and save.
 
 ### Checking Who Hasn’t Seen Their Upcoming Shift
@@ -169,8 +178,8 @@ Shows at a glance who is on backup cover right now or starting soon.
 * Tap a volunteer’s name to check their schedule or get in touch.
 
 ### Checking First Aid and Security Schedules
-Lets leads quickly see who is currently on site for external safety teams and when the next shift
-starts.
+Lets leads quickly see who is currently on site for external safety teams and browse their full
+schedule.
 * Scroll to the First Aid and Security card on **Overview** (or search for **First Aid** or
   **Security**).
 * Tap either team to open their day-by-day schedule and use the arrows to move between days.
@@ -196,7 +205,8 @@ Helps you check who holds a valid ticket at the door for workshops, concerts, or
 ### Managing Duty Book Entries
 Lets leads review hidden entries, non-public photos, and make corrections when a volunteer asks.
 * Hidden entries you’re allowed to see appear inside **Duty book** alongside regular entries.
-* Tap the **Edit in admin** icon on an entry to edit, hide, or manage its photos in the admin area.
+* Leads with Duty Book editing access see the **Edit in admin** icon on an entry to edit, hide, or
+  manage its photos in the admin area.
 
 ---
 
