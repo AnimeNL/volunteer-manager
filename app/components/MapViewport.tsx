@@ -25,6 +25,8 @@ import { getMapPolygonBounds } from '@lib/map';
 const kMinZoom = 1;
 const kMaxZoom = 6;
 const kClickThresholdPx = 5;
+const kDoubleTapDelayMs = 300;
+const kDoubleTapDistancePx = 28;
 
 interface ViewportSize {
     height: number;
@@ -80,7 +82,20 @@ export function useMapViewportOverlay(): MapViewportOverlayContext {
  */
 interface MapViewportProps {
     alt?: string;
+    /**
+     * Border radius applied to the map viewport surface. Defaults to `1.5`.
+     */
+    borderRadius?: number | string | Record<string, number | string>;
     children?: React.ReactNode;
+    /**
+     * Bottom offset applied to the zoom controls and Focus pill. Defaults to `12`.
+     */
+    controlsBottomOffset?: number | string | Record<string, number | string>;
+    /**
+     * Identifier for the active focus target. Changing this on the same `mapUrl` smoothly
+     * re-fits the camera to `focusPolygons`.
+     */
+    focusKey?: string;
     focusPolygons?: readonly MapPolygon[];
     height?: number | string | Record<string, number | string>;
     mapUrl: string;
@@ -165,8 +180,17 @@ function getPinchState(pointers: Map<number, { x: number; y: number }>) {
  * Supports mouse drag, touch pan, pinch-to-zoom, wheel zoom, and optional auto-focus on polygons.
  */
 export function MapViewport(props: MapViewportProps) {
-    const { alt = 'Festival map', children, focusPolygons, height = 420, mapUrl, onMapClick } =
-        props;
+    const {
+        alt = 'Festival map',
+        borderRadius = 1.5,
+        children,
+        controlsBottomOffset = 12,
+        focusKey,
+        focusPolygons,
+        height = 420,
+        mapUrl,
+        onMapClick,
+    } = props;
 
     const containerRef = useRef<HTMLDivElement | null>(null);
     const imageRef = useRef<HTMLImageElement | null>(null);
@@ -174,6 +198,7 @@ export function MapViewport(props: MapViewportProps) {
     const [ viewport, setViewport ] = useState<ViewportSize>({ height: 0, width: 0 });
     const [ loadedImage, setLoadedImage ] = useState<ViewportSize & { url: string } | undefined>();
     const [ transform, setTransform ] = useState<TransformState>({ tx: 0, ty: 0, zoom: 1 });
+    const [ animateTransform, setAnimateTransform ] = useState(false);
 
     const imageSize = loadedImage?.url === mapUrl ? loadedImage : undefined;
     const isReady = Boolean(imageSize && viewport.width && viewport.height);
@@ -186,7 +211,8 @@ export function MapViewport(props: MapViewportProps) {
         focusPolygonsRef.current = focusPolygons;
     });
 
-    const fittedUrlRef = useRef<string | undefined>(undefined);
+    const fittedRef = useRef<{ focusKey?: string; mapUrl?: string }>({});
+    const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
     const gestureRef = useRef<{
         drag: { moved: boolean; startX: number; startY: number } | null;
         pinch: { distance: number; midX: number; midY: number } | null;
@@ -218,22 +244,36 @@ export function MapViewport(props: MapViewportProps) {
         if (!imageSize || !viewport.width || !viewport.height)
             return;
 
-        if (fittedUrlRef.current !== mapUrl) {
-            fittedUrlRef.current = mapUrl;
+        if (fittedRef.current.mapUrl !== mapUrl) {
+            fittedRef.current = { focusKey, mapUrl };
+            setAnimateTransform(false);
+            setTransform(computeFitTransform(viewport, imageSize, focusPolygonsRef.current));
+        } else if (fittedRef.current.focusKey !== focusKey) {
+            fittedRef.current = { focusKey, mapUrl };
+            setAnimateTransform(true);
             setTransform(computeFitTransform(viewport, imageSize, focusPolygonsRef.current));
         } else {
+            setAnimateTransform(false);
             setTransform(prev => clampTransform(viewport, imageSize, prev.tx, prev.ty, prev.zoom));
         }
-    }, [ imageSize, mapUrl, viewport ]);
+    }, [ focusKey, imageSize, mapUrl, viewport ]);
 
-    const zoomAround = useCallback((factor: number, clientX?: number, clientY?: number) => {
+    const zoomAround = useCallback((
+        factor: number,
+        options?: { animate?: boolean; clientX?: number; clientY?: number },
+    ) => {
         if (!imageSize || !viewport.width || !viewport.height)
             return;
 
         const rect = containerRef.current?.getBoundingClientRect();
-        const pivotX = clientX !== undefined && rect ? clientX - rect.left : viewport.width / 2;
-        const pivotY = clientY !== undefined && rect ? clientY - rect.top : viewport.height / 2;
+        const pivotX = options?.clientX !== undefined && rect
+            ? options.clientX - rect.left
+            : viewport.width / 2;
+        const pivotY = options?.clientY !== undefined && rect
+            ? options.clientY - rect.top
+            : viewport.height / 2;
 
+        setAnimateTransform(Boolean(options?.animate));
         setTransform(prev => applyZoom(viewport, imageSize, prev, factor, pivotX, pivotY));
     }, [ imageSize, viewport ]);
 
@@ -244,7 +284,10 @@ export function MapViewport(props: MapViewportProps) {
 
         const handleWheel = (event: WheelEvent) => {
             event.preventDefault();
-            zoomAround(event.deltaY < 0 ? 1.2 : 1 / 1.2, event.clientX, event.clientY);
+            zoomAround(event.deltaY < 0 ? 1.2 : 1 / 1.2, {
+                clientX: event.clientX,
+                clientY: event.clientY,
+            });
         };
 
         element.addEventListener('wheel', handleWheel, { passive: false });
@@ -280,6 +323,7 @@ export function MapViewport(props: MapViewportProps) {
         } else if (gesture.pointers.size === 2) {
             gesture.pinch = getPinchState(gesture.pointers);
             gesture.drag = null;
+            lastTapRef.current = null;
         }
     }
 
@@ -304,6 +348,7 @@ export function MapViewport(props: MapViewportProps) {
                 const pivotX = nextPinch.midX - rect.left;
                 const pivotY = nextPinch.midY - rect.top;
 
+                setAnimateTransform(false);
                 setTransform(prev =>
                     applyZoom(viewport, imageSize, prev, factor, pivotX, pivotY, panX, panY));
             }
@@ -317,10 +362,13 @@ export function MapViewport(props: MapViewportProps) {
 
         const dist = Math.hypot(
             event.clientX - gesture.drag.startX, event.clientY - gesture.drag.startY);
-        if (dist >= kClickThresholdPx)
+        if (dist >= kClickThresholdPx) {
             gesture.drag.moved = true;
+            lastTapRef.current = null;
+        }
 
         if (gesture.drag.moved) {
+            setAnimateTransform(false);
             setTransform(prev =>
                 clampTransform(viewport, imageSize, prev.tx + dx, prev.ty + dy, prev.zoom));
         }
@@ -332,20 +380,55 @@ export function MapViewport(props: MapViewportProps) {
             Boolean(gesture.drag && !gesture.drag.moved) &&
             gesture.pointers.size === 1;
 
+        if (event.type === 'pointercancel')
+            lastTapRef.current = null;
+
         gesture.pointers.delete(event.pointerId);
         if (gesture.pointers.size < 2)
             gesture.pinch = null;
         if (gesture.pointers.size === 0)
             gesture.drag = null;
 
-        if (wasClick && onMapClick)
+        if (!wasClick)
+            return;
+
+        if (onMapClick) {
             onMapClick(toNormalizedPoint(event.clientX, event.clientY));
+            return;
+        }
+
+        if (!isReady || !imageSize)
+            return;
+
+        const now = event.timeStamp;
+        const lastTap = lastTapRef.current;
+        if (lastTap && now - lastTap.time <= kDoubleTapDelayMs &&
+            Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) <= kDoubleTapDistancePx)
+        {
+            lastTapRef.current = null;
+            const fitZoom = computeFitTransform(viewport, imageSize, focusPolygonsRef.current).zoom;
+            if (transformRef.current.zoom >= Math.max(2.5, fitZoom * 1.35) ||
+                transformRef.current.zoom >= kMaxZoom - 0.1)
+            {
+                fitTo(focusPolygonsRef.current, { animate: true });
+            } else {
+                zoomAround(2, { animate: true, clientX: event.clientX, clientY: event.clientY });
+            }
+            return;
+        }
+
+        lastTapRef.current = { time: now, x: event.clientX, y: event.clientY };
     }
 
-    function fitTo(polygons?: readonly MapPolygon[]) {
-        if (isReady && imageSize)
+    function fitTo(polygons?: readonly MapPolygon[], options?: { animate?: boolean }) {
+        if (isReady && imageSize) {
+            setAnimateTransform(Boolean(options?.animate));
             setTransform(computeFitTransform(viewport, imageSize, polygons));
+        }
     }
+
+    const canZoomIn = transform.zoom < kMaxZoom - 0.01;
+    const canZoomOut = transform.zoom > kMinZoom + 0.01;
 
     return (
         <Box
@@ -356,7 +439,7 @@ export function MapViewport(props: MapViewportProps) {
             onPointerUp={handlePointerEnd}
             sx={{
                 bgcolor: 'action.hover',
-                borderRadius: 1.5,
+                borderRadius,
                 cursor: onMapClick ? 'crosshair' : 'grab',
                 height,
                 overflow: 'hidden',
@@ -373,7 +456,13 @@ export function MapViewport(props: MapViewportProps) {
                 transform: `translate3d(${transform.tx}px, ${transform.ty}px, 0) ` +
                     `scale(${effectiveScale})`,
                 transformOrigin: '0 0',
+                transition: animateTransform
+                    ? 'transform 200ms cubic-bezier(0.2, 0, 0, 1)'
+                    : 'none',
                 visibility: imageSize ? 'visible' : 'hidden',
+                '@media (prefers-reduced-motion: reduce)': {
+                    transition: 'none',
+                },
             }}>
                 <Box
                     component="img" ref={imageRef} src={mapUrl} alt={alt} draggable={false}
@@ -393,36 +482,55 @@ export function MapViewport(props: MapViewportProps) {
                              top: 0,
                              width: imageSize.width,
                          }}>
-                        <MapViewportOverlayReactContext.Provider value={{
+                        <MapViewportOverlayReactContext value={{
                             height: imageSize.height,
                             scale: effectiveScale,
                             toNormalizedPoint,
                             width: imageSize.width,
                         }}>
                             {children}
-                        </MapViewportOverlayReactContext.Provider>
+                        </MapViewportOverlayReactContext>
                     </Box> }
             </Box>
 
             <Paper data-map-control="true" elevation={2} sx={{
-                borderRadius: 2, bottom: 12, overflow: 'hidden', position: 'absolute', right: 12,
+                borderRadius: 2,
+                bottom: controlsBottomOffset,
+                overflow: 'hidden',
+                position: 'absolute',
+                right: 12,
             }}>
                 <Stack>
                     <Tooltip title="Zoom in" placement="left">
-                        <IconButton size="small" aria-label="Zoom in"
-                                    onClick={() => zoomAround(1.35)}>
-                            <AddIcon fontSize="small" />
-                        </IconButton>
+                        <Box component="span" sx={{ display: 'inline-flex' }}>
+                            <IconButton
+                                aria-label="Zoom in"
+                                disabled={!canZoomIn}
+                                onClick={() => zoomAround(1.35, { animate: true })}
+                                size="small"
+                                sx={{ height: { xs: 44, md: 34 }, width: { xs: 44, md: 34 } }}>
+                                <AddIcon fontSize="small" />
+                            </IconButton>
+                        </Box>
                     </Tooltip>
                     <Tooltip title="Zoom out" placement="left">
-                        <IconButton size="small" aria-label="Zoom out"
-                                    onClick={() => zoomAround(1 / 1.35)}>
-                            <RemoveIcon fontSize="small" />
-                        </IconButton>
+                        <Box component="span" sx={{ display: 'inline-flex' }}>
+                            <IconButton
+                                aria-label="Zoom out"
+                                disabled={!canZoomOut}
+                                onClick={() => zoomAround(1 / 1.35, { animate: true })}
+                                size="small"
+                                sx={{ height: { xs: 44, md: 34 }, width: { xs: 44, md: 34 } }}>
+                                <RemoveIcon fontSize="small" />
+                            </IconButton>
+                        </Box>
                     </Tooltip>
                     <Tooltip title="Fit whole map" placement="left">
-                        <IconButton size="small" aria-label="Fit whole map"
-                                    onClick={() => fitTo()}>
+                        <IconButton
+                            aria-label="Fit whole map"
+                            onClick={() => fitTo(undefined, { animate: true })}
+                            size="small"
+                            sx={{ height: { xs: 44, md: 34 }, width: { xs: 44, md: 34 } }}>
                             <FitScreenOutlinedIcon fontSize="small" />
                         </IconButton>
                     </Tooltip>
@@ -430,11 +538,23 @@ export function MapViewport(props: MapViewportProps) {
             </Paper>
 
             { !!focusPolygons?.length &&
-                <Box data-map-control="true" sx={{ bottom: 12, left: 12, position: 'absolute' }}>
-                    <Button size="small" variant="contained" color="secondary"
-                            startIcon={ <CenterFocusStrongOutlinedIcon fontSize="small" /> }
-                            onClick={() => fitTo(focusPolygons)}
-                            sx={{ borderRadius: 9999, textTransform: 'none' }}>
+                <Box data-map-control="true" sx={{
+                    bottom: controlsBottomOffset,
+                    left: 12,
+                    position: 'absolute',
+                }}>
+                    <Button
+                        color="secondary"
+                        onClick={() => fitTo(focusPolygons, { animate: true })}
+                        size="small"
+                        startIcon={ <CenterFocusStrongOutlinedIcon fontSize="small" /> }
+                        sx={{
+                            borderRadius: 9999,
+                            minHeight: { xs: 44, md: 32 },
+                            px: { xs: 2, md: 1.5 },
+                            textTransform: 'none',
+                        }}
+                        variant="contained">
                         Focus
                     </Button>
                 </Box> }
