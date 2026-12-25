@@ -7,7 +7,7 @@ import React from 'react';
 
 import type { DialogProps } from '@mui/material/Dialog';
 import type { Theme } from '@mui/material/styles';
-import Button from '@mui/material/Button';
+import Button, { type ButtonProps } from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -47,6 +47,11 @@ export interface ResponsiveDialogProps<T extends React.JSXElementConstructor<any
      * @default "Close"
      */
     closeLabel?: string;
+
+    /**
+     * Variant for the close button. Defaults to `'text'` on mobile.
+     */
+    closeVariant?: ButtonProps['variant'];
 
     /**
      * Optional description text to display.
@@ -146,7 +151,7 @@ function ResponsiveDialogDesktop(props: React.PropsWithChildren<ResponsiveDialog
                 <DialogActions sx={{ px: 3, pb: 2.5, pt: 0 }}>
                     <Stack direction="row-reverse" spacing={1.5}>
                         {props.additionalButtons}
-                        <Button onClick={props.onClose} size="small">
+                        <Button onClick={props.onClose} size="small" variant={props.closeVariant}>
                             { props.closeLabel || 'Close' }
                         </Button>
                     </Stack>
@@ -185,7 +190,10 @@ function ResponsiveDialogMobile(props: React.PropsWithChildren<ResponsiveDialogP
                 </Stack>
                 <Stack direction="column" spacing={1} sx={{ mt: 2 }}>
                     {props.additionalButtons}
-                    <Button onClick={props.onClose} size="small" variant="text">
+                    <Button
+                        onClick={props.onClose}
+                        size="small"
+                        variant={props.closeVariant ?? 'text'}>
                         { props.closeLabel || 'Close' }
                     </Button>
                 </Stack>

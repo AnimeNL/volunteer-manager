@@ -4,20 +4,22 @@
 'use client';
 
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
 import Stack from '@mui/material/Stack';
+import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import Switch from '@mui/material/Switch';
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { ProgrammeDay, ProgrammeTimeBlockId } from './programmeData';
 import { Badge } from '../components/Badge';
+import { IconBadge } from '../components/IconBadge';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { SegmentedControl } from '../components/SegmentedControl';
-import { mixColor } from '../lib/scheduleStyles';
+import { SelectableTile } from '../components/SelectableTile';
 import { pluralize } from '../lib/format';
 
-import { kPillBorderRadius } from '../Constants';
+import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
 /**
  * Props accepted by `<ProgrammeFilterSheet>`.
@@ -36,6 +38,21 @@ interface ProgrammeFilterSheetProps {
     open: boolean;
     visibleCount: number;
 }
+
+interface FilterTileEntry {
+    count: number;
+    id: ProgrammeTimeBlockId | 'now';
+    isNow: boolean;
+    label: string;
+    subtitle: string;
+}
+
+const kBlockHours: Record<ProgrammeTimeBlockId, string> = {
+    morning: '04:00–13:00',
+    afternoon: '13:00–17:00',
+    evening: '17:00–21:00',
+    'late-night': '21:00–04:00',
+};
 
 /**
  * Responsive filter sheet (`<ResponsiveDialog>`: full-width bottom sheet below `md`, centred
@@ -59,36 +76,39 @@ export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
     } = props;
 
     const dayOptions = days.map(day => ({ label: day.fullLabel, value: day.dateKey }));
+    const tiles: FilterTileEntry[] = [
+        ...(activeDay.now ? [ {
+            count: activeDay.now.count,
+            id: 'now' as const,
+            isNow: true,
+            label: 'Now',
+            subtitle: 'Live & soon',
+        } ] : []),
+        ...activeDay.blocks.map(block => ({
+            count: block.count,
+            id: block.id,
+            isNow: false,
+            label: block.label,
+            subtitle: kBlockHours[block.id],
+        })),
+    ];
+
+    const columns = tiles.length === 1 ? 1 : (tiles.length === 3 ? 3 : 2);
 
     return (
         <ResponsiveDialog
             closeLabel={`Show ${pluralize(visibleCount, 'event')}`}
+            closeVariant="contained"
+            icon={
+                <IconBadge size="sm">
+                    <TuneOutlinedIcon fontSize="small" />
+                </IconBadge>
+            }
             maxWidth="xs"
             onClose={onClose}
             open={open}
             title="Filter programme">
             <Stack spacing={1.5} useFlexGap>
-                { !!activeDay.now &&
-                    <BlockOptionButton
-                        onClick={() => onSelectBlock('now')}
-                        selected={isNowSelected}>
-                        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-                            <Badge
-                                animation="pulse"
-                                severity="primary"
-                                surface={isNowSelected ? 'secondary' : 'card'}
-                                variant="dot" />
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                Now
-                            </Typography>
-                        </Stack>
-                        <Badge
-                            aria-label={pluralize(activeDay.now.count, 'event')}
-                            count={activeDay.now.count}
-                            severity="primary"
-                            surface={isNowSelected ? 'secondary' : 'card'} />
-                    </BlockOptionButton> }
-
                 { dayOptions.length > 1 &&
                     <SegmentedControl
                         aria-label="Programme day"
@@ -98,39 +118,78 @@ export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
 
                 <Box sx={{
                     display: 'grid',
-                    gap: 1,
-                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                    gap: 1.5,
+                    gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
                 }}>
-                    { activeDay.blocks.map(block => {
-                        const selected = !isNowSelected && block.id === activeBlockId;
+                    { tiles.map(tile => {
+                        const selected = tile.isNow
+                            ? isNowSelected
+                            : (!isNowSelected && tile.id === activeBlockId);
+
                         return (
-                            <BlockOptionButton
-                                key={block.id}
-                                onClick={() => onSelectBlock(block.id)}
+                            <SelectableTile
+                                key={tile.id}
+                                onClick={() => onSelectBlock(tile.id)}
                                 selected={selected}>
-                                <Typography noWrap variant="body2" sx={{ fontWeight: 600 }}>
-                                    {block.label}
+                                <Stack
+                                    direction="row"
+                                    spacing={1}
+                                    sx={{
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        minWidth: 0,
+                                        width: '100%',
+                                    }}>
+                                    <Stack
+                                        direction="row"
+                                        spacing={0.75}
+                                        sx={{ alignItems: 'center', minWidth: 0 }}>
+                                        { tile.isNow &&
+                                            <Badge
+                                                animation="pulse"
+                                                severity="primary"
+                                                surface={selected ? 'secondary' : 'card'}
+                                                variant="dot" /> }
+                                        <Typography noWrap sx={{ fontWeight: 600 }} variant="body2">
+                                            {tile.label}
+                                        </Typography>
+                                    </Stack>
+                                    <Badge
+                                        aria-label={pluralize(tile.count, 'event')}
+                                        count={tile.count}
+                                        severity={tile.isNow || selected ? 'primary' : 'secondary'}
+                                        surface={selected ? 'secondary' : 'card'} />
+                                </Stack>
+                                <Typography
+                                    color={selected ? 'inherit' : 'textSecondary'}
+                                    noWrap
+                                    sx={selected ? { opacity: 0.85 } : undefined}
+                                    variant="caption">
+                                    {tile.subtitle}
                                 </Typography>
-                                <Badge
-                                    aria-label={pluralize(block.count, 'event')}
-                                    count={block.count}
-                                    severity={selected ? 'primary' : 'secondary'}
-                                    surface={selected ? 'secondary' : 'card'} />
-                            </BlockOptionButton>
+                            </SelectableTile>
                         );
                     }) }
                 </Box>
 
                 { ongoingCount > 0 &&
                     <SwitchRow component="label">
-                        <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                Include ongoing &amp; all-day spaces
-                            </Typography>
-                            <Typography color="textSecondary" variant="caption">
-                                {`${pluralize(ongoingCount, 'space')} · shown in the list`}
-                            </Typography>
-                        </Box>
+                        <Stack
+                            direction="row"
+                            spacing={1.25}
+                            sx={{ alignItems: 'center', flex: '1 1 auto', minWidth: 0 }}>
+                            <IconBadge size="sm">
+                                <StorefrontOutlinedIcon fontSize="small" />
+                            </IconBadge>
+                            <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+                                <Typography noWrap sx={{ fontWeight: 600 }} variant="body2">
+                                    Include all-day events
+                                </Typography>
+                                <Typography color="textSecondary" noWrap variant="caption">
+                                    {`${pluralize(ongoingCount, 'event')} · shown in the list`}
+                                </Typography>
+                            </Stack>
+                        </Stack>
                         <Switch
                             checked={allDay}
                             onChange={(_, checked) => onToggleAllDay(checked)} />
@@ -140,52 +199,13 @@ export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
     );
 }
 
-const BlockOptionButton = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'selected',
-})<{ selected: boolean }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: mixColor(palette.secondary.main, 22, palette.background.paper),
-        borderRadius: kPillBorderRadius,
-        color: palette.text.primary,
-        display: 'flex',
-        gap: theme.spacing(1),
-        justifyContent: 'space-between',
-        minHeight: 40,
-        minWidth: 0,
-        padding: theme.spacing(0, 1.75),
-        transition: theme.transitions.create('background-color', {
-            duration: theme.transitions.duration.shorter,
-        }),
-        width: '100%',
-        '&:hover': {
-            backgroundColor: mixColor(palette.secondary.main, 34, palette.background.paper),
-        },
-        variants: [
-            {
-                props: { selected: true },
-                style: {
-                    backgroundColor: palette.secondary.main,
-                    color: palette.secondary.contrastText,
-                    '&:hover': {
-                        backgroundColor:
-                            mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
-                    },
-                },
-            },
-        ],
-    };
-});
-
 const SwitchRow = styled(Box)(({ theme }) => ({
     alignItems: 'center',
-    backgroundColor: (theme.vars || theme).palette.background.paper,
-    borderRadius: theme.shape.borderRadius,
+    backgroundColor: (theme.vars || theme).palette.m3.sheet,
+    borderRadius: kIconBadgeSmBorderRadiusPx,
     cursor: 'pointer',
     display: 'flex',
     gap: theme.spacing(1.5),
     justifyContent: 'space-between',
-    padding: theme.spacing(1.25, 1.75),
+    padding: theme.spacing(1.125, 1.5),
 })) as typeof Box;
