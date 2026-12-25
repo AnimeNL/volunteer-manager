@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import type { Components, PaletteOptions, Theme } from '@mui/material/styles';
 import { alertClasses } from '@mui/material/Alert';
 import { alertTitleClasses } from '@mui/material/AlertTitle';
+import { backdropClasses } from '@mui/material/Backdrop';
 import Box from '@mui/material/Box';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import { chipClasses } from '@mui/material/Chip';
@@ -437,6 +438,40 @@ const kThemeComponents: Partial<Components<Theme>> = {
                 paddingLeft: theme.spacing(0.75),
                 paddingRight: theme.spacing(0.75),
             }),
+        },
+    },
+    MuiCssBaseline: {
+        styleOverrides: theme => {
+            const palette = (theme.vars || theme).palette;
+
+            return {
+                [theme.breakpoints.up('md')]: {
+                    // Reserve symmetrical desktop scrollbar gutters so toggling between short and tall
+                    // views never resizes or shifts the centred shell. Keep them active when MUI
+                    // locks body scroll, neutralise MUI's redundant body padding, and dim the root
+                    // gutter background in sync with visible modal backdrops so no un-dimmed strips
+                    // show.
+                    html: {
+                        backgroundColor: palette.background.default,
+                        scrollbarGutter: 'stable both-edges',
+                        transition: theme.transitions.create('background-color', {
+                            duration: theme.transitions.duration.leavingScreen,
+                        }),
+                        '@media (prefers-reduced-motion: reduce)': {
+                            transition: 'none',
+                        },
+                    },
+                    [`html:has(.${backdropClasses.root}:not(.${backdropClasses.invisible})` +
+                        '[style*="opacity: 1"])']: {
+                        backgroundColor:
+                            mixColor(palette.common.black, 50, palette.background.default),
+                        transitionDuration: `${theme.transitions.duration.enteringScreen}ms`,
+                    },
+                    body: {
+                        paddingRight: '0 !important',
+                    },
+                },
+            };
         },
     },
     MuiDialog: {
