@@ -10,6 +10,14 @@ import { isHttpUrl } from '../lib/format';
 import db, { tHotels, tHotelsBookings, tUsers } from '@lib/database';
 
 /**
+ * Roommate sharing a confirmed hotel booking with the signed-in volunteer.
+ */
+interface HotelRoommate {
+    name: string;
+    userId?: number;
+}
+
+/**
  * Confirmed hotel room booking details for a volunteer participating in an event.
  */
 interface VolunteerHotelBooking {
@@ -20,7 +28,7 @@ interface VolunteerHotelBooking {
     location?: string;
     reservation?: string;
     roomName: string;
-    sharingWith: string[];
+    sharingWith: HotelRoommate[];
 }
 
 /**
@@ -152,13 +160,13 @@ export async function getVolunteerHotelBookings(
         return [];
 
     return rows.map(row => {
-        const sharingWith: string[] = [];
+        const sharingWith: HotelRoommate[] = [];
         if (row.firstUserId !== userId && row.firstName)
-            sharingWith.push(row.firstName);
+            sharingWith.push({ name: row.firstName, userId: row.firstUserId });
         if (row.secondUserId !== userId && row.secondName)
-            sharingWith.push(row.secondName);
+            sharingWith.push({ name: row.secondName, userId: row.secondUserId });
         if (row.thirdUserId !== userId && row.thirdName)
-            sharingWith.push(row.thirdName);
+            sharingWith.push({ name: row.thirdName, userId: row.thirdUserId });
 
         return {
             checkIn: row.checkIn,
