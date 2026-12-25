@@ -167,13 +167,38 @@ export class ShiftSwapStore {
     }
 
     /**
-     * Queries pending outgoing swap rows for `userId` and filters out any whose shifts have
-     * started, been removed, or changed ownership.
+     * Loads a single shift-swap invite row scoped to `eventId` and `token`.
      */
-    async #selectActivePendingOutgoingRows(userId: number): Promise<ActivePendingOutgoingRow[]> {
+    static getByToken(eventId: number, token: string) {
+        return db.selectFrom(tScheduleSwaps)
+            .where(tScheduleSwaps.swapToken.equals(token)
+                .and(tScheduleSwaps.eventId.equals(eventId)))
+            .select({
+                requesterScheduleId: tScheduleSwaps.requesterScheduleId,
+                requesterUserId: tScheduleSwaps.requesterUserId,
+                status: tScheduleSwaps.swapStatus,
+                swapId: tScheduleSwaps.swapId,
+                targetScheduleId: tScheduleSwaps.targetScheduleId,
+                targetUserId: tScheduleSwaps.targetUserId,
+                teamId: tScheduleSwaps.teamId,
+            })
+            .executeSelectNoneOrOne();
+    }
+
+    /**
+     * Queries pending incoming or outgoing swap rows for `userId` and filters out any whose shifts
+     * have started, been removed, or changed ownership.
+     */
+    async #selectActivePendingRows(
+        role: 'incoming' | 'outgoing', userId: number): Promise<ActivePendingOutgoingRow[]>
+    {
+        const userColumn = role === 'outgoing'
+            ? tScheduleSwaps.requesterUserId
+            : tScheduleSwaps.targetUserId;
+
         const rows = await db.selectFrom(tScheduleSwaps)
             .where(tScheduleSwaps.eventId.equals(this.#event.id)
-                .and(tScheduleSwaps.requesterUserId.equals(userId))
+                .and(userColumn.equals(userId))
                 .and(tScheduleSwaps.swapStatus.equals(kScheduleSwapStatus.Pending)))
             .select({
                 requesterScheduleId: tScheduleSwaps.requesterScheduleId,
@@ -194,7 +219,7 @@ export class ShiftSwapStore {
      * including shareable invite URLs and formatted target shift labels.
      */
     async getPendingOutgoingSwaps(userId: number): Promise<Map<number, PendingShiftSwap>> {
-        const rows = await this.#selectActivePendingOutgoingRows(userId);
+        const rows = await this.#selectActivePendingRows('outgoing', userId);
         const map = new Map<number, PendingShiftSwap>();
         const teamDomains = new Map<number, string | undefined>();
 
@@ -232,7 +257,7 @@ export class ShiftSwapStore {
      * mapping each to the target colleague's first name without resolving team domains.
      */
     async getPendingOutgoingSwapTargets(userId: number): Promise<Map<number, string>> {
-        const rows = await this.#selectActivePendingOutgoingRows(userId);
+        const rows = await this.#selectActivePendingRows('outgoing', userId);
         const map = new Map<number, string>();
         for (const row of rows) {
             const firstName =
@@ -248,26 +273,10 @@ export class ShiftSwapStore {
      * shift start time. Excludes offered shifts and teams with shift swaps disabled.
      */
     async getPendingIncomingSwaps(userId: number): Promise<IncomingShiftSwap[]> {
-        const rows = await db.selectFrom(tScheduleSwaps)
-            .where(tScheduleSwaps.eventId.equals(this.#event.id)
-                .and(tScheduleSwaps.targetUserId.equals(userId))
-                .and(tScheduleSwaps.swapStatus.equals(kScheduleSwapStatus.Pending)))
-            .select({
-                requesterScheduleId: tScheduleSwaps.requesterScheduleId,
-                requesterUserId: tScheduleSwaps.requesterUserId,
-                swapId: tScheduleSwaps.swapId,
-                swapToken: tScheduleSwaps.swapToken,
-                targetScheduleId: tScheduleSwaps.targetScheduleId,
-                targetUserId: tScheduleSwaps.targetUserId,
-                teamId: tScheduleSwaps.teamId,
-            })
-            .executeSelectMany();
+        const rows = await this.#selectActivePendingRows('incoming', userId);
 
         const swaps: IncomingShiftSwap[] = [];
         for (const row of rows) {
-            if (!this.isPendingSwapActive(row))
-                continue;
-
             const team = this.#eventState.volunteers.getTeam(row.teamId);
             const requester = this.#eventState.volunteers.getVolunteer(row.requesterUserId);
             const req = this.#eventState.shifts.getAssignment(row.requesterScheduleId);

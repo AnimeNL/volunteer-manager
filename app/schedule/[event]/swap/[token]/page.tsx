@@ -26,7 +26,8 @@ import { getSchedulePath } from '../../lib/navigationTypes';
 import { getTeam } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
-import db, { kScheduleSwapStatus, tScheduleSwaps } from '@lib/database';
+
+import { kScheduleSwapStatus } from '@lib/database';
 
 /**
  * Confirmation and status page for a shareable shift-swap invite link, visible strictly to the
@@ -44,18 +45,7 @@ export default async function ScheduleShiftSwapPage(
     if (!swapsEnabled || !eventState)
         notFound();
 
-    const swap = await db.selectFrom(tScheduleSwaps)
-        .where(tScheduleSwaps.swapToken.equals(token).and(tScheduleSwaps.eventId.equals(event.id)))
-        .select({
-            requesterScheduleId: tScheduleSwaps.requesterScheduleId,
-            requesterUserId: tScheduleSwaps.requesterUserId,
-            status: tScheduleSwaps.swapStatus,
-            swapId: tScheduleSwaps.swapId,
-            targetScheduleId: tScheduleSwaps.targetScheduleId,
-            targetUserId: tScheduleSwaps.targetUserId,
-            teamId: tScheduleSwaps.teamId,
-        })
-        .executeSelectNoneOrOne();
+    const swap = await ShiftSwapStore.getByToken(event.id, token);
 
     if (!swap)
         notFound();
@@ -147,72 +137,62 @@ export default async function ScheduleShiftSwapPage(
                     </Button>
                 </> }
 
-            { isActionable && isRequester &&
-                <Card>
-                    <CardContent>
-                        <Stack spacing={2}>
-                            <Typography color="textSecondary" variant="body2">
-                                Waiting for <strong>{targetName}</strong> to respond. Nothing
-                                changes until they accept.
-                            </Typography>
-                            <Grid container spacing={1.5}>
-                                <ShiftDetailTile halfWidth heading="You give up">
-                                    <Typography sx={{ fontWeight: 600 }} variant="body2">
-                                        {reqShift.name}
-                                    </Typography>
-                                    <Typography color="textSecondary" variant="caption">
-                                        {formatShiftTime(req.startMs, req.endMs)}
-                                    </Typography>
-                                </ShiftDetailTile>
-                                <ShiftDetailTile halfWidth heading="You take" highlight>
-                                    <Typography sx={{ fontWeight: 600 }} variant="body2">
-                                        {tgtShift.name}
-                                    </Typography>
-                                    <Typography color="textSecondary" variant="caption">
-                                        {formatShiftTime(tgt.startMs, tgt.endMs)}
-                                    </Typography>
-                                </ShiftDetailTile>
-                            </Grid>
-                            <ShiftSwapRequesterActions
-                                eventSlug={event.slug}
-                                swapId={swap.swapId}
-                                swapUrl={swapUrl}
-                                targetName={targetName}
-                                title={tgtShift.name} />
-                        </Stack>
-                    </CardContent>
-                </Card> }
+            { isActionable && (() => {
+                const giveUp = isRequester
+                    ? { name: reqShift.name, startMs: req.startMs, endMs: req.endMs }
+                    : { name: tgtShift.name, startMs: tgt.startMs, endMs: tgt.endMs };
+                const take = isRequester
+                    ? { name: tgtShift.name, startMs: tgt.startMs, endMs: tgt.endMs }
+                    : { name: reqShift.name, startMs: req.startMs, endMs: req.endMs };
 
-            { isActionable && isTarget &&
-                <Card>
-                    <CardContent>
-                        <Stack spacing={2}>
-                            <Typography color="textSecondary" variant="body2">
-                                <strong>{requesterName}</strong> wants to trade shifts with you.
-                                Accepting updates both schedules immediately.
-                            </Typography>
-                            <Grid container spacing={1.5}>
-                                <ShiftDetailTile halfWidth heading="You give up">
-                                    <Typography sx={{ fontWeight: 600 }} variant="body2">
-                                        {tgtShift.name}
-                                    </Typography>
-                                    <Typography color="textSecondary" variant="caption">
-                                        {formatShiftTime(tgt.startMs, tgt.endMs)}
-                                    </Typography>
-                                </ShiftDetailTile>
-                                <ShiftDetailTile halfWidth heading="You take" highlight>
-                                    <Typography sx={{ fontWeight: 600 }} variant="body2">
-                                        {reqShift.name}
-                                    </Typography>
-                                    <Typography color="textSecondary" variant="caption">
-                                        {formatShiftTime(req.startMs, req.endMs)}
-                                    </Typography>
-                                </ShiftDetailTile>
-                            </Grid>
-                            <ShiftSwapResponseActions eventSlug={event.slug} token={token} />
-                        </Stack>
-                    </CardContent>
-                </Card> }
+                return (
+                    <Card>
+                        <CardContent>
+                            <Stack spacing={2}>
+                                { isRequester &&
+                                    <Typography color="textSecondary" variant="body2">
+                                        Waiting for <strong>{targetName}</strong> to respond.
+                                        Nothing changes until they accept.
+                                    </Typography> }
+                                { !isRequester &&
+                                    <Typography color="textSecondary" variant="body2">
+                                        <strong>{requesterName}</strong> wants to trade shifts with
+                                        you. Accepting updates both schedules immediately.
+                                    </Typography> }
+                                <Grid container spacing={1.5}>
+                                    <ShiftDetailTile halfWidth heading="You give up">
+                                        <Typography sx={{ fontWeight: 600 }} variant="body2">
+                                            {giveUp.name}
+                                        </Typography>
+                                        <Typography color="textSecondary" variant="caption">
+                                            {formatShiftTime(giveUp.startMs, giveUp.endMs)}
+                                        </Typography>
+                                    </ShiftDetailTile>
+                                    <ShiftDetailTile halfWidth heading="You take" highlight>
+                                        <Typography sx={{ fontWeight: 600 }} variant="body2">
+                                            {take.name}
+                                        </Typography>
+                                        <Typography color="textSecondary" variant="caption">
+                                            {formatShiftTime(take.startMs, take.endMs)}
+                                        </Typography>
+                                    </ShiftDetailTile>
+                                </Grid>
+                                { isRequester &&
+                                    <ShiftSwapRequesterActions
+                                        eventSlug={event.slug}
+                                        swapId={swap.swapId}
+                                        swapUrl={swapUrl}
+                                        targetName={targetName}
+                                        title={tgtShift.name} /> }
+                                { !isRequester &&
+                                    <ShiftSwapResponseActions
+                                        eventSlug={event.slug}
+                                        token={token} /> }
+                            </Stack>
+                        </CardContent>
+                    </Card>
+                );
+            })() }
         </Page>
     );
 }

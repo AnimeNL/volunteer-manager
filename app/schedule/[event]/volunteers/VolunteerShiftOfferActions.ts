@@ -7,6 +7,7 @@ import { after } from 'next/server';
 import { forbidden } from 'next/navigation';
 import { z } from 'zod/v4';
 
+import type { ScheduleDbTransaction } from './hasDatabaseOverlap';
 import { LogBuilder } from '@lib/log';
 import { Publish, kSubscriptionType } from '@lib/subscriptions';
 import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
@@ -25,44 +26,8 @@ const kShiftOfferData = z.object({
     scheduleId: z.number().int().positive(),
 });
 
-type OfferTransactionResult =
-    | {
-        status: 'ok';
-        endMs: number;
-        needsLeadApproval: boolean;
-        shiftName: string;
-        startMs: number;
-        teamId: number;
-        teamName: string;
-        teamSlug: string;
-        teamTitle: string;
-    }
-    | { status: 'already-offered' }
-    | { status: 'past-or-active' }
-    | { status: 'unavailable' };
-
-type CancelTransactionResult =
-    | { status: 'ok'; shiftName: string; teamName: string }
-    | { status: 'not-offered' }
-    | { status: 'past-or-active' }
-    | { status: 'unavailable' };
-
-const kOfferErrors: Record<Exclude<OfferTransactionResult['status'], 'ok'>, string> = {
-    'past-or-active': 'This shift has already started or finished.',
-    'already-offered': 'An offer has already been requested for this shift.',
-    unavailable: 'This shift is no longer assigned to you.',
-};
-
-const kCancelOfferErrors: Record<Exclude<CancelTransactionResult['status'], 'ok'>, string> = {
-    'past-or-active': 'This shift has already started or finished.',
-    'not-offered': 'This shift does not have an active offer request.',
-    unavailable: 'This shift is no longer assigned to you. Someone may have claimed it.',
-};
-
-type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
 async function selectShiftOfferRow(
-    tx: DatabaseTransaction,
+    tx: ScheduleDbTransaction,
     eventId: number,
     scheduleId: number,
 ) {
@@ -93,13 +58,18 @@ async function selectShiftOfferRow(
 }
 
 async function insertShiftOfferLog(
-    tx: DatabaseTransaction,
+    tx: ScheduleDbTransaction,
     params: {
+        actorUserId: number;
         eventId: number;
-        mutation: typeof kScheduleMutation.Offered | typeof kScheduleMutation.OfferCancelled;
+        mutation:
+            | typeof kScheduleMutation.OfferCancelled
+            | typeof kScheduleMutation.OfferDismissed
+            | typeof kScheduleMutation.Offered
+            | typeof kScheduleMutation.Opened;
         scheduleId: number;
         shiftId: number;
-        userId: number;
+        userId?: number;
     },
 ) {
     await tx.insertInto(tScheduleLogs)
@@ -110,7 +80,7 @@ async function insertShiftOfferLog(
             mutationBeforeShiftId: params.shiftId,
             mutationBeforeUserId: params.userId,
             mutationAfterUserId: params.userId,
-            mutationUserId: params.userId,
+            mutationUserId: params.actorUserId,
         })
         .executeInsert();
 }
@@ -123,16 +93,6 @@ const kDecideShiftOfferData = z.object({
     event: z.string().nonempty(),
     scheduleId: z.number().int().positive(),
 });
-
-type DecideTransactionResult =
-    | {
-        status: 'ok';
-        shiftName: string;
-        teamId: number;
-        teamName: string;
-        userId?: number;
-    }
-    | { status: 'forbidden' | 'past-or-active' | 'unavailable' };
 
 /**
  * Server Action allowing team leads with `volunteers.schedules:update` to approve or decline a
@@ -151,23 +111,26 @@ export async function decideShiftOffer(formData: unknown) {
         if (!eventState || !offersEnabled)
             return { success: false, error: 'Shift offers are not enabled for this event.' };
 
-        const result: DecideTransactionResult = await db.transaction(async tx => {
+        const result = await db.transaction(async tx => {
             const row = await selectShiftOfferRow(tx, event.id, data.scheduleId);
             if (!row)
-                return { status: 'unavailable' };
+                return { error: 'This shift offer request is no longer pending.' };
 
             if (!access.can('volunteers.schedules', 'update', {
                 event: event.slug,
                 team: row.teamSlug,
             })) {
-                return { status: 'forbidden' };
+                return { forbidden: true as const };
             }
 
             if (row.available || row.offerRequested === undefined)
-                return { status: 'unavailable' };
+                return { error: 'This shift offer request is no longer pending.' };
 
-            if (data.approved && row.start.epochMilliseconds <= currentTime.epochMilliseconds)
-                return { status: 'past-or-active' };
+            if (data.approved && row.start.epochMilliseconds <= currentTime.epochMilliseconds) {
+                return {
+                    error: 'This shift has already started and can no longer be opened for cover.',
+                };
+            }
 
             const affectedRows = await tx.update(tSchedule)
                 .set({
@@ -184,24 +147,20 @@ export async function decideShiftOffer(formData: unknown) {
                 .executeUpdate();
 
             if (!affectedRows)
-                return { status: 'unavailable' };
+                return { error: 'This shift offer request is no longer pending.' };
 
-            await tx.insertInto(tScheduleLogs)
-                .set({
-                    eventId: event.id,
-                    scheduleId: data.scheduleId,
-                    mutation: data.approved
-                        ? kScheduleMutation.Opened
-                        : kScheduleMutation.OfferDismissed,
-                    mutationBeforeShiftId: row.shiftId,
-                    mutationBeforeUserId: row.userId,
-                    mutationAfterUserId: row.userId,
-                    mutationUserId: user.id,
-                })
-                .executeInsert();
+            await insertShiftOfferLog(tx, {
+                actorUserId: user.id,
+                eventId: event.id,
+                mutation: data.approved
+                    ? kScheduleMutation.Opened
+                    : kScheduleMutation.OfferDismissed,
+                scheduleId: data.scheduleId,
+                shiftId: row.shiftId,
+                userId: row.userId,
+            });
 
             return {
-                status: 'ok',
                 shiftName: row.shiftName,
                 teamId: row.teamId,
                 teamName: row.teamName,
@@ -209,18 +168,11 @@ export async function decideShiftOffer(formData: unknown) {
             };
         });
 
-        if (result.status === 'forbidden')
+        if ('forbidden' in result)
             forbidden();
 
-        if (result.status === 'past-or-active') {
-            return {
-                success: false,
-                error: 'This shift has already started and can no longer be opened for cover.',
-            };
-        }
-
-        if (result.status !== 'ok')
-            return { success: false, error: 'This shift offer request is no longer pending.' };
+        if ('error' in result)
+            return { success: false, error: result.error };
 
         invalidateCache('event.schedule', { eventId: event.id });
 
@@ -269,16 +221,16 @@ export async function offerShift(formData: unknown) {
         const cutoffMinutes = settings['schedule-shift-offer-approval-cutoff-minutes'] ?? 30;
         const cutoffMs = cutoffMinutes > 0 ? cutoffMinutes * 60 * 1000 : 0;
 
-        const result: OfferTransactionResult = await db.transaction(async tx => {
+        const result = await db.transaction(async tx => {
             const row = await selectShiftOfferRow(tx, event.id, data.scheduleId);
             if (!row || row.userId !== user.id)
-                return { status: 'unavailable' };
+                return { error: 'This shift is no longer assigned to you.' };
 
             if (row.start.epochMilliseconds <= currentTime.epochMilliseconds)
-                return { status: 'past-or-active' };
+                return { error: 'This shift has already started or finished.' };
 
             if (row.available || row.offerRequested !== undefined)
-                return { status: 'already-offered' };
+                return { error: 'An offer has already been requested for this shift.' };
 
             const msUntilShift = row.start.epochMilliseconds - currentTime.epochMilliseconds;
             const needsLeadApproval = row.requireApproval || (cutoffMs > 0 && msUntilShift <= cutoffMs);
@@ -300,9 +252,10 @@ export async function offerShift(formData: unknown) {
                 .executeUpdate();
 
             if (!affectedRows)
-                return { status: 'unavailable' };
+                return { error: 'This shift is no longer assigned to you.' };
 
             await insertShiftOfferLog(tx, {
+                actorUserId: user.id,
                 eventId: event.id,
                 mutation: kScheduleMutation.Offered,
                 scheduleId: data.scheduleId,
@@ -311,7 +264,6 @@ export async function offerShift(formData: unknown) {
             });
 
             return {
-                status: 'ok',
                 endMs: row.end.epochMilliseconds,
                 needsLeadApproval,
                 shiftName: row.shiftName,
@@ -323,8 +275,8 @@ export async function offerShift(formData: unknown) {
             };
         });
 
-        if (result.status !== 'ok')
-            return { success: false, error: kOfferErrors[result.status] };
+        if ('error' in result)
+            return { success: false, error: result.error };
 
         invalidateCache('event.schedule', { eventId: event.id });
 
@@ -375,16 +327,19 @@ export async function cancelShiftOffer(formData: unknown) {
         if (!eventState)
             return { success: false, error: 'Schedule data is unavailable for this event.' };
 
-        const result: CancelTransactionResult = await db.transaction(async tx => {
+        const result = await db.transaction(async tx => {
             const row = await selectShiftOfferRow(tx, event.id, data.scheduleId);
-            if (!row || row.userId !== user.id)
-                return { status: 'unavailable' };
+            if (!row || row.userId !== user.id) {
+                return {
+                    error: 'This shift is no longer assigned to you. Someone may have claimed it.',
+                };
+            }
 
             if (row.start.epochMilliseconds <= currentTime.epochMilliseconds)
-                return { status: 'past-or-active' };
+                return { error: 'This shift has already started or finished.' };
 
             if (!row.available && row.offerRequested === undefined)
-                return { status: 'not-offered' };
+                return { error: 'This shift does not have an active offer request.' };
 
             const affectedRows = await tx.update(tSchedule)
                 .set({
@@ -402,10 +357,14 @@ export async function cancelShiftOffer(formData: unknown) {
                         .or(tSchedule.scheduleAvailable.equals(true))))
                 .executeUpdate();
 
-            if (!affectedRows)
-                return { status: 'unavailable' };
+            if (!affectedRows) {
+                return {
+                    error: 'This shift is no longer assigned to you. Someone may have claimed it.',
+                };
+            }
 
             await insertShiftOfferLog(tx, {
+                actorUserId: user.id,
                 eventId: event.id,
                 mutation: kScheduleMutation.OfferCancelled,
                 scheduleId: data.scheduleId,
@@ -414,14 +373,13 @@ export async function cancelShiftOffer(formData: unknown) {
             });
 
             return {
-                status: 'ok',
                 shiftName: row.shiftName,
                 teamName: row.teamName,
             };
         });
 
-        if (result.status !== 'ok')
-            return { success: false, error: kCancelOfferErrors[result.status] };
+        if ('error' in result)
+            return { success: false, error: result.error };
 
         invalidateCache('event.schedule', { eventId: event.id });
 

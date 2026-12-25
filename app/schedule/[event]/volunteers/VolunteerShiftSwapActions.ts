@@ -9,10 +9,13 @@ import { z } from 'zod/v4';
 
 import type { EventState } from '@lib/event';
 import type { User } from '@lib/auth/User';
+import type { ScheduleDbTransaction } from './hasDatabaseOverlap';
 import { LogBuilder } from '@lib/log';
+import { ShiftSwapStore } from './ShiftSwapStore';
 import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
 import { executeServerAction } from '@lib/serverAction';
 import { getTeam, invalidateCache } from '@lib/cache';
+import { hasDatabaseOverlap } from './hasDatabaseOverlap';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
 import db, { tSchedule, tScheduleLogs, tScheduleSwaps, tShifts, tShiftsCategories, tTeams }
@@ -37,7 +40,6 @@ const kRespondShiftSwapData = z.object({
     token: z.string().min(8).max(64),
 });
 
-type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type SwapLogType = 'ScheduleShiftSwapAccepted' | 'ScheduleShiftSwapCancelled' |
     'ScheduleShiftSwapDeclined' | 'ScheduleShiftSwapRequested';
 
@@ -107,7 +109,7 @@ function scheduleSwapOutcomeNotification(params: {
     });
 }
 
-async function selectSwapShiftRow(tx: DatabaseTransaction, eventId: number, scheduleId: number) {
+async function selectSwapShiftRow(tx: ScheduleDbTransaction, eventId: number, scheduleId: number) {
     return tx.selectFrom(tSchedule)
         .innerJoin(tShifts)
             .on(tShifts.shiftId.equals(tSchedule.shiftId).and(tShifts.shiftDeleted.isNull()))
@@ -134,30 +136,8 @@ async function selectSwapShiftRow(tx: DatabaseTransaction, eventId: number, sche
         .executeSelectNoneOrOne();
 }
 
-async function hasDatabaseOverlap(
-    tx: DatabaseTransaction,
-    eventId: number,
-    userId: number,
-    excludeScheduleId: number,
-    start: Temporal.ZonedDateTime,
-    end: Temporal.ZonedDateTime,
-): Promise<boolean> {
-    const id = await tx.selectFrom(tSchedule)
-        .where(tSchedule.eventId.equals(eventId)
-            .and(tSchedule.userId.equals(userId))
-            .and(tSchedule.scheduleId.notEquals(excludeScheduleId))
-            .and(tSchedule.scheduleDeleted.isNull())
-            .and(tSchedule.scheduleTimeStart.lessThan(end))
-            .and(tSchedule.scheduleTimeEnd.greaterThan(start)))
-        .selectOneColumn(tSchedule.scheduleId)
-        .limit(1)
-        .executeSelectNoneOrOne();
-
-    return id !== null && id !== undefined;
-}
-
 async function reassignShift(
-    tx: DatabaseTransaction,
+    tx: ScheduleDbTransaction,
     scheduleId: number,
     fromUserId: number,
     toUserId: number,
@@ -372,19 +352,7 @@ export async function respondShiftSwap(formData: unknown) {
         if (!swapsEnabled)
             return { success: false, error: 'Shift swaps are not enabled for this event.' };
 
-        const swap = await db.selectFrom(tScheduleSwaps)
-            .where(tScheduleSwaps.swapToken.equals(data.token)
-                .and(tScheduleSwaps.eventId.equals(event.id)))
-            .select({
-                requesterScheduleId: tScheduleSwaps.requesterScheduleId,
-                requesterUserId: tScheduleSwaps.requesterUserId,
-                status: tScheduleSwaps.swapStatus,
-                swapId: tScheduleSwaps.swapId,
-                targetScheduleId: tScheduleSwaps.targetScheduleId,
-                targetUserId: tScheduleSwaps.targetUserId,
-                teamId: tScheduleSwaps.teamId,
-            })
-            .executeSelectNoneOrOne();
+        const swap = await ShiftSwapStore.getByToken(event.id, data.token);
 
         if (!swap || swap.targetUserId !== user.id)
             return { success: false, error: 'This swap invite could not be found.' };
@@ -461,11 +429,11 @@ export async function respondShiftSwap(formData: unknown) {
 
             const [ reqClash, tgtClash ] = await Promise.all([
                 hasDatabaseOverlap(
-                    tx, event.id, swap.requesterUserId, swap.requesterScheduleId,
-                    tgtRow.start, tgtRow.end),
+                    tx, event.id, swap.requesterUserId, tgtRow.start, tgtRow.end,
+                    swap.requesterScheduleId),
                 hasDatabaseOverlap(
-                    tx, event.id, swap.targetUserId, swap.targetScheduleId,
-                    reqRow.start, reqRow.end),
+                    tx, event.id, swap.targetUserId, reqRow.start, reqRow.end,
+                    swap.targetScheduleId),
             ]);
 
             if (reqClash || tgtClash)

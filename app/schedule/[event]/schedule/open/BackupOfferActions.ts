@@ -11,6 +11,7 @@ import { OpenShiftSelector, kBackupCoverageTarget, kBackupSlotDurationMs }
 import { executeServerAction } from '@lib/serverAction';
 import { getLogicalDate, toEventTime } from '../../lib/programTime';
 import { getSchedulePath } from '../../lib/navigationTypes';
+import { hasDatabaseOverlap } from '../../volunteers/hasDatabaseOverlap';
 import { invalidateCache } from '@lib/cache';
 import { readSetting, readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
@@ -32,36 +33,6 @@ const kCancelBackupShiftData = z.object({
     event: z.string().nonempty(),
     scheduleId: z.number().int().positive(),
 });
-
-type BackupOfferResult =
-    | { status: 'clash' }
-    | { status: 'created'; scheduleId: number }
-    | { status: 'daily-limit' }
-    | { status: 'full' };
-
-type BackupCancelResult =
-    | { status: 'not-backup' }
-    | { status: 'not-self-offered' }
-    | { status: 'ok'; shiftName: string; teamName: string }
-    | { status: 'past-cutoff' }
-    | { status: 'past-or-active' }
-    | { status: 'unavailable' };
-
-const kBackupOfferErrors: Record<Exclude<BackupOfferResult['status'], 'created'>, string> = {
-    clash: 'That window overlaps with another shift on your schedule.',
-    'daily-limit': 'You’ve already reached the daily limit for extra backup shifts.',
-    full: 'Enough volunteers have already signed up for that window.',
-};
-
-const kBackupCancelErrors: Record<Exclude<BackupCancelResult['status'], 'ok'>, string> = {
-    'not-backup': 'Only backup shifts can be cancelled here.',
-    'not-self-offered':
-        'Only backup shifts you offered yourself can be cancelled. Please contact a team lead.',
-    'past-cutoff':
-        'This backup shift starts too soon to cancel here. Please contact a team lead.',
-    'past-or-active': 'This backup shift has already started or finished.',
-    unavailable: 'This backup shift is no longer on your schedule.',
-};
 
 /**
  * Server Action allowing a volunteer to assign themselves to an available 1-hour backup window on
@@ -123,19 +94,9 @@ export async function offerBackupShift(formData: unknown) {
                 .map(candidate => candidate.id)
             : [];
 
-        const result: BackupOfferResult = await db.transaction(async tx => {
-            const overlappingId = await tx.selectFrom(tSchedule)
-                .where(tSchedule.eventId.equals(event.id)
-                    .and(tSchedule.userId.equals(user.id))
-                    .and(tSchedule.scheduleDeleted.isNull())
-                    .and(tSchedule.scheduleTimeStart.lessThan(endUtc))
-                    .and(tSchedule.scheduleTimeEnd.greaterThan(startUtc)))
-                .selectOneColumn(tSchedule.scheduleId)
-                .limit(1)
-                .executeSelectNoneOrOne();
-
-            if (overlappingId !== null && overlappingId !== undefined)
-                return { status: 'clash' };
+        const result = await db.transaction(async tx => {
+            if (await hasDatabaseOverlap(tx, event.id, user.id, startUtc, endUtc))
+                return { error: 'That window overlaps with another shift on your schedule.' };
 
             if (dailyLimit > 0 && allBackupShiftIds.length > 0) {
                 const existingBackups = await tx.selectFrom(tSchedule)
@@ -157,8 +118,11 @@ export async function offerBackupShift(formData: unknown) {
                         dayCount++;
                 }
 
-                if (dayCount >= dailyLimit)
-                    return { status: 'daily-limit' };
+                if (dayCount >= dailyLimit) {
+                    return {
+                        error: 'You’ve already reached the daily limit for extra backup shifts.',
+                    };
+                }
             }
 
             const existingCoverage = await tx.selectFrom(tSchedule)
@@ -171,7 +135,7 @@ export async function offerBackupShift(formData: unknown) {
                 .executeSelectOne();
 
             if (existingCoverage >= kBackupCoverageTarget)
-                return { status: 'full' };
+                return { error: 'Enough volunteers have already signed up for that window.' };
 
             const scheduleId = await tx.insertInto(tSchedule)
                 .values({
@@ -198,11 +162,11 @@ export async function offerBackupShift(formData: unknown) {
                 })
                 .executeInsert();
 
-            return { status: 'created', scheduleId };
+            return { scheduleId };
         });
 
-        if (result.status !== 'created')
-            return { success: false, error: kBackupOfferErrors[result.status] };
+        if ('error' in result)
+            return { success: false, error: result.error };
 
         invalidateCache('event.schedule', { eventId: event.id });
 
@@ -237,7 +201,7 @@ export async function cancelBackupShift(formData: unknown) {
         const cutoffMinutes = cutoffMinutesSetting ?? 30;
         const cutoffMs = cutoffMinutes > 0 ? cutoffMinutes * 60 * 1000 : 0;
 
-        const result: BackupCancelResult = await db.transaction(async tx => {
+        const result = await db.transaction(async tx => {
             const row = await tx.selectFrom(tSchedule)
                 .where(tSchedule.scheduleId.equals(data.scheduleId)
                     .and(tSchedule.eventId.equals(event.id))
@@ -250,19 +214,24 @@ export async function cancelBackupShift(formData: unknown) {
                 .executeSelectNoneOrOne();
 
             if (!row || row.userId !== user.id || row.shiftId === undefined)
-                return { status: 'unavailable' };
+                return { error: 'This backup shift is no longer on your schedule.' };
 
             const shift = eventState.shifts.getShift(row.shiftId);
             const team = shift ? eventState.volunteers.getTeam(shift.teamId) : undefined;
             if (!shift?.isBackup || !team)
-                return { status: 'not-backup' };
+                return { error: 'Only backup shifts can be cancelled here.' };
 
             const msUntilStart = row.start.epochMilliseconds - currentTime.epochMilliseconds;
             if (msUntilStart <= 0)
-                return { status: 'past-or-active' };
+                return { error: 'This backup shift has already started or finished.' };
 
-            if (cutoffMs > 0 && msUntilStart <= cutoffMs)
-                return { status: 'past-cutoff' };
+            if (cutoffMs > 0 && msUntilStart <= cutoffMs) {
+                return {
+                    error:
+                        'This backup shift starts too soon to cancel here. Please contact a team ' +
+                        'lead.',
+                };
+            }
 
             const selfCreated = await tx.selectFrom(tScheduleLogs)
                 .where(tScheduleLogs.eventId.equals(event.id)
@@ -274,8 +243,13 @@ export async function cancelBackupShift(formData: unknown) {
                 .limit(1)
                 .executeSelectNoneOrOne();
 
-            if (selfCreated === null || selfCreated === undefined)
-                return { status: 'not-self-offered' };
+            if (selfCreated === null || selfCreated === undefined) {
+                return {
+                    error:
+                        'Only backup shifts you offered yourself can be cancelled. Please ' +
+                        'contact a team lead.',
+                };
+            }
 
             const affectedRows = await tx.update(tSchedule)
                 .set({
@@ -291,7 +265,7 @@ export async function cancelBackupShift(formData: unknown) {
                 .executeUpdate();
 
             if (!affectedRows)
-                return { status: 'unavailable' };
+                return { error: 'This backup shift is no longer on your schedule.' };
 
             await tx.insertInto(tScheduleLogs)
                 .set({
@@ -305,14 +279,13 @@ export async function cancelBackupShift(formData: unknown) {
                 .executeInsert();
 
             return {
-                status: 'ok',
                 shiftName: shift.name,
                 teamName: team.name,
             };
         });
 
-        if (result.status !== 'ok')
-            return { success: false, error: kBackupCancelErrors[result.status] };
+        if ('error' in result)
+            return { success: false, error: result.error };
 
         invalidateCache('event.schedule', { eventId: event.id });
 

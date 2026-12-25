@@ -12,6 +12,7 @@ import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
 import { executeServerAction } from '@lib/serverAction';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { getTeam, invalidateCache } from '@lib/cache';
+import { hasDatabaseOverlap } from '../../volunteers/hasDatabaseOverlap';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 import db, { tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
@@ -26,21 +27,8 @@ const kClaimOpenShiftData = z.object({
     scheduleId: z.number().int().positive(),
 });
 
-type ClaimTransactionResult =
-    | {
-        status: 'claimed';
-        beforeUserId?: number;
-        shiftName: string;
-        teamId: number;
-        teamName: string;
-    }
-    | { status: 'clash' }
-    | { status: 'unavailable' };
-
-const kClaimShiftErrors: Record<Exclude<ClaimTransactionResult['status'], 'claimed'>, string> = {
-    clash: 'This shift overlaps with another shift on your schedule.',
-    unavailable: 'This shift is no longer available. Someone else may have just claimed it.',
-};
+const kShiftUnavailableError =
+    'This shift is no longer available. Someone else may have just claimed it.';
 
 /**
  * Server Action allowing a volunteer to claim an available open shift on their team. Validates
@@ -60,7 +48,7 @@ export async function claimOpenShift(formData: unknown) {
         if (!eligibleTeamIds.size)
             return { success: false, error: 'You are not eligible to claim shifts.' };
 
-        const result: ClaimTransactionResult = await db.transaction(async tx => {
+        const result = await db.transaction(async tx => {
             const row = await tx.selectFrom(tSchedule)
                 .innerJoin(tShifts)
                     .on(tShifts.shiftId.equals(tSchedule.shiftId)
@@ -82,24 +70,14 @@ export async function claimOpenShift(formData: unknown) {
                 })
                 .executeSelectNoneOrOne();
 
-            if (!row || !eligibleTeamIds.has(row.teamId) || row.userId === user.id)
-                return { status: 'unavailable' };
+            if (!row || !eligibleTeamIds.has(row.teamId) || row.userId === user.id ||
+                row.start.epochMilliseconds <= currentTime.epochMilliseconds)
+            {
+                return { error: kShiftUnavailableError };
+            }
 
-            if (row.start.epochMilliseconds <= currentTime.epochMilliseconds)
-                return { status: 'unavailable' };
-
-            const overlappingId = await tx.selectFrom(tSchedule)
-                .where(tSchedule.eventId.equals(event.id)
-                    .and(tSchedule.userId.equals(user.id))
-                    .and(tSchedule.scheduleDeleted.isNull())
-                    .and(tSchedule.scheduleTimeStart.lessThan(row.end))
-                    .and(tSchedule.scheduleTimeEnd.greaterThan(row.start)))
-                .selectOneColumn(tSchedule.scheduleId)
-                .limit(1)
-                .executeSelectNoneOrOne();
-
-            if (overlappingId !== null && overlappingId !== undefined)
-                return { status: 'clash' };
+            if (await hasDatabaseOverlap(tx, event.id, user.id, row.start, row.end))
+                return { error: 'This shift overlaps with another shift on your schedule.' };
 
             const affectedRows = await tx.update(tSchedule)
                 .set({
@@ -117,7 +95,7 @@ export async function claimOpenShift(formData: unknown) {
                 .executeUpdate();
 
             if (!affectedRows)
-                return { status: 'unavailable' };
+                return { error: kShiftUnavailableError };
 
             await tx.insertInto(tScheduleLogs)
                 .set({
@@ -132,7 +110,6 @@ export async function claimOpenShift(formData: unknown) {
                 .executeInsert();
 
             return {
-                status: 'claimed',
                 beforeUserId: row.userId,
                 shiftName: row.shiftName,
                 teamId: row.teamId,
@@ -140,8 +117,8 @@ export async function claimOpenShift(formData: unknown) {
             };
         });
 
-        if (result.status !== 'claimed')
-            return { success: false, error: kClaimShiftErrors[result.status] };
+        if ('error' in result)
+            return { success: false, error: result.error };
 
         invalidateCache('event.schedule', { eventId: event.id });
 
