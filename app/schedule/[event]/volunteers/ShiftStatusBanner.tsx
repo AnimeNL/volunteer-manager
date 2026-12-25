@@ -87,7 +87,11 @@ export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
                         </Typography>
                     </Stack>
                 </Stack>
-                <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                <Stack direction="row" spacing={1} useFlexGap sx={{
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    pl: { sm: 3.75 },
+                }}>
                     { !!share && canWebShare &&
                         <BannerButton
                             onClick={() => void shareLink(share.payload, share.errorMessage)}
@@ -103,7 +107,12 @@ export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
                             tone={tone}>
                             { copied ? 'Copied' : 'Copy link' }
                         </BannerButton> }
-                    <BannerButton disabled={loading} onClick={handleCancel} size="small" tone={tone}>
+                    <BannerButton
+                        disabled={loading}
+                        onClick={handleCancel}
+                        size="small"
+                        sx={{ ml: { sm: 'auto' } }}
+                        tone={tone}>
                         Cancel
                     </BannerButton>
                 </Stack>
@@ -191,5 +200,8 @@ const BannerButton = styled(Button, {
         '&:hover': tone === 'warning'
             ? { backgroundColor: mixColor(palette.warning.main, 32) }
             : { opacity: 0.9 },
+        [theme.breakpoints.down('sm')]: {
+            flex: 1,
+        },
     };
 });
