@@ -43,10 +43,13 @@ Lets you hand back a future shift safely instead of leaving your team short.
 
 ### Swapping a Shift With a Teammate
 Lets you trade one of your future shifts directly for a teammate’s shift when you both agree.
-* Expand one of your future shifts on **Schedule** and tap **Swap** to pick a teammate on your
-  team (your chosen shift is automatically pre-selected when you tap their shift). You can also
-  browse to **More** → **Volunteers** directly and open a teammate’s shift.
-* Tap the shift of theirs that you want to take, then tap **Swap** and create the swap link.
+* Expand one of your future shifts on **Schedule** and tap **Swap** to see teammates on your
+  team who have non-clashing shifts available to trade, sorted alphabetically. Use the day chips
+  (**All days**, **Fri**, **Sat**, **Sun**) to narrow by day, then tap a teammate to expand their
+  matching shifts (when four or fewer teammates remain, shifts expand automatically).
+* Tap **Swap** on the shift you want to take and create the swap link directly from the roster (or
+  choose **Offer shift instead** if no compatible swap targets remain). You can also browse to
+  **More** → **Volunteers** directly and open a teammate’s shift.
 * Send the link using **Share** or **Copy link**. Your teammate will also see incoming invites
   under **Shift swap requests** on **Overview** so they don’t get buried in chat.
 * Once they open it and tap **Accept swap**, both schedules update automatically and you’ll get
@@ -82,10 +85,15 @@ calendar.
 ### Festival Programme, “Happening Now” & Favourites
 Helps you answer visitor questions and keep track of talks, panels, or shows you want to catch off
 shift.
-* Open **Events** to browse areas of the venue, or tap **Happening now** (which switches to
-  **Starting soon** when nothing is running yet, and is hidden if nothing starts within 30 minutes)
-  to see time-bounded sessions running right now or starting in the next 30 minutes alongside a
-  collapsible list of ongoing and all-day spaces.
+* Open **Events** to browse the **Program** chronologically by day and time block (Morning,
+  Afternoon, Evening, or Late night), or switch to **Areas** at the top (your chosen view is
+  remembered for future visits).
+* In **Program**, use the day chips and time-block picker at the top or the **Previous** and
+  **Next** buttons at the bottom to step through the weekend, and tap the **Ongoing & all-day
+  spaces** pill to see all-day rooms.
+* In **Areas**, tap **Happening now** (which switches to **Starting soon** when nothing is running
+  yet, and is hidden if nothing starts within 30 minutes) to see time-bounded sessions running right
+  now or starting in the next 30 minutes alongside a collapsible list of ongoing and all-day spaces.
 * Tap an area to see active and upcoming items in each room, or tap a room’s **Full schedule** link
   for the whole festival.
 * Tap any event to read its details and tap the **star icon** to save it to your personal
