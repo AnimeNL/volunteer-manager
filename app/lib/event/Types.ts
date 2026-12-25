@@ -52,6 +52,7 @@ export interface EventActivity {
     readonly title: string;
     readonly type: ActivityType;
     readonly visible: boolean;
+    readonly adultsOnly?: boolean;
     readonly locationIds: readonly number[];
     readonly timeslotIds: readonly number[];
 }

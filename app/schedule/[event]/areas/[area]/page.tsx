@@ -135,6 +135,7 @@ export default async function ScheduleAreaPage(
                                     <ProgramActivityRow
                                         key={slot.id}
                                         activityId={slot.activityId}
+                                        adultsOnly={Boolean(activity.adultsOnly)}
                                         eventSlug={event.slug}
                                         favourited={favouritedActivityIds.has(slot.activityId)}
                                         hidden={!activity.visible}

@@ -13,8 +13,8 @@ import { styled } from '@mui/material/styles';
 
 import type { ProgrammeSession } from './programmeData';
 import type { ScheduleListRowState } from '../components/ScheduleListContext';
-import { FavouriteStatusIcon, HiddenStatusIcon, TicketedStatusIcon, clampProgress,
-    scheduleRowHoverVariants, scheduleRowStripeVariants, scheduleRowSurfaceVariants }
+import { AdultsOnlyStatusBadge, FavouriteStatusIcon, HiddenStatusIcon, TicketedStatusIcon,
+    clampProgress, scheduleRowHoverVariants, scheduleRowStripeVariants, scheduleRowSurfaceVariants }
     from '../components/ScheduleRowPrimitives';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -94,6 +94,7 @@ export function ChronologicalProgramRow(props: ChronologicalProgramRowProps) {
                         sx={{ alignItems: 'center', flexShrink: 0 }}>
                         { session.hidden && <HiddenStatusIcon state={rowState} /> }
                         { session.favourited && <FavouriteStatusIcon state={rowState} /> }
+                        { session.adultsOnly && <AdultsOnlyStatusBadge state={rowState} /> }
                         { session.ticketed && <TicketedStatusIcon state={rowState} /> }
                         <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} />
                     </Stack>

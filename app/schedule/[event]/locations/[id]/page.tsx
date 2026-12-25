@@ -66,6 +66,7 @@ export default async function ScheduleLocationPage(
 
         entries.push({
             activityId: slot.activityId,
+            adultsOnly: Boolean(activity.adultsOnly),
             endMs: slot.endMs,
             hidden: !activity.visible,
             isPast,
@@ -107,6 +108,7 @@ export default async function ScheduleLocationPage(
                             <ProgramActivityRow
                                 key={programEvent.timeslotId}
                                 activityId={programEvent.activityId}
+                                adultsOnly={programEvent.adultsOnly}
                                 eventSlug={event.slug}
                                 favourited={favouritedActivityIds.has(programEvent.activityId)}
                                 hidden={programEvent.hidden}

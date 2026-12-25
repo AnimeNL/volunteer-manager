@@ -270,6 +270,7 @@ export function getScheduleProgram(program: ProgramIndex, shifts: ShiftIndex): S
             title: activity.title,
             type: kActivityType.Program,
             visible: activity.visible,
+            adultsOnly: activity.adultsOnly,
         });
 
         for (const slot of activityTimeslots) {

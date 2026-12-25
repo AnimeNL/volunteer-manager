@@ -30,6 +30,7 @@ export interface ProgramSlice {
         readonly title: string;
         readonly type: ActivityType;
         readonly visible: boolean;
+        readonly adultsOnly?: boolean;
         readonly locationId?: number;
     }[];
     readonly timeslots: readonly {
@@ -341,6 +342,7 @@ export class ProgramIndex {
                 title: rawActivity.title,
                 type: rawActivity.type,
                 visible: rawActivity.visible,
+                ...(rawActivity.adultsOnly ? { adultsOnly: true } : undefined),
                 locationIds: locIds,
                 timeslotIds: slots.map(slot => slot.id),
             };

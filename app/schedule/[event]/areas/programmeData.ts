@@ -58,6 +58,7 @@ const kTimeBlockDefinitions: readonly { id: ProgrammeTimeBlockId; label: string 
  */
 export interface ProgrammeSession {
     activityId: number;
+    adultsOnly: boolean;
     endMs: number;
     endTime: string;
     favourited: boolean;
@@ -238,6 +239,7 @@ export class ProgrammeSchedule {
                 const timing = getTimeslotTiming(slot.startMs, slot.endMs, this.#nowMs);
                 const session: ProgrammeSession = {
                     activityId: activity.id,
+                    adultsOnly: Boolean(activity.adultsOnly),
                     endMs: slot.endMs,
                     endTime: formatDate(end, 'HH:mm'),
                     favourited: this.#favouritedActivityIds.has(activity.id),

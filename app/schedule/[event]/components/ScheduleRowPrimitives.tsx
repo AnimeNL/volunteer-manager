@@ -6,6 +6,7 @@
 import type { SvgIconProps } from '@mui/material/SvgIcon';
 import type { SxProps, Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import LinearProgress from '@mui/material/LinearProgress';
@@ -184,6 +185,22 @@ export function TicketedStatusIcon({ state = 'default' }: RowStatusIconProps) {
             subtle={state === 'default'}
             title="Ticketed event"
             tone={tone} />
+    );
+}
+
+/**
+ * Compact tonal badge indicating an activity is restricted to adults (18+).
+ */
+export function AdultsOnlyStatusBadge({ state = 'default' }: RowStatusIconProps) {
+    return (
+        <Tooltip title="Adults only (18+)">
+            <Chip
+                color="error"
+                label="18+"
+                size="small"
+                sx={state === 'past' ? { opacity: 0.55 } : undefined}
+                variant="tonal" />
+        </Tooltip>
     );
 }
 

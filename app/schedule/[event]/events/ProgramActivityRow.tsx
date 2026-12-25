@@ -3,7 +3,7 @@
 
 import type { ScheduleListRowState } from '../components/ScheduleListContext';
 import { ScheduleListRow } from '../components/ScheduleList';
-import { FavouriteStatusIcon, HiddenStatusIcon,
+import { AdultsOnlyStatusBadge, FavouriteStatusIcon, HiddenStatusIcon,
     TicketedStatusIcon } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath } from '../lib/navigationTypes';
 
@@ -12,6 +12,7 @@ import { getSchedulePath } from '../lib/navigationTypes';
  */
 interface ProgramActivityRowProps {
     activityId: number;
+    adultsOnly?: boolean;
     eventSlug: string;
     favourited: boolean;
     hidden: boolean;
@@ -29,6 +30,7 @@ interface ProgramActivityRowProps {
 export function ProgramActivityRow(props: ProgramActivityRowProps) {
     const {
         activityId,
+        adultsOnly,
         eventSlug,
         favourited,
         hidden,
@@ -51,9 +53,10 @@ export function ProgramActivityRow(props: ProgramActivityRowProps) {
             subtitle={subtitle}
             title={title}
             trailing={time}
-            trailingAdornment={(favourited || ticketed)
+            trailingAdornment={(favourited || adultsOnly || ticketed)
                 ? <>
                     { favourited && <FavouriteStatusIcon state={state} /> }
+                    { adultsOnly && <AdultsOnlyStatusBadge state={state} /> }
                     { ticketed && <TicketedStatusIcon state={state} /> }
                 </>
                 : undefined} />

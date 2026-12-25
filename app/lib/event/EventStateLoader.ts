@@ -88,6 +88,7 @@ export class EventStateLoader implements EventStateDataSource {
                     title: tActivities.activityTitle,
                     type: tActivities.activityType,
                     visible: tActivities.activityVisible,
+                    adultsOnly: tActivities.activityTypeAdultsOnly,
                     locationId: tActivities.activityLocationId,
                 })
                 .executeSelectMany(),
