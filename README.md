@@ -1,7 +1,7 @@
 # AnimeCon Volunteer Manager
 
 The [AnimeCon](https://animecon.nl/) Volunteer Manager powers our volunteering teams, from a
-volunteer's first application all the way through live shift schedules on the festival floor.
+volunteer’s first application all the way through live shift schedules on the festival floor.
 
 ## Convention Management
 
@@ -12,8 +12,8 @@ backed by overview dashboards for event readiness, deadlines, finances, and syst
 
 Everything needed to plan and run an edition in one place:
 
-- **Program & Scheduling**: Automatic program sync with AnimeCon's AnPlan tool, shift
-  definitions, cross-team scheduling, and open shift offer workflows.
+- **Programme & Scheduling**: Automatic programme sync with AnimeCon’s AnPlan tool, shift
+  scheduling across teams, schedule change alerts, open shift offers, and direct shift swaps.
 - **Volunteers & Applications**: Dedicated workflows for incoming applications (including claiming),
   active volunteer rosters, retention tracking, and external vendors.
 - **Logistics & Finances**: Hotel and training management with versioned preferences and payment
@@ -50,17 +50,19 @@ portal where they can apply and manage their participation:
 When the festival doors open, volunteers switch to a mobile-first, installable Progressive Web App
 (PWA) with offline schedule fallback, instant client-side search, and live venue displays:
 
-- **Personal Schedules & Self-Service**: Day-grouped shift timetables interleaved with favourited
-  program events, shift handoff visibility, open shift claiming with overlap detection, calendar
-  subscriptions, and opt-in reminders over email, SMS, or WhatsApp.
-- **Festival Program & Interactive Map**: Live "what's on now" area views, searchable program
-  activities with volunteer coverage, and an interactive venue map with highlighted areas.
-- **On-Site Operations & Triage**: Venue display help-request triage, team Duty Book incident
-  logging with AI summaries, announcements, team-lead shift alerts, backup rosters, and vendor
-  schedules.
-- **Credentials, Logistics & Knowledge**: Digital ticket QR codes, confirmed hotel room assignments,
-  a role- and team-scoped Knowledge Base, privacy-preserving team directories, and post-event
-  feedback.
+- **Personal Schedules & Self-Service**: Daily timetables combining your shifts and starred
+  events, shift handovers, shift offering, direct teammate swaps, open shift claiming, backup
+  cover, calendar subscriptions, and reminders over email, SMS, or WhatsApp.
+- **Festival Programme & Interactive Map**: Browse the programme by day, time of day, or what’s
+  on right now (including all-day spaces), explore by area, see volunteer coverage, and find
+  rooms on an interactive venue map.
+- **On-Site Operations & Triage**: Venue help-request triage, shift-offer approvals for team
+  leads, team Duty Book incident logs with AI summaries, announcements, shift alerts, backup
+  rosters, ticket-holder lists, and vendor schedules.
+- **Credentials, Logistics & Knowledge**: Digital ticket QR codes, confirmed hotel room details,
+  a team-scoped Knowledge Base, privacy-friendly team directories, and post-event feedback.
+
+New to the portal? Read the [Volunteer Schedule Portal Guide](app/schedule/README.md).
 
 ## Architecture
 
@@ -69,13 +71,14 @@ Built with Next.js, React, and TypeScript on top of a MySQL (or MariaDB) databas
 one-off and recurring tasks outside of user requests so interactive pages stay fast and responsive.
 
 More detailed design notes live alongside the core subsystems:
-[Authentication](app/lib/auth/README.md), [Database](app/lib/database/README.md),
-[Events](app/lib/event/README.md), [On-Site Portal](app/schedule/README.md),
-[Scheduler](app/lib/scheduler/README.md), and [Subscriptions](app/lib/subscriptions/README.md).
+[Audit Logging](app/lib/log/README.md), [Authentication](app/lib/auth/README.md),
+[Cache](app/lib/cache/README.md), [Database](app/lib/database/README.md),
+[Events](app/lib/event/README.md), [Scheduler](app/lib/scheduler/README.md),
+[Subscriptions](app/lib/subscriptions/README.md), and [Ticketing](app/lib/tickets/README.md).
 
 ## Integrations
 
-- **[AnPlan](https://animecon.nl/)**: Automatic festival program synchronisation.
+- **[AnPlan](https://animecon.nl/)**: Automatic festival programme synchronisation.
 - **[Del a Rie Advies](https://delarieadvies.nl)**: On-site advice and guidance integration.
 - **[Google Gemini](https://ai.google.dev/)**: AI-assisted outreach, Duty Book summaries, and
   content generation.

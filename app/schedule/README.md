@@ -17,22 +17,25 @@ Gives you one quick glance at what matters right now without having to hunt thro
   emergency (when an emergency number is configured).
 * Tap quick tiles to jump straight to your **Ticket**, **Hotel**, **Duty book**, **Events**,
   **Schedule**, **FAQ**, or **Feedback**.
-* If you tap the small cross on your Ticket or Hotel tile to tidy up your home screen, you can
-  always open them again from your profile picture menu at the top (or choose **Reset dashboard**
-  there to bring the tiles back).
+* If you hide your Ticket or Hotel tile with the small cross, tap **Undo** right away if you
+  change your mind, or find them anytime in your profile picture menu (where **Reset dashboard**
+  brings the tiles back).
 
 ### Your Personal Schedule & Who You’re Working With
 Shows every shift you’re scheduled for alongside the festival events you’ve starred, plus who is
 working with you and taking over afterwards.
-* Open **Schedule** to see your shifts grouped by day.
-* Tap any shift to see its location, who is **Working with** you, and who is **After your shift** to
-  relieve you.
+* Open **Schedule** to see your shifts grouped by day, with meals, briefings, and social events
+  highlighted in their own colours and icons.
+* Tap a shift to see its location, who is **Working with** you, and who is **After your shift** to
+  relieve you (for big group shifts like briefings, the colleague list is hidden to keep things
+  tidy).
 * If a shift shows a **No relief** notice, nobody is scheduled directly after you yet.
 * Tap a colleague’s name to see their profile and shared shifts.
 
 ### Offering a Shift You Can’t Make
 Lets you hand back a future shift safely instead of leaving your team short.
-* Open **Schedule** and tap the future shift you can’t make.
+* Open **Schedule** and tap the future shift you can’t make (special items like briefings, meals,
+  or social events can’t be offered or swapped).
 * Tap **Offer**. If your team supports direct swaps, you’ll see the **Offer to anyone** card at
   the top (above the teammate swap list); otherwise a confirmation dialog opens directly.
 * Confirm **Offer shift**. Depending on your team’s rules, the shift either goes straight onto the
@@ -91,13 +94,12 @@ calendar.
 ### Festival Programme & Favourites
 Helps you answer visitor questions and keep track of talks, panels, or shows you want to catch off
 shift.
-* Open **Events** to browse the **Programme** chronologically by day and time block (Morning,
-  Afternoon, Evening, or Late night), or switch to **Areas** at the top (your chosen view is
-  remembered for future visits).
-* In **Programme**, use the day chips, **All-day** toggle, and time-block picker at the top (on a
-  phone, tap the filter bar beneath **Programme / Areas** to open the day, time-block, and ongoing
-  spaces sheet) or the **Previous** and **Next** buttons at the bottom to step through the
-  weekend.
+* Open **Events** to browse the **Programme** by day and time of day (**Now** during the festival
+  for what’s on and starting soon, or Morning, Afternoon, Evening, and Late night), or switch to
+  **Areas** at the top (your choice is remembered).
+* Pick a day, time of day, and whether to include **All-day** spaces at the top (on a phone or
+  tablet, tap the bar beneath **Programme / Areas** to open **Filter programme**), or use
+  **Previous** and **Next** at the bottom to step through the weekend.
 * Tap an area to see active and upcoming items in each room, or tap a room’s **Full schedule** link
   for the whole festival.
 * Tap any event to read its details and tap the **star icon** to save it to your personal
@@ -136,8 +138,9 @@ Keeps a shared record of incidents, lost items, and handover notes for your team
 Keeps your arrival details handy in one place.
 * Open **Ticket** from **Overview** (or your profile picture menu) to show your registration QR
   code and order number. Tip: take a quick screenshot before arriving in case hall signal is weak.
-* Open **Hotel** from **Overview** (or your profile picture menu) to check your room, check-in and
-  check-out times, roommates, reservation number, and a Google Maps link.
+* Open **Hotel** from **Overview** (or your profile picture menu) to see your room, check-in and
+  check-out dates, roommates (tap a name to view their profile), reservation number with a quick
+  copy button, and a Google Maps link. Check your hotel’s website for exact check-in times.
 
 ### Knowledge Base (FAQ) & Sharing Feedback
 Answers common volunteer questions on the spot and gives you an easy way to share suggestions with
@@ -201,8 +204,8 @@ Gives leads quick access to private team notes and direct contact buttons for ev
 their team.
 * Open a volunteer’s profile from **Volunteers**.
 * Use the phone or WhatsApp buttons to reach them directly.
-* Tap the collapsed **Private notes** pill on their profile to view or update notes (only
-  visible to leads).
+* Tap **Private notes** on their profile to view or update notes (only visible to leads). If a
+  volunteer has notes from more than one team, switch between them at the top of the notes box.
 
 ### Updating Event Instructions for Your Team
 Lets leads share up-to-date shift briefings right on the relevant festival event page.
