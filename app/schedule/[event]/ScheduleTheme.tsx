@@ -22,8 +22,8 @@ import { ThemeProvider, createTheme, styled, useColorScheme } from '@mui/materia
 import type { M3ColorScheme, M3TonalPalette } from './lib/m3ColorScheme';
 import { mixColor } from './lib/scheduleStyles';
 
-import { kCardBorderRadiusPx, kIconBadgeSmBorderRadiusPx, kPillBorderRadius,
-    kSheetBorderRadiusPx } from './Constants';
+import { kCardBorderRadiusPx, kIconBadgeSmBorderRadiusPx, kMobileNavigationClearance,
+    kPillBorderRadius, kSheetBorderRadiusPx } from './Constants';
 
 /**
  * Subset of M3 tonal tokens exposed on `theme.palette.m3` (tokens without standard MUI palette
@@ -395,6 +395,15 @@ const kThemeComponents: Partial<Components<Theme>> = {
         styleOverrides: {
             root: {
                 backgroundImage: 'none',
+            },
+        },
+    },
+    MuiSnackbar: {
+        styleOverrides: {
+            root: ({ ownerState, theme }) => ownerState.anchorOrigin?.vertical === 'top' ? {} : {
+                [theme.breakpoints.down('md')]: {
+                    bottom: kMobileNavigationClearance,
+                },
             },
         },
     },

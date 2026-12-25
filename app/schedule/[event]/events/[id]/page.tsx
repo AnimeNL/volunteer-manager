@@ -80,6 +80,7 @@ function resolveEventVolunteerShifts(
             startMs: assignment.startMs,
             state,
             teamColour: team?.colourLight,
+            teamName: team?.name,
             time: formatTimeRange(start, end, { includeDay: true }),
             userId: assignment.userId,
         });
@@ -165,7 +166,7 @@ export default async function ScheduleEventPage(
 
     const isSynthetic = program.isSyntheticActivity(activityId);
     const [ favouritedActivityIds, sales, activityDetails ] = await Promise.all([
-        getFavouritedActivityIds(event.id, user.id),
+        !isSynthetic ? getFavouritedActivityIds(event.id, user.id) : new Set<number>(),
         showSales && !isSynthetic
             ? new EventTickets(event).getSales(activityId, activity.title)
             : [],
@@ -254,6 +255,7 @@ export default async function ScheduleEventPage(
         progress: shift.progress,
         state: shift.state,
         teamColour: shift.teamColour,
+        teamName: shift.teamName,
         time: shift.time,
     }));
     const hiddenVolunteersHint = volunteerWindow.hasOverflow
@@ -289,21 +291,26 @@ export default async function ScheduleEventPage(
         );
     }
 
+    const headerActions = !isSynthetic || !!mapHref
+        ? (
+            <>
+                { !isSynthetic &&
+                    <EventFavouriteButton
+                        key={activityId}
+                        activityId={activityId}
+                        eventSlug={event.slug}
+                        initialFavourited={favouritedActivityIds.has(activityId)} /> }
+                { !!mapHref &&
+                    <MapLinkButton href={mapHref} label="Show on map" /> }
+            </>
+        )
+        : undefined;
+
     return (
         <Page
             header={
                 <Header
-                    actions={
-                        <>
-                            <EventFavouriteButton
-                                key={activityId}
-                                activityId={activityId}
-                                eventSlug={event.slug}
-                                initialFavourited={favouritedActivityIds.has(activityId)} />
-                            { !!mapHref &&
-                                <MapLinkButton href={mapHref} label="Show on map" /> }
-                        </>
-                    }
+                    actions={headerActions}
                     description={headerDescription}
                     icon={
                         activity.visible

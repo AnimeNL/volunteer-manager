@@ -32,7 +32,7 @@ export async function updateEventFavourite(
 
         if (data.favourited) {
             const activity = eventState?.scheduleProgram.getActivity(data.activityId);
-            if (!activity)
+            if (!activity || eventState?.scheduleProgram.isSyntheticActivity(data.activityId))
                 return { success: false, error: 'This event could not be found.' };
 
             await db.insertInto(tUsersEventsFavourites)

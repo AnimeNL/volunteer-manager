@@ -104,7 +104,8 @@ const DescriptionText = styled(Typography, {
 })<{ expanded: boolean }>(({ expanded }) => ({
     flex: '1 1 auto',
     minWidth: 0,
-    whiteSpace: expanded ? 'pre-line' : 'normal',
+    overflowWrap: 'anywhere',
+    whiteSpace: 'pre-line',
     ...(!expanded ? {
         display: '-webkit-box',
         overflow: 'hidden',

@@ -25,6 +25,7 @@ export interface EventVolunteerRow {
     progress?: number;
     state: ScheduleListRowState;
     teamColour?: string;
+    teamName?: string;
     time: string;
 }
 
@@ -49,12 +50,24 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
     const visible = expanded || totalHidden === 0
         ? shifts
         : shifts.filter(shift => shift.focused);
+    const showTeamName = new Set(shifts.map(shift => shift.teamName).filter(Boolean)).size > 1;
 
     const section = (
         <ScheduleSection muted={allPast} title="Volunteers">
             { visible.map(shift => (
                 <ScheduleListRow
                     key={shift.id}
+                    badge={
+                        showTeamName && shift.teamName ? (
+                            <Typography
+                                color={shift.state === 'past' ? 'textDisabled' : 'textSecondary'}
+                                noWrap
+                                sx={{ flexShrink: 1, minWidth: 0 }}
+                                variant="caption">
+                                · {shift.teamName}
+                            </Typography>
+                        ) : undefined
+                    }
                     chevron={!!shift.href}
                     href={shift.href}
                     leading={
