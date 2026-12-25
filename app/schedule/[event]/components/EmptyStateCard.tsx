@@ -4,7 +4,29 @@
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+
+import { IconBadge, type IconBadgeTone } from './IconBadge';
+import { mixColor } from '../lib/scheduleStyles';
+
+/**
+ * Maps an `<IconBadge>` tone to the CSS variable driving the outer concentric halo wash.
+ */
+function resolveHaloColor(tone: IconBadgeTone): string {
+    switch (tone) {
+        case 'error':
+            return 'var(--mui-palette-error-main)';
+        case 'info':
+            return 'var(--mui-palette-info-main)';
+        case 'warning':
+            return 'var(--mui-palette-warning-main)';
+        case 'muted':
+            return 'var(--mui-palette-text-disabled)';
+        case 'secondary':
+            return 'var(--mui-palette-primary-main)';
+    }
+}
 
 /**
  * Props accepted by the `<EmptyStateCard>` component.
@@ -21,30 +43,62 @@ interface EmptyStateCardProps {
     description: React.ReactNode;
 
     /**
+     * Optional icon displayed inside a centred tonal medallion.
+     */
+    icon?: React.ReactNode;
+
+    /**
      * Optional heading shown above the description.
      */
     title?: React.ReactNode;
+
+    /**
+     * Tonal palette role for the optional medallion icon badge. Defaults to `'secondary'`.
+     */
+    tone?: IconBadgeTone;
 }
 
 /**
- * Shared empty-state surface card displaying a secondary message, optional heading, and optional
- * action control.
+ * Shared Material Design 3 empty-state surface card displaying a centred tonal medallion, optional
+ * heading, balanced description, and optional action control.
  */
 export function EmptyStateCard(props: EmptyStateCardProps) {
+    const { action, description, icon, title, tone = 'secondary' } = props;
+
     return (
         <Card>
-            <CardContent>
-                { !!props.title &&
-                    <Typography variant="h6" gutterBottom>
-                        {props.title}
-                    </Typography> }
-                <Typography variant="body2" color="textSecondary">
-                    {props.description}
-                </Typography>
-                { !!props.action &&
-                    <Box sx={{ mt: 2 }}>
-                        {props.action}
-                    </Box> }
+            <CardContent sx={{ px: 3, py: 4 }}>
+                <Stack spacing={1.5} sx={{ alignItems: 'center', textAlign: 'center' }} useFlexGap>
+                    { !!icon &&
+                        <Box
+                            aria-hidden="true"
+                            sx={{
+                                alignItems: 'center',
+                                bgcolor: mixColor(resolveHaloColor(tone), 12),
+                                borderRadius: '50%',
+                                display: 'inline-flex',
+                                height: 88,
+                                justifyContent: 'center',
+                                width: 88,
+                            }}>
+                            <IconBadge size="xl" tone={tone}>
+                                {icon}
+                            </IconBadge>
+                        </Box> }
+                    <Stack spacing={0.5} sx={{ alignItems: 'center', maxWidth: 360 }}>
+                        { !!title &&
+                            <Typography variant="subtitle1">
+                                {title}
+                            </Typography> }
+                        <Typography color="textSecondary" variant="body2">
+                            {description}
+                        </Typography>
+                    </Stack>
+                    { !!action &&
+                        <Box sx={{ mt: 0.5 }}>
+                            {action}
+                        </Box> }
+                </Stack>
             </CardContent>
         </Card>
     );

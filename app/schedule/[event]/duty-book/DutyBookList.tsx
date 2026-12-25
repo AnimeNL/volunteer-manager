@@ -150,6 +150,7 @@ export function DutyBookList(props: DutyBookListProps) {
 
                 <GroupedExpandableFeed
                     emptyDescription="Perhaps everything is going to plan this year?"
+                    emptyIcon={ <BookOutlinedIcon fontSize="large" /> }
                     emptyTitle="No incidents reported yet"
                     groups={days}
                     queryParam="incident"

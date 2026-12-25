@@ -206,6 +206,7 @@ export default async function ScheduleHotelPage(props: PageProps<'/schedule/[eve
                             {event.shortName} yet.
                         </>
                     }
+                    icon={ <HotelOutlinedIcon fontSize="large" /> }
                     title="No hotel room assigned" /> }
             { !!bookings.length &&
                 <Alert severity="info">

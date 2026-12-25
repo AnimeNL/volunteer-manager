@@ -94,12 +94,14 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
                             ? 'Choose a 1-hour slot where your team needs extra backup cover.'
                             : 'Your teams don’t currently have backup shifts configured.'
                     }
+                    icon={ <EventAvailableOutlinedIcon fontSize="large" /> }
                     title={
                         backupOffersData ? 'Offer backup cover' : 'No backup shifts available'
                     } /> }
             { openShiftsEnabled && !days.length &&
                 <EmptyStateCard
                     description="All available shifts have been claimed. Check back later."
+                    icon={ <EventAvailableOutlinedIcon fontSize="large" /> }
                     title="No open shifts right now" /> }
             { openShiftsEnabled && days.length > 0 &&
                 <Stack spacing={2} useFlexGap>

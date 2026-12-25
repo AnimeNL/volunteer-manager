@@ -99,7 +99,8 @@ export default async function ScheduleVolunteersPage(
         description = 'No volunteers yet';
         content = (
             <EmptyStateCard
-                description={`No volunteers have been assigned to ${event.shortName} yet.`} />
+                description={`No volunteers have been assigned to ${event.shortName} yet.`}
+                icon={ <GroupOutlinedIcon fontSize="large" /> } />
         );
     } else if (singleTeam) {
         const total = pluralize(singleTeam.totalCount, 'volunteer');

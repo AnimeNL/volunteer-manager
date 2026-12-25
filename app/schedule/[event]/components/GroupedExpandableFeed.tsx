@@ -50,6 +50,11 @@ interface GroupedExpandableFeedProps<T> {
     emptyDescription: React.ReactNode;
 
     /**
+     * Optional icon displayed inside `<EmptyStateCard>` when `groups` is empty.
+     */
+    emptyIcon?: React.ReactNode;
+
+    /**
      * Heading rendered inside `<EmptyStateCard>` when `groups` is empty.
      */
     emptyTitle: React.ReactNode;
@@ -78,6 +83,7 @@ interface GroupedExpandableFeedProps<T> {
 export function GroupedExpandableFeed<T>(props: GroupedExpandableFeedProps<T>) {
     const {
         emptyDescription,
+        emptyIcon,
         emptyTitle,
         groups,
         queryParam,
@@ -85,7 +91,7 @@ export function GroupedExpandableFeed<T>(props: GroupedExpandableFeedProps<T>) {
     } = props;
 
     if (!groups.length)
-        return <EmptyStateCard description={emptyDescription} title={emptyTitle} />;
+        return <EmptyStateCard description={emptyDescription} icon={emptyIcon} title={emptyTitle} />;
 
     return (
         <ExpandableScheduleGroup queryParam={queryParam}>

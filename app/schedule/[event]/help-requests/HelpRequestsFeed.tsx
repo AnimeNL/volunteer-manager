@@ -279,6 +279,7 @@ export function HelpRequestsFeed(props: HelpRequestsFeedProps) {
         return (
             <EmptyStateCard
                 description="Help requests from our volunteering displays will appear here."
+                icon={ <TaskAltIcon fontSize="large" /> }
                 title="Nobody has requested help yet!" />
         );
     }

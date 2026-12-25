@@ -13,6 +13,7 @@ import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumb
 import IconButton from '@mui/material/IconButton';
 import InputBase, { inputBaseClasses } from '@mui/material/InputBase';
 import SearchIcon from '@mui/icons-material/Search';
+import SearchOffOutlinedIcon from '@mui/icons-material/SearchOffOutlined';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import { styled } from '@mui/material/styles';
@@ -128,7 +129,8 @@ export function TicketHoldersList(props: TicketHoldersListProps) {
                             Clear filter
                         </Button>
                     }
-                    description={`No ticket holders match “${trimmedQuery}”.`} /> }
+                    description={`No ticket holders match “${trimmedQuery}”.`}
+                    icon={ <SearchOffOutlinedIcon fontSize="large" /> } /> }
 
             { filteredHolders.length > 0 &&
                 <ScheduleSection title={sectionTitle}>

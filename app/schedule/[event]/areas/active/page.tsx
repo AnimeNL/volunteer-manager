@@ -102,7 +102,8 @@ export default async function ScheduleActiveEventsPage(
                 <EmptyStateCard
                     description={
                         `No programme events are currently active at ${event.shortName}.`
-                    } /> }
+                    }
+                    icon={ <SensorsOutlinedIcon fontSize="large" /> } /> }
             { hasAny &&
                 <Stack spacing={2} useFlexGap>
                     { main.length > 0 &&

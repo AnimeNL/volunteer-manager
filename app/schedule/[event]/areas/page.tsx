@@ -120,7 +120,8 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
                 <EmptyStateCard
                     description={
                         `No programme areas have been announced for ${event.shortName} yet.`
-                    } /> }
+                    }
+                    icon={ <EventNoteOutlinedIcon fontSize="large" /> } /> }
             { !!program && areas.length > 0 && hasSpotlight &&
                 <Stack spacing={2} useFlexGap>
                     <ScheduleList>
