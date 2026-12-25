@@ -4,11 +4,7 @@
 'use client';
 
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
-import CloseIcon from '@mui/icons-material/Close';
-import Drawer from '@mui/material/Drawer';
-import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
@@ -16,6 +12,7 @@ import { styled } from '@mui/material/styles';
 
 import type { ProgrammeDay, ProgrammeTimeBlockId } from './programmeData';
 import { Badge } from '../components/Badge';
+import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
@@ -41,8 +38,9 @@ interface ProgrammeFilterSheetProps {
 }
 
 /**
- * Mobile Material Design 3 bottom sheet for selecting the active programme day, time block (or
- * `Now`), and whether ongoing & all-day spaces are included in the chronological list.
+ * Responsive filter sheet (`<ResponsiveDialog>`: full-width bottom sheet below `md`, centred
+ * dialog from `md` to `lg`) for selecting the active programme day, time block (or `Now`), and
+ * whether ongoing & all-day spaces are included in the chronological list.
  */
 export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
     const {
@@ -63,111 +61,82 @@ export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
     const dayOptions = days.map(day => ({ label: day.fullLabel, value: day.dateKey }));
 
     return (
-        <Drawer
-            anchor="bottom"
+        <ResponsiveDialog
+            closeLabel={`Show ${pluralize(visibleCount, 'event')}`}
+            maxWidth="xs"
             onClose={onClose}
             open={open}
-            slotProps={{ paper: { sx: { maxWidth: 560, mx: 'auto' } } }}>
-            <Box sx={{
-                pb: 'max(16px, env(safe-area-inset-bottom, 0px))',
-                pt: 1.25,
-                px: 2,
-            }}>
-                <Box sx={{
-                    bgcolor: 'divider',
-                    borderRadius: kPillBorderRadius,
-                    height: 4,
-                    mb: 1.5,
-                    mx: 'auto',
-                    width: 36,
-                }} />
-
-                <Stack spacing={1.5} useFlexGap>
-                    <Stack
-                        direction="row"
-                        sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Typography variant="subtitle1">
-                            Filter programme
-                        </Typography>
-                        <IconButton aria-label="Close" onClick={onClose} size="small">
-                            <CloseIcon fontSize="small" />
-                        </IconButton>
-                    </Stack>
-
-                    { !!activeDay.now &&
-                        <BlockOptionButton
-                            onClick={() => onSelectBlock('now')}
-                            selected={isNowSelected}>
-                            <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-                                <Badge
-                                    animation="pulse"
-                                    severity="primary"
-                                    surface={isNowSelected ? 'secondary' : 'card'}
-                                    variant="dot" />
-                                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                    Now
-                                </Typography>
-                            </Stack>
+            title="Filter programme">
+            <Stack spacing={1.5} useFlexGap>
+                { !!activeDay.now &&
+                    <BlockOptionButton
+                        onClick={() => onSelectBlock('now')}
+                        selected={isNowSelected}>
+                        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
                             <Badge
-                                aria-label={pluralize(activeDay.now.count, 'event')}
-                                count={activeDay.now.count}
+                                animation="pulse"
                                 severity="primary"
-                                surface={isNowSelected ? 'secondary' : 'card'} />
-                        </BlockOptionButton> }
+                                surface={isNowSelected ? 'secondary' : 'card'}
+                                variant="dot" />
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Now
+                            </Typography>
+                        </Stack>
+                        <Badge
+                            aria-label={pluralize(activeDay.now.count, 'event')}
+                            count={activeDay.now.count}
+                            severity="primary"
+                            surface={isNowSelected ? 'secondary' : 'card'} />
+                    </BlockOptionButton> }
 
-                    { dayOptions.length > 1 &&
-                        <SegmentedControl
-                            aria-label="Programme day"
-                            onChange={onSelectDay}
-                            options={dayOptions}
-                            value={activeDay.dateKey} /> }
+                { dayOptions.length > 1 &&
+                    <SegmentedControl
+                        aria-label="Programme day"
+                        onChange={onSelectDay}
+                        options={dayOptions}
+                        value={activeDay.dateKey} /> }
 
-                    <Box sx={{
-                        display: 'grid',
-                        gap: 1,
-                        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                    }}>
-                        { activeDay.blocks.map(block => {
-                            const selected = !isNowSelected && block.id === activeBlockId;
-                            return (
-                                <BlockOptionButton
-                                    key={block.id}
-                                    onClick={() => onSelectBlock(block.id)}
-                                    selected={selected}>
-                                    <Typography noWrap variant="body2" sx={{ fontWeight: 600 }}>
-                                        {block.label}
-                                    </Typography>
-                                    <Badge
-                                        aria-label={pluralize(block.count, 'event')}
-                                        count={block.count}
-                                        severity={selected ? 'primary' : 'secondary'}
-                                        surface={selected ? 'secondary' : 'card'} />
-                                </BlockOptionButton>
-                            );
-                        }) }
-                    </Box>
-
-                    { ongoingCount > 0 &&
-                        <SwitchRow component="label">
-                            <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                    Include ongoing &amp; all-day spaces
+                <Box sx={{
+                    display: 'grid',
+                    gap: 1,
+                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                }}>
+                    { activeDay.blocks.map(block => {
+                        const selected = !isNowSelected && block.id === activeBlockId;
+                        return (
+                            <BlockOptionButton
+                                key={block.id}
+                                onClick={() => onSelectBlock(block.id)}
+                                selected={selected}>
+                                <Typography noWrap variant="body2" sx={{ fontWeight: 600 }}>
+                                    {block.label}
                                 </Typography>
-                                <Typography color="textSecondary" variant="caption">
-                                    {`${pluralize(ongoingCount, 'space')} · shown in the list`}
-                                </Typography>
-                            </Box>
-                            <Switch
-                                checked={allDay}
-                                onChange={(_, checked) => onToggleAllDay(checked)} />
-                        </SwitchRow> }
+                                <Badge
+                                    aria-label={pluralize(block.count, 'event')}
+                                    count={block.count}
+                                    severity={selected ? 'primary' : 'secondary'}
+                                    surface={selected ? 'secondary' : 'card'} />
+                            </BlockOptionButton>
+                        );
+                    }) }
+                </Box>
 
-                    <Button color="primary" fullWidth onClick={onClose} variant="contained">
-                        {`Show ${pluralize(visibleCount, 'event')}`}
-                    </Button>
-                </Stack>
-            </Box>
-        </Drawer>
+                { ongoingCount > 0 &&
+                    <SwitchRow component="label">
+                        <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Include ongoing &amp; all-day spaces
+                            </Typography>
+                            <Typography color="textSecondary" variant="caption">
+                                {`${pluralize(ongoingCount, 'space')} · shown in the list`}
+                            </Typography>
+                        </Box>
+                        <Switch
+                            checked={allDay}
+                            onChange={(_, checked) => onToggleAllDay(checked)} />
+                    </SwitchRow> }
+            </Stack>
+        </ResponsiveDialog>
     );
 }
 
