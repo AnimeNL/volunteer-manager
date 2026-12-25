@@ -4,7 +4,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -13,8 +13,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import Stack from '@mui/material/Stack';
 
-import { copyShiftLink, shareShiftLink, toAbsoluteScheduleUrl, useCanWebShare }
-    from '../../volunteers/shareShiftLink';
+import { toAbsoluteScheduleUrl, useShiftLinkShare } from '../../volunteers/shareShiftLink';
 
 import { cancelShiftSwap } from '../../volunteers/VolunteerShiftSwapActions';
 
@@ -37,31 +36,10 @@ export function ShiftSwapRequesterActions(props: ShiftSwapRequesterActionsProps)
     const { eventSlug, swapId, swapUrl, targetName, title } = props;
 
     const router = useRouter();
-    const canWebShare = useCanWebShare();
-    const [ copied, setCopied ] = useState(false);
-    const [ error, setError ] = useState<string | undefined>();
+    const { canWebShare, copied, copy, error, setError, share } = useShiftLinkShare();
     const [ loading, startTransition ] = useTransition();
 
     const absoluteSwapUrl = toAbsoluteScheduleUrl(swapUrl);
-
-    async function handleCopy() {
-        if (await copyShiftLink(absoluteSwapUrl))
-            setCopied(true);
-        else
-            setError('Unable to copy link automatically.');
-    }
-
-    async function handleShare() {
-        const result = await shareShiftLink({
-            title: `Shift swap with ${targetName}`,
-            text: `Swap invite for ${title}`,
-            url: absoluteSwapUrl,
-        });
-        if (result === 'copied')
-            setCopied(true);
-        else if (result === 'failed')
-            setError('Unable to share link automatically.');
-    }
 
     function handleCancel() {
         setError(undefined);
@@ -83,13 +61,17 @@ export function ShiftSwapRequesterActions(props: ShiftSwapRequesterActionsProps)
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
                 { canWebShare &&
                     <Button
-                        onClick={handleShare}
+                        onClick={() => void share({
+                            title: `Shift swap with ${targetName}`,
+                            text: `Swap invite for ${title}`,
+                            url: absoluteSwapUrl,
+                        })}
                         startIcon={ <ShareOutlinedIcon fontSize="small" /> }
                         variant="contained">
                         Share
                     </Button> }
                 <Button
-                    onClick={handleCopy}
+                    onClick={() => void copy(absoluteSwapUrl)}
                     startIcon={ <ContentCopyIcon fontSize="small" /> }
                     variant={canWebShare ? 'outlined' : 'contained'}>
                     { copied ? 'Link copied' : 'Copy link' }

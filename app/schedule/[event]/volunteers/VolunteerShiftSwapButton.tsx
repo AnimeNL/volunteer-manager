@@ -21,8 +21,8 @@ import type { PendingShiftSwap, ShiftSwapCandidate, ShiftSwapClash, ShiftSwapSta
     from './VolunteerDirectory';
 import { ActionPillButton } from '../components/ActionPillButton';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
-import { copyShiftLink, shareShiftLink, toAbsoluteScheduleUrl, useCanWebShare }
-    from './shareShiftLink';
+import { ShiftStatusBanner } from './ShiftStatusBanner';
+import { toAbsoluteScheduleUrl, useShiftLinkShare } from './shareShiftLink';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
@@ -67,9 +67,7 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
     } = props;
 
     const router = useRouter();
-    const canWebShare = useCanWebShare();
-    const [ copied, setCopied ] = useState(false);
-    const [ error, setError ] = useState<string | undefined>();
+    const { canWebShare, copied, copy, error, setCopied, setError, share } = useShiftLinkShare();
     const [ open, setOpen ] = useState(false);
     const [ selectedId, setSelectedId ] = useState<number | undefined>();
     const [ swapUrl, setSwapUrl ] = useState<string | undefined>();
@@ -135,25 +133,11 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
     }
 
     const absoluteSwapUrl = swapUrl ? toAbsoluteScheduleUrl(swapUrl) : undefined;
-
-    async function handleCopy(url: string) {
-        if (await copyShiftLink(url))
-            setCopied(true);
-        else
-            setError('Unable to copy link automatically.');
-    }
-
-    async function handleShare(url: string) {
-        const result = await shareShiftLink({
-            title: `Shift swap with ${targetFirstName}`,
-            text: `Swap invite for ${title}${fullTime ? ` (${fullTime})` : ''}`,
-            url,
-        });
-        if (result === 'copied')
-            setCopied(true);
-        else if (result === 'failed')
-            setError('Unable to share link automatically.');
-    }
+    const sharePayload = (url: string) => ({
+        title: `Shift swap with ${targetFirstName}`,
+        text: `Swap invite for ${title}${fullTime ? ` (${fullTime})` : ''}`,
+        url,
+    });
 
     return (
         <>
@@ -302,14 +286,14 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                 <Stack direction="row" spacing={1}>
                                     <Button
                                         fullWidth
-                                        onClick={() => handleShare(absoluteSwapUrl)}
+                                        onClick={() => void share(sharePayload(absoluteSwapUrl))}
                                         startIcon={ <ShareOutlinedIcon fontSize="small" /> }
                                         variant="contained">
                                         Share
                                     </Button>
                                     <Button
                                         fullWidth
-                                        onClick={() => handleCopy(absoluteSwapUrl)}
+                                        onClick={() => void copy(absoluteSwapUrl)}
                                         startIcon={ <ContentCopyIcon fontSize="small" /> }
                                         variant="outlined">
                                         { copied ? 'Link copied' : 'Copy link' }
@@ -318,7 +302,7 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                             { !canWebShare &&
                                 <Button
                                     fullWidth
-                                    onClick={() => handleCopy(absoluteSwapUrl)}
+                                    onClick={() => void copy(absoluteSwapUrl)}
                                     startIcon={ <ContentCopyIcon fontSize="small" /> }
                                     variant="contained">
                                     { copied ? 'Link copied' : 'Copy link' }
@@ -344,92 +328,25 @@ export function VolunteerShiftSwapBanner(props: {
     pendingSwap: PendingShiftSwap;
 }) {
     const { eventSlug, pendingSwap } = props;
-
-    const router = useRouter();
-    const canWebShare = useCanWebShare();
-    const [ copied, setCopied ] = useState(false);
-    const [ error, setError ] = useState<string | undefined>();
-    const [ loading, startTransition ] = useTransition();
-
     const absoluteSwapUrl = toAbsoluteScheduleUrl(pendingSwap.swapUrl);
 
-    async function handleCopy() {
-        if (await copyShiftLink(absoluteSwapUrl))
-            setCopied(true);
-        else
-            setError('Unable to copy link automatically.');
-    }
-
-    async function handleShare() {
-        const result = await shareShiftLink({
-            title: `Shift swap with ${pendingSwap.targetName}`,
-            text: `Trading for ${pendingSwap.targetShiftLabel}`,
-            url: absoluteSwapUrl,
-        });
-        if (result === 'copied')
-            setCopied(true);
-        else if (result === 'failed')
-            setError('Unable to share link automatically.');
-    }
-
-    function handleCancel() {
-        setError(undefined);
-        startTransition(async () => {
-            try {
-                const response = await cancelShiftSwap({
-                    event: eventSlug,
-                    swapId: pendingSwap.swapId,
-                });
-                if (response.success)
-                    router.refresh();
-                else
-                    setError(response.error ?? 'Unable to cancel this swap invite.');
-            } catch {
-                setError('Unable to cancel this swap invite.');
-            }
-        });
-    }
-
     return (
-        <Stack spacing={1}>
-            <SwapBanner spacing={1}>
-                <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
-                    <SwapHorizIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} />
-                    <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-                        <Typography color="inherit" sx={{ fontWeight: 600 }} variant="caption">
-                            Swap invite pending with {pendingSwap.targetName}
-                        </Typography>
-                        <Typography
-                            color="inherit"
-                            sx={{ lineHeight: 1.35, opacity: 0.9 }}
-                            variant="caption">
-                            Trading for {pendingSwap.targetShiftLabel}. Until they accept, this
-                            shift is still yours.
-                        </Typography>
-                    </Stack>
-                </Stack>
-                <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-                    { canWebShare &&
-                        <BannerButton
-                            onClick={handleShare}
-                            size="small"
-                            startIcon={ <ShareOutlinedIcon fontSize="inherit" /> }>
-                            Share
-                        </BannerButton> }
-                    <BannerButton onClick={handleCopy} size="small">
-                        { copied ? 'Copied' : 'Copy link' }
-                    </BannerButton>
-                    <BannerButton disabled={loading} onClick={handleCancel} size="small">
-                        Cancel
-                    </BannerButton>
-                </Stack>
-            </SwapBanner>
-            <Collapse in={!!error} unmountOnExit>
-                <Alert severity="error" onClose={() => setError(undefined)}>
-                    {error}
-                </Alert>
-            </Collapse>
-        </Stack>
+        <ShiftStatusBanner
+            cancelError="Unable to cancel this swap invite."
+            description={`Trading for ${pendingSwap.targetShiftLabel}. Until they accept, this ` +
+                'shift is still yours.'}
+            heading={`Swap invite pending with ${pendingSwap.targetName}`}
+            icon={ <SwapHorizIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} /> }
+            onCancel={() => cancelShiftSwap({ event: eventSlug, swapId: pendingSwap.swapId })}
+            share={{
+                copyText: absoluteSwapUrl,
+                payload: {
+                    title: `Shift swap with ${pendingSwap.targetName}`,
+                    text: `Trading for ${pendingSwap.targetShiftLabel}`,
+                    url: absoluteSwapUrl,
+                },
+            }}
+            tone="accent" />
     );
 }
 
@@ -477,26 +394,3 @@ const ConflictFooter = styled('span')(({ theme }) => ({
     minWidth: 0,
     width: '100%',
 }));
-
-const SwapBanner = styled(Stack)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        backgroundColor: palette.m3.tileAccentC.background,
-        borderRadius: kIconBadgeSmBorderRadiusPx,
-        color: palette.m3.tileAccentC.text,
-        padding: theme.spacing(1.25, 1.5),
-    };
-});
-
-const BannerButton = styled(Button)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        ...theme.typography.caption,
-        backgroundColor: palette.m3.tileAccentC.iconBackground,
-        color: palette.m3.tileAccentC.text,
-        flexShrink: 0,
-        minWidth: 0,
-        padding: theme.spacing(0.375, 1.5),
-        '&:hover': { opacity: 0.9 },
-    };
-});

@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 const kNoopSubscribe = () => () => {};
 
@@ -11,7 +11,7 @@ const kNoopSubscribe = () => () => {};
  * Returns whether the current browser supports the native Web Share API (`navigator.share`),
  * always returning `false` during server rendering to prevent hydration mismatches.
  */
-export function useCanWebShare(): boolean {
+function useCanWebShare(): boolean {
     return useSyncExternalStore(
         kNoopSubscribe,
         () => typeof navigator !== 'undefined' && typeof navigator.share === 'function',
@@ -35,7 +35,7 @@ export function toAbsoluteScheduleUrl(urlOrPath: string): string {
 /**
  * Copies `text` to the system clipboard, returning `true` when the write succeeds.
  */
-export async function copyShiftLink(text: string): Promise<boolean> {
+async function copyShiftLink(text: string): Promise<boolean> {
     try {
         await navigator.clipboard.writeText(text);
         return true;
@@ -48,7 +48,7 @@ export async function copyShiftLink(text: string): Promise<boolean> {
  * Opens the native share sheet for a shift or swap link when available, falling back to copying
  * the message and URL to the clipboard otherwise.
  */
-export async function shareShiftLink(payload: {
+async function shareShiftLink(payload: {
     text?: string;
     title: string;
     url: string;
@@ -69,4 +69,33 @@ export async function shareShiftLink(payload: {
 
     const fallbackText = payload.text ? `${payload.text} ${payload.url}` : payload.url;
     return (await copyShiftLink(fallbackText)) ? 'copied' : 'failed';
+}
+
+/**
+ * Shared client hook encapsulating Web Share capability detection, clipboard copy, error state,
+ * and copied confirmation state for shift offer and swap invite links.
+ */
+export function useShiftLinkShare() {
+    const canWebShare = useCanWebShare();
+    const [ copied, setCopied ] = useState(false);
+    const [ error, setError ] = useState<string | undefined>();
+
+    async function copy(text: string) {
+        if (await copyShiftLink(text))
+            setCopied(true);
+        else
+            setError('Unable to copy link automatically.');
+    }
+
+    async function share(payload: { text?: string; title: string; url: string },
+        errorMessage = 'Unable to share link automatically.')
+    {
+        const result = await shareShiftLink(payload);
+        if (result === 'copied')
+            setCopied(true);
+        else if (result === 'failed')
+            setError(errorMessage);
+    }
+
+    return { canWebShare, copied, copy, error, setCopied, setError, share };
 }

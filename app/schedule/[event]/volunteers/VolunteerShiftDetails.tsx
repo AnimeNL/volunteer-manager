@@ -18,8 +18,8 @@ import type { BackupCancelState, PendingShiftSwap, ShiftOfferStatus, ShiftSwapSt
 import { ActionPillButton } from '../components/ActionPillButton';
 import { ShiftPersonList } from './ShiftPersonList';
 import { VolunteerBackupCancelButton } from './VolunteerBackupCancelButton';
+import { VolunteerShiftOfferBanner } from './ShiftStatusBanner';
 import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
-import { VolunteerShiftOfferWarning } from './VolunteerShiftOfferWarning';
 import { VolunteerShiftSwapBanner, VolunteerShiftSwapButton } from './VolunteerShiftSwapButton';
 import { getSchedulePath } from '../lib/navigationTypes';
 
@@ -290,7 +290,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                         </ShiftDetailTile> }
                 </Grid> }
             { isSelf && !!offerStatus &&
-                <VolunteerShiftOfferWarning
+                <VolunteerShiftOfferBanner
                     assignmentId={assignmentId}
                     eventSlug={eventSlug}
                     fullTime={fullTime}
