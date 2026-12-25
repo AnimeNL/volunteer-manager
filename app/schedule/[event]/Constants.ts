@@ -69,6 +69,11 @@ export const kHeaderBarHeightPx = 38;
 export const kPillBorderRadius = 9999;
 
 /**
+ * Bottom clearance above the mobile floating navigation pill and safe-area inset.
+ */
+export const kMobileNavigationClearance = 'calc(76px + env(safe-area-inset-bottom, 0px))';
+
+/**
  * Shared Collapse transition duration, in milliseconds, for expandable schedule rows and cards.
  */
 export const kCollapseTimeoutMs = 220;

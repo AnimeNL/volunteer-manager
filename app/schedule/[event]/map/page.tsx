@@ -19,6 +19,7 @@ import { requireScheduleAccess } from '../lib/access';
  */
 interface MapTarget {
     description: string;
+    focusKey: string;
     parentPolygon?: MapPolygon;
     polygons: MapPolygon[];
     title: string;
@@ -62,7 +63,7 @@ function resolveActivityMapTarget(
             ? pluralize(locationNames.length, 'location')
             : eventShortName);
 
-    return { description, polygons, title: activity.title };
+    return { description, focusKey: `event:${activityId}`, polygons, title: activity.title };
 }
 
 function resolveMapTarget(
@@ -72,6 +73,7 @@ function resolveMapTarget(
 {
     const fallback: MapTarget = {
         description: eventShortName,
+        focusKey: 'overview',
         polygons: [],
         title: 'Festival map',
     };
@@ -85,6 +87,7 @@ function resolveMapTarget(
         const area = program.getArea(location.areaId);
         return {
             description: area?.name ?? eventShortName,
+            focusKey: `location:${location.id}`,
             parentPolygon: area?.polygon,
             polygons: location.polygon ? [ location.polygon ] : [],
             title: location.name,
@@ -96,6 +99,7 @@ function resolveMapTarget(
     if (area) {
         return {
             description: pluralize(program.getLocations(area.id).length, 'location'),
+            focusKey: `area:${area.id}`,
             polygons: area.polygon ? [ area.polygon ] : [],
             title: area.name,
         };
@@ -128,6 +132,7 @@ export default async function ScheduleMapPage(props: PageProps<'/schedule/[event
 
     return (
         <Page
+            edgeToEdge
             header={
                 <Header
                     description={target.description}
@@ -136,6 +141,7 @@ export default async function ScheduleMapPage(props: PageProps<'/schedule/[event
             }>
             <ScheduleMapViewer
                 alt={`${event.shortName} festival map`}
+                focusKey={target.focusKey}
                 mapUrl={event.mapUrl}
                 parentPolygon={target.parentPolygon}
                 polygons={target.polygons} />

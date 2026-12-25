@@ -90,13 +90,14 @@ export function isExpandableNavigationPathActive(
 export type MobileNavigationTab = 'overview' | 'schedule' | 'areas' | 'more';
 
 /**
- * Returns whether `relativePathname` belongs to the Events section (`/areas`, `/events`, or
- * `/locations` and their descendant routes).
+ * Returns whether `relativePathname` belongs to the Events section (`/areas`, `/events`,
+ * `/locations`, or `/map` and their descendant routes).
  */
 function isEventsNavigationPath(relativePathname: string): boolean {
     return isNavigationPathActive(relativePathname, '/areas') ||
         isNavigationPathActive(relativePathname, '/events') ||
-        isNavigationPathActive(relativePathname, '/locations');
+        isNavigationPathActive(relativePathname, '/locations') ||
+        isNavigationPathActive(relativePathname, '/map');
 }
 
 /**

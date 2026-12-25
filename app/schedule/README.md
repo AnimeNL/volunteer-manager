@@ -89,8 +89,8 @@ shift.
 Helps you find rooms and guide visitors around the convention quickly.
 * On your phone, tap the map icon on the banner at the top of **Overview**, or tap the map button
   next to an area, room, event, or shift card.
-* Pinch with two fingers (or use the **+** and **−** buttons) to zoom, drag to move around, and tap
-  **Focus** to jump back to the highlighted room or area.
+* Pinch with two fingers, double-tap, or use the **+** and **−** buttons to zoom, drag to move
+  around, and tap **Focus** to jump back to the highlighted room or area.
 
 ### Search
 Jumps straight to any volunteer, room, event, FAQ answer, or Duty Book note without clicking through

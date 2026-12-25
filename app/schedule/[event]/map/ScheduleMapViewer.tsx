@@ -9,11 +9,14 @@ import type { MapPolygon } from '@lib/map';
 import { MapViewport, useMapViewportOverlay } from '@components/MapViewport';
 import { formatSvgPoints } from '@lib/map';
 
+import { kMobileNavigationClearance } from '../Constants';
+
 /**
  * Props accepted by the `<ScheduleMapViewer>` component.
  */
 interface ScheduleMapViewerProps {
     alt: string;
+    focusKey: string;
     mapUrl: string;
     parentPolygon?: MapPolygon;
     polygons: readonly MapPolygon[];
@@ -57,18 +60,26 @@ function ScheduleMapOverlay(props: {
  * Schedule portal map viewer wrapping `<MapViewport>` with subtle M3 tonal polygon highlights.
  */
 export function ScheduleMapViewer(props: ScheduleMapViewerProps) {
-    const { alt, mapUrl, parentPolygon, polygons } = props;
+    const { alt, focusKey, mapUrl, parentPolygon, polygons } = props;
 
     const focusPolygons = polygons.length > 0
         ? polygons
         : (parentPolygon ? [ parentPolygon ] : undefined);
 
     return (
-        <Card sx={{ overflow: 'hidden' }}>
+        <Card sx={{
+            borderRadius: { xs: 0, md: 1 },
+            inset: { xs: 0, md: 'auto' },
+            overflow: 'hidden',
+            position: { xs: 'absolute', md: 'static' },
+        }}>
             <MapViewport
                 alt={alt}
+                borderRadius={{ xs: 0, md: 1 }}
+                controlsBottomOffset={{ xs: kMobileNavigationClearance, md: 12 }}
+                focusKey={focusKey}
                 focusPolygons={focusPolygons}
-                height={{ xs: 'calc(100dvh - 210px)', md: 580 }}
+                height={{ xs: '100%', md: 580 }}
                 mapUrl={mapUrl}>
                 <ScheduleMapOverlay
                     parentPolygon={parentPolygon}

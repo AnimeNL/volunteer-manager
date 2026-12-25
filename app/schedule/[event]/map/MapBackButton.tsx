@@ -17,6 +17,45 @@ interface MapBackButtonProps {
     fallbackHref: string;
 }
 
+interface NavigationEntryLike {
+    index: number;
+    url?: string | null;
+}
+
+interface NavigationLike {
+    canGoBack?: boolean;
+    currentEntry?: NavigationEntryLike | null;
+    entries?: () => NavigationEntryLike[];
+}
+
+function isSameOriginUrl(rawUrl: string): boolean {
+    try {
+        return new URL(rawUrl).origin === window.location.origin;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Returns whether going back in browser history will stay within the current origin, avoiding
+ * bouncing volunteers back out to an external chat app or referrer.
+ */
+function canNavigateBackInApp(): boolean {
+    const navigation = (window as Window & { navigation?: NavigationLike }).navigation;
+    if (navigation?.currentEntry && typeof navigation.entries === 'function') {
+        if (!navigation.canGoBack)
+            return false;
+
+        const entries = navigation.entries();
+        const previous = entries[navigation.currentEntry.index - 1];
+        return Boolean(previous?.url && isSameOriginUrl(previous.url));
+    }
+
+    return window.history.length > 1 &&
+        Boolean(document.referrer) &&
+        isSameOriginUrl(document.referrer);
+}
+
 /**
  * Leading back navigation button for the `/map` route header, sized to match
  * `<IconBadge size="lg">`.
@@ -26,7 +65,7 @@ export function MapBackButton(props: MapBackButtonProps) {
     const router = useRouter();
 
     const handleBack = () => {
-        if (window.history.length > 1)
+        if (canNavigateBackInApp())
             router.back();
         else
             router.push(fallbackHref);
