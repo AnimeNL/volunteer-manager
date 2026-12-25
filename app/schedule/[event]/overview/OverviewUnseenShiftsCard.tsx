@@ -21,36 +21,11 @@ import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmation
 import { TeamLabel } from '../components/TeamDot';
 import { formatVolunteerNames } from '../lib/format';
 import { getSchedulePath } from '../lib/navigationTypes';
+import { groupScheduleEntries } from '../components/GroupedExpandableFeed';
 
 import { muteUnseenShiftWarning } from './OverviewUnseenShiftsActions';
 
 type OverviewUnseenVolunteer = OverviewUnseenShiftsData['volunteers'][number];
-
-interface VolunteerTeamGroup {
-    teamColourLight: string;
-    teamName: string;
-    volunteers: OverviewUnseenVolunteer[];
-}
-
-function groupVolunteersByTeam(volunteers: readonly OverviewUnseenVolunteer[]): VolunteerTeamGroup[] {
-    const groupsByTeam = new Map<string, VolunteerTeamGroup>();
-
-    for (const volunteer of volunteers) {
-        const existing = groupsByTeam.get(volunteer.teamName);
-        if (existing) {
-            existing.volunteers.push(volunteer);
-        } else {
-            groupsByTeam.set(volunteer.teamName, {
-                teamColourLight: volunteer.teamColourLight,
-                teamName: volunteer.teamName,
-                volunteers: [ volunteer ],
-            });
-        }
-    }
-
-    return [ ...groupsByTeam.values() ].sort(
-        (lhs, rhs) => lhs.teamName.localeCompare(rhs.teamName));
-}
 
 function UnseenVolunteerRow(props: {
     eventSlug: string;
@@ -126,7 +101,10 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
     const isMultiTeam = teams.length > 1;
     const names = formatVolunteerNames(volunteers.map(volunteer => volunteer.firstName));
     const subtitle = isMultiTeam ? `${teams.length} teams · ${names}` : names;
-    const groupedVolunteers = isMultiTeam ? groupVolunteersByTeam(volunteers) : [];
+    const groupedVolunteers = groupScheduleEntries(
+        volunteers,
+        volunteer => ({ key: volunteer.teamName, label: volunteer.teamName }))
+        .sort((lhs, rhs) => lhs.label.localeCompare(rhs.label));
 
     return (
         <>
@@ -136,21 +114,16 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
                 teams={teams}
                 title="Haven’t checked schedule"
                 tone="error">
-                { !isMultiTeam && volunteers.map(volunteer => (
-                    <UnseenVolunteerRow
-                        key={volunteer.id}
-                        eventSlug={eventSlug}
-                        onMute={setTarget}
-                        volunteer={volunteer} />
-                )) }
-
-                { isMultiTeam && groupedVolunteers.map((group, index) => (
-                    <Fragment key={group.teamName}>
+                { groupedVolunteers.map((group, index) => (
+                    <Fragment key={group.key}>
                         { index > 0 && <Divider /> }
-                        <Box sx={{ px: 1.5, pt: 1 }}>
-                            <TeamLabel color={group.teamColourLight} name={group.teamName} />
-                        </Box>
-                        { group.volunteers.map(volunteer => (
+                        { isMultiTeam &&
+                            <Box sx={{ px: 1.5, pt: 1 }}>
+                                <TeamLabel
+                                    color={group.items[0].teamColourLight}
+                                    name={group.label} />
+                            </Box> }
+                        { group.items.map(volunteer => (
                             <UnseenVolunteerRow
                                 key={volunteer.id}
                                 eventSlug={eventSlug}

@@ -284,28 +284,26 @@ async function OverviewShiftOffers(props: {
     if (!eventState || !volunteers.hasLeadTeams() || !props.enabled)
         return null;
 
-    const updatableLeadTeamIds = new Set(
-        volunteers.getLeadTeams()
-            .filter(team => access.can('volunteers.schedules', 'update', {
-                event: event.slug,
-                team: team.slug,
-            }))
-            .map(team => team.id));
-    if (!updatableLeadTeamIds.size)
+    const updatableLeadTeams = volunteers.getLeadTeams().filter(team =>
+        access.can('volunteers.schedules', 'update', {
+            event: event.slug,
+            team: team.slug,
+        }));
+    if (!updatableLeadTeams.length)
         return null;
 
     const nowMs = currentTime.epochMilliseconds;
-    if (!eventState.shifts.getPendingShiftOffers({
+    const pending = eventState.shifts.getPendingShiftOffers({
         afterMs: nowMs,
-        teamIds: updatableLeadTeamIds,
-    }).length) {
+        teamIds: new Set(updatableLeadTeams.map(team => team.id)),
+    });
+    if (!pending.length)
         return null;
-    }
 
     const rows = await db.selectFrom(tSubscriptions)
         .where(tSubscriptions.subscriptionUserId.equals(user.id)
             .and(tSubscriptions.subscriptionType.equals(kSubscriptionType.ShiftOffer))
-            .and(tSubscriptions.subscriptionTypeId.in([ ...updatableLeadTeamIds ]))
+            .and(tSubscriptions.subscriptionTypeId.in(updatableLeadTeams.map(team => team.id)))
             .and(tSubscriptions.subscriptionChannelEmail.equals(true)
                 .or(tSubscriptions.subscriptionChannelNotification.equals(true))
                 .or(tSubscriptions.subscriptionChannelSms.equals(true))
@@ -315,11 +313,10 @@ async function OverviewShiftOffers(props: {
 
     const subscribedTeamIds = new Set(rows.filter((id): id is number => typeof id === 'number'));
     const data = selectOverviewShiftOffers({
-        access,
         eventState,
+        leadTeams: updatableLeadTeams.filter(team => subscribedTeamIds.has(team.id)),
         nowMs,
-        subscribedTeamIds,
-        volunteers,
+        pending: pending.filter(offer => subscribedTeamIds.has(offer.teamId)),
     });
 
     if (!data)

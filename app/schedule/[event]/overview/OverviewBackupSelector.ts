@@ -89,7 +89,8 @@ export class OverviewBackupSelector {
         const leadTeams = this.#volunteers.getLeadTeams();
         const active: OverviewBackupVolunteer[] = [];
         const activeCounts = new Map<number, number>();
-        const upcomingCandidates: UpcomingCandidate[] = [];
+        let earliestStartMs = Infinity;
+        let earliestWave: UpcomingCandidate[] = [];
 
         for (const team of leadTeams) {
             const { activeByUser, upcoming } = this.#collectTeamAssignments(team.id);
@@ -100,11 +101,18 @@ export class OverviewBackupSelector {
                 activeCounts.set(team.id, teamActive.length);
             }
 
-            upcomingCandidates.push(
-                ...this.#projectUpcomingCandidates(team, upcoming, activeByUser));
+            const teamWave = this.#projectUpcomingWave(
+                team, upcoming, activeByUser, earliestStartMs);
+            if (teamWave) {
+                if (teamWave.startMs < earliestStartMs) {
+                    earliestStartMs = teamWave.startMs;
+                    earliestWave = teamWave.candidates;
+                } else {
+                    earliestWave.push(...teamWave.candidates);
+                }
+            }
         }
 
-        const earliestWave = this.#selectEarliestWave(upcomingCandidates);
         if (!active.length && !earliestWave.length)
             return undefined;
 
@@ -200,13 +208,14 @@ export class OverviewBackupSelector {
         return result;
     }
 
-    #projectUpcomingCandidates(
+    #projectUpcomingWave(
         team: EventTeam,
         upcoming: readonly EventShiftAssignment[],
-        activeByUser: ReadonlyMap<number, number>): UpcomingCandidate[]
+        activeByUser: ReadonlyMap<number, number>,
+        currentEarliestMs: number): { candidates: UpcomingCandidate[]; startMs: number } | undefined
     {
         const eventState = this.#eventState!;
-        let earliestStartMs = Infinity;
+        let earliestStartMs = currentEarliestMs;
         const byUser = new Map<number, EventShiftAssignment>();
 
         for (const assignment of upcoming) {
@@ -225,6 +234,9 @@ export class OverviewBackupSelector {
             if (!existing || assignment.endMs > existing.endMs)
                 byUser.set(assignment.userId, assignment);
         }
+
+        if (!byUser.size)
+            return undefined;
 
         const candidates: UpcomingCandidate[] = [];
         for (const assignment of byUser.values()) {
@@ -250,24 +262,7 @@ export class OverviewBackupSelector {
             });
         }
 
-        return candidates;
-    }
-
-    #selectEarliestWave(candidates: readonly UpcomingCandidate[]): UpcomingCandidate[] {
-        let earliestStartMs = Infinity;
-        const wave: UpcomingCandidate[] = [];
-
-        for (const candidate of candidates) {
-            if (candidate.startMs > earliestStartMs)
-                continue;
-            if (candidate.startMs < earliestStartMs) {
-                earliestStartMs = candidate.startMs;
-                wave.length = 0;
-            }
-            wave.push(candidate);
-        }
-
-        return wave;
+        return candidates.length ? { candidates, startMs: earliestStartMs } : undefined;
     }
 
     static #compareVolunteers(

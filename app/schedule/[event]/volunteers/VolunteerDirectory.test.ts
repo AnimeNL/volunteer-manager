@@ -4,6 +4,7 @@
 import { AccessControl } from '@lib/auth/access';
 import { type BuildTestEventStateOptions, buildTestEvent, buildTestEventState, ms, zdt }
     from '@lib/test/eventState';
+import { VolunteerAccess } from '../lib/access';
 import { VolunteerDirectory } from './VolunteerDirectory';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
@@ -48,12 +49,15 @@ function makeContext(
     })
 {
     const eventState = buildTestEventState({ event: kEvent, ...eventStateOptions });
+    const access = overrides?.access ?? new AccessControl({});
+    const userId = overrides?.userId ?? 10;
     return {
-        access: overrides?.access ?? new AccessControl({}),
+        access,
         currentTime: overrides?.currentTime ?? kDefaultCurrentTime,
         event: kEvent,
         eventState,
-        user: { id: overrides?.userId ?? 10 },
+        user: { id: userId },
+        volunteers: new VolunteerAccess(eventState, userId, access, kEvent.slug),
     };
 }
 
@@ -106,12 +110,12 @@ describe('volunteerData', () => {
         mockReadSetting.mockResolvedValue(false);
     });
 
-    it('filters visible teams and rosters by shift access and team visibility', async () => {
+    it('filters visible teams and rosters by shift access and team visibility', () => {
         const context = makeContext(buildRosterOptions());
 
         // Crew Care (own) and Crew (visible) appear; Stewards (hidden) and Empty Team (0) do not.
         // Bob's hidden Stewards shift does not count in Crew active.
-        const teams = await new VolunteerDirectory(context).getTeams();
+        const teams = new VolunteerDirectory(context).getTeams();
         expect(teams).toMatchObject([
             {
                 activeCount: 2,
@@ -129,7 +133,7 @@ describe('volunteerData', () => {
             },
         ]);
 
-        const crew = await new VolunteerDirectory(context).getTeamDetail('crew');
+        const crew = new VolunteerDirectory(context).getTeamDetail('crew');
         expect(crew?.volunteers.map(v => ({
             activeShift: v.activeShift,
             id: v.id,
@@ -141,7 +145,7 @@ describe('volunteerData', () => {
             { activeShift: 'Stewards Post', id: 22, isBackup: undefined, roleLeader: true },
         ]);
 
-        expect(await new VolunteerDirectory(context).getTeamDetail('stewards')).toBeUndefined();
+        expect(new VolunteerDirectory(context).getTeamDetail('stewards')).toBeUndefined();
     });
 
     it('returns self schedule with shifts and favourited program events grouped by day', async () => {

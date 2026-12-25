@@ -52,16 +52,6 @@ export class VolunteerAccess {
     #coShiftTeamIdsByUser = new Map<number, Set<number>>();
     #coShiftScheduleIds = new Set<number>();
 
-    /**
-     * Constructs an empty, fail-closed `VolunteerAccess` policy when event operational state is
-     * unavailable.
-     */
-    static empty(
-        eventSlug: string, viewerUserId: number, access: AccessControl): VolunteerAccess
-    {
-        return new VolunteerAccess(undefined, viewerUserId, access, eventSlug);
-    }
-
     constructor(
         eventState: EventState | undefined,
         viewerUserId: number,

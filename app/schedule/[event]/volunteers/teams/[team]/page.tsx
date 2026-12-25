@@ -27,7 +27,7 @@ export default async function ScheduleVolunteerTeamPage(
         props.searchParams,
     ]);
     const scheduleContext = await requireScheduleAccess(eventSlug);
-    const team = await new VolunteerDirectory(scheduleContext).getTeamDetail(teamSlug);
+    const team = new VolunteerDirectory(scheduleContext).getTeamDetail(teamSlug);
     if (!team)
         notFound();
 

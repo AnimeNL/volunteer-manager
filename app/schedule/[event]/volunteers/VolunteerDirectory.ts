@@ -8,14 +8,12 @@ import type { CachedEvent } from '@lib/cache';
 import type { EventShift, EventShiftAssignment, EventState, EventTeam,
     EventVolunteer, VolunteerStateAtTime } from '@lib/event';
 import type { PendingShiftSwap } from './ShiftSwapStore';
-import type { VolunteerAccessResult } from '../lib/access';
+import type { VolunteerAccess, VolunteerAccessResult } from '../lib/access';
 import { ShiftSwapStore } from './ShiftSwapStore';
-import { VolunteerAccess } from '../lib/access';
 import { formatDate } from '@lib/Temporal';
 import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotTiming,
     groupEntriesByDay, isAfterMidnight, resolveTimeWithLogicalDay, toEventTime }
     from '../lib/programTime';
-import { getEventState } from '@lib/event';
 import { getFavouritedActivityIds } from '../lib/favourites';
 import { type Settings, readSetting, readSettings } from '@lib/Settings';
 import db, { kScheduleMutation, tScheduleLogs } from '@lib/database';
@@ -218,7 +216,7 @@ interface VolunteerViewerContext {
     event: CachedEvent;
     eventState?: EventState;
     user: { id: number };
-    volunteers?: VolunteerAccess;
+    volunteers: VolunteerAccess;
 }
 
 interface ResolvedVolunteerState {
@@ -254,8 +252,7 @@ export class VolunteerDirectory {
         const { currentTime, event, user } = this.#context;
         const isSelf = targetUserId === user.id;
 
-        const [ state, favouritedActivityIds, offerSettings, swapsEnabled ] = await Promise.all([
-            this.#resolveState(),
+        const [ favouritedActivityIds, offerSettings, swapsEnabled ] = await Promise.all([
             isSelf ? getFavouritedActivityIds(event.id, targetUserId) : Promise.resolve(undefined),
             isSelf
                 ? (options?.offerSettings ?? readSettings([
@@ -266,6 +263,7 @@ export class VolunteerDirectory {
             readSetting('schedule-enable-shift-swaps'),
         ]);
 
+        const state = this.#resolveState();
         if (!state)
             return undefined;
 
@@ -365,8 +363,8 @@ export class VolunteerDirectory {
      * Returns visible volunteer team summaries for the signed-in viewer, ordered alphabetically by
      * team name. Excludes teams with no accepted volunteers.
      */
-    async getTeams(): Promise<VolunteerTeamSummary[]> {
-        const state = await this.#resolveState();
+    getTeams(): VolunteerTeamSummary[] {
+        const state = this.#resolveState();
         if (!state)
             return [];
 
@@ -414,8 +412,8 @@ export class VolunteerDirectory {
      * Returns volunteer team detail and live roster for `teamSlug` if the team exists and is
      * visible to the signed-in viewer, or `undefined` otherwise.
      */
-    async getTeamDetail(teamSlug: string): Promise<VolunteerTeamDetail | undefined> {
-        const state = await this.#resolveState();
+    getTeamDetail(teamSlug: string): VolunteerTeamDetail | undefined {
+        const state = this.#resolveState();
         if (!state)
             return undefined;
 
@@ -427,15 +425,12 @@ export class VolunteerDirectory {
         return this.#buildTeamDetail(state, team);
     }
 
-    async #resolveState(): Promise<ResolvedVolunteerState | undefined> {
-        const eventState = this.#context.eventState ?? await getEventState(this.#context.event);
+    #resolveState(): ResolvedVolunteerState | undefined {
+        const { eventState, volunteers } = this.#context;
         if (!eventState)
             return undefined;
 
-        const volunteerAccess = this.#context.volunteers ?? new VolunteerAccess(
-            eventState, this.#context.user.id, this.#context.access, this.#context.event.slug);
-
-        return { eventState, volunteerAccess };
+        return { eventState, volunteerAccess: volunteers };
     }
 
     #formatVolunteerSubtitle(

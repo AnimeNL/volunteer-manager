@@ -80,22 +80,17 @@ export default async function ScheduleVolunteersPage(
 {
     const { event: eventSlug } = await props.params;
     const scheduleContext = await requireScheduleAccess(eventSlug);
-    const { event, eventState, volunteers } = scheduleContext;
+    const { event } = scheduleContext;
 
-    const visibleTeams = (eventState?.volunteers.getTeams() ?? []).filter(team =>
-        volunteers.canSeeTeam(team.id) &&
-        (eventState?.volunteers.getVolunteers({ teamId: team.id }).length ?? 0) > 0);
     const directory = new VolunteerDirectory(scheduleContext);
-    const singleTeam = visibleTeams.length === 1
-        ? await directory.getTeamDetail(visibleTeams[0].slug)
+    const teams = directory.getTeams();
+    const singleTeam = teams.length === 1
+        ? directory.getTeamDetail(teams[0].slug)
         : undefined;
-    const teams = visibleTeams.length > 1
-        ? await directory.getTeams()
-        : [];
 
     let content: React.ReactNode;
     let description: string;
-    if (!visibleTeams.length || (visibleTeams.length === 1 && !singleTeam)) {
+    if (!teams.length || (teams.length === 1 && !singleTeam)) {
         description = 'No volunteers yet';
         content = (
             <EmptyStateCard

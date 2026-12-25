@@ -127,18 +127,6 @@ export class OpenShiftSelector {
     }
 
     /**
-     * Returns the first shift assignment that overlaps `[openShift.startMs, openShift.endMs)`
-     * using half-open intervals so adjacent back-to-back shifts do not clash.
-     */
-    static findClashingAssignment(
-        openShift: { endMs: number; startMs: number },
-        assignments: readonly EventShiftAssignment[]): EventShiftAssignment | undefined
-    {
-        return assignments.find(assignment =>
-            openShift.startMs < assignment.endMs && openShift.endMs > assignment.startMs);
-    }
-
-    /**
      * Returns the set of team IDs the volunteer belongs to where scheduling is enabled.
      */
     static getEligibleTeamIds(eventState: EventState, userId: number): Set<number> {
