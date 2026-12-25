@@ -1,15 +1,16 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Box from '@mui/material/Box';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import SensorsOutlinedIcon from '@mui/icons-material/SensorsOutlined';
 import Stack from '@mui/material/Stack';
 
 import type { ActiveProgramEntry } from '../activeEvents';
+import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { EmptyStateCard } from '../../components/EmptyStateCard';
 import { EventTickets } from '../../events/EventTickets';
 import { Header } from '../../components/Header';
-import { OngoingEventsDrawer } from './OngoingEventsDrawer';
 import { Page } from '../../components/Page';
 import { ProgramActivityRow } from '../../events/ProgramActivityRow';
 import { ScheduleSection } from '../../components/ScheduleSection';
@@ -127,16 +128,24 @@ export default async function ScheduleActiveEventsPage(
                                     entry, formatMinutesUntil(entry.startMs, nowMs))) }
                         </ScheduleSection> }
                     { ongoing.length > 0 &&
-                        <OngoingEventsDrawer
+                        <CollapsibleCard
                             defaultExpanded={!main.length && !upcomingSoon.length}
                             subtitle={formatOngoingPreview(ongoing)}
+                            surface="muted"
                             title={pluralize(ongoing.length, 'ongoing & all-day space')}>
-                            { ongoing.map(entry =>
-                                renderActivityRow(
-                                    entry,
-                                    `until ${formatDate(
-                                        toEventTime(entry.endMs, event.timeZone), 'HH:mm')}`)) }
-                        </OngoingEventsDrawer> }
+                            <Box sx={{
+                                '& > *:not(:first-child)': {
+                                    borderColor: 'divider',
+                                    borderTop: 1,
+                                },
+                            }}>
+                                { ongoing.map(entry =>
+                                    renderActivityRow(
+                                        entry,
+                                        `until ${formatDate(
+                                            toEventTime(entry.endMs, event.timeZone), 'HH:mm')}`)) }
+                            </Box>
+                        </CollapsibleCard> }
                 </Stack> }
         </Page>
     );

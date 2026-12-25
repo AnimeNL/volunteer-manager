@@ -9,11 +9,42 @@ import Typography from '@mui/material/Typography';
 
 import type { KnowledgeBaseCategorySummary } from './knowledgeData';
 import { IconBadge } from '../components/IconBadge';
+import { InteractiveSurface } from '../components/InteractiveSurface';
 import { KnowledgeBaseIcon } from '@components/KnowledgeBaseIcon';
-import { KnowledgeCategoryTile } from './KnowledgeCategoryTile';
 import { LimitedStatusIcon } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { pluralize } from '../lib/format';
+
+const kCategoryTileSx = {
+    alignItems: 'stretch',
+    height: '100%',
+    p: 1.5,
+    position: 'relative',
+    '& [data-watermark]': {
+        bottom: -12,
+        color: 'secondary.contrastText',
+        display: 'flex',
+        fontSize: '4rem',
+        opacity: 0.055,
+        pointerEvents: 'none',
+        position: 'absolute',
+        right: -8,
+        transform: 'rotate(-10deg)',
+        transition: 'opacity 300ms ease-out, transform 300ms ease-out',
+    },
+    '& [data-arrow]': {
+        color: 'primary.main',
+        flexShrink: 0,
+        opacity: 0.55,
+        transition: 'opacity 200ms ease-out, transform 200ms ease-out',
+    },
+    '&:hover [data-watermark]': { opacity: 0.11, transform: 'rotate(-3deg) scale(1.08)' },
+    '&:hover [data-arrow]': { opacity: 1, transform: 'translateX(3px)' },
+    '@media (prefers-reduced-motion: reduce)': {
+        '&:hover [data-watermark]': { transform: 'rotate(-10deg)' },
+        '&:hover [data-arrow]': { transform: 'none' },
+    },
+} as const;
 
 /**
  * Props accepted by the <KnowledgeCategoryGrid> component.
@@ -41,9 +72,10 @@ export function KnowledgeCategoryGrid(props: KnowledgeCategoryGridProps) {
         <Grid container spacing={1.25}>
             { categories.map(category =>
                 <Grid key={category.id} size={{ xs: 12, sm: 6 }}>
-                    <KnowledgeCategoryTile
+                    <InteractiveSurface
                         href={getSchedulePath(eventSlug, `/knowledge/${category.id}`)}
-                        surface="card">
+                        surface="card"
+                        sx={kCategoryTileSx}>
                         <Box aria-hidden="true" data-watermark="">
                             <KnowledgeBaseIcon
                                 fontSize="inherit"
@@ -104,7 +136,7 @@ export function KnowledgeCategoryGrid(props: KnowledgeCategoryGridProps) {
                                     </Typography> }
                             </Box>
                         </Stack>
-                    </KnowledgeCategoryTile>
+                    </InteractiveSurface>
                 </Grid> ) }
         </Grid>
     );

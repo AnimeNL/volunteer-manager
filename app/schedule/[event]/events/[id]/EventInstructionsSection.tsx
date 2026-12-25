@@ -6,7 +6,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { EditableShiftInstruction } from './EventInstructionsEditor';
+import type { TeamMarkdownField } from '../../components/TeamMarkdownDialog';
 import { EventInstructionsEditor } from './EventInstructionsEditor';
 import { Markdown } from '@components/Markdown';
 import { ScheduleSection } from '../../components/ScheduleSection';
@@ -15,9 +15,14 @@ import { TeamLabel } from '../../components/TeamDot';
 /**
  * Server-side shift instruction entry resolved for an event activity and team.
  */
-export interface EventShiftInstruction extends EditableShiftInstruction {
+export interface EventShiftInstruction {
     canEdit: boolean;
+    description?: string;
+    shiftId: number;
+    shiftName: string;
+    teamColour?: string;
     teamId: number;
+    teamName: string;
 }
 
 /**
@@ -37,39 +42,44 @@ export function EventInstructionsSection(props: EventInstructionsSectionProps) {
     const { eventSlug, eventTitle, instructions } = props;
 
     const populated: EventShiftInstruction[] = [];
-    const editable: EditableShiftInstruction[] = [];
     const seenTeamIds = new Set<number>();
     let showShiftNames = false;
 
     for (const entry of instructions) {
         if (entry.description)
             populated.push(entry);
-        if (entry.canEdit) {
-            editable.push({
-                description: entry.description,
-                shiftId: entry.shiftId,
-                shiftName: entry.shiftName,
-                teamColour: entry.teamColour,
-                teamName: entry.teamName,
-            });
-        }
         if (seenTeamIds.has(entry.teamId))
             showShiftNames = true;
         else
             seenTeamIds.add(entry.teamId);
     }
 
-    if (!populated.length && !editable.length)
+    const editableFields: TeamMarkdownField[] = instructions
+        .filter(entry => entry.canEdit)
+        .map(entry => {
+            const label = showShiftNames
+                ? `${entry.teamName} · ${entry.shiftName}`
+                : entry.teamName;
+            return {
+                ariaLabel: `Instructions for ${label}`,
+                initialValue: entry.description,
+                key: String(entry.shiftId),
+                label,
+                placeholder: `Instructions for ${label}…`,
+                teamColour: entry.teamColour,
+            };
+        });
+
+    if (!populated.length && !editableFields.length)
         return null;
 
     const showTeamHeaders = instructions.length > 1;
-    const editor = editable.length > 0 ? (
+    const editor = editableFields.length > 0 ? (
         <EventInstructionsEditor
-            editableInstructions={editable}
             eventSlug={eventSlug}
             eventTitle={eventTitle}
-            hasExistingInstructions={populated.length > 0}
-            showShiftNames={showShiftNames} />
+            fields={editableFields}
+            hasExistingInstructions={populated.length > 0} />
     ) : undefined;
 
     return (

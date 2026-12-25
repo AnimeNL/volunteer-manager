@@ -10,15 +10,17 @@ import Stack from '@mui/material/Stack';
 
 import { AccountMenuButton } from './layout/AccountMenuButton';
 import { ApplicationBar } from './layout/ApplicationBar';
-import { DesktopNavigation } from './layout/DesktopNavigation';
-import { MobileNavigation } from './layout/MobileNavigation';
+import { DesktopNavigationList } from './layout/DesktopNavigationList';
+import { MobileNavigationBar } from './layout/MobileNavigationBar';
 import { ScheduleAutoRefresh } from './layout/ScheduleAutoRefresh';
 import { ScheduleOfflineSync } from './layout/ScheduleOfflineSync';
 import { ScheduleTheme } from './ScheduleTheme';
 import { ScheduleToastProvider } from './components/ScheduleToastProvider';
+import { SidebarEventBanner } from './layout/EventBanner';
 import { computeM3ColorScheme, resolveThemeColor } from './lib/m3ColorScheme';
 import { formatDate } from '@lib/Temporal';
 import { getAuthenticationContext } from '@lib/auth';
+import { getNavigationData } from './layout/navigationData';
 import { getScheduleAccess } from './lib/access';
 import { getSchedulePath } from './lib/navigationTypes';
 import { getVolunteerOverviewTileStatus } from './overview/overviewTileStatus';
@@ -26,7 +28,7 @@ import { readSetting } from '@lib/Settings';
 
 import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
 import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx,
-    kSheetBorderRadiusPx } from './Constants';
+    kDesktopMenuWidthPx, kSheetBorderRadiusPx } from './Constants';
 
 /**
  * Loads event access and renders `<ApplicationBar>` alongside the user's account menu.
@@ -124,6 +126,8 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule/[even
         readValidatedThemeColor(),
     ]);
 
+    const navigationData = await getNavigationData(eventSlug);
+
     const nonce = requestHeaders.get(kCspNonceHeader) ?? undefined;
     const configuredCheckInRateSeconds = rawCheckInRateSeconds ?? kDefaultCheckInRateSeconds;
     const scheme = computeM3ColorScheme(themeColor);
@@ -142,7 +146,18 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule/[even
                         padding: { xs: 0, md: 1.5 },
                         width: '100%',
                     }}>
-                        <DesktopNavigation eventSlug={eventSlug} />
+                        <Stack spacing={1.5} sx={{
+                            display: { xs: 'none', md: 'flex' },
+                            flexShrink: 0,
+                            maxHeight: 'calc(100dvh - 24px)',
+                            overflowY: 'auto',
+                            position: 'sticky',
+                            top: 12,
+                            width: kDesktopMenuWidthPx,
+                        }}>
+                            <SidebarEventBanner eventSlug={eventSlug} />
+                            <DesktopNavigationList data={navigationData} eventSlug={eventSlug} />
+                        </Stack>
 
                         <Stack direction="column" spacing={1.5} sx={{
                             flex: '1 1 auto',
@@ -165,7 +180,7 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule/[even
                         </Stack>
                     </Stack>
 
-                    <MobileNavigation eventSlug={eventSlug} />
+                    <MobileNavigationBar data={navigationData} eventSlug={eventSlug} />
                 </NuqsAdapter>
             </ScheduleToastProvider>
         </ScheduleTheme>
