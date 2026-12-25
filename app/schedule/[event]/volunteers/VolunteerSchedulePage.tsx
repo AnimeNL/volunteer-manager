@@ -98,26 +98,23 @@ export async function VolunteerSchedulePage(props: {
 
     let reminders: VolunteerRemindersConfig | undefined;
     if (isSelf && reminderSettings && reminderSettings.enabledChannels.size > 0) {
-        const isEligible = schedule.hasShifts ||
-            (reminderSettings.includeFavourites && schedule.hasFavourites);
+        const storedChannel = reminderUserSettings?.['user-schedule-reminder-channel'];
+        const channel = storedChannel && reminderSettings.enabledChannels.has(storedChannel)
+            ? storedChannel
+            : 'off';
 
-        if (isEligible) {
-            const storedChannel = reminderUserSettings?.['user-schedule-reminder-channel'];
-            const channel = storedChannel && reminderSettings.enabledChannels.has(storedChannel)
-                ? storedChannel
-                : 'off';
-
-            reminders = {
-                channel,
-                emailEnabled: reminderSettings.emailEnabled,
-                hasEmail: !!scheduleContext.user.username,
-                hasPhoneNumber: !!schedule.phoneNumber,
-                includeFavourites: reminderSettings.includeFavourites,
-                leadMinutes: reminderSettings.leadMinutes,
-                smsEnabled: reminderSettings.smsEnabled,
-                whatsappEnabled: reminderSettings.whatsappEnabled,
-            };
-        }
+        reminders = {
+            channel,
+            emailEnabled: reminderSettings.emailEnabled,
+            hasEmail: !!scheduleContext.user.username,
+            hasPhoneNumber: !!schedule.phoneNumber,
+            hasScheduledItems: schedule.hasShifts ||
+                (reminderSettings.includeFavourites && schedule.hasFavourites),
+            includeFavourites: reminderSettings.includeFavourites,
+            leadMinutes: reminderSettings.leadMinutes,
+            smsEnabled: reminderSettings.smsEnabled,
+            whatsappEnabled: reminderSettings.whatsappEnabled,
+        };
     }
 
     const calendarPath = calendarEnabled && sessionToken !== null

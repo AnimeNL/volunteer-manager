@@ -39,6 +39,7 @@ export interface VolunteerRemindersConfig {
     emailEnabled: boolean;
     hasEmail: boolean;
     hasPhoneNumber: boolean;
+    hasScheduledItems: boolean;
     includeFavourites: boolean;
     leadMinutes: number;
     smsEnabled: boolean;
@@ -112,6 +113,9 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
     const scopeLabel = config.includeFavourites
         ? 'shifts and favourited events'
         : 'assigned shifts';
+    const emptyScheduleHint = config.includeFavourites
+        ? 'Starts automatically once shifts or favourites are scheduled.'
+        : 'Starts automatically once your shifts are scheduled.';
 
     const usesPhone = isPhoneReminderChannel(channel);
     const hasDestination = usesPhone ? config.hasPhoneNumber : config.hasEmail;
@@ -189,6 +193,14 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
                     <Typography color="textSecondary" component="div" variant="caption">
                         {pluralize(config.leadMinutes, 'minute')} before {scopeLabel}.
                     </Typography>
+                    { !config.hasScheduledItems &&
+                        <Typography
+                            color="textSecondary"
+                            component="div"
+                            sx={{ mt: 0.5 }}
+                            variant="caption">
+                            {emptyScheduleHint}
+                        </Typography> }
                     { channel !== 'off' && !hasDestination &&
                         <Typography
                             color="warning"
