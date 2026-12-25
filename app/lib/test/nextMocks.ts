@@ -56,6 +56,14 @@ export function setMockPathname(pathname: string): void {
 
 export const mockAfter = vi.fn();
 
+/**
+ * Awaits and drains all callbacks registered with Next.js `after()` during the current test.
+ */
+export async function flushAfter(): Promise<void> {
+    for (const [ fn ] of mockAfter.mock.calls.splice(0))
+        await fn();
+}
+
 export const mockRevalidatePath = vi.fn();
 export const mockRevalidateTag = vi.fn();
 export const mockUpdateTag = vi.fn();

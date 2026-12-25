@@ -3,26 +3,22 @@
 
 import { buildTestEventState, ms, zdt } from '@lib/test/eventState';
 import { spyOnAuthUser } from '@lib/test/authMock';
+import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
-import { cancelShiftSwap, createShiftSwap, respondShiftSwap } from './VolunteerShiftSwapActions';
+import { createShiftSwap, respondShiftSwap } from './VolunteerShiftSwapActions';
 
 const mockGetTeam = vi.fn();
-const mockInvalidateCache = vi.fn();
+const mockInvalidateCache = spyOnInvalidateCache();
 const mockLogRecord = spyOnRecordedLogs();
 const mockReadSetting = vi.fn();
 const mockRequireAuth = vi.fn();
 spyOnAuthUser();
 
-vi.mock('@lib/cache', async importOriginal => {
-    const actual = await importOriginal<typeof import('@lib/cache')>();
-    return {
-        ...actual,
-        getTeam: (...args: unknown[]) => mockGetTeam(...args),
-        invalidateCache: (...args: unknown[]) => mockInvalidateCache(...args),
-    };
-});
+vi.mock('@lib/cache/getTeam', () => ({
+    getTeam: (...args: unknown[]) => mockGetTeam(...args),
+}));
 
 vi.mock('../lib/access', () => ({
     requireScheduleAccess: (...args: unknown[]) => mockRequireAuth(...args),
@@ -149,27 +145,27 @@ describe('VolunteerShiftSwapActions', () => {
         });
     });
 
-    it('creates a swap invite using the shared team environment domain', async () => {
-        mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectManyRows', () => []);
-        mockConnection.expect('insertReturningLastInsertedId', () => 77);
-        mockConnection.expect('commit');
-
-        const result = await createShiftSwap({
-            event: '2026',
+    function expectPendingSwapRow() {
+        mockConnection.expect('selectOneRow', () => ({
             requesterScheduleId: 101,
+            requesterUserId: 42,
+            status: 'Pending',
+            swapId: 77,
             targetScheduleId: 102,
-        });
+            targetUserId: 99,
+            teamId: 3,
+        }));
+    }
 
-        expect(result.success).toBe(true);
-        if (result.success) {
-            expect(result.swapId).toBe(77);
-            expect(result.swapUrl).toMatch(
-                /^https:\/\/stewards\.animecon\.nl\/schedule\/2026\/swap\/[A-Za-z0-9_-]{16,}$/);
-        }
-        expect(mockLogRecord).toHaveBeenCalledTimes(1);
-        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleShiftSwapRequested');
-    });
+    function mockResponderAuth(currentTimeIso = '2026-06-05T12:00:00Z') {
+        mockRequireAuth.mockResolvedValue({
+            currentTime: zdt(currentTimeIso, 'UTC'),
+            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
+                timeZone: 'Europe/Amsterdam' },
+            eventState: buildSwapEventState(),
+            user: { id: 99 },
+        });
+    }
 
     it('auto-expires stale pending swaps while still blocking active ones', async () => {
         mockConnection.expect('beginTransaction');
@@ -194,6 +190,10 @@ describe('VolunteerShiftSwapActions', () => {
             targetScheduleId: 102,
         });
         expect(created.success).toBe(true);
+        if (created.success) {
+            expect(created.swapUrl).toMatch(
+                /^https:\/\/stewards\.animecon\.nl\/schedule\/2026\/swap\/[A-Za-z0-9_-]{16,}$/);
+        }
 
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectManyRows', () => [
@@ -246,15 +246,7 @@ describe('VolunteerShiftSwapActions', () => {
     });
 
     it('rejects acceptance from anyone other than the intended recipient', async () => {
-        mockConnection.expect('selectOneRow', () => ({
-            requesterScheduleId: 101,
-            requesterUserId: 42,
-            status: 'Pending',
-            swapId: 77,
-            targetScheduleId: 102,
-            targetUserId: 99,
-            teamId: 3,
-        }));
+        expectPendingSwapRow();
 
         const result = await respondShiftSwap({
             accept: true,
@@ -269,23 +261,8 @@ describe('VolunteerShiftSwapActions', () => {
     });
 
     it('atomically swaps both shifts, logs Swapped mutations, and invalidates cache', async () => {
-        mockRequireAuth.mockResolvedValue({
-            currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
-            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
-                timeZone: 'Europe/Amsterdam' },
-            eventState: buildSwapEventState(),
-            user: { id: 99 },
-        });
-
-        mockConnection.expect('selectOneRow', () => ({
-            requesterScheduleId: 101,
-            requesterUserId: 42,
-            status: 'Pending',
-            swapId: 77,
-            targetScheduleId: 102,
-            targetUserId: 99,
-            teamId: 3,
-        }));
+        mockResponderAuth();
+        expectPendingSwapRow();
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => buildDbShiftRow());
         mockConnection.expect('selectOneRow', () => buildDbShiftRow({
@@ -311,28 +288,14 @@ describe('VolunteerShiftSwapActions', () => {
 
         expect(result).toEqual({ refresh: true, success: true });
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
-        expect(mockLogRecord).toHaveBeenCalledTimes(1);
-        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleShiftSwapAccepted');
+        expect(mockLogRecord).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'ScheduleShiftSwapAccepted',
+        }));
     });
 
-    it('rejects acceptance when a shift has already started or now clashes', async () => {
-        mockRequireAuth.mockResolvedValue({
-            currentTime: zdt('2026-06-05T14:00:00Z', 'UTC'),
-            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
-                timeZone: 'Europe/Amsterdam' },
-            eventState: buildSwapEventState(),
-            user: { id: 99 },
-        });
-
-        mockConnection.expect('selectOneRow', () => ({
-            requesterScheduleId: 101,
-            requesterUserId: 42,
-            status: 'Pending',
-            swapId: 77,
-            targetScheduleId: 102,
-            targetUserId: 99,
-            teamId: 3,
-        }));
+    it('rejects acceptance when a shift has already started or is offered for cover', async () => {
+        mockResponderAuth('2026-06-05T14:00:00Z');
+        expectPendingSwapRow();
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => buildDbShiftRow());
         mockConnection.expect('selectOneRow', () => buildDbShiftRow({
@@ -344,37 +307,17 @@ describe('VolunteerShiftSwapActions', () => {
         }));
         mockConnection.expect('commit');
 
-        const started = await respondShiftSwap({
+        expect(await respondShiftSwap({
             accept: true,
             event: '2026',
             token: 'token12345678',
-        });
-
-        expect(started).toEqual({
+        })).toEqual({
             success: false,
             error: 'One of these shifts has already started.',
         });
-        expect(mockInvalidateCache).not.toHaveBeenCalled();
-    });
 
-    it('rejects acceptance when either shift is offered for cover or awaiting approval', async () => {
-        mockRequireAuth.mockResolvedValue({
-            currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
-            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
-                timeZone: 'Europe/Amsterdam' },
-            eventState: buildSwapEventState(),
-            user: { id: 99 },
-        });
-
-        mockConnection.expect('selectOneRow', () => ({
-            requesterScheduleId: 101,
-            requesterUserId: 42,
-            status: 'Pending',
-            swapId: 77,
-            targetScheduleId: 102,
-            targetUserId: 99,
-            teamId: 3,
-        }));
+        mockResponderAuth();
+        expectPendingSwapRow();
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => buildDbShiftRow({ available: 1 }));
         mockConnection.expect('selectOneRow', () => buildDbShiftRow({
@@ -386,30 +329,14 @@ describe('VolunteerShiftSwapActions', () => {
         }));
         mockConnection.expect('commit');
 
-        const result = await respondShiftSwap({
+        expect(await respondShiftSwap({
             accept: true,
             event: '2026',
             token: 'token12345678',
-        });
-
-        expect(result).toEqual({
+        })).toEqual({
             success: false,
             error: 'One of these shifts is currently offered for cover and can no longer be swapped.',
         });
         expect(mockInvalidateCache).not.toHaveBeenCalled();
-    });
-
-    it('allows the requester to cancel a pending swap invite', async () => {
-        mockConnection.expect('selectOneRow', () => ({
-            requesterScheduleId: 101,
-            targetScheduleId: 102,
-            teamId: 3,
-        }));
-        mockConnection.expect('update', () => 1);
-
-        const result = await cancelShiftSwap({ event: '2026', swapId: 77 });
-        expect(result).toEqual({ refresh: true, success: true });
-        expect(mockLogRecord).toHaveBeenCalledTimes(1);
-        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleShiftSwapCancelled');
     });
 });

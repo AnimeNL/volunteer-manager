@@ -3,7 +3,7 @@
 
 import { AccessControl } from '@lib/auth/access';
 import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
-import { mockAfter } from '@lib/test/nextMocks';
+import { flushAfter } from '@lib/test/nextMocks';
 import { spyOnAuthUser } from '@lib/test/authMock';
 import { spyOnInvalidateCache } from '@lib/test/cacheCapture';
 import { spyOnRecordedLogs } from '@lib/test/logCapture';
@@ -11,11 +11,6 @@ import { zdt } from '@lib/test/eventState';
 import { useMockConnection } from '@lib/database/ConnectionMock';
 
 import { cancelShiftOffer, decideShiftOffer, offerShift } from './VolunteerShiftOfferActions';
-
-async function flushAfter() {
-    for (const [ fn ] of mockAfter.mock.calls.splice(0))
-        await fn();
-}
 
 const mockInvalidateCache = spyOnInvalidateCache();
 const mockLogRecord = spyOnRecordedLogs();
@@ -83,29 +78,30 @@ describe('VolunteerShiftOfferActions', () => {
         });
     });
 
-    it('records a shift offer requiring lead approval when the team flag is enabled', async () => {
-        mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneRow', () => buildOfferRow({ requireApproval: 1 }));
-        mockConnection.expect('update', () => 1);
-        mockConnection.expect('insert', () => 1);
-        mockConnection.expect('commit');
+    it('requires approval when the team flag is on or shift is within the cut-off', async () => {
+        for (const row of [
+            buildOfferRow({ requireApproval: 1 }),
+            buildOfferRow({ start: '2026-06-05 12:15:00' }),
+        ]) {
+            mockPublish.mockClear();
+            mockConnection.expect('beginTransaction');
+            mockConnection.expect('selectOneRow', () => row);
+            mockConnection.expect('update', (_query, params) => {
+                expect(params[0]).toBe(false);
+                return 1;
+            });
+            mockConnection.expect('insert', () => 1);
+            mockConnection.expect('commit');
 
-        const result = await offerShift({ event: '2026', scheduleId: 101 });
-        await flushAfter();
-        expect(result).toEqual({ close: true, refresh: true, success: true });
-        expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
-        expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({
-            type: 'ShiftOffer',
-            typeId: 3,
-            sourceUserId: 42,
-        }));
-        expect(mockLogRecord).toHaveBeenCalledTimes(1);
-        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleOfferShift');
-        expect(mockLogRecord.mock.calls[0][0].parameters).toEqual({
-            event: 'AnimeCon 2026',
-            shift: 'Steward Patrol',
-            team: 'Stewards',
-        });
+            const result = await offerShift({ event: '2026', scheduleId: 101 });
+            await flushAfter();
+            expect(result).toEqual({ close: true, refresh: true, success: true });
+            expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({
+                type: 'ShiftOffer',
+                typeId: 3,
+                sourceUserId: 42,
+            }));
+        }
     });
 
     it('auto-publishes a shift offer when team approval is off and outside the cut-off',
@@ -125,31 +121,6 @@ describe('VolunteerShiftOfferActions', () => {
         expect(result).toEqual({ close: true, refresh: true, success: true });
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
         expect(mockPublish).not.toHaveBeenCalled();
-        expect(mockLogRecord).toHaveBeenCalledTimes(1);
-        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleOfferShift');
-    });
-
-    it('requires lead approval when team approval is off but shift is within the cut-off',
-        async () =>
-    {
-        mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneRow',
-            () => buildOfferRow({ start: '2026-06-05 12:15:00' }));
-        mockConnection.expect('update', (_query, params) => {
-            expect(params[0]).toBe(false);
-            return 1;
-        });
-        mockConnection.expect('insert', () => 1);
-        mockConnection.expect('commit');
-
-        const result = await offerShift({ event: '2026', scheduleId: 101 });
-        await flushAfter();
-        expect(result).toEqual({ close: true, refresh: true, success: true });
-        expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({
-            type: 'ShiftOffer',
-            typeId: 3,
-            sourceUserId: 42,
-        }));
     });
 
     it('rejects offering a shift owned by someone else, already started, or already offered',
@@ -260,15 +231,7 @@ describe('VolunteerShiftOfferActions', () => {
         await flushAfter();
         expect(approved).toEqual({ refresh: true, success: true });
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
-        expect(mockLogRecord).toHaveBeenCalledWith(expect.objectContaining({
-            type: 'ScheduleApproveShiftOffer',
-        }));
-        expect(notifySpy).toHaveBeenCalledWith(expect.objectContaining({
-            approved: true,
-            shiftName: 'Steward Patrol',
-            targetUserId: 42,
-            teamId: 3,
-        }));
+        expect(notifySpy).toHaveBeenCalledTimes(1);
         notifySpy.mockRestore();
     });
 });

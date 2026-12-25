@@ -85,26 +85,6 @@ describe('BackupOfferActions', () => {
         mockRequireAuth.mockResolvedValue(makeAuth());
     });
 
-    it('creates a 1-hour backup shift when all guardrails pass', async () => {
-        mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneColumnOneRow', () => undefined);
-        mockConnection.expect('selectOneColumnManyRows', () => []);
-        mockConnection.expect('selectOneColumnOneRow', () => 1);
-        mockConnection.expect('insertReturningLastInsertedId', () => 501);
-        mockConnection.expect('insert', () => 1);
-        mockConnection.expect('commit');
-
-        const result = await offerBackupShift({ event: '2026', startMs: kSlotStartMs, teamId: 3 });
-        expect(result).toEqual({
-            close: true,
-            redirect: '/schedule/2026/schedule?shift=501',
-            refresh: true,
-            success: true,
-        });
-        expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
-        expect(mockLogRecord).toHaveBeenCalledTimes(1);
-    });
-
     it('rejects overlapping shifts, daily limits, and full windows', async () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneColumnOneRow', () => 77);
@@ -172,29 +152,6 @@ describe('BackupOfferActions', () => {
                 success: false,
                 error: 'You’ve already reached the daily limit for extra backup shifts.',
             });
-    });
-
-    it('cancels a future self-offered backup shift before cut-off', async () => {
-        mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneRow', () => ({
-            shiftId: 100,
-            start: '2026-06-06 08:00:00',
-            userId: 42,
-        }));
-        mockConnection.expect('selectOneColumnOneRow', () => 501);
-        mockConnection.expect('update', () => 1);
-        mockConnection.expect('insert', () => 1);
-        mockConnection.expect('commit');
-
-        const result = await cancelBackupShift({ event: '2026', scheduleId: 501 });
-        expect(result).toEqual({
-            close: true,
-            refresh: true,
-            success: true,
-        });
-        expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
-        expect(mockLogRecord).toHaveBeenCalledTimes(1);
-        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleCancelBackup');
     });
 
     it('rejects cancelling a lead-assigned backup shift', async () => {

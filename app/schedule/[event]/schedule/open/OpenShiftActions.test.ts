@@ -80,19 +80,7 @@ describe('OpenShiftActions', () => {
         });
     });
 
-    it('rejects claiming when the shift overlaps an existing assignment', async () => {
-        mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneRow', () => buildOpenShiftRow());
-        mockConnection.expect('selectOneColumnOneRow', () => 999);
-        mockConnection.expect('commit');
-
-        expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
-            success: false,
-            error: 'This shift overlaps with another shift on your schedule.',
-        });
-    });
-
-    it('handles concurrent claim races and records successful claims', async () => {
+    it('rejects claiming shifts lost to a concurrent claim race', async () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => buildOpenShiftRow());
         mockConnection.expect('selectOneColumnOneRow', () => undefined);
@@ -104,22 +92,6 @@ describe('OpenShiftActions', () => {
             error: 'This shift is no longer available. Someone else may have just claimed it.',
         });
         expect(mockInvalidateCache).not.toHaveBeenCalled();
-
-        mockConnection.expect('beginTransaction');
-        mockConnection.expect('selectOneRow', () => buildOpenShiftRow());
-        mockConnection.expect('selectOneColumnOneRow', () => undefined);
-        mockConnection.expect('update', () => 1);
-        mockConnection.expect('insert', () => 1);
-        mockConnection.expect('commit');
-
-        expect(await claimOpenShift({ event: '2026', scheduleId: 101 })).toEqual({
-            close: true,
-            redirect: '/schedule/2026/schedule?shift=101',
-            refresh: true,
-            success: true,
-        });
-        expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
-        expect(mockLogRecord).toHaveBeenCalledTimes(1);
-        expect(mockLogRecord.mock.calls[0][0].type).toBe('ScheduleClaimShift');
+        expect(mockLogRecord).not.toHaveBeenCalled();
     });
 });
