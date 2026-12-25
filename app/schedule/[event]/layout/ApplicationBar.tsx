@@ -141,10 +141,7 @@ export function ApplicationBar(props: ApplicationBarProps) {
     const simulatedTimeContent = simulatedTime && (
         <>
             <ScienceOutlinedIcon fontSize="small" />
-            <Typography
-                component="span"
-                variant="caption"
-                sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
+            <Typography component="span" sx={{ fontWeight: 600 }} variant="caption">
                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
                     { simulatedTime.source === 'dry-run' && 'Dry run · ' }
                     { simulatedTime.source === 'user' && 'Custom · ' }

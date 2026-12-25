@@ -69,7 +69,7 @@ export function TeamLabel(props: TeamLabelProps) {
     return (
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
             <TeamDot color={props.color} />
-            <Typography color="textSecondary" sx={{ lineHeight: 1.4 }} variant="overline">
+            <Typography color="textSecondary" variant="overline">
                 {props.name}
             </Typography>
         </Stack>

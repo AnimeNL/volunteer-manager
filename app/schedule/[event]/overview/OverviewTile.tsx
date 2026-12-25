@@ -134,7 +134,7 @@ export function OverviewTile(props: OverviewTileProps) {
             <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
                 <Typography
                     noWrap
-                    sx={{ fontWeight: hasBadge ? 600 : undefined, lineHeight: 1.2 }}
+                    sx={{ lineHeight: 1.2 }}
                     variant="subtitle2">
                     {label}
                 </Typography>

@@ -103,10 +103,7 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
                     size="small"
                     variant="tonal" />
                 { !expanded && !!hiddenHint &&
-                    <Typography
-                        color="textSecondary"
-                        sx={{ fontVariantNumeric: 'tabular-nums' }}
-                        variant="caption">
+                    <Typography color="textSecondary" variant="caption">
                         {hiddenHint}
                     </Typography> }
             </Stack>

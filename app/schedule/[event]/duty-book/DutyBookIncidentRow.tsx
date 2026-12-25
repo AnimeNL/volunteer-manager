@@ -83,10 +83,7 @@ function DutyBookPhotoLightbox(props: {
                             spacing={1}
                             sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                                <Typography
-                                    color="textSecondary"
-                                    sx={{ fontVariantNumeric: 'tabular-nums' }}
-                                    variant="caption">
+                                <Typography color="textSecondary" variant="caption">
                                     {activeIndex + 1} / {photos.length}
                                 </Typography>
                                 { !activePhoto.isPublic &&

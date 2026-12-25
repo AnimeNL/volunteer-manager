@@ -101,10 +101,7 @@ export function KnowledgeCategoryGrid(props: KnowledgeCategoryGridProps) {
                                     flexShrink: 0,
                                 }}>
                                     { category.limited && <LimitedStatusIcon /> }
-                                    <Typography
-                                        color="textSecondary"
-                                        sx={{ fontVariantNumeric: 'tabular-nums' }}
-                                        variant="caption">
+                                    <Typography color="textSecondary" variant="caption">
                                         {pluralize(category.questionCount, 'question')}
                                     </Typography>
                                 </Stack>
@@ -115,7 +112,7 @@ export function KnowledgeCategoryGrid(props: KnowledgeCategoryGridProps) {
                                     alignItems: 'center',
                                     minWidth: 0,
                                 }}>
-                                    <Typography noWrap sx={{ lineHeight: 1.25 }} variant="subtitle2">
+                                    <Typography noWrap variant="subtitle2">
                                         {category.title}
                                     </Typography>
                                     <ArrowForwardIcon data-arrow="" fontSize="inherit" />
@@ -127,7 +124,6 @@ export function KnowledgeCategoryGrid(props: KnowledgeCategoryGridProps) {
                                             WebkitBoxOrient: 'vertical',
                                             WebkitLineClamp: 2,
                                             display: '-webkit-box',
-                                            lineHeight: 1.35,
                                             mt: 0.25,
                                             overflow: 'hidden',
                                         }}

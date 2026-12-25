@@ -209,15 +209,14 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                                                 ? 'primary'
                                                                 : 'textPrimary'}
                                                             noWrap
-                                                            sx={{ fontWeight: 600, minWidth: 0 }}
-                                                            variant="body2">
+                                                            sx={{ minWidth: 0 }}
+                                                            variant="subtitle2">
                                                             {candidate.title}
                                                         </Typography>
                                                         <Typography
                                                             color="textSecondary"
                                                             sx={{
                                                                 flexShrink: 0,
-                                                                fontVariantNumeric: 'tabular-nums',
                                                                 whiteSpace: 'nowrap',
                                                             }}
                                                             variant="caption">

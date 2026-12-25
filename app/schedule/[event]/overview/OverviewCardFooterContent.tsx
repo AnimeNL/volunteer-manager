@@ -58,11 +58,7 @@ export function OverviewCardFooterContent(props: OverviewCardFooterContentProps)
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexShrink: 0 }}>
                 <Typography
                     color={imminent ? 'warning.main' : 'textSecondary'}
-                    sx={{
-                        fontVariantNumeric: 'tabular-nums',
-                        mr: trailingSpacer ? 4 : 0,
-                        whiteSpace: 'nowrap',
-                    }}
+                    sx={{ mr: trailingSpacer ? 4 : 0, whiteSpace: 'nowrap' }}
                     variant="caption">
                     {timing}
                 </Typography>

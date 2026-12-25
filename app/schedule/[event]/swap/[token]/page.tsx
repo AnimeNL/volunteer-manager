@@ -161,7 +161,7 @@ export default async function ScheduleShiftSwapPage(
                                     </Typography> }
                                 <Grid container spacing={1.5}>
                                     <ShiftDetailTile halfWidth heading="You give up">
-                                        <Typography sx={{ fontWeight: 600 }} variant="body2">
+                                        <Typography variant="subtitle2">
                                             {giveUp.name}
                                         </Typography>
                                         <Typography color="textSecondary" variant="caption">
@@ -169,7 +169,7 @@ export default async function ScheduleShiftSwapPage(
                                         </Typography>
                                     </ShiftDetailTile>
                                     <ShiftDetailTile halfWidth heading="You take" highlight>
-                                        <Typography sx={{ fontWeight: 600 }} variant="body2">
+                                        <Typography variant="subtitle2">
                                             {take.name}
                                         </Typography>
                                         <Typography color="textSecondary" variant="caption">

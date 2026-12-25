@@ -258,9 +258,8 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
                                                                 sx={{
                                                                     fontVariantNumeric:
                                                                         'tabular-nums',
-                                                                    fontWeight: 600,
                                                                 }}
-                                                                variant="body2">
+                                                                variant="subtitle2">
                                                                 {slot.timeLabel}
                                                             </Typography>
                                                         </SlotTile>
@@ -314,7 +313,6 @@ const NoCoverBadge = styled(Typography)(({ theme }) => {
         borderRadius: kPillBorderRadius,
         color: palette.warning.main,
         fontWeight: 600,
-        lineHeight: 1.3,
         padding: theme.spacing(0.125, 0.75),
         ...theme.applyStyles('dark', {
             backgroundColor: mixColor(palette.warning.main, 22),

@@ -60,11 +60,9 @@ function renderOpenShiftsButton(options: {
                 bgcolor: 'm3.tileAccentC.background',
                 borderRadius: `${kCardBorderRadiusPx}px`,
                 color: 'm3.tileAccentC.text',
-                fontWeight: 600,
                 justifyContent: 'space-between',
                 px: 2,
                 py: 1.125,
-                textTransform: 'none',
                 '&:hover': {
                     bgcolor: 'm3.tileAccentC.background',
                     opacity: 0.92,

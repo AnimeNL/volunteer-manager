@@ -252,11 +252,7 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
                         {badge}
                     </Stack>
                     { !!subtitle &&
-                        <Typography
-                            color="textSecondary"
-                            noWrap
-                            sx={{ lineHeight: 1.35 }}
-                            variant="body2">
+                        <Typography color="textSecondary" noWrap variant="body2">
                             {subtitle}
                         </Typography> }
                 </Box>
@@ -408,7 +404,6 @@ const RowTitle = styled(Typography, {
 
     return {
         color: palette.text.primary,
-        lineHeight: 1.35,
         variants: [
             {
                 props: { hasSubtitle: true },
@@ -439,8 +434,6 @@ const RowTrailing = styled(Typography, {
 
     return {
         color: palette.text.secondary,
-        fontVariantNumeric: 'tabular-nums',
-        lineHeight: 1.35,
         whiteSpace: 'nowrap',
         variants: [
             {

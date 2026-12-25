@@ -188,7 +188,6 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                                     href={getSchedulePath(
                                         eventSlug, `/volunteers/${selectedOffer.userId}`)}
                                     noWrap
-                                    sx={{ fontWeight: 600 }}
                                     underline="hover"
                                     variant="subtitle2">
                                     {selectedOffer.name}
@@ -207,7 +206,7 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                         </Stack>
 
                         <ShiftSummaryTile spacing={0.25}>
-                            <Typography sx={{ fontWeight: 600 }} variant="body2">
+                            <Typography variant="subtitle2">
                                 {selectedOffer.shiftName}
                             </Typography>
                             <Typography color="textSecondary" variant="caption">

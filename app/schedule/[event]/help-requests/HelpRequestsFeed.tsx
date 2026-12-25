@@ -137,10 +137,7 @@ function ActiveHelpRequestCard(props: {
                     flexWrap: 'wrap',
                     justifyContent: 'space-between',
                 }}>
-                    <Typography
-                        color="textSecondary"
-                        sx={{ fontVariantNumeric: 'tabular-nums' }}
-                        variant="caption">
+                    <Typography color="textSecondary" variant="caption">
                         Requested {request.receivedTime}
                     </Typography>
 

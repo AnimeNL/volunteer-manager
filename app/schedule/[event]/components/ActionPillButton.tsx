@@ -26,6 +26,7 @@ export const ActionPillButton = styled(Button, {
     return {
         ...theme.typography.caption,
         flexShrink: 0,
+        fontWeight: 600,
         minWidth: 0,
         padding: theme.spacing(0.375, 1.375),
         ...(tone === 'surface' && {
@@ -43,7 +44,6 @@ export const ActionPillButton = styled(Button, {
         ...(tone === 'primary' && {
             backgroundColor: palette.primary.main,
             color: palette.primary.contrastText,
-            fontWeight: 600,
             '&:hover': {
                 backgroundColor: palette.primary.main,
                 opacity: 0.92,
@@ -52,7 +52,6 @@ export const ActionPillButton = styled(Button, {
         ...(tone === 'secondary' && {
             backgroundColor: palette.secondary.main,
             color: palette.secondary.contrastText,
-            fontWeight: 600,
             '&:hover': {
                 backgroundColor:
                     mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
@@ -61,7 +60,6 @@ export const ActionPillButton = styled(Button, {
         ...(tone === 'error' && {
             backgroundColor: mixColor(palette.error.main, 16, palette.m3.sheet),
             color: palette.error.main,
-            fontWeight: 600,
             '&:hover': {
                 backgroundColor: mixColor(palette.error.main, 22, palette.m3.sheet),
             },
@@ -75,7 +73,6 @@ export const ActionPillButton = styled(Button, {
         ...(tone === 'success' && {
             backgroundColor: mixColor(palette.success.main, 16, palette.m3.sheet),
             color: palette.success.main,
-            fontWeight: 600,
             '&:hover': {
                 backgroundColor: mixColor(palette.success.main, 22, palette.m3.sheet),
             },

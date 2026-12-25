@@ -216,13 +216,13 @@ export function SearchResultRow(props: SearchResultRowProps) {
             <SearchLeadingVisual item={item} />
             <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-                    <Typography noWrap sx={{ lineHeight: 1.3 }} variant="subtitle2">
+                    <Typography noWrap variant="subtitle2">
                         <HighlightedText highlightQuery={highlightQuery} text={item.label} />
                     </Typography>
                     { !!item.hidden && <HiddenStatusIcon /> }
                     { !!item.limited && <LimitedStatusIcon /> }
                 </Stack>
-                <Typography color="textSecondary" noWrap sx={{ lineHeight: 1.35 }} variant="body2">
+                <Typography color="textSecondary" noWrap variant="body2">
                     { isAnswerMatch &&
                         <HighlightedText highlightQuery={highlightQuery} text={item.subtitle} /> }
                     { !isAnswerMatch && item.subtitle }

@@ -61,28 +61,13 @@ function ShiftHeroRow(props: {
             {leading}
             <Box sx={{ flex: '1 1 auto', minWidth: 0, pr: trailingSpacer ? 4.5 : 0 }}>
                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                    <Typography
-                        color="primary"
-                        component="span"
-                        sx={{ lineHeight: 1.3 }}
-                        variant="overline">
+                    <Typography color="primary" component="span" variant="overline">
                         {label}
                     </Typography>
-                    <Typography
-                        color="textSecondary"
-                        component="span"
-                        sx={{ lineHeight: 1.3 }}
-                        variant="caption">
+                    <Typography color="textSecondary" component="span" variant="caption">
                         ·
                     </Typography>
-                    <Typography
-                        color="textSecondary"
-                        component="span"
-                        sx={{
-                            fontVariantNumeric: 'tabular-nums',
-                            lineHeight: 1.3,
-                        }}
-                        variant="caption">
+                    <Typography color="textSecondary" component="span" variant="caption">
                         {timing}
                     </Typography>
                 </Stack>
@@ -94,12 +79,7 @@ function ShiftHeroRow(props: {
                     {title}
                 </Typography>
                 { !!location && (
-                    <Typography
-                        color="textSecondary"
-                        component="div"
-                        noWrap
-                        sx={{ lineHeight: 1.35 }}
-                        variant="body2">
+                    <Typography color="textSecondary" component="div" noWrap variant="body2">
                         {location}
                     </Typography>
                 ) }

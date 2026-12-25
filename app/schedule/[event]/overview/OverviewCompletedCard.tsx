@@ -60,7 +60,6 @@ export function OverviewCompletedCard(props: OverviewCompletedCardProps) {
     return (
         <OverviewBanner
             badge={`${pluralize(summary.shiftCount, 'shift')} · ${duration.compact}`}
-            badgeSx={{ fontVariantNumeric: 'tabular-nums' }}
             contentPt={7}
             imageSrc="/images/theme/job-completed.jpg">
             <Stack spacing={0.25} sx={{ width: '100%' }}>

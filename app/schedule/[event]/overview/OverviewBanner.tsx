@@ -78,7 +78,6 @@ export function OverviewBanner(props: OverviewBannerProps) {
                         borderRadius: kPillBorderRadius,
                         color: 'common.white',
                         fontWeight: 600,
-                        lineHeight: 1.4,
                         pointerEvents: 'none',
                         position: 'absolute',
                         px: 1.25,

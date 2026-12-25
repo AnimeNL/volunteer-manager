@@ -337,7 +337,6 @@ const kThemeComponents: Partial<Components<Theme>> = {
                 return {
                     ...theme.typography.caption,
                     borderRadius: kPillBorderRadius,
-                    fontVariantNumeric: 'tabular-nums',
                     fontWeight: 600,
                     height: 22,
                     minWidth: 22,
@@ -603,10 +602,10 @@ function createScheduleTheme(themeColor: string, scheme: M3ColorScheme): Theme {
             fontFamily: kInterFont.style.fontFamily,
             h6: { fontWeight: 600, lineHeight: 1.3 },
             subtitle1: { fontWeight: 600, lineHeight: 1.3 },
-            subtitle2: { fontWeight: 600, lineHeight: 1.35 },
-            body2: { lineHeight: 1.45 },
-            caption: { lineHeight: 1.4 },
-            overline: { fontWeight: 600, lineHeight: 1.5 },
+            subtitle2: { fontWeight: 600, lineHeight: 1.3 },
+            body2: { lineHeight: 1.35 },
+            caption: { fontVariantNumeric: 'tabular-nums', lineHeight: 1.35 },
+            overline: { fontWeight: 600, lineHeight: 1.35 },
         },
     });
 

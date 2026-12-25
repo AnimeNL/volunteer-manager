@@ -186,10 +186,7 @@ export function SearchOverlay(props: SearchOverlayProps) {
                                     </Typography>
                                 )) }
                             </Stack>
-                            <Typography
-                                color="textSecondary"
-                                sx={{ fontVariantNumeric: 'tabular-nums' }}
-                                variant="caption">
+                            <Typography color="textSecondary" variant="caption">
                                 {pluralize(results.length, 'result')}
                             </Typography>
                         </OverlayFooter>

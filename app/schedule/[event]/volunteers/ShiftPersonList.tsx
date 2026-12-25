@@ -68,7 +68,7 @@ function ShiftPersonRow(props: {
             { !!timingLabel &&
                 <Typography
                     color="textSecondary"
-                    sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+                    sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
                     variant="caption">
                     {timingLabel}
                 </Typography> }

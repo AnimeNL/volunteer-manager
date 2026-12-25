@@ -65,18 +65,10 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
 
                     <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                            <Typography
-                                color="error"
-                                component="span"
-                                sx={{ lineHeight: 1.3 }}
-                                variant="overline">
+                            <Typography color="error" component="span" variant="overline">
                                 Help request
                             </Typography>
-                            <Typography
-                                color="textSecondary"
-                                component="span"
-                                sx={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}
-                                variant="caption">
+                            <Typography color="textSecondary" component="span" variant="caption">
                                 · {formatShortRelativeTime(latest.receivedMs, nowMs)}
                             </Typography>
                         </Stack>
@@ -87,11 +79,7 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
                             variant="subtitle2">
                             {title}
                         </Typography>
-                        <Typography
-                            color="textSecondary"
-                            noWrap
-                            sx={{ lineHeight: 1.35 }}
-                            variant="body2">
+                        <Typography color="textSecondary" noWrap variant="body2">
                             {subtitle}
                         </Typography>
                     </Box>

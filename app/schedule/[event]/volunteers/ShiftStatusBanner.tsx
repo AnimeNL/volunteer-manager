@@ -81,7 +81,7 @@ export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
                         </Typography>
                         <Typography
                             color="inherit"
-                            sx={{ lineHeight: 1.35, opacity: 0.9 }}
+                            sx={{ opacity: 0.9 }}
                             variant="caption">
                             {description}
                         </Typography>

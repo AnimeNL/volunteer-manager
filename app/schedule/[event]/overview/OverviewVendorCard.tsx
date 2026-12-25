@@ -84,13 +84,12 @@ export function OverviewVendorCard(props: OverviewVendorCardProps) {
                             <Icon fontSize="small" />
                         </IconBadge>
                         <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                            <Typography variant="subtitle2" color="textPrimary"
-                                        sx={{ lineHeight: 1.25 }}>
+                            <Typography color="textPrimary" variant="subtitle2">
                                 {title}
                             </Typography>
-                            <Typography variant="body2"
-                                        color={isEmpty ? 'textDisabled' : 'textSecondary'}
-                                        sx={{ lineHeight: 1.35 }}>
+                            <Typography
+                                color={isEmpty ? 'textDisabled' : 'textSecondary'}
+                                variant="body2">
                                 {formatVendorNames(entry.names)}
                             </Typography>
                         </Box>
