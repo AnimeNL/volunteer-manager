@@ -29,7 +29,7 @@ import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandChevron } from '../components/ScheduleRowPrimitives';
 import { ScheduleList } from '../components/ScheduleList';
 import { SegmentedControl } from '../components/SegmentedControl';
-import { mixColor } from '../lib/scheduleStyles';
+import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
 
 import { kCollapseTimeoutMs, kPillBorderRadius } from '../Constants';
@@ -74,6 +74,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
     const [ blockParam, setBlockParam ] = useQueryState('block', parseAsString);
 
     const [ menuAnchor, setMenuAnchor ] = useState<HTMLElement | null>(null);
+    const [ earlierOpen, setEarlierOpen ] = useState(false);
     const [ ongoingOpen, setOngoingOpen ] = useState(false);
 
     const handleViewChange = (nextView: 'areas' | 'program') => {
@@ -140,8 +141,15 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
     const navigateTo = (entry: BlockSequenceEntry) => {
         void setDayParam(entry.dayKey);
         void setBlockParam(entry.blockId);
+        setEarlierOpen(false);
         setOngoingOpen(false);
     };
+
+    const activeSessions = activeBlock?.sessions ?? [];
+    const pastSessions = activeSessions.filter(session => session.state === 'past');
+    const liveSessions = activeSessions.filter(session => session.state !== 'past');
+    const hasCollapsedPast = pastSessions.length > 0 && liveSessions.length > 0;
+    const visibleSessions = hasCollapsedPast ? liveSessions : activeSessions;
 
     const dayOptions = days.map(day => ({ label: day.label, value: day.dateKey }));
 
@@ -174,6 +182,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                                 onChange={dateKey => {
                                     void setDayParam(dateKey);
                                     void setBlockParam(null);
+                                    setEarlierOpen(false);
                                     setOngoingOpen(false);
                                 }}
                                 options={dayOptions}
@@ -221,6 +230,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                                                 onClick={() => {
                                                     void setDayParam(activeDay.dateKey);
                                                     void setBlockParam(block.id);
+                                                    setEarlierOpen(false);
                                                     setMenuAnchor(null);
                                                 }}
                                                 selected={selected}>
@@ -284,7 +294,46 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
 
                     { !!activeBlock &&
                         <ScheduleList>
-                            { activeBlock.sessions.map(session => (
+                            { hasCollapsedPast &&
+                                <>
+                                    <EarlierToggleRow
+                                        aria-expanded={earlierOpen}
+                                        onClick={() => setEarlierOpen(open => !open)}>
+                                        <Stack
+                                            direction="row"
+                                            spacing={1}
+                                            sx={{ alignItems: 'center', minWidth: 0 }}>
+                                            <Typography
+                                                color="textSecondary"
+                                                noWrap
+                                                sx={{ fontWeight: 500 }}
+                                                variant="body2">
+                                                Earlier events
+                                            </Typography>
+                                            <Typography
+                                                color="textDisabled"
+                                                noWrap
+                                                variant="caption">
+                                                {`${pastSessions.length} finished`}
+                                            </Typography>
+                                        </Stack>
+                                        <ExpandChevron expanded={earlierOpen} fontSize="small" />
+                                    </EarlierToggleRow>
+                                    <Collapse
+                                        in={earlierOpen}
+                                        timeout={kCollapseTimeoutMs}
+                                        unmountOnExit>
+                                        <EarlierRowsContainer>
+                                            { pastSessions.map(session => (
+                                                <ChronologicalProgramRow
+                                                    key={session.timeslotId}
+                                                    eventSlug={eventSlug}
+                                                    session={session} />
+                                            )) }
+                                        </EarlierRowsContainer>
+                                    </Collapse>
+                                </> }
+                            { visibleSessions.map(session => (
                                 <ChronologicalProgramRow
                                     key={session.timeslotId}
                                     eventSlug={eventSlug}
@@ -370,3 +419,30 @@ const OngoingPillButton = styled(ButtonBase)(({ theme }) => {
         },
     };
 });
+
+const EarlierToggleRow = styled(ButtonBase)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        alignItems: 'center',
+        backgroundColor: mutedRowSurface(theme),
+        color: palette.text.secondary,
+        display: 'flex',
+        justifyContent: 'space-between',
+        padding: theme.spacing(1, 1.5),
+        textAlign: 'left',
+        transition: theme.transitions.create('background-color', {
+            duration: theme.transitions.duration.shorter,
+        }),
+        width: '100%',
+        '&:hover': {
+            backgroundColor: palette.action.hover,
+        },
+    };
+});
+
+const EarlierRowsContainer = styled('div')(({ theme }) => ({
+    '& > :not(:first-child)': {
+        borderTop: `1px solid ${mixColor((theme.vars || theme).palette.divider, 65)}`,
+    },
+}));
