@@ -223,9 +223,11 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
         trailingAdornment,
     } = props;
 
+    const isMuted = state === 'muted';
     const isPast = state === 'past';
+    const isSubdued = isMuted || isPast;
     const clampedProgress =
-        !isPast && typeof progress === 'number'
+        !isSubdued && typeof progress === 'number'
             ? clampProgress(progress)
             : undefined;
 
@@ -243,7 +245,8 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
                     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
                         <RowTitle
                             hasSubtitle={!!subtitle}
-                            highlighted={!isPast && highlighted}
+                            highlighted={!isSubdued && highlighted}
+                            isMuted={isMuted}
                             isPast={isPast}
                             noWrap
                             variant={subtitle ? 'subtitle2' : 'body2'}>
@@ -264,7 +267,8 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
                         {trailingAdornment}
                         { !!trailing &&
                             <RowTrailing
-                                highlighted={!isPast && highlighted}
+                                highlighted={!isSubdued && highlighted}
+                                isMuted={isMuted}
                                 isPast={isPast}
                                 variant="caption">
                                 {trailing}
@@ -305,6 +309,12 @@ export function scheduleRowSurfaceVariants(theme: Theme) {
             props: { rowState: 'active' as ScheduleListRowState },
             style: {
                 backgroundColor: mixColor(palette.secondary.main, 65, palette.background.paper),
+            },
+        },
+        {
+            props: { rowState: 'muted' as ScheduleListRowState },
+            style: {
+                backgroundColor: mutedRowSurface(theme),
             },
         },
         {
@@ -349,6 +359,15 @@ export function scheduleRowStripeVariants(theme: Theme) {
             },
         },
         {
+            props: { isHidden: true, rowState: 'muted' as ScheduleListRowState },
+            style: {
+                backgroundImage: debossedHatch(lightPastStripe),
+                ...theme.applyStyles('dark', {
+                    backgroundImage: debossedHatch(darkPastStripe),
+                }),
+            },
+        },
+        {
             props: { isHidden: true, rowState: 'past' as ScheduleListRowState },
             style: {
                 backgroundImage: debossedHatch(lightPastStripe),
@@ -386,6 +405,14 @@ export function scheduleRowHoverVariants(theme: Theme, whenCollapsed = false) {
             },
         },
         {
+            props: { ...guard, rowState: 'muted' as ScheduleListRowState },
+            style: {
+                '&:hover': {
+                    backgroundColor: mixColor(palette.text.primary, 8, palette.m3.sheet),
+                },
+            },
+        },
+        {
             props: { ...guard, rowState: 'past' as ScheduleListRowState },
             style: {
                 '&:hover': {
@@ -398,8 +425,8 @@ export function scheduleRowHoverVariants(theme: Theme, whenCollapsed = false) {
 
 const RowTitle = styled(Typography, {
     shouldForwardProp: prop =>
-        prop !== 'hasSubtitle' && prop !== 'highlighted' && prop !== 'isPast',
-})<{ hasSubtitle: boolean; highlighted: boolean; isPast: boolean }>(({ theme }) => {
+        prop !== 'hasSubtitle' && prop !== 'highlighted' && prop !== 'isMuted' && prop !== 'isPast',
+})<{ hasSubtitle: boolean; highlighted: boolean; isMuted: boolean; isPast: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -417,6 +444,12 @@ const RowTitle = styled(Typography, {
                 },
             },
             {
+                props: { isMuted: true },
+                style: {
+                    color: palette.text.secondary,
+                },
+            },
+            {
                 props: { isPast: true },
                 style: {
                     color: palette.text.disabled,
@@ -428,8 +461,8 @@ const RowTitle = styled(Typography, {
 });
 
 const RowTrailing = styled(Typography, {
-    shouldForwardProp: prop => prop !== 'highlighted' && prop !== 'isPast',
-})<{ highlighted: boolean; isPast: boolean }>(({ theme }) => {
+    shouldForwardProp: prop => prop !== 'highlighted' && prop !== 'isMuted' && prop !== 'isPast',
+})<{ highlighted: boolean; isMuted: boolean; isPast: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -441,6 +474,12 @@ const RowTrailing = styled(Typography, {
                 style: {
                     color: palette.primary.main,
                     fontWeight: 600,
+                },
+            },
+            {
+                props: { isMuted: true },
+                style: {
+                    color: palette.text.disabled,
                 },
             },
             {

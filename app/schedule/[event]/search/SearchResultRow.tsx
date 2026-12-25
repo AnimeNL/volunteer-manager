@@ -222,13 +222,19 @@ export function SearchResultRow(props: SearchResultRowProps) {
                     { !!item.hidden && <HiddenStatusIcon /> }
                     { !!item.limited && <LimitedStatusIcon /> }
                 </Stack>
-                <Typography color="textSecondary" noWrap variant="body2">
+                <Typography
+                    color={active ? 'inherit' : 'textSecondary'}
+                    noWrap
+                    sx={active ? { opacity: 0.85 } : undefined}
+                    variant="body2">
                     { isAnswerMatch &&
                         <HighlightedText highlightQuery={highlightQuery} text={item.subtitle} /> }
                     { !isAnswerMatch && item.subtitle }
                 </Typography>
             </Box>
-            <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled', flexShrink: 0 }} />
+            <ChevronRightIcon
+                fontSize="small"
+                sx={{ color: active ? 'inherit' : 'text.disabled', flexShrink: 0 }} />
         </RowButton>
     );
 }
@@ -246,7 +252,9 @@ const RowButton = styled(ButtonBase, {
     const palette = (theme.vars || theme).palette;
 
     return {
+        '--search-row-surface': palette.m3.dock,
         alignItems: 'center',
+        borderRadius: theme.shape.borderRadius,
         color: palette.text.primary,
         display: 'flex',
         gap: theme.spacing(1.5),
@@ -266,9 +274,14 @@ const RowButton = styled(ButtonBase, {
             {
                 props: { active: true },
                 style: {
-                    backgroundColor: mixColor(palette.primary.main, 14),
+                    '--search-row-surface': palette.secondary.main,
+                    backgroundColor: palette.secondary.main,
+                    color: palette.secondary.contrastText,
                     '&:hover': {
-                        backgroundColor: mixColor(palette.primary.main, 18),
+                        '--search-row-surface':
+                            mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
+                        backgroundColor:
+                            mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
                     },
                 },
             },
@@ -289,7 +302,7 @@ const ShiftLeadingContainer = styled(Box)({
 });
 
 const ShiftTeamBadge = styled(Box)(({ theme }) => ({
-    backgroundColor: (theme.vars || theme).palette.m3.dock,
+    backgroundColor: `var(--search-row-surface, ${(theme.vars || theme).palette.m3.dock})`,
     borderRadius: '50%',
     bottom: -2,
     display: 'inline-flex',

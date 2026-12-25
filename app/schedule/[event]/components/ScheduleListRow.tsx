@@ -13,7 +13,7 @@ import type { ScheduleRowProgressColor } from './ScheduleRowPrimitives';
 import { InteractiveSurface } from './InteractiveSurface';
 import { ScheduleRowContent, scheduleRowHoverVariants, scheduleRowStripeVariants,
     scheduleRowSurfaceVariants } from './ScheduleRowPrimitives';
-import { useScheduleListVariant } from './ScheduleListContext';
+import { useScheduleListContext } from './ScheduleListContext';
 
 /**
  * Props accepted by the `<ScheduleListRow>` component.
@@ -52,7 +52,8 @@ interface ScheduleListRowProps {
     progressColor?: ScheduleRowProgressColor;
 
     /**
-     * Visual state of the row: `'default'`, `'active'` (live), or `'past'` (finished).
+     * Visual state of the row: `'default'`, `'active'` (live), `'muted'` (recessed without
+     * strikethrough), or `'past'` (finished with strikethrough).
      */
     state?: ScheduleListRowState;
 
@@ -100,7 +101,7 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
         leading,
         progress,
         progressColor = 'primary',
-        state = 'default',
+        state,
         striped = false,
         subtitle,
         title,
@@ -109,7 +110,9 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
         virtualizeHeight,
     } = props;
 
-    const segmented = useScheduleListVariant() === 'segmented';
+    const listContext = useScheduleListContext();
+    const segmented = listContext.variant === 'segmented';
+    const resolvedState = state ?? (listContext.muted && segmented ? 'muted' : 'default');
 
     const inner = (
         <ScheduleRowContent
@@ -117,11 +120,11 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
             endAdornment={chevron
                 ? <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} />
                 : undefined}
-            highlighted={state === 'active'}
+            highlighted={resolvedState === 'active'}
             leading={leading}
             progress={progress}
             progressColor={progressColor}
-            state={state}
+            state={resolvedState}
             subtitle={subtitle}
             title={title}
             trailing={trailing}
@@ -133,10 +136,10 @@ export function ScheduleListRow(props: ScheduleListRowProps) {
         : undefined;
 
     const surfaceProps = {
-        'data-active': state === 'active' || undefined,
+        'data-active': resolvedState === 'active' || undefined,
         hasSubtitle: !!subtitle,
         isHidden: striped,
-        rowState: state,
+        rowState: resolvedState,
         segmented,
         style: virtualizeStyle,
     };

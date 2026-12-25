@@ -43,6 +43,7 @@ export function ProgramActivityRow(props: ProgramActivityRowProps) {
     return (
         <ScheduleListRow
             badge={hidden ? <HiddenStatusIcon state={state} /> : undefined}
+            chevron
             href={getSchedulePath(eventSlug, `/events/${activityId}`)}
             progress={progress}
             state={state}

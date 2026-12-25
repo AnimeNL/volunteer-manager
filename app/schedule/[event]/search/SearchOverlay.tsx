@@ -24,6 +24,8 @@ import { SearchResultRow, getSearchOptionId, prepareHighlightQuery } from './Sea
 import { floatingPillShadow, mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
 
+import { kSheetBorderRadiusPx } from '../Constants';
+
 const kKeyboardHints = [ [ '↑↓', 'Move' ], [ '↵', 'Open' ], [ 'Esc', 'Close' ] ] as const;
 
 /**
@@ -219,7 +221,7 @@ function OverlayStatus(props: React.PropsWithChildren<{
 
 const OverlaySurface = styled(Paper)(({ theme }) => ({
     backgroundColor: (theme.vars || theme).palette.m3.dock,
-    borderRadius: theme.shape.borderRadius,
+    borderRadius: kSheetBorderRadiusPx,
     overflow: 'hidden',
     ...floatingPillShadow(theme, 'nav'),
 }));
@@ -228,8 +230,7 @@ const ResultsList = styled(Box)(({ theme }) => ({
     maxHeight: 'min(55dvh, 380px)',
     overflowY: 'auto',
     overscrollBehavior: 'contain',
-    paddingBottom: theme.spacing(0.5),
-    paddingTop: theme.spacing(0.5),
+    padding: theme.spacing(0.5),
 
     [theme.breakpoints.up('md')]: {
         maxHeight: 'min(65dvh, 460px)',

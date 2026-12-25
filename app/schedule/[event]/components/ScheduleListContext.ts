@@ -13,17 +13,28 @@ export type ScheduleListVariant = 'conjoined' | 'segmented';
 /**
  * Visual state shared across schedule list rows and expandable rows.
  */
-export type ScheduleListRowState = 'active' | 'default' | 'past';
+export type ScheduleListRowState = 'active' | 'default' | 'muted' | 'past';
 
 /**
- * Context providing the enclosing `<ScheduleList>` variant to child rows without creating a
- * circular import between `ScheduleList` and `ScheduleListRow`.
+ * Context value shared from `<ScheduleList>` to its child rows.
  */
-export const ScheduleListVariantContext = createContext<ScheduleListVariant>('conjoined');
+interface ScheduleListContextValue {
+    muted: boolean;
+    variant: ScheduleListVariant;
+}
 
 /**
- * Returns the layout variant of the enclosing `<ScheduleList>`.
+ * Context providing the enclosing `<ScheduleList>` variant and muting state to child rows without
+ * creating a circular import between `ScheduleList` and `ScheduleListRow`.
  */
-export function useScheduleListVariant(): ScheduleListVariant {
-    return useContext(ScheduleListVariantContext);
+export const ScheduleListContext = createContext<ScheduleListContextValue>({
+    muted: false,
+    variant: 'conjoined',
+});
+
+/**
+ * Returns the layout variant and muting state of the enclosing `<ScheduleList>`.
+ */
+export function useScheduleListContext(): ScheduleListContextValue {
+    return useContext(ScheduleListContext);
 }

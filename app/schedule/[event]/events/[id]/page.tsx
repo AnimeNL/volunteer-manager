@@ -328,6 +328,7 @@ export default async function ScheduleEventPage(
                     { timeslots.map(timeslot =>
                         <ScheduleListRow
                             key={timeslot.timeslotId}
+                            chevron={timeslot.linkToLocation}
                             href={timeslot.linkToLocation
                                 ? getSchedulePath(event.slug, `/locations/${timeslot.locationId}`)
                                 : undefined}

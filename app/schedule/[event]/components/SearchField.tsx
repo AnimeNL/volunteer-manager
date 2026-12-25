@@ -115,6 +115,7 @@ export function SearchField(props: SearchFieldProps) {
                 onFocus={onFocus}
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
+                size="small"
                 sx={{ [`& .${inputBaseClasses.input}`]: { p: 0 } }}
                 value={value} />
             {endAdornment}

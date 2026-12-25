@@ -8,7 +8,7 @@ import Stack from '@mui/material/Stack';
 import { styled } from '@mui/material/styles';
 
 import type { ScheduleListVariant } from './ScheduleListContext';
-import { ScheduleListVariantContext } from './ScheduleListContext';
+import { ScheduleListContext } from './ScheduleListContext';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 
 export { ScheduleListRow } from './ScheduleListRow';
@@ -18,8 +18,7 @@ export { ScheduleListRow } from './ScheduleListRow';
  */
 interface ScheduleListProps {
     /**
-     * Whether to render a recessed, muted container for past or finished groups (applies to the
-     * `'conjoined'` variant).
+     * Whether to render a recessed, muted container for past, finished, or closed groups.
      */
     muted?: boolean;
 
@@ -38,7 +37,7 @@ export function ScheduleList(props: React.PropsWithChildren<ScheduleListProps>) 
     const { children, muted = false, variant = 'conjoined' } = props;
 
     return (
-        <ScheduleListVariantContext value={variant}>
+        <ScheduleListContext value={{ muted, variant }}>
             { variant === 'segmented' &&
                 <SegmentedListRoot spacing={0.375}>
                     {children}
@@ -47,7 +46,7 @@ export function ScheduleList(props: React.PropsWithChildren<ScheduleListProps>) 
                 <ConjoinedListRoot muted={muted}>
                     {children}
                 </ConjoinedListRoot> }
-        </ScheduleListVariantContext>
+        </ScheduleListContext>
     );
 }
 

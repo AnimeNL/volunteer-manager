@@ -16,7 +16,7 @@ import type { ScheduleListRowState } from './ScheduleListContext';
 import { ExpandChevron, ScheduleRowContent, scheduleRowHoverVariants, scheduleRowStripeVariants,
     scheduleRowSurfaceVariants } from './ScheduleRowPrimitives';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
-import { useScheduleListVariant } from './ScheduleListContext';
+import { useScheduleListContext } from './ScheduleListContext';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
 import { kCollapseTimeoutMs } from '../Constants';
@@ -95,7 +95,8 @@ interface ExpandableScheduleRowProps {
     queryValue: string;
 
     /**
-     * Visual state of the row: `'default'`, `'active'` (live), or `'past'` (finished).
+     * Visual state of the row: `'default'`, `'active'` (live), `'muted'` (recessed without
+     * strikethrough), or `'past'` (finished with strikethrough).
      */
     state?: ScheduleListRowState;
 
@@ -132,7 +133,7 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
         leading,
         progress,
         queryValue,
-        state = 'default',
+        state,
         striped = false,
         title,
         trailing,
@@ -140,12 +141,14 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
     } = props;
 
     const panelId = useId();
-    const segmented = useScheduleListVariant() === 'segmented';
-    const isPast = state === 'past';
+    const listContext = useScheduleListContext();
+    const segmented = listContext.variant === 'segmented';
+    const resolvedState = state ?? (listContext.muted && segmented ? 'muted' : 'default');
+    const isSubdued = resolvedState === 'past' || resolvedState === 'muted';
     const groupContext = useContext(ExpandableScheduleGroupContext);
 
     const expanded = groupContext?.activeValue === queryValue;
-    const highlighted = (expanded && highlightOnExpand) || state === 'active';
+    const highlighted = (expanded && highlightOnExpand) || resolvedState === 'active';
     const { elementRef: rootRef, markUserToggle } =
         useScrollIntoViewOnExpand<HTMLDivElement>(expanded);
 
@@ -156,20 +159,20 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
 
     return (
         <ExpandableRoot
-            data-active={state === 'active' || undefined}
+            data-active={resolvedState === 'active' || undefined}
             expanded={expanded}
             highlightOnExpand={highlightOnExpand}
             id={id}
             isHidden={striped}
             ref={rootRef}
-            rowState={state}
+            rowState={resolvedState}
             segmented={segmented}>
             <HeaderButton
                 aria-controls={expanded ? panelId : undefined}
                 aria-expanded={expanded}
                 expanded={expanded}
                 onClick={handleToggle}
-                rowState={state}
+                rowState={resolvedState}
                 segmented={segmented}>
                 <ScheduleRowContent
                     endAdornment={
@@ -177,13 +180,13 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
                             expanded={expanded}
                             fontSize="small"
                             highlighted={highlighted}
-                            isActive={state === 'active'}
-                            isPast={isPast} />
+                            isActive={resolvedState === 'active'}
+                            isPast={isSubdued} />
                     }
                     highlighted={highlighted}
                     leading={leading}
                     progress={progress}
-                    state={state}
+                    state={resolvedState}
                     title={title}
                     trailing={trailing}
                     trailingAdornment={trailingAdornment} />
@@ -229,6 +232,12 @@ const ExpandableRoot = styled(Box, {
                     (props.highlightOnExpand || props.rowState === 'active'),
                 style: {
                     backgroundColor: mixColor(palette.secondary.main, 72, palette.background.paper),
+                },
+            },
+            {
+                props: { expanded: true, highlightOnExpand: true, rowState: 'muted' },
+                style: {
+                    backgroundColor: mixColor(palette.secondary.main, 35, mutedRowSurface(theme)),
                 },
             },
             {
