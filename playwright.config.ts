@@ -22,6 +22,10 @@ export default defineConfig({
     workers: 1,
     retries: process.env.CI ? 1 : 0,
     timeout: 30 * 1000,
+    expect: {
+        // Cold `next dev --turbo` route compiles can exceed Playwright's 5s default.
+        timeout: 10 * 1000,
+    },
 
     reporter: [
         [ 'list' ],
