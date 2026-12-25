@@ -63,7 +63,11 @@ export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
     const dayOptions = days.map(day => ({ label: day.label, value: day.dateKey }));
 
     return (
-        <Drawer anchor="bottom" onClose={onClose} open={open}>
+        <Drawer
+            anchor="bottom"
+            onClose={onClose}
+            open={open}
+            slotProps={{ paper: { sx: { maxWidth: 560, mx: 'auto' } } }}>
             <Box sx={{
                 pb: 'max(16px, env(safe-area-inset-bottom, 0px))',
                 pt: 1.25,

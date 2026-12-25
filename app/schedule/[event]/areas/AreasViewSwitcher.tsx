@@ -109,7 +109,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
     if (view === 'areas') {
         return (
             <Stack spacing={1.5} useFlexGap>
-                <Box sx={{ alignSelf: { md: 'flex-start' }, width: { xs: '100%', md: 'auto' } }}>
+                <Box sx={{ alignSelf: { lg: 'flex-start' }, width: { xs: '100%', lg: 'auto' } }}>
                     <SegmentedControl
                         aria-label="Event view"
                         onChange={handleViewChange}
@@ -339,7 +339,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
         <Stack spacing={1.5} useFlexGap>
             { !days.length &&
                 <>
-                    <Box sx={{ alignSelf: { md: 'flex-start' }, width: { xs: '100%', md: 'auto' } }}>
+                    <Box sx={{ alignSelf: { lg: 'flex-start' }, width: { xs: '100%', lg: 'auto' } }}>
                         <SegmentedControl
                             aria-label="Event view"
                             onChange={handleViewChange}
@@ -358,7 +358,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                         spacing={1.5}
                         sx={{
                             alignItems: 'center',
-                            display: { xs: 'none', md: 'flex' },
+                            display: { xs: 'none', lg: 'flex' },
                             flexWrap: 'wrap',
                             justifyContent: 'space-between',
                         }}
@@ -392,7 +392,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
 
                     <Stack
                         spacing={1.25}
-                        sx={{ display: { xs: 'flex', md: 'none' } }}
+                        sx={{ display: { xs: 'flex', lg: 'none' } }}
                         useFlexGap>
                         <SegmentedControl
                             aria-label="Event view"
