@@ -79,7 +79,7 @@ interface ShiftOfferAvailableShift {
 /**
  * Teammate with at least one shift available for swapping on the unified offer page.
  */
-interface ShiftOfferTeammate {
+export interface ShiftOfferTeammate {
     avatar?: string;
     firstName: string;
     id: number;
@@ -92,7 +92,7 @@ interface ShiftOfferTeammate {
 /**
  * Data payload rendered on `/schedule/[event]/schedule/offer/[id]`.
  */
-interface ShiftOfferPageData {
+export interface ShiftOfferPageData {
     assignmentId: number;
     canOfferToAnyone: boolean;
     canSwap: boolean;
