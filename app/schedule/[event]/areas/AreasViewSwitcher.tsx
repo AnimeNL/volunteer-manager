@@ -398,8 +398,8 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                                             sx={{ color: 'text.secondary', flexShrink: 0 }} /> }
                                     <Typography noWrap variant="caption" sx={{ fontWeight: 600 }}>
                                         {isNowSelected
-                                            ? `Now · ${activeDay.label}`
-                                            : `${activeDay.label} · ${activeBlock?.label}`}
+                                            ? `Now · ${activeDay.fullLabel}`
+                                            : `${activeDay.fullLabel} · ${activeBlock?.label}`}
                                     </Typography>
                                     <Badge
                                         aria-label={pluralize(visibleCount, 'event')}

@@ -60,7 +60,7 @@ export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
         visibleCount,
     } = props;
 
-    const dayOptions = days.map(day => ({ label: day.label, value: day.dateKey }));
+    const dayOptions = days.map(day => ({ label: day.fullLabel, value: day.dateKey }));
 
     return (
         <Drawer
