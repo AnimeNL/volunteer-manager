@@ -184,7 +184,7 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
                 open={menuOpen}
                 slotProps={{ list: { dense: true }, paper: { sx: { width: 240 } } }}
                 transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
-                <Box sx={{ px: 2, py: 1 }}>
+                <Box sx={{ px: 1.5, pt: 0.5, pb: 1 }}>
                     <Typography color="primary" component="div" variant="subtitle2">
                         Reminders
                     </Typography>

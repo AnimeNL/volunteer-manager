@@ -24,7 +24,7 @@ import type { M3ColorScheme, M3TonalPalette } from './lib/m3ColorScheme';
 import { mixColor } from './lib/scheduleStyles';
 
 import { kCardBorderRadiusPx, kIconBadgeSmBorderRadiusPx, kMobileNavigationClearance,
-    kPillBorderRadius, kSheetBorderRadiusPx } from './Constants';
+    kPillBorderRadius } from './Constants';
 
 /**
  * Subset of M3 tonal tokens exposed on `theme.palette.m3` (tokens without standard MUI palette
@@ -502,11 +502,14 @@ const kThemeComponents: Partial<Components<Theme>> = {
     },
     MuiMenu: {
         styleOverrides: {
+            list: {
+                padding: 0,
+            },
             paper: ({ theme }) => ({
                 backgroundColor: (theme.vars || theme).palette.m3.dock,
-                borderRadius: kSheetBorderRadiusPx,
+                borderRadius: 24,
                 marginTop: theme.spacing(1),
-                padding: theme.spacing(0.5),
+                padding: theme.spacing(1),
             }),
         },
     },
@@ -517,7 +520,6 @@ const kThemeComponents: Partial<Components<Theme>> = {
 
                 return {
                     borderRadius: kPillBorderRadius,
-                    marginInline: theme.spacing(0.5),
                     minHeight: 38,
                     paddingInline: theme.spacing(1.5),
                     [`&.${menuItemClasses.selected}`]: {

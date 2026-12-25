@@ -149,7 +149,7 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
                 open={menuOpen}
                 slotProps={{ list: { dense: true }, paper: { sx: { width: 280 } } }}
                 transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
-                <Box sx={{ px: 2, py: 1 }}>
+                <Box sx={{ px: 1.5, pt: 0.5, pb: 1 }}>
                     <Typography color="primary" component="div" variant="subtitle2">
                         Calendar
                     </Typography>
@@ -187,19 +187,12 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
                         <CheckIcon color="inherit" fontSize="small" sx={{ ml: 1.5 }} /> }
                 </MenuItem>
 
-                <Divider sx={{ mt: 0.5 }} />
+                <Divider sx={{ my: 0.5 }} />
 
-                <Box sx={{ px: 2, py: 1 }}>
+                <Box sx={{ px: 1.5, py: 0.5 }}>
                     <Typography color="textSecondary" component="div" variant="caption">
-                        Calendar apps refresh on their own schedule; Google Calendar can take up to
-                        24 hours. Always check the portal for last-minute changes.
-                    </Typography>
-                    <Typography
-                        color="textSecondary"
-                        component="div"
-                        sx={{ mt: 0.5 }}
-                        variant="caption">
-                        Resetting your password invalidates this link.
+                        Calendar apps can take up to 24 hours to refresh. Check the portal for
+                        last-minute changes.
                     </Typography>
                 </Box>
             </Menu>

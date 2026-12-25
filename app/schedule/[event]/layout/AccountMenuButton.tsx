@@ -7,7 +7,6 @@ import Link from '@app/LinkProxy';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
-import Box from '@mui/material/Box';
 import CodeIcon from '@mui/icons-material/Code';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
@@ -237,9 +236,9 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                   open={!!anchorEl}
                   slotProps={{ list: { dense: true }, paper: { sx: { minWidth: 175 } } }}>
                 <ColorSchemeToggle />
-                <Divider sx={{ my: 1 }} />
+                <Divider sx={{ mt: 1, mb: 0.5 }} />
                 { !!eventSlug && personalItems.map(item => renderEventMenuItem(eventSlug, item)) }
-                { !!eventSlug && personalItems.length > 0 && <Divider sx={{ my: 1 }} /> }
+                { !!eventSlug && personalItems.length > 0 && <Divider sx={{ my: 0.5 }} /> }
                 { canInstall && (
                     <MenuItem onClick={handleInstall}>
                         <ListItemIcon>
@@ -256,7 +255,7 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                         <ListItemText primary="Reset dashboard" />
                     </MenuItem>
                 ) }
-                { showUtilitySection && <Divider sx={{ my: 1 }} /> }
+                { showUtilitySection && <Divider sx={{ my: 0.5 }} /> }
                 { !!eventSlug && portalItems.map(item => renderEventMenuItem(eventSlug, item)) }
                 { signedIn && (
                     <MenuItem disabled={isPending} onClick={handleSignOut}>
@@ -278,20 +277,18 @@ function ColorSchemeToggle() {
     const { mode, setMode } = useColorScheme();
 
     return (
-        <Box sx={{ px: 1, pt: 0.5 }}>
-            <SegmentedControl
-                aria-label="Colour scheme"
-                onChange={setMode}
-                options={[
-                    { icon: <LightModeIcon fontSize="small" />, label: 'Light mode', value: 'light' },
-                    {
-                        icon: <SettingsBrightnessIcon fontSize="small" />,
-                        label: 'System colour scheme',
-                        value: 'system',
-                    },
-                    { icon: <DarkModeIcon fontSize="small" />, label: 'Dark mode', value: 'dark' },
-                ]}
-                value={mode ?? 'dark'} />
-        </Box>
+        <SegmentedControl
+            aria-label="Colour scheme"
+            onChange={setMode}
+            options={[
+                { icon: <LightModeIcon fontSize="small" />, label: 'Light mode', value: 'light' },
+                {
+                    icon: <SettingsBrightnessIcon fontSize="small" />,
+                    label: 'System colour scheme',
+                    value: 'system',
+                },
+                { icon: <DarkModeIcon fontSize="small" />, label: 'Dark mode', value: 'dark' },
+            ]}
+            value={mode ?? 'dark'} />
     );
 }
