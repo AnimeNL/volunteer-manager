@@ -13,6 +13,7 @@ import Box from '@mui/material/Box';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import { chipClasses } from '@mui/material/Chip';
 import CssBaseline from '@mui/material/CssBaseline';
+import { dividerClasses } from '@mui/material/Divider';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
@@ -525,6 +526,10 @@ const kThemeComponents: Partial<Components<Theme>> = {
                     borderRadius: kPillBorderRadius,
                     minHeight: 38,
                     paddingInline: theme.spacing(1.5),
+                    [`& + .${dividerClasses.root}`]: {
+                        marginBottom: theme.spacing(0.5),
+                        marginTop: theme.spacing(0.5),
+                    },
                     [`&.${menuItemClasses.selected}`]: {
                         backgroundColor: palette.secondary.main,
                         color: palette.secondary.contrastText,
