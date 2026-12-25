@@ -526,4 +526,45 @@ describe('volunteerData', () => {
             makeContext(baseOptions, { userId: 10 })).getSchedule(12);
         expect(otherWithHiddenTeam?.hasScheduledTeam).toBe(false);
     });
+
+    it('disallows offering or swapping shifts with a category tone', async () => {
+        mockReadSetting.mockResolvedValue(true);
+
+        const options: BuildTestEventStateOptions = {
+            shifts: [
+                { id: 1, teamId: 1, name: 'Briefing', categoryTone: 'Organisation',
+                    countsContribution: true },
+                { id: 2, teamId: 1, name: 'Registration Desk', countsContribution: true },
+            ],
+            assignments: [
+                { id: 101, shiftId: 1, userId: 10, startMs: kSat('14:00'), endMs: kSat('15:00') },
+                { id: 102, shiftId: 2, userId: 10, startMs: kSat('16:00'), endMs: kSat('18:00') },
+                { id: 201, shiftId: 1, userId: 20, startMs: kSat('19:00'), endMs: kSat('20:00') },
+            ],
+            teams: [
+                { id: 1, slug: 'stewards', name: 'Stewards', enableShiftSwaps: true },
+            ],
+            volunteers: [
+                { id: 10, name: 'Alex', firstName: 'Alex',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 20, name: 'Ben', firstName: 'Ben',
+                    participations: [ { teamId: 1, roleId: 1 } ] },
+            ],
+        };
+
+        mockConnection.expect('selectManyRows', () => []);
+        const ownSchedule = await new VolunteerDirectory(
+            makeContext(options, { userId: 10 })).getSchedule(10, {
+            offerSettings: { 'schedule-enable-shift-offers': true },
+        });
+        const ownBriefing = ownSchedule?.days[0]?.entries[0];
+        expect(ownBriefing?.type === 'shift' && ownBriefing.canOffer).toBe(false);
+        expect(ownBriefing?.type === 'shift' && ownBriefing.swapTeamSlug).toBeUndefined();
+
+        mockConnection.expect('selectManyRows', () => []);
+        const peerSchedule = await new VolunteerDirectory(
+            makeContext(options, { userId: 10 })).getSchedule(20);
+        const peerBriefing = peerSchedule?.days[0]?.entries[0];
+        expect(peerBriefing?.type === 'shift' && peerBriefing.swapState).toBeUndefined();
+    });
 });

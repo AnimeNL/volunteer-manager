@@ -23,6 +23,13 @@ export type { PendingShiftSwap };
 const kNameCollator = new Intl.Collator();
 
 /**
+ * Returns whether `shift` is a regular contributing shift eligible for offering or swapping.
+ */
+function isTransferableShift(shift: EventShift | undefined): shift is EventShift {
+    return Boolean(shift?.countsContribution && !shift.categoryTone);
+}
+
+/**
  * Colleague working alongside or continuing after a volunteer on a shift.
  */
 export interface VolunteerShiftPerson {
@@ -518,7 +525,7 @@ export class VolunteerDirectory {
             ? eventState.shifts.getShift(swapAssignment.shiftId)
             : undefined;
         if (!swapAssignment ||
-            !swapShift?.countsContribution ||
+            !isTransferableShift(swapShift) ||
             swapAssignment.userId !== user.id ||
             swapAssignment.teamId !== team.id ||
             swapAssignment.startMs <= nowMs ||
@@ -573,7 +580,7 @@ export class VolunteerDirectory {
                 }
 
                 const shift = eventState.shifts.getShift(assignment.shiftId);
-                if (!shift?.countsContribution)
+                if (!isTransferableShift(shift))
                     continue;
 
                 const swapState = this.#computeShiftSwapState(
@@ -885,7 +892,7 @@ export class VolunteerDirectory {
                 continue;
             }
             const ownShift = eventState.shifts.getShift(own.shiftId);
-            if (!ownShift?.countsContribution)
+            if (!isTransferableShift(ownShift))
                 continue;
 
             const viewerConflict = this.#findEarliestOverlap(
@@ -1017,7 +1024,7 @@ export class VolunteerDirectory {
             }
 
             const canOffer = options.isSelf && options.offersEnabled && isFutureShift &&
-                !isSelfOfferedBackup;
+                !isSelfOfferedBackup && isTransferableShift(shift);
             let requiresOfferApproval: boolean | undefined;
             if (canOffer) {
                 requiresOfferApproval =
@@ -1034,14 +1041,14 @@ export class VolunteerDirectory {
             const team = eventState.volunteers.getTeam(assignment.teamId);
             const pendingSwap = options.pendingSwaps?.get(assignment.id);
             const swapState = !options.isSelf && options.swapsEnabled && isFutureShift &&
-                shift.countsContribution && team?.enableShiftSwaps &&
+                isTransferableShift(shift) && team?.enableShiftSwaps &&
                 volunteerAccess.isMemberTeam(assignment.teamId)
                 ? this.#computeShiftSwapState(
                     eventState, viewerAssignments, assignments, assignment, nowMs,
                     options.pendingSwapTargets)
                 : undefined;
             const swapTeamSlug = options.isSelf && options.swapsEnabled && isFutureShift &&
-                shift.countsContribution && team?.enableShiftSwaps &&
+                isTransferableShift(shift) && team?.enableShiftSwaps &&
                 !offerStatus && !pendingSwap
                 ? team.slug
                 : undefined;

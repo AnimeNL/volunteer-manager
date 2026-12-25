@@ -38,6 +38,8 @@ vi.mock('@lib/Settings', () => ({
 
 function buildOfferRow(overrides?: Partial<{
     available: number;
+    categoryTone: string | undefined;
+    countsContribution: number;
     offerRequested: string | null;
     requireApproval: number;
     start: string;
@@ -45,6 +47,8 @@ function buildOfferRow(overrides?: Partial<{
 }>) {
     return {
         available: 0,
+        categoryTone: undefined,
+        countsContribution: 1,
         end: '2026-06-05 16:00:00',
         offerRequested: null,
         requireApproval: 0,
@@ -233,5 +237,22 @@ describe('VolunteerShiftOfferActions', () => {
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
         expect(notifySpy).toHaveBeenCalledTimes(1);
         notifySpy.mockRestore();
+    });
+
+    it('rejects offering non-contributing or toned shifts', async () => {
+        for (const row of [
+            buildOfferRow({ countsContribution: 0 }),
+            buildOfferRow({ categoryTone: 'Organisation' }),
+        ]) {
+            mockConnection.expect('beginTransaction');
+            mockConnection.expect('selectOneRow', () => row);
+            mockConnection.expect('commit');
+
+            expect(await offerShift({ event: '2026', scheduleId: 101 })).toEqual({
+                success: false,
+                error: 'This shift cannot be offered for cover.',
+            });
+        }
+        expect(mockInvalidateCache).not.toHaveBeenCalled();
     });
 });

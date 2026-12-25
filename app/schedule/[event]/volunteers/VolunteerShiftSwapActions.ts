@@ -122,6 +122,7 @@ async function selectSwapShiftRow(tx: ScheduleDbTransaction, eventId: number, sc
             .and(tSchedule.scheduleDeleted.isNull()))
         .select({
             available: tSchedule.scheduleAvailable,
+            categoryTone: tShiftsCategories.shiftCategoryTone,
             countsContribution: tShiftsCategories.shiftCategoryCountContribution,
             enableShiftSwaps: tTeams.teamFlagEnableShiftSwaps,
             end: tSchedule.scheduleTimeEnd,
@@ -189,8 +190,11 @@ export async function createShiftSwap(formData: unknown) {
 
         const reqShift = eventState.shifts.getShift(req.shiftId);
         const tgtShift = eventState.shifts.getShift(tgt.shiftId);
-        if (!reqShift?.countsContribution || !tgtShift?.countsContribution)
-            return { success: false, error: 'Only contributing shifts can be swapped.' };
+        if (!reqShift?.countsContribution || !tgtShift?.countsContribution ||
+            reqShift.categoryTone !== undefined || tgtShift.categoryTone !== undefined)
+        {
+            return { success: false, error: 'Only regular contributing shifts can be swapped.' };
+        }
 
         if (req.shiftId === tgt.shiftId && req.startMs === tgt.startMs && req.endMs === tgt.endMs)
             return { success: false, error: 'You’re already scheduled for this exact shift.' };
@@ -405,8 +409,12 @@ export async function respondShiftSwap(formData: unknown) {
                 return { error: 'One of these shifts has changed and can no longer be swapped.' };
             }
 
-            if (!reqRow.enableShiftSwaps || !reqRow.countsContribution || !tgtRow.countsContribution)
+            if (!reqRow.enableShiftSwaps || !reqRow.countsContribution ||
+                !tgtRow.countsContribution || reqRow.categoryTone !== undefined ||
+                tgtRow.categoryTone !== undefined)
+            {
                 return { error: 'These shifts are no longer eligible for swapping.' };
+            }
 
             if (reqRow.available || reqRow.offerRequested !== undefined ||
                 tgtRow.available || tgtRow.offerRequested !== undefined)

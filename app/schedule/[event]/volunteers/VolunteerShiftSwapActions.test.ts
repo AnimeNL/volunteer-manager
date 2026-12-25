@@ -80,12 +80,21 @@ function buildSwapEventState(options?: { enableShiftSwaps?: boolean }) {
                 startMs: ms('2026-06-07T14:00:00Z'),
                 endMs: ms('2026-06-07T16:00:00Z'),
             },
+            {
+                id: 108,
+                shiftId: 5,
+                userId: 99,
+                startMs: ms('2026-06-06T17:00:00Z'),
+                endMs: ms('2026-06-06T18:00:00Z'),
+            },
         ],
         shifts: [
             { id: 1, teamId: 3, name: 'Registration Desk', countsContribution: true },
             { id: 2, teamId: 3, name: 'Game Room', countsContribution: true },
             { id: 3, teamId: 3, name: 'Main Hall', countsContribution: true },
             { id: 4, teamId: 3, name: 'Photo Shoot', countsContribution: false },
+            { id: 5, teamId: 3, name: 'Special Ceremony', categoryTone: 'Highlight',
+                countsContribution: true },
         ],
         teams: [
             {
@@ -104,6 +113,7 @@ function buildSwapEventState(options?: { enableShiftSwaps?: boolean }) {
 
 function buildDbShiftRow(overrides?: Partial<{
     available: number;
+    categoryTone: string | undefined;
     countsContribution: number;
     enableShiftSwaps: number;
     end: string;
@@ -115,6 +125,7 @@ function buildDbShiftRow(overrides?: Partial<{
 }>) {
     return {
         available: 0,
+        categoryTone: undefined,
         countsContribution: 1,
         enableShiftSwaps: 1,
         end: '2026-06-05 16:00:00',
@@ -221,7 +232,17 @@ describe('VolunteerShiftSwapActions', () => {
         });
         expect(nonContrib).toEqual({
             success: false,
-            error: 'Only contributing shifts can be swapped.',
+            error: 'Only regular contributing shifts can be swapped.',
+        });
+
+        const toned = await createShiftSwap({
+            event: '2026',
+            requesterScheduleId: 101,
+            targetScheduleId: 108,
+        });
+        expect(toned).toEqual({
+            success: false,
+            error: 'Only regular contributing shifts can be swapped.',
         });
 
         const clashing = await createShiftSwap({

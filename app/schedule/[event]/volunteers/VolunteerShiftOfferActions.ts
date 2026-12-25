@@ -16,7 +16,8 @@ import { formatTimeRange, toEventTime } from '../lib/programTime';
 import { invalidateCache } from '@lib/cache';
 import { readSetting, readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
-import db, { kScheduleMutation, tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
+import db, { kScheduleMutation, tSchedule, tScheduleLogs, tShifts, tShiftsCategories, tTeams }
+    from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `offerShift` and `cancelShiftOffer`.
@@ -35,6 +36,8 @@ async function selectShiftOfferRow(
         .innerJoin(tShifts)
             .on(tShifts.shiftId.equals(tSchedule.shiftId)
                 .and(tShifts.shiftDeleted.isNull()))
+        .innerJoin(tShiftsCategories)
+            .on(tShiftsCategories.shiftCategoryId.equals(tShifts.shiftCategoryId))
         .innerJoin(tTeams)
             .on(tTeams.teamId.equals(tShifts.teamId))
         .where(tSchedule.scheduleId.equals(scheduleId)
@@ -42,6 +45,8 @@ async function selectShiftOfferRow(
             .and(tSchedule.scheduleDeleted.isNull()))
         .select({
             available: tSchedule.scheduleAvailable,
+            categoryTone: tShiftsCategories.shiftCategoryTone,
+            countsContribution: tShiftsCategories.shiftCategoryCountContribution,
             end: tSchedule.scheduleTimeEnd,
             offerRequested: tSchedule.scheduleOfferRequested,
             requireApproval: tTeams.teamFlagShiftOfferApproval,
@@ -225,6 +230,9 @@ export async function offerShift(formData: unknown) {
             const row = await selectShiftOfferRow(tx, event.id, data.scheduleId);
             if (!row || row.userId !== user.id)
                 return { error: 'This shift is no longer assigned to you.' };
+
+            if (!row.countsContribution || row.categoryTone !== undefined)
+                return { error: 'This shift cannot be offered for cover.' };
 
             if (row.start.epochMilliseconds <= currentTime.epochMilliseconds)
                 return { error: 'This shift has already started or finished.' };
