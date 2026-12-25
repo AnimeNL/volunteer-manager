@@ -71,7 +71,7 @@ describe('VolunteerShiftOfferActions', () => {
         vi.clearAllMocks();
         mockReadSettings.mockResolvedValue({
             'schedule-enable-shift-offers': true,
-            'schedule-shift-offer-approval-cutoff-minutes': 30,
+            'schedule-shift-offer-cutoff-minutes': 30,
         });
         mockRequireAuth.mockResolvedValue({
             currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
@@ -82,30 +82,95 @@ describe('VolunteerShiftOfferActions', () => {
         });
     });
 
-    it('requires approval when the team flag is on or shift is within the cut-off', async () => {
-        for (const row of [
-            buildOfferRow({ requireApproval: 1 }),
-            buildOfferRow({ start: '2026-06-05 12:15:00' }),
-        ]) {
-            mockPublish.mockClear();
-            mockConnection.expect('beginTransaction');
-            mockConnection.expect('selectOneRow', () => row);
-            mockConnection.expect('update', (_query, params) => {
-                expect(params[0]).toBe(false);
-                return 1;
-            });
-            mockConnection.expect('insert', () => 1);
-            mockConnection.expect('commit');
+    it('requires approval when the team flag is on', async () => {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => buildOfferRow({ requireApproval: 1 }));
+        mockConnection.expect('selectManyRows', () => []);
+        mockConnection.expect('update', (_query, params) => {
+            expect(params[0]).toBe(false);
+            return 1;
+        });
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('commit');
 
-            const result = await offerShift({ event: '2026', scheduleId: 101 });
-            await flushAfter();
-            expect(result).toEqual({ close: true, refresh: true, success: true });
-            expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({
-                type: 'ShiftOffer',
-                typeId: 3,
-                sourceUserId: 42,
-            }));
-        }
+        const result = await offerShift({ event: '2026', scheduleId: 101 });
+        await flushAfter();
+        expect(result).toEqual({
+            close: true,
+            redirect: '/schedule/2026/schedule?shift=101',
+            refresh: true,
+            success: true,
+        });
+        expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'ShiftOffer',
+            typeId: 3,
+            sourceUserId: 42,
+        }));
+    });
+
+    it('rejects offering a shift inside the cut-off window', async () => {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow',
+            () => buildOfferRow({ start: '2026-06-05 12:15:00' }));
+        mockConnection.expect('commit');
+
+        const result = await offerShift({ event: '2026', scheduleId: 101 });
+        await flushAfter();
+        expect(result).toEqual({
+            success: false,
+            error:
+                'This shift starts too soon to offer to anyone. Swap directly with a ' +
+                'teammate or contact a team lead.',
+        });
+        expect(mockInvalidateCache).not.toHaveBeenCalled();
+        expect(mockPublish).not.toHaveBeenCalled();
+    });
+
+    it('blocks offering when an active pending outgoing swap exists, but ignores stale ones',
+        async () =>
+    {
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => buildOfferRow());
+        mockConnection.expect('selectManyRows', () => [
+            {
+                liveTargetUserId: 99,
+                requesterUserId: 42,
+                targetStart: '2026-06-05 16:00:00',
+                targetUserId: 99,
+            },
+        ]);
+        mockConnection.expect('commit');
+
+        expect(await offerShift({ event: '2026', scheduleId: 101 })).toEqual({
+            success: false,
+            error: 'Cancel your pending swap before offering this shift.',
+        });
+        expect(mockInvalidateCache).not.toHaveBeenCalled();
+
+        // Stale pending swap (target shift already started) does not block offering:
+        mockConnection.expect('beginTransaction');
+        mockConnection.expect('selectOneRow', () => buildOfferRow());
+        mockConnection.expect('selectManyRows', () => [
+            {
+                liveTargetUserId: 99,
+                requesterUserId: 42,
+                targetStart: '2026-06-05 11:00:00',
+                targetUserId: 99,
+            },
+        ]);
+        mockConnection.expect('update', (_query, params) => {
+            expect(params[0]).toBe(true);
+            return 1;
+        });
+        mockConnection.expect('insert', () => 1);
+        mockConnection.expect('commit');
+
+        expect(await offerShift({ event: '2026', scheduleId: 101 })).toEqual({
+            close: true,
+            redirect: '/schedule/2026/schedule?shift=101',
+            refresh: true,
+            success: true,
+        });
     });
 
     it('auto-publishes a shift offer when team approval is off and outside the cut-off',
@@ -113,6 +178,7 @@ describe('VolunteerShiftOfferActions', () => {
     {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow', () => buildOfferRow());
+        mockConnection.expect('selectManyRows', () => []);
         mockConnection.expect('update', (_query, params) => {
             expect(params[0]).toBe(true);
             return 1;
@@ -122,7 +188,12 @@ describe('VolunteerShiftOfferActions', () => {
 
         const result = await offerShift({ event: '2026', scheduleId: 101 });
         await flushAfter();
-        expect(result).toEqual({ close: true, refresh: true, success: true });
+        expect(result).toEqual({
+            close: true,
+            redirect: '/schedule/2026/schedule?shift=101',
+            refresh: true,
+            success: true,
+        });
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
         expect(mockPublish).not.toHaveBeenCalled();
     });

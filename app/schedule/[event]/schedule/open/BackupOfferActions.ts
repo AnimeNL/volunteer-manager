@@ -185,14 +185,14 @@ export async function offerBackupShift(formData: unknown) {
 
 /**
  * Server Action allowing a volunteer to cancel a future backup shift they offered themselves,
- * prior to the configured approval cut-off window.
+ * prior to the configured offer cut-off window.
  */
 export async function cancelBackupShift(formData: unknown) {
     return executeServerAction(formData, kCancelBackupShiftData, async (data, props) => {
         const [ { currentTime, event, eventState, user }, cutoffMinutesSetting ] =
             await Promise.all([
                 requireScheduleAccess(props.authenticationContext, data.event),
-                readSetting('schedule-shift-offer-approval-cutoff-minutes'),
+                readSetting('schedule-shift-offer-cutoff-minutes'),
             ]);
 
         if (!eventState)

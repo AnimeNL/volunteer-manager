@@ -314,7 +314,7 @@ export class VolunteerDirectory {
         options?: {
             offerSettings?: Partial<Pick<
                 Settings,
-                'schedule-enable-shift-offers' | 'schedule-shift-offer-approval-cutoff-minutes'
+                'schedule-enable-shift-offers' | 'schedule-shift-offer-cutoff-minutes'
             >>;
         },
     ): Promise<VolunteerScheduleData | undefined>
@@ -327,7 +327,7 @@ export class VolunteerDirectory {
             isSelf
                 ? (options?.offerSettings ?? readSettings([
                     'schedule-enable-shift-offers',
-                    'schedule-shift-offer-approval-cutoff-minutes',
+                    'schedule-shift-offer-cutoff-minutes',
                 ]))
                 : Promise.resolve(undefined),
             readSetting('schedule-enable-shift-swaps'),
@@ -399,7 +399,7 @@ export class VolunteerDirectory {
         const shiftEntries = this.#collectVisibleShiftEntries(
             state, targetUserId, nowMs, {
                 cutoffMinutes:
-                    offerSettings?.['schedule-shift-offer-approval-cutoff-minutes'] ?? 30,
+                    offerSettings?.['schedule-shift-offer-cutoff-minutes'] ?? 30,
                 isSelf,
                 offersEnabled: !!offerSettings?.['schedule-enable-shift-offers'],
                 pendingSwapTargets,
@@ -546,7 +546,7 @@ export class VolunteerDirectory {
             readSettings([
                 'schedule-enable-shift-offers',
                 'schedule-enable-shift-swaps',
-                'schedule-shift-offer-approval-cutoff-minutes',
+                'schedule-shift-offer-cutoff-minutes',
             ]),
             new ShiftSwapStore(event, eventState, nowMs).getPendingOutgoingSwapTargets(user.id),
         ]);
@@ -554,16 +554,16 @@ export class VolunteerDirectory {
         if (!settings['schedule-enable-shift-swaps'])
             return undefined;
 
-        const cutoffMinutes = settings['schedule-shift-offer-approval-cutoff-minutes'] ?? 30;
+        const cutoffMinutes = settings['schedule-shift-offer-cutoff-minutes'] ?? 30;
         const withinCutoff =
             cutoffMinutes > 0 && swapAssignment.startMs - nowMs <= cutoffMinutes * 60 * 1000;
 
         const swapStart = toEventTime(swapAssignment.startMs, eventState.timeZone);
         const swapEnd = toEventTime(swapAssignment.endMs, eventState.timeZone);
         const offerInfo = {
-            canOffer: Boolean(settings['schedule-enable-shift-offers']),
+            canOffer: Boolean(settings['schedule-enable-shift-offers']) && !withinCutoff,
             fullTime: formatTimeRange(swapStart, swapEnd, { includeDay: true }),
-            requiresOfferApproval: withinCutoff || Boolean(team.shiftOfferApproval),
+            requiresOfferApproval: Boolean(team.shiftOfferApproval),
             title: swapShift.name,
         };
 
@@ -1033,11 +1033,10 @@ export class VolunteerDirectory {
             }
 
             const canOffer = options.isSelf && options.offersEnabled && isFutureShift &&
-                !isSelfOfferedBackup && isTransferableShift(shift);
+                !isSelfOfferedBackup && !withinCutoff && isTransferableShift(shift);
             let requiresOfferApproval: boolean | undefined;
             if (canOffer) {
                 requiresOfferApproval =
-                    withinCutoff ||
                     Boolean(eventState.volunteers.getTeam(assignment.teamId)?.shiftOfferApproval);
             }
 

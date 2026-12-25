@@ -508,14 +508,14 @@ export const kSettingsConfiguration = {
                     'via shareable invite links from the schedule portal',
             },
             {
-                setting: 'schedule-shift-offer-approval-cutoff-minutes',
+                setting: 'schedule-shift-offer-cutoff-minutes',
                 type: 'number',
                 defaultValue: 30,
 
-                label: 'Shift marketplace: Approval cut-off (minutes)',
+                label: 'Shift marketplace: Offer cut-off (minutes)',
                 description:
-                    'Minutes before a shift starts at which lead approval is always required ' +
-                    'for shift offers, regardless of team settings. Set to 0 to disable.',
+                    'Minutes before a shift starts at which open shift offers and backup ' +
+                    'cancellations are closed (direct swaps remain allowed). Set to 0 to disable.',
             },
             {
                 setting: 'schedule-enable-backup-offers',

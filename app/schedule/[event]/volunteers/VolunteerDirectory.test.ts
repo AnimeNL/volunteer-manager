@@ -19,7 +19,7 @@ vi.mock('@lib/Settings', () => ({
     readSettings: async (settings: string[]) => {
         const result: Record<string, unknown> = {};
         for (const setting of settings) {
-            result[setting] = setting === 'schedule-shift-offer-approval-cutoff-minutes'
+            result[setting] = setting === 'schedule-shift-offer-cutoff-minutes'
                 ? 30
                 : await mockReadSetting(setting);
         }

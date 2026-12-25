@@ -13,11 +13,12 @@ import { Publish, kSubscriptionType } from '@lib/subscriptions';
 import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
 import { executeServerAction } from '@lib/serverAction';
 import { formatTimeRange, toEventTime } from '../lib/programTime';
+import { getSchedulePath } from '../lib/navigationTypes';
 import { invalidateCache } from '@lib/cache';
 import { readSetting, readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
-import db, { kScheduleMutation, tSchedule, tScheduleLogs, tShifts, tShiftsCategories, tTeams }
-    from '@lib/database';
+import db, { kScheduleMutation, kScheduleSwapStatus, tSchedule, tScheduleLogs,
+    tScheduleSwaps, tShifts, tShiftsCategories, tTeams } from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `offerShift` and `cancelShiftOffer`.
@@ -216,14 +217,14 @@ export async function offerShift(formData: unknown) {
             requireScheduleAccess(props.authenticationContext, data.event),
             readSettings([
                 'schedule-enable-shift-offers',
-                'schedule-shift-offer-approval-cutoff-minutes',
+                'schedule-shift-offer-cutoff-minutes',
             ]),
         ]);
 
         if (!eventState || !settings['schedule-enable-shift-offers'])
             return { success: false, error: 'Shift offers are not enabled for this event.' };
 
-        const cutoffMinutes = settings['schedule-shift-offer-approval-cutoff-minutes'] ?? 30;
+        const cutoffMinutes = settings['schedule-shift-offer-cutoff-minutes'] ?? 30;
         const cutoffMs = cutoffMinutes > 0 ? cutoffMinutes * 60 * 1000 : 0;
 
         const result = await db.transaction(async tx => {
@@ -241,7 +242,41 @@ export async function offerShift(formData: unknown) {
                 return { error: 'An offer has already been requested for this shift.' };
 
             const msUntilShift = row.start.epochMilliseconds - currentTime.epochMilliseconds;
-            const needsLeadApproval = row.requireApproval || (cutoffMs > 0 && msUntilShift <= cutoffMs);
+            if (cutoffMs > 0 && msUntilShift <= cutoffMs) {
+                return {
+                    error:
+                        'This shift starts too soon to offer to anyone. Swap directly with a ' +
+                        'teammate or contact a team lead.',
+                };
+            }
+
+            const tTargetSchedule = tSchedule.forUseInLeftJoinAs('target_schedule');
+            const pendingSwaps = await tx.selectFrom(tScheduleSwaps)
+                .leftJoin(tTargetSchedule)
+                    .on(tTargetSchedule.scheduleId.equals(tScheduleSwaps.targetScheduleId)
+                        .and(tTargetSchedule.eventId.equals(event.id))
+                        .and(tTargetSchedule.scheduleDeleted.isNull()))
+                .where(tScheduleSwaps.eventId.equals(event.id)
+                    .and(tScheduleSwaps.requesterScheduleId.equals(data.scheduleId))
+                    .and(tScheduleSwaps.swapStatus.equals(kScheduleSwapStatus.Pending)))
+                .select({
+                    liveTargetUserId: tTargetSchedule.userId,
+                    requesterUserId: tScheduleSwaps.requesterUserId,
+                    targetStart: tTargetSchedule.scheduleTimeStart,
+                    targetUserId: tScheduleSwaps.targetUserId,
+                })
+                .executeSelectMany();
+
+            const hasActivePendingSwap = pendingSwaps.some(swap =>
+                swap.requesterUserId === user.id &&
+                swap.liveTargetUserId === swap.targetUserId &&
+                swap.targetStart !== undefined &&
+                swap.targetStart !== null &&
+                swap.targetStart.epochMilliseconds > currentTime.epochMilliseconds);
+            if (hasActivePendingSwap)
+                return { error: 'Cancel your pending swap before offering this shift.' };
+
+            const needsLeadApproval = row.requireApproval;
 
             const affectedRows = await tx.update(tSchedule)
                 .set({
@@ -319,7 +354,8 @@ export async function offerShift(formData: unknown) {
             }));
         }
 
-        return { close: true, refresh: true, success: true };
+        const redirect = `${getSchedulePath(event.slug, '/schedule')}?shift=${data.scheduleId}`;
+        return { close: true, redirect, refresh: true, success: true };
     });
 }
 

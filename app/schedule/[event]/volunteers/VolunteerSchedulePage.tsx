@@ -64,7 +64,7 @@ export async function VolunteerSchedulePage(props: {
             'schedule-enable-calendar-subscription',
             'schedule-enable-open-shifts',
             'schedule-enable-shift-offers',
-            'schedule-shift-offer-approval-cutoff-minutes',
+            'schedule-shift-offer-cutoff-minutes',
         ])
         : undefined;
 
