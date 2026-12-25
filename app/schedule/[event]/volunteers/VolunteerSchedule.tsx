@@ -9,20 +9,25 @@ import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import Diversity3OutlinedIcon from '@mui/icons-material/Diversity3Outlined';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import LabelImportantOutlinedIcon from '@mui/icons-material/LabelImportantOutlined';
+import RestaurantOutlinedIcon from '@mui/icons-material/RestaurantOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 
+import type { ShiftCategoryTone } from '@lib/database';
 import type { ShiftOfferStatus, VolunteerScheduleData, VolunteerScheduleEntry }
     from './VolunteerDirectory';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableScheduleGroup, ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
-import { StatusIcon } from '../components/ScheduleRowPrimitives';
+import { type ScheduleRowAccent, StatusIcon } from '../components/ScheduleRowPrimitives';
 import { VolunteerNotesCard } from './VolunteerNotesCard';
 import { VolunteerNotesEditor } from './VolunteerNotesEditor';
 import { VolunteerShiftDetails } from './VolunteerShiftDetails';
@@ -93,10 +98,32 @@ function renderOpenShiftsButton(options: {
 }
 
 /**
- * Builds the leading icon for a schedule row (star for favourited events, calendar note for shifts
- * when shifts and favourited events appear together).
+ * M3 tonal accent and semantic icon mapping for each configured shift category tone.
+ */
+const kShiftTonePresentation: Record<ShiftCategoryTone, {
+    accent: ScheduleRowAccent;
+    icon: typeof GroupsOutlinedIcon;
+}> = {
+    Highlight: { accent: 'tileAccentC', icon: LabelImportantOutlinedIcon },
+    Meal: { accent: 'tileAccentF', icon: RestaurantOutlinedIcon },
+    Organisation: { accent: 'tileAccentD', icon: GroupsOutlinedIcon },
+    Social: { accent: 'tileAccentE', icon: Diversity3OutlinedIcon },
+};
+
+/**
+ * Builds the leading icon for a schedule row (star for favourited events, semantic tone icon for
+ * accented shifts, or calendar note for shifts when shifts and favourited events appear together).
  */
 function renderEntryIcon(entry: VolunteerScheduleEntry): React.ReactNode {
+    if (entry.type === 'shift' && entry.categoryTone) {
+        const { accent, icon: Icon } = kShiftTonePresentation[entry.categoryTone];
+        return (
+            <Icon
+                fontSize="small"
+                sx={{ color: entry.isPast ? 'text.disabled' : `m3.${accent}.icon` }} />
+        );
+    }
+
     const isFavourite = entry.type === 'favourite';
     const Icon = isFavourite ? StarIcon : EventNoteOutlinedIcon;
     const color = entry.isPast ? 'text.disabled' : (isFavourite ? 'text.secondary' : 'primary.main');
@@ -235,13 +262,17 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
             title={day.label}
             variant="segmented">
             { day.entries.map(entry => {
-                const leading = hasMixedEntries || entry.type === 'favourite'
+                const tone = entry.type === 'shift' && entry.categoryTone
+                    ? kShiftTonePresentation[entry.categoryTone]
+                    : undefined;
+                const leading = hasMixedEntries || entry.type === 'favourite' || !!tone
                     ? renderEntryIcon(entry)
                     : undefined;
                 if (entry.type === 'shift') {
                     return (
                         <ExpandableScheduleRow
                             key={`s/${entry.assignmentId}`}
+                            accent={tone?.accent}
                             leading={leading}
                             progress={entry.progress}
                             queryValue={String(entry.assignmentId)}

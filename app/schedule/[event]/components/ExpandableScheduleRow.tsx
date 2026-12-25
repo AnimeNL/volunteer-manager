@@ -13,8 +13,8 @@ import Collapse from '@mui/material/Collapse';
 import { styled } from '@mui/material/styles';
 
 import type { ScheduleListRowState } from './ScheduleListContext';
-import { ExpandChevron, ScheduleRowContent, scheduleRowHoverVariants, scheduleRowStripeVariants,
-    scheduleRowSurfaceVariants } from './ScheduleRowPrimitives';
+import { type ScheduleRowAccent, ExpandChevron, ScheduleRowContent, scheduleRowHoverVariants,
+    scheduleRowStripeVariants, scheduleRowSurfaceVariants } from './ScheduleRowPrimitives';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 import { useScheduleListContext } from './ScheduleListContext';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
@@ -66,6 +66,11 @@ export function ExpandableScheduleGroup(
  * Props accepted by the `<ExpandableScheduleRow>` component.
  */
 interface ExpandableScheduleRowProps {
+    /**
+     * Optional M3 analogous tile accent applied to non-subdued rows (e.g. shift category tones).
+     */
+    accent?: ScheduleRowAccent;
+
     /**
      * Whether expanding a `'default'` row applies the tonal `secondary.main` highlight. Defaults to
      * `true`. Set to `false` when `'active'` is the sole semantic highlight (e.g. unread Duty Book
@@ -127,6 +132,7 @@ interface ExpandableScheduleRowProps {
  */
 export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableScheduleRowProps>) {
     const {
+        accent,
         children,
         highlightOnExpand = true,
         id,
@@ -159,6 +165,7 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
 
     return (
         <ExpandableRoot
+            accent={isSubdued ? undefined : accent}
             data-active={resolvedState === 'active' || undefined}
             expanded={expanded}
             highlightOnExpand={highlightOnExpand}
@@ -168,6 +175,7 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
             rowState={resolvedState}
             segmented={segmented}>
             <HeaderButton
+                accent={isSubdued ? undefined : accent}
                 aria-controls={expanded ? panelId : undefined}
                 aria-expanded={expanded}
                 expanded={expanded}
@@ -175,8 +183,10 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
                 rowState={resolvedState}
                 segmented={segmented}>
                 <ScheduleRowContent
+                    accent={isSubdued ? undefined : accent}
                     endAdornment={
                         <ExpandChevron
+                            accent={isSubdued ? undefined : accent}
                             expanded={expanded}
                             fontSize="small"
                             highlighted={highlighted}
@@ -199,6 +209,7 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
 }
 
 interface ExpandableStyleProps {
+    accent?: ScheduleRowAccent;
     expanded: boolean;
     highlightOnExpand?: boolean;
     isHidden?: boolean;
@@ -207,6 +218,7 @@ interface ExpandableStyleProps {
 }
 
 const isStyleProp = (prop: PropertyKey) =>
+    prop !== 'accent' &&
     prop !== 'expanded' &&
     prop !== 'highlightOnExpand' &&
     prop !== 'isHidden' &&
@@ -241,6 +253,29 @@ const ExpandableRoot = styled(Box, {
                     backgroundColor: mixColor(palette.secondary.main, 35, mutedRowSurface(theme)),
                 },
             },
+            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
+                accent => ({
+                    props: (props: ExpandableStyleProps) =>
+                        props.accent === accent &&
+                        props.rowState !== 'muted' &&
+                        props.rowState !== 'past',
+                    style: {
+                        backgroundColor: palette.m3[accent].background,
+                        color: palette.m3[accent].text,
+                    },
+                })),
+            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
+                accent => ({
+                    props: (props: ExpandableStyleProps) =>
+                        props.accent === accent &&
+                        props.expanded &&
+                        props.rowState !== 'muted' &&
+                        props.rowState !== 'past',
+                    style: {
+                        backgroundColor: mixColor(
+                            palette.m3[accent].text, 6, palette.m3[accent].background),
+                    },
+                })),
             ...scheduleRowStripeVariants(theme),
         ],
     };
@@ -263,6 +298,22 @@ const HeaderButton = styled(ButtonBase, {
         '&:hover': {
             backgroundColor: palette.action.hover,
         },
-        variants: scheduleRowHoverVariants(theme, /* whenCollapsed= */ true),
+        variants: [
+            ...scheduleRowHoverVariants(theme, /* whenCollapsed= */ true),
+            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
+                accent => ({
+                    props: (props: ExpandableStyleProps) =>
+                        props.accent === accent &&
+                        !props.expanded &&
+                        props.rowState !== 'muted' &&
+                        props.rowState !== 'past',
+                    style: {
+                        '&:hover': {
+                            backgroundColor: mixColor(
+                                palette.m3[accent].text, 8, palette.m3[accent].background),
+                        },
+                    },
+                })),
+        ],
     };
 });

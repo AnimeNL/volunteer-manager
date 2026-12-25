@@ -9,7 +9,7 @@ import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import LinearProgress from '@mui/material/LinearProgress';
+import LinearProgress, { linearProgressClasses } from '@mui/material/LinearProgress';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import Stack from '@mui/material/Stack';
 import StarIcon from '@mui/icons-material/Star';
@@ -22,6 +22,11 @@ import type { ScheduleListRowState } from './ScheduleListContext';
 import { cardHoverSurface, mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 
 import { kSegmentedRowBorderRadiusPx } from '../Constants';
+
+/**
+ * Supported M3 analogous tile accent roles for tinted schedule rows.
+ */
+export type ScheduleRowAccent = 'tileAccentC' | 'tileAccentD' | 'tileAccentE' | 'tileAccentF';
 
 /**
  * Supported colour roles for `<ScheduleRowProgress>`.
@@ -38,11 +43,32 @@ export function clampProgress(value: number): number {
 /**
  * Hairline progress track displayed beneath active or bounded schedule rows.
  */
-const ScheduleRowProgress = styled(LinearProgress)(({ theme }) => ({
-    backgroundColor: mixColor((theme.vars || theme).palette.text.primary, 10),
-    height: 2,
-    marginTop: theme.spacing(0.75),
-}));
+const ScheduleRowProgress = styled(LinearProgress, {
+    shouldForwardProp: prop => prop !== 'accent',
+})<{ accent?: ScheduleRowAccent }>(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        backgroundColor: mixColor(palette.text.primary, 10),
+        height: 2,
+        marginTop: theme.spacing(0.75),
+        variants: [
+            ...(Object.keys({
+                tileAccentC: true,
+                tileAccentD: true,
+                tileAccentE: true,
+                tileAccentF: true,
+            }) as ScheduleRowAccent[]).map(accent => ({
+                props: { accent },
+                style: {
+                    [`& .${linearProgressClasses.bar}`]: {
+                        backgroundColor: palette.m3[accent].icon,
+                    },
+                },
+            })),
+        ],
+    };
+});
 
 /**
  * Colour tone for `<StatusIcon>`.
@@ -208,6 +234,7 @@ export function AdultsOnlyStatusBadge({ state = 'default' }: RowStatusIconProps)
  * Props accepted by the shared `<ScheduleRowContent>` layout helper.
  */
 interface ScheduleRowContentProps {
+    accent?: ScheduleRowAccent;
     badge?: React.ReactNode;
     endAdornment?: React.ReactNode;
     highlighted: boolean;
@@ -227,6 +254,7 @@ interface ScheduleRowContentProps {
  */
 export function ScheduleRowContent(props: ScheduleRowContentProps) {
     const {
+        accent,
         badge,
         endAdornment,
         highlighted,
@@ -261,6 +289,7 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
                 <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
                         <RowTitle
+                            accent={isSubdued ? undefined : accent}
                             hasSubtitle={!!subtitle}
                             highlighted={!isSubdued && highlighted}
                             isMuted={isMuted}
@@ -284,6 +313,7 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
                         {trailingAdornment}
                         { !!trailing &&
                             <RowTrailing
+                                accent={isSubdued ? undefined : accent}
                                 highlighted={!isSubdued && highlighted}
                                 isMuted={isMuted}
                                 isPast={isPast}
@@ -295,6 +325,7 @@ export function ScheduleRowContent(props: ScheduleRowContentProps) {
             </Stack>
             { clampedProgress !== undefined &&
                 <ScheduleRowProgress
+                    accent={isSubdued ? undefined : accent}
                     color={progressColor}
                     value={clampedProgress}
                     variant="determinate" /> }
@@ -425,8 +456,18 @@ export function scheduleRowHoverVariants(theme: Theme, whenCollapsed = false) {
 
 const RowTitle = styled(Typography, {
     shouldForwardProp: prop =>
-        prop !== 'hasSubtitle' && prop !== 'highlighted' && prop !== 'isMuted' && prop !== 'isPast',
-})<{ hasSubtitle: boolean; highlighted: boolean; isMuted: boolean; isPast: boolean }>(({ theme }) => {
+        prop !== 'accent' &&
+        prop !== 'hasSubtitle' &&
+        prop !== 'highlighted' &&
+        prop !== 'isMuted' &&
+        prop !== 'isPast',
+})<{
+    accent?: ScheduleRowAccent;
+    hasSubtitle: boolean;
+    highlighted: boolean;
+    isMuted: boolean;
+    isPast: boolean;
+}>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -456,13 +497,26 @@ const RowTitle = styled(Typography, {
                     textDecoration: 'line-through',
                 },
             },
+            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
+                accent => ({
+                    props: { accent },
+                    style: {
+                        color: palette.m3[accent].text,
+                    },
+                })),
         ],
     };
 });
 
 const RowTrailing = styled(Typography, {
-    shouldForwardProp: prop => prop !== 'highlighted' && prop !== 'isMuted' && prop !== 'isPast',
-})<{ highlighted: boolean; isMuted: boolean; isPast: boolean }>(({ theme }) => {
+    shouldForwardProp: prop =>
+        prop !== 'accent' && prop !== 'highlighted' && prop !== 'isMuted' && prop !== 'isPast',
+})<{
+    accent?: ScheduleRowAccent;
+    highlighted: boolean;
+    isMuted: boolean;
+    isPast: boolean;
+}>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -489,6 +543,23 @@ const RowTrailing = styled(Typography, {
                     textDecoration: 'line-through',
                 },
             },
+            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
+                accent => ({
+                    props: { accent },
+                    style: {
+                        color: palette.m3[accent].text,
+                        opacity: 0.85,
+                    },
+                })),
+            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
+                accent => ({
+                    props: { accent, highlighted: true },
+                    style: {
+                        color: palette.m3[accent].text,
+                        fontWeight: 600,
+                        opacity: 1,
+                    },
+                })),
         ],
     };
 });
@@ -497,6 +568,7 @@ const RowTrailing = styled(Typography, {
  * Props accepted by `<ExpandChevron>`.
  */
 interface ExpandChevronProps {
+    accent?: ScheduleRowAccent;
     expanded: boolean;
     fontSize?: SvgIconProps['fontSize'];
     highlighted?: boolean;
@@ -510,10 +582,11 @@ interface ExpandChevronProps {
  * Animates the transform on an HTML wrapper so compositing avoids repainting the SVG layer.
  */
 export function ExpandChevron(props: ExpandChevronProps) {
-    const { expanded, fontSize, highlighted, isActive, isPast, sx } = props;
+    const { accent, expanded, fontSize, highlighted, isActive, isPast, sx } = props;
 
     return (
         <ExpandChevronWrapper
+            accent={isPast ? undefined : accent}
             aria-hidden="true"
             expanded={expanded}
             highlighted={highlighted}
@@ -527,41 +600,58 @@ export function ExpandChevron(props: ExpandChevronProps) {
 
 const ExpandChevronWrapper = styled('span', {
     shouldForwardProp: prop =>
-        prop !== 'expanded' && prop !== 'highlighted' && prop !== 'isActive' && prop !== 'isPast',
-})<{ expanded: boolean; highlighted?: boolean; isActive?: boolean; isPast?: boolean }>(
-    ({ theme }) => {
-        const palette = (theme.vars || theme).palette;
+        prop !== 'accent' &&
+        prop !== 'expanded' &&
+        prop !== 'highlighted' &&
+        prop !== 'isActive' &&
+        prop !== 'isPast',
+})<{
+    accent?: ScheduleRowAccent;
+    expanded: boolean;
+    highlighted?: boolean;
+    isActive?: boolean;
+    isPast?: boolean;
+}>(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
 
-        return {
-            alignItems: 'center',
-            color: palette.text.secondary,
-            display: 'inline-flex',
-            flexShrink: 0,
-            justifyContent: 'center',
-            transform: 'rotate(0deg)',
-            transition: theme.transitions.create([ 'color', 'transform' ], {
-                duration: theme.transitions.duration.short,
-            }),
-            '@media (prefers-reduced-motion: reduce)': {
-                transition: 'none',
+    return {
+        alignItems: 'center',
+        color: palette.text.secondary,
+        display: 'inline-flex',
+        flexShrink: 0,
+        justifyContent: 'center',
+        transform: 'rotate(0deg)',
+        transition: theme.transitions.create([ 'color', 'transform' ], {
+            duration: theme.transitions.duration.short,
+        }),
+        '@media (prefers-reduced-motion: reduce)': {
+            transition: 'none',
+        },
+        variants: [
+            {
+                props: { isActive: true },
+                style: { color: palette.primary.main },
             },
-            variants: [
-                {
-                    props: { isActive: true },
-                    style: { color: palette.primary.main },
-                },
-                {
-                    props: { expanded: true },
-                    style: { transform: 'rotate(180deg)' },
-                },
-                {
-                    props: { expanded: true, highlighted: true },
-                    style: { color: palette.secondary.contrastText },
-                },
-                {
-                    props: { isPast: true },
-                    style: { color: palette.text.disabled },
-                },
-            ],
-        };
-    });
+            {
+                props: { expanded: true },
+                style: { transform: 'rotate(180deg)' },
+            },
+            {
+                props: { expanded: true, highlighted: true },
+                style: { color: palette.secondary.contrastText },
+            },
+            {
+                props: { isPast: true },
+                style: { color: palette.text.disabled },
+            },
+            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
+                accent => ({
+                    props: { accent },
+                    style: {
+                        color: palette.m3[accent].text,
+                        opacity: 0.85,
+                    },
+                })),
+        ],
+    };
+});

@@ -16,7 +16,7 @@ import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotT
     from '../lib/programTime';
 import { getFavouritedActivityIds } from '../lib/favourites';
 import { type Settings, readSetting, readSettings } from '@lib/Settings';
-import db, { kScheduleMutation, tScheduleLogs } from '@lib/database';
+import db, { type ShiftCategoryTone, kScheduleMutation, tScheduleLogs } from '@lib/database';
 
 export type { PendingShiftSwap };
 
@@ -102,6 +102,7 @@ export type VolunteerScheduleEntry =
         assignmentId: number;
         backupCancelState?: BackupCancelState;
         canOffer?: boolean;
+        categoryTone?: ShiftCategoryTone;
         endMs: number;
         fullTime?: string;
         isPast: boolean;
@@ -1050,6 +1051,7 @@ export class VolunteerDirectory {
                 assignmentId: assignment.id,
                 backupCancelState,
                 canOffer,
+                categoryTone: shift.categoryTone,
                 endMs: assignment.endMs,
                 fullTime: formatTimeRange(start, end, { includeDay: true }),
                 isPast,
