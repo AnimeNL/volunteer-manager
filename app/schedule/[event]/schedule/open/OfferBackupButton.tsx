@@ -23,6 +23,7 @@ import { styled } from '@mui/material/styles';
 
 import type { BackupOfferEmptyReason, BackupOffersData } from './OpenShiftSelector';
 import { FilterChip } from '../../components/ScheduleChips';
+import { HeaderActionButton } from '../../components/ActionPillButton';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { mixColor } from '../../lib/scheduleStyles';
 
@@ -34,6 +35,7 @@ import { offerBackupShift } from './BackupOfferActions';
  * Props accepted by `<OfferBackupButton>`.
  */
 interface OfferBackupButtonProps {
+    compactOnMobile?: boolean;
     data: BackupOffersData;
     eventSlug: string;
 }
@@ -76,7 +78,7 @@ function formatCappedDaysNote(cappedDays: readonly string[], dailyLimit: number)
  * Header CTA button and responsive M3 dialog letting volunteers pick a 1-hour backup window.
  */
 export function OfferBackupButton(props: OfferBackupButtonProps) {
-    const { data, eventSlug } = props;
+    const { compactOnMobile = false, data, eventSlug } = props;
 
     const router = useRouter();
     const [ open, setOpen ] = useState(false);
@@ -140,15 +142,21 @@ export function OfferBackupButton(props: OfferBackupButtonProps) {
 
     return (
         <>
-            <Button
-                color="primary"
-                onClick={handleOpen}
-                size="small"
-                startIcon={ <AddIcon fontSize="small" /> }
-                sx={{ whiteSpace: 'nowrap' }}
-                variant="contained">
-                Offer backup
-            </Button>
+            { compactOnMobile &&
+                <HeaderActionButton
+                    icon={ <AddIcon fontSize="small" /> }
+                    label="Offer backup"
+                    onClick={handleOpen} /> }
+            { !compactOnMobile &&
+                <Button
+                    color="primary"
+                    onClick={handleOpen}
+                    size="small"
+                    startIcon={ <AddIcon fontSize="small" /> }
+                    sx={{ whiteSpace: 'nowrap' }}
+                    variant="contained">
+                    Offer backup
+                </Button> }
 
             <ResponsiveDialog
                 additionalButtons={

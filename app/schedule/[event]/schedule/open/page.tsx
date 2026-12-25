@@ -70,7 +70,7 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
     }
 
     const headerActions = openShiftsEnabled && backupOffersData
-        ? <OfferBackupButton data={backupOffersData} eventSlug={eventSlug} />
+        ? <OfferBackupButton compactOnMobile data={backupOffersData} eventSlug={eventSlug} />
         : undefined;
 
     return (

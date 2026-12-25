@@ -8,8 +8,9 @@ import { useState, useTransition } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import CheckIcon from '@mui/icons-material/Check';
 import Collapse from '@mui/material/Collapse';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import Stack from '@mui/material/Stack';
@@ -291,20 +292,29 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                                         Share
                                     </Button>
                                     <Button
+                                        color="secondary"
                                         fullWidth
                                         onClick={() => void copy(absoluteSwapUrl)}
-                                        startIcon={ <ContentCopyIcon fontSize="small" /> }
-                                        variant="outlined">
-                                        { copied ? 'Link copied' : 'Copy link' }
+                                        startIcon={
+                                            copied
+                                                ? <CheckIcon fontSize="small" />
+                                                : <ContentCopyOutlinedIcon fontSize="small" />
+                                        }
+                                        variant="contained">
+                                        { copied ? 'Copied' : 'Copy link' }
                                     </Button>
                                 </Stack> }
                             { !canWebShare &&
                                 <Button
                                     fullWidth
                                     onClick={() => void copy(absoluteSwapUrl)}
-                                    startIcon={ <ContentCopyIcon fontSize="small" /> }
+                                    startIcon={
+                                        copied
+                                            ? <CheckIcon fontSize="small" />
+                                            : <ContentCopyOutlinedIcon fontSize="small" />
+                                    }
                                     variant="contained">
-                                    { copied ? 'Link copied' : 'Copy link' }
+                                    { copied ? 'Copied' : 'Copy link' }
                                 </Button> }
                         </Stack> }
 

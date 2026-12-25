@@ -145,10 +145,10 @@ function ActiveHelpRequestCard(props: {
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
                         { isPending &&
                             <Button
-                                color="inherit"
+                                color="secondary"
                                 onClick={() => setDialog({ mode: 'close', open: true })}
                                 size="small"
-                                variant="outlined">
+                                variant="contained">
                                 Resolve
                             </Button> }
                         <Button

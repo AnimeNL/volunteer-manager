@@ -91,7 +91,11 @@ export function TicketHoldersList(props: TicketHoldersListProps) {
             { filteredHolders.length === 0 &&
                 <EmptyStateCard
                     action={
-                        <Button onClick={handleClear} size="small" variant="outlined">
+                        <Button
+                            color="secondary"
+                            onClick={handleClear}
+                            size="small"
+                            variant="contained">
                             Clear filter
                         </Button>
                     }

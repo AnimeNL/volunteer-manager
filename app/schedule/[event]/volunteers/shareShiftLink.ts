@@ -3,8 +3,11 @@
 
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
+import { useScheduleToast } from '../components/ScheduleToastProvider';
+
+const kCopiedResetMs = 2000;
 const kNoopSubscribe = () => () => {};
 
 /**
@@ -76,13 +79,37 @@ async function shareShiftLink(payload: {
  * and copied confirmation state for shift offer and swap invite links.
  */
 export function useShiftLinkShare() {
+    const { showToast } = useScheduleToast();
     const canWebShare = useCanWebShare();
     const [ copied, setCopied ] = useState(false);
     const [ error, setError ] = useState<string | undefined>();
+    const resetTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+    useEffect(() => () => {
+        if (resetTimerRef.current !== undefined)
+            clearTimeout(resetTimerRef.current);
+    }, []);
+
+    function markCopied() {
+        if (resetTimerRef.current !== undefined)
+            clearTimeout(resetTimerRef.current);
+
+        setCopied(true);
+        showToast({
+            durationMs: 2500,
+            key: 'schedule-copy-link',
+            message: 'Link copied to clipboard',
+            tone: 'success',
+        });
+        resetTimerRef.current = setTimeout(() => {
+            setCopied(false);
+            resetTimerRef.current = undefined;
+        }, kCopiedResetMs);
+    }
 
     async function copy(text: string) {
         if (await copyShiftLink(text))
-            setCopied(true);
+            markCopied();
         else
             setError('Unable to copy link automatically.');
     }
@@ -92,7 +119,7 @@ export function useShiftLinkShare() {
     {
         const result = await shareShiftLink(payload);
         if (result === 'copied')
-            setCopied(true);
+            markCopied();
         else if (result === 'failed')
             setError(errorMessage);
     }

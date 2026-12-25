@@ -148,11 +148,12 @@ export function SearchOverlay(props: SearchOverlayProps) {
                         tone="warning">
                         { errorCopy.canRetry && !!onRetry &&
                             <Button
+                                color="secondary"
                                 onClick={onRetry}
                                 onMouseDown={event => event.preventDefault()}
                                 size="small"
                                 sx={{ mt: 0.75 }}
-                                variant="outlined">
+                                variant="contained">
                                 Try again
                             </Button> }
                     </OverlayStatus> }

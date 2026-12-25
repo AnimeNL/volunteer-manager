@@ -7,11 +7,9 @@ import dynamic from 'next/dynamic';
 import { useState } from 'react';
 
 import AddIcon from '@mui/icons-material/Add';
-import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
 
 import type { DutyBookTeam } from './DutyBook';
+import { HeaderActionButton } from '../components/ActionPillButton';
 
 const ReportIncidentDialog = dynamic(
     () => import('./ReportIncidentDialog').then(m => m.ReportIncidentDialog),
@@ -46,29 +44,10 @@ export function ReportIncidentButton(props: ReportIncidentButtonProps) {
 
     return (
         <>
-            <Button
-                color="primary"
-                onClick={handleOpen}
-                size="small"
-                startIcon={ <AddIcon fontSize="small" /> }
-                sx={{ display: { xs: 'none', md: 'inline-flex' }, whiteSpace: 'nowrap' }}
-                variant="contained">
-                Report incident
-            </Button>
-
-            <Tooltip title="Report incident">
-                <IconButton
-                    aria-label="Report incident"
-                    onClick={handleOpen}
-                    sx={{
-                        bgcolor: 'primary.main',
-                        color: 'primary.contrastText',
-                        display: { xs: 'inline-flex', md: 'none' },
-                        '&:hover': { bgcolor: 'primary.main', opacity: 0.9 },
-                    }}>
-                    <AddIcon fontSize="small" />
-                </IconButton>
-            </Tooltip>
+            <HeaderActionButton
+                icon={ <AddIcon fontSize="small" /> }
+                label="Report incident"
+                onClick={handleOpen} />
 
             { hasOpened &&
                 <ReportIncidentDialog

@@ -12,7 +12,6 @@ import { TextFieldElement, useController } from 'react-hook-form-mui';
 
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined';
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import CloseIcon from '@mui/icons-material/Close';
 import Collapse from '@mui/material/Collapse';
 import IconButton from '@mui/material/IconButton';
@@ -23,6 +22,7 @@ import { styled } from '@mui/material/styles';
 
 import type { DutyBookTeam } from './DutyBook';
 import type { ResizedPhotoPayload } from '@lib/resizeImageToFullHd';
+import { ActionPillButton } from '../components/ActionPillButton';
 import { FilterChip } from '../components/ScheduleChips';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { mixColor } from '../lib/scheduleStyles';
@@ -266,20 +266,22 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
                     spacing={1}
                     sx={{ alignItems: 'center', flexWrap: 'wrap' }}
                     useFlexGap>
-                    <AddPhotoButton
+                    <ActionPillButton
                         disabled={resizing || photos.length >= kMaxPhotos}
                         onClick={() => fileInputRef.current?.click()}
                         size="small"
-                        startIcon={ <AddPhotoAlternateOutlinedIcon fontSize="small" /> }>
+                        startIcon={ <AddPhotoAlternateOutlinedIcon fontSize="small" /> }
+                        tone="surface">
                         { resizing ? 'Resizing…' : `Gallery (${photos.length}/${kMaxPhotos})` }
-                    </AddPhotoButton>
-                    <AddPhotoButton
+                    </ActionPillButton>
+                    <ActionPillButton
                         disabled={resizing || photos.length >= kMaxPhotos}
                         onClick={() => cameraInputRef.current?.click()}
                         size="small"
-                        startIcon={ <PhotoCameraOutlinedIcon fontSize="small" /> }>
+                        startIcon={ <PhotoCameraOutlinedIcon fontSize="small" /> }
+                        tone="surface">
                         Camera
-                    </AddPhotoButton>
+                    </ActionPillButton>
                 </Stack>
 
                 <Collapse in={!!photoError} unmountOnExit>
@@ -316,16 +318,6 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
         </ResponsiveFormDialog>
     );
 }
-
-const AddPhotoButton = styled(Button)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        backgroundColor: palette.m3.sheet,
-        color: palette.text.primary,
-        fontWeight: 500,
-        paddingInline: theme.spacing(1.5),
-    };
-});
 
 const PhotoPreview = styled('div')({
     borderRadius: kIconBadgeSmBorderRadiusPx,

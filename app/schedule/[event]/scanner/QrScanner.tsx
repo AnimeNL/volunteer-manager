@@ -167,14 +167,17 @@ export function QrScanner(props: QrScannerProps) {
                             sx={{ flexWrap: 'wrap', justifyContent: 'center' }}>
                             <Button
                                 onClick={scanner.retry}
-                                startIcon={ <RefreshIcon /> }
+                                size="small"
+                                startIcon={ <RefreshIcon fontSize="small" /> }
                                 variant="contained">
                                 Try again
                             </Button>
                             <Button
+                                color="secondary"
                                 onClick={triggerFilePicker}
-                                startIcon={ <ImageOutlinedIcon /> }
-                                variant="outlined">
+                                size="small"
+                                startIcon={ <ImageOutlinedIcon fontSize="small" /> }
+                                variant="contained">
                                 Scan from photo
                             </Button>
                         </Stack>

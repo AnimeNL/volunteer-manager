@@ -5,6 +5,8 @@
 
 import type { ButtonTypeMap, ExtendButton } from '@mui/material/Button';
 import Button, { buttonClasses } from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
 import { styled } from '@mui/material/styles';
 
 import { mixColor } from '../lib/scheduleStyles';
@@ -79,3 +81,43 @@ export const ActionPillButton = styled(Button, {
         }),
     };
 }) as ExtendButton<ButtonTypeMap<{ tone?: ActionPillTone }>>;
+
+/**
+ * Primary `<Header>` CTA rendering a labelled pill button on desktop (`md+`) and a compact
+ * circular icon button on mobile.
+ */
+export function HeaderActionButton(props: {
+    icon: React.ReactNode;
+    label: string;
+    onClick: () => void;
+}) {
+    const { icon, label, onClick } = props;
+
+    return (
+        <>
+            <Button
+                color="primary"
+                onClick={onClick}
+                size="small"
+                startIcon={icon}
+                sx={{ display: { xs: 'none', md: 'inline-flex' }, whiteSpace: 'nowrap' }}
+                variant="contained">
+                {label}
+            </Button>
+
+            <Tooltip title={label}>
+                <IconButton
+                    aria-label={label}
+                    onClick={onClick}
+                    sx={{
+                        bgcolor: 'primary.main',
+                        color: 'primary.contrastText',
+                        display: { xs: 'inline-flex', md: 'none' },
+                        '&:hover': { bgcolor: 'primary.main', opacity: 0.92 },
+                    }}>
+                    {icon}
+                </IconButton>
+            </Tooltip>
+        </>
+    );
+}

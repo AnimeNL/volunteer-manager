@@ -53,9 +53,10 @@ export function ShiftSwapResponseActions(props: {
                     Accept swap
                 </Button>
                 <Button
+                    color="secondary"
                     disabled={loading}
                     onClick={() => handleRespond(/* accept= */ false)}
-                    variant="outlined">
+                    variant="contained">
                     Decline
                 </Button>
             </Stack>

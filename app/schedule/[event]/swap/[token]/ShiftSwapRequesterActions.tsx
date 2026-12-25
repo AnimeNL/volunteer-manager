@@ -8,8 +8,9 @@ import { useTransition } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import CheckIcon from '@mui/icons-material/Check';
 import Collapse from '@mui/material/Collapse';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import Stack from '@mui/material/Stack';
 
@@ -71,10 +72,15 @@ export function ShiftSwapRequesterActions(props: ShiftSwapRequesterActionsProps)
                         Share
                     </Button> }
                 <Button
+                    color={canWebShare ? 'secondary' : 'primary'}
                     onClick={() => void copy(absoluteSwapUrl)}
-                    startIcon={ <ContentCopyIcon fontSize="small" /> }
-                    variant={canWebShare ? 'outlined' : 'contained'}>
-                    { copied ? 'Link copied' : 'Copy link' }
+                    startIcon={
+                        copied
+                            ? <CheckIcon fontSize="small" />
+                            : <ContentCopyOutlinedIcon fontSize="small" />
+                    }
+                    variant="contained">
+                    { copied ? 'Copied' : 'Copy link' }
                 </Button>
                 <Button
                     color="warning"

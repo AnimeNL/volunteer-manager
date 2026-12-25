@@ -108,9 +108,10 @@ export function ScheduleErrorCard(props: ScheduleErrorCardProps) {
                                     Try again
                                 </Button> }
                             <Button
+                                color={props.onRetry ? 'secondary' : 'primary'}
                                 LinkComponent={Link}
                                 href="/"
-                                variant={props.onRetry ? 'outlined' : 'contained'}>
+                                variant="contained">
                                 Return to the Volunteer Portal
                             </Button>
                         </Stack>
