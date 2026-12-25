@@ -294,6 +294,16 @@ const kThemeComponents: Partial<Components<Theme>> = {
                 borderRadius: kPillBorderRadius,
                 fontWeight: 600,
                 textTransform: 'none',
+                transition: 'transform 120ms cubic-bezier(0.2, 0, 0, 1)',
+                '&:active': {
+                    transform: 'scale(0.98)',
+                },
+                '@media (prefers-reduced-motion: reduce)': {
+                    transition: 'none',
+                    '&:active': {
+                        transform: 'none',
+                    },
+                },
             },
         },
     },

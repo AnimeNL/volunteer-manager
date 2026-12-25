@@ -10,9 +10,9 @@ import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+import { ActionPillButton } from '../components/ActionPillButton';
 import { IconBadge } from '../components/IconBadge';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
-import { ShiftActionPillButton } from './VolunteerShiftOfferButton';
 
 import { cancelBackupShift } from '../schedule/open/BackupOfferActions';
 
@@ -48,13 +48,13 @@ export function VolunteerBackupCancelButton(props: VolunteerBackupCancelButtonPr
 
     return (
         <>
-            <ShiftActionPillButton
+            <ActionPillButton
                 disabled={pastCutoff}
                 onClick={() => setOpen(true)}
                 size="small"
                 startIcon={ <CancelOutlinedIcon fontSize="small" /> }>
                 Cancel
-            </ShiftActionPillButton>
+            </ActionPillButton>
 
             <ResponsiveConfirmationDialog
                 action={handleCancel}

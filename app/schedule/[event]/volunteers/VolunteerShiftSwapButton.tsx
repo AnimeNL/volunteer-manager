@@ -19,8 +19,8 @@ import { styled } from '@mui/material/styles';
 
 import type { PendingShiftSwap, ShiftSwapCandidate, ShiftSwapClash, ShiftSwapState }
     from './VolunteerDirectory';
+import { ActionPillButton } from '../components/ActionPillButton';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
-import { ShiftActionPillButton } from './VolunteerShiftOfferButton';
 import { copyShiftLink, shareShiftLink, toAbsoluteScheduleUrl, useCanWebShare }
     from './shareShiftLink';
 
@@ -157,13 +157,13 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
 
     return (
         <>
-            <ShiftActionPillButton
+            <ActionPillButton
                 disabled={!swapState.eligible}
                 onClick={() => setOpen(true)}
                 size="small"
                 startIcon={ <SwapHorizIcon fontSize="small" /> }>
                 Swap
-            </ShiftActionPillButton>
+            </ActionPillButton>
 
             { swapState.eligible &&
                 <ResponsiveDialog

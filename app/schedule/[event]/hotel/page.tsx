@@ -27,7 +27,7 @@ import TagOutlinedIcon from '@mui/icons-material/TagOutlined';
 import Typography from '@mui/material/Typography';
 
 import type { VolunteerAccess } from '../lib/access';
-import { CopyReservationButton } from './CopyReservationButton';
+import { CopyButton } from '../components/CopyButton';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
@@ -124,7 +124,15 @@ function HotelBookingDetails(props: {
                     {booking.reservation}
                 </Typography>
             ),
-            secondaryAction: <CopyReservationButton reservation={booking.reservation} />,
+            secondaryAction: (
+                <CopyButton
+                    ariaLabel="Copy reservation number"
+                    copiedAriaLabel="Reservation number copied"
+                    toastError="Unable to copy reservation number."
+                    toastKey="hotel-copy-reservation"
+                    toastMessage="Reservation number copied"
+                    value={booking.reservation} />
+            ),
             textSx: { pr: 9 },
         });
     }

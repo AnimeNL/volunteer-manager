@@ -14,15 +14,16 @@ import Typography from '@mui/material/Typography';
 
 import type { BackupCancelState, PendingShiftSwap, ShiftOfferStatus, ShiftSwapState,
     VolunteerShiftDetails as VolunteerShiftDetailsData } from './VolunteerDirectory';
+import { ActionPillButton } from '../components/ActionPillButton';
 import { ShiftPersonList } from './ShiftPersonList';
 import { StatusChip } from '../components/ScheduleChips';
-import { ShiftActionPillButton, VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
 import { VolunteerBackupCancelButton } from './VolunteerBackupCancelButton';
+import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
 import { VolunteerShiftOfferWarning } from './VolunteerShiftOfferWarning';
 import { VolunteerShiftSwapBanner, VolunteerShiftSwapButton } from './VolunteerShiftSwapButton';
 import { getSchedulePath } from '../lib/navigationTypes';
 
-import { kIconBadgeSmBorderRadiusPx, kPillBorderRadius } from '../Constants';
+import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
 /**
  * Mobile overflow cap for post-shift relief lists.
@@ -221,7 +222,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 requiresOfferApproval={requiresOfferApproval}
                                 title={title} /> }
                         { showSelfSwapButton &&
-                            <ShiftActionPillButton
+                            <ActionPillButton
                                 LinkComponent={Link}
                                 href={getSchedulePath(
                                     eventSlug,
@@ -229,7 +230,7 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 size="small"
                                 startIcon={ <SwapHorizIcon fontSize="small" /> }>
                                 Swap
-                            </ShiftActionPillButton> }
+                            </ActionPillButton> }
                         { showSwapButton &&
                             <VolunteerShiftSwapButton
                                 assignmentId={assignmentId}
@@ -241,27 +242,14 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                                 targetName={targetName ?? 'your teammate'}
                                 title={title} /> }
                         { activityId !== undefined &&
-                            <MuiLink
-                                component={Link}
+                            <ActionPillButton
+                                LinkComponent={Link}
+                                endIcon={ <ChevronRightIcon fontSize="small" sx={{ ml: -0.5 }} /> }
                                 href={getSchedulePath(eventSlug, `/events/${activityId}`)}
-                                sx={{
-                                    alignItems: 'center',
-                                    bgcolor: 'primary.main',
-                                    borderRadius: `${kPillBorderRadius}px`,
-                                    color: 'primary.contrastText',
-                                    display: 'inline-flex',
-                                    fontWeight: 600,
-                                    gap: 0.25,
-                                    px: 1.25,
-                                    py: 0.375,
-                                    textDecoration: 'none',
-                                    typography: 'caption',
-                                    whiteSpace: 'nowrap',
-                                    '&:hover': { opacity: 0.9, textDecoration: 'none' },
-                                }}>
-                                <span>Details</span>
-                                <ChevronRightIcon fontSize="small" sx={{ mr: -0.5 }} />
-                            </MuiLink> }
+                                size="small"
+                                tone="primary">
+                                Details
+                            </ActionPillButton> }
                     </Stack>
                 </Stack> }
 

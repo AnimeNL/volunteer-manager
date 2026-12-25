@@ -5,16 +5,14 @@
 
 import { useState } from 'react';
 
-import Button, { buttonClasses } from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import type { ShiftOfferStatus } from './VolunteerDirectory';
+import { ActionPillButton } from '../components/ActionPillButton';
 import { IconBadge } from '../components/IconBadge';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
-import { mixColor } from '../lib/scheduleStyles';
 
 import { offerShift } from './VolunteerShiftOfferActions';
 
@@ -51,13 +49,13 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
 
     return (
         <>
-            <ShiftActionPillButton
+            <ActionPillButton
                 disabled={!!offerStatus}
                 onClick={() => setOpen(true)}
                 size="small"
                 startIcon={ <SwapHorizIcon fontSize="small" /> }>
                 Offer
-            </ShiftActionPillButton>
+            </ActionPillButton>
 
             <ResponsiveConfirmationDialog
                 action={handleOffer}
@@ -93,24 +91,3 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
         </>
     );
 }
-
-/**
- * Compact tonal pill button shared by shift offer and swap actions.
- */
-export const ShiftActionPillButton = styled(Button)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        ...theme.typography.caption,
-        backgroundColor: mixColor(palette.m3.sheet, 45),
-        color: palette.text.primary,
-        flexShrink: 0,
-        fontWeight: 500,
-        minWidth: 0,
-        padding: theme.spacing(0.375, 1.375),
-        '&:hover': { backgroundColor: mixColor(palette.m3.sheet, 65) },
-        [`&.${buttonClasses.disabled}`]: {
-            backgroundColor: mixColor(palette.m3.sheet, 30),
-            color: palette.text.disabled,
-        },
-    };
-});
