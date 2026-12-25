@@ -16,12 +16,14 @@ import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { ProgrammeTimeBlockId, ProgrammeViewData } from './programmeData';
 import { ActionPillButton } from '../components/ActionPillButton';
+import { Badge } from '../components/Badge';
 import { ChronologicalProgramRow } from './ChronologicalProgramRow';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandChevron } from '../components/ScheduleRowPrimitives';
@@ -85,7 +87,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
 
     if (view === 'areas') {
         return (
-            <Stack spacing={2} useFlexGap>
+            <Stack spacing={1.5} useFlexGap>
                 <SegmentedControl
                     aria-label="Event view"
                     onChange={handleViewChange}
@@ -144,7 +146,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
     const dayOptions = days.map(day => ({ label: day.label, value: day.dateKey }));
 
     return (
-        <Stack spacing={2} useFlexGap>
+        <Stack spacing={1.5} useFlexGap>
             <SegmentedControl
                 aria-label="Event view"
                 onChange={handleViewChange}
@@ -160,7 +162,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                 <>
                     <Stack
                         direction={{ xs: 'column', sm: 'row' }}
-                        spacing={1}
+                        spacing={1.5}
                         sx={{
                             alignItems: { xs: 'stretch', sm: 'center' },
                             justifyContent: 'space-between',
@@ -179,16 +181,31 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                         </Box>
 
                         { !!activeBlock &&
-                            <Box sx={{ alignSelf: { xs: 'flex-end', sm: 'auto' } }}>
-                                <ActionPillButton
+                            <Box sx={{ width: { xs: '100%', sm: 'auto' } }}>
+                                <TimeBlockPillButton
                                     aria-controls={menuAnchor ? 'programme-block-menu' : undefined}
                                     aria-expanded={Boolean(menuAnchor)}
                                     aria-haspopup="menu"
-                                    endIcon={ <KeyboardArrowDownIcon fontSize="small" /> }
                                     onClick={event => setMenuAnchor(event.currentTarget)}
-                                    size="small">
-                                    {`${activeBlock.label} · ${activeBlock.count}`}
-                                </ActionPillButton>
+                                    sx={{ width: { xs: '100%', sm: 'auto' } }}>
+                                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                                        <ScheduleOutlinedIcon
+                                            fontSize="small"
+                                            sx={{ color: 'text.secondary' }} />
+                                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                                            {activeBlock.label}
+                                        </Typography>
+                                        <Badge
+                                            aria-label={pluralize(activeBlock.count, 'event')}
+                                            count={activeBlock.count}
+                                            severity="secondary"
+                                            surface="card"
+                                            title={pluralize(activeBlock.count, 'event')} />
+                                    </Stack>
+                                    <KeyboardArrowDownIcon
+                                        fontSize="small"
+                                        sx={{ color: 'text.secondary' }} />
+                                </TimeBlockPillButton>
                                 <Menu
                                     anchorEl={menuAnchor}
                                     anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
@@ -196,34 +213,36 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                                     onClose={() => setMenuAnchor(null)}
                                     open={Boolean(menuAnchor)}
                                     transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
-                                    { activeDay.blocks.map(block => (
-                                        <MenuItem
-                                            key={block.id}
-                                            onClick={() => {
-                                                void setDayParam(activeDay.dateKey);
-                                                void setBlockParam(block.id);
-                                                setMenuAnchor(null);
-                                            }}
-                                            selected={block.id === activeBlock.id}>
-                                            <Stack
-                                                direction="row"
-                                                spacing={2}
-                                                sx={{
-                                                    alignItems: 'center',
-                                                    justifyContent: 'space-between',
-                                                    minWidth: 140,
-                                                    width: '100%',
-                                                }}>
-                                                <span>{block.label}</span>
-                                                <Typography
-                                                    color="textSecondary"
-                                                    sx={{ fontVariantNumeric: 'tabular-nums' }}
-                                                    variant="caption">
-                                                    {block.count}
-                                                </Typography>
-                                            </Stack>
-                                        </MenuItem>
-                                    )) }
+                                    { activeDay.blocks.map(block => {
+                                        const selected = block.id === activeBlock.id;
+                                        return (
+                                            <MenuItem
+                                                key={block.id}
+                                                onClick={() => {
+                                                    void setDayParam(activeDay.dateKey);
+                                                    void setBlockParam(block.id);
+                                                    setMenuAnchor(null);
+                                                }}
+                                                selected={selected}>
+                                                <Stack
+                                                    direction="row"
+                                                    spacing={2}
+                                                    sx={{
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        minWidth: 140,
+                                                        width: '100%',
+                                                    }}>
+                                                    <span>{block.label}</span>
+                                                    <Badge
+                                                        aria-label={pluralize(block.count, 'event')}
+                                                        count={block.count}
+                                                        severity={selected ? 'primary' : 'secondary'}
+                                                        surface={selected ? 'secondary' : 'card'} />
+                                                </Stack>
+                                            </MenuItem>
+                                        );
+                                    }) }
                                 </Menu>
                             </Box> }
                     </Stack>
@@ -307,6 +326,28 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
     );
 }
 
+const TimeBlockPillButton = styled(ButtonBase)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+
+    return {
+        alignItems: 'center',
+        backgroundColor: mixColor(palette.secondary.main, 22, palette.background.paper),
+        borderRadius: kPillBorderRadius,
+        color: palette.text.primary,
+        display: 'inline-flex',
+        gap: theme.spacing(1),
+        justifyContent: 'space-between',
+        minHeight: 38,
+        padding: theme.spacing(0, 1.5),
+        transition: theme.transitions.create('background-color', {
+            duration: theme.transitions.duration.shorter,
+        }),
+        '&:hover': {
+            backgroundColor: mixColor(palette.secondary.main, 34, palette.background.paper),
+        },
+    };
+});
+
 const OngoingPillButton = styled(ButtonBase)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -317,6 +358,7 @@ const OngoingPillButton = styled(ButtonBase)(({ theme }) => {
         color: palette.text.primary,
         display: 'flex',
         justifyContent: 'space-between',
+        minHeight: 38,
         padding: theme.spacing(1, 1.75),
         textAlign: 'left',
         transition: theme.transitions.create('background-color', {
