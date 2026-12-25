@@ -109,13 +109,11 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
     if (view === 'areas') {
         return (
             <Stack spacing={1.5} useFlexGap>
-                <Box sx={{ alignSelf: { lg: 'flex-start' }, width: { xs: '100%', lg: 'auto' } }}>
-                    <SegmentedControl
-                        aria-label="Event view"
-                        onChange={handleViewChange}
-                        options={kViewOptions}
-                        value={view} />
-                </Box>
+                <SegmentedControl
+                    aria-label="Event view"
+                    onChange={handleViewChange}
+                    options={kViewOptions}
+                    value={view} />
                 {areasContent}
             </Stack>
         );
@@ -177,7 +175,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
 
     const prevLabel = prevEntry ? formatNavLabel(prevEntry) : 'Start of programme';
     const nextLabel = nextEntry ? formatNavLabel(nextEntry) : 'End of programme';
-    const dayOptions = days.map(day => ({ label: day.label, value: day.dateKey }));
+    const fullDayOptions = days.map(day => ({ label: day.fullLabel, value: day.dateKey }));
 
     const activeOngoing = isNowSelected && activeDay?.now
         ? activeDay.now.ongoing
@@ -337,19 +335,16 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
 
     return (
         <Stack spacing={1.5} useFlexGap>
+            <SegmentedControl
+                aria-label="Event view"
+                onChange={handleViewChange}
+                options={kViewOptions}
+                value={view} />
+
             { !days.length &&
-                <>
-                    <Box sx={{ alignSelf: { lg: 'flex-start' }, width: { xs: '100%', lg: 'auto' } }}>
-                        <SegmentedControl
-                            aria-label="Event view"
-                            onChange={handleViewChange}
-                            options={kViewOptions}
-                            value={view} />
-                    </Box>
-                    <EmptyStateCard
-                        description="No programme sessions have been announced yet."
-                        icon={ <EventNoteOutlinedIcon fontSize="large" /> } />
-                </> }
+                <EmptyStateCard
+                    description="No programme sessions have been announced yet."
+                    icon={ <EventNoteOutlinedIcon fontSize="large" /> } /> }
 
             { !!activeDay &&
                 <>
@@ -360,28 +355,20 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                             alignItems: 'center',
                             display: { xs: 'none', lg: 'flex' },
                             flexWrap: 'wrap',
-                            justifyContent: 'space-between',
+                            justifyContent: fullDayOptions.length > 1
+                                ? 'space-between'
+                                : 'flex-end',
                         }}
                         useFlexGap>
-                        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+                        { fullDayOptions.length > 1 &&
                             <SegmentedControl
-                                aria-label="Event view"
-                                onChange={handleViewChange}
-                                options={kViewOptions}
-                                value={view} />
-                            { dayOptions.length > 1 &&
-                                <>
-                                    <Divider orientation="vertical" flexItem sx={{ my: 0.75 }} />
-                                    <SegmentedControl
-                                        aria-label="Programme day"
-                                        onChange={dateKey => {
-                                            void setDayParam(dateKey);
-                                            void setBlockParam(null);
-                                        }}
-                                        options={dayOptions}
-                                        value={activeDay.dateKey} />
-                                </> }
-                        </Stack>
+                                aria-label="Programme day"
+                                onChange={dateKey => {
+                                    void setDayParam(dateKey);
+                                    void setBlockParam(null);
+                                }}
+                                options={fullDayOptions}
+                                value={activeDay.dateKey} /> }
 
                         { (isNowSelected || !!activeBlock) &&
                             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -390,15 +377,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                             </Stack> }
                     </Stack>
 
-                    <Stack
-                        spacing={1.25}
-                        sx={{ display: { xs: 'flex', lg: 'none' } }}
-                        useFlexGap>
-                        <SegmentedControl
-                            aria-label="Event view"
-                            onChange={handleViewChange}
-                            options={kViewOptions}
-                            value={view} />
+                    <Box sx={{ display: { xs: 'block', lg: 'none' } }}>
                         { (isNowSelected || !!activeBlock) &&
                             <MobileSelectionBar
                                 aria-expanded={filterSheetOpen}
@@ -446,7 +425,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                                         sx={{ color: 'text.secondary' }} />
                                 </Stack>
                             </MobileSelectionBar> }
-                    </Stack>
+                    </Box>
 
                     <ProgrammeFilterSheet
                         activeBlockId={activeBlock?.id}

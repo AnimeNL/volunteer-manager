@@ -105,6 +105,7 @@ interface ProgrammeNowBlock {
 export interface ProgrammeDay {
     blocks: ProgrammeTimeBlock[];
     dateKey: string;
+    fullLabel: string;
     label: string;
     now?: ProgrammeNowBlock;
     ongoing: ProgrammeSession[];
@@ -131,6 +132,7 @@ interface ProgrammeScheduleOptions {
 interface DayAccumulator {
     blockMap: Map<ProgrammeTimeBlockId, ProgrammeSession[]>;
     dateKey: string;
+    fullLabel: string;
     label: string;
     logicalDate: Temporal.PlainDate;
     ongoing: ProgrammeSession[];
@@ -209,6 +211,7 @@ export class ProgrammeSchedule {
                 day = {
                     blockMap: new Map(),
                     dateKey,
+                    fullLabel: formatDate(logicalDate, 'dddd'),
                     label: formatDate(logicalDate, 'ddd'),
                     logicalDate,
                     ongoing: [],
@@ -345,6 +348,7 @@ export class ProgrammeSchedule {
                 return {
                     blocks,
                     dateKey: day.dateKey,
+                    fullLabel: day.fullLabel,
                     label: day.label,
                     now,
                     ongoing: day.ongoing,
