@@ -9,14 +9,13 @@ import Stack from '@mui/material/Stack';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 
 import type { AccessControl } from '@lib/auth/access';
-import type { EventShiftInstruction } from './EventInstructionsSection';
+import type { EventShiftInstruction } from './EventDetailsSection';
 import type { EventState } from '@lib/event';
 import type { EventVolunteerRow } from './EventVolunteersSection';
 import type { EventVolunteerShift } from './eventVolunteers';
 import type { VolunteerAccess } from '../../lib/access';
 import { EventDetailsSection } from './EventDetailsSection';
 import { EventFavouriteButton } from './EventFavouriteButton';
-import { EventInstructionsSection } from './EventInstructionsSection';
 import { EventTicketSalesSection } from './EventTicketSalesSection';
 import { EventTickets } from '../EventTickets';
 import { EventVolunteersSection } from './EventVolunteersSection';
@@ -330,13 +329,12 @@ export default async function ScheduleEventPage(
                     key={`details-${activityId}`}
                     adultsOnly={activityDetails?.adultsOnly}
                     description={description}
+                    eventSlug={event.slug}
+                    eventTitle={activity.title}
+                    instructions={shiftInstructions}
                     maxVisitors={activityDetails?.maxVisitors}
                     url={websiteUrl}
                     visibility={visibility} />
-                <EventInstructionsSection
-                    eventSlug={event.slug}
-                    eventTitle={activity.title}
-                    instructions={shiftInstructions} />
                 { volunteerRows.length > 0 &&
                     <EventVolunteersSection
                         key={`volunteers-${activityId}`}

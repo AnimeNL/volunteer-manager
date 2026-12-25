@@ -199,7 +199,8 @@ their team.
 
 ### Updating Event Instructions for Your Team
 Lets leads share up-to-date shift briefings right on the relevant festival event page.
-* Open the event under **Events** (or via Search) and find the **Instructions** section.
+* Open the event under **Events** (or via Search) and find the instructions at the top of the
+  **Details** section.
 * Tap the small pencil icon to write or update instructions for your team’s shift, then save.
 
 ### Checking Ticket Holders for Ticketed Events

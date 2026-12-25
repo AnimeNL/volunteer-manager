@@ -8,8 +8,10 @@ import Stack from '@mui/material/Stack';
 import { styled } from '@mui/material/styles';
 
 import type { ScheduleListVariant } from './ScheduleListContext';
-import { ScheduleListContext } from './ScheduleListContext';
+import { ScheduleListContext, useScheduleListContext } from './ScheduleListContext';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
+
+import { kSegmentedRowBorderRadiusPx } from '../Constants';
 
 export { ScheduleListRow } from './ScheduleListRow';
 
@@ -35,6 +37,8 @@ interface ScheduleListProps {
  */
 export function ScheduleList(props: React.PropsWithChildren<ScheduleListProps>) {
     const { children, muted = false, variant = 'conjoined' } = props;
+    const parentContext = useScheduleListContext();
+    const segmented = parentContext.variant === 'segmented';
 
     return (
         <ScheduleListContext value={{ muted, variant }}>
@@ -43,7 +47,7 @@ export function ScheduleList(props: React.PropsWithChildren<ScheduleListProps>) 
                     {children}
                 </SegmentedListRoot> }
             { variant !== 'segmented' &&
-                <ConjoinedListRoot muted={muted}>
+                <ConjoinedListRoot muted={muted} segmented={segmented}>
                     {children}
                 </ConjoinedListRoot> }
         </ScheduleListContext>
@@ -54,8 +58,8 @@ export function ScheduleList(props: React.PropsWithChildren<ScheduleListProps>) 
  * Conjoined rounded card container with state-aware hairline dividers between child rows.
  */
 const ConjoinedListRoot = styled(Box, {
-    shouldForwardProp: prop => prop !== 'muted',
-})<{ muted: boolean }>(({ theme }) => {
+    shouldForwardProp: prop => prop !== 'muted' && prop !== 'segmented',
+})<{ muted: boolean; segmented: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -80,6 +84,12 @@ const ConjoinedListRoot = styled(Box, {
                 props: { muted: true },
                 style: {
                     backgroundColor: mutedRowSurface(theme),
+                },
+            },
+            {
+                props: { segmented: true },
+                style: {
+                    borderRadius: kSegmentedRowBorderRadiusPx,
                 },
             },
         ],
