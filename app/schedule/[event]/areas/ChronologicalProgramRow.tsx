@@ -6,6 +6,7 @@
 import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import Chip from '@mui/material/Chip';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -96,6 +97,13 @@ export function ChronologicalProgramRow(props: ChronologicalProgramRowProps) {
                         { session.favourited && <FavouriteStatusIcon state={rowState} /> }
                         { session.adultsOnly && <AdultsOnlyStatusBadge state={rowState} /> }
                         { session.ticketed && <TicketedStatusIcon state={rowState} /> }
+                        { !!session.ongoing &&
+                            <Chip
+                                color="secondary"
+                                label="All-day"
+                                size="small"
+                                sx={rowState === 'past' ? { opacity: 0.55 } : undefined}
+                                variant="tonal" /> }
                         <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} />
                     </Stack>
                 </Stack>
