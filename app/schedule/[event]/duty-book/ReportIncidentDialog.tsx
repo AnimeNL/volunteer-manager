@@ -27,6 +27,7 @@ import { FilterChip } from '../components/ScheduleChips';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { mixColor } from '../lib/scheduleStyles';
 import { resizeImageToFullHd } from '@lib/resizeImageToFullHd';
+import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
@@ -93,6 +94,7 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
     const { defaultTeamSlug, eventSlug, onClose, open, teams } = props;
 
     const router = useRouter();
+    const { showToast } = useScheduleToast();
     const cameraInputRef = useRef<HTMLInputElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -195,6 +197,13 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
 
         if (!response.success)
             return response;
+
+        showToast({
+            durationMs: 2500,
+            key: 'duty-book-report',
+            message: 'Incident reported',
+            tone: 'success',
+        });
 
         resizeGenerationRef.current += 1;
         setPhotoError(undefined);
