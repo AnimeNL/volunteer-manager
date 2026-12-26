@@ -7,6 +7,7 @@ import { Avatar } from '@components/Avatar';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 import { OpenShiftSelector } from '../schedule/open/OpenShiftSelector';
+import { ScheduleChangeTracker } from '../schedule/ScheduleChangeTracker';
 import { VolunteerAvatar } from './VolunteerAvatar';
 import { VolunteerCalendarMenu } from './VolunteerCalendarMenu';
 import { VolunteerContactActions } from './VolunteerContactActions';
@@ -69,9 +70,12 @@ export async function VolunteerSchedulePage(props: {
     const calendarEnabled = !!settings?.['schedule-enable-calendar-subscription'];
     const openShiftsEnabled = !!settings?.['schedule-enable-open-shifts'];
 
-    const [ schedule, reminderUserSettings, sessionToken ] = await Promise.all([
+    const [ schedule, scheduleChanges, reminderUserSettings, sessionToken ] = await Promise.all([
         new VolunteerDirectory(scheduleContext).getSchedule(
             targetUserId, isSelf ? { offerSettings: settings } : undefined),
+        isSelf
+            ? new ScheduleChangeTracker(scheduleContext).getUnseenChanges()
+            : Promise.resolve(undefined),
         isSelf && (reminderSettings?.enabledChannels.size ?? 0) > 0
             ? readUserSettings(scheduleContext.user.id, [
                 'user-schedule-reminder-channel',
@@ -160,7 +164,8 @@ export async function VolunteerSchedulePage(props: {
                 eventSlug={scheduleContext.event.slug}
                 openShiftCount={openShiftCount}
                 openShiftsEnabled={eligibleForOpenShifts && openShiftsEnabled}
-                schedule={schedule} />
+                schedule={schedule}
+                scheduleChanges={scheduleChanges} />
         </Page>
     );
 }

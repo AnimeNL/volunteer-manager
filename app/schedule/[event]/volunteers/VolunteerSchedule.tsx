@@ -25,8 +25,10 @@ import Typography from '@mui/material/Typography';
 import type { ShiftCategoryTone } from '@lib/database';
 import type { ShiftOfferStatus, VolunteerScheduleData, VolunteerScheduleEntry }
     from './VolunteerDirectory';
+import type { VolunteerScheduleChanges } from '../schedule/ScheduleChangeTracker';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableScheduleGroup, ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
+import { ScheduleChangesBanner } from '../schedule/ScheduleChangesBanner';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleFilterList } from './ScheduleFilterList';
 import { ScheduleSection } from '../components/ScheduleSection';
@@ -46,6 +48,7 @@ interface VolunteerScheduleProps {
     openShiftCount?: number;
     openShiftsEnabled?: boolean;
     schedule: VolunteerScheduleData;
+    scheduleChanges?: VolunteerScheduleChanges;
 }
 
 /**
@@ -201,7 +204,7 @@ function renderOfferStatusAdornment(
 export function VolunteerSchedule(props: VolunteerScheduleProps) {
     const {
         backupOffersEnabled = false, eventSlug, openShiftCount = 0, openShiftsEnabled = false,
-        schedule,
+        schedule, scheduleChanges,
     } = props;
     const {
         accessLevel, days, hasFavourites, hasScheduledTeam, hasShifts, id, isSelf, name, notes,
@@ -250,6 +253,11 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     notes={notes}
                     userId={id}
                     volunteerName={name} />
+                { !!scheduleChanges &&
+                    <ScheduleChangesBanner
+                        changes={scheduleChanges.changes}
+                        eventSlug={eventSlug}
+                        sinceLabel={scheduleChanges.sinceLabel} /> }
                 <EmptyStateCard
                     action={emptyAction}
                     description={emptyDescription}
@@ -356,6 +364,11 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     <AlertTitle>Shared shift view</AlertTitle>
                     Only shifts you share or hand off with {name} are shown here.
                 </Alert> }
+            { !!scheduleChanges &&
+                <ScheduleChangesBanner
+                    changes={scheduleChanges.changes}
+                    eventSlug={eventSlug}
+                    sinceLabel={scheduleChanges.sinceLabel} /> }
             { showFilterChips &&
                 <ScheduleFilterList
                     days={days.map(day => ({

@@ -32,6 +32,8 @@ working with you and taking over afterwards.
   relieve you (for big group shifts like briefings, the colleague list is hidden to keep things
   tidy).
 * If a shift shows a **No relief** notice, nobody is scheduled directly after you yet.
+* If any of your upcoming shifts changed since your last visit (added, removed, moved, or swapped),
+  a summary banner appears at the top of **Schedule** until you tap **Got it**.
 * Tap a colleague’s name to see their profile and shared shifts.
 
 ### Offering a Shift You Can’t Make
