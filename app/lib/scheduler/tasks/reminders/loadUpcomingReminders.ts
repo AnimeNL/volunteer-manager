@@ -1,14 +1,13 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import type { EventShift, EventShiftAssignment, EventState } from '@lib/event';
 import type { OptedInVolunteer } from '@lib/reminders/loadVolunteerReminderChannels';
 import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
 import type { ReminderTargetType } from '@lib/database';
+import { getEventState } from '@lib/event';
 import { loadOptedInVolunteers } from '@lib/reminders/loadVolunteerReminderChannels';
-import db, {
-    tActivities, tActivitiesLocations, tActivitiesTimeslots, tEvents, tSchedule, tShifts,
-    tUsersEventsFavourites,
-} from '@lib/database';
+import db, { tEvents, tUsersEventsFavourites } from '@lib/database';
 
 import { kReminderTargetType } from '@lib/database';
 
@@ -55,9 +54,15 @@ export interface UpcomingReminder {
 export const kReminderPreEventMarginHours = 24;
 
 /**
- * Loads all events that have not yet ended, split into events currently overlapping
- * `[now, windowEnd]` (plus `kReminderPreEventMarginHours` before start) and the earliest future
- * event start time.
+ * Number of hours after `eventEndTime` that an event remains active in the reminder sweeper,
+ * ensuring post-event tear-down shifts are covered.
+ */
+export const kReminderPostEventMarginHours = 24;
+
+/**
+ * Loads all events that have not yet passed `kReminderPostEventMarginHours` beyond `eventEndTime`,
+ * split into events currently overlapping `[now, windowEnd]` (plus `kReminderPreEventMarginHours`
+ * before start) and the earliest future event start time.
  */
 export async function loadActiveAndUpcomingEvents(
     now: Temporal.ZonedDateTime,
@@ -66,8 +71,9 @@ export async function loadActiveAndUpcomingEvents(
         nextEventStartTime?: Temporal.ZonedDateTime;
     }>
 {
+    const minEndTime = now.subtract({ hours: kReminderPostEventMarginHours });
     const events = await db.selectFrom(tEvents)
-        .where(tEvents.eventEndTime.greaterOrEqual(now))
+        .where(tEvents.eventEndTime.greaterOrEqual(minEndTime))
         .select({
             eventId: tEvents.eventId,
             festivalId: tEvents.eventFestivalId,
@@ -99,6 +105,37 @@ export async function loadActiveAndUpcomingEvents(
 }
 
 /**
+ * Resolves the human-readable room name for a scheduled shift assignment from either a matching
+ * linked activity timeslot or the shift's own location.
+ */
+function resolveShiftLocationName(
+    eventState: EventState,
+    shift: EventShift,
+    assignment: EventShiftAssignment): string | undefined
+{
+    if (shift.activityId !== undefined) {
+        const timeslots = eventState.program.getTimeslotsForActivity(shift.activityId);
+        if (timeslots.length > 0 && (
+            shift.locationId === undefined ||
+            timeslots.some(slot => slot.locationId === shift.locationId)))
+        {
+            const matchingSlot = timeslots.find(slot =>
+                slot.startMs < assignment.endMs && assignment.startMs < slot.endMs);
+            if (matchingSlot) {
+                const name = eventState.program.getLocation(matchingSlot.locationId)?.name;
+                if (name)
+                    return name;
+            }
+        }
+    }
+
+    if (shift.locationId !== undefined)
+        return eventState.program.getLocation(shift.locationId)?.name;
+
+    return undefined;
+}
+
+/**
  * Loads upcoming shifts (and optionally favourited program timeslots) starting within
  * `[windowStart, windowEnd]` for opted-in volunteers in `event`.
  */
@@ -114,95 +151,63 @@ export async function loadUpcomingRemindersForEvent(
 
     const userIds = [ ...optedIn.keys() ];
 
-    const shiftLocationsJoin = tActivitiesLocations.forUseInLeftJoin();
-    const shiftRowsPromise = db.selectFrom(tSchedule)
-        .innerJoin(tShifts)
-            .on(tShifts.shiftId.equals(tSchedule.shiftId)
-                .and(tShifts.shiftDeleted.isNull()))
-        .leftJoin(shiftLocationsJoin)
-            .on(shiftLocationsJoin.locationId.equals(tShifts.shiftLocationId)
-                .and(shiftLocationsJoin.locationDeleted.isNull()))
-        .where(tSchedule.eventId.equals(event.eventId)
-            .and(tSchedule.userId.in(userIds))
-            .and(tSchedule.scheduleDeleted.isNull())
-            .and(tSchedule.scheduleTimeStart.greaterOrEqual(windowStart))
-            .and(tSchedule.scheduleTimeStart.lessOrEqual(windowEnd)))
-        .select({
-            scheduleId: tSchedule.scheduleId,
-            userId: tSchedule.userId,
-            startTime: tSchedule.scheduleTimeStart,
-            shiftName: tShifts.shiftName,
-            activityId: tShifts.shiftActivityId,
-            locationName: shiftLocationsJoin.locationDisplayName.valueWhenNull(
-                shiftLocationsJoin.locationName),
-        })
-        .executeSelectMany();
-
-    const favouriteLocationsJoin = tActivitiesLocations.forUseInLeftJoin();
     const favouriteRowsPromise = includeFavourites && event.festivalId !== undefined
         ? db.selectFrom(tUsersEventsFavourites)
-            .innerJoin(tActivities)
-                .on(tActivities.activityId.equals(tUsersEventsFavourites.activityId)
-                    .and(tActivities.activityFestivalId.equals(event.festivalId))
-                    .and(tActivities.activityDeleted.isNull()))
-            .innerJoin(tActivitiesTimeslots)
-                .on(tActivitiesTimeslots.activityId.equals(tActivities.activityId)
-                    .and(tActivitiesTimeslots.timeslotDeleted.isNull()))
-            .leftJoin(favouriteLocationsJoin)
-                .on(favouriteLocationsJoin.locationId.equals(
-                    tActivitiesTimeslots.timeslotLocationId)
-                    .and(favouriteLocationsJoin.locationDeleted.isNull()))
             .where(tUsersEventsFavourites.eventId.equals(event.eventId)
-                .and(tUsersEventsFavourites.userId.in(userIds))
-                .and(tActivitiesTimeslots.timeslotStartTime.greaterOrEqual(windowStart))
-                .and(tActivitiesTimeslots.timeslotStartTime.lessOrEqual(windowEnd)))
+                .and(tUsersEventsFavourites.userId.in(userIds)))
             .select({
-                activityId: tActivities.activityId,
-                timeslotId: tActivitiesTimeslots.timeslotId,
+                activityId: tUsersEventsFavourites.activityId,
                 userId: tUsersEventsFavourites.userId,
-                startTime: tActivitiesTimeslots.timeslotStartTime,
-                title: tActivities.activityTitle,
-                locationName: favouriteLocationsJoin.locationDisplayName.valueWhenNull(
-                    favouriteLocationsJoin.locationName),
             })
             .executeSelectMany()
         : Promise.resolve([]);
 
-    const [ shiftRows, favouriteRows ] = await Promise.all([
-        shiftRowsPromise,
+    const [ eventState, favouriteRows ] = await Promise.all([
+        getEventState(event.eventId),
         favouriteRowsPromise,
     ]);
+
+    if (!eventState)
+        return [];
+
+    const windowStartMs = windowStart.epochMilliseconds;
+    const windowEndMs = windowEnd.epochMilliseconds;
 
     const reminders: UpcomingReminder[] = [];
     const shiftActivityKeys = new Set<string>();
 
-    for (const row of shiftRows) {
-        if (row.userId === undefined)
-            continue;
+    for (const volunteer of optedIn.values()) {
+        for (const assignment of eventState.shifts.getAssignmentsForVolunteer(volunteer.userId)) {
+            if (assignment.startMs < windowStartMs || assignment.startMs > windowEndMs)
+                continue;
 
-        const volunteer = optedIn.get(row.userId);
-        if (!volunteer)
-            continue;
+            const shift = eventState.shifts.getShift(assignment.shiftId);
+            if (!shift)
+                continue;
 
-        if (row.activityId !== undefined && row.activityId !== null)
-            shiftActivityKeys.add(`${row.userId}:${row.activityId}:${row.startTime.epochMilliseconds}`);
+            if (shift.activityId !== undefined) {
+                shiftActivityKeys.add(
+                    `${volunteer.userId}:${shift.activityId}:${assignment.startMs}`);
+            }
 
-        reminders.push({
-            eventId: event.eventId,
-            eventName: event.name,
-            eventSlug: event.slug,
-            eventTimeZone: event.timeZone,
-            userId: volunteer.userId,
-            shortName: volunteer.shortName,
-            emailAddress: volunteer.emailAddress,
-            phoneNumber: volunteer.phoneNumber,
-            channel: volunteer.channel,
-            targetType: kReminderTargetType.Shift,
-            targetId: row.scheduleId,
-            targetStartTime: row.startTime,
-            title: row.shiftName,
-            location: row.locationName ?? undefined,
-        });
+            reminders.push({
+                eventId: event.eventId,
+                eventName: event.name,
+                eventSlug: event.slug,
+                eventTimeZone: event.timeZone,
+                userId: volunteer.userId,
+                shortName: volunteer.shortName,
+                emailAddress: volunteer.emailAddress,
+                phoneNumber: volunteer.phoneNumber,
+                channel: volunteer.channel,
+                targetType: kReminderTargetType.Shift,
+                targetId: assignment.id,
+                targetStartTime: Temporal.Instant.fromEpochMilliseconds(assignment.startMs)
+                    .toZonedDateTimeISO(event.timeZone),
+                title: shift.name,
+                location: resolveShiftLocationName(eventState, shift, assignment),
+            });
+        }
     }
 
     for (const row of favouriteRows) {
@@ -210,26 +215,36 @@ export async function loadUpcomingRemindersForEvent(
         if (!volunteer)
             continue;
 
-        // Avoid double-reminding when the volunteer already has a shift on this exact activity.
-        if (shiftActivityKeys.has(`${row.userId}:${row.activityId}:${row.startTime.epochMilliseconds}`))
+        const activity = eventState.program.getActivity(row.activityId);
+        if (!activity)
             continue;
 
-        reminders.push({
-            eventId: event.eventId,
-            eventName: event.name,
-            eventSlug: event.slug,
-            eventTimeZone: event.timeZone,
-            userId: volunteer.userId,
-            shortName: volunteer.shortName,
-            emailAddress: volunteer.emailAddress,
-            phoneNumber: volunteer.phoneNumber,
-            channel: volunteer.channel,
-            targetType: kReminderTargetType.Favourite,
-            targetId: row.timeslotId,
-            targetStartTime: row.startTime,
-            title: row.title,
-            location: row.locationName ?? undefined,
-        });
+        for (const timeslot of eventState.program.getTimeslotsForActivity(row.activityId)) {
+            if (timeslot.startMs < windowStartMs || timeslot.startMs > windowEndMs)
+                continue;
+
+            // Avoid double-reminding when the volunteer already has a shift on this exact activity.
+            if (shiftActivityKeys.has(`${row.userId}:${row.activityId}:${timeslot.startMs}`))
+                continue;
+
+            reminders.push({
+                eventId: event.eventId,
+                eventName: event.name,
+                eventSlug: event.slug,
+                eventTimeZone: event.timeZone,
+                userId: volunteer.userId,
+                shortName: volunteer.shortName,
+                emailAddress: volunteer.emailAddress,
+                phoneNumber: volunteer.phoneNumber,
+                channel: volunteer.channel,
+                targetType: kReminderTargetType.Favourite,
+                targetId: timeslot.id,
+                targetStartTime: Temporal.Instant.fromEpochMilliseconds(timeslot.startMs)
+                    .toZonedDateTimeISO(event.timeZone),
+                title: activity.title,
+                location: eventState.program.getLocation(timeslot.locationId)?.name,
+            });
+        }
     }
 
     return reminders;
