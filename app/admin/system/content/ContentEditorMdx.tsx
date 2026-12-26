@@ -72,6 +72,7 @@ export default function ContentEditorMdx({ innerRef, markdown }: ContentEditorMd
                            directivesPlugin({
                                directiveDescriptors: [
                                    AdmonitionDirectiveDescriptor,
+                                   ButtonDirectiveDescriptor,
                                    RemoteDirectiveDescriptor,
                                ]
                            }),
@@ -103,6 +104,22 @@ export default function ContentEditorMdx({ innerRef, markdown }: ContentEditorMd
         </Box>
     );
 }
+
+/**
+ * Descriptor for the "button" leaf directive, through which FAQ action links can be authored.
+ */
+const ButtonDirectiveDescriptor: DirectiveDescriptor = {
+    Editor: GenericDirectiveEditor,
+
+    attributes: [ 'type', 'url', 'subtitle' ],
+    hasChildren: true,
+    name: 'button',
+    type: 'leafDirective',
+
+    testNode(node) {
+        return node.type === 'leafDirective' && node.name === 'button';
+    },
+};
 
 /**
  * Descriptor for the "remote" directive, through which remote content can be fetched.
