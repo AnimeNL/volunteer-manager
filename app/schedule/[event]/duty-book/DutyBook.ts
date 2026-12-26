@@ -86,17 +86,6 @@ interface CachedDutyBookSearchRow {
 }
 
 /**
- * Viewer-scoped Duty Book incident entry exposed to the schedule search index.
- */
-interface DutyBookSearchEntry {
-    hidden: boolean;
-    id: number;
-    summary?: string;
-    teamId: number;
-    text: string;
-}
-
-/**
  * Resolves accessible Duty Book teams, incidents, unread counts, and search entries for the
  * signed-in volunteer.
  */
@@ -114,44 +103,34 @@ export class DutyBook {
      */
     async getSearchEntries(): Promise<{
         cacheKey: readonly CachedDutyBookSearchRow[] | undefined;
-        entries: DutyBookSearchEntry[];
+        entries: Omit<CachedDutyBookSearchRow, 'authorUserId'>[];
     }> {
-        const { event } = this.#context;
+        const { event, user, volunteers } = this.#context;
         const cachedRows = await Cache.getInstance('VolunteerPortal')
             .getOrInsert<CachedDutyBookSearchRow[]>({ eventId: event.id, type: 'duty-book' },
-                async () => {
-                    const dbRows = await db.selectFrom(tDutyBook)
-                        .where(tDutyBook.dutyBookEventId.equals(event.id)
-                            .and(tDutyBook.dutyBookDeleted.isNull()))
-                        .select({
-                            authorUserId: tDutyBook.dutyBookUserId,
-                            hidden: tDutyBook.dutyBookHidden.isNotNull(),
-                            id: tDutyBook.dutyBookId,
-                            summary: tDutyBook.dutyBookAiSummary,
-                            teamId: tDutyBook.dutyBookTeamId,
-                            text: tDutyBook.dutyBookIncident,
-                        })
-                        .orderBy(tDutyBook.dutyBookUpdated, 'desc')
-                        .executeSelectMany();
+                () => db.selectFrom(tDutyBook)
+                    .where(tDutyBook.dutyBookEventId.equals(event.id)
+                        .and(tDutyBook.dutyBookDeleted.isNull()))
+                    .select({
+                        authorUserId: tDutyBook.dutyBookUserId,
+                        hidden: tDutyBook.dutyBookHidden.isNotNull(),
+                        id: tDutyBook.dutyBookId,
+                        summary: tDutyBook.dutyBookAiSummary,
+                        teamId: tDutyBook.dutyBookTeamId,
+                        text: tDutyBook.dutyBookIncident,
+                    })
+                    .orderBy(tDutyBook.dutyBookUpdated, 'desc')
+                    .executeSelectMany());
 
-                    return dbRows.map(row => ({
-                        authorUserId: row.authorUserId,
-                        hidden: row.hidden,
-                        id: row.id,
-                        summary: row.summary ?? undefined,
-                        teamId: row.teamId,
-                        text: row.text,
-                    }));
-                });
-
-        const rows = cachedRows ?? [];
-        const entries: DutyBookSearchEntry[] = [];
-        for (const row of rows) {
-            if (!this.#context.volunteers.canSeeDutyBook(row.teamId))
+        const entries: Omit<CachedDutyBookSearchRow, 'authorUserId'>[] = [];
+        for (const row of cachedRows ?? []) {
+            if (!volunteers.canSeeDutyBook(row.teamId))
                 continue;
-
-            if (!this.#canReadEntry(row.teamId, row.authorUserId, row.hidden))
+            if (row.authorUserId !== user.id && row.hidden &&
+                !volunteers.canReadHiddenDutyBook(row.teamId))
+            {
                 continue;
+            }
 
             entries.push({
                 hidden: row.hidden,
@@ -176,16 +155,14 @@ export class DutyBook {
         if (!teams.length)
             return undefined;
 
-        const canViewAdmin = access.can('event.visible', { event: event.slug });
-        const adminTeamIds = new Set<number>();
-        if (canViewAdmin) {
-            for (const team of teams) {
-                const canReadInAdmin = access.can(
-                    'event.duty-book', 'read', { event: event.slug, team: team.slug });
-                if (canReadInAdmin)
-                    adminTeamIds.add(team.id);
-            }
-        }
+        const adminTeamIds = new Set(
+            access.can('event.visible', { event: event.slug })
+                ? teams
+                    .filter(team => access.can(
+                        'event.duty-book', 'read', { event: event.slug, team: team.slug }))
+                    .map(team => team.id)
+                : [ /* none */ ],
+        );
 
         const teamIds = teams.map(team => team.id);
         const teamsById = new Map(teams.map(team => [ team.id, team ]));
@@ -286,7 +263,7 @@ export class DutyBook {
                 photos,
                 read: row.read,
                 redacted: !canAccessContent,
-                summary: canAccessContent ? (row.summary ?? undefined) : undefined,
+                summary: canAccessContent ? row.summary : undefined,
                 teamColour: team.colour,
                 teamColourDark: team.colourDark,
                 teamName: team.name,
@@ -313,30 +290,22 @@ export class DutyBook {
             return undefined;
 
         const { event, user, volunteers } = this.#context;
-        const restrictedIds: number[] = [];
         const unrestrictedIds: number[] = [];
-
+        const restrictedIds: number[] = [];
         for (const team of teams) {
-            if (volunteers.canReadHiddenDutyBook(team.id))
-                unrestrictedIds.push(team.id);
-            else
-                restrictedIds.push(team.id);
+            (volunteers.canReadHiddenDutyBook(team.id) ? unrestrictedIds : restrictedIds)
+                .push(team.id);
         }
-
-        const dutyBookViewersJoin = tDutyBookViewers.forUseInLeftJoin();
 
         const restrictedFilter = restrictedIds.length
             ? tDutyBook.dutyBookTeamId.in(restrictedIds).and(
                 tDutyBook.dutyBookHidden.isNull().or(tDutyBook.dutyBookUserId.equals(user.id)))
             : undefined;
-        const unrestrictedFilter = unrestrictedIds.length
-            ? tDutyBook.dutyBookTeamId.in(unrestrictedIds)
-            : undefined;
+        const visibilityFilter = unrestrictedIds.length && restrictedFilter
+            ? tDutyBook.dutyBookTeamId.in(unrestrictedIds).or(restrictedFilter)
+            : (restrictedFilter ?? tDutyBook.dutyBookTeamId.in(unrestrictedIds));
 
-        const visibilityFilter = restrictedFilter && unrestrictedFilter
-            ? unrestrictedFilter.or(restrictedFilter)
-            : (unrestrictedFilter ?? restrictedFilter)!;
-
+        const dutyBookViewersJoin = tDutyBookViewers.forUseInLeftJoin();
         const row = await db.selectFrom(tDutyBook)
             .leftJoin(dutyBookViewersJoin)
                 .on(dutyBookViewersJoin.dutyBookId.equals(tDutyBook.dutyBookId)
@@ -351,13 +320,12 @@ export class DutyBook {
             })
             .executeSelectNoneOrOne();
 
-        if (!row?.unreadCount)
-            return { unreadCount: 0 };
-
-        return {
-            latestUpdatedMs: row.latestUpdated?.epochMilliseconds,
-            unreadCount: row.unreadCount,
-        };
+        return row?.unreadCount
+            ? {
+                latestUpdatedMs: row.latestUpdated?.epochMilliseconds,
+                unreadCount: row.unreadCount,
+            }
+            : { unreadCount: 0 };
     }
 
     #getAccessibleTeams(): DutyBookTeam[] {
@@ -371,11 +339,5 @@ export class DutyBook {
                 name: team.name,
                 slug: team.slug,
             }));
-    }
-
-    #canReadEntry(teamId: number, authorUserId: number, hidden: boolean): boolean {
-        return authorUserId === this.#context.user.id ||
-            !hidden ||
-            this.#context.volunteers.canReadHiddenDutyBook(teamId);
     }
 }

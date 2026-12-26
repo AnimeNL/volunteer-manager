@@ -4,8 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useOptimistic, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useOptimistic, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -31,13 +30,13 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import type { DutyBookIncident } from './DutyBook';
 import type { ServerActionResult } from '@lib/serverAction';
 import { ActionPillButton } from '../components/ActionPillButton';
+import { ConfirmActionButton } from '../components/ConfirmActionButton';
 import { ExpandableDetailCard } from '../components/ExpandableDetailCard';
 import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
-import { IconBadge } from '../components/IconBadge';
-import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { TeamDot } from '../components/TeamDot';
+import { useScheduleAction } from '../lib/useScheduleAction';
 import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
@@ -64,78 +63,64 @@ function DutyBookPhotoLightbox(props: {
     photos: DutyBookIncident['photos'];
 }) {
     const { activeIndex, onChangeIndex, photos } = props;
-    const activePhoto = activeIndex !== null ? photos[activeIndex] : undefined;
+    const index = activeIndex ?? -1;
+    const activePhoto = index >= 0 ? photos[index] : undefined;
+    const open = !!activePhoto;
     const hasMultiple = photos.length > 1;
-    const canGoPrevious = activeIndex !== null && activeIndex > 0;
-    const canGoNext = activeIndex !== null && activeIndex < photos.length - 1;
+    const canGoPrevious = index > 0;
+    const canGoNext = index >= 0 && index < photos.length - 1;
 
     function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-        if (!hasMultiple || activeIndex === null)
+        if (!hasMultiple || !open)
             return;
 
         if (event.key === 'ArrowLeft' && canGoPrevious) {
             event.preventDefault();
-            onChangeIndex(activeIndex - 1);
+            onChangeIndex(index - 1);
         } else if (event.key === 'ArrowRight' && canGoNext) {
             event.preventDefault();
-            onChangeIndex(activeIndex + 1);
+            onChangeIndex(index + 1);
         }
     }
 
     return (
-        <Dialog
-            maxWidth="md"
-            onClose={() => onChangeIndex(null)}
-            onKeyDown={handleKeyDown}
-            open={!!activePhoto}>
-            { !!activePhoto && activeIndex !== null &&
+        <Dialog maxWidth="md" onClose={() => onChangeIndex(null)} onKeyDown={handleKeyDown}
+            open={open}>
+            { !!activePhoto &&
                 <DialogContent sx={{ p: 1.5 }}>
                     <Stack spacing={1}>
-                        <Stack
-                            direction="row"
-                            spacing={1}
+                        <Stack direction="row" spacing={1}
                             sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                                 <Typography color="textSecondary" variant="caption">
-                                    {activeIndex + 1} / {photos.length}
+                                    {index + 1} / {photos.length}
                                 </Typography>
                                 { !activePhoto.isPublic &&
-                                    <Chip
-                                        color="warning"
-                                        label="Only visible to you & leads"
+                                    <Chip color="warning" label="Only visible to you & leads"
                                         variant="tonal" /> }
                             </Stack>
                             <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center' }}>
                                 { hasMultiple &&
                                     <>
-                                        <IconButton
-                                            aria-label="Previous photo"
+                                        <IconButton aria-label="Previous photo" size="small"
                                             disabled={!canGoPrevious}
-                                            onClick={() => onChangeIndex(activeIndex - 1)}
-                                            size="small">
+                                            onClick={() => onChangeIndex(index - 1)}>
                                             <ChevronLeftIcon fontSize="small" />
                                         </IconButton>
-                                        <IconButton
-                                            aria-label="Next photo"
+                                        <IconButton aria-label="Next photo" size="small"
                                             disabled={!canGoNext}
-                                            onClick={() => onChangeIndex(activeIndex + 1)}
-                                            size="small">
+                                            onClick={() => onChangeIndex(index + 1)}>
                                             <ChevronRightIcon fontSize="small" />
                                         </IconButton>
                                     </> }
-                                <IconButton
-                                    aria-label="Close photo"
-                                    onClick={() => onChangeIndex(null)}
-                                    size="small">
+                                <IconButton aria-label="Close photo" size="small"
+                                    onClick={() => onChangeIndex(null)}>
                                     <CloseIcon fontSize="small" />
                                 </IconButton>
                             </Stack>
                         </Stack>
-                        <Box
-                            alt={`Incident photo ${activeIndex + 1}`}
-                            component="img"
-                            src={activePhoto.url}
-                            sx={{
+                        <Box alt={`Incident photo ${index + 1}`} component="img"
+                            src={activePhoto.url} sx={{
                                 borderRadius: 1,
                                 display: 'block',
                                 maxHeight: '75dvh',
@@ -161,62 +146,48 @@ function DutyBookVisibilityFooter(props: {
     teamName: string;
 }) {
     const { hasPrivatePhotos, hidden, onConfirmShow, onHide, pending, teamName } = props;
-    const [ confirmOpen, setConfirmOpen ] = useState(false);
 
     return (
         <>
             <Divider sx={{ my: 0.5 }} />
-            <Stack
-                direction="row"
-                spacing={1}
-                useFlexGap
+            <Stack direction="row" spacing={1} useFlexGap
                 sx={{ alignItems: 'center', justifyContent: 'space-between', pt: 0.25 }}>
-                <Stack
-                    direction="row"
-                    spacing={0.75}
-                    sx={{
-                        alignItems: 'center',
-                        color: hidden ? 'warning.main' : 'text.secondary',
-                        minWidth: 0,
-                    }}>
-                    { hidden &&
-                        <VisibilityOffOutlinedIcon sx={{ flexShrink: 0, fontSize: 15 }} /> }
-                    { !hidden &&
-                        <VisibilityOutlinedIcon sx={{ flexShrink: 0, fontSize: 15 }} /> }
+                <Stack direction="row" spacing={0.75} sx={{
+                    alignItems: 'center',
+                    color: hidden ? 'warning.main' : 'text.secondary',
+                    minWidth: 0,
+                }}>
+                    { hidden && <VisibilityOffOutlinedIcon sx={{ flexShrink: 0, fontSize: 15 }} /> }
+                    { !hidden && <VisibilityOutlinedIcon sx={{ flexShrink: 0, fontSize: 15 }} /> }
                     <Typography color="inherit" noWrap sx={{ fontWeight: 500 }} variant="caption">
-                        { hidden && 'Hidden from volunteers' }
-                        { !hidden && 'Visible to volunteers' }
+                        {hidden ? 'Hidden from volunteers' : 'Visible to volunteers'}
                     </Typography>
                 </Stack>
-                <ActionPillButton
-                    disabled={pending}
-                    onClick={hidden ? () => setConfirmOpen(true) : onHide}
-                    size="small"
-                    tone="secondary">
-                    { hidden && 'Show' }
-                    { !hidden && 'Hide' }
-                </ActionPillButton>
+                { hidden &&
+                    <ConfirmActionButton
+                        action={onConfirmShow}
+                        confirmColor="primary"
+                        confirmLabel="Show"
+                        disabled={pending}
+                        icon={ <VisibilityOutlinedIcon fontSize="small" /> }
+                        iconTone="warning"
+                        label="Show"
+                        pillTone="secondary"
+                        title="Show incident to volunteers?">
+                        <Typography color="textSecondary" variant="body2">
+                            This will share the full details of this incident with all volunteers
+                            in <strong>{teamName}</strong>.
+                            { hasPrivatePhotos &&
+                                ' Any non-public photos will remain hidden unless changed in ' +
+                                'admin.' }
+                        </Typography>
+                    </ConfirmActionButton> }
+                { !hidden &&
+                    <ActionPillButton disabled={pending} onClick={onHide} size="small"
+                        tone="secondary">
+                        Hide
+                    </ActionPillButton> }
             </Stack>
-
-            <ResponsiveConfirmationDialog
-                action={onConfirmShow}
-                confirmColor="primary"
-                confirmLabel="Show"
-                icon={
-                    <IconBadge size="sm" tone="warning">
-                        <VisibilityOutlinedIcon fontSize="small" />
-                    </IconBadge>
-                }
-                onClose={() => setConfirmOpen(false)}
-                open={confirmOpen}
-                title="Show incident to volunteers?">
-                <Typography color="textSecondary" variant="body2">
-                    This will share the full details of this incident with all volunteers
-                    in <strong>{teamName}</strong>.
-                    { hasPrivatePhotos &&
-                        ' Any non-public photos will remain hidden unless changed in admin.' }
-                </Typography>
-            </ResponsiveConfirmationDialog>
         </>
     );
 }
@@ -238,17 +209,12 @@ function DutyBookIncidentDetails(props: {
     const header = (
         <>
             { !!incident.authorHref &&
-                <MuiLink
-                    component={Link}
-                    href={incident.authorHref}
-                    underline="hover"
+                <MuiLink component={Link} href={incident.authorHref} underline="hover"
                     variant="subtitle2">
                     {incident.authorName}
                 </MuiLink> }
             { !incident.authorHref &&
-                <Typography variant="subtitle2">
-                    {incident.authorName}
-                </Typography> }
+                <Typography variant="subtitle2">{incident.authorName}</Typography> }
             { showTeam &&
                 <>
                     <Typography color="textDisabled" variant="caption">·</Typography>
@@ -259,9 +225,7 @@ function DutyBookIncidentDetails(props: {
             { hidden &&
                 <>
                     <Typography color="textDisabled" variant="caption">·</Typography>
-                    <Typography color="warning" variant="overline">
-                        Hidden
-                    </Typography>
+                    <Typography color="warning" variant="overline">Hidden</Typography>
                 </> }
         </>
     );
@@ -270,12 +234,8 @@ function DutyBookIncidentDetails(props: {
         <Tooltip title="Manage in admin">
             {/* Negative margins are intentional so the 30px IconButton does not inflate the ~19px
                 byline row vertically or inset the icon. */}
-            <IconButton
-                aria-label="Manage incident in admin"
-                color="primary"
-                component={Link}
-                href={incident.adminHref}
-                size="small"
+            <IconButton aria-label="Manage incident in admin" color="primary" component={Link}
+                href={incident.adminHref} size="small"
                 sx={{ flexShrink: 0, mr: -0.75, my: -0.75 }}>
                 <EditOutlinedIcon fontSize="small" />
             </IconButton>
@@ -284,45 +244,29 @@ function DutyBookIncidentDetails(props: {
 
     return (
         <ExpandableDetailCard header={header} headerAction={headerAction}>
-            { !incident.summary &&
-                <Typography
-                    color="textSecondary"
-                    sx={{ fontStyle: 'italic' }}
-                    variant="caption">
-                    {kSummaryPendingMessage}
-                </Typography> }
-            { !!incident.summary &&
-                <Typography
-                    color="textSecondary"
-                    sx={{ display: { xs: 'block', md: 'none' }, fontStyle: 'italic' }}
-                    variant="caption">
-                    {incident.summary}
-                </Typography> }
+            <Typography color="textSecondary" variant="caption" sx={{
+                display: incident.summary ? { xs: 'block', md: 'none' } : undefined,
+                fontStyle: 'italic',
+            }}>
+                {incident.summary || kSummaryPendingMessage}
+            </Typography>
 
             <Typography sx={{ pb: 0.5, whiteSpace: 'pre-line' }} variant="body2">
                 {incident.text}
             </Typography>
 
             { incident.photos.length > 0 &&
-                <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{ flexWrap: 'wrap', pb: 0.5, pt: 0.25 }}
-                    useFlexGap>
+                <Stack direction="row" spacing={1} useFlexGap
+                    sx={{ flexWrap: 'wrap', pb: 0.5, pt: 0.25 }}>
                     { incident.photos.map((photo, index) => (
-                        <ButtonBase
-                            key={photo.hash}
-                            aria-label={`View photo ${index + 1}`}
-                            onClick={() => setActivePhotoIndex(index)}
-                            sx={{
+                        <ButtonBase key={photo.hash} aria-label={`View photo ${index + 1}`}
+                            onClick={() => setActivePhotoIndex(index)} sx={{
                                 borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
                                 height: 64,
                                 overflow: 'hidden',
                                 width: 84,
                             }}>
-                            <Box
-                                alt={`Incident photo ${index + 1}`}
-                                component="img"
+                            <Box alt={`Incident photo ${index + 1}`} component="img"
                                 src={photo.url}
                                 sx={{ height: '100%', objectFit: 'cover', width: '100%' }} />
                         </ButtonBase>
@@ -341,15 +285,11 @@ function DutyBookIncidentDetails(props: {
             { incident.isSelf && !incident.adminHref && !incident.canToggleVisibility &&
                 <>
                     <Divider sx={{ my: 0.5 }} />
-                    <Stack direction="row" spacing={0.75} useFlexGap sx={{
-                        alignItems: 'center',
-                        color: 'text.secondary',
-                    }}>
+                    <Stack direction="row" spacing={0.75} useFlexGap
+                        sx={{ alignItems: 'center', color: 'text.secondary' }}>
                         <InfoOutlinedIcon
                             sx={{ color: 'info.main', flexShrink: 0, fontSize: 15 }} />
-                        <Typography
-                            color="inherit"
-                            sx={{ fontStyle: 'italic', lineHeight: 1.2 }}
+                        <Typography color="inherit" sx={{ fontStyle: 'italic', lineHeight: 1.2 }}
                             variant="caption">
                             Talk to a team lead if you’d like to make changes.
                         </Typography>
@@ -381,64 +321,30 @@ interface DutyBookIncidentRowProps {
 export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
     const { eventSlug, incident, showTeam, visuallyUnread } = props;
 
-    const router = useRouter();
     const { showToast } = useScheduleToast();
     const [ hidden, setOptimisticHidden ] = useOptimistic(incident.hidden);
-    const [ pending, startTransition ] = useTransition();
+    const { pending, run } = useScheduleAction();
+    const toastKey = `duty-book-visibility-${incident.id}`;
 
     function handleHide() {
-        startTransition(async () => {
-            setOptimisticHidden(true);
-
-            let response;
-            try {
-                response = await updateIncidentVisibility({
-                    event: eventSlug,
-                    hidden: true,
-                    id: incident.id,
-                });
-            } catch {
-                showToast({
-                    durationMs: 4000,
-                    key: `duty-book-visibility-${incident.id}`,
-                    message: 'Unable to update incident visibility.',
-                    tone: 'error',
-                });
-                return;
-            }
-
-            if (response.success) {
-                showToast({
-                    durationMs: 2500,
-                    key: `duty-book-visibility-${incident.id}`,
-                    message: 'Incident hidden from volunteers',
-                    tone: 'success',
-                });
-                router.refresh();
-            } else {
-                showToast({
-                    durationMs: 4000,
-                    key: `duty-book-visibility-${incident.id}`,
-                    message: response.error ?? 'Unable to update incident visibility.',
-                    tone: 'error',
-                });
-            }
+        run(() => updateIncidentVisibility({ event: eventSlug, hidden: true, id: incident.id }), {
+            errorMessage: 'Unable to update incident visibility.',
+            onStart: () => setOptimisticHidden(true),
+            refresh: true,
+            successMessage: 'Incident hidden from volunteers',
+            toastKey,
         });
     }
 
     async function handleConfirmShow(): Promise<ServerActionResult> {
         const response = await updateIncidentVisibility({
-            event: eventSlug,
-            hidden: false,
-            id: incident.id,
+            event: eventSlug, hidden: false, id: incident.id,
         });
 
         if (response.success) {
             showToast({
-                durationMs: 2500,
-                key: `duty-book-visibility-${incident.id}`,
+                durationMs: 2500, key: toastKey, tone: 'success',
                 message: 'Incident visible to volunteers',
-                tone: 'success',
             });
             return { close: true, refresh: true, success: true };
         }
@@ -468,7 +374,8 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
         <ExpandableScheduleRow
             highlightOnExpand={false}
             leading={ showTeam
-                ? <TeamDot colour={incident.teamColour} colourDark={incident.teamColourDark} size={8} />
+                ? <TeamDot colour={incident.teamColour} colourDark={incident.teamColourDark}
+                    size={8} />
                 : undefined }
             queryValue={`${incident.id}`}
             state={visuallyUnread ? 'active' : 'default'}
@@ -477,10 +384,8 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
                 incident.summary ?? (
                     fallbackTitle
                         ? (
-                            <Box component="span" sx={{
-                                color: 'text.secondary',
-                                fontStyle: 'italic',
-                            }}>
+                            <Box component="span"
+                                sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
                                 {fallbackTitle}
                             </Box>
                         )
@@ -493,9 +398,7 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
                     ? (
                         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                             { incident.photos.length > 0 &&
-                                <Stack
-                                    direction="row"
-                                    spacing={0.25}
+                                <Stack direction="row" spacing={0.25}
                                     sx={{ alignItems: 'center', color: 'text.secondary' }}>
                                     <PhotoCameraOutlinedIcon sx={{ fontSize: 15 }} />
                                     <Typography color="inherit" variant="caption">

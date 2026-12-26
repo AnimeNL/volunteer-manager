@@ -3,10 +3,11 @@
 
 'use client';
 
+import dynamic from 'next/dynamic';
+import { parseAsString, useQueryState } from 'nuqs';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { parseAsString, useQueryState } from 'nuqs';
-
+import AddIcon from '@mui/icons-material/Add';
 import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
 import Stack from '@mui/material/Stack';
 
@@ -15,11 +16,48 @@ import { DutyBookIncidentRow } from './DutyBookIncidentRow';
 import { FilterChip } from '../components/ScheduleChips';
 import { GroupedExpandableFeed, groupScheduleEntries } from '../components/GroupedExpandableFeed';
 import { Header } from '../components/Header';
+import { HeaderActionButton } from '../components/ActionPillButton';
 import { Page } from '../components/Page';
-import { ReportIncidentButton } from './ReportIncidentButton';
 import { pluralize } from '../lib/format';
 
 import { markIncidentAsRead } from './DutyBookActions';
+
+const ReportIncidentDialog = dynamic(
+    () => import('./ReportIncidentDialog').then(m => m.ReportIncidentDialog),
+    { ssr: false },
+);
+
+/**
+ * Header CTA trigger that lazily loads `<ReportIncidentDialog>` when first opened.
+ */
+function ReportIncidentButton(props: {
+    defaultTeamSlug: string;
+    eventSlug: string;
+    teams: readonly DutyBookTeam[];
+}) {
+    const [ hasOpened, setHasOpened ] = useState(false);
+    const [ open, setOpen ] = useState(false);
+
+    return (
+        <>
+            <HeaderActionButton
+                icon={ <AddIcon fontSize="small" /> }
+                label="Report incident"
+                onClick={() => {
+                    setHasOpened(true);
+                    setOpen(true);
+                }} />
+
+            { hasOpened &&
+                <ReportIncidentDialog
+                    defaultTeamSlug={props.defaultTeamSlug}
+                    eventSlug={props.eventSlug}
+                    onClose={() => setOpen(false)}
+                    open={open}
+                    teams={props.teams} /> }
+        </>
+    );
+}
 
 /**
  * Props accepted by `<DutyBookList>`.
@@ -91,16 +129,15 @@ export function DutyBookList(props: DutyBookListProps) {
 
     let description: string;
     if (showTeams) {
-        if (totalCount === 0)
+        if (!totalCount) {
             description = 'All quiet so far';
-        else if (unreadCount > 0)
-            description = `${unreadCount} unread · ${pluralize(totalCount, 'entry', 'entries')}`;
-        else
-            description = pluralize(totalCount, 'entry', 'entries');
+        } else {
+            description = unreadCount > 0
+                ? `${unreadCount} unread · ${pluralize(totalCount, 'entry', 'entries')}`
+                : pluralize(totalCount, 'entry', 'entries');
+        }
     } else {
-        description = unreadCount > 0
-            ? `${teams[0].name} · ${unreadCount} unread`
-            : teams[0].name;
+        description = unreadCount > 0 ? `${teams[0].name} · ${unreadCount} unread` : teams[0].name;
     }
 
     const filteredIncidents = activeTeamSlug
@@ -127,23 +164,17 @@ export function DutyBookList(props: DutyBookListProps) {
             }>
             <Stack spacing={1.5} useFlexGap>
                 { showTeams &&
-                    <Stack
-                        direction="row"
-                        spacing={0.75}
-                        sx={{ alignItems: 'center', overflowX: 'auto' }}>
-                        <FilterChip
-                            active={activeTeamSlug === null}
-                            label="All teams"
+                    <Stack direction="row" spacing={0.75} sx={{
+                        alignItems: 'center',
+                        overflowX: 'auto',
+                    }}>
+                        <FilterChip active={activeTeamSlug === null} label="All teams"
                             onClick={() => void setTeamParam(null)} />
                         { teams.map(team => {
                             const active = activeTeamSlug === team.slug;
                             return (
-                                <FilterChip
-                                    key={team.slug}
-                                    active={active}
-                                    colour={team.colour}
-                                    colourDark={team.colourDark}
-                                    label={team.name}
+                                <FilterChip key={team.slug} active={active} colour={team.colour}
+                                    colourDark={team.colourDark} label={team.name}
                                     onClick={() => void setTeamParam(active ? null : team.slug)} />
                             );
                         }) }

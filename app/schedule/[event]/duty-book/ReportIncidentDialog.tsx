@@ -121,14 +121,18 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
 
     const defaultValues: ReportIncidentFormValues = { incident: '', team: initialTeamSlug };
 
-    function handleFilesSelected(event: React.ChangeEvent<HTMLInputElement>) {
+    function resetPhotos() {
+        resizeGenerationRef.current += 1;
+        setPhotoError(undefined);
+        setPhotos([]);
+        setResizingCount(0);
+    }
+
+    async function handleFilesSelected(event: React.ChangeEvent<HTMLInputElement>) {
         const files = Array.from(event.target.files ?? []);
         event.target.value = '';
-        if (!files.length)
-            return;
-
         const remaining = kMaxPhotos - photos.length;
-        if (remaining <= 0)
+        if (!files.length || remaining <= 0)
             return;
 
         setPhotoError(undefined);
@@ -136,56 +140,43 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
         const selected = files.slice(0, remaining);
         setResizingCount(count => count + 1);
 
-        void (async () => {
-            try {
-                const outcomes = await Promise.allSettled(
-                    selected.map(file => resizeImageToFullHd(file)));
-                if (resizeGenerationRef.current !== generation)
-                    return;
+        try {
+            const outcomes = await Promise.allSettled(
+                selected.map(file => resizeImageToFullHd(file)));
+            if (resizeGenerationRef.current !== generation)
+                return;
 
-                const resized: ResizedPhotoPayload[] = [];
-                let failedCount = 0;
-                for (const outcome of outcomes) {
-                    if (outcome.status === 'fulfilled')
-                        resized.push(outcome.value);
-                    else
-                        failedCount += 1;
-                }
-
-                if (resized.length > 0)
-                    setPhotos(prev => [ ...prev, ...resized ].slice(0, kMaxPhotos));
-
-                if (failedCount > 0) {
-                    setPhotoError(failedCount === 1
-                        ? 'Couldn’t process that photo on this device. Try a JPEG or PNG photo.'
-                        : `Couldn’t process ${failedCount} photos on this device. Try JPEG or PNG photos.`);
-                }
-            } finally {
-                if (resizeGenerationRef.current === generation)
-                    setResizingCount(count => Math.max(0, count - 1));
+            const resized: ResizedPhotoPayload[] = [];
+            let failedCount = 0;
+            for (const outcome of outcomes) {
+                if (outcome.status === 'fulfilled')
+                    resized.push(outcome.value);
+                else
+                    failedCount += 1;
             }
-        })();
+
+            if (resized.length > 0)
+                setPhotos(prev => [ ...prev, ...resized ].slice(0, kMaxPhotos));
+
+            if (failedCount > 0) {
+                setPhotoError(failedCount === 1
+                    ? 'Couldn’t process that photo on this device. Try a JPEG or PNG photo.'
+                    : `Couldn’t process ${failedCount} photos on this device. Try JPEG or PNG photos.`);
+            }
+        } finally {
+            if (resizeGenerationRef.current === generation)
+                setResizingCount(count => Math.max(0, count - 1));
+        }
     }
 
-    const handleRemovePhoto = (index: number) => {
-        setPhotos(prev => prev.filter((_, i) => i !== index));
-    };
-
-    const handleClose = () => {
-        resizeGenerationRef.current += 1;
+    function handleClose() {
+        resetPhotos();
         onClose();
-        setPhotoError(undefined);
-        setPhotos([]);
-        setResizingCount(0);
-    };
+    }
 
     async function handleSubmit(data: ReportIncidentFormValues) {
-        if (resizing) {
-            return {
-                success: false,
-                error: 'Please wait for photos to finish preparing.',
-            };
-        }
+        if (resizing)
+            return { success: false, error: 'Please wait for photos to finish preparing.' };
 
         setPhotoError(undefined);
         const response = await reportIncident({
@@ -199,16 +190,10 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
             return response;
 
         showToast({
-            durationMs: 2500,
-            key: 'duty-book-report',
-            message: 'Incident reported',
-            tone: 'success',
+            durationMs: 2500, key: 'duty-book-report',
+            message: 'Incident reported', tone: 'success',
         });
-
-        resizeGenerationRef.current += 1;
-        setPhotoError(undefined);
-        setPhotos([]);
-        setResizingCount(0);
+        resetPhotos();
 
         if (teamParam && teamParam !== data.team)
             void setTeamParam(null);
@@ -240,53 +225,26 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
             submitLabel={resizing ? 'Preparing photos…' : 'Report'}
             title="Report an incident">
             { teams.length > 1 && <TeamChipField teams={teams} /> }
-            <TextFieldElement
-                fullWidth
-                minRows={3}
-                multiline
-                name="incident"
-                placeholder="What happened?"
-                required
-                size="small"
-                slotProps={{
-                    htmlInput: {
-                        'aria-label': 'Incident description',
-                    },
-                }} />
+            <TextFieldElement fullWidth minRows={3} multiline name="incident"
+                placeholder="What happened?" required size="small"
+                slotProps={{ htmlInput: { 'aria-label': 'Incident description' } }} />
 
-            <input
-                ref={fileInputRef}
-                accept="image/*"
-                hidden
-                multiple
-                onChange={handleFilesSelected}
-                type="file" />
-            <input
-                ref={cameraInputRef}
-                accept="image/*"
-                capture="environment"
-                hidden
-                onChange={handleFilesSelected}
-                type="file" />
+            <input ref={fileInputRef} accept="image/*" hidden multiple
+                onChange={handleFilesSelected} type="file" />
+            <input ref={cameraInputRef} accept="image/*" capture="environment" hidden
+                onChange={handleFilesSelected} type="file" />
 
             <Stack spacing={1} useFlexGap>
-                <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{ alignItems: 'center', flexWrap: 'wrap' }}
-                    useFlexGap>
-                    <ActionPillButton
-                        disabled={resizing || photos.length >= kMaxPhotos}
-                        onClick={() => fileInputRef.current?.click()}
-                        size="small"
+                <Stack direction="row" spacing={1} useFlexGap
+                    sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                    <ActionPillButton disabled={resizing || photos.length >= kMaxPhotos}
+                        onClick={() => fileInputRef.current?.click()} size="small"
                         startIcon={ <AddPhotoAlternateOutlinedIcon fontSize="small" /> }
                         tone="surface">
                         { resizing ? 'Resizing…' : `Gallery (${photos.length}/${kMaxPhotos})` }
                     </ActionPillButton>
-                    <ActionPillButton
-                        disabled={resizing || photos.length >= kMaxPhotos}
-                        onClick={() => cameraInputRef.current?.click()}
-                        size="small"
+                    <ActionPillButton disabled={resizing || photos.length >= kMaxPhotos}
+                        onClick={() => cameraInputRef.current?.click()} size="small"
                         startIcon={ <PhotoCameraOutlinedIcon fontSize="small" /> }
                         tone="surface">
                         Camera
@@ -300,29 +258,26 @@ export function ReportIncidentDialog(props: ReportIncidentDialogProps) {
                 </Collapse>
 
                 { photos.length > 0 &&
-                    <Typography
-                        color="textSecondary"
-                        sx={{ fontSize: '0.8125rem' }}
-                        variant="body2">
-                        Visible to you and team leads by default.
-                    </Typography> }
-
-                { photos.length > 0 &&
-                    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
-                        { photos.map((photo, index) => (
-                            <PhotoPreview key={`${index}-${photo.base64.slice(0, 16)}`}>
-                                <img
-                                    alt={`Attachment ${index + 1}`}
-                                    src={`data:${photo.mimeType};base64,${photo.base64}`} />
-                                <RemovePhotoButton
-                                    aria-label={`Remove photo ${index + 1}`}
-                                    onClick={() => handleRemovePhoto(index)}
-                                    size="small">
-                                    <CloseIcon sx={{ fontSize: 14 }} />
-                                </RemovePhotoButton>
-                            </PhotoPreview>
-                        )) }
-                    </Stack> }
+                    <>
+                        <Typography color="textSecondary" sx={{ fontSize: '0.8125rem' }}
+                            variant="body2">
+                            Visible to you and team leads by default.
+                        </Typography>
+                        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
+                            { photos.map((photo, index) => (
+                                <PhotoPreview key={`${index}-${photo.base64.slice(0, 16)}`}>
+                                    <img alt={`Attachment ${index + 1}`}
+                                        src={`data:${photo.mimeType};base64,${photo.base64}`} />
+                                    <RemovePhotoButton aria-label={`Remove photo ${index + 1}`}
+                                        onClick={() => setPhotos(
+                                            prev => prev.filter((_, i) => i !== index))}
+                                        size="small">
+                                        <CloseIcon sx={{ fontSize: 14 }} />
+                                    </RemovePhotoButton>
+                                </PhotoPreview>
+                            )) }
+                        </Stack>
+                    </> }
             </Stack>
         </ResponsiveFormDialog>
     );

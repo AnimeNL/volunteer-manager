@@ -16,19 +16,9 @@ import { requireScheduleAccess } from '../lib/access';
 import { storeBlobData } from '@lib/database/BlobStore';
 import db, { kFileType, tDutyBook, tDutyBookAttachments, tDutyBookViewers } from '@lib/database';
 
-/**
- * Maximum number of photo attachments allowed on a single Duty Book incident report.
- */
 const kMaxIncidentPhotos = 4;
-
-/**
- * Maximum decoded byte size accepted per resized Duty Book photo (2 MB).
- */
 const kMaxPhotoBytes = 2 * 1024 * 1024;
-
-/**
- * Minimum and maximum number of characters allowed for a Duty Book incident report.
- */
+const kMaxPhotoBase64Length = Math.ceil(kMaxPhotoBytes / 3) * 4 + 16;
 const kMinimumIncidentLength = 8;
 const kMaximumIncidentLength = 10 * 1024;
 
@@ -38,18 +28,8 @@ const kMaximumIncidentLength = 10 * 1024;
  */
 class PhotoStorageError extends Error {}
 
-/**
- * Zod schema describing the data required to mark a Duty Book incident as read.
- */
 const kMarkIncidentAsReadData = z.object({
-    /**
-     * Unique slug of the event to which the Duty Book entry belongs.
-     */
     event: z.string().nonempty(),
-
-    /**
-     * Unique ID of the Duty Book entry that the volunteer has read.
-     */
     id: z.number().int().positive(),
 });
 
@@ -97,28 +77,13 @@ export async function markIncidentAsRead(formData: unknown) {
     });
 }
 
-const kMaxPhotoBase64Length = Math.ceil(kMaxPhotoBytes / 3) * 4 + 16;
-
-/**
- * Zod schema describing an optional resized photo attached to a Duty Book incident.
- */
 const kIncidentPhotoData = z.object({
     base64: z.string().min(1).max(kMaxPhotoBase64Length),
     mimeType: z.enum([ 'image/jpeg', 'image/png', 'image/webp' ]),
 });
 
-/**
- * Zod schema describing the data required when reporting a new Duty Book incident.
- */
 const kReportIncidentData = z.object({
-    /**
-     * Unique slug of the event for which the incident is being reported.
-     */
     event: z.string().nonempty(),
-
-    /**
-     * Incident description provided by the signed-in volunteer.
-     */
     incident: z.string().trim()
         .min(
             kMinimumIncidentLength,
@@ -126,15 +91,7 @@ const kReportIncidentData = z.object({
         .max(
             kMaximumIncidentLength,
             `Reports cannot exceed ${kMaximumIncidentLength} characters.`),
-
-    /**
-     * Optional resized photos attached to the incident (max 4).
-     */
     photos: z.array(kIncidentPhotoData).max(kMaxIncidentPhotos).optional(),
-
-    /**
-     * Unique slug of the team to which the Duty Book entry belongs.
-     */
     team: z.string().nonempty(),
 });
 
@@ -159,10 +116,7 @@ export async function reportIncident(formData: unknown) {
                     error: 'Each photo must be smaller than 2 MB after resizing.',
                 };
             }
-            decodedPhotos.push({
-                bytes: buffer,
-                mimeType: photo.mimeType,
-            });
+            decodedPhotos.push({ bytes: buffer, mimeType: photo.mimeType });
         }
 
         let incidentId: number;
@@ -201,17 +155,14 @@ export async function reportIncident(formData: unknown) {
                         throw new PhotoStorageError();
 
                     attachmentRows.push({
-                        dutyBookId: createdId,
-                        fileId,
-                        attachmentOrder: index,
+                        dutyBookId: createdId, fileId, attachmentOrder: index,
                         attachmentPublic: false,
                     });
                 }
 
                 if (attachmentRows.length > 0) {
                     await tx.insertInto(tDutyBookAttachments)
-                        .values(attachmentRows)
-                        .executeInsert();
+                        .values(attachmentRows).executeInsert();
                 }
 
                 await tx.insertInto(tDutyBookViewers)
@@ -235,44 +186,22 @@ export async function reportIncident(formData: unknown) {
             throw error;
         }
 
-        await DutyBookSummaryTask.Schedule({
-            id: incidentId,
-        });
+        await DutyBookSummaryTask.Schedule({ id: incidentId });
 
         invalidateCache('event.duty-book', { eventId: event.id });
 
         LogBuilder.for('CreateDutyBookIncident')
             .withInitiatorUser(user)
             .withSeverity('Warning')
-            .record({
-                event: event.shortName,
-                incidentId,
-            });
+            .record({ event: event.shortName, incidentId });
 
-        return {
-            incidentId,
-            success: true,
-        };
+        return { incidentId, success: true };
     });
 }
 
-/**
- * Zod schema describing the data required to update a Duty Book incident’s visibility.
- */
 const kUpdateIncidentVisibilityData = z.object({
-    /**
-     * Unique slug of the event to which the Duty Book entry belongs.
-     */
     event: z.string().nonempty(),
-
-    /**
-     * Whether the Duty Book incident should be hidden from regular team volunteers.
-     */
     hidden: z.boolean(),
-
-    /**
-     * Unique ID of the Duty Book entry whose visibility is being updated.
-     */
     id: z.number().int().positive(),
 });
 
@@ -305,9 +234,7 @@ export async function updateIncidentVisibility(formData: unknown) {
             : tDutyBook.dutyBookHidden.isNotNull();
 
         const affectedRows = await db.update(tDutyBook)
-            .set({
-                dutyBookHidden: data.hidden ? db.currentZonedDateTime() : null,
-            })
+            .set({ dutyBookHidden: data.hidden ? db.currentZonedDateTime() : null })
             .where(tDutyBook.dutyBookId.equals(data.id)
                 .and(tDutyBook.dutyBookEventId.equals(event.id))
                 .and(tDutyBook.dutyBookTeamId.equals(incident.teamId))
@@ -324,10 +251,7 @@ export async function updateIncidentVisibility(formData: unknown) {
             .withInitiatorUser(user)
             .withCondition(!!affectedRows)
             .withSeverity('Info')
-            .record({
-                event: event.shortName,
-                incidentId: data.id,
-            });
+            .record({ event: event.shortName, incidentId: data.id });
 
         return { success: true };
     });
