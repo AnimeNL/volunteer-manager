@@ -14,7 +14,6 @@ describe('navigationTypes', () => {
             expect(getActiveMobileTab('/schedule')).toBe('schedule');
             expect(getActiveMobileTab('/schedule/open')).toBe('schedule');
             expect(getActiveMobileTab('/schedule/offer/42')).toBe('schedule');
-            expect(getActiveMobileTab('/shifts')).toBe('schedule');
             expect(getActiveMobileTab('/swap/invite-token')).toBe('schedule');
 
             expect(getActiveMobileTab('/areas')).toBe('areas');

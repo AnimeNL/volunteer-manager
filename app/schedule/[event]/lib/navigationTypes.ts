@@ -77,7 +77,6 @@ export const kSecondaryNavigationItems: readonly SecondaryNavigationDefinition[]
  */
 const kScheduleNavigationSegments: readonly string[] = [
     '/schedule',
-    '/shifts',
     '/swap',
 ];
 
@@ -137,8 +136,8 @@ export function isExpandableNavigationPathActive(
 export type MobileNavigationTab = 'overview' | 'schedule' | 'areas' | 'more';
 
 /**
- * Returns whether `relativePathname` belongs to the Schedule primary section (`/schedule`,
- * `/shifts`, or `/swap` and their descendant routes).
+ * Returns whether `relativePathname` belongs to the Schedule primary section (`/schedule` or
+ * `/swap` and their descendant routes).
  */
 export function isScheduleNavigationPath(relativePathname: string): boolean {
     return kScheduleNavigationSegments.some(

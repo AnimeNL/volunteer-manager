@@ -7,6 +7,7 @@ import { z } from 'zod/v4';
 
 import { executeServerAction } from '@lib/serverAction';
 import { requireScheduleAccess } from '../lib/access';
+import { resetDryRunScheduleLastSeen } from '../lib/scheduleLastSeen';
 import { writeUserSetting } from '@lib/UserSettings';
 
 import { kTemporalPlainDateTime } from '@lib/ZodHelpers';
@@ -42,6 +43,7 @@ export async function updateScheduleTimeOffset(eventSlug: string, formData: unkn
             : undefined;
 
         await writeUserSetting(props.user.id, 'user-schedule-time-offset-seconds', offsetSeconds);
+        resetDryRunScheduleLastSeen(props.user.id);
         return { refresh: true, success: true };
     });
 }

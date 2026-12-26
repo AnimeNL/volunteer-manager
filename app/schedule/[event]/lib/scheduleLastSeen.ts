@@ -77,6 +77,17 @@ async function persistScheduleSeen(userId: number, nowMs: number): Promise<void>
 }
 
 /**
+ * Clears in-memory dry-run schedule last-seen overrides for `userId` (or all users when omitted)
+ * so unseen-shift warnings re-evaluate cleanly after the dry-run or offset clock changes.
+ */
+export function resetDryRunScheduleLastSeen(userId?: number): void {
+    if (userId !== undefined)
+        kDryRunLastSeen.delete(userId);
+    else
+        kDryRunLastSeen.clear();
+}
+
+/**
  * Immediately marks `userId` as having seen their schedule at `nowMs`, bypassing the background
  * recording throttle. Updates the in-memory `ScheduleLastSeen` cache and awaits persistence to
  * `users_settings` so subsequent renders reflect the change immediately.
