@@ -16,14 +16,13 @@ import Typography from '@mui/material/Typography';
 import type { BackupCancelState, PendingShiftSwap, ShiftOfferAction, ShiftOfferStatus,
     VolunteerShiftDetails as VolunteerShiftDetailsData } from './VolunteerDirectory';
 import { ActionPillButton } from '../components/ActionPillButton';
+import { ShiftDetailTile } from './ShiftDetailTile';
 import { ShiftPersonList } from './ShiftPersonList';
 import { VolunteerBackupCancelButton } from './VolunteerBackupCancelButton';
 import { VolunteerShiftOfferBanner } from './ShiftStatusBanner';
 import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
 import { VolunteerShiftSwapBanner } from './VolunteerShiftSwapButton';
 import { getSchedulePath } from '../lib/navigationTypes';
-
-import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
 /**
  * Mobile overflow cap for post-shift relief lists.
@@ -77,43 +76,6 @@ function NoReliefIndicator(props: { variant: 'inline' | 'pill' }) {
                 No relief
             </Typography>
         </Stack>
-    );
-}
-
-/**
- * Reusable tonal tile for shift details and swap comparison summaries.
- */
-export function ShiftDetailTile(props: React.PropsWithChildren<{
-    halfWidth: boolean;
-    heading: React.ReactNode;
-    highlight?: boolean;
-    trailing?: React.ReactNode;
-}>) {
-    return (
-        <Grid size={{ xs: 12, md: props.halfWidth ? 6 : 12 }}>
-            <Stack spacing={0.75} sx={{
-                bgcolor: 'm3.sheet',
-                borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
-                outline: props.highlight ? '1.5px solid' : undefined,
-                outlineColor: props.highlight ? 'primary.main' : undefined,
-                px: 1.5,
-                py: 1.25,
-            }}>
-                <Stack direction="row" spacing={1} sx={{
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    minWidth: 0,
-                }}>
-                    <Typography
-                        color={props.highlight ? 'primary' : 'textSecondary'}
-                        variant="overline">
-                        {props.heading}
-                    </Typography>
-                    {props.trailing}
-                </Stack>
-                {props.children}
-            </Stack>
-        </Grid>
     );
 }
 

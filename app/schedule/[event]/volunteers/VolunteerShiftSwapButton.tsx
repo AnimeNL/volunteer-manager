@@ -8,22 +8,19 @@ import { useState, useTransition } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import CheckIcon from '@mui/icons-material/Check';
 import Collapse from '@mui/material/Collapse';
-import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
-import Grid from '@mui/material/Grid';
-import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import type { PendingShiftSwap } from './VolunteerDirectory';
 import { ActionPillButton } from '../components/ActionPillButton';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
+import { ShareLinkActions } from './ShareLinkActions';
 import { ShiftStatusBanner } from './ShiftStatusBanner';
+import { ShiftSwapTiles } from './ShiftDetailTile';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { toAbsoluteScheduleUrl, useShiftLinkShare } from './shareShiftLink';
+import { toAbsoluteScheduleUrl } from './shareShiftLink';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
@@ -55,7 +52,7 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
     } = props;
 
     const router = useRouter();
-    const { canWebShare, copied, copy, error, setCopied, setError, share } = useShiftLinkShare();
+    const [ error, setError ] = useState<string | undefined>();
     const [ open, setOpen ] = useState(false);
     const [ swapUrl, setSwapUrl ] = useState<string | undefined>();
     const [ loading, startTransition ] = useTransition();
@@ -65,7 +62,6 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
             return;
 
         setOpen(false);
-        setCopied(false);
         setError(undefined);
         if (swapUrl) {
             setSwapUrl(undefined);
@@ -97,11 +93,6 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
     }
 
     const absoluteSwapUrl = swapUrl ? toAbsoluteScheduleUrl(swapUrl) : undefined;
-    const sharePayload = (url: string) => ({
-        title: `Shift swap with ${targetFirstName}`,
-        text: `Swap invite for ${targetTitle} (${targetFullTime})`,
-        url,
-    });
 
     return (
         <>
@@ -131,34 +122,9 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                 title={swapUrl ? `Share swap link with ${targetName}` : `Swap with ${targetName}?`}>
                 { !swapUrl &&
                     <Stack spacing={1.5} useFlexGap>
-                        <Grid container spacing={1.5}>
-                            <Grid size={{ xs: 12, sm: 6 }}>
-                                <SwapSummaryTile spacing={0.5}>
-                                    <Typography color="textSecondary" variant="overline">
-                                        You give up
-                                    </Typography>
-                                    <Typography variant="subtitle2">
-                                        {requesterTitle}
-                                    </Typography>
-                                    <Typography color="textSecondary" variant="caption">
-                                        {requesterFullTime}
-                                    </Typography>
-                                </SwapSummaryTile>
-                            </Grid>
-                            <Grid size={{ xs: 12, sm: 6 }}>
-                                <SwapSummaryTile highlight spacing={0.5}>
-                                    <Typography color="primary" variant="overline">
-                                        You take
-                                    </Typography>
-                                    <Typography variant="subtitle2">
-                                        {targetTitle}
-                                    </Typography>
-                                    <Typography color="textSecondary" variant="caption">
-                                        {targetFullTime}
-                                    </Typography>
-                                </SwapSummaryTile>
-                            </Grid>
-                        </Grid>
+                        <ShiftSwapTiles
+                            giveUp={{ time: requesterFullTime, title: requesterTitle }}
+                            take={{ time: targetFullTime, title: targetTitle }} />
                         <Typography color="textSecondary" variant="caption">
                             No notification is sent automatically. Share the link with{' '}
                             {targetFirstName} to confirm (they’ll also see it on their Overview).
@@ -188,28 +154,14 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                             variant="caption">
                             {absoluteSwapUrl}
                         </Typography>
-                        <Stack direction="row" spacing={1}>
-                            { canWebShare &&
-                                <Button
-                                    fullWidth
-                                    onClick={() => void share(sharePayload(absoluteSwapUrl))}
-                                    startIcon={ <ShareOutlinedIcon fontSize="small" /> }
-                                    variant="contained">
-                                    Share
-                                </Button> }
-                            <Button
-                                color={canWebShare ? 'secondary' : 'primary'}
-                                fullWidth
-                                onClick={() => void copy(absoluteSwapUrl)}
-                                startIcon={
-                                    copied
-                                        ? <CheckIcon fontSize="small" />
-                                        : <ContentCopyOutlinedIcon fontSize="small" />
-                                }
-                                variant="contained">
-                                { copied ? 'Copied' : 'Copy link' }
-                            </Button>
-                        </Stack>
+                        <ShareLinkActions
+                            copyText={absoluteSwapUrl}
+                            fullWidth
+                            sharePayload={{
+                                title: `Shift swap with ${targetFirstName}`,
+                                text: `Swap invite for ${targetTitle} (${targetFullTime})`,
+                                url: absoluteSwapUrl,
+                            }} />
                     </Stack> }
 
                 <Collapse in={!!error} unmountOnExit>
@@ -235,7 +187,16 @@ export function VolunteerShiftSwapBanner(props: {
 
     return (
         <ShiftStatusBanner
-            cancelError="Unable to cancel this swap invite."
+            cancelConfirm={{
+                confirmLabel: 'Cancel invite',
+                description: (
+                    <>
+                        Your swap link with <strong>{pendingSwap.targetName}</strong> will stop
+                        working and neither schedule will change.
+                    </>
+                ),
+                title: 'Cancel swap invite?',
+            }}
             description={`Trading for ${pendingSwap.targetShiftLabel}. Until they accept, this ` +
                 'shift is still yours.'}
             heading={`Swap invite pending with ${pendingSwap.targetName}`}
@@ -252,18 +213,3 @@ export function VolunteerShiftSwapBanner(props: {
             tone="accent" />
     );
 }
-
-const SwapSummaryTile = styled(Stack, {
-    shouldForwardProp: prop => prop !== 'highlight',
-})<{ highlight?: boolean }>(({ highlight, theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        backgroundColor: palette.m3.sheet,
-        borderRadius: kIconBadgeSmBorderRadiusPx,
-        padding: theme.spacing(1.25, 1.5),
-        ...(highlight ? {
-            outline: '1.5px solid',
-            outlineColor: palette.primary.main,
-        } : undefined),
-    };
-});
