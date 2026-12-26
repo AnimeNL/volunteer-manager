@@ -26,6 +26,7 @@ vi.mock('@lib/Settings', () => ({
 }));
 
 function makeAuth(options?: {
+    backupDemand?: { startMs: number; endMs: number; volunteers: number }[];
     currentTime?: string;
     startTime?: string;
     endTime?: string;
@@ -36,6 +37,13 @@ function makeAuth(options?: {
         startTime: zdt(options?.startTime ?? '2026-06-06T09:00:00+02:00'),
         endTime: zdt(options?.endTime ?? '2026-06-06T18:00:00+02:00'),
     });
+    const backupDemand = options?.backupDemand ?? [
+        {
+            startMs: event.startTime.epochMilliseconds,
+            endMs: event.endTime.epochMilliseconds,
+            volunteers: 2,
+        },
+    ];
 
     const teams = options?.multiTeam
         ? [
@@ -46,10 +54,30 @@ function makeAuth(options?: {
 
     const shifts = options?.multiTeam
         ? [
-            { id: 100, teamId: 3, name: 'Backup (Stewards)', categoryName: 'Backup' },
-            { id: 200, teamId: 4, name: 'Backup (Crew)', categoryName: 'Backup' },
+            {
+                id: 100,
+                teamId: 3,
+                name: 'Backup (Stewards)',
+                categoryName: 'Backup',
+                demand: backupDemand,
+            },
+            {
+                id: 200,
+                teamId: 4,
+                name: 'Backup (Crew)',
+                categoryName: 'Backup',
+                demand: backupDemand,
+            },
         ]
-        : [ { id: 100, teamId: 3, name: 'Backup', categoryName: 'Backup' } ];
+        : [
+            {
+                id: 100,
+                teamId: 3,
+                name: 'Backup',
+                categoryName: 'Backup',
+                demand: backupDemand,
+            },
+        ];
 
     const eventState = buildTestEventState({
         event,
@@ -111,7 +139,7 @@ describe('BackupOfferActions', () => {
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneColumnOneRow', () => undefined);
         mockConnection.expect('selectOneColumnManyRows', () => []);
-        mockConnection.expect('selectOneColumnOneRow', () => 3);
+        mockConnection.expect('selectOneColumnOneRow', () => 2);
         mockConnection.expect('commit');
         expect(await offerBackupShift({ event: '2026', startMs: kSlotStartMs, teamId: 3 }))
             .toEqual({
@@ -120,18 +148,32 @@ describe('BackupOfferActions', () => {
             });
     });
 
-    it('rejects backup offers during overnight closed hours (02:00–08:00)', async () => {
+    it('rejects backup offers outside configured shift demand', async () => {
         mockRequireAuth.mockResolvedValueOnce(makeAuth({
-            currentTime: '2026-06-07T00:30:00+02:00',
-            startTime: '2026-06-07T01:00:00+02:00',
-            endTime: '2026-06-07T09:00:00+02:00',
+            currentTime: '2026-06-06T07:30:00+02:00',
+            startTime: '2026-06-06T08:00:00+02:00',
+            endTime: '2026-06-06T18:00:00+02:00',
+            backupDemand: [
+                {
+                    startMs: ms('2026-06-06T09:00:00+02:00'),
+                    endMs: ms('2026-06-06T18:00:00+02:00'),
+                    volunteers: 2,
+                },
+            ],
         }));
 
-        const closedSlotStartMs = ms('2026-06-07T03:00:00+02:00');
-        expect(await offerBackupShift({ event: '2026', startMs: closedSlotStartMs, teamId: 3 }))
+        const outsideDemandStartMs = ms('2026-06-06T08:00:00+02:00');
+        expect(await offerBackupShift({ event: '2026', startMs: outsideDemandStartMs, teamId: 3 }))
             .toEqual({
                 success: false,
-                error: 'Backup shifts cannot be offered while the venue is closed.',
+                error: 'Backup cover is not needed during that window.',
+            });
+
+        mockRequireAuth.mockResolvedValueOnce(makeAuth({ backupDemand: [] }));
+        expect(await offerBackupShift({ event: '2026', startMs: kSlotStartMs, teamId: 3 }))
+            .toEqual({
+                success: false,
+                error: 'Backup cover is not needed during that window.',
             });
     });
 

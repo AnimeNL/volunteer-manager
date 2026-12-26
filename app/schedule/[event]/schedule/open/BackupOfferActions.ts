@@ -6,8 +6,7 @@
 import { z } from 'zod/v4';
 
 import { LogBuilder } from '@lib/log';
-import { OpenShiftSelector, kBackupCoverageTarget, kBackupSlotDurationMs }
-    from './OpenShiftSelector';
+import { OpenShiftSelector, kBackupSlotDurationMs } from './OpenShiftSelector';
 import { executeServerAction } from '@lib/serverAction';
 import { getLogicalDate, toEventTime } from '../../lib/programTime';
 import { getSchedulePath } from '../../lib/navigationTypes';
@@ -38,7 +37,7 @@ const kCancelBackupShiftData = z.object({
 /**
  * Server Action allowing a volunteer to assign themselves to an available 1-hour backup window on
  * one of their eligible teams. Validates eligibility, whole-hour alignment, non-overlap, daily
- * limit, and the `< 3` coverage cap atomically inside a transaction.
+ * limit, and the configured shift demand cap atomically inside a transaction.
  */
 export async function offerBackupShift(formData: unknown) {
     return executeServerAction(formData, kOfferBackupShiftData, async (data, props) => {
@@ -72,13 +71,16 @@ export async function offerBackupShift(formData: unknown) {
             return { success: false, error: 'That 1-hour backup window is no longer valid.' };
         }
 
-        const startTime = toEventTime(data.startMs, eventState.timeZone);
-        if (OpenShiftSelector.isDuringBackupClosedHours(startTime)) {
+        const demandedCoverage = OpenShiftSelector.getBackupDemandAtHour(
+            eventState, data.teamId, data.startMs);
+        if (demandedCoverage <= 0) {
             return {
                 success: false,
-                error: 'Backup shifts cannot be offered while the venue is closed.',
+                error: 'Backup cover is not needed during that window.',
             };
         }
+
+        const startTime = toEventTime(data.startMs, eventState.timeZone);
 
         const dailyLimit = settings['schedule-backup-offers-daily-limit'] ?? 2;
         const startUtc = Temporal.Instant.fromEpochMilliseconds(data.startMs)
@@ -135,7 +137,7 @@ export async function offerBackupShift(formData: unknown) {
                 .selectCountAll()
                 .executeSelectOne();
 
-            if (existingCoverage >= kBackupCoverageTarget)
+            if (existingCoverage >= demandedCoverage)
                 return { error: 'Enough volunteers have already signed up for that window.' };
 
             const scheduleId = await tx.insertInto(tSchedule)

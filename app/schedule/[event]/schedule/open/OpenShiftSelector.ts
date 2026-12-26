@@ -9,12 +9,9 @@ import { formatDate } from '@lib/Temporal';
 import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, groupEntriesByDay,
     toEventTime } from '../../lib/programTime';
 
-export const kBackupCoverageTarget = 3;
 export const kBackupSlotDurationMs = 60 * 60 * 1000;
 
 const kMaxSuggestedSlots = 6;
-const kBackupOfferClosedStartHour = 2;
-const kBackupOfferClosedEndHour = 8;
 
 interface OpenShiftEntry {
     clash?: {
@@ -72,6 +69,7 @@ export interface BackupOffersData {
 
 interface CandidateSlot {
     coverageCount: number;
+    deficit: number;
     logicalDate: Temporal.PlainDate;
     startMs: number;
     startTime: Temporal.ZonedDateTime;
@@ -118,10 +116,37 @@ export class OpenShiftSelector {
     }
 
     /**
-     * Returns whether `time` falls within the overnight closed window (`02:00`–`08:00` local time).
+     * Returns whether `teamId` has at least one backup shift with configured demand windows.
      */
-    static isDuringBackupClosedHours(time: Temporal.ZonedDateTime): boolean {
-        return time.hour >= kBackupOfferClosedStartHour && time.hour < kBackupOfferClosedEndHour;
+    static hasConfiguredBackupDemand(eventState: EventState, teamId: number): boolean {
+        return eventState.shifts.getShifts({ teamId }).some(
+            shift => shift.isBackup && shift.demand.length > 0);
+    }
+
+    /**
+     * Returns the total number of backup volunteers demanded for `teamId` during the 1-hour
+     * window starting at `startMs`. Within each backup shift, overlapping demand entries take the
+     * maximum requested headcount; across multiple backup shifts, those maxima are summed.
+     */
+    static getBackupDemandAtHour(
+        eventState: EventState, teamId: number, startMs: number): number
+    {
+        const endMs = startMs + kBackupSlotDurationMs;
+        let total = 0;
+
+        for (const shift of eventState.shifts.getShifts({ teamId })) {
+            if (!shift.isBackup || !shift.demand.length)
+                continue;
+
+            let shiftMax = 0;
+            for (const entry of shift.demand) {
+                if (entry.startMs < endMs && entry.endMs > startMs && entry.volunteers > shiftMax)
+                    shiftMax = entry.volunteers;
+            }
+            total += shiftMax;
+        }
+
+        return total;
     }
 
     /**
@@ -261,7 +286,8 @@ export class OpenShiftSelector {
 
         const eligibleTeams = eventState.volunteers.getTeams().filter(team =>
             eligibleTeamIds.has(team.id) &&
-            OpenShiftSelector.resolveTeamBackupShiftId(eventState, team.id) !== undefined);
+            OpenShiftSelector.resolveTeamBackupShiftId(eventState, team.id) !== undefined &&
+            OpenShiftSelector.hasConfiguredBackupDemand(eventState, team.id));
 
         if (!eligibleTeams.length)
             return undefined;
@@ -392,10 +418,11 @@ export class OpenShiftSelector {
         for (let idx = 0; idx < slotCount; idx++) {
             const startMs = firstStartMs + idx * kBackupSlotDurationMs;
             const endMs = startMs + kBackupSlotDurationMs;
-            const startTime = toEventTime(startMs, eventState.timeZone);
-            if (OpenShiftSelector.isDuringBackupClosedHours(startTime))
+            const demanded = OpenShiftSelector.getBackupDemandAtHour(eventState, team.id, startMs);
+            if (demanded <= 0)
                 continue;
 
+            const startTime = toEventTime(startMs, eventState.timeZone);
             const logicalDate = getLogicalDate(startTime);
             const dayKey = logicalDate.toString();
 
@@ -408,7 +435,7 @@ export class OpenShiftSelector {
             sawUncappedHour = true;
 
             const coverageCount = coverage![idx];
-            if (coverageCount >= kBackupCoverageTarget)
+            if (coverageCount >= demanded)
                 continue;
 
             if (openBackupShifts.some(open => open.startMs < endMs && open.endMs > startMs))
@@ -422,11 +449,19 @@ export class OpenShiftSelector {
                 continue;
             }
 
-            candidates.push({ coverageCount, logicalDate, startMs, startTime });
+            candidates.push({
+                coverageCount,
+                deficit: demanded - coverageCount,
+                logicalDate,
+                startMs,
+                startTime,
+            });
         }
 
         candidates.sort((lhs, rhs) =>
-            lhs.coverageCount - rhs.coverageCount || lhs.startMs - rhs.startMs);
+            Number(lhs.coverageCount > 0) - Number(rhs.coverageCount > 0) ||
+            rhs.deficit - lhs.deficit ||
+            lhs.startMs - rhs.startMs);
 
         const topCandidates = candidates
             .slice(0, kMaxSuggestedSlots)

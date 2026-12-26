@@ -17,6 +17,11 @@ function buildTestContext(params?: {
         startMs: number;
         userId?: number;
     }[];
+    backupDemand?: {
+        endMs: number;
+        startMs: number;
+        volunteers: number;
+    }[];
     currentTime?: string;
     endTime?: string;
     startTime?: string;
@@ -25,11 +30,18 @@ function buildTestContext(params?: {
     const endTime = zdt(params?.endTime ?? '2026-06-06T15:00:00+02:00');
     const currentTime = zdt(params?.currentTime ?? '2026-06-06T08:30:00+02:00');
     const event = buildTestEvent({ id: 1, startTime, endTime });
+    const backupDemand = params?.backupDemand ?? [
+        {
+            startMs: startTime.epochMilliseconds,
+            endMs: endTime.epochMilliseconds,
+            volunteers: 2,
+        },
+    ];
 
     const eventState = buildTestEventState({
         event,
         shifts: [
-            { id: 100, teamId: 1, categoryName: 'Backup', name: 'Backup' },
+            { id: 100, teamId: 1, categoryName: 'Backup', name: 'Backup', demand: backupDemand },
             { id: 101, teamId: 1, categoryName: 'Steward', name: 'Main Stage' },
             { id: 102, teamId: 1, categoryName: 'Steward', name: 'Entrance Patrol' },
             { id: 103, teamId: 1, categoryName: 'Steward', name: 'Free Later' },
@@ -81,13 +93,16 @@ describe('OpenShiftSelector', () => {
         expect(selector.countOpenShifts()).toBe(2);
     });
 
-    it('prioritises 0-backup slots, excludes >= 3 coverage, and skips clashes', () => {
+    it('prioritises 0-backup slots, excludes >= demanded coverage, and skips clashes', () => {
         const h10 = kSat('10:00');
         const h11 = h10 + kHourMs;
         const h12 = h11 + kHourMs;
         const h13 = h12 + kHourMs;
 
         const data = new OpenShiftSelector(buildTestContext({
+            backupDemand: [
+                { startMs: kSat('09:00'), endMs: kSat('15:00'), volunteers: 3 },
+            ],
             assignments: [
                 { id: 1, shiftId: 100, userId: 11, startMs: h10 - kHourMs, endMs: h10 },
                 { id: 2, shiftId: 100, userId: 12, startMs: h10 - kHourMs, endMs: h10 },
@@ -170,27 +185,68 @@ describe('OpenShiftSelector', () => {
                 expect(slot.startMs % kHourMs).toBe(0);
         });
 
-    it('excludes overnight closed hours (02:00–08:00) from suggested slots', () => {
+    it('excludes hours outside configured demand and omits teams with no demand', () => {
         const data = new OpenShiftSelector(buildTestContext({
-            currentTime: '2026-06-07T00:30:00+02:00',
-            startTime: '2026-06-07T01:00:00+02:00',
-            endTime: '2026-06-07T09:00:00+02:00',
+            currentTime: '2026-06-06T07:30:00+02:00',
+            startTime: '2026-06-06T08:00:00+02:00',
+            endTime: '2026-06-06T20:00:00+02:00',
+            backupDemand: [
+                { startMs: kSat('09:00'), endMs: kSat('11:00'), volunteers: 2 },
+            ],
+        })).selectBackupOffers({ dailyLimit: 4 });
+
+        expect(data?.teams[0].dayGroups[0].slots.map(slot => slot.timeLabel)).toEqual([
+            '09:00–10:00',
+            '10:00–11:00',
+        ]);
+
+        const unconfigured = new OpenShiftSelector(buildTestContext({
+            backupDemand: [],
         })).selectBackupOffers({ dailyLimit: 2 });
 
-        expect(data?.teams[0].dayGroups.map(group => ({
-            day: group.dayLabel,
-            slots: group.slots.map(s => ({
-                time: s.timeLabel,
-            })),
+        expect(unconfigured).toBeUndefined();
+    });
+
+    it('ranks 0 scheduled first, then largest deficit, then soonest upcoming hour', () => {
+        const data = new OpenShiftSelector(buildTestContext({
+            currentTime: '2026-06-06T08:30:00+02:00',
+            startTime: '2026-06-06T09:00:00+02:00',
+            endTime: '2026-06-06T17:00:00+02:00',
+            backupDemand: [
+                // 09:00–10:00: demanded 1, scheduled 0 (0-backup tier, deficit 1)
+                { startMs: kSat('09:00'), endMs: kSat('10:00'), volunteers: 1 },
+                // 10:00–11:00: demanded 3, scheduled 1 (partial tier, deficit 2)
+                { startMs: kSat('10:00'), endMs: kSat('11:00'), volunteers: 3 },
+                // 11:00–12:00: demanded 2, scheduled 1 (partial tier, deficit 1)
+                { startMs: kSat('11:00'), endMs: kSat('12:00'), volunteers: 2 },
+                // 12:00–13:00: demanded 3, scheduled 1 (partial tier, deficit 2)
+                { startMs: kSat('12:00'), endMs: kSat('13:00'), volunteers: 3 },
+                // 13:00–14:00: demanded 2, scheduled 1 (partial tier, deficit 1)
+                { startMs: kSat('13:00'), endMs: kSat('14:00'), volunteers: 2 },
+                // 14:00–15:00: demanded 2, scheduled 1 (partial tier, deficit 1)
+                { startMs: kSat('14:00'), endMs: kSat('15:00'), volunteers: 2 },
+                // 15:00–16:00: demanded 2, scheduled 0 (0-backup tier, deficit 2)
+                { startMs: kSat('15:00'), endMs: kSat('16:00'), volunteers: 2 },
+                // 16:00–17:00: demanded 2, scheduled 0 (0-backup tier, deficit 2)
+                { startMs: kSat('16:00'), endMs: kSat('17:00'), volunteers: 2 },
+            ],
+            assignments: [
+                { id: 1, shiftId: 100, userId: 11, startMs: kSat('10:00'), endMs: kSat('15:00') },
+            ],
+        })).selectBackupOffers({ dailyLimit: 4 });
+
+        // Top 6 should include all three 0-scheduled slots (09:00, 15:00, 16:00), both deficit-2
+        // partial slots (10:00, 12:00), and only the soonest deficit-1 partial slot (11:00).
+        expect(data?.teams[0].dayGroups[0].slots.map(slot => ({
+            noCover: slot.noCover,
+            time: slot.timeLabel,
         }))).toEqual([
-            {
-                day: 'Saturday, 6 June',
-                slots: [ { time: '01:00–02:00' } ],
-            },
-            {
-                day: 'Sunday, 7 June',
-                slots: [ { time: '08:00–09:00' } ],
-            },
+            { noCover: true, time: '09:00–10:00' },
+            { noCover: false, time: '10:00–11:00' },
+            { noCover: false, time: '11:00–12:00' },
+            { noCover: false, time: '12:00–13:00' },
+            { noCover: true, time: '15:00–16:00' },
+            { noCover: true, time: '16:00–17:00' },
         ]);
     });
 
