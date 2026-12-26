@@ -178,7 +178,7 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                         </Stack>
                         <Typography
                             color="inherit"
-                            sx={{ display: 'block', lineHeight: 1.5, opacity: 0.88 }}
+                            sx={{ display: 'block', lineHeight: 1.5 }}
                             variant="caption">
                             Offers this shift to others without a trade. You’re still on the hook
                             until someone claims it, and team leads may re-book that time if
@@ -188,9 +188,8 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                     { !!data.requiresOfferApproval &&
                         <ApprovalSubCard direction="row" spacing={1.25}>
                             <ScheduleOutlinedIcon fontSize="small" sx={{ flexShrink: 0 }} />
-                            <Typography color="inherit" variant="caption">
-                                <strong>Needs lead approval</strong> before appearing on Open
-                                shifts.
+                            <Typography color="inherit" sx={{ fontWeight: 500 }} variant="caption">
+                                Needs lead approval before appearing on Open shifts.
                             </Typography>
                         </ApprovalSubCard> }
                 </ScheduleList> }
@@ -347,12 +346,12 @@ const ApprovalSubCard = styled(Stack)(({ theme }) => {
 
     return {
         alignItems: 'center',
-        backgroundColor: mixColor(palette.warning.main, 22, palette.m3.sheet),
+        backgroundColor: mixColor(palette.m3.tileAccentD.background, 55, palette.common.white),
         borderRadius: kSegmentedRowBorderRadiusPx,
-        color: palette.warning.main,
+        color: palette.m3.tileAccentD.text,
         padding: theme.spacing(1, 1.75),
         ...theme.applyStyles('dark', {
-            backgroundColor: mixColor(palette.warning.main, 24, palette.m3.sheet),
+            backgroundColor: mixColor(palette.m3.tileAccentD.background, 72, palette.common.black),
         }),
     };
 });
