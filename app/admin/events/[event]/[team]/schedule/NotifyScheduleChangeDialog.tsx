@@ -22,7 +22,7 @@ import Typography from '@mui/material/Typography';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 
 import type { ReminderDeliveryChannel } from '@lib/reminders/ReminderChannels';
-import type { ScheduleChangeKind } from './ScheduleChangeDiffer';
+import type { ScheduleChangeKind } from '@lib/event';
 import type { ScheduleNotificationChannel } from './ScheduleChangeNotifier';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { WhatsAppLinkPrompt } from '@app/admin/components/WhatsAppLink';

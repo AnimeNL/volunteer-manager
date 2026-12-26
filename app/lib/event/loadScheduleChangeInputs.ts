@@ -1,7 +1,9 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { CurrentScheduleSnapshot, ScheduleLogEntry } from '../ScheduleChangeDiffer';
+import 'server-only';
+
+import type { CurrentScheduleSnapshot, ScheduleLogEntry } from './ScheduleChangeDiffer';
 import db, { tSchedule, tScheduleLogs, tShifts } from '@lib/database';
 
 /**

@@ -5,11 +5,10 @@
 
 import { z } from 'zod/v4';
 
-import { ScheduleChangeDiffer } from './ScheduleChangeDiffer';
+import { ScheduleChangeDiffer, loadScheduleChangeInputs } from '@lib/event';
 import { ScheduleChangeNotifier, type ScheduleNotificationChannel }
     from './ScheduleChangeNotifier';
 import { executeServerAction } from '@lib/serverAction';
-import { loadScheduleChangeInputs } from './fn/loadScheduleChangeInputs';
 import { loadVolunteerReminderChannels } from '@lib/reminders/loadVolunteerReminderChannels';
 import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tUsers, tUsersEvents } from '@lib/database';

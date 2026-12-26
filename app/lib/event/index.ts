@@ -8,8 +8,11 @@ export type { EventActivity, EventAvailabilityException, EventShift, EventShiftA
     VolunteerStateAtTime } from './Types';
 export type { RequestedProgramTimeslot } from './AvailabilityTimeline';
 export type { EventState } from './EventState';
+export type { ScheduleChangeKind } from './ScheduleChangeDiffer';
 export type { ScheduleProgram } from './ScheduleProgram';
 
 export { AvailabilityTimeline } from './AvailabilityTimeline';
+export { ScheduleChangeDiffer } from './ScheduleChangeDiffer';
 export { getEventState } from './EventStateStore';
 export { kInternalActivityOffset } from './ScheduleProgram';
+export { loadScheduleChangeInputs } from './loadScheduleChangeInputs';
