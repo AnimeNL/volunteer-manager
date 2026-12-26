@@ -90,6 +90,7 @@ export function VolunteerNotesDisclosure(props: VolunteerNotesDisclosureProps) {
                 userId,
             })}
             open={editorOpen}
+            successToast={{ key: `volunteer-notes-${userId}`, message: 'Private notes saved' }}
             title={`Notes for ${volunteerName}`} />
     ) : null;
 
