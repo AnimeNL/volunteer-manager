@@ -9,6 +9,7 @@ import { formatDate, formatDuration } from '@lib/Temporal';
 import db, { kDisplayHelpRequestTarget, tDisplays, tDisplaysRequests, tUsers }
     from '@lib/database';
 
+const kDayTimeFormat = 'dddd, HH:mm';
 const kFullTimeFormat = 'dddd[, at ]HH:mm';
 const kShortTimeFormat = 'ddd, HH:mm';
 
@@ -127,7 +128,7 @@ export class HelpRequests {
 
         const active: HelpRequestEntry[] = [];
         const closed: HelpRequestEntry[] = [];
-        const fmt = (zdt?: Temporal.ZonedDateTime, pattern = kShortTimeFormat) =>
+        const fmt = (zdt?: Temporal.ZonedDateTime, pattern = kDayTimeFormat) =>
             zdt ? formatDate(zdt, pattern) : undefined;
 
         for (const row of rows) {
@@ -179,7 +180,7 @@ export class HelpRequests {
                 closedTone: toneFor(row.closedDate),
                 directClose,
                 display: row.display,
-                displayTime: status === 'closed' ? fmt(closedZdt) : undefined,
+                displayTime: status === 'closed' ? fmt(closedZdt, kShortTimeFormat) : undefined,
                 id: row.id,
                 receivedFull: status !== 'acknowledged'
                     ? fmt(receivedZdt, kFullTimeFormat)

@@ -1103,7 +1103,9 @@ export class VolunteerDirectory {
             } else {
                 const { sameLogicalDay, time: returnTime } = resolveTimeWithLogicalDay(
                     volunteerState.availableAgainAtMs, localCurrentDate, eventState.timeZone);
-                unavailableUntil = formatDate(returnTime, sameLogicalDay ? 'HH:mm' : 'ddd HH:mm');
+                unavailableUntil = sameLogicalDay
+                    ? `at ${formatDate(returnTime, 'HH:mm')}`
+                    : `${formatDate(returnTime, 'dddd')} at ${formatDate(returnTime, 'HH:mm')}`;
             }
         }
 

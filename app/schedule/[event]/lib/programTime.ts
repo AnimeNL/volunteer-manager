@@ -53,23 +53,26 @@ export function compareTimeslots(
 
 /**
  * Formats a `start`–`end` time range, optionally prefixing `start` with its logical weekday
- * (e.g. "Sat, 17:30–19:00", or "Sat night, 02:15–03:00" when `start` falls after midnight).
+ * (e.g. "Saturday, 17:30–19:00", or "Saturday night, 02:15–03:00" when `start` falls after
+ * midnight, or "Sat, …" when `shortDay` is set).
  */
 export function formatTimeRange(
     start: Temporal.ZonedDateTime,
     end: Temporal.ZonedDateTime,
-    options?: { includeDay?: boolean }): string
+    options?: { includeDay?: boolean; shortDay?: boolean }): string
 {
     const clock = `${formatDate(start, 'HH:mm')}–${formatDate(end, 'HH:mm')}`;
     if (!options?.includeDay)
         return clock;
 
+    const dayFormat = options.shortDay ? 'ddd' : 'dddd';
     if (start.hour < kLogicalDayChangeHour) {
-        const logicalDay = formatDate(getLogicalDate(start).toZonedDateTime(start.timeZoneId), 'ddd');
+        const logicalDay = formatDate(
+            getLogicalDate(start).toZonedDateTime(start.timeZoneId), dayFormat);
         return `${logicalDay} night, ${clock}`;
     }
 
-    return `${formatDate(start, 'ddd')}, ${clock}`;
+    return `${formatDate(start, dayFormat)}, ${clock}`;
 }
 
 /**

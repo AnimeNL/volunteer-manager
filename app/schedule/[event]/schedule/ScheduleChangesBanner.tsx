@@ -85,12 +85,10 @@ export function ScheduleChangesBanner(props: ScheduleChangesBannerProps) {
                         const presentation = kChangeKindPresentation[item.kind];
                         const Icon = presentation.icon;
                         const isRemoved = item.kind === 'removed';
+                        const isMoved = item.kind === 'moved' && !!item.previousTime;
                         const title = item.kind === 'changed' && item.previousShiftName
                             ? `${item.previousShiftName} → ${item.shiftName}`
                             : item.shiftName;
-                        const timeText = item.kind === 'moved' && item.previousTime
-                            ? `${item.previousTime} → ${item.time}`
-                            : item.time;
 
                         return (
                             <Box
@@ -141,10 +139,18 @@ export function ScheduleChangesBanner(props: ScheduleChangesBannerProps) {
                                         sx={{
                                             fontVariantNumeric: 'tabular-nums',
                                             textDecoration: isRemoved ? 'line-through' : 'none',
-                                            whiteSpace: 'nowrap',
                                         }}
                                         variant="caption">
-                                        {timeText}
+                                        { isMoved &&
+                                            <>
+                                                <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                                                    {item.previousTime}
+                                                </Box>
+                                                {' → '}
+                                            </> }
+                                        <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                                            {item.time}
+                                        </Box>
                                     </Typography>
                                 </Box>
                             </Box>

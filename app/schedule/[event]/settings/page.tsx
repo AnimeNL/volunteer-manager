@@ -58,7 +58,7 @@ function formatBuildDate(timeZone: string): string {
 
     try {
         return formatDate(
-            Temporal.Instant.from(raw).toZonedDateTimeISO(timeZone), 'ddd D MMM YYYY, HH:mm');
+            Temporal.Instant.from(raw).toZonedDateTimeISO(timeZone), 'dddd D MMM YYYY, HH:mm');
     } catch {
         return 'Unavailable';
     }
@@ -93,9 +93,9 @@ export default async function ScheduleSettingsPage(
             <TimeOffsetForm
                 deltaLabel={deltaLabel}
                 eventSlug={event.slug}
-                formattedCurrentTime={formatDate(currentTime, 'ddd D MMM, HH:mm')}
+                formattedCurrentTime={formatDate(currentTime, 'dddd D MMM, HH:mm')}
                 formattedGlobalDryRunTime={globalDryRunTime
-                    ? formatDate(globalDryRunTime, 'ddd D MMM, HH:mm')
+                    ? formatDate(globalDryRunTime, 'dddd D MMM, HH:mm')
                     : undefined}
                 initialDateTime={formatDate(currentTime, kInputDateTimeFormat)}
                 presets={buildClockPresets(event)}

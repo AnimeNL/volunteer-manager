@@ -72,7 +72,7 @@ function resolveEventVolunteerShifts(
             teamColour: team?.colourLight,
             teamColourDark: team?.colourDark,
             teamName: team?.name,
-            time: formatTimeRange(start, end, { includeDay: true }),
+            time: formatTimeRange(start, end, { includeDay: true, shortDay: true }),
         });
     }
 
@@ -189,7 +189,7 @@ export default async function ScheduleEventPage(
                 time: formatTimeRange(
                     toEventTime(slot.startMs, event.timeZone),
                     toEventTime(slot.endMs, event.timeZone),
-                    { includeDay: true }),
+                    { includeDay: true, shortDay: true }),
                 timeslotId: slot.id,
             };
         })

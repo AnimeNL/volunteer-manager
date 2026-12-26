@@ -21,7 +21,7 @@ describe('renderOfflineSchedule', () => {
             eventName: options.eventName ?? 'AnimeCon 2026',
             eventSlug: '2026',
             nonce: options.nonce,
-            savedAtLabel: 'Fri 14:20',
+            savedAtLabel: 'Friday 14:20',
             schedule: {
                 accessLevel: 'full',
                 canEditAvatar: true,

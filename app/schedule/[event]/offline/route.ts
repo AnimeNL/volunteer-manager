@@ -43,7 +43,7 @@ export async function GET(
     const emergencyHref = settings['schedule-emergency-phone-number']?.trim() || undefined;
     const nonce = request.headers.get(kCspNonceHeader) ?? undefined;
     const scheme = computeM3ColorScheme(resolveThemeColor(settings['theme-color']));
-    const savedAtLabel = formatDate(scheduleContext.currentTime, 'ddd HH:mm');
+    const savedAtLabel = formatDate(scheduleContext.currentTime, 'dddd HH:mm');
 
     const html = renderOfflineSchedule({
         emergencyHref,

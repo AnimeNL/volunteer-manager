@@ -68,8 +68,8 @@ describe('ScheduleChangeTracker', () => {
         mockReadUserSetting.mockResolvedValue(zdt('2026-06-12T13:00:00').epochMilliseconds);
         mockLoadInputs.mockResolvedValue(sampleInputs());
         expect(await makeTracker(5).getUnseenChanges()).toEqual({
-            changes: [ { kind: 'added', scheduleId: 11, shiftName: 'Badge Check', time: 'Sat 13:00–15:00' } ],
-            sinceLabel: 'Fri 13:00',
+            changes: [ { kind: 'added', scheduleId: 11, shiftName: 'Badge Check', time: 'Saturday 13:00–15:00' } ],
+            sinceLabel: 'Friday 13:00',
         });
     });
 

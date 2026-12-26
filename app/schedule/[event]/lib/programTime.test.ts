@@ -12,10 +12,16 @@ describe('programTime', () => {
         expect(getLogicalDate(zdt('2026-10-25T03:00:00+01:00')).toString()).toBe('2026-10-24');
         expect(formatTimeRange(
             zdt('2026-06-07T02:15:00+02:00'), zdt('2026-06-07T03:00:00+02:00'),
-            { includeDay: true })).toBe('Sat night, 02:15–03:00');
+            { includeDay: true })).toBe('Saturday night, 02:15–03:00');
         expect(formatTimeRange(
             zdt('2026-06-06T17:30:00+02:00'), zdt('2026-06-06T19:00:00+02:00'),
-            { includeDay: true })).toBe('Sat, 17:30–19:00');
+            { includeDay: true })).toBe('Saturday, 17:30–19:00');
+        expect(formatTimeRange(
+            zdt('2026-06-07T02:15:00+02:00'), zdt('2026-06-07T03:00:00+02:00'),
+            { includeDay: true, shortDay: true })).toBe('Sat night, 02:15–03:00');
+        expect(formatTimeRange(
+            zdt('2026-06-06T17:30:00+02:00'), zdt('2026-06-06T19:00:00+02:00'),
+            { includeDay: true, shortDay: true })).toBe('Sat, 17:30–19:00');
     });
 
     it('computes timeslot state, progress, and zero-duration boundaries without NaN', () => {

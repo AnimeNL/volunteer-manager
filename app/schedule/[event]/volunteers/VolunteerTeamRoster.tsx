@@ -84,7 +84,7 @@ function renderVolunteerSubtitle(
     if (section === 'unavailable') {
         const availability = volunteer.unavailableUntil === 'indefinite'
             ? 'Unavailable'
-            : `Back at ${volunteer.unavailableUntil}`;
+            : `Back ${volunteer.unavailableUntil}`;
 
         return volunteer.roleLeader ? availability : `${volunteer.role} · ${availability}`;
     }

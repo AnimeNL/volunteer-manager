@@ -132,7 +132,8 @@ export default async function ScheduleAreaPage(
 
                                 const trailing = timing.isActive
                                     ? `until ${formatDate(end, 'HH:mm')}`
-                                    : formatTimeRange(start, end, { includeDay: !sameLogicalDay });
+                                    : formatTimeRange(
+                                        start, end, { includeDay: !sameLogicalDay, shortDay: true });
 
                                 return (
                                     <ProgramActivityRow

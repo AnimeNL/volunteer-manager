@@ -108,7 +108,7 @@ export function TimeOffsetForm(props: TimeOffsetFormProps) {
             .add({ hours });
         applyDateTime(
             formatDate(shifted, 'YYYY-MM-DD[T]HH:mm'),
-            `Clock shifted to ${formatDate(shifted, 'ddd HH:mm')}`);
+            `Clock shifted to ${formatDate(shifted, 'dddd HH:mm')}`);
     }
 
     function handleReset() {
@@ -126,7 +126,7 @@ export function TimeOffsetForm(props: TimeOffsetFormProps) {
         const target = Temporal.PlainDateTime.from(preset.dateTime).toZonedDateTime(timeZone);
         applyDateTime(
             preset.dateTime,
-            `Jumped to ${preset.label} (${formatDate(target, 'ddd HH:mm')})`);
+            `Jumped to ${preset.label} (${formatDate(target, 'dddd HH:mm')})`);
     }
 
     function handleApplyDraft() {
@@ -136,7 +136,7 @@ export function TimeOffsetForm(props: TimeOffsetFormProps) {
         const target = Temporal.PlainDateTime.from(draftDateTime).toZonedDateTime(timeZone);
         applyDateTime(
             draftDateTime,
-            `Simulated time set to ${formatDate(target, 'ddd D MMM, HH:mm')}`);
+            `Simulated time set to ${formatDate(target, 'dddd D MMM, HH:mm')}`);
     }
 
     return (

@@ -75,6 +75,21 @@ function buildLatestMutationMap(logs: ScheduleChangeInputs['logs']): Map<number,
     return latestByUserId;
 }
 
+function formatShiftRange(
+    start: Temporal.ZonedDateTime,
+    end: Temporal.ZonedDateTime,
+    timeZone: string): string
+{
+    const localStart = start.withTimeZone(timeZone);
+    const localEnd = end.withTimeZone(timeZone);
+    const sameDay = Temporal.PlainDate.compare(
+        localStart.toPlainDate(), localEnd.toPlainDate()) === 0;
+
+    const startText = formatDate(localStart, 'dddd HH:mm');
+    const endText = formatDate(localEnd, sameDay ? 'HH:mm' : 'dddd HH:mm');
+    return `${startText}–${endText}`;
+}
+
 async function persistInitialWatermark(userId: number, nowMs: number): Promise<void> {
     try {
         await writeUserSetting(userId, kChangesSeenSettingKey, nowMs);
@@ -131,13 +146,13 @@ export class ScheduleChangeTracker {
                 kind: change.kind,
                 previousShiftName: change.previousShiftName,
                 previousTime: change.kind === 'moved' && change.previousStart && change.previousEnd
-                    ? differ.formatRange(change.previousStart, change.previousEnd, '–')
+                    ? formatShiftRange(change.previousStart, change.previousEnd, event.timeZone)
                     : undefined,
                 scheduleId: change.scheduleId,
                 shiftName: change.shiftName,
-                time: differ.formatRange(change.start, change.end, '–'),
+                time: formatShiftRange(change.start, change.end, event.timeZone),
             })),
-            sinceLabel: formatDate(watermark, 'ddd HH:mm'),
+            sinceLabel: formatDate(watermark, 'dddd HH:mm'),
         };
     }
 
