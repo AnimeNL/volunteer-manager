@@ -165,6 +165,10 @@ export function BackupOfferSection(props: BackupOfferSectionProps) {
                                             confirmLabel="Claim backup slot"
                                             icon={ <EventAvailableOutlinedIcon fontSize="small" /> }
                                             label="Claim"
+                                            successToast={{
+                                                key: `backup-offer-${slot.startMs}`,
+                                                message: 'Backup slot added to your schedule',
+                                            }}
                                             title="Claim this backup slot?">
                                             <Typography color="textSecondary" variant="body2">
                                                 You’re claiming a 1-hour backup slot for{' '}
