@@ -5,7 +5,6 @@ import { ViewTransition } from 'react';
 
 import Stack from '@mui/material/Stack';
 
-import { PageScrollReset } from './PageScrollReset';
 import { PullToRefresh } from './PullToRefresh';
 
 import { kMobileNavigationClearance, kSheetBorderRadiusPx } from '../Constants';
@@ -14,9 +13,6 @@ import { kMobileNavigationClearance, kSheetBorderRadiusPx } from '../Constants';
  * Props accepted by the <Page> component.
  */
 interface PageProps {
-    /**
-     * Optional banner rendered flush at the top of the mobile sheet without outer padding.
-     */
     banner?: React.ReactNode;
 
     /**
@@ -24,11 +20,6 @@ interface PageProps {
      * (such as the interactive festival map) fill the entire sheet beneath `<Header>`.
      */
     edgeToEdge?: boolean;
-
-    /**
-     * Optional page header rendered in the outer shell above the rounded sheet on mobile, and as
-     * the leading element inside the sheet on desktop.
-     */
     header?: React.ReactNode;
 }
 
@@ -62,7 +53,6 @@ export function Page(props: React.PropsWithChildren<PageProps>) {
                 position: { xs: 'relative', md: 'static' },
             }}>
                 <PullToRefresh />
-                <PageScrollReset />
                 {banner}
                 <Stack spacing={1.5} useFlexGap sx={{
                     flex: '1 1 auto',
