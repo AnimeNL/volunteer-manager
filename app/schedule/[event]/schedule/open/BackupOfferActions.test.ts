@@ -161,7 +161,7 @@ describe('BackupOfferActions', () => {
             start: '2026-06-06 08:00:00',
             userId: 42,
         }));
-        mockConnection.expect('selectOneColumnOneRow', () => undefined);
+        mockConnection.expect('selectOneColumnManyRows', () => []);
         mockConnection.expect('commit');
 
         expect(await cancelBackupShift({ event: '2026', scheduleId: 502 })).toEqual({

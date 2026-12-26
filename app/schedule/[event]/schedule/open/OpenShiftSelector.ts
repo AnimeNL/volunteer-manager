@@ -9,34 +9,13 @@ import { formatDate } from '@lib/Temporal';
 import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, groupEntriesByDay,
     toEventTime } from '../../lib/programTime';
 
-/**
- * Maximum number of volunteers on backup in a 1-hour slot before it is considered well-covered.
- */
 export const kBackupCoverageTarget = 3;
-
-/**
- * Maximum number of suggested 1-hour backup slots returned per team.
- */
-const kMaxSuggestedSlots = 6;
-
-/**
- * Duration of each self-assigned backup window, in milliseconds (1 hour).
- */
 export const kBackupSlotDurationMs = 60 * 60 * 1000;
 
-/**
- * Local wall-clock hour (inclusive) at which the venue closes for backup offer suggestions.
- */
+const kMaxSuggestedSlots = 6;
 const kBackupOfferClosedStartHour = 2;
-
-/**
- * Local wall-clock hour (exclusive) at which the venue reopens for backup offer suggestions.
- */
 const kBackupOfferClosedEndHour = 8;
 
-/**
- * Serialisable open shift entry rendered on `/schedule/[event]/schedule/open`.
- */
 interface OpenShiftEntry {
     clash?: {
         time: string;
@@ -61,9 +40,6 @@ interface OpenShiftEntry {
  */
 export type BackupOfferEmptyReason = 'all-clash' | 'limit-reached' | 'well-covered';
 
-/**
- * Single suggested 1-hour backup window for a volunteer to claim.
- */
 interface BackupOfferSlot {
     noCover: boolean;
     periodLabel: string;
@@ -71,18 +47,12 @@ interface BackupOfferSlot {
     timeLabel: string;
 }
 
-/**
- * Logical festival day grouping suggested backup offer slots for a team.
- */
 interface BackupOfferDayGroup {
     dayKey: string;
     dayLabel: string;
     slots: BackupOfferSlot[];
 }
 
-/**
- * Backup offer suggestions and cap state for one eligible team.
- */
 interface BackupOfferTeamData {
     cappedDays: string[];
     dayGroups: BackupOfferDayGroup[];
@@ -117,13 +87,16 @@ interface OpenShiftWithClash {
     team: EventTeam;
 }
 
+type OpenShiftContext = Pick<
+    ScheduleAccessContext, 'currentTime' | 'event' | 'eventState' | 'user'>;
+
 /**
  * Selects open shifts and smart 1-hour backup offer suggestions for the signed-in volunteer.
  */
 export class OpenShiftSelector {
-    readonly #context: ScheduleAccessContext;
+    readonly #context: OpenShiftContext;
 
-    constructor(context: ScheduleAccessContext) {
+    constructor(context: OpenShiftContext) {
         this.#context = context;
     }
 
@@ -244,7 +217,6 @@ export class OpenShiftSelector {
 
         const myAssignments = eventState.shifts.getAssignmentsForVolunteer(user.id);
         const results: OpenShiftWithClash[] = [];
-        let assignmentCursor = 0;
 
         for (const openShift of openShifts) {
             const shift = eventState.shifts.getShift(openShift.shiftId);
@@ -253,27 +225,22 @@ export class OpenShiftSelector {
                 continue;
 
             const isOwnOffer = openShift.userId === user.id;
-            let clashing: EventShiftAssignment | undefined;
-            let clashingShift: EventShift | undefined;
-            if (!isOwnOffer) {
-                while (assignmentCursor < myAssignments.length &&
-                    myAssignments[assignmentCursor].endMs <= openShift.startMs)
-                {
-                    assignmentCursor++;
-                }
-                if (assignmentCursor < myAssignments.length &&
-                    myAssignments[assignmentCursor].startMs < openShift.endMs)
-                {
-                    const candidate = myAssignments[assignmentCursor];
-                    const candidateShift = eventState.shifts.getShift(candidate.shiftId);
-                    if (candidateShift) {
-                        clashing = candidate;
-                        clashingShift = candidateShift;
-                    }
-                }
-            }
+            const clashing = !isOwnOffer
+                ? myAssignments.find(candidate =>
+                    candidate.startMs < openShift.endMs && candidate.endMs > openShift.startMs)
+                : undefined;
+            const clashingShift = clashing
+                ? eventState.shifts.getShift(clashing.shiftId)
+                : undefined;
 
-            results.push({ clashing, clashingShift, isOwnOffer, openShift, shift, team });
+            results.push({
+                clashing: clashingShift ? clashing : undefined,
+                clashingShift,
+                isOwnOffer,
+                openShift,
+                shift,
+                team,
+            });
         }
 
         return results;
@@ -310,16 +277,6 @@ export class OpenShiftSelector {
                 this.#selectTeamBackupOffers(
                     team, volunteerAssignments, backupCountsByDay, options.dailyLimit)),
         };
-    }
-
-    #formatTimeOfDayLabel(hour: number): string {
-        if (hour < 4)
-            return 'Night';
-        if (hour < 12)
-            return 'Morning';
-        if (hour < 18)
-            return 'Afternoon';
-        return 'Evening';
     }
 
     #countVolunteerBackupsByDay(
@@ -390,21 +347,19 @@ export class OpenShiftSelector {
                 groups.set(dayKey, group);
             }
 
+            const hour = slot.startTime.hour;
+            const periodLabel = hour < 4 ? 'Night'
+                : (hour < 12 ? 'Morning' : (hour < 18 ? 'Afternoon' : 'Evening'));
             const endTime = toEventTime(slot.startMs + kBackupSlotDurationMs, timeZone);
             group.slots.push({
                 noCover: slot.coverageCount === 0,
-                periodLabel: this.#formatTimeOfDayLabel(slot.startTime.hour),
+                periodLabel,
                 startMs: slot.startMs,
                 timeLabel: `${formatDate(slot.startTime, 'HH:mm')}–${formatDate(endTime, 'HH:mm')}`,
             });
         }
 
-        const sortedGroups = [ ...groups.values() ].sort(
-            (lhs, rhs) => lhs.dayKey.localeCompare(rhs.dayKey));
-        for (const group of sortedGroups)
-            group.slots.sort((lhs, rhs) => lhs.startMs - rhs.startMs);
-
-        return sortedGroups;
+        return [ ...groups.values() ];
     }
 
     #selectTeamBackupOffers(
@@ -436,7 +391,6 @@ export class OpenShiftSelector {
         const cappedDays = new Map<string, string>();
         const candidates: CandidateSlot[] = [];
 
-        let assignmentCursor = 0;
         let sawUncappedHour = false;
         let sawUncappedUnderTarget = false;
 
@@ -467,13 +421,8 @@ export class OpenShiftSelector {
 
             sawUncappedUnderTarget = true;
 
-            while (assignmentCursor < volunteerAssignments.length &&
-                volunteerAssignments[assignmentCursor].endMs <= startMs)
-            {
-                assignmentCursor++;
-            }
-            if (assignmentCursor < volunteerAssignments.length &&
-                volunteerAssignments[assignmentCursor].startMs < endMs)
+            if (volunteerAssignments.some(
+                assignment => assignment.startMs < endMs && assignment.endMs > startMs))
             {
                 continue;
             }
@@ -484,7 +433,9 @@ export class OpenShiftSelector {
         candidates.sort((lhs, rhs) =>
             lhs.coverageCount - rhs.coverageCount || lhs.startMs - rhs.startMs);
 
-        const topCandidates = candidates.slice(0, kMaxSuggestedSlots);
+        const topCandidates = candidates
+            .slice(0, kMaxSuggestedSlots)
+            .sort((lhs, rhs) => lhs.startMs - rhs.startMs);
         const dayGroups = this.#groupTopSlotsByDay(topCandidates, eventState.timeZone);
 
         let emptyReason: BackupOfferEmptyReason | undefined;

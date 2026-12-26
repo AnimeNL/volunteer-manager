@@ -26,18 +26,27 @@ vi.mock('@lib/Settings', () => ({
 }));
 
 function buildOpenShiftRow(overrides?: Partial<{
+    available: number;
     shiftName: string;
     teamId: number;
     teamName: string;
     userId: number;
 }>) {
     return {
+        available: 1,
+        categoryTone: undefined,
+        countsContribution: 1,
+        enableShiftSwaps: 0,
         end: '2026-06-05 16:00:00',
+        offerRequested: null,
+        requireApproval: 0,
         shiftId: 5,
         shiftName: 'Steward Patrol',
         start: '2026-06-05 14:00:00',
         teamId: 3,
         teamName: 'Stewards',
+        teamSlug: 'stewards',
+        teamTitle: 'Steward Team',
         userId: 77,
         ...overrides,
     };

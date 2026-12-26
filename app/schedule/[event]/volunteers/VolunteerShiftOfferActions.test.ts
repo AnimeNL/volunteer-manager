@@ -49,6 +49,7 @@ function buildOfferRow(overrides?: Partial<{
         available: 0,
         categoryTone: undefined,
         countsContribution: 1,
+        enableShiftSwaps: 0,
         end: '2026-06-05 16:00:00',
         offerRequested: null,
         requireApproval: 0,
@@ -64,6 +65,22 @@ function buildOfferRow(overrides?: Partial<{
     };
 }
 
+function buildAuth(userId = 42, teamGrant?: string) {
+    return {
+        access: teamGrant
+            ? new AccessControl({
+                grants: [
+                    { event: '2026', permission: 'volunteers.schedules:update', team: teamGrant },
+                ],
+            })
+            : undefined,
+        currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
+        event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026', timeZone: 'Europe/Amsterdam' },
+        eventState: {},
+        user: { id: userId },
+    };
+}
+
 describe('VolunteerShiftOfferActions', () => {
     const mockConnection = useMockConnection();
 
@@ -73,13 +90,7 @@ describe('VolunteerShiftOfferActions', () => {
             'schedule-enable-shift-offers': true,
             'schedule-shift-offer-cutoff-minutes': 30,
         });
-        mockRequireAuth.mockResolvedValue({
-            currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
-            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
-                timeZone: 'Europe/Amsterdam' },
-            eventState: {},
-            user: { id: 42 },
-        });
+        mockRequireAuth.mockResolvedValue(buildAuth());
     });
 
     it('requires approval when the team flag is on', async () => {
@@ -135,6 +146,7 @@ describe('VolunteerShiftOfferActions', () => {
             {
                 liveTargetUserId: 99,
                 requesterUserId: 42,
+                swapId: 1,
                 targetStart: '2026-06-05 16:00:00',
                 targetUserId: 99,
             },
@@ -154,6 +166,7 @@ describe('VolunteerShiftOfferActions', () => {
             {
                 liveTargetUserId: 99,
                 requesterUserId: 42,
+                swapId: 2,
                 targetStart: '2026-06-05 11:00:00',
                 targetUserId: 99,
             },
@@ -259,16 +272,7 @@ describe('VolunteerShiftOfferActions', () => {
             .mockResolvedValue(undefined);
 
         // 1. Lead of another team is rejected with zero writes
-        mockRequireAuth.mockResolvedValueOnce({
-            access: new AccessControl({
-                grants: [ { event: '2026', permission: 'volunteers.schedules:update', team: 'crew' } ],
-            }),
-            currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
-            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
-                timeZone: 'Europe/Amsterdam' },
-            eventState: {},
-            user: { id: 99 },
-        });
+        mockRequireAuth.mockResolvedValueOnce(buildAuth(99, 'crew'));
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow',
             () => buildOfferRow({ offerRequested: '2026-06-05 11:00:00' }));
@@ -280,18 +284,7 @@ describe('VolunteerShiftOfferActions', () => {
         expect(notifySpy).not.toHaveBeenCalled();
 
         // 2. Authorised lead approves offer atomically and notifies the volunteer
-        mockRequireAuth.mockResolvedValueOnce({
-            access: new AccessControl({
-                grants: [
-                    { event: '2026', permission: 'volunteers.schedules:update', team: 'stewards' },
-                ],
-            }),
-            currentTime: zdt('2026-06-05T12:00:00Z', 'UTC'),
-            event: { id: 10, shortName: 'AnimeCon 2026', slug: '2026',
-                timeZone: 'Europe/Amsterdam' },
-            eventState: {},
-            user: { id: 99 },
-        });
+        mockRequireAuth.mockResolvedValueOnce(buildAuth(99, 'stewards'));
         mockConnection.expect('beginTransaction');
         mockConnection.expect('selectOneRow',
             () => buildOfferRow({ offerRequested: '2026-06-05 11:00:00' }));

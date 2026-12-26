@@ -11,11 +11,12 @@ import { OpenShiftSelector, kBackupCoverageTarget, kBackupSlotDurationMs }
 import { executeServerAction } from '@lib/serverAction';
 import { getLogicalDate, toEventTime } from '../../lib/programTime';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { hasDatabaseOverlap } from '../../volunteers/hasDatabaseOverlap';
+import { hasDatabaseOverlap, insertScheduleLogs, selectSelfCreatedScheduleIds }
+    from '../../volunteers/shiftMutationDb';
 import { invalidateCache } from '@lib/cache';
 import { readSetting, readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
-import db, { kScheduleMutation, tSchedule, tScheduleLogs, tShifts } from '@lib/database';
+import db, { kScheduleMutation, tSchedule, tShifts } from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `offerBackupShift`.
@@ -151,16 +152,14 @@ export async function offerBackupShift(formData: unknown) {
                 .returningLastInsertedId()
                 .executeInsert();
 
-            await tx.insertInto(tScheduleLogs)
-                .set({
-                    eventId: event.id,
-                    scheduleId,
-                    mutation: kScheduleMutation.Created,
-                    mutationAfterShiftId: shift.id,
-                    mutationAfterUserId: user.id,
-                    mutationUserId: user.id,
-                })
-                .executeInsert();
+            await insertScheduleLogs(tx, [ {
+                actorUserId: user.id,
+                eventId: event.id,
+                mutation: kScheduleMutation.Created,
+                mutationAfterShiftId: shift.id,
+                mutationAfterUserId: user.id,
+                scheduleId,
+            } ]);
 
             return { scheduleId };
         });
@@ -233,17 +232,9 @@ export async function cancelBackupShift(formData: unknown) {
                 };
             }
 
-            const selfCreated = await tx.selectFrom(tScheduleLogs)
-                .where(tScheduleLogs.eventId.equals(event.id)
-                    .and(tScheduleLogs.scheduleId.equals(data.scheduleId))
-                    .and(tScheduleLogs.mutation.equals(kScheduleMutation.Created))
-                    .and(tScheduleLogs.mutationUserId.equals(user.id))
-                    .and(tScheduleLogs.mutationAfterUserId.equals(user.id)))
-                .selectOneColumn(tScheduleLogs.scheduleId)
-                .limit(1)
-                .executeSelectNoneOrOne();
-
-            if (selfCreated === null || selfCreated === undefined) {
+            const selfCreated = await selectSelfCreatedScheduleIds(
+                tx, event.id, user.id, [ data.scheduleId ]);
+            if (!selfCreated.has(data.scheduleId)) {
                 return {
                     error:
                         'Only backup shifts you offered yourself can be cancelled. Please ' +
@@ -267,16 +258,14 @@ export async function cancelBackupShift(formData: unknown) {
             if (!affectedRows)
                 return { error: 'This backup shift is no longer on your schedule.' };
 
-            await tx.insertInto(tScheduleLogs)
-                .set({
-                    eventId: event.id,
-                    scheduleId: data.scheduleId,
-                    mutation: kScheduleMutation.Deleted,
-                    mutationBeforeShiftId: shift.id,
-                    mutationBeforeUserId: user.id,
-                    mutationUserId: user.id,
-                })
-                .executeInsert();
+            await insertScheduleLogs(tx, [ {
+                actorUserId: user.id,
+                eventId: event.id,
+                mutation: kScheduleMutation.Deleted,
+                mutationBeforeShiftId: shift.id,
+                mutationBeforeUserId: user.id,
+                scheduleId: data.scheduleId,
+            } ]);
 
             return {
                 shiftName: shift.name,

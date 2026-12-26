@@ -75,32 +75,30 @@ describe('VolunteerReminderActions', () => {
         vi.setSystemTime(new Date('2026-06-05T12:00:00Z'));
 
         const firstTimestamp = Date.now();
+        const triggerSmsUpdate = async (previousWelcomeTime?: number) => {
+            if (previousWelcomeTime !== undefined) {
+                mockReadUserSettings.mockResolvedValueOnce({
+                    'user-schedule-reminder-sms-welcome-time': previousWelcomeTime,
+                });
+            }
+            mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
+            await updateReminderChannel('2026', 'sms');
+            await flushAfter();
+        };
 
-        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
-        await updateReminderChannel('2026', 'sms');
-        await flushAfter();
+        await triggerSmsUpdate();
         expect(mockScheduleSms).toHaveBeenCalledTimes(1);
         expect(mockWriteUserSetting).toHaveBeenCalledWith(
             42, 'user-schedule-reminder-sms-welcome-time', firstTimestamp);
 
         // Within 10 minutes: welcome message should be skipped.
         vi.advanceTimersByTime(9 * 60 * 1000);
-        mockReadUserSettings.mockResolvedValueOnce({
-            'user-schedule-reminder-sms-welcome-time': firstTimestamp,
-        });
-        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
-        await updateReminderChannel('2026', 'sms');
-        await flushAfter();
+        await triggerSmsUpdate(firstTimestamp);
         expect(mockScheduleSms).toHaveBeenCalledTimes(1);
 
         // After 10 minutes: welcome message should be sent again.
         vi.advanceTimersByTime(60 * 1000);
-        mockReadUserSettings.mockResolvedValueOnce({
-            'user-schedule-reminder-sms-welcome-time': firstTimestamp,
-        });
-        mockConnection.expect('selectOneColumnOneRow', () => '+31612345678');
-        await updateReminderChannel('2026', 'sms');
-        await flushAfter();
+        await triggerSmsUpdate(firstTimestamp);
         expect(mockScheduleSms).toHaveBeenCalledTimes(2);
     });
 });

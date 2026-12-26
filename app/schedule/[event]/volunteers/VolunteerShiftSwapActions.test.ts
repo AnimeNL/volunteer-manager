@@ -28,65 +28,22 @@ vi.mock('@lib/Settings', () => ({
     readSetting: (...args: unknown[]) => mockReadSetting(...args),
 }));
 
+const swapAssignment = (
+    id: number, shiftId: number, userId: number, start: string, end: string) => ({
+    id, shiftId, userId, startMs: ms(start), endMs: ms(end),
+});
+
 function buildSwapEventState(options?: { enableShiftSwaps?: boolean }) {
     return buildTestEventState({
         assignments: [
-            {
-                id: 101,
-                shiftId: 1,
-                userId: 42,
-                startMs: ms('2026-06-05T14:00:00Z'),
-                endMs: ms('2026-06-05T16:00:00Z'),
-            },
-            {
-                id: 102,
-                shiftId: 2,
-                userId: 99,
-                startMs: ms('2026-06-06T11:00:00Z'),
-                endMs: ms('2026-06-06T13:00:00Z'),
-            },
-            {
-                id: 103,
-                shiftId: 3,
-                userId: 99,
-                startMs: ms('2026-06-05T16:30:00Z'),
-                endMs: ms('2026-06-05T18:00:00Z'),
-            },
-            {
-                id: 104,
-                shiftId: 4,
-                userId: 99,
-                startMs: ms('2026-06-06T15:00:00Z'),
-                endMs: ms('2026-06-06T16:00:00Z'),
-            },
-            {
-                id: 105,
-                shiftId: 1,
-                userId: 42,
-                startMs: ms('2026-06-05T16:00:00Z'),
-                endMs: ms('2026-06-05T17:30:00Z'),
-            },
-            {
-                id: 106,
-                shiftId: 1,
-                userId: 99,
-                startMs: ms('2026-06-07T14:00:00Z'),
-                endMs: ms('2026-06-07T16:00:00Z'),
-            },
-            {
-                id: 107,
-                shiftId: 1,
-                userId: 42,
-                startMs: ms('2026-06-07T14:00:00Z'),
-                endMs: ms('2026-06-07T16:00:00Z'),
-            },
-            {
-                id: 108,
-                shiftId: 5,
-                userId: 99,
-                startMs: ms('2026-06-06T17:00:00Z'),
-                endMs: ms('2026-06-06T18:00:00Z'),
-            },
+            swapAssignment(101, 1, 42, '2026-06-05T14:00:00Z', '2026-06-05T16:00:00Z'),
+            swapAssignment(102, 2, 99, '2026-06-06T11:00:00Z', '2026-06-06T13:00:00Z'),
+            swapAssignment(103, 3, 99, '2026-06-05T16:30:00Z', '2026-06-05T18:00:00Z'),
+            swapAssignment(104, 4, 99, '2026-06-06T15:00:00Z', '2026-06-06T16:00:00Z'),
+            swapAssignment(105, 1, 42, '2026-06-05T16:00:00Z', '2026-06-05T17:30:00Z'),
+            swapAssignment(106, 1, 99, '2026-06-07T14:00:00Z', '2026-06-07T16:00:00Z'),
+            swapAssignment(107, 1, 42, '2026-06-07T14:00:00Z', '2026-06-07T16:00:00Z'),
+            swapAssignment(108, 5, 99, '2026-06-06T17:00:00Z', '2026-06-06T18:00:00Z'),
         ],
         shifts: [
             { id: 1, teamId: 3, name: 'Registration Desk', countsContribution: true },
@@ -130,11 +87,14 @@ function buildDbShiftRow(overrides?: Partial<{
         enableShiftSwaps: 1,
         end: '2026-06-05 16:00:00',
         offerRequested: null,
+        requireApproval: 0,
         shiftId: 1,
         shiftName: 'Registration Desk',
         start: '2026-06-05 14:00:00',
         teamId: 3,
         teamName: 'Stewards',
+        teamSlug: 'stewards',
+        teamTitle: 'Steward Team',
         userId: 42,
         ...overrides,
     };

@@ -2,9 +2,7 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import type { ScheduleAccessContext } from '../../lib/access';
-import { AccessControl } from '@lib/auth/access';
 import { OpenShiftSelector } from './OpenShiftSelector';
-import { VolunteerAccess } from '../../lib/access/VolunteerAccess';
 import { buildTestEvent, buildTestEventState, ms, zdt } from '@lib/test/eventState';
 
 const kHourMs = 3_600_000;
@@ -22,7 +20,7 @@ function buildTestContext(params?: {
     currentTime?: string;
     endTime?: string;
     startTime?: string;
-}): ScheduleAccessContext {
+}): ConstructorParameters<typeof OpenShiftSelector>[0] {
     const startTime = zdt(params?.startTime ?? '2026-06-06T09:00:00+02:00');
     const endTime = zdt(params?.endTime ?? '2026-06-06T15:00:00+02:00');
     const currentTime = zdt(params?.currentTime ?? '2026-06-06T08:30:00+02:00');
@@ -47,17 +45,11 @@ function buildTestContext(params?: {
         boundaryHours: { beforeStart: 2, afterEnd: 2 },
     });
 
-    const access = new AccessControl({});
     return {
-        access,
         currentTime,
         event,
-        events: new Map(),
         eventState,
-        hasTimeOffset: false,
-        timeOffsetSource: 'none',
         user: { id: 10, firstName: 'You', name: 'You' } as ScheduleAccessContext['user'],
-        volunteers: new VolunteerAccess(eventState, 10, access, '2026'),
     };
 }
 

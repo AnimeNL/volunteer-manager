@@ -11,13 +11,12 @@ import { OpenShiftSelector } from './OpenShiftSelector';
 import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
 import { executeServerAction } from '@lib/serverAction';
 import { getSchedulePath } from '../../lib/navigationTypes';
-import { getTeam, invalidateCache } from '@lib/cache';
-import { hasDatabaseOverlap } from '../../volunteers/hasDatabaseOverlap';
+import { hasDatabaseOverlap, insertScheduleLogs, resolveTeamScheduleUrl,
+    selectScheduleShiftRow } from '../../volunteers/shiftMutationDb';
+import { invalidateCache } from '@lib/cache';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
-import db, { tSchedule, tScheduleLogs, tShifts, tTeams } from '@lib/database';
-
-import { kScheduleMutation } from '@lib/database';
+import db, { kScheduleMutation, tSchedule } from '@lib/database';
 
 /**
  * Zod schema describing the payload accepted by `claimOpenShift`.
@@ -49,28 +48,10 @@ export async function claimOpenShift(formData: unknown) {
             return { success: false, error: 'You are not eligible to claim shifts.' };
 
         const result = await db.transaction(async tx => {
-            const row = await tx.selectFrom(tSchedule)
-                .innerJoin(tShifts)
-                    .on(tShifts.shiftId.equals(tSchedule.shiftId)
-                        .and(tShifts.shiftDeleted.isNull()))
-                .innerJoin(tTeams)
-                    .on(tTeams.teamId.equals(tShifts.teamId))
-                .where(tSchedule.scheduleId.equals(data.scheduleId)
-                    .and(tSchedule.eventId.equals(event.id))
-                    .and(tSchedule.scheduleAvailable.equals(true))
-                    .and(tSchedule.scheduleDeleted.isNull()))
-                .select({
-                    end: tSchedule.scheduleTimeEnd,
-                    shiftId: tShifts.shiftId,
-                    shiftName: tShifts.shiftName,
-                    start: tSchedule.scheduleTimeStart,
-                    teamId: tTeams.teamId,
-                    teamName: tTeams.teamName,
-                    userId: tSchedule.userId,
-                })
-                .executeSelectNoneOrOne();
+            const row = await selectScheduleShiftRow(tx, event.id, data.scheduleId);
 
-            if (!row || !eligibleTeamIds.has(row.teamId) || row.userId === user.id ||
+            if (!row?.available || !eligibleTeamIds.has(row.teamId) ||
+                row.userId === user.id ||
                 row.start.epochMilliseconds <= currentTime.epochMilliseconds)
             {
                 return { error: kShiftUnavailableError };
@@ -97,17 +78,15 @@ export async function claimOpenShift(formData: unknown) {
             if (!affectedRows)
                 return { error: kShiftUnavailableError };
 
-            await tx.insertInto(tScheduleLogs)
-                .set({
-                    eventId: event.id,
-                    scheduleId: data.scheduleId,
-                    mutation: kScheduleMutation.Updated,
-                    mutationBeforeShiftId: row.shiftId,
-                    mutationBeforeUserId: row.userId,
-                    mutationAfterUserId: user.id,
-                    mutationUserId: user.id,
-                })
-                .executeInsert();
+            await insertScheduleLogs(tx, [ {
+                actorUserId: user.id,
+                eventId: event.id,
+                mutation: kScheduleMutation.Updated,
+                mutationAfterUserId: user.id,
+                mutationBeforeShiftId: row.shiftId,
+                mutationBeforeUserId: row.userId,
+                scheduleId: data.scheduleId,
+            } ]);
 
             return {
                 beforeUserId: row.userId,
@@ -135,9 +114,7 @@ export async function claimOpenShift(formData: unknown) {
             const targetUserId = result.beforeUserId;
             const claimantName = props.user.firstName ?? 'A teammate';
             after(async () => {
-                const domain = (await getTeam(result.teamId))?.domain;
-                const path = getSchedulePath(event.slug, '/schedule');
-                const scheduleUrl = domain ? `https://${domain}${path}` : path;
+                const scheduleUrl = await resolveTeamScheduleUrl(result.teamId, event.slug);
                 await new VolunteerNotifier().notify(targetUserId, {
                     emailSubject: `${event.shortName}: Your ${result.shiftName} shift was claimed`,
                     emailMarkdown:
