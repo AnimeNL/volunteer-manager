@@ -347,4 +347,76 @@ describe('SearchIndexBuilder', () => {
             .toBe(true);
         expect(withTicket.etag).not.toBe(withoutTicket.etag);
     });
+
+    it('matches volunteer subtitles, multi-token name and role queries, and boosted FAQ answers',
+        async () =>
+    {
+        seedSettings();
+        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, [
+            {
+                id: 1,
+                icon: 'Info',
+                limited: false,
+                roles: [],
+                teams: [],
+                title: 'General Info',
+                questions: [
+                    {
+                        id: 'cloakroom-price',
+                        question: 'What are the storage rules?',
+                        answer: 'The cloakroom is €2 per item near the East Wing.',
+                    },
+                ],
+            },
+        ]);
+
+        const eventState = buildTestEventState({
+            areas: [ { id: 1, name: 'Main Building', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            activities: [
+                {
+                    id: 600,
+                    title: 'Senior Briefing',
+                    type: kActivityType.Program,
+                    visible: true,
+                },
+                {
+                    id: 601,
+                    title: 'Cool Looking Art Room',
+                    type: kActivityType.Program,
+                    visible: true,
+                },
+            ],
+            timeslots: [
+                { id: 1, activityId: 600, locationId: 10, startMs: t14, endMs: t16 },
+                { id: 2, activityId: 601, locationId: 10, startMs: t14, endMs: t16 },
+            ],
+            teams: [ { id: 1, slug: 'crew', name: 'Crew', enableDutyBook: false } ],
+            volunteers: [
+                { id: 10, name: 'Daan Bakker', participations: [ { teamId: 1, roleId: 2 } ] },
+                { id: 11, name: 'Lotte Visser', participations: [ { teamId: 1, roleId: 1 } ] },
+            ],
+        });
+
+        const { payload } = await new SearchIndexBuilder(
+            createContext({ eventState, userId: 10 })).build();
+        const engine = new SearchEngine(payload!, '2026');
+
+        const seniorResults = engine.search('senior', t12);
+        expect(seniorResults[0]?.label).toBe('Senior Briefing');
+        const daanResult = seniorResults.find(item => item.id === 'volunteer:10');
+        expect(daanResult?.matchSource).toBe('subtitle');
+        expect(daanResult?.subtitle).toBe('Senior');
+        expect(seniorResults.some(item => item.id === 'volunteer:11')).toBe(false);
+
+        const combinedResults = engine.search('daan senior');
+        expect(combinedResults[0]?.id).toBe('volunteer:10');
+        expect(combinedResults[0]?.matchSource).toBe('subtitle');
+
+        const cloakroomResults = engine.search('cloakroom');
+        const faqMatch = cloakroomResults.find(item => item.id === 'knowledge:1:cloakroom-price');
+        expect(faqMatch?.matchSource).toBe('answer');
+        expect(faqMatch?.subtitle).toContain('cloakroom');
+        expect(cloakroomResults[0]?.id).toBe('knowledge:1:cloakroom-price');
+    });
 });

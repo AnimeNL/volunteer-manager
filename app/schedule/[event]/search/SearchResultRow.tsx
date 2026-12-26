@@ -204,7 +204,7 @@ interface SearchResultRowProps {
  */
 export function SearchResultRow(props: SearchResultRowProps) {
     const { active, highlightQuery, id, item, onHover, onSelect } = props;
-    const isAnswerMatch = item.matchSource === 'answer';
+    const highlightSubtitle = item.matchSource === 'answer' || item.matchSource === 'subtitle';
 
     return (
         <RowButton
@@ -232,9 +232,9 @@ export function SearchResultRow(props: SearchResultRowProps) {
                     noWrap
                     sx={active ? { opacity: 0.85 } : undefined}
                     variant="body2">
-                    { isAnswerMatch &&
+                    { highlightSubtitle &&
                         <HighlightedText highlightQuery={highlightQuery} text={item.subtitle} /> }
-                    { !isAnswerMatch && item.subtitle }
+                    { !highlightSubtitle && item.subtitle }
                 </Typography>
             </Box>
             <ChevronRightIcon

@@ -102,7 +102,7 @@ export interface SearchResultItem {
     id: string;
     label: string;
     limited?: boolean;
-    matchSource: 'answer' | 'label';
+    matchSource: 'answer' | 'label' | 'subtitle';
     score: number;
     subtitle: string;
     teamColour?: string;

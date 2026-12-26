@@ -26,7 +26,9 @@ const kTypeScoreBonus: Record<SearchResultType, number> = {
     shortcut: -0.01,
 };
 
+const kSubtitleWeight = 0.82;
 const kWhitespacePattern = /\s+/;
+const kWordCharPattern = /[a-z0-9]/;
 
 /**
  * Pre-normalised entry retained in memory on the client for zero-allocation keystroke scoring.
@@ -42,6 +44,7 @@ interface IndexedSearchEntry {
     limited?: boolean;
     normalizedAnswer?: string;
     normalizedLabel: string;
+    normalizedSubtitle: string;
     plainAnswer?: string;
     subtitle: string;
     teamColour?: string;
@@ -80,28 +83,54 @@ export class SearchEngine {
         const { fuzziness, limit, minimumScore } = this.#config;
         const candidates: {
             entry: IndexedSearchEntry;
-            matchSource: 'answer' | 'label';
+            matchSource: 'answer' | 'label' | 'subtitle';
             score: number;
             subtitle: string;
         }[] = [];
 
         for (const entry of this.#entries) {
-            const labelScore = this.#scoreLabel(entry, query, queryNormalized, tokens, fuzziness);
-            let score = 0;
-            let matchSource: 'answer' | 'label' = 'label';
+            const labelScore = this.#scoreText(
+                entry.label, entry.normalizedLabel, query, queryNormalized, tokens, fuzziness);
+            const subtitleScore = entry.normalizedSubtitle.length > 0
+                ? this.#scoreText(
+                    entry.subtitle, entry.normalizedSubtitle, query, queryNormalized, tokens,
+                    fuzziness) * kSubtitleWeight
+                : 0;
+
+            let bestScore = labelScore;
+            let matchSource: 'answer' | 'label' | 'subtitle' = 'label';
+
+            if (subtitleScore > bestScore) {
+                bestScore = subtitleScore;
+                matchSource = 'subtitle';
+            }
+
+            if (tokens.length > 1) {
+                const combinedMatch = this.#scoreCombinedTokens(entry, tokens, fuzziness);
+                if (combinedMatch && combinedMatch.score > bestScore) {
+                    bestScore = combinedMatch.score;
+                    matchSource = combinedMatch.usedSubtitle ? 'subtitle' : 'label';
+                }
+            }
+
+            const baseBonus = kTypeScoreBonus[entry.type];
+            let score = bestScore >= minimumScore
+                ? bestScore + (matchSource === 'subtitle' ? baseBonus * 0.2 : baseBonus)
+                : 0;
             let subtitle = entry.subtitle;
 
-            if (labelScore >= minimumScore) {
-                score = labelScore + kTypeScoreBonus[entry.type];
-            } else {
-                const answerMatch = this.#scoreAnswerFallback(entry, queryNormalized, tokens);
-                if (!answerMatch || answerMatch.score < minimumScore)
-                    continue;
-
-                score = answerMatch.score;
-                matchSource = 'answer';
-                subtitle = answerMatch.snippet;
+            const answerMatch = this.#scoreAnswerFallback(entry, queryNormalized, tokens);
+            if (answerMatch) {
+                const answerScore = answerMatch.score + baseBonus;
+                if (answerScore >= minimumScore && answerScore > score) {
+                    score = answerScore;
+                    matchSource = 'answer';
+                    subtitle = answerMatch.snippet;
+                }
             }
+
+            if (score < minimumScore)
+                continue;
 
             if (entry.type === 'activity' &&
                 entry.lastEndMs !== undefined &&
@@ -134,12 +163,16 @@ export class SearchEngine {
     }
 
     #createEntry(
-        fields: Omit<IndexedSearchEntry, 'normalizedAnswer' | 'normalizedLabel'>): IndexedSearchEntry
+        fields: Omit<
+            IndexedSearchEntry,
+            'normalizedAnswer' | 'normalizedLabel' | 'normalizedSubtitle'
+        >): IndexedSearchEntry
     {
         return {
             ...fields,
             normalizedAnswer: fields.plainAnswer ? normalizeString(fields.plainAnswer) : undefined,
             normalizedLabel: normalizeString(fields.label),
+            normalizedSubtitle: normalizeString(fields.subtitle),
         };
     }
 
@@ -306,21 +339,21 @@ export class SearchEngine {
         }
     }
 
-    #scoreLabel(
-        entry: IndexedSearchEntry,
+    #scoreText(
+        raw: string,
+        normalized: string,
         query: string,
         queryNormalized: string,
         tokens: readonly string[],
         fuzziness: number): number
     {
-        let best = stringScorePreNormalized(
-            entry.label, entry.normalizedLabel, query, queryNormalized, fuzziness);
+        let best = stringScorePreNormalized(raw, normalized, query, queryNormalized, fuzziness);
 
-        const subIndex = entry.normalizedLabel.indexOf(queryNormalized);
+        const subIndex = normalized.indexOf(queryNormalized);
         if (subIndex !== -1) {
-            const atBoundary = subIndex === 0 || entry.normalizedLabel[subIndex - 1] === ' ';
-            const lengthRatio = entry.normalizedLabel.length > 0
-                ? queryNormalized.length / entry.normalizedLabel.length
+            const atBoundary = subIndex === 0 || normalized[subIndex - 1] === ' ';
+            const lengthRatio = normalized.length > 0
+                ? queryNormalized.length / normalized.length
                 : 0;
             const subScore = atBoundary
                 ? 0.72 + Math.min(0.24, lengthRatio * 0.3)
@@ -335,10 +368,9 @@ export class SearchEngine {
             let allMatched = true;
 
             for (const token of tokens) {
-                const tokenScore = entry.normalizedLabel.includes(token)
+                const tokenScore = normalized.includes(token)
                     ? 0.78
-                    : stringScorePreNormalized(
-                        entry.label, entry.normalizedLabel, token, token, fuzziness);
+                    : stringScorePreNormalized(raw, normalized, token, token, fuzziness);
 
                 if (tokenScore < 0.35) {
                     allMatched = false;
@@ -352,6 +384,44 @@ export class SearchEngine {
         }
 
         return best;
+    }
+
+    #scoreCombinedTokens(
+        entry: IndexedSearchEntry,
+        tokens: readonly string[],
+        fuzziness: number): { score: number; usedSubtitle: boolean } | undefined
+    {
+        if (!entry.normalizedSubtitle.length)
+            return undefined;
+
+        let sum = 0;
+        let usedSubtitle = false;
+
+        for (const token of tokens) {
+            const labelTokenScore = entry.normalizedLabel.includes(token)
+                ? 0.78
+                : stringScorePreNormalized(
+                    entry.label, entry.normalizedLabel, token, token, fuzziness);
+            const subtitleTokenScore = (entry.normalizedSubtitle.includes(token)
+                ? 0.78
+                : stringScorePreNormalized(
+                    entry.subtitle, entry.normalizedSubtitle, token, token, fuzziness))
+                * kSubtitleWeight;
+
+            const bestTokenScore = Math.max(labelTokenScore, subtitleTokenScore);
+            if (bestTokenScore < 0.35)
+                return undefined;
+
+            if (subtitleTokenScore > labelTokenScore)
+                usedSubtitle = true;
+
+            sum += bestTokenScore;
+        }
+
+        return {
+            score: sum / tokens.length,
+            usedSubtitle,
+        };
     }
 
     #extractSnippet(plainAnswer: string, matchStart: number, matchLength: number): string {
@@ -372,8 +442,10 @@ export class SearchEngine {
 
         const fullIndex = entry.normalizedAnswer.indexOf(queryNormalized);
         if (fullIndex !== -1) {
+            const atWordBoundary = fullIndex === 0 ||
+                !kWordCharPattern.test(entry.normalizedAnswer[fullIndex - 1]);
             return {
-                score: 0.48,
+                score: atWordBoundary ? 0.64 : 0.56,
                 snippet: this.#extractSnippet(entry.plainAnswer, fullIndex, queryNormalized.length),
             };
         }
@@ -381,7 +453,7 @@ export class SearchEngine {
         if (tokens.length > 1 && tokens.every(token => entry.normalizedAnswer!.includes(token))) {
             const firstIndex = Math.max(0, entry.normalizedAnswer.indexOf(tokens[0]));
             return {
-                score: 0.42,
+                score: 0.58,
                 snippet: this.#extractSnippet(entry.plainAnswer, firstIndex, tokens[0].length),
             };
         }
