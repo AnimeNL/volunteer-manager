@@ -8,7 +8,7 @@ import type { SimulatedClockPreset } from './TimeOffsetForm';
 import { DryRunParticipationForm } from './DryRunParticipationForm';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
-import { ScheduleListRow } from '../components/ScheduleListRow';
+import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { TimeOffsetForm } from './TimeOffsetForm';
 import { createScheduleMetadataFn } from '../lib/generateScheduleMetadata';
@@ -17,33 +17,25 @@ import { getBuildHash } from '@lib/BuildHash';
 import { isDryRunParticipant } from '@lib/DryRun';
 import { requireScheduleAccess } from '../lib/access';
 
-/**
- * Formats a clock offset in milliseconds into a concise relative delta (e.g. `+6d 12h`).
- */
+const kInputDateTimeFormat = 'YYYY-MM-DD[T]HH:mm';
+
 function formatClockDelta(offsetMs: number): string | undefined {
     const totalMinutes = Math.round(Math.abs(offsetMs) / 60_000);
     if (totalMinutes < 1)
         return undefined;
 
-    const sign = offsetMs >= 0 ? '+' : '−';
     const days = Math.floor(totalMinutes / 1440);
     const hours = Math.floor((totalMinutes % 1440) / 60);
     const minutes = totalMinutes % 60;
+    const parts = [
+        days > 0 ? `${days}d` : '',
+        hours > 0 ? `${hours}h` : '',
+        minutes > 0 && days === 0 ? `${minutes}m` : '',
+    ].filter(Boolean);
 
-    const parts: string[] = [];
-    if (days > 0)
-        parts.push(`${days}d`);
-    if (hours > 0)
-        parts.push(`${hours}h`);
-    if (minutes > 0 && days === 0)
-        parts.push(`${minutes}m`);
-
-    return parts.length > 0 ? `${sign}${parts.join(' ')}` : undefined;
+    return parts.length ? `${offsetMs >= 0 ? '+' : '−'}${parts.join(' ')}` : undefined;
 }
 
-/**
- * Builds event-derived quick-jump presets for the simulated clock dialog.
- */
 function buildClockPresets(event: CachedEvent): SimulatedClockPreset[] {
     const startTime = event.startTime.withTimeZone(event.timeZone);
     const midpointMs =
@@ -53,45 +45,23 @@ function buildClockPresets(event: CachedEvent): SimulatedClockPreset[] {
     const postEvent = event.endTime.withTimeZone(event.timeZone).add({ hours: 1 });
 
     return [
-        {
-            dateTime: formatDate(startTime, 'YYYY-MM-DD[T]HH:mm'),
-            label: 'Event start',
-        },
-        {
-            dateTime: formatDate(midEvent, 'YYYY-MM-DD[T]HH:mm'),
-            label: 'Mid-event',
-        },
-        {
-            dateTime: formatDate(postEvent, 'YYYY-MM-DD[T]HH:mm'),
-            label: 'Post-event',
-        },
+        { dateTime: formatDate(startTime, kInputDateTimeFormat), label: 'Event start' },
+        { dateTime: formatDate(midEvent, kInputDateTimeFormat), label: 'Mid-event' },
+        { dateTime: formatDate(postEvent, kInputDateTimeFormat), label: 'Post-event' },
     ];
 }
 
-/**
- * Formats the build timestamp injected by `next.config.ts` in the event’s time zone.
- */
 function formatBuildDate(timeZone: string): string {
     const raw = process.env.NEXT_PUBLIC_PROJECT_BUILD_DATE;
     if (!raw)
         return 'Unavailable';
 
     try {
-        const instant = Temporal.Instant.from(raw);
-        return formatDate(instant.toZonedDateTimeISO(timeZone), 'ddd D MMM YYYY, HH:mm');
+        return formatDate(
+            Temporal.Instant.from(raw).toZonedDateTimeISO(timeZone), 'ddd D MMM YYYY, HH:mm');
     } catch {
         return 'Unavailable';
     }
-}
-
-/**
- * Formats the portal version and runtime build hash.
- */
-function formatPortalVersion(): string {
-    const version = process.env.NEXT_PUBLIC_PROJECT_VERSION;
-    const buildHash = getBuildHash();
-
-    return version ? `v${version} (${buildHash})` : buildHash;
 }
 
 /**
@@ -106,19 +76,11 @@ export default async function ScheduleSettingsPage(
             eventSlug, { ignoreAvailabilityWindow: true, permission: 'event.settings' });
 
     const participating = await isDryRunParticipant(user.id);
-    const initialDateTime = formatDate(currentTime, 'YYYY-MM-DD[T]HH:mm');
-    const formattedCurrentTime = formatDate(currentTime, 'ddd D MMM, HH:mm');
-    const formattedGlobalDryRunTime = globalDryRunTime
-        ? formatDate(globalDryRunTime, 'ddd D MMM, HH:mm')
-        : undefined;
     const deltaLabel = timeOffsetSource === 'user'
-        ? formatClockDelta(
-            currentTime.epochMilliseconds - Temporal.Now.instant().epochMilliseconds)
+        ? formatClockDelta(currentTime.epochMilliseconds - Temporal.Now.instant().epochMilliseconds)
         : undefined;
-    const presets = buildClockPresets(event);
-
-    const versionLabel = formatPortalVersion();
-    const buildDateLabel = formatBuildDate(event.timeZone);
+    const buildHash = getBuildHash();
+    const version = process.env.NEXT_PUBLIC_PROJECT_VERSION;
 
     return (
         <Page
@@ -131,10 +93,12 @@ export default async function ScheduleSettingsPage(
             <TimeOffsetForm
                 deltaLabel={deltaLabel}
                 eventSlug={event.slug}
-                formattedCurrentTime={formattedCurrentTime}
-                formattedGlobalDryRunTime={formattedGlobalDryRunTime}
-                initialDateTime={initialDateTime}
-                presets={presets}
+                formattedCurrentTime={formatDate(currentTime, 'ddd D MMM, HH:mm')}
+                formattedGlobalDryRunTime={globalDryRunTime
+                    ? formatDate(globalDryRunTime, 'ddd D MMM, HH:mm')
+                    : undefined}
+                initialDateTime={formatDate(currentTime, kInputDateTimeFormat)}
+                presets={buildClockPresets(event)}
                 timeOffsetSource={timeOffsetSource}
                 timeZone={event.timeZone} />
 
@@ -145,8 +109,9 @@ export default async function ScheduleSettingsPage(
             </ScheduleSection>
 
             <ScheduleSection title="Diagnostics">
-                <ScheduleListRow title="Version" trailing={versionLabel} />
-                <ScheduleListRow title="Build date" trailing={buildDateLabel} />
+                <ScheduleListRow title="Version"
+                                 trailing={version ? `v${version} (${buildHash})` : buildHash} />
+                <ScheduleListRow title="Build date" trailing={formatBuildDate(event.timeZone)} />
             </ScheduleSection>
         </Page>
     );

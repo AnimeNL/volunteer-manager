@@ -3,8 +3,7 @@
 
 'use client';
 
-import { useOptimistic, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useOptimistic } from 'react';
 
 import Box from '@mui/material/Box';
 import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
@@ -13,7 +12,7 @@ import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 
 import { IconBadge } from '../components/IconBadge';
-import { useScheduleToast } from '../components/ScheduleToastProvider';
+import { useScheduleAction } from '../lib/useScheduleAction';
 
 import { updateDryRunParticipation } from './SettingsActions';
 
@@ -30,47 +29,18 @@ interface DryRunParticipationFormProps {
  * delivery while global dry-run mode is active.
  */
 export function DryRunParticipationForm(props: DryRunParticipationFormProps) {
-    const router = useRouter();
-    const { showToast } = useScheduleToast();
     const [ participating, setOptimisticParticipating ] = useOptimistic(props.initialParticipating);
-    const [ pending, startTransition ] = useTransition();
+    const { pending, run } = useScheduleAction();
 
     function handleChange(_event: unknown, checked: boolean) {
-        startTransition(async () => {
-            setOptimisticParticipating(checked);
-
-            let response;
-            try {
-                response = await updateDryRunParticipation(
-                    props.eventSlug, { participating: checked });
-            } catch {
-                showToast({
-                    durationMs: 4000,
-                    key: 'settings-dry-run',
-                    message: 'Unable to update dry-run participation.',
-                    tone: 'error',
-                });
-                return;
-            }
-
-            if (response.success) {
-                showToast({
-                    durationMs: 2500,
-                    key: 'settings-dry-run',
-                    message: checked
-                        ? 'Opted in to dry-run notifications'
-                        : 'Opted out of dry-run notifications',
-                    tone: 'success',
-                });
-                router.refresh();
-            } else {
-                showToast({
-                    durationMs: 4000,
-                    key: 'settings-dry-run',
-                    message: response.error ?? 'Unable to update dry-run participation.',
-                    tone: 'error',
-                });
-            }
+        run(() => updateDryRunParticipation(props.eventSlug, { participating: checked }), {
+            errorMessage: 'Unable to update dry-run participation.',
+            onStart: () => setOptimisticParticipating(checked),
+            refresh: true,
+            successMessage: checked
+                ? 'Opted in to dry-run notifications'
+                : 'Opted out of dry-run notifications',
+            toastKey: 'settings-dry-run',
         });
     }
 

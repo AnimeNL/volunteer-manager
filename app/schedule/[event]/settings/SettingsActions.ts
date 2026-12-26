@@ -12,34 +12,21 @@ import { writeUserSetting } from '@lib/UserSettings';
 
 import { kTemporalPlainDateTime } from '@lib/ZodHelpers';
 
-/**
- * Zod schema describing the data accepted by `updateScheduleTimeOffset`.
- */
-const kUpdateScheduleTimeOffsetData = z.object({
-    dateTime: kTemporalPlainDateTime.nullable(),
-});
+const kSettingsAccess = { ignoreAvailabilityWindow: true, permission: 'event.settings' } as const;
 
-/**
- * Zod schema describing the data accepted by `updateDryRunParticipation`.
- */
-const kUpdateDryRunParticipationData = z.object({
-    participating: z.boolean(),
-});
+const kUpdateScheduleTimeOffsetData = z.object({ dateTime: kTemporalPlainDateTime.nullable() });
 
-/**
- * Server Action persisting or clearing the signed-in developer's per-user schedule clock offset.
- */
+const kUpdateDryRunParticipationData = z.object({ participating: z.boolean() });
+
+/** Server Action persisting or clearing the signed-in developer’s per-user clock offset. */
 export async function updateScheduleTimeOffset(eventSlug: string, formData: unknown) {
     return executeServerAction(formData, kUpdateScheduleTimeOffsetData, async (data, props) => {
         const { event } = await requireScheduleAccess(
-            props.authenticationContext,
-            eventSlug,
-            { ignoreAvailabilityWindow: true, permission: 'event.settings' });
+            props.authenticationContext, eventSlug, kSettingsAccess);
 
         const offsetSeconds = data.dateTime !== null
-            ? Math.round(
-                (data.dateTime.toZonedDateTime(event.timeZone).epochMilliseconds -
-                    Temporal.Now.instant().epochMilliseconds) / 1000)
+            ? Math.round((data.dateTime.toZonedDateTime(event.timeZone).epochMilliseconds -
+                Temporal.Now.instant().epochMilliseconds) / 1000)
             : undefined;
 
         await writeUserSetting(props.user.id, 'user-schedule-time-offset-seconds', offsetSeconds);
@@ -48,21 +35,12 @@ export async function updateScheduleTimeOffset(eventSlug: string, formData: unkn
     });
 }
 
-/**
- * Server Action opting the signed-in account in or out of schedule dry-run participation.
- */
+/** Server Action opting the signed-in account in or out of schedule dry-run participation. */
 export async function updateDryRunParticipation(eventSlug: string, formData: unknown) {
     return executeServerAction(formData, kUpdateDryRunParticipationData, async (data, props) => {
-        await requireScheduleAccess(
-            props.authenticationContext,
-            eventSlug,
-            { ignoreAvailabilityWindow: true, permission: 'event.settings' });
-
+        await requireScheduleAccess(props.authenticationContext, eventSlug, kSettingsAccess);
         await writeUserSetting(
-            props.user.id,
-            'user-schedule-dry-run-participant',
-            data.participating ? true : undefined);
-
+            props.user.id, 'user-schedule-dry-run-participant', data.participating || undefined);
         return { refresh: true, success: true };
     });
 }
