@@ -10,12 +10,14 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Diversity3OutlinedIcon from '@mui/icons-material/Diversity3Outlined';
+import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import LabelImportantOutlinedIcon from '@mui/icons-material/LabelImportantOutlined';
 import RestaurantOutlinedIcon from '@mui/icons-material/RestaurantOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
+import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined';
 import StarIcon from '@mui/icons-material/Star';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
@@ -123,8 +125,9 @@ function renderEntryIcon(entry: VolunteerScheduleEntry): React.ReactNode {
     }
 
     const isFavourite = entry.type === 'favourite';
+    const isDimmed = entry.isPast || (isFavourite && !!entry.clash);
     const Icon = isFavourite ? StarIcon : EventNoteOutlinedIcon;
-    const color = entry.isPast ? 'text.disabled' : (isFavourite ? 'text.secondary' : 'primary.main');
+    const color = isDimmed ? 'text.disabled' : (isFavourite ? 'text.secondary' : 'primary.main');
     return <Icon fontSize="small" sx={{ color }} />;
 }
 
@@ -136,17 +139,32 @@ function renderEntryTitle(entry: VolunteerScheduleEntry): React.ReactNode {
     if (entry.type !== 'favourite')
         return entry.title;
 
+    const isDimmed = entry.isPast || !!entry.clash;
     return (
         <Box
             component="span"
             sx={{
-                color: entry.isPast ? 'text.disabled' : 'text.secondary',
+                color: isDimmed ? 'text.disabled' : 'text.secondary',
                 fontStyle: 'italic',
                 pr: 0.25,
             }}>
             {entry.title}
         </Box>
     );
+}
+
+/**
+ * Builds the subtitle string for a favourited event, surfacing any shift clash ahead of the room.
+ */
+function formatFavouriteSubtitle(
+    entry: Extract<VolunteerScheduleEntry, { type: 'favourite' }>): string | undefined
+{
+    if (entry.clash) {
+        const clashLabel = `Clashes with ${entry.clash.title}`;
+        return entry.location ? `${clashLabel} · ${entry.location}` : clashLabel;
+    }
+
+    return entry.location;
 }
 
 /**
@@ -217,9 +235,12 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                 href={getSchedulePath(eventSlug, '/areas')}
                 size="small"
                 variant="contained">
-                Browse events
+                { !hasScheduledTeam ? 'Browse programme' : 'Browse events' }
             </Button>
         ) : undefined;
+        const emptyIcon = isSelf && !hasScheduledTeam
+            ? <StarBorderOutlinedIcon fontSize="large" />
+            : <EventNoteOutlinedIcon fontSize="large" />;
 
         return (
             <Stack spacing={2} useFlexGap>
@@ -231,7 +252,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                 <EmptyStateCard
                     action={emptyAction}
                     description={emptyDescription}
-                    icon={ <EventNoteOutlinedIcon fontSize="large" /> }
+                    icon={emptyIcon}
                     title={emptyTitle} />
                 { showOpenShiftsButton &&
                     renderOpenShiftsButton({ count: openShiftCount, eventSlug, isBackupOnly }) }
@@ -289,6 +310,14 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     );
                 }
 
+                const hasClash = !!entry.clash;
+                const clashAdornment = hasClash ? (
+                    <StatusIcon
+                        icon={ <EventBusyOutlinedIcon sx={{ fontSize: 16 }} /> }
+                        title={`Clashes with ${entry.clash!.title} (${entry.clash!.time})`}
+                        tone="warning" />
+                ) : undefined;
+
                 return (
                     <ScheduleListRow
                         key={`f/${entry.timeslotId}`}
@@ -296,9 +325,11 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                         href={getSchedulePath(eventSlug, `/events/${entry.activityId}`)}
                         leading={leading}
                         progress={entry.progress}
-                        state={entry.state}
+                        state={hasClash && !entry.isPast ? 'muted' : entry.state}
+                        subtitle={formatFavouriteSubtitle(entry)}
                         title={renderEntryTitle(entry)}
-                        trailing={entry.time} />
+                        trailing={entry.time}
+                        trailingAdornment={clashAdornment} />
                 );
             }) }
         </ScheduleSection>
