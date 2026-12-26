@@ -179,7 +179,6 @@ export function EmergencyContactDialog(props: EmergencyContactDialogProps) {
                 'Give us a call. Someone on the team is always around to help you out, ' +
                 'whatever’s going on.'
             }
-            maxWidth="xs"
             onClose={onClose}
             open={open}
             title="Need help?">
