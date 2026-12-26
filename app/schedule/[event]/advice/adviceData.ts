@@ -114,27 +114,19 @@ function buildVolunteerShiftContext(
         );
     }
 
-    if (volunteerState.activeAssignments.length > 0) {
-        const assignment = volunteerState.activeAssignments[0];
+    const active = volunteerState.activeAssignments[0];
+    const assignment = active ?? volunteerState.nextShift;
+    if (assignment) {
         const shift = eventState.shifts.getShift(assignment.shiftId);
         const location = resolveAssignmentLocation(eventState, assignment);
-        const end = formatDate(toEventTime(assignment.endMs, eventTimeZone), 'dddd [at] HH:mm');
-
+        const time = formatDate(
+            toEventTime(active ? assignment.endMs : assignment.startMs, eventTimeZone),
+            'dddd [at] HH:mm');
+        const tense = active ? 'currently on' : 'next scheduled on';
+        const boundary = active ? 'end' : 'start';
         return (
-            `They are currently on the "${shift?.name ?? 'scheduled'}" shift, taking place in ` +
-            `the ${location}. It is due to end on ${end}.`
-        );
-    }
-
-    if (volunteerState.nextShift) {
-        const assignment = volunteerState.nextShift;
-        const shift = eventState.shifts.getShift(assignment.shiftId);
-        const location = resolveAssignmentLocation(eventState, assignment);
-        const start = formatDate(toEventTime(assignment.startMs, eventTimeZone), 'dddd [at] HH:mm');
-
-        return (
-            `They are next scheduled on the "${shift?.name ?? 'scheduled'}" shift, taking place ` +
-            `in the ${location}. It is due to start on ${start}.`
+            `They are ${tense} the "${shift?.name ?? 'scheduled'}" shift, taking place in the ` +
+            `${location}. It is due to ${boundary} on ${time}.`
         );
     }
 

@@ -79,36 +79,20 @@ function renderColleagues(entry: VolunteerScheduleEntry): string {
  * Renders a single schedule entry (assigned shift or favourited programme event).
  */
 function renderEntry(entry: VolunteerScheduleEntry): string {
+    const isFav = entry.type === 'favourite';
     const title = escapeHtml(entry.title);
     const time = escapeHtml(entry.time);
-
-    if (entry.type === 'favourite') {
-        const location = entry.location?.trim();
-        const locationHtml = location ? `<div class="meta">${escapeHtml(location)}</div>` : '';
-
-        return (
-            '<div class="card card-fav">' +
-                '<div class="row">' +
-                    `<span class="fav-title">&#9733; ${title}</span>` +
-                    `<span class="time">${time}</span>` +
-                '</div>' +
-                locationHtml +
-            '</div>'
-        );
-    }
-
-    const location = entry.shiftDetails?.location?.label?.trim();
+    const location = (isFav ? entry.location : entry.shiftDetails?.location?.label)?.trim();
     const locationHtml = location ? `<div class="meta">${escapeHtml(location)}</div>` : '';
-    const colleaguesHtml = renderColleagues(entry);
+    const heading = isFav
+        ? `<span class="fav-title">&#9733; ${title}</span>`
+        : `<strong class="title">${title}</strong>`;
 
     return (
-        '<div class="card">' +
-            '<div class="row">' +
-                `<strong class="title">${title}</strong>` +
-                `<span class="time">${time}</span>` +
-            '</div>' +
+        `<div class="card${isFav ? ' card-fav' : ''}">` +
+            `<div class="row">${heading}<span class="time">${time}</span></div>` +
             locationHtml +
-            colleaguesHtml +
+            (isFav ? '' : renderColleagues(entry)) +
         '</div>'
     );
 }

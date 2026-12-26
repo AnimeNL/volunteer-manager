@@ -17,10 +17,7 @@ import db, { tDutyBook, tEvents } from '@lib/database';
 export default async function EventlessDutyBookPageWithId(
     props: PageProps<'/schedule/duty-book/[id]'>)
 {
-    const [ { user }, params ] = await Promise.all([
-        getAuthenticationContext(),
-        props.params,
-    ]);
+    const [ { user }, params ] = await Promise.all([ getAuthenticationContext(), props.params ]);
     if (!user)
         unauthorized();
 
@@ -29,10 +26,8 @@ export default async function EventlessDutyBookPageWithId(
         redirect('/');
 
     const incident = await db.selectFrom(tDutyBook)
-        .innerJoin(tEvents)
-            .on(tEvents.eventId.equals(tDutyBook.dutyBookEventId))
-        .where(tDutyBook.dutyBookId.equals(incidentId)
-            .and(tDutyBook.dutyBookDeleted.isNull()))
+        .innerJoin(tEvents).on(tEvents.eventId.equals(tDutyBook.dutyBookEventId))
+        .where(tDutyBook.dutyBookId.equals(incidentId).and(tDutyBook.dutyBookDeleted.isNull()))
         .select({
             authorUserId: tDutyBook.dutyBookUserId,
             event: tEvents.eventSlug,
@@ -45,12 +40,9 @@ export default async function EventlessDutyBookPageWithId(
         redirect('/');
 
     const scheduleAccess = await getScheduleAccess(incident.event);
-    if (!scheduleAccess?.volunteers.canSeeDutyBook(incident.teamId))
-        redirect('/');
-
-    if (incident.hidden &&
-        incident.authorUserId !== user.id &&
-        !scheduleAccess.volunteers.canReadHiddenDutyBook(incident.teamId))
+    if (!scheduleAccess?.volunteers.canSeeDutyBook(incident.teamId) ||
+        (incident.hidden && incident.authorUserId !== user.id &&
+            !scheduleAccess.volunteers.canReadHiddenDutyBook(incident.teamId)))
     {
         redirect('/');
     }
@@ -61,8 +53,5 @@ export default async function EventlessDutyBookPageWithId(
 
     const domain = (await getTeam(incident.teamId))?.domain;
     const target = `/schedule/${incident.event}/duty-book?team=${teamSlug}&incident=${incidentId}`;
-    if (domain)
-        redirect(`https://${domain}${target}`);
-    else
-        redirect(target);
+    redirect(domain ? `https://${domain}${target}` : target);
 }

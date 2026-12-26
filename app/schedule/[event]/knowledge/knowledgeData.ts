@@ -141,18 +141,31 @@ export async function getUnrestrictedKnowledgeCategoryTitle(
     return category && !category.limited ? category.title : null;
 }
 
+function filterVisibleCategories(
+    categories: readonly CachedKnowledgeCategory[],
+    context: ScheduleAccessContext): CachedKnowledgeCategory[]
+{
+    return categories.filter(category => context.volunteers.canSeeKnowledgeCategory(category));
+}
+
+function toCategoryDetail(category: CachedKnowledgeCategory): KnowledgeBaseCategoryDetail {
+    return {
+        description: category.description,
+        icon: category.icon,
+        id: category.id,
+        limited: category.limited,
+        questions: category.questions,
+        title: category.title,
+    };
+}
+
 /**
  * Returns the ordered list of Knowledge Base categories visible to the signed-in volunteer.
  */
 export async function getKnowledgeBaseCategories(
     context: ScheduleAccessContext): Promise<KnowledgeBaseCategorySummary[]>
 {
-    const categories = await loadKnowledgeBase(context.event.id);
-    if (!categories.length)
-        return [];
-
-    return categories
-        .filter(category => context.volunteers.canSeeKnowledgeCategory(category))
+    return filterVisibleCategories(await loadKnowledgeBase(context.event.id), context)
         .map(category => ({
             description: category.description,
             icon: category.icon,
@@ -182,18 +195,10 @@ export async function getVisibleKnowledgeBase(context: ScheduleAccessContext): P
     categories: KnowledgeBaseCategoryDetail[];
 }> {
     const allCategories = await loadKnowledgeBase(context.event.id);
-    const categories = allCategories
-        .filter(category => context.volunteers.canSeeKnowledgeCategory(category))
-        .map(category => ({
-            description: category.description,
-            icon: category.icon,
-            id: category.id,
-            limited: category.limited,
-            questions: category.questions,
-            title: category.title,
-        }));
-
-    return { cacheKey: allCategories, categories };
+    return {
+        cacheKey: allCategories,
+        categories: filterVisibleCategories(allCategories, context).map(toCategoryDetail),
+    };
 }
 
 /**
@@ -208,20 +213,9 @@ export async function getKnowledgeBaseCategory(
     if (!categoryId)
         return undefined;
 
-    const categories = await loadKnowledgeBase(context.event.id);
-    const category = categories.find(entry => entry.id === categoryId);
-    if (!category)
+    const category = (await loadKnowledgeBase(context.event.id)).find(e => e.id === categoryId);
+    if (!category || (category.limited && !context.volunteers.canSeeKnowledgeCategory(category)))
         return undefined;
 
-    if (category.limited && !context.volunteers.canSeeKnowledgeCategory(category))
-        return undefined;
-
-    return {
-        description: category.description,
-        icon: category.icon,
-        id: category.id,
-        limited: category.limited,
-        questions: category.questions,
-        title: category.title,
-    };
+    return toCategoryDetail(category);
 }

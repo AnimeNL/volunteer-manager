@@ -19,8 +19,7 @@ export default async function EventlessHelpRequestPageWithId(
     props: PageProps<'/schedule/help-request/[id]'>)
 {
     const [ { access, user }, params ] = await Promise.all([
-        getAuthenticationContext(),
-        props.params,
+        getAuthenticationContext(), props.params,
     ]);
     if (!user)
         unauthorized();
@@ -30,12 +29,9 @@ export default async function EventlessHelpRequestPageWithId(
         redirect('/');
 
     const row = await db.selectFrom(tDisplaysRequests)
-        .innerJoin(tEvents)
-            .on(tEvents.eventId.equals(tDisplaysRequests.requestEventId))
+        .innerJoin(tEvents).on(tEvents.eventId.equals(tDisplaysRequests.requestEventId))
         .where(tDisplaysRequests.requestId.equals(requestId))
-        .select({
-            event: tEvents.eventSlug,
-        })
+        .select({ event: tEvents.eventSlug })
         .limit(1)
         .executeSelectNoneOrOne();
 
@@ -43,23 +39,16 @@ export default async function EventlessHelpRequestPageWithId(
         redirect('/');
 
     const [ currentEnvironment, eventState ] = await Promise.all([
-        determineEnvironment(),
-        getEventState(row.event),
+        determineEnvironment(), getEventState(row.event),
     ]);
-
     const participations = eventState?.volunteers.getVolunteer(user.id)?.participations ?? [];
     const teamIds = [ ...new Set(participations.map(p => p.teamId)) ].sort((a, b) => a - b);
-    const teams = await Promise.all(teamIds.map(teamId => getTeam(teamId)));
-    const domains = teams
+    const domains = (await Promise.all(teamIds.map(teamId => getTeam(teamId))))
         .map(team => team?.domain)
         .filter((domain): domain is string => !!domain);
 
     const target = `/schedule/${row.event}/help-requests?request=${requestId}`;
-    if (currentEnvironment?.domain && domains.includes(currentEnvironment.domain))
-        redirect(target);
-
-    if (domains[0])
-        redirect(`https://${domains[0]}${target}`);
-
-    redirect(target);
+    const host = currentEnvironment?.domain && domains.includes(currentEnvironment.domain)
+        ? undefined : domains[0];
+    redirect(host ? `https://${host}${target}` : target);
 }

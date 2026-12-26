@@ -71,33 +71,22 @@ describe('EventlessHelpRequestPageWithId', () => {
         }));
     });
 
-    it('preserves sign-in URLs, blocks leaks, and resolves multi-team hosts deterministically', async () => {
-        // 1. Signed-out caller receives unauthorized() (preserves URL)
-        mockAuth(false, null);
-        await expect(callPage('77')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;401');
+    it.each([
+        [ 'signed-out caller', false, null, undefined, undefined, 'NEXT_HTTP_ERROR_FALLBACK;401' ],
+        [ 'missing request', true, 10, null, undefined, 'NEXT_REDIRECT;replace;/;307;' ],
+        [ 'unauthorised caller', false, 10, { event: '2026' }, undefined,
+            'NEXT_REDIRECT;replace;/;307;' ],
+        [ 'matching team domain', true, 10, { event: '2026' }, 'beta.animecon.nl',
+            'NEXT_REDIRECT;replace;/schedule/2026/help-requests?request=77;307;' ],
+        [ 'other domain redirect', true, 10, { event: '2026' }, 'animecon.team',
+            'NEXT_REDIRECT;replace;https://alpha.animecon.nl/schedule/2026/help-requests?request=77;307;' ],
+    ] as const)('handles %s', async (_, canHelp, userId, row, domain, expected) => {
+        mockAuth(canHelp, userId);
+        if (row !== undefined)
+            mockConnection.expect('selectOneRow', () => row ?? undefined);
+        if (domain)
+            mockDetermineEnvironment.mockResolvedValueOnce({ domain });
 
-        // 2. Missing request redirects to /
-        mockAuth(true);
-        mockConnection.expect('selectOneRow', () => undefined);
-        await expect(callPage('77')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
-
-        // 3. Unauthorised caller redirects to /
-        mockAuth(false);
-        mockConnection.expect('selectOneRow', () => ({ event: '2026' }));
-        await expect(callPage('77')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
-
-        // 4. Multi-team lead already on one of their team domains stays relative (single hop)
-        mockAuth(true);
-        mockDetermineEnvironment.mockResolvedValueOnce({ domain: 'beta.animecon.nl' });
-        mockConnection.expect('selectOneRow', () => ({ event: '2026' }));
-        await expect(callPage('77'))
-            .rejects.toThrow('NEXT_REDIRECT;replace;/schedule/2026/help-requests?request=77;307;');
-
-        // 5. Multi-team lead on another domain bounces deterministically to lowest teamId
-        mockAuth(true);
-        mockDetermineEnvironment.mockResolvedValueOnce({ domain: 'animecon.team' });
-        mockConnection.expect('selectOneRow', () => ({ event: '2026' }));
-        await expect(callPage('77')).rejects.toThrow(
-            'NEXT_REDIRECT;replace;https://alpha.animecon.nl/schedule/2026/help-requests?request=77;307;');
+        await expect(callPage('77')).rejects.toThrow(expected);
     });
 });

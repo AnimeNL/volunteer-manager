@@ -11,7 +11,6 @@ import { computeM3ColorScheme, resolveThemeColor } from './[event]/lib/m3ColorSc
 import { readSetting } from '@lib/Settings';
 
 import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
-import { kDefaultThemeColor } from './[event]/Constants';
 
 /**
  * Top-level M3 unauthorized boundary rendered when unauthenticated visitors hit non-event routes
@@ -19,16 +18,15 @@ import { kDefaultThemeColor } from './[event]/Constants';
  */
 export default async function ScheduleRootUnauthorizedPage() {
     const [ requestHeaders, configuredColor ] = await Promise.all([
-        headers(),
-        readSetting('theme-color'),
+        headers(), readSetting('theme-color'),
     ]);
-
-    const nonce = requestHeaders.get(kCspNonceHeader) ?? undefined;
-    const themeColor = resolveThemeColor(configuredColor ?? kDefaultThemeColor);
-    const scheme = computeM3ColorScheme(themeColor);
+    const themeColor = resolveThemeColor(configuredColor ?? undefined);
 
     return (
-        <ScheduleTheme nonce={nonce} scheme={scheme} themeColor={themeColor}>
+        <ScheduleTheme
+            nonce={requestHeaders.get(kCspNonceHeader) ?? undefined}
+            scheme={computeM3ColorScheme(themeColor)}
+            themeColor={themeColor}>
             <Box sx={{ margin: 'auto', maxWidth: 480, p: 2, width: '100%' }}>
                 <ScheduleErrorCard
                     description="You must be signed in to access the volunteer schedule portal."

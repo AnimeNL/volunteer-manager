@@ -42,19 +42,14 @@ export function FeedbackRow(props: FeedbackRowProps) {
     const { entry } = props;
     const { response } = entry;
 
-    const leading = response
-        ? (
-            <StatusIcon
-                icon={ <TaskAltOutlinedIcon fontSize="inherit" /> }
-                title="Replied"
-                tone="success" />
-        )
-        : (
-            <StatusIcon
-                icon={ <ScheduleOutlinedIcon fontSize="inherit" /> }
-                title="Awaiting reply"
-                tone="disabled" />
-        );
+    const leading = (
+        <StatusIcon
+            icon={ response
+                ? <TaskAltOutlinedIcon fontSize="inherit" />
+                : <ScheduleOutlinedIcon fontSize="inherit" /> }
+            title={response ? 'Replied' : 'Awaiting reply'}
+            tone={response ? 'success' : 'disabled'} />
+    );
 
     return (
         <ExpandableScheduleRow

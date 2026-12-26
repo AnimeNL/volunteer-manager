@@ -29,7 +29,7 @@ vi.mock('@lib/cache/getTeam', () => ({
 }));
 
 function buildAccess(options: {
-    grants?: { event: string; permission: string; team: string }[];
+    grants?: readonly { event: string; permission: string; team: string }[];
     userId: number;
     userTeamId: number;
 }) {
@@ -42,7 +42,7 @@ function buildAccess(options: {
             { id: options.userId, participations: [ { teamId: options.userTeamId, roleId: 1 } ] },
         ],
     });
-    const access = new AccessControl({ grants: options.grants ?? [] });
+    const access = new AccessControl({ grants: [ ...(options.grants ?? []) ] });
     return {
         eventState,
         volunteers: new VolunteerAccess(eventState, options.userId, access, '2026'),
@@ -67,48 +67,26 @@ describe('EventlessDutyBookPageWithId', () => {
         mockGetTeam.mockResolvedValue({ domain: 'stewards.animecon.nl', id: 1 });
     });
 
-    it('redirects to / without leaking slugs for missing, unauthorised, closed-window, or hidden entries', async () => {
-        // 1. Missing / deleted incident
-        mockConnection.expect('selectOneRow', () => undefined);
-        await expect(callPage('42')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
+    it.each([
+        [ 'missing incident', undefined, undefined, 'NEXT_REDIRECT;replace;/;307;' ],
+        [ 'unauthorised team', { authorUserId: 99, event: '2026', hidden: 0, teamId: 1 },
+            { userId: 10, userTeamId: 2 }, 'NEXT_REDIRECT;replace;/;307;' ],
+        [ 'closed window', { authorUserId: 99, event: '2026', hidden: 0, teamId: 1 },
+            null, 'NEXT_REDIRECT;replace;/;307;' ],
+        [ 'hidden non-author', { authorUserId: 99, event: '2026', hidden: 1, teamId: 1 },
+            { userId: 10, userTeamId: 1 }, 'NEXT_REDIRECT;replace;/;307;' ],
+        [ 'authorised visible', { authorUserId: 99, event: '2026', hidden: 0, teamId: 1 },
+            { userId: 10, userTeamId: 1 }, kTarget ],
+        [ 'lead hidden read', { authorUserId: 99, event: '2026', hidden: 1, teamId: 1 },
+            { grants: [ { event: '2026', permission: 'event.duty-book:read', team: 'stewards' } ],
+                userId: 10, userTeamId: 2 }, kTarget ],
+    ] as const)('handles %s without leaking slugs', async (_, row, accessOpts, expected) => {
+        mockConnection.expect('selectOneRow', () => row);
+        if (accessOpts !== undefined) {
+            mockGetScheduleAccess.mockResolvedValueOnce(
+                accessOpts ? buildAccess(accessOpts) : undefined);
+        }
 
-        // 2. Unauthorised team member
-        mockConnection.expect('selectOneRow', () => ({
-            authorUserId: 99, event: '2026', hidden: 0, teamId: 1,
-        }));
-        mockGetScheduleAccess.mockResolvedValueOnce(buildAccess({ userId: 10, userTeamId: 2 }));
-        await expect(callPage('42')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
-
-        // 3. Closed portal availability window
-        mockConnection.expect('selectOneRow', () => ({
-            authorUserId: 99, event: '2026', hidden: 0, teamId: 1,
-        }));
-        mockGetScheduleAccess.mockResolvedValueOnce(undefined);
-        await expect(callPage('42')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
-
-        // 4. Hidden incident viewed by non-author regular member
-        mockConnection.expect('selectOneRow', () => ({
-            authorUserId: 99, event: '2026', hidden: 1, teamId: 1,
-        }));
-        mockGetScheduleAccess.mockResolvedValueOnce(buildAccess({ userId: 10, userTeamId: 1 }));
-        await expect(callPage('42')).rejects.toThrow('NEXT_REDIRECT;replace;/;307;');
-
-        // 5. Authorised team member viewing visible incident
-        mockConnection.expect('selectOneRow', () => ({
-            authorUserId: 99, event: '2026', hidden: 0, teamId: 1,
-        }));
-        mockGetScheduleAccess.mockResolvedValueOnce(buildAccess({ userId: 10, userTeamId: 1 }));
-        await expect(callPage('42')).rejects.toThrow(kTarget);
-
-        // 6. Lead with event.duty-book:read viewing hidden incident
-        mockConnection.expect('selectOneRow', () => ({
-            authorUserId: 99, event: '2026', hidden: 1, teamId: 1,
-        }));
-        mockGetScheduleAccess.mockResolvedValueOnce(buildAccess({
-            grants: [ { event: '2026', permission: 'event.duty-book:read', team: 'stewards' } ],
-            userId: 10,
-            userTeamId: 2,
-        }));
-        await expect(callPage('42')).rejects.toThrow(kTarget);
+        await expect(callPage('42')).rejects.toThrow(expected);
     });
 });

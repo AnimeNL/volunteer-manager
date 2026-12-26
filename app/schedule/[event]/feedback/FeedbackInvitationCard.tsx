@@ -14,7 +14,6 @@ import Button from '@mui/material/Button';
 import ChatBubbleOutlineOutlinedIcon from '@mui/icons-material/ChatBubbleOutlineOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { useScheduleToast } from '../components/ScheduleToastProvider';
@@ -75,9 +74,17 @@ export function FeedbackInvitationCard(props: FeedbackInvitationCardProps) {
 
     return (
         <>
-            <InvitationSurface
+            <Stack
                 direction={{ xs: 'column', sm: 'row' }}
                 spacing={2}
+                sx={{
+                    alignItems: { xs: 'stretch', sm: 'center' },
+                    bgcolor: 'm3.tileAccentA.background',
+                    borderRadius: 1,
+                    color: 'm3.tileAccentA.text',
+                    justifyContent: 'space-between',
+                    p: 2,
+                }}
                 useFlexGap>
                 <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                     <Typography color="inherit" variant="subtitle1">
@@ -87,15 +94,16 @@ export function FeedbackInvitationCard(props: FeedbackInvitationCardProps) {
                         We read every note and reply personally.
                     </Typography>
                 </Box>
-                <ShareButton
+                <Button
                     color="primary"
                     onClick={() => setOpen(true)}
                     size="small"
                     startIcon={ <ChatBubbleOutlineOutlinedIcon fontSize="small" /> }
+                    sx={{ flexShrink: 0, px: 2, whiteSpace: 'nowrap' }}
                     variant="contained">
                     Share feedback
-                </ShareButton>
-            </InvitationSurface>
+                </Button>
+            </Stack>
 
             <ResponsiveFormDialog
                 closeLabel="Cancel"
@@ -117,36 +125,8 @@ export function FeedbackInvitationCard(props: FeedbackInvitationCardProps) {
                     placeholder="What’s on your mind?"
                     required
                     size="small"
-                    slotProps={{
-                        htmlInput: {
-                            'aria-label': 'Feedback',
-                        },
-                    }} />
+                    slotProps={{ htmlInput: { 'aria-label': 'Feedback' } }} />
             </ResponsiveFormDialog>
         </>
     );
 }
-
-const InvitationSurface = styled(Stack)(({ theme }) => {
-    const tone = (theme.vars || theme).palette.m3.tileAccentA;
-
-    return {
-        alignItems: 'stretch',
-        backgroundColor: tone.background,
-        borderRadius: theme.shape.borderRadius,
-        color: tone.text,
-        justifyContent: 'space-between',
-        padding: theme.spacing(2),
-
-        [theme.breakpoints.up('sm')]: {
-            alignItems: 'center',
-        },
-    };
-});
-
-const ShareButton = styled(Button)(({ theme }) => ({
-    flexShrink: 0,
-    paddingLeft: theme.spacing(2),
-    paddingRight: theme.spacing(2),
-    whiteSpace: 'nowrap',
-}));
