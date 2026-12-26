@@ -5,33 +5,11 @@ import 'server-only';
 import { cache } from 'react';
 
 import type { CachedEvent, CachedVendorShift } from '@lib/cache';
+import type { VendorScheduleTimeline } from './vendorScheduleTimeline';
 import type { VendorTeam } from '@lib/database';
 import { Cache } from '@lib/cache';
+import { buildVendorScheduleTimeline } from './vendorScheduleTimeline';
 import db, { tVendors, tVendorsSchedule } from '@lib/database';
-
-/**
- * Serialisable representation of a scheduled vendor team member for calendar display.
- */
-export interface VendorScheduleMember {
-    firstName: string;
-    id: number;
-    name: string;
-}
-
-/**
- * Serialisable representation of a single scheduled vendor shift for calendar display.
- */
-export interface VendorScheduleShift {
-    end: string;
-    id: string;
-    start: string;
-    vendorId: number;
-}
-
-interface VendorScheduleData {
-    shifts: VendorScheduleShift[];
-    vendors: VendorScheduleMember[];
-}
 
 interface VendorTeamOverview {
     activeNames: string[];
@@ -73,9 +51,9 @@ export class VendorSchedule {
             return shifts ?? [];
         });
 
-    readonly #event: Pick<CachedEvent, 'id'>;
+    readonly #event: Pick<CachedEvent, 'endTime' | 'id' | 'startTime' | 'timeZone'>;
 
-    constructor(event: Pick<CachedEvent, 'id'>) {
+    constructor(event: Pick<CachedEvent, 'endTime' | 'id' | 'startTime' | 'timeZone'>) {
         this.#event = event;
     }
 
@@ -89,32 +67,27 @@ export class VendorSchedule {
     {
         const shifts = await VendorSchedule.#loadShifts(this.#event.id);
         const nowMs = currentTime.epochMilliseconds;
-        const activeByTeam = new Map<VendorTeam, Map<number, string>>();
-        const hasScheduleByTeam = new Map<VendorTeam, boolean>();
-
-        for (const team of teams) {
-            activeByTeam.set(team, new Map());
-            hasScheduleByTeam.set(team, false);
-        }
+        const stateByTeam = new Map(teams.map(team =>
+            [ team, { active: new Map<number, string>(), hasSchedule: false } ]));
 
         for (const shift of shifts) {
-            const activeMap = activeByTeam.get(shift.type);
-            if (!activeMap)
+            const state = stateByTeam.get(shift.type);
+            if (!state)
                 continue;
 
-            hasScheduleByTeam.set(shift.type, true);
+            state.hasSchedule = true;
             if (shift.start.epochMilliseconds <= nowMs && shift.end.epochMilliseconds > nowMs)
-                activeMap.set(shift.vendorId, shift.firstName);
+                state.active.set(shift.vendorId, shift.firstName);
         }
 
-        const result = new Map<VendorTeam, VendorTeamOverview>();
-        for (const team of teams) {
-            const activeNames = [ ...(activeByTeam.get(team)?.values() ?? []) ]
-                .sort((lhs, rhs) => lhs.localeCompare(rhs));
-            result.set(team, { activeNames, hasSchedule: hasScheduleByTeam.get(team) ?? false });
-        }
-
-        return result;
+        return new Map(teams.map(team => {
+            const state = stateByTeam.get(team)!;
+            return [ team, {
+                activeNames: [ ...state.active.values() ]
+                    .sort((lhs, rhs) => lhs.localeCompare(rhs)),
+                hasSchedule: state.hasSchedule,
+            } ];
+        }));
     }
 
     /**
@@ -154,42 +127,17 @@ export class VendorSchedule {
     }
 
     /**
-     * Returns the full serialisable schedule for `team`, including all scheduled vendors (with full
-     * names, sorted alphabetically) and their shifts (sorted chronologically as ISO instant
-     * strings).
+     * Returns the projected swimlane timeline for `team`, or `undefined` when no shifts exist.
      */
-    async getTeamSchedule(team: VendorTeam): Promise<VendorScheduleData> {
-        const allShifts = await VendorSchedule.#loadShifts(this.#event.id);
-        const teamShifts = allShifts.filter(shift => shift.type === team);
-        if (!teamShifts.length)
-            return { shifts: [], vendors: [] };
+    async getTeamTimeline(
+        team: VendorTeam,
+        currentTime: Temporal.ZonedDateTime): Promise<VendorScheduleTimeline | undefined>
+    {
+        const shifts = (await VendorSchedule.#loadShifts(this.#event.id))
+            .filter(shift => shift.type === team);
+        if (!shifts.length)
+            return undefined;
 
-        const vendorsById = new Map<number, { firstName: string; name: string }>();
-        for (const shift of teamShifts) {
-            if (!vendorsById.has(shift.vendorId)) {
-                vendorsById.set(shift.vendorId, {
-                    firstName: shift.firstName,
-                    name: `${shift.firstName} ${shift.lastName}`.trim(),
-                });
-            }
-        }
-
-        const vendors: VendorScheduleMember[] = [ ...vendorsById.entries() ]
-            .map(([ id, member ]) => ({ firstName: member.firstName, id, name: member.name }))
-            .sort((lhs, rhs) => lhs.name.localeCompare(rhs.name));
-
-        const sortedShifts = [ ...teamShifts ].sort((lhs, rhs) =>
-            Temporal.ZonedDateTime.compare(lhs.start, rhs.start) ||
-            Temporal.ZonedDateTime.compare(lhs.end, rhs.end) ||
-            lhs.vendorId - rhs.vendorId);
-
-        const shifts: VendorScheduleShift[] = sortedShifts.map((shift, index) => ({
-            end: shift.end.toInstant().toString(),
-            id: `${shift.vendorId}:${shift.start.epochMilliseconds}:${index}`,
-            start: shift.start.toInstant().toString(),
-            vendorId: shift.vendorId,
-        }));
-
-        return { shifts, vendors };
+        return buildVendorScheduleTimeline(this.#event, shifts, currentTime);
     }
 }

@@ -1,8 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { CachedEvent } from '@lib/cache';
-import type { VendorScheduleMember, VendorScheduleShift } from './VendorSchedule';
+import type { CachedEvent, CachedVendorShift } from '@lib/cache';
 import { formatDate } from '@lib/Temporal';
 import { getLogicalDate, getTimeslotTiming, toEventTime } from '../lib/programTime';
 
@@ -11,6 +10,9 @@ const kLogicalDayStartTime = '04:00';
 const kMinimumAxisHours = 4;
 const kMinimumShiftWidthPercent = 2.5;
 
+type VendorTimelineSourceShift =
+    Pick<CachedVendorShift, 'end' | 'firstName' | 'lastName' | 'start' | 'vendorId'>;
+
 interface ParsedVendorShift {
     endMs: number;
     id: string;
@@ -18,29 +20,26 @@ interface ParsedVendorShift {
     vendorId: number;
 }
 
-/**
- * Single axis label and horizontal guide position along a logical day timeline.
- */
+interface VendorMember {
+    firstName: string;
+    name: string;
+}
+
+/** Single axis label and horizontal guide position along a logical day timeline. */
 export interface VendorTimelineTick {
     label: string;
     percent: number;
 }
 
-/**
- * Single shift capsule rendered inside a vendor’s swimlane track.
- */
+/** Single shift capsule rendered inside a vendor’s swimlane track. */
 export interface VendorTimelineShift {
-    endLabel: string;
     id: string;
     leftPercent: number;
-    startLabel: string;
     state: 'active' | 'default' | 'past';
     widthPercent: number;
 }
 
-/**
- * Single vendor row displayed inside a day’s swimlane timeline.
- */
+/** Single vendor row displayed inside a day’s swimlane timeline. */
 export interface VendorTimelineRow {
     firstName: string;
     hoursLabel: string;
@@ -51,9 +50,7 @@ export interface VendorTimelineRow {
     vendorId: number;
 }
 
-/**
- * Serialisable swimlane timeline data for a single logical festival day.
- */
+/** Serialisable swimlane timeline data for a single logical festival day. */
 export interface VendorScheduleTimelineDay {
     activeCount: number;
     coverageLabel?: string;
@@ -64,12 +61,9 @@ export interface VendorScheduleTimelineDay {
     rows: VendorTimelineRow[];
     shortLabel: string;
     ticks: VendorTimelineTick[];
-    weekdayLabel: string;
 }
 
-/**
- * Complete serialisable projection consumed by `<VendorScheduleTimeline>`.
- */
+/** Complete serialisable projection consumed by `<VendorScheduleTimeline>`. */
 export interface VendorScheduleTimeline {
     days: VendorScheduleTimelineDay[];
     initialDayId: string;
@@ -77,9 +71,6 @@ export interface VendorScheduleTimeline {
 
 const roundPercent = (value: number) => Math.round(value * 100) / 100;
 
-/**
- * Resolves the inclusive logical festival date range spanned by `event` and `shifts`.
- */
 function resolveLogicalDateRange(
     event: Pick<CachedEvent, 'endTime' | 'startTime' | 'timeZone'>,
     shifts: readonly ParsedVendorShift[])
@@ -103,9 +94,6 @@ function resolveLogicalDateRange(
     return { maxDate, minDate };
 }
 
-/**
- * Computes trimmed whole-hour axis bounds within `[dayStart, dayEnd]`, enforcing a minimum span.
- */
 function resolveAxisBounds(
     dayStart: Temporal.ZonedDateTime,
     dayEnd: Temporal.ZonedDateTime,
@@ -113,12 +101,10 @@ function resolveAxisBounds(
     maxEndMs: number,
     timeZone: string)
 {
-    const zeroSubHour = { minute: 0, second: 0, millisecond: 0, microsecond: 0, nanosecond: 0 };
-    const rawStart = toEventTime(minStartMs, timeZone).with(zeroSubHour);
-    const maxZdt = toEventTime(maxEndMs, timeZone);
-    const onHour = maxZdt.minute === 0 && maxZdt.second === 0 && maxZdt.millisecond === 0 &&
-        maxZdt.microsecond === 0 && maxZdt.nanosecond === 0;
-    const rawEnd = onHour ? maxZdt : maxZdt.with(zeroSubHour).add({ hours: 1 });
+    const rawStart = toEventTime(minStartMs, timeZone)
+        .round({ smallestUnit: 'hour', roundingMode: 'floor' });
+    const rawEnd = toEventTime(maxEndMs, timeZone)
+        .round({ smallestUnit: 'hour', roundingMode: 'ceil' });
 
     let axisStart = rawStart.epochMilliseconds < dayStart.epochMilliseconds ? dayStart : rawStart;
     let axisEnd = rawEnd.epochMilliseconds > dayEnd.epochMilliseconds ? dayEnd : rawEnd;
@@ -150,38 +136,32 @@ function buildAxisTicks(
     const spanHours = spanMs / kHourMs;
     const stepHours = spanHours <= 8 ? 2 : (spanHours <= 14 ? 3 : 4);
 
-    const entries: { ms: number; tick: VendorTimelineTick }[] = [];
+    const ticks: VendorTimelineTick[] = [];
+    let lastMs = Number.NEGATIVE_INFINITY;
     for (let cursor = axisStart; cursor.epochMilliseconds < endMs;
         cursor = cursor.add({ hours: stepHours }))
     {
-        const ms = cursor.epochMilliseconds;
-        entries.push({
-            ms,
-            tick: {
-                label: formatDate(cursor, 'HH:mm'),
-                percent: roundPercent(((ms - startMs) / spanMs) * 100),
-            },
+        lastMs = cursor.epochMilliseconds;
+        ticks.push({
+            label: formatDate(cursor, 'HH:mm'),
+            percent: roundPercent(((lastMs - startMs) / spanMs) * 100),
         });
     }
 
     const endTick: VendorTimelineTick = { label: formatDate(axisEnd, 'HH:mm'), percent: 100 };
-    const last = entries[entries.length - 1];
-    if (entries.length > 1 && last && endMs - last.ms < stepHours * 0.5 * kHourMs)
-        entries[entries.length - 1] = { ms: endMs, tick: endTick };
+    if (ticks.length > 1 && endMs - lastMs < stepHours * 0.5 * kHourMs)
+        ticks[ticks.length - 1] = endTick;
     else
-        entries.push({ ms: endMs, tick: endTick });
+        ticks.push(endTick);
 
-    return entries.map(entry => entry.tick);
+    return ticks;
 }
 
-/**
- * Returns sorted first names of other vendors whose shifts strictly overlap `targetShifts`.
- */
 function computeOverlapFirstNames(
     vendorId: number,
     targetShifts: readonly ParsedVendorShift[],
     shiftsByVendor: Map<number, ParsedVendorShift[]>,
-    vendorMap: Map<number, VendorScheduleMember>): string[]
+    vendorMap: Map<number, VendorMember>): string[]
 {
     const names: string[] = [];
     for (const [ otherId, otherShifts ] of shiftsByVendor) {
@@ -189,8 +169,8 @@ function computeOverlapFirstNames(
         if (!member)
             continue;
 
-        const overlaps = targetShifts.some(target =>
-            otherShifts.some(other => target.startMs < other.endMs && other.startMs < target.endMs));
+        const overlaps = targetShifts.some(target => otherShifts.some(
+            other => target.startMs < other.endMs && other.startMs < target.endMs));
         if (overlaps)
             names.push(member.firstName);
     }
@@ -198,14 +178,10 @@ function computeOverlapFirstNames(
     return names.sort((lhs, rhs) => lhs.localeCompare(rhs));
 }
 
-/**
- * Projects a single logical festival day into trimmed axis bounds, sorted swimlane rows, and an
- * optional current-time marker.
- */
 function buildTimelineDay(
     date: Temporal.PlainDate,
     parsedShifts: readonly ParsedVendorShift[],
-    vendorMap: Map<number, VendorScheduleMember>,
+    vendorMap: Map<number, VendorMember>,
     currentTime: Temporal.ZonedDateTime,
     isToday: boolean,
     timeZone: string): VendorScheduleTimelineDay
@@ -241,7 +217,6 @@ function buildTimelineDay(
         id: date.toString(),
         isToday,
         shortLabel: formatDate(date, 'ddd'),
-        weekdayLabel: formatDate(date, 'dddd'),
     };
     if (!clippedByVendor.size)
         return { ...baseDay, activeCount: 0, rows: [ /* none */ ], ticks: [ /* none */ ] };
@@ -251,8 +226,9 @@ function buildTimelineDay(
     const axisStartMs = axisStart.epochMilliseconds;
     const spanMs = axisEnd.epochMilliseconds - axisStartMs;
     const nowMs = currentTime.epochMilliseconds;
+    const hhmm = (ms: number) => formatDate(toEventTime(ms, timeZone), 'HH:mm');
 
-    const sortableRows: { earliestStartMs: number; row: VendorTimelineRow }[] = [];
+    const rows: VendorTimelineRow[] = [];
     for (const [ vendorId, vendorShifts ] of clippedByVendor) {
         const member = vendorMap.get(vendorId)!;
         vendorShifts.sort((lhs, rhs) => lhs.startMs - rhs.startMs || lhs.endMs - rhs.endMs);
@@ -260,54 +236,43 @@ function buildTimelineDay(
         const shifts: VendorTimelineShift[] = vendorShifts.map(shift => {
             const leftPercent = roundPercent(((shift.startMs - axisStartMs) / spanMs) * 100);
             const rawWidth = ((shift.endMs - shift.startMs) / spanMs) * 100;
-            const widthPercent = roundPercent(
-                Math.min(100 - leftPercent, Math.max(kMinimumShiftWidthPercent, rawWidth)));
             return {
-                endLabel: formatDate(toEventTime(shift.endMs, timeZone), 'HH:mm'),
                 id: shift.id,
                 leftPercent,
-                startLabel: formatDate(toEventTime(shift.startMs, timeZone), 'HH:mm'),
                 state: getTimeslotTiming(shift.startMs, shift.endMs, nowMs).state,
-                widthPercent,
+                widthPercent: roundPercent(
+                    Math.min(100 - leftPercent, Math.max(kMinimumShiftWidthPercent, rawWidth))),
             };
         });
 
-        sortableRows.push({
-            earliestStartMs: vendorShifts[0].startMs,
-            row: {
-                firstName: member.firstName,
-                hoursLabel: shifts.map(s => `${s.startLabel}–${s.endLabel}`).join(' · '),
-                isActive: shifts.some(s => s.state === 'active'),
-                name: member.name,
-                overlapFirstNames: computeOverlapFirstNames(
-                    vendorId, vendorShifts, clippedByVendor, vendorMap),
-                shifts,
-                vendorId,
-            },
+        rows.push({
+            firstName: member.firstName,
+            hoursLabel: vendorShifts.map(s => `${hhmm(s.startMs)}–${hhmm(s.endMs)}`).join(' · '),
+            isActive: shifts.some(s => s.state === 'active'),
+            name: member.name,
+            overlapFirstNames: computeOverlapFirstNames(
+                vendorId, vendorShifts, clippedByVendor, vendorMap),
+            shifts,
+            vendorId,
         });
     }
 
-    sortableRows.sort((lhs, rhs) => {
-        if (isToday && lhs.row.isActive !== rhs.row.isActive)
-            return Number(rhs.row.isActive) - Number(lhs.row.isActive);
-        return lhs.earliestStartMs - rhs.earliestStartMs ||
-            lhs.row.name.localeCompare(rhs.row.name);
+    rows.sort((lhs, rhs) => {
+        if (isToday && lhs.isActive !== rhs.isActive)
+            return Number(rhs.isActive) - Number(lhs.isActive);
+        return clippedByVendor.get(lhs.vendorId)![0].startMs -
+            clippedByVendor.get(rhs.vendorId)![0].startMs ||
+            lhs.name.localeCompare(rhs.name);
     });
 
-    const rows = sortableRows.map(entry => entry.row);
     const nowMarker = isToday && nowMs >= axisStartMs && nowMs <= axisEnd.epochMilliseconds
-        ? {
-            label: formatDate(currentTime.withTimeZone(timeZone), 'HH:mm'),
-            percent: roundPercent(((nowMs - axisStartMs) / spanMs) * 100),
-        }
+        ? { label: hhmm(nowMs), percent: roundPercent(((nowMs - axisStartMs) / spanMs) * 100) }
         : undefined;
 
     return {
         ...baseDay,
         activeCount: rows.filter(row => row.isActive).length,
-        coverageLabel:
-            `${formatDate(toEventTime(minStartMs, timeZone), 'HH:mm')}–` +
-            `${formatDate(toEventTime(maxEndMs, timeZone), 'HH:mm')}`,
+        coverageLabel: `${hhmm(minStartMs)}–${hhmm(maxEndMs)}`,
         nowMarker,
         rows,
         ticks: buildAxisTicks(axisStart, axisEnd),
@@ -320,17 +285,31 @@ function buildTimelineDay(
  */
 export function buildVendorScheduleTimeline(
     event: Pick<CachedEvent, 'endTime' | 'startTime' | 'timeZone'>,
-    vendors: readonly VendorScheduleMember[],
-    shifts: readonly VendorScheduleShift[],
+    shifts: readonly VendorTimelineSourceShift[],
     currentTime: Temporal.ZonedDateTime): VendorScheduleTimeline
 {
     const { timeZone } = event;
     const parsedShifts: ParsedVendorShift[] = [];
-    for (const shift of shifts) {
-        const startMs = Temporal.Instant.from(shift.start).epochMilliseconds;
-        const endMs = Temporal.Instant.from(shift.end).epochMilliseconds;
-        if (endMs > startMs)
-            parsedShifts.push({ endMs, id: shift.id, startMs, vendorId: shift.vendorId });
+    const vendorMap = new Map<number, VendorMember>();
+    for (let index = 0; index < shifts.length; ++index) {
+        const shift = shifts[index];
+        const startMs = shift.start.epochMilliseconds;
+        const endMs = shift.end.epochMilliseconds;
+        if (endMs <= startMs)
+            continue;
+
+        parsedShifts.push({
+            endMs,
+            id: `${shift.vendorId}:${startMs}:${index}`,
+            startMs,
+            vendorId: shift.vendorId,
+        });
+        if (!vendorMap.has(shift.vendorId)) {
+            vendorMap.set(shift.vendorId, {
+                firstName: shift.firstName,
+                name: `${shift.firstName} ${shift.lastName}`.trim(),
+            });
+        }
     }
 
     const { maxDate, minDate } = resolveLogicalDateRange(event, parsedShifts);
@@ -341,7 +320,6 @@ export function buildVendorScheduleTimeline(
             ? maxDate
             : currentLogicalDate);
 
-    const vendorMap = new Map(vendors.map(vendor => [ vendor.id, vendor ]));
     const days: VendorScheduleTimelineDay[] = [];
     for (let date = minDate; Temporal.PlainDate.compare(date, maxDate) <= 0;
         date = date.add({ days: 1 }))

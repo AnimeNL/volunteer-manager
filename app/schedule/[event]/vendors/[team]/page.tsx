@@ -8,7 +8,6 @@ import { IconBadge } from '../../components/IconBadge';
 import { Page } from '../../components/Page';
 import { VendorSchedule } from '../VendorSchedule';
 import { VendorScheduleTimeline } from './VendorScheduleTimeline';
-import { buildVendorScheduleTimeline } from '../vendorScheduleTimeline';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { parseVendorTeam } from '../vendorPresentation';
 import { requireScheduleAccess } from '../../lib/access';
@@ -30,11 +29,9 @@ export default async function ScheduleVendorTeamPage(
     const { currentTime, event } = await requireScheduleAccess(
         eventSlug, { permission: { operation: 'read', permission: 'volunteers.vendor-teams' } });
 
-    const { shifts, vendors } = await new VendorSchedule(event).getTeamSchedule(team);
-    if (!shifts.length)
+    const timeline = await new VendorSchedule(event).getTeamTimeline(team, currentTime);
+    if (!timeline)
         notFound();
-
-    const timeline = buildVendorScheduleTimeline(event, vendors, shifts, currentTime);
 
     const presentation = kVendorPresentation[team];
     const Icon = presentation.icon;

@@ -70,10 +70,8 @@ export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
 
             { days.length > 4 &&
                 <Card sx={{ px: 0.75, py: 0.5 }}>
-                    <Stack direction="row" sx={{
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}>
+                    <Stack direction="row"
+                           sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                         <IconButton aria-label="Previous day" disabled={activeDayIndex <= 0}
                                     onClick={() => handleSelectDay(days[activeDayIndex - 1].id)}
                                     size="small">
@@ -92,17 +90,14 @@ export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
                 </Card> }
 
             { !activeDay.rows.length &&
-                <EmptyStateCard
-                    description="No shifts are scheduled for this day."
-                    icon={ <EventBusyOutlinedIcon fontSize="large" /> } /> }
+                <EmptyStateCard description="No shifts are scheduled for this day."
+                                icon={ <EventBusyOutlinedIcon fontSize="large" /> } /> }
 
             { activeDay.rows.length > 0 &&
                 <>
                     <Card sx={{ px: 1.5, py: 1 }}>
-                        <Stack direction="row" spacing={1.5} sx={{
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                        }}>
+                        <Stack direction="row" spacing={1.5}
+                               sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                             { activeDay.isToday && activeDay.activeCount > 0 &&
                                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                                     <Badge animation="pulse" count={activeDay.activeCount} liveDot
@@ -111,14 +106,12 @@ export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
                                         on site
                                     </Typography>
                                 </Stack> }
-                            { activeDay.isToday && activeDay.activeCount === 0 &&
-                                <Typography color="textSecondary" variant="caption"
-                                            sx={{ fontWeight: 600 }}>
-                                    Nobody currently on site
-                                </Typography> }
-                            { !activeDay.isToday &&
-                                <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                                    {`${activeDay.rows.length} staff scheduled`}
+                            { !(activeDay.isToday && activeDay.activeCount > 0) &&
+                                <Typography color={activeDay.isToday ? 'textSecondary' : undefined}
+                                            variant="caption" sx={{ fontWeight: 600 }}>
+                                    { activeDay.isToday
+                                        ? 'Nobody currently on site'
+                                        : `${activeDay.rows.length} staff scheduled` }
                                 </Typography> }
                             { !!activeDay.coverageLabel &&
                                 <Typography color="textSecondary" variant="caption">
@@ -129,17 +122,14 @@ export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
 
                     { !!selectedRow &&
                         <SelectionBanner sx={{ px: 1.5, py: 0.875 }}>
-                            <Stack direction="row" spacing={1} sx={{
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                            }}>
+                            <Stack direction="row" spacing={1}
+                                   sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                                 <Typography sx={{ minWidth: 0 }} variant="caption">
                                     <strong>{selectedRow.name}</strong>
-                                    { selectedRow.overlapFirstNames.length > 0 &&
-                                        ` · Works alongside ${formatVolunteerNames(
-                                            selectedRow.overlapFirstNames)}` }
-                                    { selectedRow.overlapFirstNames.length === 0 &&
-                                        ' · Working solo' }
+                                    { selectedRow.overlapFirstNames.length > 0
+                                        ? ` · Works alongside ${formatVolunteerNames(
+                                            selectedRow.overlapFirstNames)}`
+                                        : ' · Working solo' }
                                 </Typography>
                                 <Button color="inherit"
                                         onClick={() => setSelectedVendorId(undefined)}
@@ -196,7 +186,6 @@ export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
 
 function AxisHeader(props: { ticks: readonly VendorTimelineTick[] }) {
     const { ticks } = props;
-
     return (
         <Box sx={{
             alignItems: 'center',
@@ -217,11 +206,8 @@ function AxisHeader(props: { ticks: readonly VendorTimelineTick[] }) {
                         ? 'start'
                         : (index === ticks.length - 1 ? 'end' : 'center');
                     return (
-                        <AxisTick
-                            key={`${tick.percent}-${tick.label}`}
-                            alignment={alignment}
-                            style={{ left: `${tick.percent}%` }}
-                            variant="caption">
+                        <AxisTick key={`${tick.percent}-${tick.label}`} alignment={alignment}
+                                  style={{ left: `${tick.percent}%` }} variant="caption">
                             {tick.label}
                         </AxisTick>
                     );
@@ -244,40 +230,34 @@ function TimelineRow(props: {
     ticks: readonly VendorTimelineTick[];
 }) {
     const { dimmed, nowMarker, onSelect, row, selected, ticks } = props;
-
     return (
         <SwimlaneRow aria-pressed={selected} dimmed={dimmed} onClick={onSelect} selected={selected}>
-            <Stack direction="row" spacing={1} sx={{
-                alignItems: 'center',
-                gridArea: 'name',
-                minWidth: 0,
-            }}>
+            <Stack direction="row" spacing={1}
+                   sx={{ alignItems: 'center', gridArea: 'name', minWidth: 0 }}>
                 <TeamDot colour={row.isActive ? 'success.main' : 'text.disabled'}
                          muted={!row.isActive} />
                 <Typography noWrap variant="body2" sx={{ fontWeight: 600 }}>
                     {row.name}
                 </Typography>
             </Stack>
-            <Typography
-                color={row.isActive ? 'primary' : 'textSecondary'}
-                noWrap
-                sx={{ flexShrink: 0, fontWeight: 500, gridArea: 'hours', textAlign: 'right' }}
-                variant="caption">
+            <Typography color={row.isActive ? 'primary' : 'textSecondary'} noWrap variant="caption"
+                        sx={{
+                            flexShrink: 0,
+                            fontWeight: 500,
+                            gridArea: 'hours',
+                            textAlign: 'right',
+                        }}>
                 {row.hoursLabel}
             </Typography>
             <TrackBar aria-hidden="true" sx={{ gridArea: 'track' }}>
                 { ticks.map(tick => tick.percent > 0 && tick.percent < 100 &&
                     <TrackGuide key={`${tick.percent}-${tick.label}`}
                                 style={{ left: `${tick.percent}%` }} />) }
-                { row.shifts.map(shift => (
-                    <ShiftCapsule
-                        key={shift.id}
-                        shiftState={shift.state}
-                        style={{
-                            left: `${shift.leftPercent}%`,
-                            width: `${shift.widthPercent}%`,
-                        }} />
-                )) }
+                { row.shifts.map(shift =>
+                    <ShiftCapsule key={shift.id} shiftState={shift.state} style={{
+                        left: `${shift.leftPercent}%`,
+                        width: `${shift.widthPercent}%`,
+                    }} />) }
                 { !!nowMarker && <NowNeedle style={{ left: `${nowMarker.percent}%` }} /> }
             </TrackBar>
         </SwimlaneRow>
@@ -294,7 +274,6 @@ const AxisTick = styled(Typography, {
     top: 0,
     whiteSpace: 'nowrap',
     variants: [
-        { props: { alignment: 'start' }, style: { transform: 'translateX(0)' } },
         { props: { alignment: 'center' }, style: { transform: 'translateX(-50%)' } },
         { props: { alignment: 'end' }, style: { transform: 'translateX(-100%)' } },
     ],
@@ -302,7 +281,6 @@ const AxisTick = styled(Typography, {
 
 const SelectionBanner = styled(Card)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
-
     return {
         backgroundColor: mixColor(palette.secondary.main, 65, palette.background.paper),
         color: palette.secondary.contrastText,
@@ -313,7 +291,6 @@ const SwimlaneRow = styled(ButtonBase, {
     shouldForwardProp: prop => prop !== 'dimmed' && prop !== 'selected',
 })<{ dimmed: boolean; selected: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
-
     return {
         alignItems: 'center',
         borderTop: `1px solid ${mixColor(palette.divider, 65)}`,
@@ -328,18 +305,14 @@ const SwimlaneRow = styled(ButtonBase, {
             duration: theme.transitions.duration.shorter,
         }),
         width: '100%',
-        '&:hover': {
-            backgroundColor: palette.action.hover,
-        },
+        '&:hover': { backgroundColor: palette.action.hover },
         [theme.breakpoints.up('md')]: {
             gridTemplateAreas: '"name track hours"',
             gridTemplateColumns: kDesktopGridColumns,
             padding: theme.spacing(1.125, 1.5),
             rowGap: 0,
         },
-        '@media (prefers-reduced-motion: reduce)': {
-            transition: 'none',
-        },
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         variants: [
             { props: { dimmed: true }, style: { opacity: 0.45 } },
             {
@@ -377,7 +350,6 @@ const ShiftCapsule = styled('div', {
     shouldForwardProp: prop => prop !== 'shiftState',
 })<{ shiftState: VendorTimelineShift['state'] }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
-
     return {
         borderRadius: kPillBorderRadius,
         bottom: 0,
