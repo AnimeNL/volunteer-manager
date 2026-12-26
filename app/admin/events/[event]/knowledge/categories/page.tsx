@@ -125,6 +125,7 @@ export default async function KnowledgeCategoriesPage(
     return (
         <>
             <Section icon={ <CategoryIcon color="primary" /> } title="Categories"
+                     documentation="event/knowledge"
                      breadcrumbs={[
                          { label: event.shortName, href: `/admin/events/${event.slug}` },
                          {

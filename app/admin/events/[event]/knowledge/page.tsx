@@ -46,6 +46,7 @@ export default async function EventKnowledgePage(
     return (
         <>
             <Section icon={ <InfoOutlinedIcon color="primary" /> } title="Knowledge base"
+                     documentation="event/knowledge"
                      breadcrumbs={[
                          { label: event.shortName, href: `/admin/events/${event.slug}` },
                          { label: 'Knowledge base' },

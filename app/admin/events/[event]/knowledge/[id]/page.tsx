@@ -65,6 +65,7 @@ export default async function EventFaqEntryPage(
     return (
         <>
             <Section icon={ <InfoOutlinedIcon color="primary" /> } title={content.title}
+                     documentation="event/knowledge"
                      breadcrumbs={[
                          { label: event.shortName, href: `/admin/events/${event.slug}` },
                          {
