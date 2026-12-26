@@ -25,6 +25,7 @@ import { IconBadge } from '../../../components/IconBadge';
 import { ScheduleList } from '../../../components/ScheduleList';
 import { SearchField } from '../../../components/SearchField';
 import { SegmentedControl } from '../../../components/SegmentedControl';
+import { ShiftActionRow, ShiftDayGroupCard } from '../../ShiftDayGroupCard';
 import { VolunteerShiftOfferButton } from '../../../volunteers/VolunteerShiftOfferButton';
 import { VolunteerShiftSwapButton } from '../../../volunteers/VolunteerShiftSwapButton';
 import { cardHoverSurface, mixColor } from '../../../lib/scheduleStyles';
@@ -272,53 +273,28 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                                                     <SunkenShiftsWrapper spacing={1} useFlexGap>
                                                         { groupShiftsByDay(teammate.shifts).map(
                                                             group => (
-                                                                <SunkenDayCard key={group.dayKey}>
-                                                                    <Typography
-                                                                        color="textSecondary"
-                                                                        sx={{
-                                                                            display: 'block',
-                                                                            mb: 0.25,
-                                                                        }}
-                                                                        variant="overline">
-                                                                        {group.dayLabel}
-                                                                    </Typography>
-                                                                    <DayShiftList>
-                                                                        { group.shifts.map(
-                                                                            shift => (
-                                                                                <ShiftRow
-                                                                                    key={shift.assignmentId}>
-                                                                                    <Typography
-                                                                                        noWrap
-                                                                                        sx={{
-                                                                                            flex: '1 1 auto',
-                                                                                            minWidth: 0,
-                                                                                        }}
-                                                                                        variant="body2">
-                                                                                        {shift.title}
-                                                                                    </Typography>
-                                                                                    <Typography
-                                                                                        color="textSecondary"
-                                                                                        sx={{
-                                                                                            flexShrink: 0,
-                                                                                            whiteSpace: 'nowrap',
-                                                                                        }}
-                                                                                        variant="caption">
-                                                                                        {shift.time}
-                                                                                    </Typography>
-                                                                                    <VolunteerShiftSwapButton
-                                                                                        eventSlug={eventSlug}
-                                                                                        requesterAssignmentId={data.assignmentId}
-                                                                                        requesterFullTime={data.fullTime}
-                                                                                        requesterTitle={data.title}
-                                                                                        targetAssignmentId={shift.assignmentId}
-                                                                                        targetFirstName={teammate.firstName}
-                                                                                        targetFullTime={shift.fullTime}
-                                                                                        targetName={teammate.name}
-                                                                                        targetTitle={shift.title} />
-                                                                                </ShiftRow>
-                                                                            )) }
-                                                                    </DayShiftList>
-                                                                </SunkenDayCard>
+                                                                <ShiftDayGroupCard
+                                                                    dayLabel={group.dayLabel}
+                                                                    key={group.dayKey}>
+                                                                    { group.shifts.map(shift => (
+                                                                        <ShiftActionRow
+                                                                            action={
+                                                                                <VolunteerShiftSwapButton
+                                                                                    eventSlug={eventSlug}
+                                                                                    requesterAssignmentId={data.assignmentId}
+                                                                                    requesterFullTime={data.fullTime}
+                                                                                    requesterTitle={data.title}
+                                                                                    targetAssignmentId={shift.assignmentId}
+                                                                                    targetFirstName={teammate.firstName}
+                                                                                    targetFullTime={shift.fullTime}
+                                                                                    targetName={teammate.name}
+                                                                                    targetTitle={shift.title} />
+                                                                            }
+                                                                            key={shift.assignmentId}
+                                                                            meta={shift.time}
+                                                                            primary={shift.title} />
+                                                                    )) }
+                                                                </ShiftDayGroupCard>
                                                             )) }
                                                     </SunkenShiftsWrapper>
                                                 </Collapse>
@@ -443,27 +419,4 @@ const TeammateHeaderButton = styled(ButtonBase)(({ theme }) => ({
 
 const SunkenShiftsWrapper = styled(Stack)(({ theme }) => ({
     padding: theme.spacing(0, 1.5, 1.5),
-}));
-
-const SunkenDayCard = styled('div')(({ theme }) => ({
-    backgroundColor: (theme.vars || theme).palette.m3.sheet,
-    borderRadius: theme.shape.borderRadius,
-    padding: theme.spacing(1.25, 1.5),
-}));
-
-const DayShiftList = styled('div')(({ theme }) => ({
-    '& > :not(:first-child)': {
-        borderTop: `1px solid ${mixColor((theme.vars || theme).palette.divider, 65)}`,
-    },
-}));
-
-const ShiftRow = styled('div')(({ theme }) => ({
-    alignItems: 'center',
-    display: 'flex',
-    gap: theme.spacing(1.5),
-    minWidth: 0,
-    padding: theme.spacing(0.75, 0),
-    '&:last-child': {
-        paddingBottom: 0,
-    },
 }));
