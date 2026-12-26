@@ -9,10 +9,10 @@ import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+import { BackupOfferSection } from './BackupOfferSection';
 import { ClaimShiftButton } from './ClaimShiftButton';
 import { EmptyStateCard } from '../../components/EmptyStateCard';
 import { Header } from '../../components/Header';
-import { OfferBackupButton } from './OfferBackupButton';
 import { OpenShiftSelector } from './OpenShiftSelector';
 import { Page } from '../../components/Page';
 import { ScheduleListRow } from '../../components/ScheduleList';
@@ -77,15 +77,10 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
             headerDescription = 'All claimed for now';
     }
 
-    const headerActions = openShiftsEnabled && backupOffersData
-        ? <OfferBackupButton compactOnMobile data={backupOffersData} eventSlug={eventSlug} />
-        : undefined;
-
     return (
         <Page
             header={
                 <Header
-                    actions={headerActions}
                     description={headerDescription}
                     icon={ <EventAvailableOutlinedIcon /> }
                     parent={{
@@ -94,29 +89,23 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
                     }}
                     title={openShiftsEnabled ? 'Open shifts' : 'Backup volunteering'} />
             }>
-            { !openShiftsEnabled &&
+            { !openShiftsEnabled && !!backupOffersData &&
+                <BackupOfferSection
+                    data={backupOffersData}
+                    eventSlug={eventSlug}
+                    showHeading={false} /> }
+            { !openShiftsEnabled && !backupOffersData &&
                 <EmptyStateCard
-                    action={
-                        backupOffersData
-                            ? <OfferBackupButton data={backupOffersData} eventSlug={eventSlug} />
-                            : undefined
-                    }
-                    description={
-                        backupOffersData
-                            ? 'Choose a 1-hour slot where your team needs extra backup cover.'
-                            : 'Your teams don’t currently have backup shifts configured.'
-                    }
+                    description="Your teams don’t currently have backup shifts configured."
                     icon={ <EventAvailableOutlinedIcon fontSize="large" /> }
-                    title={
-                        backupOffersData ? 'Offer backup cover' : 'No backup shifts available'
-                    } /> }
-            { openShiftsEnabled && !days.length &&
-                <EmptyStateCard
-                    description="All available shifts have been claimed. Check back later."
-                    icon={ <EventAvailableOutlinedIcon fontSize="large" /> }
-                    title="No open shifts right now" /> }
-            { openShiftsEnabled && days.length > 0 &&
+                    title="No backup shifts available" /> }
+            { openShiftsEnabled &&
                 <Stack spacing={2} useFlexGap>
+                    { !days.length &&
+                        <EmptyStateCard
+                            description="All available shifts have been claimed. Check back later."
+                            icon={ <EventAvailableOutlinedIcon fontSize="large" /> }
+                            title="No open shifts right now" /> }
                     { days.map(day => (
                         <ScheduleSection
                             key={day.dateKey}
@@ -184,6 +173,8 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
                             }) }
                         </ScheduleSection>
                     )) }
+                    { !!backupOffersData &&
+                        <BackupOfferSection data={backupOffersData} eventSlug={eventSlug} /> }
                 </Stack> }
         </Page>
     );
