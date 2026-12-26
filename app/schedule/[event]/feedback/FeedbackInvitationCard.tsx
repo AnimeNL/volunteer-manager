@@ -17,6 +17,7 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
+import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 import { submitFeedback } from './FeedbackActions';
 
@@ -48,6 +49,7 @@ interface FeedbackInvitationCardProps {
 export function FeedbackInvitationCard(props: FeedbackInvitationCardProps) {
     const { eventSlug } = props;
 
+    const { showToast } = useScheduleToast();
     const [ open, setOpen ] = useState(false);
     const [ , setActiveFeedbackId ] = useQueryState('feedback', parseAsString);
 
@@ -59,6 +61,13 @@ export function FeedbackInvitationCard(props: FeedbackInvitationCardProps) {
 
         if (!response.success)
             return response;
+
+        showToast({
+            durationMs: 2500,
+            key: 'feedback-submit',
+            message: 'Feedback sent, thank you!',
+            tone: 'success',
+        });
 
         void setActiveFeedbackId(`${response.feedbackId}`);
         return { close: true, refresh: true, success: true as const };
