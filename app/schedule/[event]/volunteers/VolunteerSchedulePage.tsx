@@ -88,7 +88,10 @@ export async function VolunteerSchedulePage(props: {
     if (!schedule)
         notFound();
 
-    const openShiftCount = isSelf && openShiftsEnabled
+    const eligibleForOpenShifts = isSelf && !!scheduleContext.eventState &&
+        OpenShiftSelector.getEligibleTeamIds(scheduleContext.eventState, scheduleContext.user.id)
+            .size > 0;
+    const openShiftCount = eligibleForOpenShifts && openShiftsEnabled
         ? new OpenShiftSelector(scheduleContext).countOpenShifts()
         : 0;
 
@@ -149,10 +152,10 @@ export async function VolunteerSchedulePage(props: {
                     title={schedule.name} />
             }>
             <VolunteerSchedule
-                backupOffersEnabled={backupOffersEnabled}
+                backupOffersEnabled={eligibleForOpenShifts && backupOffersEnabled}
                 eventSlug={scheduleContext.event.slug}
                 openShiftCount={openShiftCount}
-                openShiftsEnabled={openShiftsEnabled}
+                openShiftsEnabled={eligibleForOpenShifts && openShiftsEnabled}
                 schedule={schedule} />
         </Page>
     );

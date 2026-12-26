@@ -19,6 +19,7 @@ import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamDot } from '../../components/TeamDot';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
+import { getSchedulePath } from '../../lib/navigationTypes';
 import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
 
@@ -40,6 +41,13 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
     const backupOffersEnabled = !!settings['schedule-enable-backup-offers'];
     if (!openShiftsEnabled && !backupOffersEnabled)
         notFound();
+
+    if (!scheduleContext.eventState ||
+        !OpenShiftSelector.getEligibleTeamIds(
+            scheduleContext.eventState, scheduleContext.user.id).size)
+    {
+        notFound();
+    }
 
     const selector = new OpenShiftSelector(scheduleContext);
     const days = openShiftsEnabled ? selector.selectOpenShifts() : [];
@@ -80,6 +88,10 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
                     actions={headerActions}
                     description={headerDescription}
                     icon={ <EventAvailableOutlinedIcon /> }
+                    parent={{
+                        href: getSchedulePath(eventSlug, '/schedule'),
+                        label: 'Your schedule',
+                    }}
                     title={openShiftsEnabled ? 'Open shifts' : 'Backup volunteering'} />
             }>
             { !openShiftsEnabled &&
