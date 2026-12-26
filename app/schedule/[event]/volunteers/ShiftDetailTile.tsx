@@ -21,8 +21,9 @@ export function ShiftDetailTile(props: React.PropsWithChildren<{
             <Stack spacing={0.75} sx={{
                 bgcolor: 'm3.sheet',
                 borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
-                outline: props.highlight ? '1.5px solid' : undefined,
-                outlineColor: props.highlight ? 'primary.main' : undefined,
+                boxShadow: props.highlight
+                    ? 'inset 0 0 0 1.5px var(--mui-palette-primary-main)'
+                    : undefined,
                 px: 1.5,
                 py: 1.25,
             }}>
