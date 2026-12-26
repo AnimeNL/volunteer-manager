@@ -42,7 +42,6 @@ export type BackupOfferEmptyReason = 'all-clash' | 'limit-reached' | 'well-cover
 
 interface BackupOfferSlot {
     noCover: boolean;
-    periodLabel: string;
     startMs: number;
     timeLabel: string;
 }
@@ -341,19 +340,15 @@ export class OpenShiftSelector {
             if (!group) {
                 group = {
                     dayKey,
-                    dayLabel: formatDate(slot.logicalDate, 'dddd'),
+                    dayLabel: formatDate(slot.logicalDate, 'dddd, D MMMM'),
                     slots: [],
                 };
                 groups.set(dayKey, group);
             }
 
-            const hour = slot.startTime.hour;
-            const periodLabel = hour < 4 ? 'Night'
-                : (hour < 12 ? 'Morning' : (hour < 18 ? 'Afternoon' : 'Evening'));
             const endTime = toEventTime(slot.startMs + kBackupSlotDurationMs, timeZone);
             group.slots.push({
                 noCover: slot.coverageCount === 0,
-                periodLabel,
                 startMs: slot.startMs,
                 timeLabel: `${formatDate(slot.startTime, 'HH:mm')}–${formatDate(endTime, 'HH:mm')}`,
             });

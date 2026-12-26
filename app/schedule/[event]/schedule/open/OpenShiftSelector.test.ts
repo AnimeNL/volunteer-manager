@@ -104,17 +104,16 @@ describe('OpenShiftSelector', () => {
             day: group.dayLabel,
             slots: group.slots.map(s => ({
                 noCover: s.noCover,
-                period: s.periodLabel,
                 time: s.timeLabel,
             })),
         }))).toEqual([
             {
-                day: 'Saturday',
+                day: 'Saturday, 6 June',
                 slots: [
-                    { noCover: false, period: 'Morning', time: '10:00–11:00' },
-                    { noCover: true, period: 'Afternoon', time: '12:00–13:00' },
-                    { noCover: false, period: 'Afternoon', time: '13:00–14:00' },
-                    { noCover: true, period: 'Afternoon', time: '14:00–15:00' },
+                    { noCover: false, time: '10:00–11:00' },
+                    { noCover: true, time: '12:00–13:00' },
+                    { noCover: false, time: '13:00–14:00' },
+                    { noCover: true, time: '14:00–15:00' },
                 ],
             },
         ]);
@@ -181,17 +180,16 @@ describe('OpenShiftSelector', () => {
         expect(data?.teams[0].dayGroups.map(group => ({
             day: group.dayLabel,
             slots: group.slots.map(s => ({
-                period: s.periodLabel,
                 time: s.timeLabel,
             })),
         }))).toEqual([
             {
-                day: 'Saturday',
-                slots: [ { period: 'Night', time: '01:00–02:00' } ],
+                day: 'Saturday, 6 June',
+                slots: [ { time: '01:00–02:00' } ],
             },
             {
-                day: 'Sunday',
-                slots: [ { period: 'Morning', time: '08:00–09:00' } ],
+                day: 'Sunday, 7 June',
+                slots: [ { time: '08:00–09:00' } ],
             },
         ]);
     });

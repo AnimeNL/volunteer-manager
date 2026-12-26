@@ -5,11 +5,12 @@
 
 import { useState } from 'react';
 
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import Chip from '@mui/material/Chip';
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import Stack from '@mui/material/Stack';
 import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined';
 import Typography from '@mui/material/Typography';
@@ -18,10 +19,9 @@ import type { BackupOfferEmptyReason, BackupOffersData } from './OpenShiftSelect
 import { ConfirmActionButton } from '../../components/ConfirmActionButton';
 import { FilterChip } from '../../components/ScheduleChips';
 import { IconBadge, type IconBadgeTone } from '../../components/IconBadge';
-import { ShiftActionRow, ShiftDayGroupCard } from '../ShiftDayGroupCard';
-import { mixColor } from '../../lib/scheduleStyles';
-
-import { kIconBadgeSmBorderRadiusPx } from '../../Constants';
+import { ScheduleListRow } from '../../components/ScheduleList';
+import { ScheduleSection } from '../../components/ScheduleSection';
+import { TeamDot } from '../../components/TeamDot';
 
 import { offerBackupShift } from './BackupOfferActions';
 
@@ -79,15 +79,13 @@ export function BackupOfferSection(props: BackupOfferSectionProps) {
     return (
         <Stack spacing={1.5} useFlexGap>
             { showHeading &&
-                <Stack spacing={0.25} sx={{ px: 0.5 }}>
-                    <Typography color="textSecondary" component="h2" variant="overline">
-                        Backup volunteering
-                    </Typography>
-                    { hasSlots &&
-                        <Typography color="textSecondary" variant="body2">
-                            Pick a 1-hour slot where extra backup cover would help most.
-                        </Typography> }
-                </Stack> }
+                <Typography
+                    color="textSecondary"
+                    component="h2"
+                    sx={{ px: 0.5 }}
+                    variant="overline">
+                    Backup volunteering
+                </Typography> }
 
             { data.teams.length > 1 &&
                 <Stack
@@ -108,38 +106,54 @@ export function BackupOfferSection(props: BackupOfferSectionProps) {
                     )) }
                 </Stack> }
 
-            { hasSlots && activeTeam.cappedDays.length > 0 &&
-                <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{
-                        alignItems: 'center',
-                        bgcolor: mixColor(
-                            'var(--mui-palette-info-main)',
-                            16,
-                            'var(--mui-palette-m3-sheet)'),
-                        borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
-                        color: 'info.main',
-                        px: 1.5,
-                        py: 1,
-                    }}>
-                    <InfoOutlinedIcon fontSize="small" sx={{ flexShrink: 0 }} />
-                    <Typography color="inherit" variant="caption">
-                        Daily limit ({data.dailyLimit}) reached on{' '}
-                        {activeTeam.cappedDays.join(', ')}; showing other days.
-                    </Typography>
-                </Stack> }
+            { hasSlots &&
+                <Alert severity="info">
+                    We’re short on backup cover at these times. Claiming a 1-hour slot puts you on
+                    standby so the team has extra redundancy if someone can’t make their shift.
+                    { activeTeam.cappedDays.length > 0 &&
+                        <Typography
+                            color="textSecondary"
+                            sx={{ display: 'block', mt: 0.5 }}
+                            variant="caption">
+                            Daily limit ({data.dailyLimit}) reached on{' '}
+                            {activeTeam.cappedDays.join(', ')}; showing other days.
+                        </Typography> }
+                </Alert> }
 
             { hasSlots &&
-                <Stack spacing={1.25} useFlexGap>
+                <Stack spacing={1.5} useFlexGap>
                     { activeTeam.dayGroups.map(group => (
-                        <ShiftDayGroupCard
-                            dayLabel={group.dayLabel}
+                        <ScheduleSection
                             key={group.dayKey}
-                            surface="paper">
+                            title={group.dayLabel}
+                            variant="segmented">
                             { group.slots.map(slot => (
-                                <ShiftActionRow
-                                    action={
+                                <ScheduleListRow
+                                    badge={
+                                        slot.noCover &&
+                                        <Chip
+                                            color="primary"
+                                            label="Most needed"
+                                            size="small"
+                                            variant="tonal" />
+                                    }
+                                    key={slot.startMs}
+                                    leading={
+                                        <TeamDot
+                                            colour={activeTeam.teamColour}
+                                            colourDark={activeTeam.teamColourDark} />
+                                    }
+                                    title={
+                                        <Box
+                                            component="span"
+                                            sx={{
+                                                fontVariantNumeric: 'tabular-nums',
+                                                fontWeight: 500,
+                                            }}>
+                                            {slot.timeLabel}
+                                        </Box>
+                                    }
+                                    trailing={
                                         <ConfirmActionButton
                                             action={() => offerBackupShift({
                                                 event: eventSlug,
@@ -154,7 +168,8 @@ export function BackupOfferSection(props: BackupOfferSectionProps) {
                                                 key: `backup-offer-${slot.startMs}`,
                                                 message: 'Backup slot added to your schedule',
                                             }}
-                                            title="Claim this backup slot?">
+                                            title="Claim this backup slot?"
+                                            variant="contained">
                                             <Typography color="textSecondary" variant="body2">
                                                 You’re claiming a 1-hour backup slot for{' '}
                                                 <strong>{activeTeam.teamName}</strong> on{' '}
@@ -163,20 +178,9 @@ export function BackupOfferSection(props: BackupOfferSectionProps) {
                                                 Thank you for stepping up!
                                             </Typography>
                                         </ConfirmActionButton>
-                                    }
-                                    badge={
-                                        slot.noCover &&
-                                        <Chip
-                                            color="warning"
-                                            label="No cover"
-                                            size="small"
-                                            variant="tonal" />
-                                    }
-                                    key={slot.startMs}
-                                    meta={slot.timeLabel}
-                                    primary={slot.periodLabel} />
+                                    } />
                             )) }
-                        </ShiftDayGroupCard>
+                        </ScheduleSection>
                     )) }
                 </Stack> }
 
