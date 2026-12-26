@@ -20,10 +20,12 @@ interface NavigationArea {
  */
 export interface NavigationData {
     areas: NavigationArea[];
+    emergencyHref?: string;
     eventSlug: string;
     hasDutyBook: boolean;
     hasHelpRequests: boolean;
     hasKnowledgeBase: boolean;
+    hasMap: boolean;
     pendingHelpRequests?: number;
     shiftStatus?: NavigationShiftStatus;
     unreadDutyBook?: number;
@@ -34,10 +36,12 @@ export interface NavigationData {
  */
 export type SecondaryNavigationData = Pick<
     NavigationData,
+    | 'emergencyHref'
     | 'eventSlug'
     | 'hasDutyBook'
     | 'hasHelpRequests'
     | 'hasKnowledgeBase'
+    | 'hasMap'
     | 'pendingHelpRequests'
     | 'shiftStatus'
     | 'unreadDutyBook'

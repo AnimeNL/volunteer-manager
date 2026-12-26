@@ -23,6 +23,7 @@ import { styled } from '@mui/material/styles';
 import type { MobileNavigationTab, NavigationShiftStatus,
     SecondaryNavigationData } from '../lib/navigationTypes';
 import { Badge } from '../components/Badge';
+import { EmergencyContactDialog } from '../components/EventBannerChrome';
 import { MobileMoreSheet } from './MobileMoreSheet';
 import { floatingPillShadow } from '../lib/scheduleStyles';
 import { getActiveMobileTab, getRelativeNavigationPath,
@@ -50,13 +51,14 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
 }
 
 /**
- * Renders the mobile floating navigation pill bar and More sheet once authenticated navigation
- * data is available.
+ * Renders the mobile floating navigation pill bar, More sheet, and direct emergency dialog once
+ * authenticated navigation data is available.
  */
 function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
     const { data } = props;
     const pathname = usePathname();
 
+    const [ helpOpen, setHelpOpen ] = useState<boolean>(false);
     const [ moreOpen, setMoreOpen ] = useState<boolean>(false);
 
     const slug = data.eventSlug;
@@ -196,8 +198,15 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
             <MobileMoreSheet
                 data={data}
                 onClose={() => setMoreOpen(false)}
+                onOpenHelp={() => setHelpOpen(true)}
                 open={moreOpen}
                 relativePathname={relativePathname} />
+
+            { !!data.emergencyHref &&
+                <EmergencyContactDialog
+                    emergencyHref={data.emergencyHref}
+                    onClose={() => setHelpOpen(false)}
+                    open={helpOpen} /> }
         </>
     );
 }

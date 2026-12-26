@@ -11,6 +11,20 @@ import { HelpRequests } from '../help-requests/HelpRequests';
 import { countActiveEventsByArea, loadActiveProgramOverview } from '../areas/activeEvents';
 import { getScheduleAccess } from '../lib/access';
 import { hasKnowledgeBaseAccess } from '../knowledge/knowledgeData';
+import { readSetting } from '@lib/Settings';
+
+/**
+ * Allowed URI schemes for the configured emergency contact link.
+ */
+const kSafeEmergencyHrefPattern = /^(?:tel:|https?:)/i;
+
+/**
+ * Validates and trims a configured emergency contact link.
+ */
+function resolveEmergencyHref(value?: string): string | undefined {
+    const trimmed = value?.trim();
+    return trimmed && kSafeEmergencyHrefPattern.test(trimmed) ? trimmed : undefined;
+}
 
 /**
  * Lookahead window, in milliseconds, for highlighting an imminent shift with an animated badge.
@@ -72,11 +86,13 @@ export const getNavigationData = cache(
         const [
             activeOverview,
             dutyBookSummary,
+            emergencyPhoneSetting,
             hasKnowledgeBase,
             pendingRequests,
         ] = await Promise.all([
             loadActiveProgramOverview(program, nowMs),
             hasDutyBook ? new DutyBook(scheduleContext).getUnreadSummary() : undefined,
+            readSetting('schedule-emergency-phone-number'),
             hasKnowledgeBaseAccess(scheduleContext),
             hasHelpRequests ? HelpRequests.getPending(event.id) : [],
         ]);
@@ -96,10 +112,12 @@ export const getNavigationData = cache(
 
         return {
             areas,
+            emergencyHref: resolveEmergencyHref(emergencyPhoneSetting),
             eventSlug: event.slug,
             hasDutyBook,
             hasHelpRequests,
             hasKnowledgeBase,
+            hasMap: Boolean(event.mapUrl),
             pendingHelpRequests: pendingRequests.length || undefined,
             shiftStatus,
             unreadDutyBook: dutyBookSummary?.unreadCount || undefined,
