@@ -4,16 +4,15 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 
-import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
-import Collapse from '@mui/material/Collapse';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { ConfirmActionButton } from '../../../components/ConfirmActionButton';
+import { useScheduleToast } from '../../../components/ScheduleToastProvider';
 
 import { respondShiftSwap } from '../../../volunteers/VolunteerShiftSwapActions';
 
@@ -28,11 +27,10 @@ export function ShiftSwapResponseActions(props: {
     const { eventSlug, requesterName, token } = props;
 
     const router = useRouter();
-    const [ error, setError ] = useState<string | undefined>();
+    const { showToast } = useScheduleToast();
     const [ loading, startTransition ] = useTransition();
 
     function handleAccept() {
-        setError(undefined);
         startTransition(async () => {
             try {
                 const response = await respondShiftSwap({
@@ -40,50 +38,64 @@ export function ShiftSwapResponseActions(props: {
                     event: eventSlug,
                     token,
                 });
-                if (response.success)
+                if (response.success) {
+                    showToast({
+                        durationMs: 2500,
+                        key: `shift-swap-${token}`,
+                        message: 'Shifts swapped',
+                        tone: 'success',
+                    });
                     router.refresh();
-                else
-                    setError(response.error ?? 'Unable to process this shift swap.');
+                } else {
+                    showToast({
+                        durationMs: 4000,
+                        key: `shift-swap-${token}`,
+                        message: response.error ?? 'Unable to process this shift swap.',
+                        tone: 'error',
+                    });
+                }
             } catch {
-                setError('Unable to process this shift swap.');
+                showToast({
+                    durationMs: 4000,
+                    key: `shift-swap-${token}`,
+                    message: 'Unable to process this shift swap.',
+                    tone: 'error',
+                });
             }
         });
     }
 
     return (
-        <Stack spacing={1.5}>
-            <Stack direction="row" spacing={1.5}>
-                <Button
-                    disabled={loading}
-                    fullWidth
-                    loading={loading}
-                    onClick={handleAccept}
-                    variant="contained">
-                    Accept swap
-                </Button>
-                <ConfirmActionButton
-                    action={() => respondShiftSwap({ accept: false, event: eventSlug, token })}
-                    color="secondary"
-                    confirmColor="error"
-                    confirmLabel="Decline swap"
-                    disabled={loading}
-                    icon={ <CancelOutlinedIcon fontSize="small" /> }
-                    iconTone="error"
-                    label="Decline"
-                    size="medium"
-                    title="Decline swap invite?"
-                    variant="contained">
-                    <Typography color="textSecondary" variant="body2">
-                        <strong>{requesterName}</strong> will be notified that you declined, and
-                        neither schedule will change.
-                    </Typography>
-                </ConfirmActionButton>
-            </Stack>
-            <Collapse in={!!error} unmountOnExit>
-                <Alert severity="error" onClose={() => setError(undefined)}>
-                    {error}
-                </Alert>
-            </Collapse>
+        <Stack direction="row" spacing={1.5}>
+            <Button
+                disabled={loading}
+                fullWidth
+                loading={loading}
+                onClick={handleAccept}
+                variant="contained">
+                Accept swap
+            </Button>
+            <ConfirmActionButton
+                action={() => respondShiftSwap({ accept: false, event: eventSlug, token })}
+                color="secondary"
+                confirmColor="error"
+                confirmLabel="Decline swap"
+                disabled={loading}
+                icon={ <CancelOutlinedIcon fontSize="small" /> }
+                iconTone="error"
+                label="Decline"
+                size="medium"
+                successToast={{
+                    key: `shift-swap-${token}`,
+                    message: 'Swap invite declined',
+                }}
+                title="Decline swap invite?"
+                variant="contained">
+                <Typography color="textSecondary" variant="body2">
+                    <strong>{requesterName}</strong> will be notified that you declined, and
+                    neither schedule will change.
+                </Typography>
+            </ConfirmActionButton>
         </Stack>
     );
 }
