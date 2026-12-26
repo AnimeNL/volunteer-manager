@@ -12,7 +12,7 @@ import type { SearchEngine } from './SearchEngine';
 import type { SearchLoadError } from './SearchClientCache';
 import { SearchClientCache } from './SearchClientCache';
 import { SearchField } from '../components/SearchField';
-import { SearchOverlay } from './SearchOverlay';
+import { SearchOverlay, kSearchExpandedLimit } from './SearchOverlay';
 import { getSearchOptionId } from './SearchResultRow';
 
 /**
@@ -46,6 +46,7 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
     const [ query, setQuery ] = useState<string>('');
     const [ focused, setFocused ] = useState<boolean>(false);
     const [ activeIndex, setActiveIndex ] = useState<number>(0);
+    const [ expanded, setExpanded ] = useState<boolean>(false);
     const [ loadingScope, setLoadingScope ] = useState<string | undefined>();
     const [ prevPathname, setPrevPathname ] = useState<string>(pathname);
     const [ prevSearchEnabled, setPrevSearchEnabled ] = useState<boolean>(searchEnabled);
@@ -61,6 +62,7 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
         setFocused(false);
         setQuery('');
         setActiveIndex(0);
+        setExpanded(false);
     }
 
     const searchEngine = searchEnabled
@@ -113,9 +115,12 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
     }, [ searchEnabled ]);
 
     const deferredQuery = useDeferredValue(query);
-    const results = searchEnabled && searchEngine
-        ? searchEngine.search(deferredQuery, Date.now() + timeOffsetMs)
-        : [];
+    const { items: results, totalCount } = searchEnabled && searchEngine
+        ? searchEngine.search(deferredQuery, {
+            limit: expanded ? kSearchExpandedLimit : undefined,
+            nowMs: Date.now() + timeOffsetMs,
+        })
+        : { items: [], totalCount: 0 };
 
     const overlayOpen = searchEnabled && focused && deferredQuery.trim().length > 0;
     const safeActiveIndex = results.length > 0 ? Math.min(activeIndex, results.length - 1) : -1;
@@ -127,12 +132,14 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
         setFocused(false);
         setQuery('');
         setActiveIndex(0);
+        setExpanded(false);
         inputRef.current?.blur();
     }
 
     function handleQueryChange(nextValue: string) {
         setQuery(nextValue);
         setActiveIndex(0);
+        setExpanded(false);
         if (nextValue.length > 0 && searchEnabled && !searchEngine && !loading && !loadError)
             void warmSearchIndex();
     }
@@ -170,6 +177,7 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
             if (query.length > 0) {
                 setQuery('');
                 setActiveIndex(0);
+                setExpanded(false);
             } else {
                 setFocused(false);
                 inputRef.current?.blur();
@@ -225,9 +233,11 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
                 onActiveIndexChange={setActiveIndex}
                 onRetry={() => void warmSearchIndex()}
                 onSelect={closeAndResetSearch}
+                onShowMore={() => setExpanded(true)}
                 open={overlayOpen}
                 query={deferredQuery}
-                results={results} />
+                results={results}
+                totalCount={totalCount} />
         </>
     );
 }

@@ -23,7 +23,7 @@ function seedSettings(overrides: Partial<{
     cache.set('schedule-enable-scanner', { value: overrides.scanner ?? false });
     cache.set('schedule-search-candidate-fuzziness', { value: overrides.fuzziness ?? 0.04 });
     cache.set('schedule-search-candidate-minimum-score', { value: overrides.minimumScore ?? 0.37 });
-    cache.set('schedule-search-result-limit', { value: overrides.limit ?? 15 });
+    cache.set('schedule-search-result-limit', { value: overrides.limit ?? 5 });
 }
 
 function createContext(params: {
@@ -299,12 +299,12 @@ describe('SearchIndexBuilder', () => {
         expect(payload?.dutyBookEntries.map(entry => entry[0])).toEqual([ 101, 103 ]);
 
         const engine = new SearchEngine(payload!, '2026');
-        const badgeResults = engine.search('registration');
+        const badgeResults = engine.search('registration').items;
         const visibleEntry = badgeResults.find(item => item.id === 'duty-book:101');
         expect(visibleEntry?.href).toBe('/schedule/2026/duty-book?team=crew-care&incident=101');
         expect(badgeResults.some(item => item.id === 'duty-book:102')).toBe(false);
 
-        const radioResults = engine.search('broken radio');
+        const radioResults = engine.search('broken radio').items;
         const selfHidden = radioResults.find(item => item.id === 'duty-book:103');
         expect(selfHidden?.hidden).toBe(true);
         expect(selfHidden?.href).toBe('/schedule/2026/duty-book?team=crew-care&incident=103');
@@ -402,25 +402,25 @@ describe('SearchIndexBuilder', () => {
             createContext({ eventState, userId: 10 })).build();
         const engine = new SearchEngine(payload!, '2026');
 
-        const seniorResults = engine.search('senior', t12);
+        const seniorResults = engine.search('senior', { nowMs: t12 }).items;
         expect(seniorResults[0]?.label).toBe('Senior Briefing');
         const daanResult = seniorResults.find(item => item.id === 'volunteer:10');
         expect(daanResult?.matchSource).toBe('subtitle');
         expect(daanResult?.subtitle).toBe('Senior');
         expect(seniorResults.some(item => item.id === 'volunteer:11')).toBe(false);
 
-        const combinedResults = engine.search('daan senior');
+        const combinedResults = engine.search('daan senior').items;
         expect(combinedResults[0]?.id).toBe('volunteer:10');
         expect(combinedResults[0]?.matchSource).toBe('subtitle');
 
-        const cloakroomResults = engine.search('cloakroom');
+        const cloakroomResults = engine.search('cloakroom').items;
         const faqMatch = cloakroomResults.find(item => item.id === 'knowledge:1:cloakroom-price');
         expect(faqMatch?.matchSource).toBe('answer');
         expect(faqMatch?.subtitle).toContain('cloakroom');
         expect(cloakroomResults[0]?.id).toBe('knowledge:1:cloakroom-price');
     });
 
-    it('returns up to 15 results by default while honouring an explicit limit', async () => {
+    it('caps inline results at 5 by default and exposes totalCount for expansion', async () => {
         seedSettings();
         Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
         const activities = Array.from({ length: 18 }, (_, index) => ({
@@ -445,12 +445,19 @@ describe('SearchIndexBuilder', () => {
 
         const defaultBuild = await new SearchIndexBuilder(
             createContext({ eventState, userId: 10 })).build();
-        expect(defaultBuild.payload?.config.limit).toBe(15);
-        expect(new SearchEngine(defaultBuild.payload!, '2026').search('cosplay')).toHaveLength(15);
+        expect(defaultBuild.payload?.config.limit).toBe(5);
 
-        seedSettings({ limit: 3 });
-        const cappedBuild = await new SearchIndexBuilder(
-            createContext({ eventState, userId: 10 })).build();
-        expect(new SearchEngine(cappedBuild.payload!, '2026').search('cosplay')).toHaveLength(3);
+        const engine = new SearchEngine(defaultBuild.payload!, '2026');
+        const initial = engine.search('cosplay');
+        expect(initial.items).toHaveLength(5);
+        expect(initial.totalCount).toBe(18);
+
+        const expanded = engine.search('cosplay', { limit: 20 });
+        expect(expanded.items).toHaveLength(18);
+        expect(expanded.totalCount).toBe(18);
+
+        const capped = engine.search('cosplay', { limit: 3 });
+        expect(capped.items).toHaveLength(3);
+        expect(capped.totalCount).toBe(18);
     });
 });

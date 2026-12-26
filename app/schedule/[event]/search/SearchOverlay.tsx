@@ -26,6 +26,11 @@ import { pluralize } from '../lib/format';
 
 import { kSheetBorderRadiusPx } from '../Constants';
 
+/**
+ * Maximum number of search results shown after expanding the overlay via “Show more”.
+ */
+export const kSearchExpandedLimit = 20;
+
 const kKeyboardHints = [ [ '↑↓', 'Move' ], [ '↵', 'Open' ], [ 'Esc', 'Close' ] ] as const;
 
 /**
@@ -40,9 +45,11 @@ interface SearchOverlayProps {
     onActiveIndexChange: (index: number) => void;
     onRetry?: () => void;
     onSelect: (href: string) => void;
+    onShowMore?: () => void;
     open: boolean;
     query: string;
     results: readonly SearchResultItem[];
+    totalCount?: number;
 }
 
 /**
@@ -58,9 +65,11 @@ export function SearchOverlay(props: SearchOverlayProps) {
         onActiveIndexChange,
         onRetry,
         onSelect,
+        onShowMore,
         open,
         query,
         results,
+        totalCount,
     } = props;
 
     const router = useRouter();
@@ -105,6 +114,12 @@ export function SearchOverlay(props: SearchOverlayProps) {
     const showOverlay = open && Boolean(anchorEl);
     const trimmedQuery = query.trim();
     const highlightQuery = prepareHighlightQuery(query);
+    const effectiveTotal = totalCount ?? results.length;
+    const remainingCount = Math.max(
+        0, Math.min(kSearchExpandedLimit, effectiveTotal) - results.length);
+    const footerSummary = effectiveTotal > results.length
+        ? `Showing ${results.length} of ${effectiveTotal} results`
+        : pluralize(results.length, 'result');
 
     let errorCopy: { body: string; canRetry: boolean; title: string } | undefined;
     if (error === 'unauthorized') {
@@ -181,6 +196,18 @@ export function SearchOverlay(props: SearchOverlayProps) {
                                     onSelect={onSelect} />
                             )) }
                         </ResultsList>
+                        { remainingCount > 0 && !!onShowMore &&
+                            <Box sx={{ px: 1, pb: 0.75 }}>
+                                <Button
+                                    color="secondary"
+                                    fullWidth
+                                    onClick={onShowMore}
+                                    onMouseDown={event => event.preventDefault()}
+                                    size="small"
+                                    variant="text">
+                                    Show {pluralize(remainingCount, 'more result')}
+                                </Button>
+                            </Box> }
                         <OverlayFooter>
                             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                                 { kKeyboardHints.map(([ key, label ]) => (
@@ -190,7 +217,7 @@ export function SearchOverlay(props: SearchOverlayProps) {
                                 )) }
                             </Stack>
                             <Typography color="textSecondary" variant="caption">
-                                {pluralize(results.length, 'result')}
+                                {footerSummary}
                             </Typography>
                         </OverlayFooter>
                     </> }

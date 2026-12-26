@@ -71,16 +71,24 @@ export class SearchEngine {
     }
 
     /**
-     * Executes a synchronous fuzzy search for `rawQuery`, returning the top ranked results.
+     * Executes a synchronous fuzzy search for `rawQuery`, returning up to `limit` top-ranked items
+     * alongside the total number of matching candidates.
      */
-    search(rawQuery: string, nowMs = Date.now()): SearchResultItem[] {
+    search(
+        rawQuery: string,
+        options?: { limit?: number; nowMs?: number }): {
+        items: SearchResultItem[];
+        totalCount: number;
+    } {
         const query = rawQuery.trim();
         if (!query.length)
-            return [];
+            return { items: [], totalCount: 0 };
 
+        const limit = options?.limit ?? this.#config.limit;
+        const nowMs = options?.nowMs ?? Date.now();
         const queryNormalized = normalizeString(query);
         const tokens = queryNormalized.split(kWhitespacePattern).filter(Boolean);
-        const { fuzziness, limit, minimumScore } = this.#config;
+        const { fuzziness, minimumScore } = this.#config;
         const candidates: {
             entry: IndexedSearchEntry;
             matchSource: 'answer' | 'label' | 'subtitle';
@@ -145,7 +153,7 @@ export class SearchEngine {
         candidates.sort((lhs, rhs) =>
             rhs.score - lhs.score || lhs.entry.label.localeCompare(rhs.entry.label));
 
-        return candidates.slice(0, limit).map(({ entry, matchSource, score, subtitle }) => ({
+        const items = candidates.slice(0, limit).map(({ entry, matchSource, score, subtitle }) => ({
             avatar: entry.avatar,
             hidden: entry.hidden,
             href: entry.href,
@@ -160,6 +168,8 @@ export class SearchEngine {
             teamColourDark: entry.teamColourDark,
             type: entry.type,
         }));
+
+        return { items, totalCount: candidates.length };
     }
 
     #createEntry(

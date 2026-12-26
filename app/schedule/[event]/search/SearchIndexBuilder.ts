@@ -104,7 +104,7 @@ export class SearchIndexBuilder {
 
         const config: SearchIndexConfig = {
             fuzziness: settings['schedule-search-candidate-fuzziness'] ?? 0.04,
-            limit: settings['schedule-search-result-limit'] ?? 15,
+            limit: settings['schedule-search-result-limit'] ?? 5,
             minimumScore: settings['schedule-search-candidate-minimum-score'] ?? 0.37,
         };
 
