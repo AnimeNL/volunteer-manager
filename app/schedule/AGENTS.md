@@ -204,6 +204,18 @@ near-complete coverage, offline support is not the highest priority.
   `trailingAdornment`, and `striped` slots on `<ScheduleListRow>` / `<ExpandableScheduleRow>` (with
   exported helpers such as `<HiddenStatusIcon>`, `<FavouriteStatusIcon>`, `<TicketedStatusIcon>`)
   instead of adding domain-specific boolean props.
+* **Avoid one-off `styled()` wrappers & responsive duplication**: Reserve `styled()` for genuinely
+  non-trivial or repeated styled primitives. Compose single-use layout containers, labels, and
+  status dots with `<Stack>`, `<Box>`, `<Typography sx={{ ... }}>`, and shared portal components
+  (`<TeamDot>`, `<Badge>`, `<SegmentedControl>`), and use CSS Grid `gridTemplateAreas` to reposition
+  a single element across breakpoints rather than duplicating mobile and desktop variants.
+* **Keep projection modules concise**: Document interfaces and non-obvious helpers concisely
+  without multi-line JSDoc blocks that merely restate self-evident field names (matching
+  `areas/programmeData.ts`), and avoid splitting trivial 2–3 line expressions into single-use
+  helpers.
+* **Sanity-check LOC against plan estimates**: Before checking in, compare actual line counts
+  against the planned estimate. If a module lands at roughly twice its expected size or more, trim
+  boilerplate and over-fragmentation before committing.
 
 ## Required Shared Components & Systems
 Use these shared components and systems consistently so layout geometry, spacing, and Material
@@ -245,10 +257,15 @@ Design 3 behaviour do not drift across routes:
   confirmation dialog) so mobile renders M3 bottom sheets and desktop renders rounded modals. Avoid
   raw MUI `<Dialog>` or bottom `<Drawer>` unless a specialised overlay (such as the shell
   navigation sheet or a full-screen media lightbox) genuinely requires it.
-* **Toasts (`useScheduleToast()`)** (`app/schedule/[event]/components/ScheduleToastProvider.tsx`):
-  Trigger transient toast feedback exclusively via `useScheduleToast()` from the layout’s
-  `<ScheduleToastProvider>` so queueing, key coalescing, tone styling, and mobile bottom-bar
-  clearance stay consistent. Never mount local MUI `<Snackbar>` instances.
+* **Snackbars & toasts (`useScheduleToast()`)**
+  (`app/schedule/[event]/components/ScheduleToastProvider.tsx`): Every explicit user action in
+  `app/schedule/` (mutations, submissions, status toggles, cancellations, approvals, and clipboard
+  copies) must be acknowledged and confirmed through a snackbar via `useScheduleToast()` from the
+  layout’s `<ScheduleToastProvider>`, including actions that close a dialog or redirect to another
+  route. Keep error feedback inline when an open dialog remains visible for correction, and use an
+  error snackbar for in-place or background-transition actions without an open dialog. Relying on
+  `<ScheduleToastProvider>` keeps queueing, key coalescing, tone styling, and mobile bottom-bar
+  clearance consistent. Never mount local MUI `<Snackbar>` instances.
 
 ## Volunteer Feature Documentation
 * `app/schedule/README.md` is the non-technical, volunteer-facing guide to the schedule portal and
