@@ -31,6 +31,7 @@ import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ProgrammeFilterSheet } from './ProgrammeFilterSheet';
 import { ScheduleList } from '../components/ScheduleList';
 import { SegmentedControl } from '../components/SegmentedControl';
+import { compareSessions } from './programmeData';
 import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
 
@@ -38,9 +39,7 @@ import { kPillBorderRadius } from '../Constants';
 
 import { updateEventsView } from './AreasActions';
 
-/**
- * Props accepted by `<AreasViewSwitcher>`.
- */
+/** Props accepted by `<AreasViewSwitcher>`. */
 interface AreasViewSwitcherProps {
     areasContent: React.ReactNode;
     defaultView: 'areas' | 'program';
@@ -48,9 +47,6 @@ interface AreasViewSwitcherProps {
     programmeData?: ProgrammeViewData;
 }
 
-/**
- * Flattened day-and-block entry used for Previous/Next chronological navigation.
- */
 interface BlockSequenceEntry {
     blockId: ProgrammeTimeBlockId;
     blockLabel: string;
@@ -67,13 +63,76 @@ function mergeChronologically(
     timed: readonly ProgrammeSession[],
     ongoing: readonly ProgrammeSession[]): ProgrammeSession[]
 {
-    if (!ongoing.length)
-        return [ ...timed ];
+    return ongoing.length ? [ ...timed, ...ongoing ].sort(compareSessions) : [ ...timed ];
+}
 
-    return [ ...timed, ...ongoing ].sort((lhs, rhs) =>
-        lhs.startMs - rhs.startMs ||
-        lhs.endMs - rhs.endMs ||
-        lhs.title.localeCompare(rhs.title));
+function resolveProgrammeSelection(
+    programmeData: ProgrammeViewData | undefined,
+    dayParam: string | null,
+    blockParam: string | null,
+    allDay: boolean)
+{
+    const days = programmeData?.days ?? [];
+    const activeDay =
+        days.find(day => day.dateKey === dayParam) ??
+        days.find(day => day.dateKey === programmeData?.defaultDayKey) ??
+        days[0];
+    const hasNow = Boolean(activeDay?.now);
+    const isNowSelected = hasNow && (
+        blockParam === 'now' ||
+        (!blockParam && activeDay?.dateKey === programmeData?.defaultDayKey &&
+            programmeData?.defaultBlockId === 'now')
+    );
+    const activeBlock =
+        activeDay?.blocks.find(block => block.id === (isNowSelected
+            ? activeDay.now?.blockId
+            : blockParam)) ??
+        (activeDay?.dateKey === programmeData?.defaultDayKey
+            ? activeDay?.blocks.find(block => block.id === programmeData?.defaultBlockId)
+            : undefined) ??
+        activeDay?.blocks[0];
+
+    const sequence: BlockSequenceEntry[] = [];
+    for (const day of days) {
+        for (const block of day.blocks)
+            sequence.push({ blockId: block.id, blockLabel: block.label, dayKey: day.dateKey,
+                dayLabel: day.label });
+    }
+
+    const activeBlockId = isNowSelected ? activeDay?.now?.blockId : activeBlock?.id;
+    const currentIndex = activeDay && activeBlockId
+        ? sequence.findIndex(
+            entry => entry.dayKey === activeDay.dateKey && entry.blockId === activeBlockId)
+        : -1;
+    const activeOngoing = isNowSelected && activeDay?.now
+        ? activeDay.now.ongoing
+        : (activeBlock ? activeBlock.ongoing : (activeDay?.ongoing ?? []));
+    const displayedSessions = isNowSelected && activeDay?.now
+        ? (allDay
+            ? mergeChronologically(activeDay.now.sessions, activeDay.now.ongoing)
+            : activeDay.now.sessions)
+        : activeBlock
+            ? (allDay ? mergeChronologically(activeBlock.sessions, activeBlock.ongoing)
+                : activeBlock.sessions)
+            : (activeDay?.ongoing ?? []);
+    const visibleCount = isNowSelected && activeDay?.now
+        ? displayedSessions.length + activeDay.now.lookahead.length
+        : (activeBlock ? displayedSessions.length : 0);
+
+    return {
+        activeBlock,
+        activeDay,
+        activeOngoing,
+        days,
+        displayedSessions,
+        isNowSelected,
+        nextEntry: currentIndex >= 0 && currentIndex < sequence.length - 1
+            ? sequence[currentIndex + 1]
+            : undefined,
+        prevEntry: currentIndex > 0 ? sequence[currentIndex - 1] : undefined,
+        sequence,
+        visibleCount,
+    };
 }
 
 /**
@@ -102,236 +161,84 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
         void updateEventsView(nextView);
     };
 
-    const handleAllDayToggle = () => {
-        void setAllDay(allDay ? null : true);
-    };
-
-    if (view === 'areas') {
-        return (
-            <Stack spacing={1.5} useFlexGap>
-                <SegmentedControl
-                    aria-label="Event view"
-                    onChange={handleViewChange}
-                    options={kViewOptions}
-                    value={view} />
-                {areasContent}
-            </Stack>
-        );
-    }
-
-    const days = programmeData?.days ?? [];
-    const activeDay =
-        days.find(day => day.dateKey === dayParam) ??
-        days.find(day => day.dateKey === programmeData?.defaultDayKey) ??
-        days[0];
-
-    const hasNow = Boolean(activeDay?.now);
-    const isNowSelected = hasNow && (
-        blockParam === 'now' ||
-        (!blockParam && activeDay?.dateKey === programmeData?.defaultDayKey &&
-            programmeData?.defaultBlockId === 'now')
-    );
-
-    const activeBlock =
-        activeDay?.blocks.find(block => block.id === (isNowSelected
-            ? activeDay.now?.blockId
-            : blockParam)) ??
-        (activeDay?.dateKey === programmeData?.defaultDayKey
-            ? activeDay?.blocks.find(block => block.id === programmeData?.defaultBlockId)
-            : undefined) ??
-        activeDay?.blocks[0];
-
-    const sequence: BlockSequenceEntry[] = [];
-    for (const day of days) {
-        for (const block of day.blocks) {
-            sequence.push({
-                blockId: block.id,
-                blockLabel: block.label,
-                dayKey: day.dateKey,
-                dayLabel: day.label,
-            });
-        }
-    }
-
-    const activeBlockId = isNowSelected ? activeDay?.now?.blockId : activeBlock?.id;
-    const currentIndex = activeDay && activeBlockId
-        ? sequence.findIndex(
-            entry => entry.dayKey === activeDay.dateKey && entry.blockId === activeBlockId)
-        : -1;
-    const prevEntry = currentIndex > 0 ? sequence[currentIndex - 1] : undefined;
-    const nextEntry = currentIndex >= 0 && currentIndex < sequence.length - 1
-        ? sequence[currentIndex + 1]
-        : undefined;
+    const { activeBlock, activeDay, activeOngoing, days, displayedSessions, isNowSelected,
+        nextEntry, prevEntry, sequence, visibleCount } = resolveProgrammeSelection(
+        programmeData, dayParam, blockParam, allDay);
 
     const formatNavLabel = (entry: BlockSequenceEntry) =>
         entry.dayKey === activeDay?.dateKey
             ? entry.blockLabel
             : `${entry.dayLabel} · ${entry.blockLabel}`;
-
-    const navigateTo = (entry: BlockSequenceEntry) => {
-        void setDayParam(entry.dayKey);
-        void setBlockParam(entry.blockId);
+    const selectDayBlock = (dateKey: string, nextBlockId: ProgrammeTimeBlockId | 'now') => {
+        void setDayParam(dateKey);
+        void setBlockParam(nextBlockId);
     };
-
-    const prevLabel = prevEntry ? formatNavLabel(prevEntry) : 'Start of programme';
-    const nextLabel = nextEntry ? formatNavLabel(nextEntry) : 'End of programme';
     const fullDayOptions = days.map(day => ({ label: day.fullLabel, value: day.dateKey }));
 
-    const activeOngoing = isNowSelected && activeDay?.now
-        ? activeDay.now.ongoing
-        : (activeBlock ? activeBlock.ongoing : (activeDay?.ongoing ?? []));
+    const renderSessionRows = (sessions: readonly ProgrammeSession[]) =>
+        sessions.map(session => (
+            <ChronologicalProgramRow
+                key={session.timeslotId}
+                eventSlug={eventSlug}
+                session={session} />
+        ));
 
-    const nowSessions = isNowSelected && activeDay?.now
-        ? (allDay
-            ? mergeChronologically(activeDay.now.sessions, activeDay.now.ongoing)
-            : activeDay.now.sessions)
-        : [];
-
-    const blockSessions = !isNowSelected && activeBlock
-        ? (allDay
-            ? mergeChronologically(activeBlock.sessions, activeBlock.ongoing)
-            : activeBlock.sessions)
-        : [];
-
-    const visibleCount = isNowSelected && activeDay?.now
-        ? nowSessions.length + activeDay.now.lookahead.length
-        : blockSessions.length;
-
-    const renderTimeBlockTrigger = (
-        <Box>
-            <TimeBlockPillButton
-                aria-controls={menuAnchor ? 'programme-block-menu' : undefined}
-                aria-expanded={Boolean(menuAnchor)}
-                aria-haspopup="menu"
-                onClick={event => setMenuAnchor(event.currentTarget)}>
-                { isNowSelected && !!activeDay?.now &&
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+    const renderMenuItem = (
+        key: string,
+        selected: boolean,
+        label: string,
+        count: number,
+        isNow = false,
+    ) => (
+        <MenuItem
+            key={key}
+            onClick={() => {
+                if (activeDay)
+                    selectDayBlock(activeDay.dateKey, key as ProgrammeTimeBlockId | 'now');
+                setMenuAnchor(null);
+            }}
+            selected={selected}>
+            <Stack
+                direction="row"
+                spacing={2}
+                sx={{
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    minWidth: 140,
+                    width: '100%',
+                }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                    { isNow &&
                         <Badge
                             animation="pulse"
                             severity="primary"
-                            surface="card"
-                            variant="dot" />
-                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                            Now
-                        </Typography>
-                        <Badge
-                            aria-label={pluralize(activeDay.now.count, 'event')}
-                            count={activeDay.now.count}
-                            severity="primary"
-                            surface="card"
-                            title={pluralize(activeDay.now.count, 'event')} />
-                    </Stack> }
-                { !isNowSelected && !!activeBlock &&
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <ScheduleOutlinedIcon
-                            fontSize="small"
-                            sx={{ color: 'text.secondary' }} />
-                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                            {activeBlock.label}
-                        </Typography>
-                        <Badge
-                            aria-label={pluralize(activeBlock.count, 'event')}
-                            count={activeBlock.count}
-                            severity="secondary"
-                            surface="card"
-                            title={pluralize(activeBlock.count, 'event')} />
-                    </Stack> }
-                <KeyboardArrowDownIcon fontSize="small" sx={{ color: 'text.secondary' }} />
-            </TimeBlockPillButton>
-            { !!activeDay &&
-                <Menu
-                    anchorEl={menuAnchor}
-                    anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-                    id="programme-block-menu"
-                    onClose={() => setMenuAnchor(null)}
-                    open={Boolean(menuAnchor)}
-                    transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
-                    { !!activeDay.now &&
-                        <Box>
-                            <MenuItem
-                                onClick={() => {
-                                    void setDayParam(activeDay.dateKey);
-                                    void setBlockParam('now');
-                                    setMenuAnchor(null);
-                                }}
-                                selected={isNowSelected}>
-                                <Stack
-                                    direction="row"
-                                    spacing={2}
-                                    sx={{
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        minWidth: 140,
-                                        width: '100%',
-                                    }}>
-                                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                                        <Badge
-                                            animation="pulse"
-                                            severity="primary"
-                                            surface={isNowSelected ? 'secondary' : 'card'}
-                                            variant="dot" />
-                                        <span>Now</span>
-                                    </Stack>
-                                    <Badge
-                                        aria-label={pluralize(activeDay.now.count, 'event')}
-                                        count={activeDay.now.count}
-                                        severity="primary"
-                                        surface={isNowSelected ? 'secondary' : 'card'} />
-                                </Stack>
-                            </MenuItem>
-                            <Divider sx={{ my: 0.75 }} />
-                        </Box> }
-                    { activeDay.blocks.map(block => {
-                        const selected = !isNowSelected && block.id === activeBlock?.id;
-                        return (
-                            <MenuItem
-                                key={block.id}
-                                onClick={() => {
-                                    void setDayParam(activeDay.dateKey);
-                                    void setBlockParam(block.id);
-                                    setMenuAnchor(null);
-                                }}
-                                selected={selected}>
-                                <Stack
-                                    direction="row"
-                                    spacing={2}
-                                    sx={{
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        minWidth: 140,
-                                        width: '100%',
-                                    }}>
-                                    <span>{block.label}</span>
-                                    <Badge
-                                        aria-label={pluralize(block.count, 'event')}
-                                        count={block.count}
-                                        severity={selected ? 'primary' : 'secondary'}
-                                        surface={selected ? 'secondary' : 'card'} />
-                                </Stack>
-                            </MenuItem>
-                        );
-                    }) }
-                </Menu> }
-        </Box>
+                            surface={selected ? 'secondary' : 'card'}
+                            variant="dot" /> }
+                    <span>{label}</span>
+                </Stack>
+                <Badge
+                    aria-label={pluralize(count, 'event')}
+                    count={count}
+                    severity={isNow || selected ? 'primary' : 'secondary'}
+                    surface={selected ? 'secondary' : 'card'} />
+            </Stack>
+        </MenuItem>
     );
 
-    const renderAllDayChip = activeOngoing.length > 0 && (
-        <AllDayToggleButton
-            aria-pressed={allDay}
-            onClick={handleAllDayToggle}
-            selected={allDay}>
-            { allDay && <CheckIcon fontSize="small" /> }
-            { !allDay && <AddIcon fontSize="small" sx={{ color: 'primary.main' }} /> }
-            <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                All-day
-            </Typography>
-            <Badge
-                aria-label={pluralize(activeOngoing.length, 'ongoing space')}
-                count={activeOngoing.length}
-                severity={allDay ? 'primary' : 'secondary'}
-                surface={allDay ? 'secondary' : 'card'} />
-        </AllDayToggleButton>
-    );
+    const pagerSides = [
+        {
+            align: 'left' as const,
+            entry: prevEntry,
+            heading: 'Previous',
+            label: prevEntry ? formatNavLabel(prevEntry) : 'Start of programme',
+        },
+        {
+            align: 'right' as const,
+            entry: nextEntry,
+            heading: 'Next',
+            label: nextEntry ? formatNavLabel(nextEntry) : 'End of programme',
+        },
+    ];
 
     return (
         <Stack spacing={1.5} useFlexGap>
@@ -341,12 +248,14 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                 options={kViewOptions}
                 value={view} />
 
-            { !days.length &&
+            { view === 'areas' && areasContent }
+
+            { view !== 'areas' && !days.length &&
                 <EmptyStateCard
                     description="No programme sessions have been announced yet."
                     icon={ <EventNoteOutlinedIcon fontSize="large" /> } /> }
 
-            { !!activeDay &&
+            { view !== 'areas' && !!activeDay &&
                 <>
                     <Stack
                         direction="row"
@@ -372,15 +281,101 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
 
                         { (isNowSelected || !!activeBlock) &&
                             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                                {renderAllDayChip}
-                                {renderTimeBlockTrigger}
+                                { activeOngoing.length > 0 &&
+                                    <ProgrammePillButton
+                                        aria-pressed={allDay}
+                                        onClick={() => void setAllDay(allDay ? null : true)}
+                                        selected={allDay}>
+                                        { allDay && <CheckIcon fontSize="small" /> }
+                                        { !allDay &&
+                                            <AddIcon
+                                                fontSize="small"
+                                                sx={{ color: 'primary.main' }} /> }
+                                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                                            All-day
+                                        </Typography>
+                                        <Badge
+                                            aria-label={pluralize(
+                                                activeOngoing.length, 'ongoing space')}
+                                            count={activeOngoing.length}
+                                            severity={allDay ? 'primary' : 'secondary'}
+                                            surface={allDay ? 'secondary' : 'card'} />
+                                    </ProgrammePillButton> }
+
+                                <Box>
+                                    <ProgrammePillButton
+                                        aria-controls={menuAnchor
+                                            ? 'programme-block-menu'
+                                            : undefined}
+                                        aria-expanded={Boolean(menuAnchor)}
+                                        aria-haspopup="menu"
+                                        onClick={event => setMenuAnchor(event.currentTarget)}>
+                                        <Stack
+                                            direction="row"
+                                            spacing={1}
+                                            sx={{ alignItems: 'center' }}>
+                                            { isNowSelected && !!activeDay.now &&
+                                                <Badge
+                                                    animation="pulse"
+                                                    severity="primary"
+                                                    surface="card"
+                                                    variant="dot" /> }
+                                            { !isNowSelected && !!activeBlock &&
+                                                <ScheduleOutlinedIcon
+                                                    fontSize="small"
+                                                    sx={{ color: 'text.secondary' }} /> }
+                                            <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                                                {isNowSelected ? 'Now' : activeBlock?.label}
+                                            </Typography>
+                                            <Badge
+                                                aria-label={pluralize(
+                                                    isNowSelected
+                                                        ? (activeDay.now?.count ?? 0)
+                                                        : (activeBlock?.count ?? 0),
+                                                    'event')}
+                                                count={isNowSelected
+                                                    ? (activeDay.now?.count ?? 0)
+                                                    : (activeBlock?.count ?? 0)}
+                                                severity={isNowSelected ? 'primary' : 'secondary'}
+                                                surface="card"
+                                                title={pluralize(
+                                                    isNowSelected
+                                                        ? (activeDay.now?.count ?? 0)
+                                                        : (activeBlock?.count ?? 0),
+                                                    'event')} />
+                                        </Stack>
+                                        <KeyboardArrowDownIcon
+                                            fontSize="small"
+                                            sx={{ color: 'text.secondary' }} />
+                                    </ProgrammePillButton>
+                                    <Menu
+                                        anchorEl={menuAnchor}
+                                        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+                                        id="programme-block-menu"
+                                        onClose={() => setMenuAnchor(null)}
+                                        open={Boolean(menuAnchor)}
+                                        transformOrigin={{ horizontal: 'right', vertical: 'top' }}>
+                                        { !!activeDay.now &&
+                                            <Box>
+                                                {renderMenuItem(
+                                                    'now', isNowSelected, 'Now',
+                                                    activeDay.now.count, /* isNow= */ true)}
+                                                <Divider sx={{ my: 0.75 }} />
+                                            </Box> }
+                                        { activeDay.blocks.map(block => renderMenuItem(
+                                            block.id,
+                                            !isNowSelected && block.id === activeBlock?.id,
+                                            block.label, block.count)) }
+                                    </Menu>
+                                </Box>
                             </Stack> }
                     </Stack>
 
                     <Box sx={{ display: { xs: 'block', lg: 'none' } }}>
                         { (isNowSelected || !!activeBlock) &&
-                            <MobileSelectionBar
+                            <ProgrammePillButton
                                 aria-expanded={filterSheetOpen}
+                                fullWidth
                                 onClick={() => setFilterSheetOpen(true)}>
                                 <Stack
                                     direction="row"
@@ -412,10 +407,24 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                                     spacing={1}
                                     sx={{ alignItems: 'center', flexShrink: 0 }}>
                                     { activeOngoing.length > 0 && allDay &&
-                                        <MobileAllDayChip>
+                                        <Stack
+                                            component="span"
+                                            direction="row"
+                                            spacing={0.5}
+                                            sx={{
+                                                alignItems: 'center',
+                                                bgcolor: 'secondary.main',
+                                                borderRadius: kPillBorderRadius,
+                                                color: 'secondary.contrastText',
+                                                fontWeight: 600,
+                                                lineHeight: 1,
+                                                px: 1,
+                                                py: 0.375,
+                                                typography: 'caption',
+                                            }}>
                                             <CheckIcon sx={{ fontSize: 13 }} />
                                             <span>All-day</span>
-                                        </MobileAllDayChip> }
+                                        </Stack> }
                                     { activeOngoing.length > 0 && !allDay &&
                                         <Typography
                                             color="textSecondary"
@@ -427,7 +436,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                                         fontSize="small"
                                         sx={{ color: 'text.secondary' }} />
                                 </Stack>
-                            </MobileSelectionBar> }
+                            </ProgrammePillButton> }
                     </Box>
 
                     <ProgrammeFilterSheet
@@ -438,8 +447,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                         isNowSelected={isNowSelected}
                         onClose={() => setFilterSheetOpen(false)}
                         onSelectBlock={nextBlockId => {
-                            void setDayParam(activeDay.dateKey);
-                            void setBlockParam(nextBlockId);
+                            selectDayBlock(activeDay.dateKey, nextBlockId);
                             setFilterSheetOpen(false);
                         }}
                         onSelectDay={dateKey => {
@@ -451,47 +459,19 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                         open={filterSheetOpen}
                         visibleCount={visibleCount} />
 
-                    { isNowSelected && !!activeDay.now &&
+                    { ((isNowSelected && !!activeDay.now) || !!activeBlock ||
+                        activeDay.ongoing.length > 0) &&
                         <ScheduleList>
-                            { nowSessions.map(session => (
-                                <ChronologicalProgramRow
-                                    key={session.timeslotId}
-                                    eventSlug={eventSlug}
-                                    session={session} />
-                            )) }
-                            { activeDay.now.lookahead.length > 0 &&
+                            {renderSessionRows(displayedSessions)}
+                            { isNowSelected && !!activeDay.now &&
+                                activeDay.now.lookahead.length > 0 &&
                                 <>
                                     <LookaheadSubheader>
                                         {`${activeDay.now.lookaheadBlockLabel} · from ` +
                                             `${activeDay.now.lookaheadStartTime}`}
                                     </LookaheadSubheader>
-                                    { activeDay.now.lookahead.map(session => (
-                                        <ChronologicalProgramRow
-                                            key={session.timeslotId}
-                                            eventSlug={eventSlug}
-                                            session={session} />
-                                    )) }
+                                    {renderSessionRows(activeDay.now.lookahead)}
                                 </> }
-                        </ScheduleList> }
-
-                    { !isNowSelected && !!activeBlock &&
-                        <ScheduleList>
-                            { blockSessions.map(session => (
-                                <ChronologicalProgramRow
-                                    key={session.timeslotId}
-                                    eventSlug={eventSlug}
-                                    session={session} />
-                            )) }
-                        </ScheduleList> }
-
-                    { !isNowSelected && !activeBlock && activeDay.ongoing.length > 0 &&
-                        <ScheduleList>
-                            { activeDay.ongoing.map(session => (
-                                <ChronologicalProgramRow
-                                    key={session.timeslotId}
-                                    eventSlug={eventSlug}
-                                    session={session} />
-                            )) }
                         </ScheduleList> }
 
                     { !isNowSelected && !activeBlock && !activeDay.ongoing.length &&
@@ -500,66 +480,58 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                             icon={ <EventNoteOutlinedIcon fontSize="large" /> } /> }
 
                     { sequence.length > 1 &&
-                        <BlockPagerBar>
-                            <BlockPagerButton
-                                align="left"
-                                disabled={!prevEntry}
-                                onClick={() => prevEntry && navigateTo(prevEntry)}>
-                                <ChevronLeftIcon fontSize="small" sx={{ flexShrink: 0 }} />
-                                <Box sx={{ minWidth: 0 }}>
-                                    <Typography
-                                        component="div"
-                                        sx={{
-                                            display: 'block',
-                                            lineHeight: 1.25,
-                                            opacity: prevEntry ? 0.8 : 1,
-                                        }}
-                                        variant="caption">
-                                        Previous
-                                    </Typography>
-                                    <Typography
-                                        component="div"
-                                        noWrap
-                                        sx={{ display: 'block', fontWeight: 600 }}
-                                        variant="caption">
-                                        {prevLabel}
-                                    </Typography>
-                                </Box>
-                            </BlockPagerButton>
-                            <BlockPagerButton
-                                align="right"
-                                disabled={!nextEntry}
-                                onClick={() => nextEntry && navigateTo(nextEntry)}>
-                                <Box sx={{ minWidth: 0 }}>
-                                    <Typography
-                                        component="div"
-                                        sx={{
-                                            display: 'block',
-                                            lineHeight: 1.25,
-                                            opacity: nextEntry ? 0.8 : 1,
-                                        }}
-                                        variant="caption">
-                                        Next
-                                    </Typography>
-                                    <Typography
-                                        component="div"
-                                        noWrap
-                                        sx={{ display: 'block', fontWeight: 600 }}
-                                        variant="caption">
-                                        {nextLabel}
-                                    </Typography>
-                                </Box>
-                                <ChevronRightIcon fontSize="small" sx={{ flexShrink: 0 }} />
-                            </BlockPagerButton>
-                        </BlockPagerBar> }
+                        <Box sx={{
+                            bgcolor: 'secondary.main',
+                            borderRadius: 1,
+                            display: 'grid',
+                            gridTemplateColumns: '1fr 1fr',
+                            overflow: 'hidden',
+                        }}>
+                            { pagerSides.map(side => (
+                                <BlockPagerButton
+                                    key={side.align}
+                                    align={side.align}
+                                    disabled={!side.entry}
+                                    onClick={() => side.entry &&
+                                        selectDayBlock(side.entry.dayKey, side.entry.blockId)}>
+                                    { side.align === 'left' &&
+                                        <ChevronLeftIcon
+                                            fontSize="small"
+                                            sx={{ flexShrink: 0 }} /> }
+                                    <Box sx={{ minWidth: 0 }}>
+                                        <Typography
+                                            component="div"
+                                            sx={{
+                                                display: 'block',
+                                                lineHeight: 1.25,
+                                                opacity: side.entry ? 0.8 : 1,
+                                            }}
+                                            variant="caption">
+                                            {side.heading}
+                                        </Typography>
+                                        <Typography
+                                            component="div"
+                                            noWrap
+                                            sx={{ display: 'block', fontWeight: 600 }}
+                                            variant="caption">
+                                            {side.label}
+                                        </Typography>
+                                    </Box>
+                                    { side.align === 'right' &&
+                                        <ChevronRightIcon
+                                            fontSize="small"
+                                            sx={{ flexShrink: 0 }} /> }
+                                </BlockPagerButton>
+                            )) }
+                        </Box> }
                 </> }
         </Stack>
     );
 }
 
-const AllDayToggleButton = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'selected',
-})<{ selected: boolean }>(({ theme }) => {
+const ProgrammePillButton = styled(ButtonBase, {
+    shouldForwardProp: prop => prop !== 'fullWidth' && prop !== 'selected',
+})<{ fullWidth?: boolean; selected?: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -569,6 +541,7 @@ const AllDayToggleButton = styled(ButtonBase, {
         color: palette.text.primary,
         display: 'inline-flex',
         gap: theme.spacing(0.75),
+        justifyContent: 'space-between',
         minHeight: 38,
         padding: theme.spacing(0, 1.5),
         transition: theme.transitions.create([ 'background-color', 'color' ], {
@@ -578,6 +551,16 @@ const AllDayToggleButton = styled(ButtonBase, {
             backgroundColor: mixColor(palette.secondary.main, 34, palette.background.paper),
         },
         variants: [
+            {
+                props: { fullWidth: true },
+                style: {
+                    display: 'flex',
+                    gap: theme.spacing(1.5),
+                    padding: theme.spacing(0, 1.75),
+                    textAlign: 'left',
+                    width: '100%',
+                },
+            },
             {
                 props: { selected: true },
                 style: {
@@ -594,92 +577,13 @@ const AllDayToggleButton = styled(ButtonBase, {
     };
 });
 
-const TimeBlockPillButton = styled(ButtonBase)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: mixColor(palette.secondary.main, 22, palette.background.paper),
-        borderRadius: kPillBorderRadius,
-        color: palette.text.primary,
-        display: 'inline-flex',
-        gap: theme.spacing(1),
-        justifyContent: 'space-between',
-        minHeight: 38,
-        padding: theme.spacing(0, 1.5),
-        transition: theme.transitions.create('background-color', {
-            duration: theme.transitions.duration.shorter,
-        }),
-        '&:hover': {
-            backgroundColor: mixColor(palette.secondary.main, 34, palette.background.paper),
-        },
-    };
-});
-
-const MobileSelectionBar = styled(ButtonBase)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: mixColor(palette.secondary.main, 22, palette.background.paper),
-        borderRadius: kPillBorderRadius,
-        color: palette.text.primary,
-        display: 'flex',
-        gap: theme.spacing(1.5),
-        justifyContent: 'space-between',
-        minHeight: 38,
-        padding: theme.spacing(0, 1.75),
-        textAlign: 'left',
-        transition: theme.transitions.create('background-color', {
-            duration: theme.transitions.duration.shorter,
-        }),
-        width: '100%',
-        '&:hover': {
-            backgroundColor: mixColor(palette.secondary.main, 34, palette.background.paper),
-        },
-    };
-});
-
-const MobileAllDayChip = styled('span')(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        ...theme.typography.caption,
-        alignItems: 'center',
-        backgroundColor: palette.secondary.main,
-        borderRadius: kPillBorderRadius,
-        color: palette.secondary.contrastText,
-        display: 'inline-flex',
-        fontWeight: 600,
-        gap: theme.spacing(0.5),
-        lineHeight: 1,
-        padding: theme.spacing(0.375, 1),
-    };
-});
-
-const LookaheadSubheader = styled('div')(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: mutedRowSurface(theme),
-        color: palette.text.secondary,
-        fontSize: theme.typography.caption.fontSize,
-        fontWeight: 600,
-        padding: theme.spacing(0.75, 1.5),
-    };
-});
-
-const BlockPagerBar = styled(Box)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: palette.secondary.main,
-        borderRadius: theme.shape.borderRadius,
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        overflow: 'hidden',
-    };
-});
+const LookaheadSubheader = styled('div')(({ theme }) => ({
+    backgroundColor: mutedRowSurface(theme),
+    color: (theme.vars || theme).palette.text.secondary,
+    fontSize: theme.typography.caption.fontSize,
+    fontWeight: 600,
+    padding: theme.spacing(0.75, 1.5),
+}));
 
 const BlockPagerButton = styled(ButtonBase, {
     shouldForwardProp: prop => prop !== 'align',

@@ -7,17 +7,25 @@ import { countActiveEventsByArea, getActiveProgramOverview } from './activeEvent
 import { kActivityType } from '@lib/database';
 
 const kMinuteMs = 60 * 1000;
-const kHourMs = 60 * kMinuteMs;
-const kNowMs = 10 * kHourMs;
+const kNowMs = 10 * 60 * kMinuteMs;
 
-function timeslot(id: number, activityId: number, locationId: number, startM: number, endM: number) {
-    return {
-        id,
-        activityId,
-        locationId,
-        startMs: kNowMs + startM * kMinuteMs,
-        endMs: kNowMs + endM * kMinuteMs,
-    };
+function activity(id: number, title: string, visible = true) {
+    return { id, title, type: kActivityType.Program, visible };
+}
+
+function area(id: number, name: string) {
+    return { id, name, type: kActivityType.Program };
+}
+
+function location(id: number, areaId: number, name: string) {
+    return { id, areaId, name, type: kActivityType.Program };
+}
+
+function timeslot(
+    id: number, activityId: number, locationId: number, startM: number, endM: number)
+{
+    return { id, activityId, locationId, startMs: kNowMs + startM * kMinuteMs,
+        endMs: kNowMs + endM * kMinuteMs };
 }
 
 function programFor(options: BuildTestEventStateOptions) {
@@ -27,20 +35,17 @@ function programFor(options: BuildTestEventStateOptions) {
 describe('getActiveProgramOverview', () => {
     it('splits main events from long-running and single-activity locations', () => {
         const program = programFor({
-            areas: [
-                { id: 1, name: 'Main Hall', type: kActivityType.Program },
-                { id: 2, name: 'Bag Room', type: kActivityType.Program },
-            ],
+            areas: [ area(1, 'Main Hall'), area(2, 'Bag Room') ],
             locations: [
-                { id: 10, areaId: 1, name: 'Main Stage', type: kActivityType.Program },
-                { id: 11, areaId: 1, name: 'Theatre 1', type: kActivityType.Program },
-                { id: 20, areaId: 2, name: 'Bag Room', type: kActivityType.Program },
+                location(10, 1, 'Main Stage'),
+                location(11, 1, 'Theatre 1'),
+                location(20, 2, 'Bag Room'),
             ],
             activities: [
-                { id: 100, title: 'Cosplay Contest', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Next Act', type: kActivityType.Program, visible: true },
-                { id: 102, title: 'All-Day Expo', type: kActivityType.Program, visible: true },
-                { id: 103, title: 'Bag Room', type: kActivityType.Program, visible: true },
+                activity(100, 'Cosplay Contest'),
+                activity(101, 'Next Act'),
+                activity(102, 'All-Day Expo'),
+                activity(103, 'Bag Room'),
             ],
             timeslots: [
                 timeslot(1, 100, 10, -30, 30),    // 1h main event on multi-activity location
@@ -71,11 +76,11 @@ describe('getActiveProgramOverview', () => {
 
     it('controls hidden and synthetic activities independently', () => {
         const program = programFor({
-            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
-            locations: [ { id: 10, areaId: 1, name: 'Stage', type: kActivityType.Program } ],
+            areas: [ area(1, 'Main Hall') ],
+            locations: [ location(10, 1, 'Stage') ],
             activities: [
-                { id: 100, title: 'Public Show', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Tech Rehearsal', type: kActivityType.Program, visible: false },
+                activity(100, 'Public Show'),
+                activity(101, 'Tech Rehearsal', /* visible= */ false),
             ],
             timeslots: [ timeslot(1, 100, 10, -15, 45), timeslot(2, 101, 10, -10, 20) ],
             shifts: [ { id: 42, teamId: 1, name: 'Steward Patrol', locationId: 10 } ],
@@ -97,20 +102,14 @@ describe('getActiveProgramOverview', () => {
 
     it('includes non-ongoing events starting within the next 30 minutes', () => {
         const program = programFor({
-            areas: [
-                { id: 1, name: 'Main Hall', type: kActivityType.Program },
-                { id: 2, name: 'Dealer Room', type: kActivityType.Program },
-            ],
-            locations: [
-                { id: 10, areaId: 1, name: 'Stage', type: kActivityType.Program },
-                { id: 20, areaId: 2, name: 'Dealer Room', type: kActivityType.Program },
-            ],
+            areas: [ area(1, 'Main Hall'), area(2, 'Dealer Room') ],
+            locations: [ location(10, 1, 'Stage'), location(20, 2, 'Dealer Room') ],
             activities: [
-                { id: 100, title: 'Active Now', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Starts in 30m', type: kActivityType.Program, visible: true },
-                { id: 102, title: 'Starts in 10m', type: kActivityType.Program, visible: true },
-                { id: 103, title: 'Starts in 31m', type: kActivityType.Program, visible: true },
-                { id: 104, title: 'Dealer Room', type: kActivityType.Program, visible: true },
+                activity(100, 'Active Now'),
+                activity(101, 'Starts in 30m'),
+                activity(102, 'Starts in 10m'),
+                activity(103, 'Starts in 31m'),
+                activity(104, 'Dealer Room'),
             ],
             timeslots: [
                 timeslot(1, 100, 10, -15, 15),

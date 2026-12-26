@@ -8,65 +8,44 @@ import { kActivityType } from '@lib/database';
 
 const kTimeZone = 'Europe/Amsterdam';
 
-function programFor(options: BuildTestEventStateOptions) {
-    return buildTestEventState(options).scheduleProgram;
+const kMainArea = { id: 1, name: 'Main Hall', type: kActivityType.Program };
+const kDealerArea = { id: 2, name: 'Dealer Room', type: kActivityType.Program };
+const kMainStage = { id: 10, areaId: 1, name: 'Main Stage', type: kActivityType.Program };
+
+function activity(id: number, title: string) {
+    return { id, title, type: kActivityType.Program, visible: true };
+}
+
+function slot(id: number, activityId: number, start: string, end: string, locationId = 10) {
+    return { id, activityId, locationId, startMs: ms(start), endMs: ms(end) };
+}
+
+function buildView(now: string, options: Partial<BuildTestEventStateOptions>) {
+    const program = buildTestEventState({
+        areas: [ kMainArea ],
+        locations: [ kMainStage ],
+        ...options,
+    }).scheduleProgram;
+    return new ProgrammeSchedule(program, kTimeZone, ms(now)).build();
 }
 
 describe('ProgrammeSchedule', () => {
     it('buckets sessions into chronological blocks, hides empty blocks, and excludes synthetic shifts', () => {
-        const program = programFor({
-            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
-            locations: [ { id: 10, areaId: 1, name: 'Main Stage', type: kActivityType.Program } ],
+        const view = buildView('2026-06-05T17:30:00+02:00', {
             activities: [
-                { id: 100, title: 'Opening Talk', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Afternoon Panel', type: kActivityType.Program, visible: true },
-                { id: 102, title: 'Cosplay Final', type: kActivityType.Program, visible: true },
-                { id: 103, title: 'Midnight Concert', type: kActivityType.Program, visible: true },
+                activity(100, 'Opening Talk'),
+                activity(101, 'Afternoon Panel'),
+                activity(102, 'Cosplay Final'),
+                activity(103, 'Midnight Concert'),
             ],
             timeslots: [
-                {
-                    id: 1,
-                    activityId: 100,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T10:30:00+02:00'),
-                    endMs: ms('2026-06-05T11:30:00+02:00'),
-                },
-                {
-                    id: 2,
-                    activityId: 101,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T13:00:00+02:00'),
-                    endMs: ms('2026-06-05T14:00:00+02:00'),
-                },
-                {
-                    id: 3,
-                    activityId: 102,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T17:00:00+02:00'),
-                    endMs: ms('2026-06-05T18:30:00+02:00'),
-                },
-                {
-                    id: 4,
-                    activityId: 103,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T21:00:00+02:00'),
-                    endMs: ms('2026-06-05T22:30:00+02:00'),
-                },
+                slot(1, 100, '2026-06-05T10:30:00+02:00', '2026-06-05T11:30:00+02:00'),
+                slot(2, 101, '2026-06-05T13:00:00+02:00', '2026-06-05T14:00:00+02:00'),
+                slot(3, 102, '2026-06-05T17:00:00+02:00', '2026-06-05T18:30:00+02:00'),
+                slot(4, 103, '2026-06-05T21:00:00+02:00', '2026-06-05T22:30:00+02:00'),
                 // Saturday has only Morning and Evening (Afternoon & Late night should be omitted).
-                {
-                    id: 5,
-                    activityId: 100,
-                    locationId: 10,
-                    startMs: ms('2026-06-06T12:59:00+02:00'),
-                    endMs: ms('2026-06-06T13:30:00+02:00'),
-                },
-                {
-                    id: 6,
-                    activityId: 102,
-                    locationId: 10,
-                    startMs: ms('2026-06-06T20:59:00+02:00'),
-                    endMs: ms('2026-06-06T21:30:00+02:00'),
-                },
+                slot(5, 100, '2026-06-06T12:59:00+02:00', '2026-06-06T13:30:00+02:00'),
+                slot(6, 102, '2026-06-06T20:59:00+02:00', '2026-06-06T21:30:00+02:00'),
             ],
             shifts: [ { id: 42, teamId: 1, name: 'Steward Patrol', locationId: 10 } ],
             assignments: [
@@ -79,9 +58,6 @@ describe('ProgrammeSchedule', () => {
                 },
             ],
         });
-
-        const view = new ProgrammeSchedule(
-            program, kTimeZone, ms('2026-06-05T17:30:00+02:00')).build();
 
         expect(view.days).toHaveLength(2);
         expect(view.days[0].blocks.map(b => ({ id: b.id, count: b.count }))).toEqual([
@@ -101,35 +77,15 @@ describe('ProgrammeSchedule', () => {
     });
 
     it('respects the 04:00 logical day rollover boundary for post-midnight sessions', () => {
-        const program = programFor({
-            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
-            locations: [ { id: 10, areaId: 1, name: 'Stage', type: kActivityType.Program } ],
-            activities: [
-                { id: 100, title: 'Late Anime', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Early Yoga', type: kActivityType.Program, visible: true },
-            ],
+        const view = buildView('2026-06-01T10:00:00+02:00', {
+            activities: [ activity(100, 'Late Anime'), activity(101, 'Early Yoga') ],
             timeslots: [
                 // 03:59 on Saturday belongs to Friday Late night.
-                {
-                    id: 1,
-                    activityId: 100,
-                    locationId: 10,
-                    startMs: ms('2026-06-06T03:59:00+02:00'),
-                    endMs: ms('2026-06-06T04:30:00+02:00'),
-                },
+                slot(1, 100, '2026-06-06T03:59:00+02:00', '2026-06-06T04:30:00+02:00'),
                 // 04:00 on Saturday starts Saturday Morning.
-                {
-                    id: 2,
-                    activityId: 101,
-                    locationId: 10,
-                    startMs: ms('2026-06-06T04:00:00+02:00'),
-                    endMs: ms('2026-06-06T05:00:00+02:00'),
-                },
+                slot(2, 101, '2026-06-06T04:00:00+02:00', '2026-06-06T05:00:00+02:00'),
             ],
         });
-
-        const view = new ProgrammeSchedule(
-            program, kTimeZone, ms('2026-06-01T10:00:00+02:00')).build();
 
         expect(view.days.map(d => d.dateKey)).toEqual([ '2026-06-05', '2026-06-06' ]);
         expect(view.days[0].blocks.map(b => b.id)).toEqual([ 'late-night' ]);
@@ -143,47 +99,23 @@ describe('ProgrammeSchedule', () => {
     });
 
     it('separates ongoing and single-activity spaces from timed blocks', () => {
-        const program = programFor({
-            areas: [
-                { id: 1, name: 'Main Hall', type: kActivityType.Program },
-                { id: 2, name: 'Dealer Room', type: kActivityType.Program },
-            ],
+        const view = buildView('2026-06-05T11:00:00+02:00', {
+            areas: [ kMainArea, kDealerArea ],
             locations: [
                 { id: 10, areaId: 1, name: 'Theatre', type: kActivityType.Program },
                 { id: 20, areaId: 2, name: 'Dealer Room', type: kActivityType.Program },
             ],
             activities: [
-                { id: 100, title: 'Short Panel', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'All-Day Marathon', type: kActivityType.Program, visible: true },
-                { id: 102, title: 'Dealer Room', type: kActivityType.Program, visible: true },
+                activity(100, 'Short Panel'),
+                activity(101, 'All-Day Marathon'),
+                activity(102, 'Dealer Room'),
             ],
             timeslots: [
-                {
-                    id: 1,
-                    activityId: 100,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T14:00:00+02:00'),
-                    endMs: ms('2026-06-05T15:00:00+02:00'),
-                },
-                {
-                    id: 2,
-                    activityId: 101,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T10:00:00+02:00'),
-                    endMs: ms('2026-06-05T14:00:00+02:00'),
-                },
-                {
-                    id: 3,
-                    activityId: 102,
-                    locationId: 20,
-                    startMs: ms('2026-06-05T10:00:00+02:00'),
-                    endMs: ms('2026-06-05T12:00:00+02:00'),
-                },
+                slot(1, 100, '2026-06-05T14:00:00+02:00', '2026-06-05T15:00:00+02:00'),
+                slot(2, 101, '2026-06-05T10:00:00+02:00', '2026-06-05T14:00:00+02:00'),
+                slot(3, 102, '2026-06-05T10:00:00+02:00', '2026-06-05T12:00:00+02:00', 20),
             ],
         });
-
-        const view = new ProgrammeSchedule(
-            program, kTimeZone, ms('2026-06-05T11:00:00+02:00')).build();
 
         expect(view.days[0].ongoing.map(s => s.title)).toEqual([
             'Dealer Room',
@@ -195,41 +127,18 @@ describe('ProgrammeSchedule', () => {
     });
 
     it('includes active sessions started in an earlier block inside the current block', () => {
-        const program = programFor({
-            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
-            locations: [ { id: 10, areaId: 1, name: 'Main Stage', type: kActivityType.Program } ],
+        const view = buildView('2026-06-05T13:15:00+02:00', {
             activities: [
-                { id: 100, title: 'Finished Morning Talk', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Carryover Workshop', type: kActivityType.Program, visible: true },
-                { id: 102, title: 'Afternoon Panel', type: kActivityType.Program, visible: true },
+                activity(100, 'Finished Morning Talk'),
+                activity(101, 'Carryover Workshop'),
+                activity(102, 'Afternoon Panel'),
             ],
             timeslots: [
-                {
-                    id: 1,
-                    activityId: 100,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T11:00:00+02:00'),
-                    endMs: ms('2026-06-05T12:00:00+02:00'),
-                },
-                {
-                    id: 2,
-                    activityId: 101,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T12:30:00+02:00'),
-                    endMs: ms('2026-06-05T13:30:00+02:00'),
-                },
-                {
-                    id: 3,
-                    activityId: 102,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T13:30:00+02:00'),
-                    endMs: ms('2026-06-05T14:30:00+02:00'),
-                },
+                slot(1, 100, '2026-06-05T11:00:00+02:00', '2026-06-05T12:00:00+02:00'),
+                slot(2, 101, '2026-06-05T12:30:00+02:00', '2026-06-05T13:30:00+02:00'),
+                slot(3, 102, '2026-06-05T13:30:00+02:00', '2026-06-05T14:30:00+02:00'),
             ],
         });
-
-        const view = new ProgrammeSchedule(
-            program, kTimeZone, ms('2026-06-05T13:15:00+02:00')).build();
 
         const morning = view.days[0].blocks.find(b => b.id === 'morning');
         const afternoon = view.days[0].blocks.find(b => b.id === 'afternoon');
@@ -251,33 +160,13 @@ describe('ProgrammeSchedule', () => {
     });
 
     it('carries active sessions across the 04:00 logical day rollover', () => {
-        const program = programFor({
-            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
-            locations: [ { id: 10, areaId: 1, name: 'Stage', type: kActivityType.Program } ],
-            activities: [
-                { id: 100, title: 'Late Night Talk', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Overnight Screening', type: kActivityType.Program, visible: true },
-            ],
+        const view = buildView('2026-06-06T04:15:00+02:00', {
+            activities: [ activity(100, 'Late Night Talk'), activity(101, 'Overnight Screening') ],
             timeslots: [
-                {
-                    id: 1,
-                    activityId: 100,
-                    locationId: 10,
-                    startMs: ms('2026-06-06T02:00:00+02:00'),
-                    endMs: ms('2026-06-06T03:00:00+02:00'),
-                },
-                {
-                    id: 2,
-                    activityId: 101,
-                    locationId: 10,
-                    startMs: ms('2026-06-06T03:30:00+02:00'),
-                    endMs: ms('2026-06-06T04:30:00+02:00'),
-                },
+                slot(1, 100, '2026-06-06T02:00:00+02:00', '2026-06-06T03:00:00+02:00'),
+                slot(2, 101, '2026-06-06T03:30:00+02:00', '2026-06-06T04:30:00+02:00'),
             ],
         });
-
-        const view = new ProgrammeSchedule(
-            program, kTimeZone, ms('2026-06-06T04:15:00+02:00')).build();
 
         expect(view.days.map(d => d.dateKey)).toEqual([ '2026-06-05', '2026-06-06' ]);
         expect(view.days[0].blocks.find(b => b.id === 'late-night')?.sessions.map(s => s.title))
@@ -291,64 +180,30 @@ describe('ProgrammeSchedule', () => {
     });
 
     it('includes next-block look-ahead up to 15 minutes when <= 1 hour remains', () => {
-        const program = programFor({
-            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
-            locations: [ { id: 10, areaId: 1, name: 'Main Stage', type: kActivityType.Program } ],
+        const options: Partial<BuildTestEventStateOptions> = {
             activities: [
-                { id: 100, title: 'Finished Talk', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Closing Panel', type: kActivityType.Program, visible: true },
-                { id: 102, title: 'Evening Start', type: kActivityType.Program, visible: true },
-                { id: 103, title: 'Evening +15m', type: kActivityType.Program, visible: true },
-                { id: 104, title: 'Evening +16m', type: kActivityType.Program, visible: true },
+                activity(100, 'Finished Talk'),
+                activity(101, 'Closing Panel'),
+                activity(102, 'Evening Start'),
+                activity(103, 'Evening +15m'),
+                activity(104, 'Evening +16m'),
             ],
             timeslots: [
-                {
-                    id: 1,
-                    activityId: 100,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T13:00:00+02:00'),
-                    endMs: ms('2026-06-05T14:00:00+02:00'),
-                },
-                {
-                    id: 2,
-                    activityId: 101,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T16:15:00+02:00'),
-                    endMs: ms('2026-06-05T17:15:00+02:00'),
-                },
-                {
-                    id: 3,
-                    activityId: 102,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T17:00:00+02:00'),
-                    endMs: ms('2026-06-05T18:00:00+02:00'),
-                },
-                {
-                    id: 4,
-                    activityId: 103,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T17:15:00+02:00'),
-                    endMs: ms('2026-06-05T18:15:00+02:00'),
-                },
-                {
-                    id: 5,
-                    activityId: 104,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T17:16:00+02:00'),
-                    endMs: ms('2026-06-05T18:16:00+02:00'),
-                },
+                slot(1, 100, '2026-06-05T13:00:00+02:00', '2026-06-05T14:00:00+02:00'),
+                slot(2, 101, '2026-06-05T16:15:00+02:00', '2026-06-05T17:15:00+02:00'),
+                slot(3, 102, '2026-06-05T17:00:00+02:00', '2026-06-05T18:00:00+02:00'),
+                slot(4, 103, '2026-06-05T17:15:00+02:00', '2026-06-05T18:15:00+02:00'),
+                slot(5, 104, '2026-06-05T17:16:00+02:00', '2026-06-05T18:16:00+02:00'),
             ],
-        });
+        };
 
         // 61 minutes before 17:00: no look-ahead yet.
-        const beforeTrigger = new ProgrammeSchedule(
-            program, kTimeZone, ms('2026-06-05T15:59:00+02:00')).build();
+        const beforeTrigger = buildView('2026-06-05T15:59:00+02:00', options);
         expect(beforeTrigger.days[0].now?.lookahead).toEqual([]);
         expect(beforeTrigger.days[0].now?.lookaheadBlockLabel).toBeUndefined();
 
         // Exact 60-minute boundary (16:00): includes 17:00 and 17:15, excludes 17:16.
-        const atTrigger = new ProgrammeSchedule(
-            program, kTimeZone, ms('2026-06-05T16:00:00+02:00')).build();
+        const atTrigger = buildView('2026-06-05T16:00:00+02:00', options);
         expect(atTrigger.days[0].now?.sessions.map(s => s.title)).toEqual([ 'Closing Panel' ]);
         expect(atTrigger.days[0].now?.lookaheadBlockLabel).toBe('Evening');
         expect(atTrigger.days[0].now?.lookaheadStartTime).toBe('17:00');
@@ -359,8 +214,7 @@ describe('ProgrammeSchedule', () => {
         expect(atTrigger.days[0].now?.count).toBe(3);
 
         // 10 minutes before 17:00: still excludes finished talk and keeps 17:00–17:15 look-ahead.
-        const lateAfternoon = new ProgrammeSchedule(
-            program, kTimeZone, ms('2026-06-05T16:50:00+02:00')).build();
+        const lateAfternoon = buildView('2026-06-05T16:50:00+02:00', options);
         expect(lateAfternoon.days[0].now?.sessions.map(s => s.title)).toEqual([ 'Closing Panel' ]);
         expect(lateAfternoon.days[0].now?.lookahead.map(s => s.title)).toEqual([
             'Evening Start',
@@ -369,33 +223,13 @@ describe('ProgrammeSchedule', () => {
     });
 
     it('includes next-day Morning look-ahead across the 04:00 rollover', () => {
-        const program = programFor({
-            areas: [ { id: 1, name: 'Main Hall', type: kActivityType.Program } ],
-            locations: [ { id: 10, areaId: 1, name: 'Stage', type: kActivityType.Program } ],
-            activities: [
-                { id: 100, title: 'Late Anime', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Early Yoga', type: kActivityType.Program, visible: true },
-            ],
+        const view = buildView('2026-06-06T03:30:00+02:00', {
+            activities: [ activity(100, 'Late Anime'), activity(101, 'Early Yoga') ],
             timeslots: [
-                {
-                    id: 1,
-                    activityId: 100,
-                    locationId: 10,
-                    startMs: ms('2026-06-06T02:00:00+02:00'),
-                    endMs: ms('2026-06-06T03:00:00+02:00'),
-                },
-                {
-                    id: 2,
-                    activityId: 101,
-                    locationId: 10,
-                    startMs: ms('2026-06-06T04:15:00+02:00'),
-                    endMs: ms('2026-06-06T05:00:00+02:00'),
-                },
+                slot(1, 100, '2026-06-06T02:00:00+02:00', '2026-06-06T03:00:00+02:00'),
+                slot(2, 101, '2026-06-06T04:15:00+02:00', '2026-06-06T05:00:00+02:00'),
             ],
         });
-
-        const view = new ProgrammeSchedule(
-            program, kTimeZone, ms('2026-06-06T03:30:00+02:00')).build();
 
         expect(view.defaultDayKey).toBe('2026-06-05');
         expect(view.defaultBlockId).toBe('now');
@@ -407,76 +241,34 @@ describe('ProgrammeSchedule', () => {
     });
 
     it('filters ongoing spaces per overlapping time block and Now view', () => {
-        const program = programFor({
-            areas: [
-                { id: 1, name: 'Main Hall', type: kActivityType.Program },
-                { id: 2, name: 'Dealer Room', type: kActivityType.Program },
-            ],
+        const view = buildView('2026-06-05T13:30:00+02:00', {
+            areas: [ kMainArea, kDealerArea ],
             locations: [
-                { id: 10, areaId: 1, name: 'Main Stage', type: kActivityType.Program },
+                kMainStage,
                 { id: 20, areaId: 2, name: 'Dealer Hall', type: kActivityType.Program },
                 { id: 21, areaId: 2, name: 'Game Room', type: kActivityType.Program },
                 { id: 22, areaId: 2, name: 'Night Lounge', type: kActivityType.Program },
             ],
             activities: [
-                { id: 100, title: 'Morning Talk', type: kActivityType.Program, visible: true },
-                { id: 101, title: 'Afternoon Panel', type: kActivityType.Program, visible: true },
-                { id: 102, title: 'Late Show', type: kActivityType.Program, visible: true },
-                { id: 200, title: 'Dealer Room', type: kActivityType.Program, visible: true },
-                { id: 201, title: 'Game Room', type: kActivityType.Program, visible: true },
-                { id: 202, title: 'Night Lounge', type: kActivityType.Program, visible: true },
+                activity(100, 'Morning Talk'),
+                activity(101, 'Afternoon Panel'),
+                activity(102, 'Late Show'),
+                activity(200, 'Dealer Room'),
+                activity(201, 'Game Room'),
+                activity(202, 'Night Lounge'),
             ],
             timeslots: [
-                {
-                    id: 1,
-                    activityId: 100,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T10:00:00+02:00'),
-                    endMs: ms('2026-06-05T11:00:00+02:00'),
-                },
-                {
-                    id: 2,
-                    activityId: 101,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T14:00:00+02:00'),
-                    endMs: ms('2026-06-05T15:00:00+02:00'),
-                },
-                {
-                    id: 3,
-                    activityId: 102,
-                    locationId: 10,
-                    startMs: ms('2026-06-05T22:00:00+02:00'),
-                    endMs: ms('2026-06-05T23:00:00+02:00'),
-                },
+                slot(1, 100, '2026-06-05T10:00:00+02:00', '2026-06-05T11:00:00+02:00'),
+                slot(2, 101, '2026-06-05T14:00:00+02:00', '2026-06-05T15:00:00+02:00'),
+                slot(3, 102, '2026-06-05T22:00:00+02:00', '2026-06-05T23:00:00+02:00'),
                 // Closed before Afternoon (10:00–13:00).
-                {
-                    id: 4,
-                    activityId: 200,
-                    locationId: 20,
-                    startMs: ms('2026-06-05T10:00:00+02:00'),
-                    endMs: ms('2026-06-05T13:00:00+02:00'),
-                },
+                slot(4, 200, '2026-06-05T10:00:00+02:00', '2026-06-05T13:00:00+02:00', 20),
                 // Open across Afternoon and Evening (12:00–19:00).
-                {
-                    id: 5,
-                    activityId: 201,
-                    locationId: 21,
-                    startMs: ms('2026-06-05T12:00:00+02:00'),
-                    endMs: ms('2026-06-05T19:00:00+02:00'),
-                },
+                slot(5, 201, '2026-06-05T12:00:00+02:00', '2026-06-05T19:00:00+02:00', 21),
                 // Opens later in Afternoon (15:00) and runs past midnight (02:00).
-                {
-                    id: 6,
-                    activityId: 202,
-                    locationId: 22,
-                    startMs: ms('2026-06-05T15:00:00+02:00'),
-                    endMs: ms('2026-06-06T02:00:00+02:00'),
-                },
+                slot(6, 202, '2026-06-05T15:00:00+02:00', '2026-06-06T02:00:00+02:00', 22),
             ],
         });
-
-        const view = new ProgrammeSchedule(
-            program, kTimeZone, ms('2026-06-05T13:30:00+02:00')).build();
 
         const day = view.days[0];
         const morning = day.blocks.find(b => b.id === 'morning');

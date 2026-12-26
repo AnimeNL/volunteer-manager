@@ -6,26 +6,11 @@ import { cache } from 'react';
 import type { EventActivity, EventTimeslot, ScheduleProgram } from '@lib/event';
 import type { VolunteerAccess } from '../lib/access';
 import { formatProgramLocationLabel } from '../lib/programTime';
+import { isOngoingTimeslot, resolveOngoingThresholdMs } from './programmeData';
 import { readSettings } from '@lib/Settings';
 
-/**
- * Default minimum timeslot duration (in minutes) before an active event is classified as ongoing.
- */
-const kDefaultOngoingThresholdMinutes = 180;
-
-/**
- * Number of milliseconds in one minute.
- */
-const kMinutesToMs = 60 * 1000;
-
-/**
- * Lookahead window (in milliseconds) for events starting soon.
- */
 const kUpcomingWindowMs = 30 * 60 * 1000;
 
-/**
- * Classified active or upcoming programme timeslot entry for the active events overview.
- */
 interface ActiveProgramEntry {
     activityId: number;
     areaId: number;
@@ -37,18 +22,12 @@ interface ActiveProgramEntry {
     title: string;
 }
 
-/**
- * Partitioned active and upcoming-soon programme events at a point in time.
- */
 interface ActiveProgramOverview {
     main: ActiveProgramEntry[];
     ongoing: ActiveProgramEntry[];
     upcomingSoon: ActiveProgramEntry[];
 }
 
-/**
- * Visibility and deprioritisation options for `getActiveProgramOverview()`.
- */
 interface ActiveProgramOptions {
     canSeeActivity?: (activityId: number) => boolean;
     includeHidden?: boolean;
@@ -66,21 +45,7 @@ function shouldIncludeActivity(
             (options.canSeeActivity ? options.canSeeActivity(activity.id) : true);
     }
 
-    if (!activity.visible)
-        return options.includeHidden ?? false;
-
-    return true;
-}
-
-function isOngoingTimeslot(
-    program: ScheduleProgram,
-    slot: EventTimeslot,
-    thresholdMs: number,
-): boolean {
-    if (slot.endMs - slot.startMs >= thresholdMs)
-        return true;
-
-    return program.getSingleActivityForLocation(slot.locationId) !== undefined;
+    return activity.visible || (options.includeHidden ?? false);
 }
 
 function toEntry(
@@ -113,11 +78,7 @@ export function getActiveProgramOverview(
     nowMs: number,
     options: ActiveProgramOptions = {},
 ): ActiveProgramOverview {
-    const thresholdMinutes = options.ongoingThresholdMinutes && options.ongoingThresholdMinutes > 0
-        ? options.ongoingThresholdMinutes
-        : kDefaultOngoingThresholdMinutes;
-    const thresholdMs = thresholdMinutes * kMinutesToMs;
-
+    const thresholdMs = resolveOngoingThresholdMs(options.ongoingThresholdMinutes);
     const main: ActiveProgramEntry[] = [];
     const ongoing: ActiveProgramEntry[] = [];
 
@@ -125,20 +86,14 @@ export function getActiveProgramOverview(
         const entry = toEntry(program, slot, options);
         if (!entry)
             continue;
-
-        if (isOngoingTimeslot(program, slot, thresholdMs))
-            ongoing.push(entry);
-        else
-            main.push(entry);
+        (isOngoingTimeslot(program, slot, thresholdMs) ? ongoing : main).push(entry);
     }
 
     const upcomingSoon: ActiveProgramEntry[] = [];
     const upcomingEndMs = nowMs + kUpcomingWindowMs;
-
     for (const slot of program.getOverlappingTimeslots(nowMs, upcomingEndMs + 1)) {
-        if (slot.startMs <= nowMs || slot.startMs > upcomingEndMs)
-            continue;
-        if (isOngoingTimeslot(program, slot, thresholdMs))
+        if (slot.startMs <= nowMs || slot.startMs > upcomingEndMs ||
+            isOngoingTimeslot(program, slot, thresholdMs))
             continue;
 
         const entry = toEntry(program, slot, options);
@@ -150,11 +105,8 @@ export function getActiveProgramOverview(
         lhs.endMs - rhs.endMs ||
         (lhs.endMs - lhs.startMs) - (rhs.endMs - rhs.startMs) ||
         lhs.title.localeCompare(rhs.title));
-
     upcomingSoon.sort((lhs, rhs) =>
-        lhs.startMs - rhs.startMs ||
-        lhs.title.localeCompare(rhs.title));
-
+        lhs.startMs - rhs.startMs || lhs.title.localeCompare(rhs.title));
     ongoing.sort((lhs, rhs) =>
         (lhs.endMs - lhs.startMs) - (rhs.endMs - rhs.startMs) ||
         lhs.title.localeCompare(rhs.title));
@@ -162,16 +114,12 @@ export function getActiveProgramOverview(
     return { main, ongoing, upcomingSoon };
 }
 
-/**
- * Counts currently active (`main` and `ongoing`) events per area ID.
- */
+/** Counts currently active (`main` and `ongoing`) events per area ID. */
 export function countActiveEventsByArea(
     overview: Pick<ActiveProgramOverview, 'main' | 'ongoing'>,
 ): Map<number, number> {
     const counts = new Map<number, number>();
-    for (const entry of overview.main)
-        counts.set(entry.areaId, (counts.get(entry.areaId) ?? 0) + 1);
-    for (const entry of overview.ongoing)
+    for (const entry of [ ...overview.main, ...overview.ongoing ])
         counts.set(entry.areaId, (counts.get(entry.areaId) ?? 0) + 1);
 
     return counts;

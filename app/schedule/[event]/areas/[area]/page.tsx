@@ -15,8 +15,8 @@ import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { formatDate } from '@lib/Temporal';
-import { formatTimeRange, getLogicalDate, getTimeslotTiming,
-    resolveTimeWithLogicalDay } from '../../lib/programTime';
+import { formatTimeRange, getLogicalDate, getTimeslotTiming, resolveTimeWithLogicalDay,
+    toEventTime } from '../../lib/programTime';
 import { getFavouritedActivityIds } from '../../lib/favourites';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { parsePositiveId, pluralize } from '../../lib/format';
@@ -127,8 +127,7 @@ export default async function ScheduleAreaPage(
 
                                 const { sameLogicalDay, time: start } = resolveTimeWithLogicalDay(
                                     slot.startMs, today, event.timeZone);
-                                const { time: end } = resolveTimeWithLogicalDay(
-                                    slot.endMs, today, event.timeZone);
+                                const end = toEventTime(slot.endMs, event.timeZone);
                                 const timing = getTimeslotTiming(slot.startMs, slot.endMs, nowMs);
 
                                 const trailing = timing.isActive

@@ -9,7 +9,6 @@ import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import Switch from '@mui/material/Switch';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import type { ProgrammeDay, ProgrammeTimeBlockId } from './programmeData';
 import { Badge } from '../components/Badge';
@@ -17,13 +16,12 @@ import { IconBadge } from '../components/IconBadge';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { SelectableTile } from '../components/SelectableTile';
+import { kTimeBlocks } from './programmeData';
 import { pluralize } from '../lib/format';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
-/**
- * Props accepted by `<ProgrammeFilterSheet>`.
- */
+/** Props accepted by `<ProgrammeFilterSheet>`. */
 interface ProgrammeFilterSheetProps {
     activeBlockId?: ProgrammeTimeBlockId;
     activeDay: ProgrammeDay;
@@ -39,20 +37,8 @@ interface ProgrammeFilterSheetProps {
     visibleCount: number;
 }
 
-interface FilterTileEntry {
-    count: number;
-    id: ProgrammeTimeBlockId | 'now';
-    isNow: boolean;
-    label: string;
-    subtitle: string;
-}
-
-const kBlockHours: Record<ProgrammeTimeBlockId, string> = {
-    morning: '04:00–13:00',
-    afternoon: '13:00–17:00',
-    evening: '17:00–21:00',
-    'late-night': '21:00–04:00',
-};
+const kBlockHours = new Map(
+    kTimeBlocks.map(block => [ block.id, `${block.startTime}–${block.endTime}` ]));
 
 /**
  * Responsive filter sheet (`<ResponsiveDialog>`: full-width bottom sheet below `md`, centred
@@ -60,23 +46,11 @@ const kBlockHours: Record<ProgrammeTimeBlockId, string> = {
  * whether ongoing & all-day spaces are included in the chronological list.
  */
 export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
-    const {
-        activeBlockId,
-        activeDay,
-        allDay,
-        days,
-        isNowSelected,
-        onClose,
-        onSelectBlock,
-        onSelectDay,
-        onToggleAllDay,
-        ongoingCount,
-        open,
-        visibleCount,
-    } = props;
+    const { activeBlockId, activeDay, allDay, days, isNowSelected, onClose, onSelectBlock,
+        onSelectDay, onToggleAllDay, ongoingCount, open, visibleCount } = props;
 
     const dayOptions = days.map(day => ({ label: day.fullLabel, value: day.dateKey }));
-    const tiles: FilterTileEntry[] = [
+    const tiles = [
         ...(activeDay.now ? [ {
             count: activeDay.now.count,
             id: 'now' as const,
@@ -89,7 +63,7 @@ export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
             id: block.id,
             isNow: false,
             label: block.label,
-            subtitle: kBlockHours[block.id],
+            subtitle: kBlockHours.get(block.id) ?? '',
         })),
     ];
 
@@ -99,11 +73,7 @@ export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
         <ResponsiveDialog
             closeLabel={`Show ${pluralize(visibleCount, 'event')}`}
             closeVariant="contained"
-            icon={
-                <IconBadge size="sm">
-                    <TuneOutlinedIcon fontSize="small" />
-                </IconBadge>
-            }
+            icon={ <IconBadge size="sm"><TuneOutlinedIcon fontSize="small" /></IconBadge> }
             maxWidth="xs"
             onClose={onClose}
             open={open}
@@ -173,7 +143,19 @@ export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
                 </Box>
 
                 { ongoingCount > 0 &&
-                    <SwitchRow component="label">
+                    <Stack
+                        component="label"
+                        direction="row"
+                        spacing={1.5}
+                        sx={{
+                            alignItems: 'center',
+                            bgcolor: 'm3.sheet',
+                            borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
+                            cursor: 'pointer',
+                            justifyContent: 'space-between',
+                            px: 1.5,
+                            py: 1.125,
+                        }}>
                         <Stack
                             direction="row"
                             spacing={1.25}
@@ -193,19 +175,8 @@ export function ProgrammeFilterSheet(props: ProgrammeFilterSheetProps) {
                         <Switch
                             checked={allDay}
                             onChange={(_, checked) => onToggleAllDay(checked)} />
-                    </SwitchRow> }
+                    </Stack> }
             </Stack>
         </ResponsiveDialog>
     );
 }
-
-const SwitchRow = styled(Box)(({ theme }) => ({
-    alignItems: 'center',
-    backgroundColor: (theme.vars || theme).palette.m3.sheet,
-    borderRadius: kIconBadgeSmBorderRadiusPx,
-    cursor: 'pointer',
-    display: 'flex',
-    gap: theme.spacing(1.5),
-    justifyContent: 'space-between',
-    padding: theme.spacing(1.125, 1.5),
-})) as typeof Box;
