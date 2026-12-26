@@ -4,6 +4,21 @@
 import type { Theme } from '@mui/material/styles';
 
 /**
+ * Shared reduced-motion rule disabling CSS transitions.
+ */
+export const kReducedMotionNone = {
+    '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+} as const;
+
+/**
+ * Builds a `shouldForwardProp` predicate that filters out the given custom style prop names.
+ */
+export function omitProps(...names: PropertyKey[]): (prop: PropertyKey) => boolean {
+    const blocked = new Set(names);
+    return prop => !blocked.has(prop);
+}
+
+/**
  * Builds a CSS `color-mix(in srgb, ...)` expression mixing `percent`% of `color` into `base`.
  */
 export function mixColor(color: string, percent: number, base = 'transparent'): string {
@@ -31,20 +46,18 @@ export function cardHoverSurface(theme: Theme): string {
  */
 export function floatingPillShadow(theme: Theme, variant: 'indicator' | 'nav') {
     const palette = (theme.vars || theme).palette;
-    const offsetY = variant === 'nav' ? 6 : 4;
-    const lightBlur = variant === 'nav' ? '20px' : '14px';
-    const lightPercent = variant === 'nav' ? 14 : 18;
-    const darkBlur = variant === 'nav' ? '20px' : '16px';
-    const darkBorderPercent = variant === 'nav' ? 7 : 8;
+    const [ offsetY, lightBlur, lightPct, darkBlur, darkBorderPct ] = variant === 'nav'
+        ? [ 6, 20, 14, 20, 7 ]
+        : [ 4, 14, 18, 16, 8 ];
 
     return {
         boxShadow:
-            `0 ${offsetY}px ${lightBlur} ${mixColor(palette.text.primary, lightPercent)}, ` +
+            `0 ${offsetY}px ${lightBlur}px ${mixColor(palette.text.primary, lightPct)}, ` +
             `inset 0 0 0 1px ${mixColor(palette.common.black, 5)}`,
         ...theme.applyStyles('dark', {
             boxShadow:
-                `0 ${offsetY}px ${darkBlur} ${mixColor(palette.common.black, 48)}, ` +
-                `inset 0 0 0 1px ${mixColor(palette.common.white, darkBorderPercent)}`,
+                `0 ${offsetY}px ${darkBlur}px ${mixColor(palette.common.black, 48)}, ` +
+                `inset 0 0 0 1px ${mixColor(palette.common.white, darkBorderPct)}`,
         }),
     };
 }

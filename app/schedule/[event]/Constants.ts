@@ -92,21 +92,10 @@ export const kDismissibleOverviewTileSettings = {
 } as const;
 
 /**
- * Analogous Material Design 3 tile accent keys exposed on `theme.palette.m3`.
+ * Union of all analogous Material Design 3 tile accent keys exposed on `theme.palette.m3`.
  */
-const kTileAccentKeys = [
-    'tileAccentA',
-    'tileAccentB',
-    'tileAccentC',
-    'tileAccentD',
-    'tileAccentE',
-    'tileAccentF',
-] as const;
-
-/**
- * Union of all analogous Material Design 3 tile accent keys.
- */
-export type M3TileAccentKey = (typeof kTileAccentKeys)[number];
+export type M3TileAccentKey =
+    'tileAccentA' | 'tileAccentB' | 'tileAccentC' | 'tileAccentD' | 'tileAccentE' | 'tileAccentF';
 
 /**
  * Subset of Material Design 3 tile accent keys used to tint schedule rows.

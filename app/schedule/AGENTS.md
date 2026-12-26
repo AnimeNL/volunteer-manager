@@ -235,8 +235,8 @@ Design 3 behaviour do not drift across routes:
   optional status badge, heading, description, and optional action) rather than plain `<Alert>`
   banners, raw text, or ad-hoc empty cards.
 * **`<CollapsibleCard>`** (`app/schedule/[event]/components/CollapsibleCard.tsx`): Use
-  `<CollapsibleCard>` for collapsible section cards (`card`, `error`, `muted`, and `segmented`
-  surface presets, optional `collapsedFooter`, and animated chevron) rather than ad-hoc `<Card>` +
+  `<CollapsibleCard>` for collapsible section cards (`card`, `error`, and `segmented` surface
+  presets, optional `collapsedFooter`, and animated chevron) rather than ad-hoc `<Card>` +
   `<Collapse>` pairs or MUI `<Accordion>`.
 * **`<Badge>`** (`app/schedule/[event]/components/Badge.tsx`): Always use `<Badge>` for numeric
   count pills and status or notification dots (standalone or icon-anchored with cutout rings,

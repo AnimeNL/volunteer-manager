@@ -5,6 +5,7 @@
 
 import type { ChipTypeMap } from '@mui/material/Chip';
 import type { ExtendButtonBase } from '@mui/material/ButtonBase';
+import Box from '@mui/material/Box';
 import CheckIcon from '@mui/icons-material/Check';
 import Chip, { chipClasses } from '@mui/material/Chip';
 import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
@@ -12,45 +13,17 @@ import Tooltip from '@mui/material/Tooltip';
 import { styled } from '@mui/material/styles';
 
 import { TeamDot } from './TeamDot';
-import { mixColor } from '../lib/scheduleStyles';
+import { mixColor, omitProps } from '../lib/scheduleStyles';
 
 /**
  * Props accepted by `<FilterChip>`.
  */
 interface FilterChipProps {
-    /**
-     * Whether this filter option is currently selected.
-     */
     active: boolean;
-
-    /**
-     * Optional team identity colour rendered as a leading dot while inactive.
-     */
     colour?: string;
-
-    /**
-     * Optional dark-mode team identity colour rendered as a leading dot while inactive.
-     */
     colourDark?: string;
-
-    /**
-     * Whether interaction is temporarily disabled.
-     */
-    disabled?: boolean;
-
-    /**
-     * Optional leading icon displayed while inactive when `colour` is omitted.
-     */
     icon?: React.ReactNode;
-
-    /**
-     * Concise filter label displayed inside the chip.
-     */
     label: string;
-
-    /**
-     * Callback invoked when the chip is activated.
-     */
     onClick: () => void;
 }
 
@@ -60,7 +33,7 @@ interface FilterChipProps {
  * leading icon slot and reserving bold label width so chip widths never shift on toggle.
  */
 export function FilterChip(props: FilterChipProps) {
-    const { active, colour, colourDark, disabled = false, icon, label, onClick } = props;
+    const { active, colour, colourDark, icon, label, onClick } = props;
 
     return (
         <StyledFilterChip
@@ -68,14 +41,20 @@ export function FilterChip(props: FilterChipProps) {
             aria-pressed={active}
             clickable
             component="button"
-            disabled={disabled}
             icon={
-                <FilterChipIconSlot>
+                <Box component="span" sx={{
+                    alignItems: 'center',
+                    display: 'inline-flex',
+                    flexShrink: 0,
+                    height: 14,
+                    justifyContent: 'center',
+                    width: 14,
+                }}>
                     { active && <CheckIcon fontSize="inherit" /> }
                     { !active && !!colour &&
                         <TeamDot colour={colour} colourDark={colourDark} size={8} /> }
                     { !active && !colour && (icon ?? <GridViewOutlinedIcon fontSize="inherit" />) }
-                </FilterChipIconSlot>
+                </Box>
             }
             label={
                 <FilterChipLabel data-label={label}>
@@ -86,15 +65,6 @@ export function FilterChip(props: FilterChipProps) {
             type="button" />
     );
 }
-
-const FilterChipIconSlot = styled('span')({
-    alignItems: 'center',
-    display: 'inline-flex',
-    flexShrink: 0,
-    height: 14,
-    justifyContent: 'center',
-    width: 14,
-});
 
 const FilterChipLabel = styled('span')({
     alignItems: 'center',
@@ -109,14 +79,11 @@ const FilterChipLabel = styled('span')({
         userSelect: 'none',
         visibility: 'hidden',
     },
-    '& > span': {
-        gridArea: '1 / 1',
-        textAlign: 'center',
-    },
+    '& > span': { gridArea: '1 / 1', textAlign: 'center' },
 });
 
 const StyledFilterChip = styled(Chip, {
-    shouldForwardProp: prop => prop !== 'active',
+    shouldForwardProp: omitProps('active'),
 })<{ active: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -128,34 +95,18 @@ const StyledFilterChip = styled(Chip, {
         gap: theme.spacing(0.75),
         height: 30,
         lineHeight: 1,
-        paddingLeft: theme.spacing(1.5),
-        paddingRight: theme.spacing(1.5),
+        paddingInline: theme.spacing(1.5),
         transition: theme.transitions.create([ 'background-color', 'color', 'transform' ], {
             duration: theme.transitions.duration.shorter,
         }),
-        [`& .${chipClasses.icon}`]: {
-            color: 'inherit',
-            fontSize: 'inherit',
-            margin: 0,
-        },
-        [`& .${chipClasses.label}`]: {
-            padding: 0,
-        },
-        '&:hover': {
-            backgroundColor: palette.action.hover,
-        },
-        '&:active': {
-            transform: 'scale(0.97)',
-        },
-        '&:disabled': {
-            color: palette.text.disabled,
-            opacity: 0.6,
-        },
+        [`& .${chipClasses.icon}`]: { color: 'inherit', fontSize: 'inherit', margin: 0 },
+        [`& .${chipClasses.label}`]: { padding: 0 },
+        '&:hover': { backgroundColor: palette.action.hover },
+        '&:active': { transform: 'scale(0.97)' },
+        '&:disabled': { color: palette.text.disabled, opacity: 0.6 },
         '@media (prefers-reduced-motion: reduce)': {
             transition: 'none',
-            '&:active': {
-                transform: 'none',
-            },
+            '&:active': { transform: 'none' },
         },
         variants: [
             {
@@ -178,69 +129,35 @@ const StyledFilterChip = styled(Chip, {
  * Props accepted by `<TeamChip>`.
  */
 interface TeamChipProps {
-    /**
-     * Accessible label applied when the chip shows a terse count or abbreviation.
-     */
     'aria-label'?: string;
-
-    /**
-     * Hex colour used in light mode.
-     */
     colour: string;
-
-    /**
-     * Hex colour used in dark mode.
-     */
     colourDark: string;
-
-    /**
-     * Text or numeric label rendered inside the pill.
-     */
     label: React.ReactNode;
-
-    /**
-     * Whether to render a leading team colour dot. Defaults to `true`.
-     */
-    showDot?: boolean;
-
-    /**
-     * Optional tooltip displayed on hover or focus.
-     */
     title?: string;
 }
 
 /**
- * Compact 22px pill tinted to a specific team’s light/dark identity colour pair with an optional
- * leading colour dot.
+ * Compact 22px pill tinted to a specific team’s light/dark identity colour pair with a leading
+ * colour dot.
  */
 export function TeamChip(props: TeamChipProps) {
-    const {
-        'aria-label': ariaLabel,
-        colour,
-        colourDark,
-        label,
-        showDot = true,
-        title,
-    } = props;
+    const { 'aria-label': ariaLabel, colour, colourDark, label, title } = props;
 
     const pill = (
         <StyledTeamChip
             aria-label={ariaLabel}
             colour={colour}
             colourDark={colourDark}
-            icon={showDot ? <TeamDot colour="currentColor" size={6} /> : undefined}
+            icon={ <TeamDot colour="currentColor" size={6} /> }
             label={label}
             variant="tonal" />
     );
 
-    if (title)
-        return <Tooltip title={title}>{pill}</Tooltip>;
-
-    return pill;
+    return title ? <Tooltip title={title}>{pill}</Tooltip> : pill;
 }
 
 const StyledTeamChip = styled(Chip, {
-    shouldForwardProp: prop => prop !== 'colour' && prop !== 'colourDark',
+    shouldForwardProp: omitProps('colour', 'colourDark'),
 })<{ colour: string; colourDark: string }>(({ colour, colourDark, theme }) => ({
     backgroundColor: mixColor(colour, 14),
     boxShadow: `inset 0 0 0 1px ${mixColor(colour, 24)}`,

@@ -8,7 +8,7 @@ import { useState } from 'react';
 import Button from '@mui/material/Button';
 
 import type { ServerActionResult } from '@lib/serverAction';
-import { ActionPillButton } from './ActionPillButton';
+import { ActionPillButton, type ActionPillTone } from './ActionPillButton';
 import { IconBadge, type IconBadgeTone } from './IconBadge';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { useScheduleToast } from './ScheduleToastProvider';
@@ -25,6 +25,8 @@ interface ConfirmActionButtonProps {
     icon: React.ReactNode;
     iconTone?: IconBadgeTone;
     label: string;
+    pillTone?: ActionPillTone;
+    renderTrigger?: (onClick: () => void) => React.ReactNode;
     size?: 'medium' | 'small';
     startIcon?: React.ReactNode;
     successToast?: { key?: string; message: string };
@@ -38,20 +40,9 @@ interface ConfirmActionButtonProps {
  */
 export function ConfirmActionButton(props: React.PropsWithChildren<ConfirmActionButtonProps>) {
     const {
-        action,
-        children,
-        color,
-        confirmColor,
-        confirmLabel,
-        disabled = false,
-        icon,
-        iconTone = 'secondary',
-        label,
-        size = 'small',
-        startIcon,
-        successToast,
-        title,
-        variant = 'pill',
+        action, children, color, confirmColor, confirmLabel, disabled = false, icon,
+        iconTone = 'secondary', label, pillTone, renderTrigger, size = 'small', startIcon,
+        successToast, title, variant = 'pill',
     } = props;
 
     const { showToast } = useScheduleToast();
@@ -71,23 +62,29 @@ export function ConfirmActionButton(props: React.PropsWithChildren<ConfirmAction
         return response;
     }
 
+    const openDialog = () => setOpen(true);
+
     return (
         <>
-            { variant === 'pill' &&
+            { !!renderTrigger && renderTrigger(openDialog) }
+            { !renderTrigger && variant === 'pill' &&
                 <ActionPillButton
                     disabled={disabled}
-                    onClick={() => setOpen(true)}
+                    onClick={openDialog}
                     size="small"
-                    startIcon={startIcon}>
+                    startIcon={startIcon}
+                    tone={pillTone}>
                     {label}
                 </ActionPillButton> }
-            { (variant === 'contained' || variant === 'text') &&
+            { !renderTrigger && (variant === 'contained' || variant === 'text') &&
                 <Button
                     color={color}
                     disabled={disabled}
-                    onClick={() => setOpen(true)}
+                    onClick={openDialog}
                     size={size}
-                    sx={variant === 'contained' ? { flexShrink: 0, minWidth: 0, px: 1.75 } : undefined}
+                    sx={variant === 'contained'
+                        ? { flexShrink: 0, minWidth: 0, px: 1.75 }
+                        : undefined}
                     variant={variant}>
                     {label}
                 </Button> }
