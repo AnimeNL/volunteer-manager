@@ -86,7 +86,6 @@ interface BackupOfferDayGroup {
 interface BackupOfferTeamData {
     cappedDays: string[];
     dayGroups: BackupOfferDayGroup[];
-    defaultStartMs?: number;
     emptyReason?: BackupOfferEmptyReason;
     teamColour: string;
     teamColourDark: string;
@@ -501,7 +500,6 @@ export class OpenShiftSelector {
         return {
             cappedDays: [ ...cappedDays.values() ],
             dayGroups,
-            defaultStartMs: topCandidates[0]?.startMs,
             emptyReason,
             teamColour: team.colourLight,
             teamColourDark: team.colourDark,

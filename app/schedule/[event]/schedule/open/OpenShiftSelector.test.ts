@@ -108,7 +108,6 @@ describe('OpenShiftSelector', () => {
         })).selectBackupOffers({ dailyLimit: 2 });
 
         expect(data?.teams).toHaveLength(1);
-        expect(data?.teams[0].defaultStartMs).toBe(h12);
         expect(data?.teams[0].dayGroups.map(group => ({
             day: group.dayLabel,
             slots: group.slots.map(s => ({
@@ -140,7 +139,6 @@ describe('OpenShiftSelector', () => {
         expect(limitData?.teams[0]).toMatchObject({
             cappedDays: [ 'Saturday' ],
             dayGroups: [],
-            defaultStartMs: undefined,
             emptyReason: 'limit-reached',
         });
 
@@ -151,7 +149,6 @@ describe('OpenShiftSelector', () => {
         })).selectBackupOffers({ dailyLimit: 2 });
         expect(clashData?.teams[0]).toMatchObject({
             dayGroups: [],
-            defaultStartMs: undefined,
             emptyReason: 'all-clash',
         });
 
@@ -164,7 +161,6 @@ describe('OpenShiftSelector', () => {
         })).selectBackupOffers({ dailyLimit: 2 });
         expect(fullData?.teams[0]).toMatchObject({
             dayGroups: [],
-            defaultStartMs: undefined,
             emptyReason: 'well-covered',
         });
     });
