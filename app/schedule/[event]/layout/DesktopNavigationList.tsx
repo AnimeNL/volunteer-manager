@@ -205,8 +205,8 @@ function VolunteerNavigationItems(props: { data: NavigationData; relativePathnam
 
                     <Collapse id={collapseId} in={expanded} unmountOnExit>
                         <List disablePadding sx={{
-                            borderColor: 'm3.treeLine',
                             borderLeft: 2,
+                            borderLeftColor: 'm3.treeLine',
                             mb: 0.5,
                             ml: 3.125,
                             pl: 1.125,
