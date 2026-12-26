@@ -9,12 +9,8 @@ import MuiLink from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { ScheduleListVariant } from './ScheduleListContext';
-import { ScheduleList } from './ScheduleList';
+import { ScheduleList, type ScheduleListVariant } from './ScheduleList';
 
-/**
- * Props accepted by the `<ScheduleSection>` component.
- */
 interface ScheduleSectionProps {
     actionLabel?: string;
     href?: string;
@@ -25,8 +21,7 @@ interface ScheduleSectionProps {
 }
 
 /**
- * Frameless section header rendered directly on the content sheet above a `<ScheduleList>`. Can
- * optionally link through to a detail page with a right-aligned action label and chevron.
+ * Frameless section header rendered above a `<ScheduleList>`, optionally linking to a detail page.
  */
 function SectionHeader(props: {
     actionLabel?: string;
@@ -45,20 +40,17 @@ function SectionHeader(props: {
             px: 0.5,
         }}>
             <Typography
-                component="h2"
-                variant="overline"
                 color={muted ? 'textDisabled' : 'textSecondary'}
-                noWrap>
+                component="h2"
+                noWrap
+                variant="overline">
                 {title}
             </Typography>
             { !!href &&
-                <Stack direction="row" sx={{
-                    alignItems: 'center',
-                    color: 'text.secondary',
-                    flexShrink: 0,
-                }}>
+                <Stack direction="row"
+                       sx={{ alignItems: 'center', color: 'text.secondary', flexShrink: 0 }}>
                     { !!actionLabel &&
-                        <Typography variant="caption" color="inherit" sx={{ lineHeight: 1.5 }}>
+                        <Typography color="inherit" sx={{ lineHeight: 1.5 }} variant="caption">
                             {actionLabel}
                         </Typography> }
                     <ChevronRightIcon fontSize="small" sx={{ ml: -0.5, mr: -0.75 }} />
@@ -70,16 +62,14 @@ function SectionHeader(props: {
         return content;
 
     return (
-        <MuiLink component={Link} href={href} color="inherit" underline="none"
+        <MuiLink color="inherit" component={Link} href={href} underline="none"
                  sx={{ WebkitTapHighlightColor: 'transparent', display: 'block' }}>
             {content}
         </MuiLink>
     );
 }
 
-/**
- * Groups a `<SectionHeader>` and its `<ScheduleList>` with consistent vertical spacing.
- */
+/** Groups a `<SectionHeader>` and its `<ScheduleList>` with consistent vertical spacing. */
 export function ScheduleSection(props: React.PropsWithChildren<ScheduleSectionProps>) {
     const { actionLabel, children, href, muted, showPastDivider, title, variant } = props;
 
@@ -88,9 +78,7 @@ export function ScheduleSection(props: React.PropsWithChildren<ScheduleSectionPr
             { showPastDivider && <Divider /> }
             <Stack spacing={0.75} useFlexGap>
                 <SectionHeader actionLabel={actionLabel} href={href} muted={muted} title={title} />
-                <ScheduleList muted={muted} variant={variant}>
-                    {children}
-                </ScheduleList>
+                <ScheduleList muted={muted} variant={variant}>{children}</ScheduleList>
             </Stack>
         </>
     );
