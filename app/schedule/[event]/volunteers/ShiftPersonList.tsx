@@ -50,7 +50,7 @@ function ShiftPersonRow(props: {
         <Stack direction="row" spacing={1}
                sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-                <TeamDot color={person.teamColour} colorDark={person.teamColourDark} />
+                <TeamDot colour={person.teamColour} colourDark={person.teamColourDark} />
                 <MuiLink
                     component={Link}
                     color="textPrimary"

@@ -71,7 +71,7 @@ function TeamBadgedIcon(props: {
             <IconBadge size="sm">{props.icon}</IconBadge>
             { !!props.teamColour &&
                 <ShiftTeamBadge>
-                    <TeamDot color={props.teamColour} colorDark={props.teamColourDark} size={8} />
+                    <TeamDot colour={props.teamColour} colourDark={props.teamColourDark} size={8} />
                 </ShiftTeamBadge> }
         </ShiftLeadingContainer>
     );
@@ -105,7 +105,7 @@ function SearchLeadingVisual(props: { item: SearchResultItem }) {
     let icon: React.ReactNode;
     let tone: 'muted' | undefined;
     if (item.type === 'team') {
-        icon = <TeamDot color={item.teamColour} colorDark={item.teamColourDark} size={10} />;
+        icon = <TeamDot colour={item.teamColour} colourDark={item.teamColourDark} size={10} />;
     } else if (item.type === 'vendor') {
         icon = item.icon === 'first-aid'
             ? <LocalHospitalOutlinedIcon fontSize="small" />

@@ -73,8 +73,8 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
                     href={shift.href}
                     leading={
                         <TeamDot
-                            color={shift.teamColour}
-                            colorDark={shift.teamColourDark}
+                            colour={shift.teamColour}
+                            colourDark={shift.teamColourDark}
                             muted={shift.state === 'past'} />
                     }
                     progress={shift.progress}

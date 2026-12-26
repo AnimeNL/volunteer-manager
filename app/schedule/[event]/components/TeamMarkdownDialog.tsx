@@ -73,8 +73,8 @@ export function TeamMarkdownDialog(props: TeamMarkdownDialogProps) {
             { fields.map(field => (
                 <Stack key={field.key} spacing={0.75}>
                     <TeamLabel
-                        color={field.teamColour}
-                        colorDark={field.teamColourDark}
+                        colour={field.teamColour}
+                        colourDark={field.teamColourDark}
                         name={field.label} />
                     <TextFieldElement
                         fullWidth

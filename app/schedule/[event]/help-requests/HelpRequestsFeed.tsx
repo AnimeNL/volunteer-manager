@@ -57,7 +57,7 @@ function TargetPill(props: { target: DisplayHelpRequestTarget }) {
     const { dark, light } = kTargetChipColours[props.target];
     const label = props.target === 'Nardo' ? 'Advice' : props.target;
 
-    return <TeamChip colourDark={dark} colourLight={light} label={label} />;
+    return <TeamChip colour={light} colourDark={dark} label={label} />;
 }
 
 /**
@@ -336,9 +336,7 @@ const ActiveCardSurface = styled(Box, {
     const palette = (theme.vars || theme).palette;
 
     return {
-        backgroundColor: pending
-            ? palette.m3.errorCard
-            : palette.background.paper,
+        backgroundColor: pending ? palette.m3.errorCard : palette.background.paper,
         borderRadius: kCardBorderRadiusPx,
         outline: highlighted ? `2px solid ${palette.primary.main}` : undefined,
         outlineOffset: highlighted ? 1 : undefined,

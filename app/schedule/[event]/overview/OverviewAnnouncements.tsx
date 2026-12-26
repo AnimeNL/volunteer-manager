@@ -100,8 +100,8 @@ export function OverviewAnnouncements(props: OverviewAnnouncementsProps) {
                         <Stack spacing={0.5}>
                             { showTeamHeaders &&
                                 <TeamLabel
-                                    color={entry.teamColour}
-                                    colorDark={entry.teamColourDark}
+                                    colour={entry.teamColour}
+                                    colourDark={entry.teamColourDark}
                                     name={entry.teamName} /> }
                             <Markdown content={entry.message} variant="body2" />
                         </Stack>

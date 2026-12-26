@@ -73,7 +73,7 @@ export function FilterChip(props: FilterChipProps) {
                 <FilterChipIconSlot>
                     { active && <CheckIcon fontSize="inherit" /> }
                     { !active && !!colour &&
-                        <TeamDot color={colour} colorDark={colourDark} size={8} /> }
+                        <TeamDot colour={colour} colourDark={colourDark} size={8} /> }
                     { !active && !colour && (icon ?? <GridViewOutlinedIcon fontSize="inherit" />) }
                 </FilterChipIconSlot>
             }
@@ -184,14 +184,14 @@ interface TeamChipProps {
     'aria-label'?: string;
 
     /**
+     * Hex colour used in light mode.
+     */
+    colour: string;
+
+    /**
      * Hex colour used in dark mode.
      */
     colourDark: string;
-
-    /**
-     * Hex colour used in light mode.
-     */
-    colourLight: string;
 
     /**
      * Text or numeric label rendered inside the pill.
@@ -216,8 +216,8 @@ interface TeamChipProps {
 export function TeamChip(props: TeamChipProps) {
     const {
         'aria-label': ariaLabel,
+        colour,
         colourDark,
-        colourLight,
         label,
         showDot = true,
         title,
@@ -226,9 +226,9 @@ export function TeamChip(props: TeamChipProps) {
     const pill = (
         <StyledTeamChip
             aria-label={ariaLabel}
+            colour={colour}
             colourDark={colourDark}
-            colourLight={colourLight}
-            icon={showDot ? <TeamDot color="currentColor" size={6} /> : undefined}
+            icon={showDot ? <TeamDot colour="currentColor" size={6} /> : undefined}
             label={label}
             variant="tonal" />
     );
@@ -240,11 +240,11 @@ export function TeamChip(props: TeamChipProps) {
 }
 
 const StyledTeamChip = styled(Chip, {
-    shouldForwardProp: prop => prop !== 'colourDark' && prop !== 'colourLight',
-})<{ colourDark: string; colourLight: string }>(({ colourDark, colourLight, theme }) => ({
-    backgroundColor: mixColor(colourLight, 14),
-    boxShadow: `inset 0 0 0 1px ${mixColor(colourLight, 24)}`,
-    color: colourLight,
+    shouldForwardProp: prop => prop !== 'colour' && prop !== 'colourDark',
+})<{ colour: string; colourDark: string }>(({ colour, colourDark, theme }) => ({
+    backgroundColor: mixColor(colour, 14),
+    boxShadow: `inset 0 0 0 1px ${mixColor(colour, 24)}`,
+    color: colour,
     ...theme.applyStyles('dark', {
         backgroundColor: mixColor(colourDark, 16),
         boxShadow: `inset 0 0 0 1px ${mixColor(colourDark, 28)}`,

@@ -57,7 +57,7 @@ export function OverviewVolunteerRow(props: OverviewVolunteerRowProps) {
                     direction="row"
                     spacing={0.75}
                     sx={{ alignItems: 'center', display: 'inline-flex', maxWidth: '100%' }}>
-                    <TeamDot color={teamColourLight} colorDark={teamColourDark} size={6} />
+                    <TeamDot colour={teamColourLight} colourDark={teamColourDark} size={6} />
                     <Box
                         component="span"
                         sx={{
@@ -167,8 +167,8 @@ export function OverviewExpandableCard(
         trailing = (
             <TeamChip
                 aria-label={singleTeamLabel}
+                colour={singleTeam.colourLight}
                 colourDark={singleTeam.colourDark}
-                colourLight={singleTeam.colourLight}
                 label={singleTeam.count}
                 title={singleTeamLabel} />
         );

@@ -304,7 +304,7 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
         <ExpandableScheduleRow
             highlightOnExpand={false}
             leading={ showTeam
-                ? <TeamDot color={incident.teamColour} colorDark={incident.teamColourDark} size={8} />
+                ? <TeamDot colour={incident.teamColour} colourDark={incident.teamColourDark} size={8} />
                 : undefined }
             queryValue={`${incident.id}`}
             state={visuallyUnread ? 'active' : 'default'}

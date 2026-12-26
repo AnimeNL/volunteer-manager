@@ -56,7 +56,7 @@ function renderTeamGroup(
                         chevron
                         href={getSchedulePath(eventSlug, `/volunteers/teams/${team.slug}`)}
                         leading={
-                            <TeamDot color={team.colour} colorDark={team.colourDark} size={10} />
+                            <TeamDot colour={team.colour} colourDark={team.colourDark} size={10} />
                         }
                         subtitle={formatTeamSubtitle(team)}
                         title={team.name}

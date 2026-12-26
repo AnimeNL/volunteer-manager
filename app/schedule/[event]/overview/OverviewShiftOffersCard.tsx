@@ -135,8 +135,8 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                                         maxWidth: '100%',
                                     }}>
                                     <TeamDot
-                                        color={offer.teamColourLight}
-                                        colorDark={offer.teamColourDark}
+                                        colour={offer.teamColourLight}
+                                        colourDark={offer.teamColourDark}
                                         size={6} />
                                     <Box
                                         component="span"
@@ -199,8 +199,8 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                                 </MuiLink>
                                 <Box>
                                     <TeamChip
+                                        colour={selectedOffer.teamColourLight}
                                         colourDark={selectedOffer.teamColourDark}
-                                        colourLight={selectedOffer.teamColourLight}
                                         label={selectedOffer.teamName} />
                                 </Box>
                             </Stack>

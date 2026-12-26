@@ -170,8 +170,8 @@ export function VolunteerNotesDisclosure(props: VolunteerNotesDisclosureProps) {
                             { entries.map(entry => (
                                 <TeamDot
                                     key={entry.teamId}
-                                    color={entry.teamColour}
-                                    colorDark={entry.teamColourDark}
+                                    colour={entry.teamColour}
+                                    colourDark={entry.teamColourDark}
                                     size={6} />
                             )) }
                         </Stack>
@@ -214,8 +214,8 @@ export function VolunteerNotesDisclosure(props: VolunteerNotesDisclosureProps) {
                                     spacing={1}
                                     sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                                     <TeamLabel
-                                        color={activeEntry.teamColour}
-                                        colorDark={activeEntry.teamColourDark}
+                                        colour={activeEntry.teamColour}
+                                        colourDark={activeEntry.teamColourDark}
                                         name={activeEntry.teamName} />
                                     {editButton}
                                 </Stack>

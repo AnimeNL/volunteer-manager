@@ -121,8 +121,8 @@ export function OverviewUnseenShiftsCard(props: OverviewUnseenShiftsCardProps) {
                         { isMultiTeam &&
                             <Box sx={{ px: 1.5, pt: 1 }}>
                                 <TeamLabel
-                                    color={group.items[0].teamColourLight}
-                                    colorDark={group.items[0].teamColourDark}
+                                    colour={group.items[0].teamColourLight}
+                                    colourDark={group.items[0].teamColourDark}
                                     name={group.label} />
                             </Box> }
                         { group.items.map(volunteer => (

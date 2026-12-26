@@ -145,8 +145,8 @@ function EventInstructionsRows(props: {
                         <Stack spacing={0.5} sx={{ flex: '1 1 auto', minWidth: 0 }}>
                             { showTeamHeaders &&
                                 <TeamLabel
-                                    color={entry.teamColour}
-                                    colorDark={entry.teamColourDark}
+                                    colour={entry.teamColour}
+                                    colourDark={entry.teamColourDark}
                                     name={label} /> }
                             <Markdown content={entry.description!} variant="body2" />
                         </Stack>
