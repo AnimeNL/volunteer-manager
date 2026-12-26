@@ -6,8 +6,6 @@
 import { useState } from 'react';
 
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import ButtonBase from '@mui/material/ButtonBase';
 import Card from '@mui/material/Card';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -17,16 +15,16 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import type { VendorScheduleTimeline, VendorScheduleTimelineDay, VendorTimelineRow,
-    VendorTimelineShift, VendorTimelineTick } from '../vendorScheduleTimeline';
+import type { VendorScheduleTimeline, VendorTimelineRow, VendorTimelineShift, VendorTimelineTick }
+    from '../vendorScheduleTimeline';
 import { Badge } from '../../components/Badge';
 import { EmptyStateCard } from '../../components/EmptyStateCard';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { TeamDot } from '../../components/TeamDot';
-import { formatVolunteerNames } from '../../lib/format';
-import { mixColor } from '../../lib/scheduleStyles';
+import { mixColor, omitProps } from '../../lib/scheduleStyles';
 
-import { kPillBorderRadius } from '../../Constants';
+import { kCardBorderRadiusPx, kPillBorderRadius, kSegmentedRowBorderRadiusPx }
+    from '../../Constants';
 
 const kDesktopGridColumns = '168px minmax(0, 1fr) 128px';
 
@@ -41,22 +39,15 @@ interface VendorScheduleTimelineProps {
 export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
     const { days, initialDayId } = props.timeline;
     const [ selectedDayId, setSelectedDayId ] = useState(initialDayId);
-    const [ selectedVendorId, setSelectedVendorId ] = useState<number | undefined>();
 
     const activeDayIndex = Math.max(0, days.findIndex(day => day.id === selectedDayId));
     const activeDay = days[activeDayIndex];
-    const selectedRow = selectedVendorId !== undefined
-        ? activeDay.rows.find(row => row.vendorId === selectedVendorId)
-        : undefined;
-
-    const handleSelectDay = (dayId: string) => {
-        setSelectedDayId(dayId);
-        setSelectedVendorId(undefined);
-    };
+    const isLive = activeDay.isToday && activeDay.activeCount > 0;
+    const isTodayEmpty = activeDay.isToday && activeDay.activeCount === 0;
 
     const dayOptions = days.map(day => ({
-        label: day.isToday ? `${day.dayLabel} · Today` : day.dayLabel,
-        shortLabel: day.isToday ? `${day.shortLabel} · Today` : day.shortLabel,
+        label: day.dayLabel,
+        shortLabel: day.shortLabel,
         value: day.id,
     }));
 
@@ -65,7 +56,7 @@ export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
             { days.length > 1 && days.length <= 4 &&
                 <SegmentedControl
                     aria-label="Festival day"
-                    onChange={handleSelectDay}
+                    onChange={setSelectedDayId}
                     options={dayOptions}
                     value={activeDay.id} /> }
 
@@ -74,7 +65,7 @@ export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
                     <Stack direction="row"
                            sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                         <IconButton aria-label="Previous day" disabled={activeDayIndex <= 0}
-                                    onClick={() => handleSelectDay(days[activeDayIndex - 1].id)}
+                                    onClick={() => setSelectedDayId(days[activeDayIndex - 1].id)}
                                     size="small">
                             <ChevronLeftIcon />
                         </IconButton>
@@ -83,7 +74,7 @@ export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
                         </Typography>
                         <IconButton aria-label="Next day"
                                     disabled={activeDayIndex >= days.length - 1}
-                                    onClick={() => handleSelectDay(days[activeDayIndex + 1].id)}
+                                    onClick={() => setSelectedDayId(days[activeDayIndex + 1].id)}
                                     size="small">
                             <ChevronRightIcon />
                         </IconButton>
@@ -95,92 +86,55 @@ export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
                                 icon={ <EventBusyOutlinedIcon fontSize="large" /> } /> }
 
             { activeDay.rows.length > 0 &&
-                <>
-                    <Card sx={{ px: 1.5, py: 1 }}>
+                <Stack spacing={0.375}>
+                    <SummaryBand live={isLive}>
                         <Stack direction="row" spacing={1.5}
                                sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                            { activeDay.isToday && activeDay.activeCount > 0 &&
+                            { isLive &&
                                 <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                                     <Badge animation="pulse" count={activeDay.activeCount} liveDot
                                            severity="success" surface="card" />
-                                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                                    <Typography color="inherit" variant="caption"
+                                                sx={{ fontWeight: 600 }}>
                                         on site
                                     </Typography>
                                 </Stack> }
-                            { !(activeDay.isToday && activeDay.activeCount > 0) &&
-                                <Typography color={activeDay.isToday ? 'textSecondary' : undefined}
-                                            variant="caption" sx={{ fontWeight: 600 }}>
-                                    { activeDay.isToday
-                                        ? 'Nobody currently on site'
-                                        : `${activeDay.rows.length} staff scheduled` }
+                            { isTodayEmpty &&
+                                <Typography color="inherit" variant="caption"
+                                            sx={{ fontWeight: 600 }}>
+                                    Nobody currently on site
                                 </Typography> }
+                            { !activeDay.isToday &&
+                                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                                    <Badge count={activeDay.rows.length} severity="secondary"
+                                           surface="card" />
+                                    <Typography color="inherit" variant="caption"
+                                                sx={{ fontWeight: 600 }}>
+                                        staff scheduled
+                                    </Typography>
+                                </Stack> }
                             { !!activeDay.coverageLabel &&
-                                <Typography color="textSecondary" variant="caption">
+                                <Typography color="inherit" variant="caption"
+                                            sx={{ fontWeight: 500, opacity: 0.86 }}>
                                     {`Cover ${activeDay.coverageLabel}`}
                                 </Typography> }
                         </Stack>
-                    </Card>
+                    </SummaryBand>
 
-                    { !!selectedRow &&
-                        <SelectionBanner sx={{ px: 1.5, py: 0.875 }}>
-                            <Stack direction="row" spacing={1}
-                                   sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                                <Typography sx={{ minWidth: 0 }} variant="caption">
-                                    <strong>{selectedRow.name}</strong>
-                                    { selectedRow.overlapFirstNames.length > 0
-                                        ? ` · Works alongside ${formatVolunteerNames(
-                                            selectedRow.overlapFirstNames)}`
-                                        : ' · Working solo' }
-                                </Typography>
-                                <Button color="inherit"
-                                        onClick={() => setSelectedVendorId(undefined)}
-                                        size="small" sx={{ flexShrink: 0, minWidth: 'auto' }}>
-                                    Done
-                                </Button>
-                            </Stack>
-                        </SelectionBanner> }
-
-                    <Card sx={{ overflow: 'hidden' }}>
+                    <Card sx={{
+                        borderTopLeftRadius: kSegmentedRowBorderRadiusPx,
+                        borderTopRightRadius: kSegmentedRowBorderRadiusPx,
+                        overflow: 'hidden',
+                    }}>
                         <AxisHeader ticks={activeDay.ticks} />
-                        { activeDay.rows.map(row => {
-                            const isSelected = selectedRow?.vendorId === row.vendorId;
-                            return (
-                                <TimelineRow
-                                    key={row.vendorId}
-                                    dimmed={!!selectedRow && !isSelected}
-                                    nowMarker={activeDay.nowMarker}
-                                    onSelect={() => setSelectedVendorId(
-                                        isSelected ? undefined : row.vendorId)}
-                                    row={row}
-                                    selected={isSelected}
-                                    ticks={activeDay.ticks} />
-                            );
-                        }) }
-                        { (!!activeDay.nowMarker || activeDay.rows.length > 1) &&
-                            <Stack direction="row" spacing={1.5} sx={{
-                                alignItems: 'center',
-                                borderTop: 1,
-                                borderColor: 'divider',
-                                justifyContent: 'space-between',
-                                px: 1.5,
-                                py: 0.875,
-                            }}>
-                                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                                    { !!activeDay.nowMarker &&
-                                        <>
-                                            <TeamDot colour="error.main" />
-                                            <Typography color="textSecondary" variant="caption">
-                                                {`Now (${activeDay.nowMarker.label})`}
-                                            </Typography>
-                                        </> }
-                                </Stack>
-                                { activeDay.rows.length > 1 &&
-                                    <Typography color="textSecondary" variant="caption">
-                                        Tap a row to highlight overlaps
-                                    </Typography> }
-                            </Stack> }
+                        { activeDay.rows.map(row =>
+                            <TimelineRow
+                                key={row.vendorId}
+                                nowPercent={activeDay.nowPercent}
+                                row={row}
+                                ticks={activeDay.ticks} />) }
                     </Card>
-                </> }
+                </Stack> }
         </Stack>
     );
 }
@@ -223,19 +177,16 @@ function AxisHeader(props: { ticks: readonly VendorTimelineTick[] }) {
 }
 
 function TimelineRow(props: {
-    dimmed: boolean;
-    nowMarker: VendorScheduleTimelineDay['nowMarker'];
-    onSelect: () => void;
+    nowPercent?: number;
     row: VendorTimelineRow;
-    selected: boolean;
     ticks: readonly VendorTimelineTick[];
 }) {
-    const { dimmed, nowMarker, onSelect, row, selected, ticks } = props;
+    const { nowPercent, row, ticks } = props;
     return (
-        <SwimlaneRow aria-pressed={selected} dimmed={dimmed} onClick={onSelect} selected={selected}>
+        <SwimlaneRow>
             <Stack direction="row" spacing={1}
                    sx={{ alignItems: 'center', gridArea: 'name', minWidth: 0 }}>
-                <TeamDot colour={row.isActive ? 'success.main' : 'text.disabled'}
+                <TeamDot colour={row.isActive ? 'success.main' : 'text.secondary'}
                          muted={!row.isActive} />
                 <Typography noWrap variant="body2" sx={{ fontWeight: 600 }}>
                     {row.name}
@@ -259,14 +210,14 @@ function TimelineRow(props: {
                         left: `${shift.leftPercent}%`,
                         width: `${shift.widthPercent}%`,
                     }} />) }
-                { !!nowMarker && <NowNeedle style={{ left: `${nowMarker.percent}%` }} /> }
+                { nowPercent !== undefined && <NowNeedle style={{ left: `${nowPercent}%` }} /> }
             </TrackBar>
         </SwimlaneRow>
     );
 }
 
 const AxisTick = styled(Typography, {
-    shouldForwardProp: prop => prop !== 'alignment',
+    shouldForwardProp: omitProps('alignment'),
 })<{ alignment: 'center' | 'end' | 'start' }>(({ theme }) => ({
     color: (theme.vars || theme).palette.text.secondary,
     fontVariantNumeric: 'tabular-nums',
@@ -280,75 +231,82 @@ const AxisTick = styled(Typography, {
     ],
 }));
 
-const SelectionBanner = styled(Card)(({ theme }) => {
+const SummaryBand = styled(Box, {
+    shouldForwardProp: omitProps('live'),
+})<{ live: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
     return {
-        backgroundColor: mixColor(palette.secondary.main, 65, palette.background.paper),
+        backgroundColor: mixColor(palette.secondary.main, 55, palette.background.paper),
+        borderRadius:
+            `${kCardBorderRadiusPx}px ${kCardBorderRadiusPx}px ` +
+            `${kSegmentedRowBorderRadiusPx}px ${kSegmentedRowBorderRadiusPx}px`,
         color: palette.secondary.contrastText,
-    };
-});
-
-const SwimlaneRow = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'dimmed' && prop !== 'selected',
-})<{ dimmed: boolean; selected: boolean }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        alignItems: 'center',
-        borderTop: `1px solid ${mixColor(palette.divider, 65)}`,
-        columnGap: theme.spacing(1.5),
-        display: 'grid',
-        gridTemplateAreas: '"name hours" "track track"',
-        gridTemplateColumns: 'minmax(0, 1fr) auto',
-        padding: theme.spacing(1, 1.5),
-        rowGap: theme.spacing(0.75),
-        textAlign: 'left',
-        transition: theme.transitions.create([ 'background-color', 'opacity' ], {
-            duration: theme.transitions.duration.shorter,
-        }),
-        width: '100%',
-        '&:hover': { backgroundColor: palette.action.hover },
-        [theme.breakpoints.up('md')]: {
-            gridTemplateAreas: '"name track hours"',
-            gridTemplateColumns: kDesktopGridColumns,
-            padding: theme.spacing(1.125, 1.5),
-            rowGap: 0,
-        },
-        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+        padding: theme.spacing(1.125, 1.5),
         variants: [
-            { props: { dimmed: true }, style: { opacity: 0.45 } },
             {
-                props: { selected: true },
+                props: { live: true },
                 style: {
-                    backgroundColor: mixColor(palette.secondary.main, 65, palette.background.paper),
-                    '&:hover': {
+                    backgroundColor: mixColor(palette.success.main, 12, palette.background.paper),
+                    color: palette.text.primary,
+                    ...theme.applyStyles('dark', {
                         backgroundColor:
-                            mixColor(palette.secondary.main, 80, palette.background.paper),
-                    },
+                            mixColor(palette.success.main, 15, palette.background.paper),
+                    }),
                 },
             },
         ],
     };
 });
 
-const TrackBar = styled('div')(({ theme }) => ({
-    backgroundColor: mixColor((theme.vars || theme).palette.text.primary, 10),
-    borderRadius: kPillBorderRadius,
-    height: 12,
-    minWidth: 0,
-    position: 'relative',
+const SwimlaneRow = styled('div')(({ theme }) => ({
+    alignItems: 'center',
+    borderTop: `1px solid ${mixColor((theme.vars || theme).palette.divider, 65)}`,
+    columnGap: theme.spacing(1.5),
+    display: 'grid',
+    gridTemplateAreas: '"name hours" "track track"',
+    gridTemplateColumns: 'minmax(0, 1fr) auto',
+    padding: theme.spacing(1, 1.5),
+    rowGap: theme.spacing(0.75),
+    width: '100%',
+    [theme.breakpoints.up('md')]: {
+        gridTemplateAreas: '"name track hours"',
+        gridTemplateColumns: kDesktopGridColumns,
+        padding: theme.spacing(1.125, 1.5),
+        rowGap: 0,
+    },
 }));
 
-const TrackGuide = styled('div')(({ theme }) => ({
-    backgroundColor: mixColor((theme.vars || theme).palette.divider, 45),
-    bottom: 0,
-    pointerEvents: 'none',
-    position: 'absolute',
-    top: 0,
-    width: 1,
-}));
+const TrackBar = styled('div')(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        backgroundColor: mixColor(palette.m3.sheet, 75, palette.background.paper),
+        borderRadius: kPillBorderRadius,
+        boxShadow: `inset 0 0 0 1px ${mixColor(palette.divider, 60)}`,
+        height: 12,
+        minWidth: 0,
+        position: 'relative',
+        ...theme.applyStyles('dark', {
+            backgroundColor: mixColor(palette.m3.sheet, 85, palette.background.paper),
+            boxShadow: 'none',
+        }),
+    };
+});
+
+const TrackGuide = styled('div')(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        backgroundColor: mixColor(palette.divider, 85),
+        bottom: 0,
+        pointerEvents: 'none',
+        position: 'absolute',
+        top: 0,
+        width: 1,
+        ...theme.applyStyles('dark', { backgroundColor: mixColor(palette.divider, 70) }),
+    };
+});
 
 const ShiftCapsule = styled('div', {
-    shouldForwardProp: prop => prop !== 'shiftState',
+    shouldForwardProp: omitProps('shiftState'),
 })<{ shiftState: VendorTimelineShift['state'] }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
     return {
@@ -361,17 +319,22 @@ const ShiftCapsule = styled('div', {
             {
                 props: { shiftState: 'default' },
                 style: {
-                    backgroundColor: mixColor(palette.primary.main, 52, palette.m3.sheet),
+                    backgroundColor: mixColor(palette.primary.main, 70, palette.background.paper),
                     ...theme.applyStyles('dark', {
                         backgroundColor:
-                            mixColor(palette.primary.main, 46, palette.background.paper),
+                            mixColor(palette.primary.main, 60, palette.background.paper),
                     }),
                 },
             },
             {
                 props: { shiftState: 'past' },
                 style: {
-                    backgroundColor: mixColor(palette.text.primary, 18, palette.background.paper),
+                    backgroundColor:
+                        mixColor(palette.text.secondary, 78, palette.background.paper),
+                    ...theme.applyStyles('dark', {
+                        backgroundColor:
+                            mixColor(palette.text.secondary, 68, palette.background.paper),
+                    }),
                 },
             },
         ],

@@ -101,7 +101,7 @@ describe('vendorScheduleTimeline', () => {
         ]);
     });
 
-    it('sorts active staff first, places nowMarker, and excludes back-to-back handovers', () => {
+    it('sorts active staff first, places nowPercent, and assigns shift states', () => {
         const event = makeEvent('2026-07-18T08:00:00+02:00', '2026-07-18T23:59:00+02:00');
         const shifts = [
             makeShift(
@@ -117,25 +117,18 @@ describe('vendorScheduleTimeline', () => {
 
         const day = timeline.days[0];
         expect(day.activeCount).toBe(2);
-        expect(day.nowMarker).toEqual({
-            label: '17:00',
-            percent: expect.closeTo((9 / 14) * 100, 1),
-        });
-        expect(day.rows.map(row => row.firstName)).toEqual([ 'Bram', 'Eva', 'Anna' ]);
+        expect(day.nowPercent).toBeCloseTo((9 / 14) * 100, 1);
+        expect(day.rows.map(row => row.name)).toEqual([
+            'Bram Bakker',
+            'Eva Smit',
+            'Anna de Vries',
+        ]);
         expect(day.rows[0].shifts[0].state).toBe('active');
         expect(day.rows[2].shifts[0].state).toBe('past');
 
-        // Anna (08:00–16:00) and Eva (16:00–22:00) hand over back-to-back and must not overlap.
-        const anna = day.rows.find(row => row.firstName === 'Anna')!;
-        const eva = day.rows.find(row => row.firstName === 'Eva')!;
-        const bram = day.rows.find(row => row.firstName === 'Bram')!;
-        expect(anna.overlapFirstNames).toEqual([ 'Bram' ]);
-        expect(eva.overlapFirstNames).toEqual([ 'Bram' ]);
-        expect(bram.overlapFirstNames).toEqual([ 'Anna', 'Eva' ]);
-
         const outsideWindow = buildVendorScheduleTimeline(
             event, shifts, zdt('2026-07-18T23:00:00+02:00'));
-        expect(outsideWindow.days[0].nowMarker).toBeUndefined();
+        expect(outsideWindow.days[0].nowPercent).toBeUndefined();
     });
 
     it('keeps axis ticks on exact whole hours across Europe/Amsterdam DST transitions', () => {
