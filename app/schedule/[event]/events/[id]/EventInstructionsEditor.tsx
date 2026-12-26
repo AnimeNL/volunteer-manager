@@ -30,6 +30,7 @@ export function EventInstructionsEditor(props: EventInstructionsEditorProps) {
                 updates: changes.map(({ key, value }) => (
                     { description: value, shiftId: Number(key) })),
             })}
+            successToast={{ key: 'event-instructions', message: 'Shift instructions saved' }}
             title={`Instructions for ${props.eventTitle}`} />
     );
 }
