@@ -54,7 +54,7 @@ const kEntityResolvers = {
         }),
     category: async (value: string, event: CachedEvent | undefined) => {
         const categoryId = parsePositiveId(value);
-        return categoryId && event
+        return categoryId && event?.flags.enableKnowledgeBase
             ? getUnrestrictedKnowledgeCategoryTitle(event.id, categoryId) : null;
     },
     event: async (slug: string, event: CachedEvent | undefined) =>

@@ -142,6 +142,7 @@ const events: InsertableRow<typeof tEvents>[] = [
         hotelInformationPublished: true,
         hotelPreferencesStart: kNow.subtract({ days: 1 }),
         hotelPreferencesEnd: kNow.add({ days: 14 }),
+        knowledgeEnabled: true,
         trainingEnabled: true,
         trainingInformationPublished: true,
         trainingPreferencesStart: kNow.subtract({ days: 1 }),

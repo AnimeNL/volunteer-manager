@@ -364,6 +364,7 @@ async function updateEventSettings<T extends ZodType>(
 const kEventFeaturesData = z.object({
     availabilityStatus: z.enum(kEventAvailabilityStatus),
     hotelEnabled: z.boolean(),
+    knowledgeEnabled: z.boolean(),
     refundEnabled: z.boolean(),
     trainingEnabled: z.boolean(),
     availabilityBuildUp: z.boolean(),
@@ -380,6 +381,7 @@ export async function updateEventFeatures(eventSlug: string, formData: unknown) 
     }, data => ({
         eventAvailabilityStatus: data.availabilityStatus,
         hotelEnabled: data.hotelEnabled,
+        knowledgeEnabled: data.knowledgeEnabled,
         refundEnabled: data.refundEnabled,
         trainingEnabled: data.trainingEnabled,
         availabilityBuildUp: data.availabilityBuildUp,

@@ -40,6 +40,7 @@ describe('requireAuthentication', () => {
         flags: {
             enableBuildUp: false,
             enableHotel: false,
+            enableKnowledgeBase: false,
             enableRefunds: false,
             enableTearDown: false,
             enableTraining: false,

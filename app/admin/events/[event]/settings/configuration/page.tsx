@@ -102,6 +102,7 @@ export default async function EventSettingsConfigurationPage(
             features: {
                 availabilityStatus: tEvents.eventAvailabilityStatus,
                 hotelEnabled: tEvents.hotelEnabled,
+                knowledgeEnabled: tEvents.knowledgeEnabled,
                 refundEnabled: tEvents.refundEnabled,
                 trainingEnabled: tEvents.trainingEnabled,
                 availabilityBuildUp: tEvents.availabilityBuildUp,
@@ -208,6 +209,10 @@ export default async function EventSettingsConfigurationPage(
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
                     <BooleanSelectElement name="hotelEnabled" label="Hotel management"
+                                          fullWidth size="small" options={kServiceStatusOptions} />
+                </Grid>
+                <Grid size={{ xs: 12, md: 6 }}>
+                    <BooleanSelectElement name="knowledgeEnabled" label="Knowledge base"
                                           fullWidth size="small" options={kServiceStatusOptions} />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>

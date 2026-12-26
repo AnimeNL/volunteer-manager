@@ -191,6 +191,9 @@ function toCategoryDetail(
 export async function getKnowledgeBaseCategories(
     context: ScheduleAccessContext): Promise<KnowledgeBaseCategorySummary[]>
 {
+    if (!context.event.flags.enableKnowledgeBase)
+        return [];
+
     return filterVisibleCategories(await loadKnowledgeBase(context.event.id), context)
         .map(category => ({
             description: category.description,
@@ -208,6 +211,9 @@ export async function getKnowledgeBaseCategories(
 export async function hasKnowledgeBaseAccess(
     context: ScheduleAccessContext): Promise<boolean>
 {
+    if (!context.event.flags.enableKnowledgeBase)
+        return false;
+
     const categories = await loadKnowledgeBase(context.event.id);
     return categories.some(category => context.volunteers.canSeeKnowledgeCategory(category));
 }
@@ -220,6 +226,9 @@ export async function getVisibleKnowledgeBase(context: ScheduleAccessContext): P
     cacheKey: object;
     categories: KnowledgeBaseCategoryDetail[];
 }> {
+    if (!context.event.flags.enableKnowledgeBase)
+        return { cacheKey: kEmptyKnowledgeBase, categories: [] };
+
     const allCategories = await loadKnowledgeBase(context.event.id);
     return {
         cacheKey: allCategories,
@@ -236,6 +245,9 @@ export async function getKnowledgeBaseCategory(
     context: ScheduleAccessContext,
     categoryParam: string): Promise<KnowledgeBaseCategoryDetail | undefined>
 {
+    if (!context.event.flags.enableKnowledgeBase)
+        return undefined;
+
     const categoryId = parsePositiveId(categoryParam);
     if (!categoryId)
         return undefined;

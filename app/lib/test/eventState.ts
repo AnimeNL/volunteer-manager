@@ -41,6 +41,7 @@ export function buildTestEvent(overrides: Partial<CachedEvent> = {}): CachedEven
         flags: {
             enableBuildUp: false,
             enableHotel: false,
+            enableKnowledgeBase: false,
             enableRefunds: false,
             enableTearDown: false,
             enableTraining: false,

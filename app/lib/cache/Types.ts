@@ -77,6 +77,11 @@ export interface CachedEvent {
         enableHotel: boolean;
 
         /**
+         * Whether to enable the Knowledge Base (FAQ) for this event.
+         */
+        enableKnowledgeBase: boolean;
+
+        /**
          * Whether to enable functionality related to managing refund requests.
          */
         enableRefunds: boolean;

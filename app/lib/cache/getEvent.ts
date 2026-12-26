@@ -50,6 +50,7 @@ export async function getEvent(event: number | string): Promise<CachedEvent | un
             flags: {
                 enableBuildUp: tEvents.availabilityBuildUp,
                 enableHotel: tEvents.hotelEnabled,
+                enableKnowledgeBase: tEvents.knowledgeEnabled,
                 enableRefunds: tEvents.refundEnabled,
                 enableTearDown: tEvents.availabilityTearDown,
                 enableTraining: tEvents.trainingEnabled,

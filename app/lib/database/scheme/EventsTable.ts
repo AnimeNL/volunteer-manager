@@ -46,6 +46,7 @@ export class EventsTable extends Table<DBConnection, 'EventsTable'> {
     hotelInformationPublished = this.columnWithDefaultValue('hotel_information_published', 'boolean');
     hotelPreferencesStart = this.optionalColumnWithDefaultValue('hotel_preferences_start', UtcZonedDateTimeType);
     hotelPreferencesEnd = this.optionalColumnWithDefaultValue('hotel_preferences_end', UtcZonedDateTimeType);
+    knowledgeEnabled = this.columnWithDefaultValue('knowledge_enabled', 'boolean');
     refundEnabled = this.columnWithDefaultValue('refund_enabled', 'boolean');
     refundInformationPublished = this.columnWithDefaultValue('refund_information_published', 'boolean');
     refundRequestsStart = this.optionalColumnWithDefaultValue('refund_requests_start', UtcZonedDateTimeType);

@@ -40,6 +40,7 @@ async function buildIndex(params: Parameters<typeof createContext>[0]) {
 function createContext(params: {
     access?: AccessControl;
     enableHotel?: boolean;
+    enableKnowledgeBase?: boolean;
     eventState: EventState;
     integrations?: ReturnType<typeof buildTestEvent>['integrations'];
     tickets?: ReturnType<typeof buildTestEvent>['tickets'];
@@ -50,6 +51,7 @@ function createContext(params: {
         flags: {
             enableBuildUp: false,
             enableHotel: params.enableHotel ?? false,
+            enableKnowledgeBase: params.enableKnowledgeBase ?? false,
             enableRefunds: false,
             enableTearDown: false,
             enableTraining: false,
@@ -162,7 +164,15 @@ describe('SearchIndexBuilder', () => {
             ],
         });
 
-        const { payload } = await buildIndex({ eventState, userId: 10 });
+        const { payload: disabledPayload } = await buildIndex({ eventState, userId: 10 });
+        expect(disabledPayload?.knowledgeCategories).toEqual([]);
+        expect(disabledPayload?.knowledgeQuestions).toEqual([]);
+
+        const { payload } = await buildIndex({
+            enableKnowledgeBase: true,
+            eventState,
+            userId: 10,
+        });
 
         expect(payload).toBeDefined();
         expect(payload!.volunteers.map(([ id, , subtitle ]) => [ id, subtitle ])).toEqual([
@@ -222,8 +232,13 @@ describe('SearchIndexBuilder', () => {
                 { permission: 'volunteers.vendor-teams:read', event: '2026', team: '*' },
             ],
         });
-        const builder = new SearchIndexBuilder(
-            createContext({ access, enableHotel: true, eventState, userId: 10 }));
+        const builder = new SearchIndexBuilder(createContext({
+            access,
+            enableHotel: true,
+            enableKnowledgeBase: true,
+            eventState,
+            userId: 10,
+        }));
         const first = await builder.build();
 
         expect(first.payload?.volunteers.map(([ id, , subtitle ]) => [ id, subtitle ])).toEqual([
@@ -361,7 +376,11 @@ describe('SearchIndexBuilder', () => {
             ],
         });
 
-        const { engine } = await buildIndex({ eventState, userId: 10 });
+        const { engine } = await buildIndex({
+            enableKnowledgeBase: true,
+            eventState,
+            userId: 10,
+        });
 
         const seniorResults = engine.search('senior', { nowMs: t12 }).items;
         expect(seniorResults[0]?.label).toBe('Senior Briefing');

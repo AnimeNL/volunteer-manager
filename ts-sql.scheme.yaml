@@ -307,6 +307,10 @@ tables:
     type: datetime
     nullable: true
     default: "NULL"
+  - name: knowledge_enabled
+    type: tinyint(1) unsigned
+    nullable: false
+    default: "0"
   - name: refund_enabled
     type: tinyint(1) unsigned
     nullable: false
@@ -456,6 +460,7 @@ tables:
       `hotel_information_published` tinyint(1) unsigned NOT NULL DEFAULT 0,
       `hotel_preferences_start` datetime DEFAULT NULL,
       `hotel_preferences_end` datetime DEFAULT NULL,
+      `knowledge_enabled` tinyint(1) unsigned NOT NULL DEFAULT 0,
       `refund_enabled` tinyint(1) unsigned NOT NULL DEFAULT 0,
       `refund_information_published` tinyint(1) unsigned NOT NULL DEFAULT 0,
       `refund_requests_start` datetime DEFAULT NULL,
