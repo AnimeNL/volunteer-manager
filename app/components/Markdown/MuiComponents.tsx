@@ -139,4 +139,24 @@ export const kMuiComponents: Partial<Components> = {
 
         return <MarkdownRemoteContent id={children} />;
     },
+
+    action: ({ children, href, url }) => {
+        const target = typeof url === 'string' ? url : typeof href === 'string' ? href : undefined;
+        const trimmed = target?.trim();
+        if (!trimmed || !isSafeLinkHref(trimmed))
+            return null;
+
+        const isExternal = /^https?:\/\//i.test(trimmed);
+        return (
+            <Typography variant="inherit" component="p">
+                <MuiLink
+                    component={Link}
+                    href={trimmed}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                    target={isExternal ? '_blank' : undefined}>
+                    {children}
+                </MuiLink>
+            </Typography>
+        );
+    },
 };

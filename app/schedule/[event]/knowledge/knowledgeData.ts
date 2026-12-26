@@ -4,8 +4,10 @@
 import 'server-only';
 import { cache } from 'react';
 
+import type { KnowledgeAction } from './knowledgeActions';
 import type { ScheduleAccessContext } from '../lib/access';
 import { Cache } from '@lib/cache';
+import { extractKnowledgeActions, resolveKnowledgeActionHref } from './knowledgeActions';
 import { parsePositiveId } from '../lib/format';
 import db, { tContent, tContentCategories } from '@lib/database';
 
@@ -15,6 +17,7 @@ import { kContentType } from '@lib/database';
  * Single Knowledge Base question and its Markdown answer.
  */
 interface KnowledgeBaseQuestion {
+    actions: KnowledgeAction[];
     answer: string;
     id: string;
     question: string;
@@ -117,8 +120,18 @@ const loadKnowledgeBase = cache(
                                 icon: row.icon,
                                 id: row.id,
                                 limited: roles.length > 0 || teams.length > 0,
-                                questions: [ ...row.questions ].sort(
-                                    (lhs, rhs) => lhs.question.localeCompare(rhs.question)),
+                                questions: [ ...row.questions ]
+                                    .sort((lhs, rhs) => lhs.question.localeCompare(rhs.question))
+                                    .map(entry => {
+                                        const { actions, markdown } =
+                                            extractKnowledgeActions(entry.answer);
+                                        return {
+                                            actions,
+                                            answer: markdown,
+                                            id: entry.id,
+                                            question: entry.question,
+                                        };
+                                    }),
                                 roles,
                                 teams,
                                 title: row.title,
@@ -148,13 +161,26 @@ function filterVisibleCategories(
     return categories.filter(category => context.volunteers.canSeeKnowledgeCategory(category));
 }
 
-function toCategoryDetail(category: CachedKnowledgeCategory): KnowledgeBaseCategoryDetail {
+function toCategoryDetail(
+    category: CachedKnowledgeCategory, eventSlug: string): KnowledgeBaseCategoryDetail
+{
     return {
         description: category.description,
         icon: category.icon,
         id: category.id,
         limited: category.limited,
-        questions: category.questions,
+        questions: category.questions.map(question => {
+            if (!question.actions?.length)
+                return question.actions ? question : { ...question, actions: [] };
+
+            return {
+                ...question,
+                actions: question.actions.map(action => ({
+                    ...action,
+                    url: resolveKnowledgeActionHref(action.url, eventSlug),
+                })),
+            };
+        }),
         title: category.title,
     };
 }
@@ -197,7 +223,8 @@ export async function getVisibleKnowledgeBase(context: ScheduleAccessContext): P
     const allCategories = await loadKnowledgeBase(context.event.id);
     return {
         cacheKey: allCategories,
-        categories: filterVisibleCategories(allCategories, context).map(toCategoryDetail),
+        categories: filterVisibleCategories(allCategories, context).map(
+            category => toCategoryDetail(category, context.event.slug)),
     };
 }
 
@@ -217,5 +244,5 @@ export async function getKnowledgeBaseCategory(
     if (!category || (category.limited && !context.volunteers.canSeeKnowledgeCategory(category)))
         return undefined;
 
-    return toCategoryDetail(category);
+    return toCategoryDetail(category, context.event.slug);
 }

@@ -22,6 +22,10 @@ import { kSearchActivityHiddenFlag } from './searchTypes';
 
 const kWhitespacePattern = /\s+/g;
 const kCodeFencePattern = /```[^\n]*\n?/g;
+const kContainerDirectivePattern =
+    /^[ \t]*:::[a-zA-Z]?[\w-]*(?:\[[^\]]*\])?(?:\{[^}\n]*\})?[ \t]*$/gm;
+const kLeafDirectivePattern =
+    /^[ \t]*::[a-zA-Z][\w-]*(?:\[([^\]]*)\])?(?:\{[^}\n]*\})?[ \t]*$/gm;
 const kImagePattern = /!\[([^\]]*)\]\([^)]*\)/g;
 const kLinkPattern = /\[([^\]]+)\]\([^)]*\)/g;
 const kBlockPrefixPattern = /^[ \t]*(?:#{1,6}|>+|\d+\.|[-*+])[ \t]+/gm;
@@ -391,6 +395,8 @@ export class SearchIndexBuilder {
     static #stripMarkdown(markdown: string): string {
         return markdown
             .replace(kCodeFencePattern, ' ')
+            .replace(kContainerDirectivePattern, '')
+            .replace(kLeafDirectivePattern, '$1')
             .replace(kImagePattern, '$1')
             .replace(kLinkPattern, '$1')
             .replace(kBlockPrefixPattern, '')

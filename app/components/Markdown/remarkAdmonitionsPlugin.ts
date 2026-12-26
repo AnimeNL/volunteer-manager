@@ -26,8 +26,9 @@ import { visit } from 'unist-util-visit';
  *
  *       :text
  *
- * We use container directives for alerts, and leaf directives for the remote content functionality.
- * At this point text directives are not used, and they cause parsing issues with e.g. times.
+ * We use container directives for alerts, and leaf directives for remote content (`::remote[id]`)
+ * and action buttons (`::button[label]{type="..." url="..."}`). At this point text directives
+ * are not used, and they cause parsing issues with e.g. times.
  */
 export function remarkAdmonitionsPlugin() {
     return (tree: Node) => {
@@ -56,15 +57,24 @@ export function remarkAdmonitionsPlugin() {
                 node.data = {};
 
             const data = node.data;
-            const tagName =
-                node.type === 'containerDirective' ? 'admonition'
-                                                    : 'remote';
-
-            data.hName = tagName;
-            data.hProperties = {
-                type: node.name, // 'note', 'warning', 'tip', etc.
-                ...(node.attributes || {}),
-            };
+            if (directive.type === 'containerDirective') {
+                data.hName = 'admonition';
+                data.hProperties = {
+                    type: node.name, // 'note', 'warning', 'tip', etc.
+                    ...(node.attributes || {}),
+                };
+            } else if (directive.name === 'remote') {
+                data.hName = 'remote';
+                data.hProperties = {
+                    type: node.name,
+                    ...(node.attributes || {}),
+                };
+            } else if (directive.name === 'button') {
+                data.hName = 'action';
+                data.hProperties = {
+                    ...(node.attributes || {}),
+                };
+            }
         });
     };
 }
