@@ -7,6 +7,7 @@ import Link from '@app/LinkProxy';
 import { useState } from 'react';
 
 import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
+import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import MapIcon from '@mui/icons-material/Map';
@@ -19,61 +20,28 @@ import { styled } from '@mui/material/styles';
 
 import { EmergencyContactDialog } from '../components/EventBannerChrome';
 import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
-import { mixColor } from '../lib/scheduleStyles';
+import { mixColor, omitProps } from '../lib/scheduleStyles';
 
 import { kPillBorderRadius } from '../Constants';
 
-/**
- * Props accepted by the `<NavigationUtilityRow>` component.
- */
 interface NavigationUtilityRowProps {
-    /**
-     * Configured emergency phone `tel:` (or `https:`) link, when available.
-     */
     emergencyHref?: string;
-
-    /**
-     * Active event slug used to build the `/map` route.
-     */
     eventSlug: string;
-
-    /**
-     * Whether the current event has an uploaded festival map.
-     */
     hasMap: boolean;
-
-    /**
-     * Optional external handler for the Help pill (used by mobile navigation so the bottom sheet
-     * can close before mounting/opening the emergency contact sheet).
-     */
     onHelpAction?: () => void;
-
-    /**
-     * Optional callback invoked when navigating to the map (e.g. closing the mobile More sheet).
-     */
     onNavigate?: () => void;
-
-    /**
-     * Current pathname relative to the event schedule root.
-     */
     relativePathname: string;
-
-    /**
-     * Presentation variant: elevated desktop sidebar dock or touch-sized mobile sheet row.
-     */
     variant: 'sheet' | 'sidebar';
 }
 
 /**
- * Shared Direction C 2-pill utility row (`[Map | Help]`) rendered as a distinct tonal dock on
- * desktop and at the top of `<MobileMoreSheet>` on mobile. Gracefully expands a single pill to
- * full width when only one utility is configured, or renders nothing when neither is available.
+ * Shared 2-pill utility row (`[Map | Help]`) rendered as a tonal dock on desktop and at the top of
+ * the mobile More bottom sheet. Expands a single pill to full width when only one is configured.
  */
 export function NavigationUtilityRow(props: NavigationUtilityRowProps) {
     const {
         emergencyHref, eventSlug, hasMap, onHelpAction, onNavigate, relativePathname, variant,
     } = props;
-
     const [ helpOpen, setHelpOpen ] = useState<boolean>(false);
 
     if (!hasMap && !emergencyHref)
@@ -81,14 +49,6 @@ export function NavigationUtilityRow(props: NavigationUtilityRowProps) {
 
     const isMapActive = isNavigationPathActive(relativePathname, '/map');
     const isSheet = variant === 'sheet';
-    const mapHref = getSchedulePath(eventSlug, '/map');
-
-    function handleHelpClick() {
-        if (onHelpAction)
-            onHelpAction();
-        else
-            setHelpOpen(true);
-    }
 
     const mapPill = hasMap ? (
         <UtilityPill
@@ -96,11 +56,11 @@ export function NavigationUtilityRow(props: NavigationUtilityRowProps) {
             aria-current={isMapActive ? 'page' : undefined}
             aria-label="Festival map"
             component={Link}
-            href={mapHref}
+            href={getSchedulePath(eventSlug, '/map')}
             onClick={onNavigate}
             sheet={isSheet}
             tone="map">
-            { !!isMapActive && <MapIcon fontSize="small" /> }
+            { isMapActive && <MapIcon fontSize="small" /> }
             { !isMapActive && <MapOutlinedIcon fontSize="small" /> }
             <Typography component="span" noWrap
                         sx={{ fontWeight: isMapActive ? 700 : 600 }} variant="body2">
@@ -114,7 +74,7 @@ export function NavigationUtilityRow(props: NavigationUtilityRowProps) {
             aria-expanded={!onHelpAction ? helpOpen : undefined}
             aria-haspopup="dialog"
             aria-label="Need help? Emergency contact"
-            onClick={handleHelpClick}
+            onClick={() => onHelpAction ? onHelpAction() : setHelpOpen(true)}
             sheet={isSheet}
             tone="help"
             type="button">
@@ -137,11 +97,8 @@ export function NavigationUtilityRow(props: NavigationUtilityRowProps) {
     return (
         <>
             <Box aria-label="Quick actions" role="region">
-                <Typography color="textSecondary" component="div" sx={{
-                    letterSpacing: '0.06em',
-                    mb: 0.5,
-                    px: 1,
-                }} variant="overline">
+                <Typography color="textSecondary" component="div"
+                            sx={{ letterSpacing: '0.06em', mb: 0.5, px: 1 }} variant="overline">
                     Quick actions
                 </Typography>
                 <SidebarUtilityDock>
@@ -159,10 +116,6 @@ export function NavigationUtilityRow(props: NavigationUtilityRowProps) {
     );
 }
 
-/**
- * Elevated Material Design 3 tonal utility dock differentiating desktop quick actions from the
- * navigation list below.
- */
 const SidebarUtilityDock = styled(Box)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -182,13 +135,31 @@ const SidebarUtilityDock = styled(Box)(({ theme }) => {
     };
 });
 
-/**
- * Individual equal-width semantic utility pill inside `<NavigationUtilityRow>`.
- */
+function tonalPill(theme: Theme, color: string, lightPct: number, darkPct: number) {
+    const dock = (theme.vars || theme).palette.m3.dock;
+    return {
+        backgroundColor: mixColor(color, lightPct, dock),
+        color,
+        '&:hover': { backgroundColor: mixColor(color, lightPct + 8, dock) },
+        '&:focus-visible': { outline: `2px solid ${color}`, outlineOffset: 2 },
+        ...theme.applyStyles('dark', {
+            backgroundColor: mixColor(color, darkPct, dock),
+            '&:hover': { backgroundColor: mixColor(color, darkPct + 8, dock) },
+        }),
+    };
+}
+
 const UtilityPill = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'active' && prop !== 'sheet' && prop !== 'tone',
+    shouldForwardProp: omitProps('active', 'sheet', 'tone'),
 })<{ active?: boolean; sheet?: boolean; tone: 'help' | 'map' }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
+    const activeMapStyle = {
+        backgroundColor: palette.primary.main,
+        color: palette.primary.contrastText,
+        '&:hover': {
+            backgroundColor: mixColor(palette.primary.main, 88, palette.primary.contrastText),
+        },
+    };
 
     return {
         alignItems: 'center',
@@ -204,82 +175,19 @@ const UtilityPill = styled(ButtonBase, {
         transition: theme.transitions.create([ 'background-color', 'color', 'transform' ], {
             duration: theme.transitions.duration.shortest,
         }),
-        '&:active': {
-            transform: 'scale(0.98)',
-        },
+        '&:active': { transform: 'scale(0.98)' },
         '@media (prefers-reduced-motion: reduce)': {
             transition: 'none',
-            '&:active': {
-                transform: 'none',
-            },
+            '&:active': { transform: 'none' },
         },
-
         variants: [
-            {
-                props: { sheet: true },
-                style: {
-                    gap: theme.spacing(1),
-                    height: 44,
-                },
-            },
-            {
-                props: { tone: 'map' },
-                style: {
-                    backgroundColor: mixColor(palette.primary.main, 12, palette.m3.dock),
-                    color: palette.primary.main,
-                    '&:hover': {
-                        backgroundColor: mixColor(palette.primary.main, 20, palette.m3.dock),
-                    },
-                    '&:focus-visible': {
-                        outline: `2px solid ${palette.primary.main}`,
-                        outlineOffset: 2,
-                    },
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: mixColor(palette.primary.main, 16, palette.m3.dock),
-                        '&:hover': {
-                            backgroundColor: mixColor(palette.primary.main, 24, palette.m3.dock),
-                        },
-                    }),
-                },
-            },
+            { props: { sheet: true }, style: { gap: theme.spacing(1), height: 44 } },
+            { props: { tone: 'map' }, style: tonalPill(theme, palette.primary.main, 12, 16) },
             {
                 props: { active: true, tone: 'map' },
-                style: {
-                    backgroundColor: palette.primary.main,
-                    color: palette.primary.contrastText,
-                    '&:hover': {
-                        backgroundColor:
-                            mixColor(palette.primary.main, 88, palette.primary.contrastText),
-                    },
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: palette.primary.main,
-                        '&:hover': {
-                            backgroundColor:
-                                mixColor(palette.primary.main, 88, palette.primary.contrastText),
-                        },
-                    }),
-                },
+                style: { ...activeMapStyle, ...theme.applyStyles('dark', activeMapStyle) },
             },
-            {
-                props: { tone: 'help' },
-                style: {
-                    backgroundColor: mixColor(palette.error.main, 13, palette.m3.dock),
-                    color: palette.error.main,
-                    '&:hover': {
-                        backgroundColor: mixColor(palette.error.main, 21, palette.m3.dock),
-                    },
-                    '&:focus-visible': {
-                        outline: `2px solid ${palette.error.main}`,
-                        outlineOffset: 2,
-                    },
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: mixColor(palette.error.main, 18, palette.m3.dock),
-                        '&:hover': {
-                            backgroundColor: mixColor(palette.error.main, 26, palette.m3.dock),
-                        },
-                    }),
-                },
-            },
+            { props: { tone: 'help' }, style: tonalPill(theme, palette.error.main, 13, 18) },
         ],
     };
 }) as ExtendButtonBase<

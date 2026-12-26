@@ -10,11 +10,15 @@ import { usePathname } from 'next/navigation';
 import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import AppsIcon from '@mui/icons-material/Apps';
+import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
+import Divider from '@mui/material/Divider';
+import Drawer from '@mui/material/Drawer';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import HomeIcon from '@mui/icons-material/Home';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import List from '@mui/material/List';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -24,36 +28,31 @@ import type { MobileNavigationTab, NavigationShiftStatus,
     SecondaryNavigationData } from '../lib/navigationTypes';
 import { Badge } from '../components/Badge';
 import { EmergencyContactDialog } from '../components/EventBannerChrome';
-import { MobileMoreSheet } from './MobileMoreSheet';
-import { floatingPillShadow } from '../lib/scheduleStyles';
+import { NavigationUtilityRow } from './NavigationUtilityRow';
+import { SecondaryNavigationItems, kShiftStatusStyles } from './NavigationItem';
+import { floatingPillShadow, omitProps } from '../lib/scheduleStyles';
 import { getActiveMobileTab, getRelativeNavigationPath,
     getSchedulePath } from '../lib/navigationTypes';
 import { pluralize } from '../lib/format';
 
 import { kPillBorderRadius } from '../Constants';
 
-/**
- * Props accepted by the route-aware <MobileNavigationBar> client component.
- */
-interface MobileNavigationBarProps {
-    data?: SecondaryNavigationData;
-}
+const kMobileShiftAriaLabels: Record<NavigationShiftStatus, string> = {
+    active: 'Your schedule (active shift)',
+    imminent: 'Your schedule (upcoming shift within 15 minutes)',
+    upcoming: 'Your schedule (upcoming shift)',
+};
 
 /**
  * Route-aware mobile floating pill bar hidden when `data` is unavailable (e.g. 401/403/404
- * pages), rendering active-only labels and the `<MobileMoreSheet>` bottom drawer.
+ * pages), rendering active-only labels and the More bottom drawer.
  */
-export function MobileNavigationBar(props: MobileNavigationBarProps) {
+export function MobileNavigationBar(props: { data?: SecondaryNavigationData }) {
     if (!props.data)
         return null;
-
     return <MobileNavigationBarContent data={props.data} />;
 }
 
-/**
- * Renders the mobile floating navigation pill bar, More sheet, and direct emergency dialog once
- * authenticated navigation data is available.
- */
 function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
     const { data } = props;
     const pathname = usePathname();
@@ -63,12 +62,12 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
 
     const slug = data.eventSlug;
     const relativePathname = getRelativeNavigationPath(pathname, slug);
-    const activeTab = getActiveMobileTab(relativePathname);
-    const displayTab = moreOpen ? 'more' : activeTab;
+    const displayTab = moreOpen ? 'more' : getActiveMobileTab(relativePathname);
     const pendingHelpRequests = data.pendingHelpRequests ?? 0;
     const unreadDutyBook = data.unreadDutyBook ?? 0;
     const shiftStatus = data.shiftStatus;
-    const shiftBadgeConfig = shiftStatus ? kMobileShiftBadgeConfig[shiftStatus] : undefined;
+    const shiftStyle = shiftStatus ? kShiftStatusStyles[shiftStatus] : undefined;
+    const hasUtilityRow = data.hasMap || !!data.emergencyHref;
 
     const moreDetailParts: string[] = [];
     if (pendingHelpRequests > 0)
@@ -82,26 +81,18 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
         ? `More (${moreDetailParts.join(', ')})`
         : undefined;
 
+    const moreSurface = displayTab === 'more' ? 'secondary' : 'floatingNav';
     const moreBadge = pendingHelpRequests > 0 ? (
-        <Badge
-            animation="pulse"
-            count={pendingHelpRequests}
-            max={9}
-            severity="error"
-            surface={displayTab === 'more' ? 'secondary' : 'floatingNav'}>
+        <Badge animation="pulse" count={pendingHelpRequests} max={9} severity="error"
+               surface={moreSurface}>
             <AppsIcon fontSize="small" />
         </Badge>
     ) : unreadDutyBook > 0 ? (
-        <Badge
-            count={unreadDutyBook}
-            max={9}
-            severity={displayTab === 'more' ? 'primary' : 'secondary'}
-            surface={displayTab === 'more' ? 'secondary' : 'floatingNav'}>
+        <Badge count={unreadDutyBook} max={9}
+               severity={displayTab === 'more' ? 'primary' : 'secondary'} surface={moreSurface}>
             <AppsIcon fontSize="small" />
         </Badge>
-    ) : (
-        <AppsIcon fontSize="small" />
-    );
+    ) : <AppsIcon fontSize="small" />;
 
     const tabs: {
         ariaLabel?: string;
@@ -121,12 +112,12 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
         {
             id: 'schedule',
             label: 'Schedule',
-            ariaLabel: shiftBadgeConfig?.ariaLabel ?? 'Your schedule',
+            ariaLabel: shiftStatus ? kMobileShiftAriaLabels[shiftStatus] : 'Your schedule',
             segment: '/schedule',
             icon: (
                 <Badge
-                    animation={shiftBadgeConfig?.animation ?? 'none'}
-                    severity={shiftBadgeConfig?.severity ?? 'warning'}
+                    animation={shiftStyle?.animation ?? 'none'}
+                    severity={shiftStyle?.severity ?? 'warning'}
                     surface={displayTab === 'schedule' ? 'secondary' : 'floatingNav'}
                     variant="dot"
                     visible={!!shiftStatus}>
@@ -142,13 +133,10 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
                 ? <EventNoteIcon fontSize="small" />
                 : <EventNoteOutlinedIcon fontSize="small" />,
         },
-        {
-            id: 'more',
-            label: 'More',
-            ariaLabel: moreAriaLabel,
-            icon: moreBadge,
-        },
+        { id: 'more', label: 'More', ariaLabel: moreAriaLabel, icon: moreBadge },
     ];
+
+    const closeMore = () => setMoreOpen(false);
 
     return (
         <>
@@ -163,14 +151,11 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
                 viewTransitionName: 'schedule-mobile-nav',
                 zIndex: 'appBar',
             }}>
-                <FloatingPill component="nav" aria-label="Primary navigation" elevation={0}>
+                <FloatingPill aria-label="Primary navigation" component="nav" elevation={0}>
                     { tabs.map(tab => {
                         const active = displayTab === tab.id;
                         const href = tab.segment !== undefined
                             ? getSchedulePath(slug, tab.segment)
-                            : undefined;
-                        const handleMore = tab.id === 'more'
-                            ? () => setMoreOpen(true)
                             : undefined;
 
                         return (
@@ -178,29 +163,51 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
                                 key={tab.id}
                                 active={active}
                                 aria-current={href && active ? 'page' : undefined}
-                                aria-expanded={!href && handleMore ? active : undefined}
-                                aria-haspopup={!href && handleMore ? 'dialog' : undefined}
+                                aria-expanded={!href ? active : undefined}
+                                aria-haspopup={!href ? 'dialog' : undefined}
                                 aria-label={tab.ariaLabel ?? tab.label}
                                 {...(href
                                     ? { component: Link, href }
-                                    : { onClick: handleMore })}>
+                                    : { onClick: () => setMoreOpen(true) })}>
                                 {tab.icon}
-                                { active &&
-                                    <Typography variant="caption">
-                                        {tab.label}
-                                    </Typography> }
+                                { active && <Typography variant="caption">{tab.label}</Typography> }
                             </NavPillButton>
                         );
                     }) }
                 </FloatingPill>
             </Stack>
 
-            <MobileMoreSheet
-                data={data}
-                onClose={() => setMoreOpen(false)}
-                onOpenHelp={() => setHelpOpen(true)}
-                open={moreOpen}
-                relativePathname={relativePathname} />
+            <Drawer anchor="bottom" onClose={closeMore} open={moreOpen}>
+                <Box sx={{ p: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+                    <Box aria-hidden="true" sx={{
+                        bgcolor: 'divider',
+                        borderRadius: `${kPillBorderRadius}px`,
+                        height: 4,
+                        mb: 1,
+                        mx: 'auto',
+                        width: 36,
+                    }} />
+                    { hasUtilityRow &&
+                        <>
+                            <NavigationUtilityRow
+                                emergencyHref={data.emergencyHref}
+                                eventSlug={slug}
+                                hasMap={data.hasMap}
+                                onHelpAction={() => { closeMore(); setHelpOpen(true); }}
+                                onNavigate={closeMore}
+                                relativePathname={relativePathname}
+                                variant="sheet" />
+                            <Divider sx={{ my: 1 }} />
+                        </> }
+                    <List disablePadding>
+                        <SecondaryNavigationItems
+                            data={data}
+                            onNavigate={closeMore}
+                            relativePathname={relativePathname}
+                            sheet />
+                    </List>
+                </Box>
+            </Drawer>
 
             { !!data.emergencyHref &&
                 <EmergencyContactDialog
@@ -211,55 +218,19 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
     );
 }
 
-/**
- * Presentation attributes for each live shift status dot in mobile navigation.
- */
-const kMobileShiftBadgeConfig: Record<NavigationShiftStatus, {
-    animation: 'breathe' | 'none' | 'pulse';
-    ariaLabel: string;
-    severity: 'success' | 'warning';
-}> = {
-    active: {
-        animation: 'breathe',
-        ariaLabel: 'Your schedule (active shift)',
-        severity: 'success',
-    },
-    imminent: {
-        animation: 'pulse',
-        ariaLabel: 'Your schedule (upcoming shift within 15 minutes)',
-        severity: 'warning',
-    },
-    upcoming: {
-        animation: 'none',
-        ariaLabel: 'Your schedule (upcoming shift)',
-        severity: 'warning',
-    },
-};
+const FloatingPill = styled(Paper)(({ theme }) => ({
+    alignItems: 'center',
+    backgroundColor: (theme.vars || theme).palette.m3.floatingNav,
+    borderRadius: kPillBorderRadius,
+    display: 'inline-flex',
+    gap: theme.spacing(0.5),
+    padding: theme.spacing(0.75),
+    pointerEvents: 'auto',
+    ...floatingPillShadow(theme, 'nav'),
+})) as typeof Paper;
 
-/**
- * Elevated M3 Expressive floating navigation pill container.
- */
-const FloatingPill = styled(Paper)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: palette.m3.floatingNav,
-        borderRadius: kPillBorderRadius,
-        display: 'inline-flex',
-        gap: theme.spacing(0.5),
-        padding: theme.spacing(0.75),
-        pointerEvents: 'auto',
-        ...floatingPillShadow(theme, 'nav'),
-    };
-}) as typeof Paper;
-
-/**
- * Individual destination button inside the floating pill. Displays only an icon when inactive, and
- * expands into a `secondaryContainer` pill with its label when active.
- */
 const NavPillButton = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'active',
+    shouldForwardProp: omitProps('active'),
 })<{ active: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -272,20 +243,17 @@ const NavPillButton = styled(ButtonBase, {
         height: 40,
         justifyContent: 'center',
         minWidth: 44,
-        paddingLeft: theme.spacing(1.25),
-        paddingRight: theme.spacing(1.25),
+        paddingInline: theme.spacing(1.25),
         transition: theme.transitions.create([ 'background-color', 'color', 'padding' ], {
             duration: theme.transitions.duration.shorter,
         }),
-
         variants: [
             {
                 props: { active: true },
                 style: {
                     backgroundColor: palette.secondary.main,
                     color: palette.secondary.contrastText,
-                    paddingLeft: theme.spacing(2),
-                    paddingRight: theme.spacing(2),
+                    paddingInline: theme.spacing(2),
                 },
             },
         ],

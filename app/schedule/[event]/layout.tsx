@@ -30,13 +30,9 @@ import { kCspNonceHeader } from '@lib/ContentSecurityPolicy';
 import { kDefaultCheckInRateSeconds, kDefaultThemeColor, kDesktopMaxWidthPx,
     kDesktopMenuWidthPx, kSheetBorderRadiusPx } from './Constants';
 
-/**
- * Loads event access and renders `<ApplicationBar>` alongside the user's account menu.
- */
 async function ScheduleApplicationBar(props: { checkInRateSeconds: number; eventSlug: string }) {
     const scheduleContext = await getScheduleAccess(props.eventSlug);
     const user = scheduleContext?.user ?? (await getAuthenticationContext()).user;
-
     const { hotelBookings, hotelDismissed, ticket, ticketDismissed } = scheduleContext
         ? await getVolunteerOverviewTileStatus(scheduleContext.event, scheduleContext.user.id)
         : { hotelBookings: [], hotelDismissed: false, ticket: undefined, ticketDismissed: false };
@@ -46,7 +42,6 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
         false;
     const hasHotelRoom = hotelBookings.length > 0;
     const hasTicket = !!ticket;
-    const hasDismissedTiles = (hasHotelRoom && hotelDismissed) || (hasTicket && ticketDismissed);
     const simulatedTime = scheduleContext && scheduleContext.timeOffsetSource !== 'none'
         ? {
             href: hasDevelopment
@@ -56,61 +51,50 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
             source: scheduleContext.timeOffsetSource,
         }
         : undefined;
-    const timeOffsetMs = scheduleContext?.hasTimeOffset
-        ? scheduleContext.currentTime.epochMilliseconds - Date.now()
-        : 0;
 
     return (
         <>
-            { !!scheduleContext &&
-                <ScheduleOfflineSync eventSlug={scheduleContext.event.slug} /> }
+            { !!scheduleContext && <ScheduleOfflineSync eventSlug={scheduleContext.event.slug} /> }
             <ApplicationBar
                 accountMenu={
-                    <AccountMenuButton avatarUrl={user?.avatarUrl}
-                                       eventSlug={scheduleContext?.event.slug}
-                                       hasDevelopment={hasDevelopment}
-                                       hasDismissedTiles={hasDismissedTiles}
-                                       hasHotelRoom={hasHotelRoom}
-                                       hasTicket={hasTicket}
-                                       signedIn={!!user}
-                                       userName={user?.name} />
+                    <AccountMenuButton
+                        avatarUrl={user?.avatarUrl}
+                        eventSlug={scheduleContext?.event.slug}
+                        hasDevelopment={hasDevelopment}
+                        hasDismissedTiles={
+                            (hasHotelRoom && hotelDismissed) || (hasTicket && ticketDismissed)
+                        }
+                        hasHotelRoom={hasHotelRoom}
+                        hasTicket={hasTicket}
+                        signedIn={!!user}
+                        userName={user?.name} />
                 }
                 checkInRateSeconds={props.checkInRateSeconds}
                 eventSlug={scheduleContext?.event.slug ?? props.eventSlug}
                 searchEnabled={Boolean(scheduleContext)}
                 simulatedTime={simulatedTime}
-                timeOffsetMs={timeOffsetMs} />
+                timeOffsetMs={scheduleContext?.hasTimeOffset
+                    ? scheduleContext.currentTime.epochMilliseconds - Date.now()
+                    : 0} />
         </>
     );
 }
 
-/**
- * Reads and validates the cached `theme-color` setting, falling back to `kDefaultThemeColor`.
- */
 async function readValidatedThemeColor(): Promise<string> {
     return resolveThemeColor((await readSetting('theme-color')) ?? kDefaultThemeColor);
 }
 
 /**
- * Generates viewport metadata matching the schedule portal's default dark tonal shell surface so
- * installed PWAs tint the system status and navigation bars instead of falling back to the
- * manifest's static colour. Client-side overrides (Light / System) are synced by
- * `<ScheduleThemeColorSync>`.
+ * Generates viewport metadata matching the schedule portal’s default dark tonal shell surface.
  */
 export async function generateViewport(): Promise<Viewport> {
-    const themeColor = await readValidatedThemeColor();
-    const scheme = computeM3ColorScheme(themeColor);
-
-    return {
-        colorScheme: 'dark light',
-        themeColor: scheme.dark.shell,
-    };
+    const scheme = computeM3ColorScheme(await readValidatedThemeColor());
+    return { colorScheme: 'dark light', themeColor: scheme.dark.shell };
 }
 
 /**
- * Layout for the volunteer schedule portal. Renders a sticky desktop sidebar beside the pill
- * header dock and rounded content sheet on wide viewports, and an edge-to-edge top-rounded sheet
- * with floating bottom pill navigation on mobile.
+ * Layout for the volunteer schedule portal: sticky desktop sidebar + content sheet on wide
+ * viewports, and edge-to-edge top-rounded sheet with floating bottom pill navigation on mobile.
  */
 export default async function ScheduleLayout(props: LayoutProps<'/schedule/[event]'>) {
     const [
@@ -126,13 +110,11 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule/[even
     ]);
 
     const navigationData = await getNavigationData(eventSlug);
-
-    const nonce = requestHeaders.get(kCspNonceHeader) ?? undefined;
     const configuredCheckInRateSeconds = rawCheckInRateSeconds ?? kDefaultCheckInRateSeconds;
-    const scheme = computeM3ColorScheme(themeColor);
 
     return (
-        <ScheduleTheme nonce={nonce} scheme={scheme} themeColor={themeColor}>
+        <ScheduleTheme nonce={requestHeaders.get(kCspNonceHeader) ?? undefined}
+                       scheme={computeM3ColorScheme(themeColor)} themeColor={themeColor}>
             <ScheduleToastProvider>
                 <NuqsAdapter>
                     <ScheduleAutoRefresh intervalSeconds={configuredCheckInRateSeconds} />

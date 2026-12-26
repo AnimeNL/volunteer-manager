@@ -16,56 +16,27 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import { ScheduleSearchBar } from '../search/ScheduleSearchBar';
-import { mixColor } from '../lib/scheduleStyles';
+import { mixColor, omitProps } from '../lib/scheduleStyles';
 
 import { kHeaderBarHeightPx, kPillBorderRadius } from '../Constants';
 
-/**
- * Simulated clock indicator rendered when global dry-run mode or a personal time offset is active.
- */
 interface SimulatedTimeIndicator {
     href?: string;
     label: string;
     source: 'dry-run' | 'user';
 }
 
-/**
- * Props accepted by the `<ApplicationBar>` component.
- */
 interface ApplicationBarProps {
-    /**
-     * Account menu button rendered beside the search dock from the Server Component layout.
-     */
     accountMenu: React.ReactNode;
-
-    /**
-     * Configured check-in cadence used as the client-side search index staleness window.
-     */
     checkInRateSeconds: number;
-
-    /**
-     * Event slug currently viewed by the volunteer.
-     */
     eventSlug: string;
-
-    /**
-     * Whether live search is active for the current visitor (requires authenticated event access).
-     */
     searchEnabled: boolean;
-
-    /**
-     * Active simulated clock metadata when global dry-run mode or a per-user override is in effect.
-     */
     simulatedTime?: SimulatedTimeIndicator;
-
-    /**
-     * Offset in milliseconds between the portal's simulated clock and wall-clock time.
-     */
     timeOffsetMs?: number;
 }
 
 const SimulatedTimeSurface = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'interactive' && prop !== 'source',
+    shouldForwardProp: omitProps('interactive', 'source'),
 })<{ interactive: boolean; source: 'dry-run' | 'user' }>(({ interactive, source, theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -80,16 +51,13 @@ const SimulatedTimeSurface = styled(ButtonBase, {
         textDecoration: 'none',
         userSelect: 'none',
         whiteSpace: 'nowrap',
-        ...(interactive ? {
+        ...(interactive && {
             cursor: 'pointer',
             transition: theme.transitions.create('background-color', {
                 duration: theme.transitions.duration.shorter,
             }),
-            '&:focus-visible': {
-                outline: `2px solid ${palette.primary.main}`,
-                outlineOffset: 2,
-            },
-        } : undefined),
+            '&:focus-visible': { outline: `2px solid ${palette.primary.main}`, outlineOffset: 2 },
+        }),
         ...(source === 'dry-run' ? {
             backgroundColor: mixColor(palette.warning.main, 16, palette.m3.dock),
             color: palette.warning.dark,
@@ -118,33 +86,42 @@ const SimulatedTimeSurface = styled(ButtonBase, {
     };
 }) as ExtendButtonBase<ButtonBaseTypeMap<{ interactive: boolean; source: 'dry-run' | 'user' }>>;
 
-/**
- * Outer M3 Expressive search pill dock and circular account button for the schedule portal.
- */
+/** Outer M3 Expressive search pill dock and circular account button for the schedule portal. */
 export function ApplicationBar(props: ApplicationBarProps) {
     const {
         accountMenu, checkInRateSeconds, eventSlug, searchEnabled, simulatedTime,
         timeOffsetMs = 0,
     } = props;
 
-    const simulatedTimeAriaLabel = simulatedTime
-        ? (simulatedTime.source === 'dry-run'
-            ? `Dry run simulated time: ${simulatedTime.label}`
-            : `Custom simulated time: ${simulatedTime.label}`)
-        : undefined;
-
-    const simulatedTimeContent = simulatedTime && (
-        <>
-            <ScienceOutlinedIcon fontSize="small" />
-            <Typography component="span" sx={{ fontWeight: 600 }} variant="caption">
-                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                    { simulatedTime.source === 'dry-run' && 'Dry run · ' }
-                    { simulatedTime.source === 'user' && 'Custom · ' }
-                </Box>
-                {simulatedTime.label}
-            </Typography>
-        </>
-    );
+    const simulatedTimeNode = simulatedTime ? (() => {
+        const sourceLabel = simulatedTime.source === 'dry-run' ? 'Dry run' : 'Custom';
+        const pill = (
+            <SimulatedTimeSurface
+                aria-label={`${sourceLabel} simulated time: ${simulatedTime.label}`}
+                interactive={!!simulatedTime.href}
+                source={simulatedTime.source}
+                {...(simulatedTime.href
+                    ? { component: Link, href: simulatedTime.href }
+                    : { component: 'div' })}>
+                <ScienceOutlinedIcon fontSize="small" />
+                <Typography component="span" sx={{ fontWeight: 600 }} variant="caption">
+                    <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                        {sourceLabel} ·{' '}
+                    </Box>
+                    {simulatedTime.label}
+                </Typography>
+                { !!simulatedTime.href &&
+                    <TuneOutlinedIcon sx={{
+                        display: { xs: 'none', sm: 'inline-flex' },
+                        fontSize: 15,
+                        opacity: 0.8,
+                    }} /> }
+            </SimulatedTimeSurface>
+        );
+        return simulatedTime.href
+            ? <Tooltip title="Adjust simulated time in Settings">{pill}</Tooltip>
+            : pill;
+    })() : null;
 
     return (
         <Stack component="header" direction="row" spacing={1.5} sx={{
@@ -159,31 +136,7 @@ export function ApplicationBar(props: ApplicationBarProps) {
                 eventSlug={eventSlug}
                 searchEnabled={searchEnabled}
                 timeOffsetMs={timeOffsetMs} />
-            { !!simulatedTime && !!simulatedTime.href &&
-                <Tooltip title="Adjust simulated time in Settings">
-                    <SimulatedTimeSurface
-                        aria-label={simulatedTimeAriaLabel}
-                        component={Link}
-                        href={simulatedTime.href}
-                        interactive
-                        source={simulatedTime.source}>
-                        {simulatedTimeContent}
-                        <TuneOutlinedIcon
-                            sx={{
-                                display: { xs: 'none', sm: 'inline-flex' },
-                                fontSize: 15,
-                                opacity: 0.8,
-                            }} />
-                    </SimulatedTimeSurface>
-                </Tooltip> }
-            { !!simulatedTime && !simulatedTime.href &&
-                <SimulatedTimeSurface
-                    aria-label={simulatedTimeAriaLabel}
-                    component="div"
-                    interactive={false}
-                    source={simulatedTime.source}>
-                    {simulatedTimeContent}
-                </SimulatedTimeSurface> }
+            {simulatedTimeNode}
             {accountMenu}
         </Stack>
     );

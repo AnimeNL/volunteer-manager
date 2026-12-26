@@ -5,14 +5,9 @@
 
 import { useEffect } from 'react';
 
-/**
- * Cache Storage name shared with `public/sw.js` for the volunteer's offline schedule snapshot.
- */
 const kOfflineScheduleCacheName = 'schedule-offline-v1';
 
-/**
- * Removes any locally cached offline schedule snapshots (for example, when signing out).
- */
+/** Removes any locally cached offline schedule snapshots (for example, when signing out). */
 export async function clearOfflineScheduleCache(): Promise<void> {
     try {
         if (typeof caches !== 'undefined')
@@ -22,21 +17,13 @@ export async function clearOfflineScheduleCache(): Promise<void> {
     }
 }
 
-/**
- * Props accepted by `<ScheduleOfflineSync>`.
- */
-interface ScheduleOfflineSyncProps {
-    eventSlug: string;
-}
-
 let swRegistrationPromise: Promise<ServiceWorkerRegistration> | undefined;
 
 /**
- * Renderless client leaf mounted only for signed-in volunteers. Registers the root service worker
- * (`public/sw.js`) and requests background refreshes of the volunteer's pure-HTML offline schedule
- * snapshot (throttled inside the service worker across tabs and PWA launches).
+ * Renderless client leaf mounted only for signed-in volunteers. Registers `public/sw.js` and
+ * requests background refreshes of the pure-HTML offline schedule snapshot.
  */
-export function ScheduleOfflineSync(props: ScheduleOfflineSyncProps) {
+export function ScheduleOfflineSync(props: { eventSlug: string }) {
     const { eventSlug } = props;
 
     useEffect(() => {
@@ -48,7 +35,6 @@ export function ScheduleOfflineSync(props: ScheduleOfflineSyncProps) {
         async function refreshSnapshot(force: boolean) {
             if (cancelled || navigator.onLine === false)
                 return;
-
             try {
                 const registration = await navigator.serviceWorker.ready;
                 if (!cancelled && registration.active) {
@@ -83,13 +69,9 @@ export function ScheduleOfflineSync(props: ScheduleOfflineSyncProps) {
             if (document.visibilityState === 'visible')
                 void refreshSnapshot(/* force= */ false);
         };
-
-        const handleOnline = () => {
-            void refreshSnapshot(/* force= */ true);
-        };
+        const handleOnline = () => void refreshSnapshot(/* force= */ true);
 
         void initialise();
-
         window.addEventListener('online', handleOnline);
         document.addEventListener('visibilitychange', handleVisible);
 

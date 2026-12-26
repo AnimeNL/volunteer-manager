@@ -4,268 +4,140 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { createContext, useContext, useId, useSyncExternalStore } from 'react';
 
 import type { ExtendButtonBase } from '@mui/material/ButtonBase';
 import type { ListItemButtonTypeMap } from '@mui/material/ListItemButton';
-import Collapse from '@mui/material/Collapse';
-import IconButton from '@mui/material/IconButton';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
+import BookIcon from '@mui/icons-material/Book';
+import BookOutlinedIcon from '@mui/icons-material/BookOutlined';
+import GroupIcon from '@mui/icons-material/Group';
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
+import InfoIcon from '@mui/icons-material/Info';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import ListItemButton, { listItemButtonClasses } from '@mui/material/ListItemButton';
 import ListItemIcon, { listItemIconClasses } from '@mui/material/ListItemIcon';
 import ListItemText, { listItemTextClasses } from '@mui/material/ListItemText';
+import NotListedLocationIcon from '@mui/icons-material/NotListedLocation';
+import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocationOutlined';
 import { styled } from '@mui/material/styles';
 
-import { ExpandChevron } from '../components/ScheduleRowPrimitives';
-import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
-import { mixColor } from '../lib/scheduleStyles';
+import type { NavigationShiftStatus, SecondaryNavigationData,
+    SecondaryNavigationId } from '../lib/navigationTypes';
+import { Badge } from '../components/Badge';
+import { getSchedulePath, isNavigationPathActive,
+    kSecondaryNavigationItems } from '../lib/navigationTypes';
+import { mixColor, omitProps } from '../lib/scheduleStyles';
 
 import { kPillBorderRadius } from '../Constants';
 
-/**
- * Context indicating whether navigation items are rendered inside the mobile More bottom sheet.
- */
-const NavigationSheetContext = createContext<boolean>(false);
+/** Shared badge animation and severity per live shift status across desktop and mobile nav. */
+export const kShiftStatusStyles: Record<NavigationShiftStatus, {
+    animation: 'breathe' | 'none' | 'pulse';
+    severity: 'success' | 'warning';
+}> = {
+    active: { animation: 'breathe', severity: 'success' },
+    imminent: { animation: 'pulse', severity: 'warning' },
+    upcoming: { animation: 'none', severity: 'warning' },
+};
 
-/**
- * Wraps navigation items rendered inside the mobile More bottom sheet so children receive taller
- * touch targets without threading a `sheet` prop through every intermediate component.
- */
-export function NavigationSheetList(props: React.PropsWithChildren) {
-    return (
-        <NavigationSheetContext value={true}>
-            <List disablePadding>
-                {props.children}
-            </List>
-        </NavigationSheetContext>
-    );
-}
-
-/**
- * Props accepted by the <NavigationLink> component.
- */
 interface NavigationLinkProps {
-    /**
-     * Filled icon rendered when the item is active. Defaults to `icon`.
-     */
     activeIcon?: React.ReactNode;
-
-    /**
-     * Whether the row hosts a trailing secondary action button inside a `<ListItem>`.
-     */
     hasAction?: boolean;
-
-    /**
-     * Destination URL for the navigation item.
-     */
     href: string;
-
-    /**
-     * Default icon rendered when the item is inactive.
-     */
     icon: React.ReactNode;
-
-    /**
-     * Primary label shown on the navigation row.
-     */
     label: string;
-
-    /**
-     * Optional click handler (e.g. closing the mobile More sheet on navigation).
-     */
     onClick?: () => void;
-
-    /**
-     * Whether this navigation item corresponds to the active route.
-     */
     selected?: boolean;
-
-    /**
-     * Optional trailing indicator rendered at the right edge of the navigation pill.
-     */
+    sheet?: boolean;
     trailing?: React.ReactNode;
 }
 
-/**
- * Single full-pill navigation link shared across the desktop sidebar and mobile More sheet.
- */
+/** Single full-pill navigation link shared across the desktop sidebar and mobile More sheet. */
 export function NavigationLink(props: NavigationLinkProps) {
-    const sheet = useContext(NavigationSheetContext);
     const icon = props.selected && props.activeIcon ? props.activeIcon : props.icon;
 
     return (
         <NavigationPill component={Link} hasAction={props.hasAction} href={props.href}
-                        onClick={props.onClick} selected={props.selected} sheet={sheet}>
+                        onClick={props.onClick} selected={props.selected} sheet={props.sheet}>
             <ListItemIcon>{icon}</ListItemIcon>
             <ListItemText primary={props.label} slotProps={{ primary: { variant: 'body2' } }} />
-            { props.trailing }
+            {props.trailing}
         </NavigationPill>
     );
 }
 
 /**
- * Sub-item rendered inside an <ExpandableNavigationSection>.
+ * Renders the secondary schedule routes (Duty book, Help requests, Knowledge base, and Volunteers)
+ * shared between the desktop sidebar and mobile More bottom sheet.
  */
-interface NavigationSubItem {
-    href: string;
-    key: string | number;
-    label: string;
-    selected: boolean;
-    trailing?: React.ReactNode;
-}
+export function SecondaryNavigationItems(props: {
+    data: SecondaryNavigationData;
+    onNavigate?: () => void;
+    relativePathname: string;
+    sheet?: boolean;
+}) {
+    const { data, onNavigate, relativePathname, sheet } = props;
+    const {
+        eventSlug, hasDutyBook, hasHelpRequests, hasKnowledgeBase, pendingHelpRequests,
+        unreadDutyBook,
+    } = data;
 
-/**
- * Builds a `NavigationSubItem` with a schedule-scoped `href` and active-path check.
- */
-export function createNavigationSubItem(
-    eventSlug: string,
-    relativePathname: string,
-    path: string,
-    key: string | number,
-    label: string,
-    trailing?: React.ReactNode): NavigationSubItem
-{
-    return {
-        href: getSchedulePath(eventSlug, path),
-        key,
-        label,
-        selected: isNavigationPathActive(relativePathname, path),
-        trailing,
+    const dutyBookSelected = isNavigationPathActive(relativePathname, '/duty-book');
+    const helpRequestsSelected = isNavigationPathActive(relativePathname, '/help-requests');
+
+    const presentation: Record<SecondaryNavigationId, {
+        activeIcon: React.ReactNode;
+        icon: React.ReactNode;
+        trailing?: React.ReactNode;
+        visible: boolean;
+    }> = {
+        'duty-book': {
+            activeIcon: <BookIcon fontSize="small" />,
+            icon: <BookOutlinedIcon fontSize="small" />,
+            trailing: (unreadDutyBook ?? 0) > 0 ? (
+                <Badge count={unreadDutyBook}
+                       severity={dutyBookSelected ? 'primary' : 'secondary'}
+                       surface={dutyBookSelected ? 'secondary' : 'shell'} />
+            ) : undefined,
+            visible: hasDutyBook,
+        },
+        'help-requests': {
+            activeIcon: <NotListedLocationIcon fontSize="small" />,
+            icon: <NotListedLocationOutlinedIcon fontSize="small" />,
+            trailing: (pendingHelpRequests ?? 0) > 0 ? (
+                <Badge animation="pulse" count={pendingHelpRequests} severity="error"
+                       surface={helpRequestsSelected ? 'secondary' : 'shell'} />
+            ) : undefined,
+            visible: hasHelpRequests,
+        },
+        knowledge: {
+            activeIcon: <InfoIcon fontSize="small" />,
+            icon: <InfoOutlinedIcon fontSize="small" />,
+            visible: hasKnowledgeBase,
+        },
+        volunteers: {
+            activeIcon: <GroupIcon fontSize="small" />,
+            icon: <GroupOutlinedIcon fontSize="small" />,
+            visible: true,
+        },
     };
-}
-
-const kNavSectionStoragePrefix = 'schedule-nav-expand-';
-const kNavSectionListeners = new Set<() => void>();
-
-function getNavSectionStorageKey(sectionId: string): string {
-    return `${kNavSectionStoragePrefix}${sectionId}`;
-}
-
-function subscribeNavSectionExpanded(callback: () => void): () => void {
-    kNavSectionListeners.add(callback);
-
-    const handleStorage = (event: StorageEvent) => {
-        if (event.key === null || event.key.startsWith(kNavSectionStoragePrefix))
-            callback();
-    };
-
-    window.addEventListener('storage', handleStorage);
-    return () => {
-        kNavSectionListeners.delete(callback);
-        window.removeEventListener('storage', handleStorage);
-    };
-}
-
-function readNavSectionExpandedSnapshot(sectionId: string): boolean {
-    try {
-        return window.localStorage.getItem(getNavSectionStorageKey(sectionId)) !== 'false';
-    } catch {
-        return true;
-    }
-}
-
-function writeNavSectionExpanded(sectionId: string, expanded: boolean): void {
-    try {
-        window.localStorage.setItem(getNavSectionStorageKey(sectionId), String(expanded));
-    } catch {
-        // Ignore storage errors in restricted browsing contexts.
-    }
-
-    for (const listener of kNavSectionListeners)
-        listener();
-}
-
-/**
- * Props accepted by the <ExpandableNavigationSection> component.
- */
-interface ExpandableNavigationSectionProps {
-    activeIcon: React.ReactNode;
-    expandLabel: string;
-    href: string;
-    icon: React.ReactNode;
-    items: NavigationSubItem[];
-    label: string;
-    sectionId: 'events';
-    selected: boolean;
-}
-
-/**
- * Collapsible navigation section with an optional indented sub-menu tree (used for Events / areas
- * in the desktop sidebar), persisting expansion state locally via `localStorage`.
- */
-export function ExpandableNavigationSection(props: ExpandableNavigationSectionProps) {
-    const collapseId = useId();
-    const expanded = useSyncExternalStore(
-        subscribeNavSectionExpanded,
-        () => readNavSectionExpandedSnapshot(props.sectionId),
-        () => true);
-
-    if (!props.items.length) {
-        return (
-            <NavigationLink
-                activeIcon={props.activeIcon}
-                href={props.href}
-                icon={props.icon}
-                label={props.label}
-                selected={props.selected} />
-        );
-    }
-
-    const expandAriaLabel = `${expanded ? 'Collapse' : 'Expand'} ${props.expandLabel}`;
-
-    function handleToggleExpanded() {
-        writeNavSectionExpanded(props.sectionId, !expanded);
-    }
 
     return (
         <>
-            <ListItem
-                disablePadding
-                sx={{ mb: 0.25 }}
-                secondaryAction={
-                    <ExpandButton
-                        aria-controls={expanded ? collapseId : undefined}
-                        aria-expanded={expanded}
-                        aria-label={expandAriaLabel}
-                        edge="end"
-                        onClick={handleToggleExpanded}
-                        selected={props.selected}
-                        size="small">
-                        <ExpandChevron
-                            expanded={expanded}
-                            fontSize="small"
-                            sx={{ color: 'inherit' }} />
-                    </ExpandButton>
-                }>
-                <NavigationLink
-                    activeIcon={props.activeIcon}
-                    hasAction
-                    href={props.href}
-                    icon={props.icon}
-                    label={props.label}
-                    selected={props.selected} />
-            </ListItem>
-
-            <Collapse id={collapseId} in={expanded} unmountOnExit>
-                <List disablePadding sx={{
-                    borderLeft: 2,
-                    borderColor: 'm3.treeLine',
-                    mb: 0.5,
-                    ml: 3.125,
-                    pl: 1.125,
-                }}>
-                    { props.items.map(item => (
-                        <NavigationPill key={item.key} component={Link} href={item.href} nested
-                                        selected={item.selected}>
-                            <ListItemText
-                                primary={item.label}
-                                slotProps={{ primary: { noWrap: true, variant: 'body2' } }} />
-                            { item.trailing }
-                        </NavigationPill>
-                    )) }
-                </List>
-            </Collapse>
+            { kSecondaryNavigationItems.filter(item => presentation[item.id].visible).map(item => {
+                const meta = presentation[item.id];
+                return (
+                    <NavigationLink
+                        key={item.segment}
+                        activeIcon={meta.activeIcon}
+                        href={getSchedulePath(eventSlug, item.segment)}
+                        icon={meta.icon}
+                        label={item.label}
+                        onClick={onNavigate}
+                        selected={isNavigationPathActive(relativePathname, item.segment)}
+                        sheet={sheet}
+                        trailing={meta.trailing} />
+                );
+            }) }
         </>
     );
 }
@@ -274,8 +146,8 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
  * Material Design 3 full-pill navigation item shared across desktop sidebar, nested sub-menus, and
  * mobile More sheet.
  */
-const NavigationPill = styled(ListItemButton, {
-    shouldForwardProp: prop => prop !== 'hasAction' && prop !== 'nested' && prop !== 'sheet',
+export const NavigationPill = styled(ListItemButton, {
+    shouldForwardProp: omitProps('hasAction', 'nested', 'sheet'),
 })<{ hasAction?: boolean; nested?: boolean; sheet?: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -284,77 +156,36 @@ const NavigationPill = styled(ListItemButton, {
         color: palette.text.primary,
         marginBottom: theme.spacing(0.25),
         minHeight: 38,
-        paddingBottom: theme.spacing(0.5),
-        paddingTop: theme.spacing(0.5),
+        paddingBlock: theme.spacing(0.5),
         transition: theme.transitions.create([ 'background-color', 'color' ], {
             duration: theme.transitions.duration.shortest,
         }),
-
-        [`& .${listItemIconClasses.root}`]: {
-            color: palette.text.secondary,
-        },
-
+        [`& .${listItemIconClasses.root}`]: { color: palette.text.secondary },
         [`&.${listItemButtonClasses.selected}`]: {
             backgroundColor: palette.secondary.main,
             color: palette.secondary.contrastText,
             '&:hover': {
-                backgroundColor: mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
+                backgroundColor:
+                    mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
             },
-            [`& .${listItemIconClasses.root}`]: {
-                color: 'inherit',
-            },
-            [`& .${listItemTextClasses.primary}`]: {
-                fontWeight: 600,
-            },
+            [`& .${listItemIconClasses.root}`]: { color: 'inherit' },
+            [`& .${listItemTextClasses.primary}`]: { fontWeight: 600 },
         },
-
         variants: [
             {
                 props: { nested: true },
                 style: {
                     color: palette.text.secondary,
                     minHeight: 32,
-                    paddingBottom: theme.spacing(0.25),
-                    paddingTop: theme.spacing(0.25),
+                    paddingBlock: theme.spacing(0.25),
                 },
             },
-            {
-                props: { sheet: true },
-                style: {
-                    marginBottom: theme.spacing(0.5),
-                    minHeight: 44,
-                },
-            },
+            { props: { sheet: true }, style: { marginBottom: theme.spacing(0.5), minHeight: 44 } },
             {
                 props: { hasAction: true },
-                style: {
-                    marginBottom: 0,
-                    paddingRight: theme.spacing(5),
-                },
+                style: { marginBottom: 0, paddingRight: theme.spacing(5) },
             },
         ],
     };
 }) as ExtendButtonBase<
     ListItemButtonTypeMap<{ hasAction?: boolean; nested?: boolean; sheet?: boolean }>>;
-
-/**
- * Rotating chevron button for expanding or collapsing nested navigation sections.
- */
-const ExpandButton = styled(IconButton, {
-    shouldForwardProp: prop => prop !== 'selected',
-})<{ selected?: boolean }>(({ theme }) => ({
-    color: 'inherit',
-    marginLeft: theme.spacing(0.5),
-    marginRight: theme.spacing(-0.5),
-    opacity: 0.7,
-    padding: theme.spacing(0.25),
-
-    variants: [
-        {
-            props: { selected: true },
-            style: {
-                color: (theme.vars || theme).palette.secondary.contrastText,
-            },
-        },
-    ],
-}));

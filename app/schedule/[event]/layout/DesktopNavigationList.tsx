@@ -3,27 +3,73 @@
 
 'use client';
 
+import Link from '@app/LinkProxy';
+import { useId, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import Box from '@mui/material/Box';
+import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import HomeIcon from '@mui/icons-material/Home';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
 
 import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTypes';
 import { Badge } from '../components/Badge';
-import { ExpandableNavigationSection, NavigationLink,
-    createNavigationSubItem } from './NavigationItem';
+import { ExpandChevron } from '../components/ScheduleRowPrimitives';
+import { NavigationLink, NavigationPill, SecondaryNavigationItems,
+    kShiftStatusStyles } from './NavigationItem';
 import { NavigationUtilityRow } from './NavigationUtilityRow';
-import { SecondaryNavigationItems } from './NavigationList';
 import { getRelativeNavigationPath, getSchedulePath, isExpandableNavigationPathActive,
     isNavigationPathActive, isScheduleNavigationPath,
     kEventsNavigationSegments } from '../lib/navigationTypes';
 import { pluralize } from '../lib/format';
+
+const kEventsExpandedStorageKey = 'schedule-nav-expand-events';
+const kEventsExpandedListeners = new Set<() => void>();
+
+function subscribeEventsExpanded(callback: () => void): () => void {
+    kEventsExpandedListeners.add(callback);
+    const handleStorage = (event: StorageEvent) => {
+        if (event.key === null || event.key === kEventsExpandedStorageKey)
+            callback();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => {
+        kEventsExpandedListeners.delete(callback);
+        window.removeEventListener('storage', handleStorage);
+    };
+}
+
+function readEventsExpanded(): boolean {
+    try {
+        return window.localStorage.getItem(kEventsExpandedStorageKey) !== 'false';
+    } catch {
+        return true;
+    }
+}
+
+function toggleEventsExpanded(next: boolean): void {
+    try {
+        window.localStorage.setItem(kEventsExpandedStorageKey, String(next));
+    } catch {
+        // Ignore storage errors in restricted browsing contexts.
+    }
+    for (const listener of kEventsExpandedListeners)
+        listener();
+}
+
+const kDesktopShiftLabels: Record<NavigationShiftStatus, string> = {
+    active: 'Active shift',
+    imminent: 'Upcoming shift within 15 minutes',
+    upcoming: 'Upcoming shift within 30 minutes',
+};
 
 /**
  * Route-aware desktop sidebar list rendering the quick-actions utility dock above Overview and
@@ -31,9 +77,7 @@ import { pluralize } from '../lib/format';
  */
 export function DesktopNavigationList(props: { data?: NavigationData; eventSlug: string }) {
     const { data, eventSlug } = props;
-
-    const pathname = usePathname();
-    const relativePathname = getRelativeNavigationPath(pathname, eventSlug);
+    const relativePathname = getRelativeNavigationPath(usePathname(), eventSlug);
     const hasUtilityRow = !!data && (data.hasMap || !!data.emergencyHref);
 
     return (
@@ -66,29 +110,30 @@ export function DesktopNavigationList(props: { data?: NavigationData; eventSlug:
     );
 }
 
-/**
- * Renders volunteer-specific desktop sidebar entries beneath the Overview link.
- */
 function VolunteerNavigationItems(props: { data: NavigationData; relativePathname: string }) {
     const { data, relativePathname } = props;
     const { areas, eventSlug, shiftStatus } = data;
-
-    const areaItems = areas.map(area => {
-        const areaPath = `/areas/${area.id}`;
-        const selected = isNavigationPathActive(relativePathname, areaPath);
-        const trailing = area.activeActivities > 0
-            ? <AreaActivityBadge count={area.activeActivities} selected={selected} />
-            : undefined;
-
-        return createNavigationSubItem(
-            eventSlug, relativePathname, areaPath, area.id, area.name, trailing);
-    });
+    const collapseId = useId();
+    const expanded = useSyncExternalStore(subscribeEventsExpanded, readEventsExpanded, () => true);
 
     const isEventsActive = kEventsNavigationSegments.some(segment =>
         segment === '/areas'
-            ? isExpandableNavigationPathActive(relativePathname, segment, areaItems.length > 0)
+            ? isExpandableNavigationPathActive(relativePathname, segment, areas.length > 0)
             : isNavigationPathActive(relativePathname, segment));
     const isScheduleActive = isScheduleNavigationPath(relativePathname);
+    const eventsHref = getSchedulePath(eventSlug, '/areas');
+
+    const shiftBadge = shiftStatus ? (() => {
+        const style = kShiftStatusStyles[shiftStatus];
+        const label = kDesktopShiftLabels[shiftStatus];
+        return (
+            <Box component="span" sx={{ display: 'inline-flex', flexShrink: 0, ml: 1, mr: 0.25 }}>
+                <Badge animation={style.animation} aria-label={label} severity={style.severity}
+                       surface={isScheduleActive ? 'secondary' : 'shell'} title={label}
+                       variant="dot" />
+            </Box>
+        );
+    })() : undefined;
 
     return (
         <>
@@ -97,86 +142,94 @@ function VolunteerNavigationItems(props: { data: NavigationData; relativePathnam
                 icon={ <AccessTimeIcon fontSize="small" /> }
                 label="Your schedule"
                 selected={isScheduleActive}
-                trailing={
-                    shiftStatus
-                        ? <ShiftStatusBadge selected={isScheduleActive} status={shiftStatus} />
-                        : undefined
-                } />
+                trailing={shiftBadge} />
 
-            <ExpandableNavigationSection
-                activeIcon={ <EventNoteIcon fontSize="small" /> }
-                expandLabel="areas"
-                href={getSchedulePath(eventSlug, '/areas')}
-                icon={ <EventNoteOutlinedIcon fontSize="small" /> }
-                items={areaItems}
-                label="Events"
-                sectionId="events"
-                selected={isEventsActive} />
+            { !areas.length &&
+                <NavigationLink
+                    activeIcon={ <EventNoteIcon fontSize="small" /> }
+                    href={eventsHref}
+                    icon={ <EventNoteOutlinedIcon fontSize="small" /> }
+                    label="Events"
+                    selected={isEventsActive} /> }
+
+            { areas.length > 0 &&
+                <>
+                    <ListItem
+                        disablePadding
+                        sx={{ mb: 0.25 }}
+                        secondaryAction={
+                            <IconButton
+                                aria-controls={expanded ? collapseId : undefined}
+                                aria-expanded={expanded}
+                                aria-label={`${expanded ? 'Collapse' : 'Expand'} areas`}
+                                edge="end"
+                                onClick={() => toggleEventsExpanded(!expanded)}
+                                size="small"
+                                sx={{
+                                    color: isEventsActive ? 'secondary.contrastText' : 'inherit',
+                                    ml: 0.5,
+                                    mr: -0.5,
+                                    opacity: 0.7,
+                                    p: 0.25,
+                                }}>
+                                <ExpandChevron expanded={expanded} sx={{ color: 'inherit' }} />
+                            </IconButton>
+                        }>
+                        <NavigationLink
+                            activeIcon={ <EventNoteIcon fontSize="small" /> }
+                            hasAction
+                            href={eventsHref}
+                            icon={ <EventNoteOutlinedIcon fontSize="small" /> }
+                            label="Events"
+                            selected={isEventsActive} />
+                    </ListItem>
+
+                    <Collapse id={collapseId} in={expanded} unmountOnExit>
+                        <List disablePadding sx={{
+                            borderColor: 'm3.treeLine',
+                            borderLeft: 2,
+                            mb: 0.5,
+                            ml: 3.125,
+                            pl: 1.125,
+                        }}>
+                            { areas.map(area => {
+                                const areaPath = `/areas/${area.id}`;
+                                const selected = isNavigationPathActive(relativePathname, areaPath);
+                                const label = pluralize(area.activeActivities, 'active event');
+
+                                return (
+                                    <NavigationPill
+                                        key={area.id}
+                                        component={Link}
+                                        href={getSchedulePath(eventSlug, areaPath)}
+                                        nested
+                                        selected={selected}>
+                                        <ListItemText
+                                            primary={area.name}
+                                            slotProps={{
+                                                primary: { noWrap: true, variant: 'body2' },
+                                            }} />
+                                        { area.activeActivities > 0 &&
+                                            <Box component="span" sx={{
+                                                display: 'inline-flex',
+                                                flexShrink: 0,
+                                                ml: 1,
+                                            }}>
+                                                <Badge
+                                                    aria-label={label}
+                                                    count={area.activeActivities}
+                                                    severity={selected ? 'primary' : 'secondary'}
+                                                    surface={selected ? 'secondary' : 'shell'}
+                                                    title={label} />
+                                            </Box> }
+                                    </NavigationPill>
+                                );
+                            }) }
+                        </List>
+                    </Collapse>
+                </> }
 
             <SecondaryNavigationItems data={data} relativePathname={relativePathname} />
         </>
-    );
-}
-
-/**
- * Presentation attributes for each live shift status dot in desktop navigation.
- */
-const kShiftStatusConfig: Record<NavigationShiftStatus, {
-    animation: 'breathe' | 'none' | 'pulse';
-    label: string;
-    severity: 'success' | 'warning';
-}> = {
-    active: {
-        animation: 'breathe',
-        label: 'Active shift',
-        severity: 'success',
-    },
-    imminent: {
-        animation: 'pulse',
-        label: 'Upcoming shift within 15 minutes',
-        severity: 'warning',
-    },
-    upcoming: {
-        animation: 'none',
-        label: 'Upcoming shift within 30 minutes',
-        severity: 'warning',
-    },
-};
-
-/**
- * Minimalist semantic status dot indicating an active (green), imminent (pulsing orange), or
- * upcoming (static orange) shift on the "Your schedule" desktop navigation item.
- */
-function ShiftStatusBadge(props: { selected: boolean; status: NavigationShiftStatus }) {
-    const config = kShiftStatusConfig[props.status];
-
-    return (
-        <Box component="span" sx={{ display: 'inline-flex', flexShrink: 0, ml: 1, mr: 0.25 }}>
-            <Badge
-                animation={config.animation}
-                aria-label={config.label}
-                severity={config.severity}
-                surface={props.selected ? 'secondary' : 'shell'}
-                title={config.label}
-                variant="dot" />
-        </Box>
-    );
-}
-
-/**
- * Compact tonal pill displaying the number of active events in a programme area.
- */
-function AreaActivityBadge(props: { count: number; selected: boolean }) {
-    const label = pluralize(props.count, 'active event');
-
-    return (
-        <Box component="span" sx={{ display: 'inline-flex', flexShrink: 0, ml: 1 }}>
-            <Badge
-                aria-label={label}
-                count={props.count}
-                severity={props.selected ? 'primary' : 'secondary'}
-                surface={props.selected ? 'secondary' : 'shell'}
-                title={label} />
-        </Box>
     );
 }

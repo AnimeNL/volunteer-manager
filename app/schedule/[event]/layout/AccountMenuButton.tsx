@@ -4,7 +4,6 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import CodeIcon from '@mui/icons-material/Code';
@@ -31,6 +30,7 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { clearOfflineScheduleCache } from './ScheduleOfflineSync';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { useInstallPrompt } from '../lib/installPrompt';
+import { useScheduleAction } from '../lib/useScheduleAction';
 import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 import { kHeaderBarHeightPx } from '../Constants';
@@ -38,57 +38,20 @@ import { kHeaderBarHeightPx } from '../Constants';
 import { resetOverviewActionTiles } from '../overview/OverviewActions';
 import { signOutAction } from '@lib/auth/actions';
 
-/**
- * Event-scoped link rendered inside the account dropdown menu.
- */
 interface EventMenuItem {
     icon: React.ReactNode;
     label: string;
     segment: string;
 }
 
-/**
- * Props accepted by the <AccountMenuButton> component.
- */
 interface AccountMenuButtonProps {
-    /**
-     * URL of the signed-in user's avatar image, if set.
-     */
     avatarUrl?: string;
-
-    /**
-     * Slug of the active event when the signed-in user has schedule access.
-     */
     eventSlug?: string;
-
-    /**
-     * Whether the signed-in volunteer has access to event settings (`event.settings`).
-     */
     hasDevelopment?: boolean;
-
-    /**
-     * Whether the signed-in volunteer has dismissed at least one eligible overview tile.
-     */
     hasDismissedTiles?: boolean;
-
-    /**
-     * Whether the signed-in volunteer has a confirmed hotel room booking for this event.
-     */
     hasHotelRoom?: boolean;
-
-    /**
-     * Whether the signed-in volunteer has an assigned festival ticket for this event.
-     */
     hasTicket?: boolean;
-
-    /**
-     * Whether a user session is currently signed in.
-     */
     signedIn?: boolean;
-
-    /**
-     * Display name of the signed-in user for alt text and initials fallback.
-     */
     userName?: string;
 }
 
@@ -104,55 +67,43 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
 
     const { canInstall, install } = useInstallPrompt();
     const { showToast } = useScheduleToast();
-    const router = useRouter();
+    const { pending: resetting, run } = useScheduleAction();
 
     const [ anchorEl, setAnchorEl ] = useState<HTMLElement | null>(null);
-    const [ isPending, startTransition ] = useTransition();
-
-    function notify(message: string, tone: 'error' | 'success') {
-        showToast({ durationMs: 2500, key: 'account-feedback', message, tone });
-    }
-
-    function handleInstall() {
-        setAnchorEl(null);
-        void install();
-    }
+    const [ signingOut, startSignOut ] = useTransition();
+    const isPending = resetting || signingOut;
+    const closeMenu = () => setAnchorEl(null);
 
     function handleResetDashboard() {
-        setAnchorEl(null);
+        closeMenu();
         if (isPending)
             return;
-
-        startTransition(async () => {
-            try {
-                const response = await resetOverviewActionTiles();
-                if (response.success) {
-                    notify('Dashboard tiles restored', 'success');
-                    router.refresh();
-                } else {
-                    notify(response.error ?? 'Unable to reset dashboard.', 'error');
-                }
-            } catch {
-                notify('Unable to reset dashboard.', 'error');
-            }
+        run(resetOverviewActionTiles, {
+            errorMessage: 'Unable to reset dashboard.',
+            refresh: true,
+            successMessage: 'Dashboard tiles restored',
+            toastKey: 'account-feedback',
         });
     }
 
     function handleSignOut() {
-        setAnchorEl(null);
+        closeMenu();
         if (isPending)
             return;
 
-        startTransition(async () => {
-            let response;
+        startSignOut(async () => {
             try {
-                response = await signOutAction();
-            } catch {
-                notify('Unable to sign out.', 'error');
-                return;
-            }
+                const response = await signOutAction();
+                if (!response.success) {
+                    showToast({
+                        durationMs: 2500,
+                        key: 'account-feedback',
+                        message: 'Unable to sign out.',
+                        tone: 'error',
+                    });
+                    return;
+                }
 
-            if (response.success) {
                 SearchClientCache.getInstance().clear();
                 try {
                     await clearOfflineScheduleCache();
@@ -160,8 +111,13 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
                     // Ignore offline cache cleanup failures during sign-out.
                 }
                 window.location.href = response.returnUrl ?? '/';
-            } else {
-                notify('Unable to sign out.', 'error');
+            } catch {
+                showToast({
+                    durationMs: 2500,
+                    key: 'account-feedback',
+                    message: 'Unable to sign out.',
+                    tone: 'error',
+                });
             }
         });
     }
@@ -181,7 +137,6 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
             segment: '/ticket',
         });
     }
-
     const portalItems: EventMenuItem[] = [];
     if (hasDevelopment) {
         portalItems.push({
@@ -196,26 +151,27 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
         segment: '/feedback',
     });
 
-    function renderEventMenuItem(slug: string, item: EventMenuItem) {
-        return (
-            <MenuItem
-                key={item.segment}
-                component={Link}
-                href={getSchedulePath(slug, item.segment)}
-                onClick={() => setAnchorEl(null)}>
-                <ListItemIcon>{item.icon}</ListItemIcon>
-                <ListItemText primary={item.label} />
-            </MenuItem>
-        );
-    }
+    const renderEventItem = (slug: string, item: EventMenuItem) => (
+        <MenuItem key={item.segment} component={Link} href={getSchedulePath(slug, item.segment)}
+                  onClick={closeMenu}>
+            <ListItemIcon>{item.icon}</ListItemIcon>
+            <ListItemText primary={item.label} />
+        </MenuItem>
+    );
+
+    const renderActionItem = (
+        icon: React.ReactNode, label: string, onClick: () => void, disabled?: boolean) => (
+        <MenuItem disabled={disabled} onClick={onClick}>
+            <ListItemIcon>{icon}</ListItemIcon>
+            <ListItemText primary={label} />
+        </MenuItem>
+    );
 
     const showResetDashboard = !!eventSlug && !!hasDismissedTiles;
-    const showUtilitySection = canInstall || showResetDashboard;
 
     return (
         <>
-            <IconButton aria-expanded={Boolean(anchorEl)}
-                        aria-haspopup="menu"
+            <IconButton aria-expanded={Boolean(anchorEl)} aria-haspopup="menu"
                         aria-label="Account menu"
                         onClick={event => setAnchorEl(event.currentTarget)}
                         sx={{ flexShrink: 0, p: 0 }}>
@@ -231,48 +187,29 @@ export function AccountMenuButton(props: AccountMenuButtonProps) {
 
             <Menu anchorEl={anchorEl}
                   anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                  transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                  onClose={() => setAnchorEl(null)}
+                  onClose={closeMenu}
                   open={!!anchorEl}
-                  slotProps={{ list: { dense: true }, paper: { sx: { minWidth: 175 } } }}>
+                  slotProps={{ list: { dense: true }, paper: { sx: { minWidth: 175 } } }}
+                  transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
                 <ColorSchemeToggle />
-                <Divider sx={{ mt: 1, mb: 0.5 }} />
-                { !!eventSlug && personalItems.map(item => renderEventMenuItem(eventSlug, item)) }
+                <Divider sx={{ mb: 0.5, mt: 1 }} />
+                { !!eventSlug && personalItems.map(item => renderEventItem(eventSlug, item)) }
                 { !!eventSlug && personalItems.length > 0 && <Divider sx={{ my: 0.5 }} /> }
-                { canInstall && (
-                    <MenuItem onClick={handleInstall}>
-                        <ListItemIcon>
-                            <InstallMobileIcon fontSize="small" />
-                        </ListItemIcon>
-                        <ListItemText primary="Install app…" />
-                    </MenuItem>
-                ) }
-                { showResetDashboard && (
-                    <MenuItem disabled={isPending} onClick={handleResetDashboard}>
-                        <ListItemIcon>
-                            <RestartAltIcon fontSize="small" />
-                        </ListItemIcon>
-                        <ListItemText primary="Reset dashboard" />
-                    </MenuItem>
-                ) }
-                { showUtilitySection && <Divider sx={{ my: 0.5 }} /> }
-                { !!eventSlug && portalItems.map(item => renderEventMenuItem(eventSlug, item)) }
-                { signedIn && (
-                    <MenuItem disabled={isPending} onClick={handleSignOut}>
-                        <ListItemIcon>
-                            <LogoutIcon fontSize="small" />
-                        </ListItemIcon>
-                        <ListItemText primary="Sign out" />
-                    </MenuItem>
-                ) }
+                { canInstall && renderActionItem(
+                    <InstallMobileIcon fontSize="small" />, 'Install app…',
+                    () => { closeMenu(); void install(); }) }
+                { showResetDashboard && renderActionItem(
+                    <RestartAltIcon fontSize="small" />, 'Reset dashboard',
+                    handleResetDashboard, isPending) }
+                { (canInstall || showResetDashboard) && <Divider sx={{ my: 0.5 }} /> }
+                { !!eventSlug && portalItems.map(item => renderEventItem(eventSlug, item)) }
+                { signedIn && renderActionItem(
+                    <LogoutIcon fontSize="small" />, 'Sign out', handleSignOut, isPending) }
             </Menu>
         </>
     );
 }
 
-/**
- * Segmented Light / System / Dark colour-scheme toggle rendered at the top of the account menu.
- */
 function ColorSchemeToggle() {
     const { mode, setMode } = useColorScheme();
 
