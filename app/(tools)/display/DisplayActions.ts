@@ -8,17 +8,18 @@ import { forbidden } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import type { DisplayHelpRequestStatus } from '@lib/database';
+import type { EventShift, EventState } from '@lib/event';
 import { Publish, kTargetToTypeId } from '@lib/subscriptions';
 import { executeServerAction } from '@lib/serverAction';
 import { getDisplayId, setDisplayId } from '@lib/auth';
-import { isBefore } from '@lib/Temporal';
+import { getEventState } from '@lib/event';
+import { readScheduleDryRunState } from '@lib/DryRun';
 import { readSettings } from '@lib/Settings';
-import db, { tActivities, tActivitiesLocations, tActivitiesTimeslots, tDisplays, tDisplaysRequests,
-    tEvents, tNardo, tRoles, tSchedule, tShifts, tStorage, tTeams, tUsers, tUsersEvents }
+import db, { tActivitiesLocations, tDisplays, tDisplaysRequests, tEvents, tNardo }
     from '@lib/database';
 
-import { kDisplayHelpRequestStatus, kDisplayHelpRequestTarget, kRegistrationStatus,
-    kSubscriptionType } from '@lib/database';
+import { kDisplayHelpRequestStatus, kDisplayHelpRequestTarget, kSubscriptionType }
+    from '@lib/database';
 
 /**
  * Interface defining an individual shift that will be shared with the display.
@@ -180,6 +181,96 @@ function clampUpdateFrequencyMs(seconds?: number): number {
 }
 
 /**
+ * Returns whether `shift` takes place at `locationId` (matching either its resolved location
+ * or any location/timeslot of its linked activity in `eventState.program`).
+ */
+function isShiftAtLocation(
+    eventState: EventState,
+    shift: EventShift,
+    locationId: number): boolean
+{
+    if (shift.locationId === locationId)
+        return true;
+
+    if (shift.activityId === undefined)
+        return false;
+
+    if (eventState.program.getActivityLocationId(shift.activityId) === locationId)
+        return true;
+
+    return eventState.program.getActivity(shift.activityId)?.locationIds.includes(locationId)
+        ?? false;
+}
+
+/**
+ * Loads and buckets scheduled shifts for `eventId` at `locationId` into `context.schedule`,
+ * returning the earliest upcoming transition timestamp capped by `initialNextUpdateMs`.
+ */
+async function populateDisplaySchedule(params: {
+    currentTimeMs: number;
+    eventId: number;
+    initialNextUpdateMs: number;
+    locationId: number;
+    schedule: DisplayConfiguration['schedule'];
+}): Promise<number> {
+    const { currentTimeMs, eventId, initialNextUpdateMs, locationId, schedule } = params;
+    const eventState = await getEventState(eventId);
+    if (!eventState)
+        return initialNextUpdateMs;
+
+    const entries: { endMs: number; entry: DisplayShiftInfo; startMs: number }[] = [];
+
+    for (const shift of eventState.shifts.getShifts()) {
+        if (!isShiftAtLocation(eventState, shift, locationId))
+            continue;
+
+        for (const assignment of eventState.shifts.getAssignmentsForShift(shift.id)) {
+            const volunteer = eventState.volunteers.getVolunteer(assignment.userId);
+            const role = eventState.volunteers.getVolunteerRole(
+                assignment.userId, assignment.teamId);
+            const team = eventState.volunteers.getTeam(assignment.teamId);
+
+            if (!volunteer || !role || !team)
+                continue;
+
+            entries.push({
+                endMs: assignment.endMs,
+                startMs: assignment.startMs,
+                entry: {
+                    id: assignment.id,
+                    start: Math.round(assignment.startMs / 1000),
+                    end: Math.round(assignment.endMs / 1000),
+                    name: volunteer.displayName ?? volunteer.firstName,
+                    avatar: volunteer.avatar,
+                    team: team.title,
+                    role: role.name,
+                },
+            });
+        }
+    }
+
+    entries.sort((lhs, rhs) =>
+        lhs.startMs - rhs.startMs || lhs.entry.name.localeCompare(rhs.entry.name));
+
+    let nextUpdateMs = initialNextUpdateMs;
+    for (const { endMs, entry, startMs } of entries) {
+        if (endMs < currentTimeMs) {
+            schedule.past.push(entry);
+        } else if (startMs < currentTimeMs) {
+            schedule.active.push(entry);
+            if (endMs < nextUpdateMs)
+                nextUpdateMs = endMs;
+        } else {
+            schedule.future.push(entry);
+            if (startMs < nextUpdateMs)
+                nextUpdateMs = startMs;
+        }
+    }
+
+    return nextUpdateMs;
+}
+
+/**
  * Generates an identifier for the display based on a limited alphabet, optimised for clear reading.
  */
 function generateDisplayIdentifier(length: number): string {
@@ -209,22 +300,28 @@ export async function getDisplayContext() {
         if (!props.ip)
             forbidden();
 
-        const settings = await readSettings([
-            'display-check-in-rate-help-requested-seconds',
-            'display-check-in-rate-seconds',
-            'display-confirm-volume-change',
-            'display-dev-environment-link',
-            'display-request-advice',
-            'display-request-help',
-            'display-time-offset-seconds',
-            'schedule-del-a-rie-advies',
-            'schedule-del-a-rie-advies-time-limit',
+        const [ dryRun, settings ] = await Promise.all([
+            readScheduleDryRunState(),
+            readSettings([
+                'display-check-in-rate-help-requested-seconds',
+                'display-check-in-rate-seconds',
+                'display-confirm-volume-change',
+                'display-dev-environment-link',
+                'display-request-advice',
+                'display-request-help',
+                'display-time-offset-seconds',
+                'schedule-del-a-rie-advies',
+                'schedule-del-a-rie-advies-time-limit',
+            ]),
         ]);
 
+        const displayTimeOffset = settings['display-time-offset-seconds'];
+        const effectiveTimeOffset = displayTimeOffset
+            ? Math.trunc(displayTimeOffset)
+            : (dryRun.enabled ? dryRun.offsetSeconds : 0);
+
         const currentServerTime = Temporal.Now.zonedDateTimeISO('UTC');
-        const currentTime = currentServerTime.add({
-            seconds: settings['display-time-offset-seconds'] ?? 0,
-        });
+        const currentTime = currentServerTime.add({ seconds: effectiveTimeOffset });
 
         // -----------------------------------------------------------------------------------------
         // Step 1: Ensure that the device that's checking in is represented in our system
@@ -302,7 +399,8 @@ export async function getDisplayContext() {
         // The `updateFrequencyMs` will be calculated based on the shifts, when a change occurs
         // we'll pull forward the upcoming update to give the display a visually faster response
         // time.
-        let nextUpdate = currentTime.add({ milliseconds: updateFrequencyMs });
+        const currentTimeMs = currentTime.epochMilliseconds;
+        let nextUpdateMs = currentTimeMs + updateFrequencyMs;
 
         // Determine the device's colour, which depends first on whether a help request is in
         // progress, and second on whether the device has a hardcoded colour.
@@ -326,7 +424,7 @@ export async function getDisplayContext() {
                 devEnvironment: settings['display-dev-environment-link'],
                 enableRequestAdvice: !!settings['display-request-advice'],
                 enableRequestHelp: !!settings['display-request-help'],
-                timeOffset: settings['display-time-offset-seconds'] || undefined,
+                timeOffset: effectiveTimeOffset || undefined,
                 timezone: configuration.timezone ?? 'UTC',
                 updateFrequencyMs,
             },
@@ -373,79 +471,13 @@ export async function getDisplayContext() {
         // -----------------------------------------------------------------------------------------
 
         if (!!context.provisioned && !!configuration.eventId && !!configuration.locationId) {
-            const activitiesJoin = tActivities.forUseInLeftJoin();
-            const activitiesTimeslotsJoin = tActivitiesTimeslots.forUseInLeftJoin();
-
-            const shifts = await db.selectDistinctFrom(tShifts)
-                .leftJoin(activitiesJoin)
-                    .on(activitiesJoin.activityId.equals(tShifts.shiftActivityId))
-                .leftJoin(activitiesTimeslotsJoin)
-                    .on(activitiesTimeslotsJoin.activityId.equals(tShifts.shiftActivityId))
-                .where(tShifts.eventId.equals(configuration.eventId)
-                    .and(tShifts.shiftDeleted.isNull())
-                    .and(tShifts.shiftLocationId.equals(configuration.locationId)
-                        .or(activitiesJoin.activityLocationId.equals(configuration.locationId)
-                        .or(activitiesTimeslotsJoin.timeslotLocationId.equals(
-                            configuration.locationId)))))
-                .selectOneColumn(tShifts.shiftId)
-                .executeSelectMany();
-
-            if (shifts.length > 0) {
-                const storageJoin = tStorage.forUseInLeftJoin();
-
-                const schedule = await db.selectFrom(tSchedule)
-                    .innerJoin(tUsersEvents)
-                        .on(tUsersEvents.userId.equals(tSchedule.userId)
-                            .and(tUsersEvents.eventId.equals(tSchedule.eventId))
-                            .and(tUsersEvents.registrationStatus.equals(
-                                kRegistrationStatus.Accepted)))
-                    .innerJoin(tTeams)
-                        .on(tTeams.teamId.equals(tUsersEvents.teamId))
-                    .innerJoin(tRoles)
-                        .on(tRoles.roleId.equals(tUsersEvents.roleId))
-                    .innerJoin(tUsers)
-                        .on(tUsers.userId.equals(tSchedule.userId))
-                    .leftJoin(storageJoin)
-                        .on(storageJoin.fileId.equals(tUsers.avatarId))
-                    .where(tSchedule.shiftId.in(shifts)
-                        .and(tSchedule.eventId.equals(configuration.eventId))
-                        .and(tSchedule.scheduleDeleted.isNull()))
-                    .select({
-                        id: tSchedule.scheduleId,
-
-                        start: tSchedule.scheduleTimeStart,
-                        end: tSchedule.scheduleTimeEnd,
-
-                        name: tUsers.displayName.valueWhenNull(tUsers.firstName),
-                        avatar: storageJoin.fileHash,
-                        team: tTeams.teamTitle,
-                        role: tRoles.roleName,
-                    })
-                    .orderBy(tSchedule.scheduleTimeStart, 'asc')
-                        .orderBy('name', 'asc')
-                    .executeSelectMany();
-
-                for (const entry of schedule) {
-                    const completedEntry: DisplayShiftInfo = {
-                        ...entry,
-                        start: Math.round(entry.start.epochMilliseconds / 1000),
-                        end: Math.round(entry.end.epochMilliseconds / 1000),
-                        avatar: entry.avatar ? `/blob/${entry.avatar}.png` : undefined,
-                    };
-
-                    if (isBefore(entry.end, currentTime)) {
-                        context.schedule.past.push(completedEntry);
-                    } else if (isBefore(entry.start, currentTime)) {
-                        context.schedule.active.push(completedEntry);
-                        if (isBefore(entry.end, nextUpdate))
-                            nextUpdate = entry.end;
-                    } else {
-                        context.schedule.future.push(completedEntry);
-                        if (isBefore(entry.start, nextUpdate))
-                            nextUpdate = entry.start;
-                    }
-                }
-            }
+            nextUpdateMs = await populateDisplaySchedule({
+                currentTimeMs,
+                eventId: configuration.eventId,
+                initialNextUpdateMs: nextUpdateMs,
+                locationId: configuration.locationId,
+                schedule: context.schedule,
+            });
         }
 
         // Update the display's light colour to green when there are active shifts, and no other
@@ -454,12 +486,11 @@ export async function getDisplayContext() {
         if (!context.device.color && context.schedule.active.length > 0)
             context.device.color = '#00ff00';  // green
 
-        // Decrease the update frequency in case `nextUpdate` is lower than the configured update
+        // Decrease the update frequency in case `nextUpdateMs` is lower than the configured update
         // frequency, which contributes to a visually faster response time of the displays.
         {
-            const nextUpdateSeconds = currentTime.until(nextUpdate, { largestUnit: 'seconds' });
-            context.config.updateFrequencyMs =
-                clampUpdateFrequencyMs(/* seconds= */ nextUpdateSeconds.seconds);
+            const nextUpdateSeconds = Math.trunc((nextUpdateMs - currentTimeMs) / 1000);
+            context.config.updateFrequencyMs = clampUpdateFrequencyMs(nextUpdateSeconds);
         }
 
         return {
