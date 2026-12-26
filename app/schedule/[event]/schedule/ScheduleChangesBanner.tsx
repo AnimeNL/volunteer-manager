@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import Alert from '@mui/material/Alert';
@@ -18,12 +18,11 @@ import Stack from '@mui/material/Stack';
 import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import type { ScheduleChangeKind } from '@lib/event';
 import type { VolunteerScheduleChanges } from './ScheduleChangeTracker';
 import { mixColor } from '../lib/scheduleStyles';
-import { useScheduleToast } from '../components/ScheduleToastProvider';
+import { useScheduleAction } from '../lib/useScheduleAction';
 
 import { kCollapseTimeoutMs } from '../Constants';
 
@@ -55,38 +54,22 @@ interface ScheduleChangesBannerProps {
  */
 export function ScheduleChangesBanner(props: ScheduleChangesBannerProps) {
     const { changes, eventSlug, sinceLabel } = props;
-    const { showToast } = useScheduleToast();
-
     const [ dismissed, setDismissed ] = useState(false);
     const [ expanded, setExpanded ] = useState(false);
-    const [ isPending, startTransition ] = useTransition();
+    const { pending: isPending, run } = useScheduleAction();
 
     const hiddenCount = Math.max(0, changes.length - kMaxVisibleChanges);
     const visibleChanges = expanded || hiddenCount === 0
         ? changes
         : changes.slice(0, kMaxVisibleChanges);
 
-    const handleDismiss = () => {
-        setDismissed(true);
-        startTransition(async () => {
-            const result = await acknowledgeScheduleChanges({ event: eventSlug });
-            if (result.success) {
-                showToast({
-                    key: 'schedule-changes-dismissed',
-                    message: 'Schedule updates marked as seen.',
-                    tone: 'success',
-                });
-                return;
-            }
-
-            setDismissed(false);
-            showToast({
-                key: 'schedule-changes-dismissed',
-                message: result.error ?? 'Unable to dismiss schedule updates.',
-                tone: 'error',
-            });
-        });
-    };
+    const handleDismiss = () => run(() => acknowledgeScheduleChanges({ event: eventSlug }), {
+        errorMessage: 'Unable to dismiss schedule updates.',
+        onError: () => setDismissed(false),
+        onStart: () => setDismissed(true),
+        successMessage: 'Schedule updates marked as seen.',
+        toastKey: 'schedule-changes-dismissed',
+    });
 
     const heading = changes.length === 1
         ? '1 shift changed since your last visit'
@@ -186,31 +169,26 @@ export function ScheduleChangesBanner(props: ScheduleChangesBannerProps) {
                     <Typography color="textSecondary" variant="caption">
                         Updated since {sinceLabel}
                     </Typography>
-                    <DismissButton
+                    <Button
                         color="warning"
                         disabled={isPending}
                         onClick={handleDismiss}
                         size="small"
                         startIcon={ <CheckOutlinedIcon fontSize="small" /> }
+                        sx={{
+                            bgcolor: mixColor('var(--mui-palette-warning-main)', 16),
+                            color: 'warning.main',
+                            flexShrink: 0,
+                            px: 1.5,
+                            '&:hover': {
+                                bgcolor: mixColor('var(--mui-palette-warning-main)', 24),
+                            },
+                        }}
                         variant="text">
                         Got it
-                    </DismissButton>
+                    </Button>
                 </Stack>
             </Alert>
         </Collapse>
     );
 }
-
-const DismissButton = styled(Button)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: mixColor(palette.warning.main, 16),
-        color: palette.warning.main,
-        flexShrink: 0,
-        paddingInline: theme.spacing(1.5),
-        '&:hover': {
-            backgroundColor: mixColor(palette.warning.main, 24),
-        },
-    };
-});

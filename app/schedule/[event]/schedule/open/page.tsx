@@ -10,7 +10,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { BackupOfferSection } from './BackupOfferSection';
-import { ClaimShiftButton } from './ClaimShiftButton';
+import { ConfirmActionButton } from '../../components/ConfirmActionButton';
 import { EmptyStateCard } from '../../components/EmptyStateCard';
 import { Header } from '../../components/Header';
 import { OpenShiftSelector } from './OpenShiftSelector';
@@ -22,6 +22,8 @@ import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getSchedulePath } from '../../lib/navigationTypes';
 import { readSettings } from '@lib/Settings';
 import { requireScheduleAccess } from '../../lib/access';
+
+import { claimOpenShift } from './OpenShiftActions';
 
 /**
  * Day-grouped list of future open shifts available for the signed-in volunteer to claim.
@@ -148,12 +150,25 @@ export default async function OpenShiftsPage(props: PageProps<'/schedule/[event]
                                         Offered by you
                                     </Typography>
                                 ) : !entry.clash ? (
-                                    <ClaimShiftButton
-                                        eventSlug={eventSlug}
-                                        fullTime={entry.fullTime}
-                                        scheduleId={entry.id}
-                                        teamName={entry.teamName}
-                                        title={entry.title} />
+                                    <ConfirmActionButton
+                                        action={claimOpenShift.bind(
+                                            null, { event: eventSlug, scheduleId: entry.id })}
+                                        confirmColor="primary"
+                                        confirmLabel="Claim shift"
+                                        icon={ <EventAvailableOutlinedIcon fontSize="small" /> }
+                                        label="Claim"
+                                        successToast={{
+                                            key: `claim-shift-${entry.id}`,
+                                            message: 'Shift added to your schedule',
+                                        }}
+                                        title="Claim this shift?"
+                                        variant="contained">
+                                        <Typography color="textSecondary" variant="body2">
+                                            You’re picking up <strong>{entry.title}</strong> for{' '}
+                                            {entry.teamName} ({entry.fullTime}). It’ll land on your
+                                            schedule straight away. Thank you for stepping in!
+                                        </Typography>
+                                    </ConfirmActionButton>
                                 ) : undefined;
 
                                 return (

@@ -17,7 +17,7 @@ import Typography from '@mui/material/Typography';
 import type { BackupOfferEmptyReason, BackupOffersData } from './OpenShiftSelector';
 import { ConfirmActionButton } from '../../components/ConfirmActionButton';
 import { FilterChip } from '../../components/ScheduleChips';
-import { IconBadge } from '../../components/IconBadge';
+import { IconBadge, type IconBadgeTone } from '../../components/IconBadge';
 import { ShiftActionRow, ShiftDayGroupCard } from '../ShiftDayGroupCard';
 import { mixColor } from '../../lib/scheduleStyles';
 
@@ -29,55 +29,38 @@ import { offerBackupShift } from './BackupOfferActions';
  * Props accepted by `<BackupOfferSection>`.
  */
 interface BackupOfferSectionProps {
-    /**
-     * Precomputed backup offer suggestions and daily cap state per eligible team.
-     */
     data: BackupOffersData;
-
-    /**
-     * Active event slug passed to the `offerBackupShift` Server Action.
-     */
     eventSlug: string;
-
-    /**
-     * Whether to render the section heading and intro copy above the backup slot list.
-     */
     showHeading?: boolean;
 }
 
-function getEmptyStateCopy(reason: BackupOfferEmptyReason | undefined, dailyLimit: number): {
-    description: string;
+const kEmptyStateConfig: Record<BackupOfferEmptyReason, {
+    description: (dailyLimit: number) => string;
+    icon: typeof CheckCircleOutlinedIcon;
     title: string;
-} {
-    if (reason === 'limit-reached') {
-        return {
-            title: 'You’re all set for backup',
-            description:
-                `You’ve reached the limit of ${dailyLimit} extra backup shifts per day. ` +
-                'Thank you for stepping up!',
-        };
-    }
-
-    if (reason === 'all-clash') {
-        return {
-            title: 'Your schedule is packed',
-            description:
-                'All remaining windows needing backup overlap with your existing shifts.',
-        };
-    }
-
-    return {
+    tone: IconBadgeTone;
+}> = {
+    'limit-reached': {
+        description: limit => `You’ve reached the limit of ${limit} extra backup shifts per day. ` +
+            'Thank you for stepping up!',
+        icon: StarBorderOutlinedIcon,
+        title: 'You’re all set for backup',
+        tone: 'info',
+    },
+    'all-clash': {
+        description: () => 'All remaining windows needing backup overlap with your existing shifts.',
+        icon: EventBusyOutlinedIcon,
+        title: 'Your schedule is packed',
+        tone: 'warning',
+    },
+    'well-covered': {
+        description: () => 'Every window that fits your schedule already has enough backup ' +
+            'volunteers. Thanks for checking!',
+        icon: CheckCircleOutlinedIcon,
         title: 'Backup cover is looking great',
-        description:
-            'Every window that fits your schedule already has enough backup volunteers. ' +
-            'Thanks for checking!',
-    };
-}
-
-function formatCappedDaysNote(cappedDays: readonly string[], dailyLimit: number): string {
-    const dayList = cappedDays.join(', ');
-    return `Daily limit (${dailyLimit}) reached on ${dayList}; showing other days.`;
-}
+        tone: 'secondary',
+    },
+};
 
 /**
  * Inline day-grouped backup volunteering section letting volunteers claim 1-hour backup slots
@@ -90,7 +73,8 @@ export function BackupOfferSection(props: BackupOfferSectionProps) {
 
     const activeTeam = data.teams.find(team => team.teamId === selectedTeamId) ?? data.teams[0];
     const hasSlots = activeTeam.dayGroups.length > 0;
-    const emptyCopy = getEmptyStateCopy(activeTeam.emptyReason, data.dailyLimit);
+    const emptyState = kEmptyStateConfig[activeTeam.emptyReason ?? 'well-covered'];
+    const EmptyIcon = emptyState.icon;
 
     return (
         <Stack spacing={1.5} useFlexGap>
@@ -141,7 +125,8 @@ export function BackupOfferSection(props: BackupOfferSectionProps) {
                     }}>
                     <InfoOutlinedIcon fontSize="small" sx={{ flexShrink: 0 }} />
                     <Typography color="inherit" variant="caption">
-                        {formatCappedDaysNote(activeTeam.cappedDays, data.dailyLimit)}
+                        Daily limit ({data.dailyLimit}) reached on{' '}
+                        {activeTeam.cappedDays.join(', ')}; showing other days.
                     </Typography>
                 </Stack> }
 
@@ -205,21 +190,12 @@ export function BackupOfferSection(props: BackupOfferSectionProps) {
                         p: 2.5,
                         textAlign: 'center',
                     }}>
-                    { activeTeam.emptyReason === 'limit-reached' &&
-                        <IconBadge size="sm" tone="info">
-                            <StarBorderOutlinedIcon fontSize="small" />
-                        </IconBadge> }
-                    { activeTeam.emptyReason === 'all-clash' &&
-                        <IconBadge size="sm" tone="warning">
-                            <EventBusyOutlinedIcon fontSize="small" />
-                        </IconBadge> }
-                    { activeTeam.emptyReason === 'well-covered' &&
-                        <IconBadge size="sm" tone="secondary">
-                            <CheckCircleOutlinedIcon fontSize="small" />
-                        </IconBadge> }
-                    <Typography variant="subtitle2">{emptyCopy.title}</Typography>
+                    <IconBadge size="sm" tone={emptyState.tone}>
+                        <EmptyIcon fontSize="small" />
+                    </IconBadge>
+                    <Typography variant="subtitle2">{emptyState.title}</Typography>
                     <Typography color="textSecondary" variant="body2">
-                        {emptyCopy.description}
+                        {emptyState.description(data.dailyLimit)}
                     </Typography>
                 </Stack> }
         </Stack>

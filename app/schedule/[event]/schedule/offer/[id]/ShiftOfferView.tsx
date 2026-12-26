@@ -29,7 +29,7 @@ import { VolunteerShiftSwapButton } from '../../../volunteers/VolunteerShiftSwap
 import { mixColor } from '../../../lib/scheduleStyles';
 import { pluralize } from '../../../lib/format';
 
-import { kIconBadgeSmBorderRadiusPx, kSegmentedRowBorderRadiusPx } from '../../../Constants';
+import { kSegmentedRowBorderRadiusPx } from '../../../Constants';
 
 /**
  * Threshold of matching teammates at or below which all rows expand automatically.
@@ -140,14 +140,24 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
         <Stack spacing={2} useFlexGap>
             { data.canOfferToAnyone &&
                 <ScheduleList variant="segmented">
-                    <OfferAnyoneCard spacing={1}>
+                    <Stack spacing={1} sx={{
+                        bgcolor: 'm3.tileAccentD.background',
+                        borderRadius: `${kSegmentedRowBorderRadiusPx}px`,
+                        color: 'm3.tileAccentD.text',
+                        p: 1.75,
+                    }}>
                         <Stack
                             direction="row"
                             spacing={1.5}
                             sx={{ alignItems: 'center', minWidth: 0 }}>
-                            <OfferAnyoneBadge>
+                            <IconBadge
+                                size="sm"
+                                surface={{
+                                    background: 'var(--mui-palette-m3-tileAccentD-iconBackground)',
+                                    color: 'var(--mui-palette-m3-tileAccentD-icon)',
+                                }}>
                                 <GroupsOutlinedIcon fontSize="small" />
-                            </OfferAnyoneBadge>
+                            </IconBadge>
                             <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                                 <Typography color="inherit" noWrap variant="subtitle2">
                                     Offer to anyone
@@ -170,7 +180,7 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                             until someone claims it, and team leads may re-book that time if
                             required.
                         </Typography>
-                    </OfferAnyoneCard>
+                    </Stack>
                     { !!data.requiresOfferApproval &&
                         <ApprovalSubCard direction="row" spacing={1.25}>
                             <ScheduleOutlinedIcon fontSize="small" sx={{ flexShrink: 0 }} />
@@ -182,7 +192,12 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                 </ScheduleList> }
 
             { data.closedWithinCutoff &&
-                <ClosedOfferCard direction="row" spacing={1.5}>
+                <Stack direction="row" spacing={1.5} sx={{
+                    alignItems: 'center',
+                    bgcolor: 'background.paper',
+                    borderRadius: 1,
+                    p: 1.5,
+                }}>
                     <IconBadge size="sm" tone="warning">
                         <ScheduleOutlinedIcon fontSize="small" />
                     </IconBadge>
@@ -195,7 +210,7 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                             or contact a lead.
                         </Typography>
                     </Box>
-                </ClosedOfferCard> }
+                </Stack> }
 
             { data.canSwap &&
                 <Stack spacing={1.5} useFlexGap>
@@ -245,7 +260,7 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                                                 surface="segmented"
                                                 title={teammate.name}
                                                 unmountOnExit>
-                                                <SunkenShiftsWrapper spacing={1} useFlexGap>
+                                                <Stack spacing={1} sx={{ pb: 1.5, px: 1.5 }} useFlexGap>
                                                     { groupShiftsByDay(teammate.shifts).map(
                                                         group => (
                                                             <ShiftDayGroupCard
@@ -271,7 +286,7 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                                                                 )) }
                                                             </ShiftDayGroupCard>
                                                         )) }
-                                                </SunkenShiftsWrapper>
+                                                </Stack>
                                             </CollapsibleCard>
                                         );
                                     }) }
@@ -323,33 +338,6 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
     );
 }
 
-const OfferAnyoneCard = styled(Stack)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: palette.m3.tileAccentD.background,
-        borderRadius: kSegmentedRowBorderRadiusPx,
-        color: palette.m3.tileAccentD.text,
-        padding: theme.spacing(1.75),
-    };
-});
-
-const OfferAnyoneBadge = styled('div')(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: palette.m3.tileAccentD.iconBackground,
-        borderRadius: kIconBadgeSmBorderRadiusPx,
-        color: palette.m3.tileAccentD.icon,
-        display: 'inline-flex',
-        flexShrink: 0,
-        height: 32,
-        justifyContent: 'center',
-        width: 32,
-    };
-});
-
 const ApprovalSubCard = styled(Stack)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -364,14 +352,3 @@ const ApprovalSubCard = styled(Stack)(({ theme }) => {
         }),
     };
 });
-
-const ClosedOfferCard = styled(Stack)(({ theme }) => ({
-    alignItems: 'center',
-    backgroundColor: (theme.vars || theme).palette.background.paper,
-    borderRadius: theme.shape.borderRadius,
-    padding: theme.spacing(1.5),
-}));
-
-const SunkenShiftsWrapper = styled(Stack)(({ theme }) => ({
-    padding: theme.spacing(0, 1.5, 1.5),
-}));
