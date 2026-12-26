@@ -227,9 +227,9 @@ export interface VolunteerSummary {
     avatar?: string;
     id: number;
     isBackup?: boolean;
+    leaderRole?: string;
     name: string;
-    role: string;
-    roleLeader?: boolean;
+    nextShiftAt?: string;
     unavailableUntil?: string;
 }
 
@@ -471,14 +471,14 @@ export class VolunteerDirectory {
             return undefined;
 
         const states = eventState.at(currentTime).volunteers({ teamId: team.id });
-        const localCurrentDate =
-            getLogicalDate(toEventTime(currentTime.epochMilliseconds, eventState.timeZone));
+        const nowMs = currentTime.epochMilliseconds;
+        const localCurrentDate = getLogicalDate(toEventTime(nowMs, eventState.timeZone));
         let activeCount = 0;
         const volunteers: VolunteerSummary[] = [];
 
         for (const volunteerState of states) {
             const summary = this.#buildVolunteerSummary(
-                eventState, volunteerAccess, team, volunteerState, localCurrentDate);
+                eventState, volunteerAccess, team, volunteerState, nowMs, localCurrentDate);
             volunteers.push(summary);
 
             if (summary.activeShift !== undefined)
@@ -1073,11 +1073,31 @@ export class VolunteerDirectory {
         return notes;
     }
 
+    #findNextVisibleShiftToday(
+        eventState: EventState,
+        volunteerAccess: VolunteerAccess,
+        userId: number,
+        nowMs: number,
+        localCurrentDate: Temporal.PlainDate): string | undefined
+    {
+        for (const assignment of eventState.shifts.getAssignmentsForVolunteer(userId)) {
+            if (assignment.startMs <= nowMs || !volunteerAccess.canSeeShift(assignment.id))
+                continue;
+
+            const { sameLogicalDay, time } = resolveTimeWithLogicalDay(
+                assignment.startMs, localCurrentDate, eventState.timeZone);
+            return sameLogicalDay ? formatDate(time, 'HH:mm') : undefined;
+        }
+
+        return undefined;
+    }
+
     #buildVolunteerSummary(
         eventState: EventState,
         volunteerAccess: VolunteerAccess,
         team: EventTeam,
         volunteerState: VolunteerStateAtTime,
+        nowMs: number,
         localCurrentDate: Temporal.PlainDate): VolunteerSummary
     {
         const { volunteer } = volunteerState;
@@ -1115,14 +1135,19 @@ export class VolunteerDirectory {
             }
         }
 
+        const nextShiftAt = !activeShift && !unavailableUntil
+            ? this.#findNextVisibleShiftToday(
+                eventState, volunteerAccess, volunteer.id, nowMs, localCurrentDate)
+            : undefined;
+
         return {
             activeShift,
             avatar: volunteer.avatar,
             id: volunteer.id,
             isBackup,
+            leaderRole: role?.isLeader ? role.name : undefined,
             name: volunteer.name,
-            role: role?.name ?? team.title,
-            roleLeader: role?.isLeader ? true : undefined,
+            nextShiftAt,
             unavailableUntil,
         };
     }

@@ -148,14 +148,81 @@ describe('volunteerData', () => {
             activeShift: v.activeShift,
             id: v.id,
             isBackup: v.isBackup,
-            roleLeader: v.roleLeader,
+            leaderRole: v.leaderRole,
         }))).toEqual([
-            { activeShift: 'Backup', id: 20, isBackup: true, roleLeader: undefined },
-            { activeShift: undefined, id: 21, isBackup: undefined, roleLeader: undefined },
-            { activeShift: 'Stewards Post', id: 22, isBackup: undefined, roleLeader: true },
+            { activeShift: 'Backup', id: 20, isBackup: true, leaderRole: undefined },
+            { activeShift: undefined, id: 21, isBackup: undefined, leaderRole: undefined },
+            { activeShift: 'Stewards Post', id: 22, isBackup: undefined, leaderRole: 'Senior' },
         ]);
 
         expect(new VolunteerDirectory(context).getTeamDetail('stewards')).toBeUndefined();
+    });
+
+    it('resolves nextShiftAt for off-shift volunteers on the same logical day', () => {
+        const context = makeContext({
+            shifts: [
+                { id: 1, teamId: 1, name: 'Bags Desk' },
+                { id: 2, teamId: 1, name: 'Backup' },
+                { id: 3, teamId: 3, name: 'Stewards Post' },
+            ],
+            assignments: [
+                { id: 101, shiftId: 1, userId: 20, startMs: kSat('19:30'), endMs: kSat('21:00') },
+                // Post-midnight before 04:00 belongs to logical Saturday:
+                { id: 102, shiftId: 2, userId: 21, startMs: kSun('01:30'), endMs: kSun('02:30') },
+                // 04:00 rolls over to logical Sunday:
+                { id: 103, shiftId: 1, userId: 22, startMs: kSun('04:00'), endMs: kSun('06:00') },
+                // Hidden team shift at 15:00 must be skipped in favour of visible 20:00 shift:
+                { id: 104, shiftId: 3, userId: 23, startMs: kSat('15:00'), endMs: kSat('16:00') },
+                { id: 105, shiftId: 1, userId: 23, startMs: kSat('20:00'), endMs: kSat('22:00') },
+                // Hidden team shift only -> nextShiftAt remains undefined:
+                { id: 106, shiftId: 3, userId: 24, startMs: kSat('15:00'), endMs: kSat('16:00') },
+                // Unavailable volunteer with a later shift -> nextShiftAt remains undefined:
+                { id: 107, shiftId: 1, userId: 25, startMs: kSat('19:30'), endMs: kSat('21:00') },
+            ],
+            teams: [
+                { id: 1, slug: 'bags', name: 'Bags' },
+                { id: 2, slug: 'crew-care', name: 'Crew Care' },
+                { id: 3, slug: 'stewards', name: 'Stewards' },
+            ],
+            teamVisibility: new Map([ [ 2, new Set([ 1 ]) ] ]),
+            volunteers: [
+                { id: 10, name: 'Viewer', participations: [ { teamId: 2, roleId: 1 } ] },
+                { id: 20, name: 'Alice SameDay', participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 21, name: 'Bob LateBackup', participations: [ { teamId: 1, roleId: 2 } ] },
+                { id: 22, name: 'Clara NextDay', participations: [ { teamId: 1, roleId: 1 } ] },
+                { id: 23, name: 'Dan MixedTeams',
+                    participations: [ { teamId: 1, roleId: 1 }, { teamId: 3, roleId: 1 } ] },
+                { id: 24, name: 'Eve HiddenOnly',
+                    participations: [ { teamId: 1, roleId: 1 }, { teamId: 3, roleId: 1 } ] },
+                {
+                    id: 25,
+                    name: 'Frank Unavailable',
+                    participations: [ { teamId: 1, roleId: 1 } ],
+                    availability: {
+                        exceptions: [
+                            { startMs: kSat('12:00'), endMs: kSat('17:00'), state: 'unavailable' },
+                        ],
+                        requestedTimeslotIds: [],
+                    },
+                },
+            ],
+        });
+
+        const team = new VolunteerDirectory(context).getTeamDetail('bags');
+        expect(team?.volunteers.map(v => ({
+            id: v.id,
+            leaderRole: v.leaderRole,
+            nextShiftAt: v.nextShiftAt,
+            unavailableUntil: v.unavailableUntil,
+        }))).toEqual([
+            { id: 20, leaderRole: undefined, nextShiftAt: '19:30', unavailableUntil: undefined },
+            { id: 21, leaderRole: 'Senior', nextShiftAt: '01:30', unavailableUntil: undefined },
+            { id: 22, leaderRole: undefined, nextShiftAt: undefined, unavailableUntil: undefined },
+            { id: 23, leaderRole: undefined, nextShiftAt: '20:00', unavailableUntil: undefined },
+            { id: 24, leaderRole: undefined, nextShiftAt: undefined, unavailableUntil: undefined },
+            { id: 25, leaderRole: undefined, nextShiftAt: undefined,
+                unavailableUntil: 'at 17:00' },
+        ]);
     });
 
     it('returns self schedule with shifts and favourited programme events grouped by day', async () => {

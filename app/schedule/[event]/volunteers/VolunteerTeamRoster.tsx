@@ -27,7 +27,7 @@ interface VolunteerTeamRosterProps {
  * Builds the primary title node for a volunteer row, appending a subtle role label for leaders.
  */
 function renderVolunteerTitle(volunteer: VolunteerSummary): React.ReactNode {
-    if (!volunteer.roleLeader)
+    if (!volunteer.leaderRole)
         return volunteer.name;
 
     return (
@@ -36,7 +36,7 @@ function renderVolunteerTitle(volunteer: VolunteerSummary): React.ReactNode {
             <Box
                 component="span"
                 sx={{ color: 'text.secondary', fontWeight: 400, ml: 0.75 }}>
-                · {volunteer.role}
+                · {volunteer.leaderRole}
             </Box>
         </>
     );
@@ -70,26 +70,20 @@ function renderVolunteerSubtitle(
     section: 'backup' | 'offShift' | 'onShift' | 'unavailable'): React.ReactNode
 {
     if (section === 'backup') {
-        const label = volunteer.roleLeader
-            ? 'Available to help'
-            : `${volunteer.role} · Available to help`;
-
         return renderIconSubtitle(
-            <HourglassBottomOutlinedIcon fontSize="inherit" />, label, 'info.main');
+            <HourglassBottomOutlinedIcon fontSize="inherit" />, 'Available to help', 'info.main');
     }
 
     if (section === 'onShift')
         return renderIconSubtitle(<TeamDot size={6} />, volunteer.activeShift);
 
     if (section === 'unavailable') {
-        const availability = volunteer.unavailableUntil === 'indefinite'
+        return volunteer.unavailableUntil === 'indefinite'
             ? 'Unavailable'
             : `Back ${volunteer.unavailableUntil}`;
-
-        return volunteer.roleLeader ? availability : `${volunteer.role} · ${availability}`;
     }
 
-    return volunteer.roleLeader ? 'Off shift' : volunteer.role;
+    return volunteer.nextShiftAt ? `Off shift until ${volunteer.nextShiftAt}` : 'Off shift';
 }
 
 /**
