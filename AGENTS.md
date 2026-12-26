@@ -225,6 +225,11 @@ When writing a technical plan for multi-part work:
   verifiable commits, typically one cohesive concern per iteration (e.g., adding settings,
   extending a data-layer API, introducing a pure helper with tests, adding a UI primitive, wiring
   up a route) rather than bundling multiple layers into a few large commits.
+* **Cap commits at 150–250 LOC**: Target **150–250 LOC at most per commit**. Keep pure file
+  moves/renames in their own dedicated commit with no behavioural edits so Git rename detection
+  stays clean and reviewers do not have to hunt for logic changes inside moved files. Split any
+  step that would exceed this budget into smaller independently verifiable commits before writing
+  code.
 * **Estimate LOC per iteration**: Include a rough estimated LOC delta (e.g. `~45 LOC`) for each
   planned iteration so commit scope is visible upfront and oversized steps can be split before
   writing code.
