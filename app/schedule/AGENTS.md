@@ -198,11 +198,57 @@ near-complete coverage, offline support is not the highest priority.
      `ExpandableScheduleGroup`, `Header`, `IconBadge`, `InteractiveSurface` /
      `useActivityRippleKey`, `Page`, `ScheduleChips`, `ScheduleList` / `ScheduleListRow` /
      `ScheduleSection`, `ScheduleRowPrimitives`, `SearchField`, `SegmentedControl`, `TeamDot`);
-     route-specific UI stays co-located in its route folder under `app/schedule/[event]/`.
+     route-specific UI stays co-located in its route folder under `app/schedule/[event]/`. See
+     **Required Shared Components & Systems** below for the mandated primitives.
 * **Slot composition over boolean prop proliferation**: Compose `badge`, `leading`, `trailing`,
   `trailingAdornment`, and `striped` slots on `<ScheduleListRow>` / `<ExpandableScheduleRow>` (with
   exported helpers such as `<HiddenStatusIcon>`, `<FavouriteStatusIcon>`, `<TicketedStatusIcon>`)
   instead of adding domain-specific boolean props.
+
+## Required Shared Components & Systems
+Use these shared components and systems consistently so layout geometry, spacing, and Material
+Design 3 behaviour do not drift across routes:
+
+* **`<Page>`** (`app/schedule/[event]/components/Page.tsx`): Wrap every event-scoped route page in
+  `<Page>` for consistent mobile `m3.sheet` framing, View Transitions, pull-to-refresh, scroll
+  reset, and bottom navigation clearance. Use its `header`, `banner`, and `edgeToEdge` props rather
+  than rebuilding page shells per route.
+* **`<Header>` & `<HeaderActionButton>`** (`app/schedule/[event]/components/Header.tsx`,
+  `app/schedule/[event]/components/ActionPillButton.tsx`): Use `<Header>` for page titles, leading
+  `<IconBadge>` (or `leading` override), parent breadcrumb links, descriptions, and right-aligned
+  actions. Use `<HeaderActionButton>` for primary `<Header>` CTAs so desktop renders a labelled
+  pill button and mobile collapses cleanly to a circular icon button.
+* **`<EmptyStateCard>`** (`app/schedule/[event]/components/EmptyStateCard.tsx`): Use
+  `<EmptyStateCard>` for empty, zero-result, or unavailable states (centred tonal medallion,
+  optional status badge, heading, description, and optional action) rather than plain `<Alert>`
+  banners, raw text, or ad-hoc empty cards.
+* **`<CollapsibleCard>`** (`app/schedule/[event]/components/CollapsibleCard.tsx`): Use
+  `<CollapsibleCard>` for collapsible section cards (`card`, `error`, `muted`, and `segmented`
+  surface presets, optional `collapsedFooter`, and animated chevron) rather than ad-hoc `<Card>` +
+  `<Collapse>` pairs or MUI `<Accordion>`.
+* **`<Badge>`** (`app/schedule/[event]/components/Badge.tsx`): Always use `<Badge>` for numeric
+  count pills and status or notification dots (standalone or icon-anchored with cutout rings,
+  `liveDot`, and reduced-motion-safe animations). Never use raw MUI `<Badge>` or hand-rolled dot or
+  count spans.
+* **`<IconBadge>`** (`app/schedule/[event]/components/IconBadge.tsx`): Always use `<IconBadge>`
+  (`sm`, `lg`, and `xl` sizes; semantic `tone`, team `customColor`, or explicit `surface`) for
+  tonal icon circles and squircles rather than ad-hoc MUI `<Avatar>` or `<Box>` icon wrappers.
+* **`<SegmentedControl>`** (`app/schedule/[event]/components/SegmentedControl.tsx`): Use
+  `<SegmentedControl>` for mutually exclusive view or mode switches rather than MUI
+  `<ToggleButtonGroup>`, `<Tabs>`, or custom pill switchers.
+* **`<SelectableTile>`** (`app/schedule/[event]/components/SelectableTile.tsx`): Use
+  `<SelectableTile>` for selectable option cards inside dialogs and pickers (such as backup slots
+  or shift-swap candidates) rather than custom `<ButtonBase>` radio cards.
+* **Responsive dialogs (`@components/*`)**: Use `<ResponsiveDialog>`, `<ResponsiveFormDialog>`, and
+  `<ResponsiveConfirmationDialog>` (and `<ConfirmActionButton>` from
+  `app/schedule/[event]/components/ConfirmActionButton.tsx` when pairing a trigger button with a
+  confirmation dialog) so mobile renders M3 bottom sheets and desktop renders rounded modals. Avoid
+  raw MUI `<Dialog>` or bottom `<Drawer>` unless a specialised overlay (such as the shell
+  navigation sheet or a full-screen media lightbox) genuinely requires it.
+* **Toasts (`useScheduleToast()`)** (`app/schedule/[event]/components/ScheduleToastProvider.tsx`):
+  Trigger transient toast feedback exclusively via `useScheduleToast()` from the layout’s
+  `<ScheduleToastProvider>` so queueing, key coalescing, tone styling, and mobile bottom-bar
+  clearance stay consistent. Never mount local MUI `<Snackbar>` instances.
 
 ## Volunteer Feature Documentation
 * `app/schedule/README.md` is the non-technical, volunteer-facing guide to the schedule portal and
