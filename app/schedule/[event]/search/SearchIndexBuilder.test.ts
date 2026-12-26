@@ -23,7 +23,7 @@ function seedSettings(overrides: Partial<{
     cache.set('schedule-enable-scanner', { value: overrides.scanner ?? false });
     cache.set('schedule-search-candidate-fuzziness', { value: overrides.fuzziness ?? 0.04 });
     cache.set('schedule-search-candidate-minimum-score', { value: overrides.minimumScore ?? 0.37 });
-    cache.set('schedule-search-result-limit', { value: overrides.limit ?? 5 });
+    cache.set('schedule-search-result-limit', { value: overrides.limit ?? 15 });
 }
 
 function createContext(params: {
@@ -418,5 +418,39 @@ describe('SearchIndexBuilder', () => {
         expect(faqMatch?.matchSource).toBe('answer');
         expect(faqMatch?.subtitle).toContain('cloakroom');
         expect(cloakroomResults[0]?.id).toBe('knowledge:1:cloakroom-price');
+    });
+
+    it('returns up to 15 results by default while honouring an explicit limit', async () => {
+        seedSettings();
+        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
+        const activities = Array.from({ length: 18 }, (_, index) => ({
+            id: 700 + index,
+            title: `Cosplay Workshop ${index + 1}`,
+            type: kActivityType.Program,
+            visible: true,
+        }));
+        const timeslots = activities.map((activity, index) => ({
+            id: 100 + index,
+            activityId: activity.id,
+            locationId: 10,
+            startMs: t14,
+            endMs: t16,
+        }));
+        const eventState = buildTestEventState({
+            areas: [ { id: 1, name: 'Main Building', type: kActivityType.Program } ],
+            locations: [ { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program } ],
+            activities,
+            timeslots,
+        });
+
+        const defaultBuild = await new SearchIndexBuilder(
+            createContext({ eventState, userId: 10 })).build();
+        expect(defaultBuild.payload?.config.limit).toBe(15);
+        expect(new SearchEngine(defaultBuild.payload!, '2026').search('cosplay')).toHaveLength(15);
+
+        seedSettings({ limit: 3 });
+        const cappedBuild = await new SearchIndexBuilder(
+            createContext({ eventState, userId: 10 })).build();
+        expect(new SearchEngine(cappedBuild.payload!, '2026').search('cosplay')).toHaveLength(3);
     });
 });

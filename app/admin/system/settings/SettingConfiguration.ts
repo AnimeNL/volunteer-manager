@@ -627,7 +627,7 @@ export const kSettingsConfiguration = {
             {
                 setting: 'schedule-search-result-limit',
                 type: 'number',
-                defaultValue: 5,
+                defaultValue: 15,
 
                 label: 'Search result limit (inline)',
                 description: 'Maximum number of inline search results that will be shown',
