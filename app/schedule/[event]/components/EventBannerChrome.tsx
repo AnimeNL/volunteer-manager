@@ -165,6 +165,62 @@ const HelpPillButton = styled(ButtonBase)(({ theme }) => {
 });
 
 /**
+ * Props accepted by the `<EmergencyContactDialog>` component.
+ */
+interface EmergencyContactDialogProps {
+    /**
+     * Full `tel:` (or `https:`) link opened by the primary call button.
+     */
+    emergencyHref: string;
+
+    /**
+     * Called when the dialog should close.
+     */
+    onClose: () => void;
+
+    /**
+     * Whether the emergency contact dialog or bottom sheet is open.
+     */
+    open: boolean;
+}
+
+/**
+ * Shared responsive emergency contact dialog (desktop modal / mobile bottom sheet) triggered from
+ * both the overview banner and the navigation Help utility pill.
+ */
+export function EmergencyContactDialog(props: EmergencyContactDialogProps) {
+    const { emergencyHref, onClose, open } = props;
+
+    return (
+        <ResponsiveDialog
+            additionalButtons={
+                <Button
+                    color="error"
+                    component="a"
+                    href={emergencyHref}
+                    onClick={onClose}
+                    size="small"
+                    startIcon={ <PhoneInTalkIcon fontSize="small" /> }
+                    variant="contained">
+                    Call Operations
+                </Button>
+            }
+            description={
+                'Give us a call. Someone on the team is always around to help you out, ' +
+                'whatever’s going on.'
+            }
+            maxWidth="xs"
+            onClose={onClose}
+            open={open}
+            title="Need help?">
+            <Alert severity="warning">
+                Is it a life-threatening emergency? Call <strong>112</strong> straight away.
+            </Alert>
+        </ResponsiveDialog>
+    );
+}
+
+/**
  * Props accepted by the `<BannerActions>` component.
  */
 interface BannerActionsProps {
@@ -214,31 +270,10 @@ export function BannerActions(props: BannerActionsProps) {
             </Stack>
 
             { !!emergencyHref &&
-                <ResponsiveDialog
-                    additionalButtons={
-                        <Button
-                            color="error"
-                            component="a"
-                            href={emergencyHref}
-                            onClick={() => setHelpOpen(false)}
-                            size="small"
-                            startIcon={ <PhoneInTalkIcon fontSize="small" /> }
-                            variant="contained">
-                            Call Operations
-                        </Button>
-                    }
-                    description={
-                        'Give us a call. Someone on the team is always around to help you out, ' +
-                        'whatever’s going on.'
-                    }
-                    maxWidth="xs"
+                <EmergencyContactDialog
+                    emergencyHref={emergencyHref}
                     onClose={() => setHelpOpen(false)}
-                    open={helpOpen}
-                    title="Need help?">
-                    <Alert severity="warning">
-                        Is it a life-threatening emergency? Call <strong>112</strong> straight away.
-                    </Alert>
-                </ResponsiveDialog> }
+                    open={helpOpen} /> }
         </>
     );
 }
