@@ -83,10 +83,16 @@ function renderEntry(entry: VolunteerScheduleEntry): string {
     const time = escapeHtml(entry.time);
 
     if (entry.type === 'favourite') {
+        const location = entry.location?.trim();
+        const locationHtml = location ? `<div class="meta">${escapeHtml(location)}</div>` : '';
+
         return (
             '<div class="card card-fav">' +
-                `<span class="fav-title">&#9733; ${title}</span>` +
-                `<span class="time">${time}</span>` +
+                '<div class="row">' +
+                    `<span class="fav-title">&#9733; ${title}</span>` +
+                    `<span class="time">${time}</span>` +
+                '</div>' +
+                locationHtml +
             '</div>'
         );
     }
@@ -145,6 +151,10 @@ function fillTemplate(template: string, values: Record<string, string>): string 
 export function renderOfflineSchedule(input: OfflineScheduleRenderInput): string {
     const { dark, light } = input.scheme;
 
+    const emptyMessage = !input.schedule.hasScheduledTeam
+        ? 'Nothing planned yet. Star events in the programme to build your schedule.'
+        : 'Your shifts haven’t been scheduled yet.';
+
     const daysHtml = input.schedule.days.length > 0
         ? input.schedule.days.map(day => (
             '<section class="day">' +
@@ -154,7 +164,7 @@ export function renderOfflineSchedule(input: OfflineScheduleRenderInput): string
                 '</div>' +
             '</section>'
         )).join('')
-        : '<div class="card empty">Your shifts haven’t been scheduled yet.</div>';
+        : `<div class="card empty">${emptyMessage}</div>`;
 
     return fillTemplate(offlineScheduleTemplate, {
         darkThemeColor: escapeHtml(dark.sheet),

@@ -90,4 +90,52 @@ describe('renderOfflineSchedule', () => {
         expect(withoutNonce).toContain('<style nonce="">');
         expect(withoutNonce).toContain('<script nonce="">');
     });
+
+    it('renders escaped location subtitles on favourited event cards when present', () => {
+        const html = renderWith({
+            days: [ {
+                dateKey: '2026-06-12',
+                isPast: false,
+                label: 'Friday',
+                showPastDivider: false,
+                entries: [
+                    {
+                        activityId: 500,
+                        endMs: 2,
+                        isPast: false,
+                        location: 'Theatre & <Main>',
+                        progress: undefined,
+                        startMs: 1,
+                        state: 'default',
+                        time: '14:00–15:00',
+                        timeslotId: 900,
+                        title: 'Opening <Show>',
+                        type: 'favourite',
+                    },
+                    {
+                        activityId: 501,
+                        endMs: 4,
+                        isPast: false,
+                        progress: undefined,
+                        startMs: 3,
+                        state: 'default',
+                        time: '15:00–16:00',
+                        timeslotId: 901,
+                        title: 'Unlocated Event',
+                        type: 'favourite',
+                    },
+                ],
+            } ],
+        });
+
+        expect(html).toContain(
+            '<div class="card card-fav"><div class="row">' +
+            '<span class="fav-title">&#9733; Opening &lt;Show&gt;</span>' +
+            '<span class="time">14:00–15:00</span></div>' +
+            '<div class="meta">Theatre &amp; &lt;Main&gt;</div></div>');
+        expect(html).toContain(
+            '<div class="card card-fav"><div class="row">' +
+            '<span class="fav-title">&#9733; Unlocated Event</span>' +
+            '<span class="time">15:00–16:00</span></div></div>');
+    });
 });
