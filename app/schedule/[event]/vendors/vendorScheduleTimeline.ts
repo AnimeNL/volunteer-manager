@@ -27,7 +27,7 @@ export interface VendorTimelineTick {
 }
 
 /** Single shift capsule rendered inside a vendor’s swimlane track. */
-export interface VendorTimelineShift {
+interface VendorTimelineShift {
     id: string;
     leftPercent: number;
     state: 'active' | 'default' | 'past';
