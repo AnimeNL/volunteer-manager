@@ -255,3 +255,80 @@ export async function reportIncident(formData: unknown) {
         };
     });
 }
+
+/**
+ * Zod schema describing the data required to update a Duty Book incident’s visibility.
+ */
+const kUpdateIncidentVisibilityData = z.object({
+    /**
+     * Unique slug of the event to which the Duty Book entry belongs.
+     */
+    event: z.string().nonempty(),
+
+    /**
+     * Whether the Duty Book incident should be hidden from regular team volunteers.
+     */
+    hidden: z.boolean(),
+
+    /**
+     * Unique ID of the Duty Book entry whose visibility is being updated.
+     */
+    id: z.number().int().positive(),
+});
+
+/**
+ * Server Action allowing authorised leads to toggle whether a Duty Book incident is hidden from
+ * regular team volunteers.
+ */
+export async function updateIncidentVisibility(formData: unknown) {
+    return executeServerAction(formData, kUpdateIncidentVisibilityData, async (data, props) => {
+        const { event, user, volunteers } =
+            await requireScheduleAccess(props.authenticationContext, data.event);
+
+        const incident = await db.selectFrom(tDutyBook)
+            .where(tDutyBook.dutyBookId.equals(data.id)
+                .and(tDutyBook.dutyBookEventId.equals(event.id))
+                .and(tDutyBook.dutyBookDeleted.isNull()))
+            .select({
+                teamId: tDutyBook.dutyBookTeamId,
+            })
+            .executeSelectNoneOrOne();
+
+        if (!incident)
+            notFound();
+
+        if (!volunteers.canReadHiddenDutyBook(incident.teamId))
+            forbidden();
+
+        const visibilityGuard = data.hidden
+            ? tDutyBook.dutyBookHidden.isNull()
+            : tDutyBook.dutyBookHidden.isNotNull();
+
+        const affectedRows = await db.update(tDutyBook)
+            .set({
+                dutyBookHidden: data.hidden ? db.currentZonedDateTime() : null,
+            })
+            .where(tDutyBook.dutyBookId.equals(data.id)
+                .and(tDutyBook.dutyBookEventId.equals(event.id))
+                .and(tDutyBook.dutyBookTeamId.equals(incident.teamId))
+                .and(tDutyBook.dutyBookDeleted.isNull())
+                .and(visibilityGuard))
+            .executeUpdate();
+
+        if (affectedRows > 0) {
+            invalidateCache('event.duty-book', { eventId: event.id });
+            revalidatePath(getSchedulePath(event.slug), 'layout');
+        }
+
+        LogBuilder.for('UpdateDutyBookIncidentVisibility')
+            .withInitiatorUser(user)
+            .withCondition(!!affectedRows)
+            .withSeverity('Info')
+            .record({
+                event: event.shortName,
+                incidentId: data.id,
+            });
+
+        return { success: true };
+    });
+}

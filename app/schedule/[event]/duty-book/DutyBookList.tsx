@@ -158,6 +158,7 @@ export function DutyBookList(props: DutyBookListProps) {
                     renderItem={incident => (
                         <DutyBookIncidentRow
                             key={incident.id}
+                            eventSlug={eventSlug}
                             incident={incident}
                             showTeam={showTeams}
                             visuallyUnread={

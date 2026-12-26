@@ -4,7 +4,8 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useState } from 'react';
+import { useOptimistic, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -25,15 +26,23 @@ import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 
 import type { DutyBookIncident } from './DutyBook';
+import type { ServerActionResult } from '@lib/serverAction';
+import { ActionPillButton } from '../components/ActionPillButton';
 import { ExpandableDetailCard } from '../components/ExpandableDetailCard';
 import { ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
+import { IconBadge } from '../components/IconBadge';
+import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { TeamDot } from '../components/TeamDot';
+import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
+
+import { updateIncidentVisibility } from './DutyBookActions';
 
 /**
  * Message displayed inside an expanded incident while its AI summary is still being generated.
@@ -140,10 +149,90 @@ function DutyBookPhotoLightbox(props: {
 }
 
 /**
+ * Renders the lead-only visibility status footer and confirmation dialog for toggling an incident
+ * between hidden and visible states.
+ */
+function DutyBookVisibilityFooter(props: {
+    hasPrivatePhotos: boolean;
+    hidden: boolean;
+    onConfirmShow: () => Promise<ServerActionResult>;
+    onHide: () => void;
+    pending: boolean;
+    teamName: string;
+}) {
+    const { hasPrivatePhotos, hidden, onConfirmShow, onHide, pending, teamName } = props;
+    const [ confirmOpen, setConfirmOpen ] = useState(false);
+
+    return (
+        <>
+            <Divider sx={{ my: 0.5 }} />
+            <Stack
+                direction="row"
+                spacing={1}
+                useFlexGap
+                sx={{ alignItems: 'center', justifyContent: 'space-between', pt: 0.25 }}>
+                <Stack
+                    direction="row"
+                    spacing={0.75}
+                    sx={{
+                        alignItems: 'center',
+                        color: hidden ? 'warning.main' : 'text.secondary',
+                        minWidth: 0,
+                    }}>
+                    { hidden &&
+                        <VisibilityOffOutlinedIcon sx={{ flexShrink: 0, fontSize: 15 }} /> }
+                    { !hidden &&
+                        <VisibilityOutlinedIcon sx={{ flexShrink: 0, fontSize: 15 }} /> }
+                    <Typography color="inherit" noWrap sx={{ fontWeight: 500 }} variant="caption">
+                        { hidden && 'Hidden from volunteers' }
+                        { !hidden && 'Visible to volunteers' }
+                    </Typography>
+                </Stack>
+                <ActionPillButton
+                    disabled={pending}
+                    onClick={hidden ? () => setConfirmOpen(true) : onHide}
+                    size="small"
+                    tone="secondary">
+                    { hidden && 'Show' }
+                    { !hidden && 'Hide' }
+                </ActionPillButton>
+            </Stack>
+
+            <ResponsiveConfirmationDialog
+                action={onConfirmShow}
+                confirmColor="primary"
+                confirmLabel="Show"
+                icon={
+                    <IconBadge size="sm" tone="warning">
+                        <VisibilityOutlinedIcon fontSize="small" />
+                    </IconBadge>
+                }
+                onClose={() => setConfirmOpen(false)}
+                open={confirmOpen}
+                title="Show incident to volunteers?">
+                <Typography color="textSecondary" variant="body2">
+                    This will share the full details of this incident with all volunteers
+                    in <strong>{teamName}</strong>.
+                    { hasPrivatePhotos &&
+                        ' Any non-public photos will remain hidden unless changed in admin.' }
+                </Typography>
+            </ResponsiveConfirmationDialog>
+        </>
+    );
+}
+
+/**
  * Renders the sunken detail card inside an expanded Duty Book row.
  */
-function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: boolean }) {
-    const { incident, showTeam } = props;
+function DutyBookIncidentDetails(props: {
+    hidden: boolean;
+    incident: DutyBookIncident;
+    onConfirmShow: () => Promise<ServerActionResult>;
+    onHide: () => void;
+    pending: boolean;
+    showTeam: boolean;
+}) {
+    const { hidden, incident, onConfirmShow, onHide, pending, showTeam } = props;
     const [ activePhotoIndex, setActivePhotoIndex ] = useState<number | null>(null);
 
     const header = (
@@ -167,7 +256,7 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                         {incident.teamName}
                     </Typography>
                 </> }
-            { incident.hidden &&
+            { hidden &&
                 <>
                     <Typography color="textDisabled" variant="caption">·</Typography>
                     <Typography color="warning" variant="overline">
@@ -240,7 +329,16 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
                     )) }
                 </Stack> }
 
-            { incident.isSelf && !incident.adminHref &&
+            { incident.canToggleVisibility &&
+                <DutyBookVisibilityFooter
+                    hasPrivatePhotos={incident.photos.some(photo => !photo.isPublic)}
+                    hidden={hidden}
+                    onConfirmShow={onConfirmShow}
+                    onHide={onHide}
+                    pending={pending}
+                    teamName={incident.teamName} /> }
+
+            { incident.isSelf && !incident.adminHref && !incident.canToggleVisibility &&
                 <>
                     <Divider sx={{ my: 0.5 }} />
                     <Stack direction="row" spacing={0.75} useFlexGap sx={{
@@ -270,6 +368,7 @@ function DutyBookIncidentDetails(props: { incident: DutyBookIncident; showTeam: 
  * Props accepted by `<DutyBookIncidentRow>`.
  */
 interface DutyBookIncidentRowProps {
+    eventSlug: string;
     incident: DutyBookIncident;
     showTeam: boolean;
     visuallyUnread: boolean;
@@ -280,7 +379,72 @@ interface DutyBookIncidentRowProps {
  * expandable incident card with full details.
  */
 export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
-    const { incident, showTeam, visuallyUnread } = props;
+    const { eventSlug, incident, showTeam, visuallyUnread } = props;
+
+    const router = useRouter();
+    const { showToast } = useScheduleToast();
+    const [ hidden, setOptimisticHidden ] = useOptimistic(incident.hidden);
+    const [ pending, startTransition ] = useTransition();
+
+    function handleHide() {
+        startTransition(async () => {
+            setOptimisticHidden(true);
+
+            let response;
+            try {
+                response = await updateIncidentVisibility({
+                    event: eventSlug,
+                    hidden: true,
+                    id: incident.id,
+                });
+            } catch {
+                showToast({
+                    durationMs: 4000,
+                    key: `duty-book-visibility-${incident.id}`,
+                    message: 'Unable to update incident visibility.',
+                    tone: 'error',
+                });
+                return;
+            }
+
+            if (response.success) {
+                showToast({
+                    durationMs: 2500,
+                    key: `duty-book-visibility-${incident.id}`,
+                    message: 'Incident hidden from volunteers',
+                    tone: 'success',
+                });
+                router.refresh();
+            } else {
+                showToast({
+                    durationMs: 4000,
+                    key: `duty-book-visibility-${incident.id}`,
+                    message: response.error ?? 'Unable to update incident visibility.',
+                    tone: 'error',
+                });
+            }
+        });
+    }
+
+    async function handleConfirmShow(): Promise<ServerActionResult> {
+        const response = await updateIncidentVisibility({
+            event: eventSlug,
+            hidden: false,
+            id: incident.id,
+        });
+
+        if (response.success) {
+            showToast({
+                durationMs: 2500,
+                key: `duty-book-visibility-${incident.id}`,
+                message: 'Incident visible to volunteers',
+                tone: 'success',
+            });
+            return { close: true, refresh: true, success: true };
+        }
+
+        return response;
+    }
 
     if (incident.redacted) {
         return (
@@ -308,7 +472,7 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
                 : undefined }
             queryValue={`${incident.id}`}
             state={visuallyUnread ? 'active' : 'default'}
-            striped={incident.hidden}
+            striped={hidden}
             title={
                 incident.summary ?? (
                     fallbackTitle
@@ -325,7 +489,7 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
             }
             trailing={incident.time}
             trailingAdornment={
-                (incident.hidden || incident.photos.length > 0)
+                (hidden || incident.photos.length > 0)
                     ? (
                         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                             { incident.photos.length > 0 &&
@@ -338,7 +502,7 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
                                         {incident.photos.length}
                                     </Typography>
                                 </Stack> }
-                            { incident.hidden &&
+                            { hidden &&
                                 <StatusIcon
                                     icon={ <VisibilityOffOutlinedIcon fontSize="inherit" /> }
                                     title="Hidden incident"
@@ -347,7 +511,13 @@ export function DutyBookIncidentRow(props: DutyBookIncidentRowProps) {
                     )
                     : undefined
             }>
-            <DutyBookIncidentDetails incident={incident} showTeam={showTeam} />
+            <DutyBookIncidentDetails
+                hidden={hidden}
+                incident={incident}
+                onConfirmShow={handleConfirmShow}
+                onHide={handleHide}
+                pending={pending}
+                showTeam={showTeam} />
         </ExpandableScheduleRow>
     );
 }

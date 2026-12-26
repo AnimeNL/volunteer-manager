@@ -38,6 +38,7 @@ export interface DutyBookIncident {
     adminHref?: string;
     authorHref?: string;
     authorName?: string;
+    canToggleVisibility: boolean;
     dateKey: string;
     dayLabel: string;
     hidden: boolean;
@@ -276,6 +277,7 @@ export class DutyBook {
                     ? getSchedulePath(event.slug, `/volunteers/${row.authorUserId}`)
                     : undefined,
                 authorName: canAccessContent ? row.authorName : undefined,
+                canToggleVisibility: hasAdminAccess,
                 dateKey: logicalDate.toString(),
                 dayLabel: formatDate(logicalDate, 'dddd, MMMM D'),
                 hidden: row.hidden,
