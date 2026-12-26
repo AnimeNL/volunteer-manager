@@ -50,7 +50,7 @@ portal where they can apply and manage their participation:
 When the festival doors open, volunteers switch to a mobile-first, installable Progressive Web App
 (PWA) with offline schedule fallback, instant client-side search, and live venue displays:
 
-- **Personal Schedules & Self-Service**: Daily timetables combining your shifts and starred
+- **Personal Schedules & Self-Service**: Daily timetables combining your shifts and favourited
   events, shift handovers, shift offering, direct teammate swaps, open shift claiming, backup
   cover, calendar subscriptions, and reminders over email, SMS, or WhatsApp.
 - **Festival Programme & Interactive Map**: Browse the programme by day, time of day, or what’s

@@ -40,7 +40,7 @@ near-complete coverage, offline support is not the highest priority.
 * **Attendee**: Currently a signed-in volunteer with no assigned shifts (for example in a non-shift
   team, unscheduled, or planning off-duty time). This may eventually broaden to a wider festival
   audience, though we do not yet design or focus on non-volunteers.
-  * *Core CUJs*: Browse the festival programme, find rooms on the venue map, star favourite events
+  * *Core CUJs*: Browse the festival programme, find rooms on the venue map, favourite events
     to plan their weekend, and access arrival essentials (ticket, hotel, FAQ, announcements).
   * *Design implications*: Keep navigation, programme browsing, and the home screen uncluttered by
     shift-management or operational UI that does not apply to them.

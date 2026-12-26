@@ -221,12 +221,12 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
         if (isSelf && !hasScheduledTeam) {
             emptyTitle = 'Nothing planned yet';
             emptyDescription =
-                'Star events in the programme to build your personal festival schedule.';
+                'Favourite events in the programme to build your personal festival schedule.';
         } else if (isSelf) {
             emptyTitle = 'Nothing on your schedule yet';
             emptyDescription =
-                'Your shifts haven’t been scheduled yet. Star events in the programme to plan ' +
-                'your weekend in the meantime.';
+                'Your shifts haven’t been scheduled yet. Favourite events in the programme to ' +
+                'plan your weekend in the meantime.';
         } else {
             emptyTitle = 'No shifts scheduled';
             emptyDescription = `${name} doesn’t have any shifts scheduled.`;

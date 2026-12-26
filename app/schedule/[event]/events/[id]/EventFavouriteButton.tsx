@@ -22,8 +22,8 @@ interface EventFavouriteButtonProps {
 }
 
 /**
- * Header action button allowing a volunteer to star or unstar a programme event with optimistic
- * feedback and a brief confirmation snackbar.
+ * Header action button allowing a volunteer to favourite or unfavourite a programme event with
+ * optimistic feedback and a brief confirmation snackbar.
  */
 export function EventFavouriteButton(props: EventFavouriteButtonProps) {
     const { activityId, eventSlug, initialFavourited } = props;

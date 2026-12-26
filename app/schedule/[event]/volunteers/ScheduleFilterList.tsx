@@ -13,7 +13,7 @@ import { ExpandableScheduleGroup } from '../components/ExpandableScheduleRow';
 import { FilterChip } from '../components/ScheduleChips';
 import { ScheduleSection } from '../components/ScheduleSection';
 
-const kFilterOptions = [ 'all', 'shifts', 'starred' ] as const;
+const kFilterOptions = [ 'all', 'shifts', 'favourites' ] as const;
 type ScheduleFilter = (typeof kFilterOptions)[number];
 
 /**
@@ -44,8 +44,8 @@ interface ScheduleFilterListProps {
 }
 
 /**
- * URL-synced client filter strip (`All`, `Shifts`, `Starred`) wrapping pre-rendered day sections
- * on `/schedule/[event]/schedule` when a volunteer has both assigned shifts and starred events.
+ * URL-synced client filter strip (`All`, `Shifts`, `Favourites`) wrapping pre-rendered day sections
+ * on `/schedule/[event]/schedule` when a volunteer has both assigned shifts and favourited events.
  */
 export function ScheduleFilterList(props: ScheduleFilterListProps) {
     const { days, openShiftsButton } = props;
@@ -68,7 +68,7 @@ export function ScheduleFilterList(props: ScheduleFilterListProps) {
 
     const firstPastIndex = visibleDays.findIndex(day => day.isPast);
     const openShiftsInsertIndex = firstPastIndex === -1 ? visibleDays.length : firstPastIndex;
-    const showOpenShifts = !!openShiftsButton && filter !== 'starred';
+    const showOpenShifts = !!openShiftsButton && filter !== 'favourites';
 
     const renderDay = (day: ScheduleFilterDay, index: number) => {
         const showPastDivider = index > 0 && day.isPast && !visibleDays[index - 1].isPast;
@@ -103,10 +103,10 @@ export function ScheduleFilterList(props: ScheduleFilterListProps) {
                     label="Shifts"
                     onClick={() => selectFilter('shifts')} />
                 <FilterChip
-                    active={filter === 'starred'}
+                    active={filter === 'favourites'}
                     icon={ <StarIcon fontSize="small" /> }
-                    label="Starred"
-                    onClick={() => selectFilter('starred')} />
+                    label="Favourites"
+                    onClick={() => selectFilter('favourites')} />
             </Stack>
 
             <ExpandableScheduleGroup queryParam="shift">

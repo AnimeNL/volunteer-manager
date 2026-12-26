@@ -28,7 +28,7 @@ test.describe('Schedule programme, reminders, and calendar feed', () => {
         await bootstrapDatabase(db);
     });
 
-    test('browses programme, areas, hidden warning, and stars a favourite onto Schedule and Offline',
+    test('browses programme, areas, hidden warning, and favourites an event onto Schedule and Offline',
         async ({ page }) => {
             const pageErrors: string[] = [];
             const consoleErrors: string[] = [];
@@ -132,19 +132,20 @@ test.describe('Schedule programme, reminders, and calendar feed', () => {
             await page.getByRole('radio', { name: 'Program' }).click();
             await page.getByText('Cosplay Competition').click();
 
-            // (2) Star the event as a favourite.
+            // (2) Add the event to favourites.
             await expect(page).toHaveURL(new RegExp(`/schedule/${eventSlug}/events/9301$`));
             await page.getByRole('button', { name: 'Add to favourites' }).click();
-            const unstarButton = page.getByRole('button', { name: 'Remove from favourites' });
-            await expect(unstarButton).toBeVisible();
-            await expect(unstarButton).toHaveAttribute('aria-pressed', 'true');
+            const removeFavouriteButton =
+                page.getByRole('button', { name: 'Remove from favourites' });
+            await expect(removeFavouriteButton).toBeVisible();
+            await expect(removeFavouriteButton).toHaveAttribute('aria-pressed', 'true');
 
             // (3) Confirm hidden activities display the visibility warning in Details.
             await page.goto(`/schedule/${eventSlug}/events/9302`);
             await expect(page.getByText('Don’t share with visitors')).toBeVisible();
             await expect(page.getByText('Hidden', { exact: true })).toBeVisible();
 
-            // (4) Confirm the starred event appears on both Schedule and Offline snapshot.
+            // (4) Confirm the favourited event appears on both Schedule and Offline snapshot.
             await page.goto(`/schedule/${eventSlug}/schedule`);
             await expect(page.getByText('Cosplay Competition')).toBeVisible();
 

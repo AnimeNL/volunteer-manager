@@ -136,7 +136,7 @@ export function renderOfflineSchedule(input: OfflineScheduleRenderInput): string
     const { dark, light } = input.scheme;
 
     const emptyMessage = !input.schedule.hasScheduledTeam
-        ? 'Nothing planned yet. Star events in the programme to build your schedule.'
+        ? 'Nothing planned yet. Favourite events in the programme to build your schedule.'
         : 'Your shifts haven’t been scheduled yet.';
 
     const daysHtml = input.schedule.days.length > 0

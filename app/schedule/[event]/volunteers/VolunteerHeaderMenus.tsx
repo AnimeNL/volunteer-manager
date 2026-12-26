@@ -293,7 +293,7 @@ export function VolunteerRemindersMenu(props: {
     const emptyScheduleHint = config.includeFavourites
         ? (hasShifts
             ? 'Starts automatically once shifts or favourites are scheduled.'
-            : 'Starts automatically once you star events.')
+            : 'Starts automatically once you favourite events.')
         : 'Starts automatically once your shifts are scheduled.';
 
     const usesPhone = isPhoneReminderChannel(channel);
