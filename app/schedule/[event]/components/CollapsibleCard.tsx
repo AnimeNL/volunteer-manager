@@ -16,12 +16,12 @@ import { styled } from '@mui/material/styles';
 import { ExpandChevron } from './ScheduleRowPrimitives';
 import { mutedRowSurface } from '../lib/scheduleStyles';
 
-import { kCollapseTimeoutMs } from '../Constants';
+import { kCollapseTimeoutMs, kSegmentedRowBorderRadiusPx } from '../Constants';
 
 /**
  * Surface tone presets supported by `<CollapsibleCard>`.
  */
-type CollapsibleCardSurface = 'card' | 'error' | 'muted';
+type CollapsibleCardSurface = 'card' | 'error' | 'muted' | 'segmented';
 
 /**
  * Props accepted by `<CollapsibleCard>`.
@@ -33,14 +33,29 @@ interface CollapsibleCardProps {
     collapsedFooter?: React.ReactNode;
 
     /**
-     * Whether the card starts expanded. Defaults to `false`.
+     * Whether the card starts expanded when uncontrolled. Defaults to `false`.
      */
     defaultExpanded?: boolean;
+
+    /**
+     * Whether to render a hairline `<Divider />` above the expanded body. Defaults to `true`.
+     */
+    divider?: boolean;
+
+    /**
+     * Controlled expanded state. When omitted, the card manages its own expansion state.
+     */
+    expanded?: boolean;
 
     /**
      * Optional leading element (such as an `<IconBadge>`) rendered beside `title`.
      */
     leading?: React.ReactNode;
+
+    /**
+     * Callback invoked with the next expanded state when the header is activated.
+     */
+    onExpandedChange?: (expanded: boolean) => void;
 
     /**
      * Optional single-line secondary summary rendered beneath `title`.
@@ -61,6 +76,11 @@ interface CollapsibleCardProps {
      * Optional trailing element (such as a `<Badge>` or `<TeamChip>`) before the chevron.
      */
     trailing?: React.ReactNode;
+
+    /**
+     * Whether to unmount collapsed drawer content after exit animation. Defaults to `false`.
+     */
+    unmountOnExit?: boolean;
 }
 
 /**
@@ -72,17 +92,28 @@ export function CollapsibleCard(props: React.PropsWithChildren<CollapsibleCardPr
         children,
         collapsedFooter,
         defaultExpanded = false,
+        divider = true,
+        expanded: controlledExpanded,
         leading,
+        onExpandedChange,
         subtitle,
         surface = 'card',
         title,
         trailing,
+        unmountOnExit = false,
     } = props;
 
-    const [ expanded, setExpanded ] = useState(defaultExpanded);
+    const [ internalExpanded, setInternalExpanded ] = useState(defaultExpanded);
+    const expanded = controlledExpanded ?? internalExpanded;
     const drawerId = useId();
 
-    const handleToggle = () => setExpanded(current => !current);
+    const handleToggle = () => {
+        const next = !expanded;
+        if (controlledExpanded === undefined)
+            setInternalExpanded(next);
+
+        onExpandedChange?.(next);
+    };
 
     return (
         <CardRoot cardSurface={surface}>
@@ -112,8 +143,13 @@ export function CollapsibleCard(props: React.PropsWithChildren<CollapsibleCardPr
                     </ToggleRow>
                 </Collapse> }
 
-            <Collapse id={drawerId} in={expanded} mountOnEnter timeout={kCollapseTimeoutMs}>
-                <Divider />
+            <Collapse
+                id={drawerId}
+                in={expanded}
+                mountOnEnter
+                timeout={kCollapseTimeoutMs}
+                unmountOnExit={unmountOnExit}>
+                { divider && <Divider /> }
                 {children}
             </Collapse>
         </CardRoot>
@@ -138,6 +174,12 @@ const CardRoot = styled(Card, {
                 props: { cardSurface: 'muted' },
                 style: {
                     backgroundColor: mutedRowSurface(theme),
+                },
+            },
+            {
+                props: { cardSurface: 'segmented' },
+                style: {
+                    borderRadius: kSegmentedRowBorderRadiusPx,
                 },
             },
         ],

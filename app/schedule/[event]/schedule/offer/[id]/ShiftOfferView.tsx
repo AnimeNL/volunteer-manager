@@ -7,8 +7,6 @@ import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
-import Collapse from '@mui/material/Collapse';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
@@ -19,8 +17,8 @@ import { styled } from '@mui/material/styles';
 import type { ShiftOfferPageData, ShiftOfferTeammate } from '../../../volunteers/VolunteerDirectory';
 import { ActionPillButton } from '../../../components/ActionPillButton';
 import { Avatar } from '@components/Avatar';
+import { CollapsibleCard } from '../../../components/CollapsibleCard';
 import { EmptyStateCard } from '../../../components/EmptyStateCard';
-import { ExpandChevron } from '../../../components/ScheduleRowPrimitives';
 import { IconBadge } from '../../../components/IconBadge';
 import { ScheduleList } from '../../../components/ScheduleList';
 import { SearchField } from '../../../components/SearchField';
@@ -28,11 +26,10 @@ import { SegmentedControl } from '../../../components/SegmentedControl';
 import { ShiftActionRow, ShiftDayGroupCard } from '../../ShiftDayGroupCard';
 import { VolunteerShiftOfferButton } from '../../../volunteers/VolunteerShiftOfferButton';
 import { VolunteerShiftSwapButton } from '../../../volunteers/VolunteerShiftSwapButton';
-import { cardHoverSurface, mixColor } from '../../../lib/scheduleStyles';
+import { mixColor } from '../../../lib/scheduleStyles';
 import { pluralize } from '../../../lib/format';
 
-import { kCollapseTimeoutMs, kIconBadgeSmBorderRadiusPx, kSegmentedRowBorderRadiusPx }
-    from '../../../Constants';
+import { kIconBadgeSmBorderRadiusPx, kSegmentedRowBorderRadiusPx } from '../../../Constants';
 
 /**
  * Threshold of matching teammates at or below which all rows expand automatically.
@@ -234,71 +231,48 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                                             : countLabel;
 
                                         return (
-                                            <TeammateCard key={teammate.id}>
-                                                <TeammateHeaderButton
-                                                    aria-expanded={expanded}
-                                                    onClick={() => toggleExpanded(teammate.id)}>
-                                                    <Stack
-                                                        direction="row"
-                                                        spacing={1.5}
-                                                        sx={{
-                                                            alignItems: 'center',
-                                                            minWidth: 0,
-                                                            width: '100%',
-                                                        }}>
-                                                        <Avatar src={teammate.avatar}>
-                                                            {teammate.name}
-                                                        </Avatar>
-                                                        <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                                                            <Typography noWrap variant="subtitle2">
-                                                                {teammate.name}
-                                                            </Typography>
-                                                            <Typography
-                                                                color="textSecondary"
-                                                                noWrap
-                                                                variant="body2">
-                                                                {subtitle}
-                                                            </Typography>
-                                                        </Box>
-                                                        <ExpandChevron
-                                                            expanded={expanded}
-                                                            fontSize="small" />
-                                                    </Stack>
-                                                </TeammateHeaderButton>
-
-                                                <Collapse
-                                                    in={expanded}
-                                                    timeout={kCollapseTimeoutMs}
-                                                    unmountOnExit>
-                                                    <SunkenShiftsWrapper spacing={1} useFlexGap>
-                                                        { groupShiftsByDay(teammate.shifts).map(
-                                                            group => (
-                                                                <ShiftDayGroupCard
-                                                                    dayLabel={group.dayLabel}
-                                                                    key={group.dayKey}>
-                                                                    { group.shifts.map(shift => (
-                                                                        <ShiftActionRow
-                                                                            action={
-                                                                                <VolunteerShiftSwapButton
-                                                                                    eventSlug={eventSlug}
-                                                                                    requesterAssignmentId={data.assignmentId}
-                                                                                    requesterFullTime={data.fullTime}
-                                                                                    requesterTitle={data.title}
-                                                                                    targetAssignmentId={shift.assignmentId}
-                                                                                    targetFirstName={teammate.firstName}
-                                                                                    targetFullTime={shift.fullTime}
-                                                                                    targetName={teammate.name}
-                                                                                    targetTitle={shift.title} />
-                                                                            }
-                                                                            key={shift.assignmentId}
-                                                                            meta={shift.time}
-                                                                            primary={shift.title} />
-                                                                    )) }
-                                                                </ShiftDayGroupCard>
-                                                            )) }
-                                                    </SunkenShiftsWrapper>
-                                                </Collapse>
-                                            </TeammateCard>
+                                            <CollapsibleCard
+                                                divider={false}
+                                                expanded={expanded}
+                                                key={teammate.id}
+                                                leading={
+                                                    <Avatar src={teammate.avatar}>
+                                                        {teammate.name}
+                                                    </Avatar>
+                                                }
+                                                onExpandedChange={() => toggleExpanded(teammate.id)}
+                                                subtitle={subtitle}
+                                                surface="segmented"
+                                                title={teammate.name}
+                                                unmountOnExit>
+                                                <SunkenShiftsWrapper spacing={1} useFlexGap>
+                                                    { groupShiftsByDay(teammate.shifts).map(
+                                                        group => (
+                                                            <ShiftDayGroupCard
+                                                                dayLabel={group.dayLabel}
+                                                                key={group.dayKey}>
+                                                                { group.shifts.map(shift => (
+                                                                    <ShiftActionRow
+                                                                        action={
+                                                                            <VolunteerShiftSwapButton
+                                                                                eventSlug={eventSlug}
+                                                                                requesterAssignmentId={data.assignmentId}
+                                                                                requesterFullTime={data.fullTime}
+                                                                                requesterTitle={data.title}
+                                                                                targetAssignmentId={shift.assignmentId}
+                                                                                targetFirstName={teammate.firstName}
+                                                                                targetFullTime={shift.fullTime}
+                                                                                targetName={teammate.name}
+                                                                                targetTitle={shift.title} />
+                                                                        }
+                                                                        key={shift.assignmentId}
+                                                                        meta={shift.time}
+                                                                        primary={shift.title} />
+                                                                )) }
+                                                            </ShiftDayGroupCard>
+                                                        )) }
+                                                </SunkenShiftsWrapper>
+                                            </CollapsibleCard>
                                         );
                                     }) }
                                 </ScheduleList> }
@@ -396,25 +370,6 @@ const ClosedOfferCard = styled(Stack)(({ theme }) => ({
     backgroundColor: (theme.vars || theme).palette.background.paper,
     borderRadius: theme.shape.borderRadius,
     padding: theme.spacing(1.5),
-}));
-
-const TeammateCard = styled(Box)(({ theme }) => ({
-    backgroundColor: (theme.vars || theme).palette.background.paper,
-    borderRadius: kSegmentedRowBorderRadiusPx,
-    overflow: 'hidden',
-}));
-
-const TeammateHeaderButton = styled(ButtonBase)(({ theme }) => ({
-    display: 'flex',
-    padding: theme.spacing(1.25, 1.5),
-    textAlign: 'left',
-    transition: theme.transitions.create('background-color', {
-        duration: theme.transitions.duration.shorter,
-    }),
-    width: '100%',
-    '&:hover': {
-        backgroundColor: cardHoverSurface(theme),
-    },
 }));
 
 const SunkenShiftsWrapper = styled(Stack)(({ theme }) => ({
