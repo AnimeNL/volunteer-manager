@@ -94,7 +94,7 @@ export const kDismissibleOverviewTileSettings = {
 /**
  * Analogous Material Design 3 tile accent keys exposed on `theme.palette.m3`.
  */
-export const kTileAccentKeys = [
+const kTileAccentKeys = [
     'tileAccentA',
     'tileAccentB',
     'tileAccentC',
