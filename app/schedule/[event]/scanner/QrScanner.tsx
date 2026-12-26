@@ -6,37 +6,35 @@
 import { useEffect, useRef, useState } from 'react';
 
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import CameraswitchOutlinedIcon from '@mui/icons-material/CameraswitchOutlined';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import CircularProgress from '@mui/material/CircularProgress';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
+import FlashlightOffOutlinedIcon from '@mui/icons-material/FlashlightOffOutlined';
+import FlashlightOnOutlinedIcon from '@mui/icons-material/FlashlightOnOutlined';
+import IconButton from '@mui/material/IconButton';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import NoPhotographyOutlinedIcon from '@mui/icons-material/NoPhotographyOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import VideocamOffOutlinedIcon from '@mui/icons-material/VideocamOffOutlined';
+import { styled } from '@mui/material/styles';
 
 import { EmptyStateCard } from '../components/EmptyStateCard';
-import { ScannerViewfinder } from './ScannerViewfinder';
 import { getQrDetector } from './createQrDetector';
+import { mixColor } from '../lib/scheduleStyles';
 import { useQrScanner } from './useQrScanner';
 
 import { recordScannedBarcode } from './ScannerActions';
 
-/**
- * Props accepted by the <QrScanner> component.
- */
 interface QrScannerProps {
-    /**
-     * Slug of the active event passed to the scanner Server Action.
-     */
     eventSlug: string;
 }
 
-/**
- * Last scan feedback shown beneath the viewfinder.
- */
 interface ScanFeedback {
     barcode?: string;
     error?: string;
@@ -84,14 +82,10 @@ export function QrScanner(props: QrScannerProps) {
         if (sequence !== scanSequenceRef.current)
             return;
 
-        if (response.success) {
+        if (response.success)
             setFeedback({ barcode });
-        } else {
-            setFeedback({
-                barcode,
-                error: response.error ?? 'Unable to record the scanned code.',
-            });
-        }
+        else
+            setFeedback({ barcode, error: response.error ?? 'Unable to record the scanned code.' });
     };
 
     const scanner = useQrScanner({ onScan: handleScan });
@@ -103,8 +97,7 @@ export function QrScanner(props: QrScannerProps) {
             return;
 
         try {
-            const detector = await getQrDetector();
-            const barcode = await detector.detect(file);
+            const barcode = await (await getQrDetector()).detect(file);
             if (barcode)
                 void handleScan(barcode);
             else
@@ -115,6 +108,7 @@ export function QrScanner(props: QrScannerProps) {
     }
 
     const triggerFilePicker = () => fileInputRef.current?.click();
+    const initializing = scanner.status === 'initializing';
 
     const blockedState = scanner.status === 'permission-denied'
         ? {
@@ -141,40 +135,26 @@ export function QrScanner(props: QrScannerProps) {
 
     return (
         <>
-            <input
-                ref={fileInputRef}
-                accept="image/*"
-                hidden
-                onChange={handleFileSelected}
-                type="file" />
+            <input ref={fileInputRef} accept="image/*" hidden onChange={handleFileSelected}
+                   type="file" />
 
             { !!blockedState &&
                 <EmptyStateCard
                     action={
-                        <Stack
-                            direction="row"
-                            spacing={1}
-                            sx={{ flexWrap: 'wrap', justifyContent: 'center' }}
-                            useFlexGap>
-                            <Button
-                                onClick={scanner.retry}
-                                size="small"
-                                startIcon={ <RefreshIcon fontSize="small" /> }
-                                variant="contained">
+                        <Stack direction="row" spacing={1} useFlexGap
+                               sx={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+                            <Button onClick={scanner.retry} size="small" variant="contained"
+                                    startIcon={ <RefreshIcon fontSize="small" /> }>
                                 Try again
                             </Button>
-                            <Button
-                                color="secondary"
-                                onClick={triggerFilePicker}
-                                size="small"
-                                startIcon={ <ImageOutlinedIcon fontSize="small" /> }
-                                variant="contained">
+                            <Button color="secondary" onClick={triggerFilePicker} size="small"
+                                    startIcon={ <ImageOutlinedIcon fontSize="small" /> }
+                                    variant="contained">
                                 Scan from photo
                             </Button>
                         </Stack>
                     }
-                    description={blockedState.description}
-                    icon={blockedState.icon}
+                    description={blockedState.description} icon={blockedState.icon}
                     title={blockedState.title}
                     tone={scanner.status === 'error' ? 'error' : 'warning'} /> }
 
@@ -182,16 +162,66 @@ export function QrScanner(props: QrScannerProps) {
                 <Card>
                     <CardContent>
                         <Stack spacing={2} useFlexGap>
-                            <ScannerViewfinder
-                                canSwitchCamera={scanner.canSwitchCamera}
-                                flashActive={flashActive}
-                                hasTorch={scanner.hasTorch}
-                                initializing={scanner.status === 'initializing'}
-                                onPickPhoto={triggerFilePicker}
-                                onSwitchCamera={scanner.switchCamera}
-                                onToggleTorch={() => void scanner.toggleTorch()}
-                                torchEnabled={scanner.torchEnabled}
-                                videoRef={scanner.videoRef} />
+                            <Box sx={{
+                                aspectRatio: { xs: '1 / 1', sm: '4 / 3' },
+                                bgcolor: 'common.black',
+                                borderRadius: 1,
+                                maxHeight: 440,
+                                overflow: 'hidden',
+                                position: 'relative',
+                                width: '100%',
+                            }}>
+                                <Box component="video" ref={scanner.videoRef} autoPlay muted
+                                     playsInline sx={{
+                                         display: 'block',
+                                         height: '100%',
+                                         objectFit: 'cover',
+                                         width: '100%',
+                                     }} />
+
+                                { initializing &&
+                                    <InitializingOverlay>
+                                        <CircularProgress color="inherit" size={32} />
+                                    </InitializingOverlay> }
+
+                                { !initializing &&
+                                    <>
+                                        <ReticleFrame active={flashActive} aria-hidden="true" />
+                                        <Stack direction="row" spacing={1} sx={{
+                                            bottom: 12,
+                                            position: 'absolute',
+                                            right: 12,
+                                            zIndex: 1,
+                                        }}>
+                                            { scanner.hasTorch &&
+                                                <OverlayIconButton
+                                                    aria-label={scanner.torchEnabled
+                                                        ? 'Turn off torch'
+                                                        : 'Turn on torch'}
+                                                    aria-pressed={scanner.torchEnabled}
+                                                    onClick={() => void scanner.toggleTorch()}
+                                                    size="small">
+                                                    { scanner.torchEnabled &&
+                                                        <FlashlightOffOutlinedIcon
+                                                            fontSize="small" /> }
+                                                    { !scanner.torchEnabled &&
+                                                        <FlashlightOnOutlinedIcon
+                                                            fontSize="small" /> }
+                                                </OverlayIconButton> }
+                                            { scanner.canSwitchCamera &&
+                                                <OverlayIconButton aria-label="Switch camera"
+                                                                   onClick={scanner.switchCamera}
+                                                                   size="small">
+                                                    <CameraswitchOutlinedIcon fontSize="small" />
+                                                </OverlayIconButton> }
+                                            <OverlayIconButton aria-label="Scan from photo"
+                                                               onClick={triggerFilePicker}
+                                                               size="small">
+                                                <ImageOutlinedIcon fontSize="small" />
+                                            </OverlayIconButton>
+                                        </Stack>
+                                    </> }
+                            </Box>
 
                             { !!feedback?.error &&
                                 <Alert severity="error" onClose={() => setFeedback(undefined)}>
@@ -202,12 +232,10 @@ export function QrScanner(props: QrScannerProps) {
                                 <Alert severity={feedback.pending ? 'info' : 'success'}
                                        onClose={() => setFeedback(undefined)}>
                                     <Typography component="span" variant="body2">
-                                        { feedback.pending ? 'Processing code: ' : 'Scanned code: ' }
+                                        {feedback.pending ? 'Processing code: ' : 'Scanned code: '}
                                     </Typography>
-                                    <Typography
-                                        component="span"
-                                        sx={{ fontFamily: 'monospace' }}
-                                        variant="body2">
+                                    <Typography component="span" variant="body2"
+                                                sx={{ fontFamily: 'monospace' }}>
                                         {feedback.barcode}
                                     </Typography>
                                 </Alert> }
@@ -217,3 +245,49 @@ export function QrScanner(props: QrScannerProps) {
         </>
     );
 }
+
+const InitializingOverlay = styled(Stack)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        alignItems: 'center',
+        backgroundColor: mixColor(palette.common.black, 45),
+        color: palette.common.white,
+        inset: 0,
+        justifyContent: 'center',
+        position: 'absolute',
+    };
+});
+
+const ReticleFrame = styled(Box, {
+    shouldForwardProp: prop => prop !== 'active',
+})<{ active: boolean }>(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        border: `2px solid ${mixColor(palette.common.white, 72)}`,
+        borderRadius: theme.spacing(2),
+        boxShadow: `0 0 0 9999px ${mixColor(palette.common.black, 28)}`,
+        height: '62%',
+        left: '50%',
+        maxHeight: 240,
+        maxWidth: 240,
+        pointerEvents: 'none',
+        position: 'absolute',
+        top: '50%',
+        transform: 'translate(-50%, -50%)',
+        transition: theme.transitions.create('border-color', {
+            duration: theme.transitions.duration.shorter,
+        }),
+        width: '62%',
+        variants: [ { props: { active: true }, style: { borderColor: palette.primary.main } } ],
+    };
+});
+
+const OverlayIconButton = styled(IconButton)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    return {
+        backgroundColor: mixColor(palette.common.black, 56),
+        color: palette.common.white,
+        padding: theme.spacing(1),
+        '&:hover': { backgroundColor: mixColor(palette.common.black, 76) },
+    };
+});

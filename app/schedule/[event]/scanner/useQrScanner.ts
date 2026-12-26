@@ -7,21 +7,10 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 
 import { type QrDetector, getQrDetector } from './createQrDetector';
 
-/**
- * Interval between consecutive QR frame detection attempts, in milliseconds.
- */
 const kScanIntervalMs = 180;
-
-/**
- * Duration during which duplicate scans of the same barcode are suppressed, in milliseconds.
- */
 const kDuplicateCooldownMs = 2500;
 
-/**
- * Lifecycle state of the camera-based QR scanner.
- */
-type ScannerStatus =
-    'initializing' | 'scanning' | 'permission-denied' | 'unavailable' | 'error';
+type ScannerStatus = 'initializing' | 'scanning' | 'permission-denied' | 'unavailable' | 'error';
 
 interface ScannerState {
     errorMessage?: string;
@@ -36,6 +25,29 @@ const kInitialScannerState: ScannerState = {
     torchEnabled: false,
 };
 
+const kCameraInUse = {
+    message: 'The camera is currently in use by another application.',
+    status: 'unavailable' as const,
+};
+const kNoCamera = {
+    message: 'No camera was detected on this device.',
+    status: 'unavailable' as const,
+};
+const kPermissionDenied = { status: 'permission-denied' as const };
+const kCameraErrors: Record<string, { message?: string; status: ScannerStatus }> = {
+    AbortError: kCameraInUse,
+    DevicesNotFoundError: kNoCamera,
+    NotAllowedError: kPermissionDenied,
+    NotFoundError: kNoCamera,
+    NotReadableError: kCameraInUse,
+    OverconstrainedError: {
+        message: 'The selected camera could not be opened.',
+        status: 'unavailable',
+    },
+    PermissionDeniedError: kPermissionDenied,
+    TrackStartError: kCameraInUse,
+};
+
 function subscribeVisibility(onStoreChange: () => void): () => void {
     document.addEventListener('visibilitychange', onStoreChange);
     return () => document.removeEventListener('visibilitychange', onStoreChange);
@@ -45,50 +57,17 @@ function getVisibilitySnapshot(): boolean {
     return document.visibilityState === 'visible';
 }
 
-/**
- * Maps a `getUserMedia()` error to a user-facing `ScannerStatus` and optional message.
- */
 function classifyCameraError(error: unknown): { message?: string; status: ScannerStatus } {
     const name = error instanceof DOMException ? error.name : undefined;
-    switch (name) {
-        case 'NotAllowedError':
-        case 'PermissionDeniedError':
-            return { status: 'permission-denied' };
+    if (name && Object.hasOwn(kCameraErrors, name))
+        return kCameraErrors[name];
 
-        case 'NotFoundError':
-        case 'DevicesNotFoundError':
-            return {
-                message: 'No camera was detected on this device.',
-                status: 'unavailable',
-            };
-
-        case 'NotReadableError':
-        case 'TrackStartError':
-        case 'AbortError':
-            return {
-                message: 'The camera is currently in use by another application.',
-                status: 'unavailable',
-            };
-
-        case 'OverconstrainedError':
-            return {
-                message: 'The selected camera could not be opened.',
-                status: 'unavailable',
-            };
-
-        default:
-            return {
-                message: error instanceof Error
-                    ? error.message
-                    : 'Unable to start the camera.',
-                status: 'error',
-            };
-    }
+    return {
+        message: error instanceof Error ? error.message : 'Unable to start the camera.',
+        status: 'error',
+    };
 }
 
-/**
- * Stops every media track in `stream` and detaches it from `video`.
- */
 function stopMediaStream(stream: MediaStream | null, video: HTMLVideoElement | null) {
     if (stream) {
         for (const track of stream.getTracks())
@@ -98,26 +77,16 @@ function stopMediaStream(stream: MediaStream | null, video: HTMLVideoElement | n
         video.srcObject = null;
 }
 
-/**
- * Returns whether `track` advertises torch support via `getCapabilities()`.
- */
-function trackSupportsTorch(track: MediaStreamTrack | undefined): boolean {
-    if (!track || typeof track.getCapabilities !== 'function')
-        return false;
-
-    const capabilities = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
-    return Boolean(capabilities.torch);
-}
-
-/**
- * Acquires a video-only camera stream and initialises the QR detector in parallel.
- */
 async function acquireCameraAndDetector(
     deviceId: string | undefined): Promise<{ detector: QrDetector; stream: MediaStream }>
 {
-    const videoConstraints: MediaTrackConstraints = deviceId
-        ? { deviceId: { exact: deviceId }, height: { ideal: 720 }, width: { ideal: 1280 } }
-        : { facingMode: { ideal: 'environment' }, height: { ideal: 720 }, width: { ideal: 1280 } };
+    const videoConstraints: MediaTrackConstraints = {
+        height: { ideal: 720 },
+        width: { ideal: 1280 },
+        ...(deviceId
+            ? { deviceId: { exact: deviceId } }
+            : { facingMode: { ideal: 'environment' } }),
+    };
 
     const [ streamResult, detectorResult ] = await Promise.allSettled([
         navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints }),
@@ -130,54 +99,17 @@ async function acquireCameraAndDetector(
     if (detectorResult.status === 'rejected') {
         for (const track of streamResult.value.getTracks())
             track.stop();
-
         throw detectorResult.reason;
     }
 
     return { detector: detectorResult.value, stream: streamResult.value };
 }
 
-/**
- * Attaches `stream` to `video` and starts playback, tolerating autoplay interruptions.
- */
-async function attachStreamToVideo(video: HTMLVideoElement | null, stream: MediaStream) {
-    if (!video || video.srcObject === stream)
-        return;
-
-    video.srcObject = stream;
-    try {
-        await video.play();
-    } catch {
-        // Autoplay may already be active or briefly interrupted during route changes.
-    }
-}
-
-/**
- * Enumerates available video input devices after camera permission has been granted.
- */
-async function listVideoInputs(): Promise<MediaDeviceInfo[]> {
-    if (typeof navigator.mediaDevices.enumerateDevices !== 'function')
-        return [];
-
-    try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        return devices.filter(device => device.kind === 'videoinput' && Boolean(device.deviceId));
-    } catch {
-        return [];
-    }
-}
-
-/**
- * Polls `videoRef` on a fixed interval for QR codes, suppressing duplicate hits during the
- * cooldown window. Returns a cleanup callback that halts polling.
- */
-function startFramePolling(options: {
-    detector: QrDetector;
-    onDetect: (barcode: string) => void;
-    videoRef: React.RefObject<HTMLVideoElement | null>;
-}): () => void {
-    const { detector, onDetect, videoRef } = options;
-
+function startFramePolling(
+    detector: QrDetector,
+    onDetect: (barcode: string) => void,
+    videoRef: React.RefObject<HTMLVideoElement | null>): () => void
+{
     let lastScan = { barcode: '', timestamp: 0 };
     let stopped = false;
     let timerId: ReturnType<typeof setTimeout> | undefined;
@@ -286,27 +218,40 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
             }
 
             streamRef.current = stream;
-            const supportsTorch = trackSupportsTorch(stream.getVideoTracks()[0]);
+            const videoTrack = stream.getVideoTracks()[0];
+            const supportsTorch = Boolean(
+                typeof videoTrack?.getCapabilities === 'function' &&
+                (videoTrack.getCapabilities() as MediaTrackCapabilities & { torch?: boolean })
+                    .torch);
 
-            await attachStreamToVideo(videoRef.current, stream);
+            const video = videoRef.current;
+            if (video && video.srcObject !== stream) {
+                video.srcObject = stream;
+                try {
+                    await video.play();
+                } catch {
+                    // Autoplay may already be active or briefly interrupted during route changes.
+                }
+            }
             if (cancelled) {
                 stopMediaStream(stream, videoRef.current);
                 streamRef.current = null;
                 return;
             }
 
-            setScannerState({
-                hasTorch: supportsTorch,
-                status: 'scanning',
-                torchEnabled: false,
-            });
+            setScannerState({ hasTorch: supportsTorch, status: 'scanning', torchEnabled: false });
 
-            void listVideoInputs().then(devices => {
-                if (!cancelled)
-                    setVideoDevices(devices);
-            });
+            if (typeof navigator.mediaDevices.enumerateDevices === 'function') {
+                void navigator.mediaDevices.enumerateDevices()
+                    .then(devices => {
+                        if (!cancelled)
+                            setVideoDevices(devices.filter(
+                                device => device.kind === 'videoinput' && !!device.deviceId));
+                    })
+                    .catch(() => {});
+            }
 
-            stopPolling = startFramePolling({ detector, onDetect: handleScan, videoRef });
+            stopPolling = startFramePolling(detector, handleScan, videoRef);
         }
 
         void startScanner();
@@ -319,10 +264,12 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
         };
     }, [ pageVisible, session ]);
 
-    const retry = () => {
+    const restart = (deviceId?: string) => {
         setScannerState(kInitialScannerState);
-        setSession(current => ({ attempt: current.attempt + 1 }));
+        setSession(current => ({ attempt: current.attempt + 1, deviceId }));
     };
+
+    const retry = () => restart();
 
     const switchCamera = () => {
         if (videoDevices.length < 2)
@@ -332,14 +279,8 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
         const currentIndex = videoDevices.findIndex(
             device => device.deviceId === (session.deviceId ?? currentTrackId));
         const nextDevice = videoDevices[(currentIndex + 1) % videoDevices.length];
-
-        if (nextDevice) {
-            setScannerState(kInitialScannerState);
-            setSession(current => ({
-                attempt: current.attempt + 1,
-                deviceId: nextDevice.deviceId,
-            }));
-        }
+        if (nextDevice)
+            restart(nextDevice.deviceId);
     };
 
     const toggleTorch = async () => {
@@ -359,14 +300,11 @@ export function useQrScanner(options: { onScan: (barcode: string) => void }) {
     };
 
     return {
+        ...scannerState,
         canSwitchCamera: videoDevices.length > 1,
-        errorMessage: scannerState.errorMessage,
-        hasTorch: scannerState.hasTorch,
         retry,
-        status: scannerState.status,
         switchCamera,
         toggleTorch,
-        torchEnabled: scannerState.torchEnabled,
         videoRef,
     };
 }

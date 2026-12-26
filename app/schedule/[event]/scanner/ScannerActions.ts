@@ -9,17 +9,12 @@ import { executeServerAction } from '@lib/serverAction';
 import { readSetting } from '@lib/Settings';
 import { requireScheduleAccess } from '../lib/access';
 
-/**
- * Zod schema describing the data accepted by `recordScannedBarcode`.
- */
 const kRecordScannedBarcodeData = z.object({
     barcode: z.string().trim().min(1).max(1024),
     event: z.string().nonempty(),
 });
 
-/**
- * Server Action receiving a scanned QR code barcode from the schedule portal scanner.
- */
+/** Server Action receiving a scanned QR code barcode from the schedule portal scanner. */
 export async function recordScannedBarcode(event: string, barcode: string) {
     return executeServerAction(
         { barcode, event }, kRecordScannedBarcodeData, async (data, props) =>
@@ -28,7 +23,6 @@ export async function recordScannedBarcode(event: string, barcode: string) {
             requireScheduleAccess(props.authenticationContext, data.event),
             readSetting('schedule-enable-scanner'),
         ]);
-
         if (!scannerEnabled)
             return { success: false, error: 'The scanner is currently disabled.' };
 
@@ -37,7 +31,6 @@ export async function recordScannedBarcode(event: string, barcode: string) {
             event: event.slug,
             userId: props.user.id,
         });
-
         return { success: true };
     });
 }
