@@ -11,17 +11,13 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import ButtonBase from '@mui/material/ButtonBase';
 import { styled } from '@mui/material/styles';
 
-import { cardHoverSurface } from '../lib/scheduleStyles';
+import { cardHoverSurface, omitProps } from '../lib/scheduleStyles';
 
 /**
- * Returns a key that increments when a route is hidden via Next.js `<Activity mode="hidden">`
- * after the surface was interacted with, remounting MUI `<TouchRipple>` surfaces so in-flight
- * ripples are not stranded and replayed on back navigation.
+ * Remounts MUI `<TouchRipple>` surfaces after Next.js `<Activity mode="hidden">` transitions so
+ * in-flight ripples are not stranded and replayed on back navigation.
  */
-function useActivityRippleKey(): {
-    markInteracted: () => void;
-    rippleKey: number;
-} {
+function useActivityRippleKey() {
     const interactedRef = useRef(false);
     const [ rippleKey, setRippleKey ] = useState<number>(0);
 
@@ -32,51 +28,18 @@ function useActivityRippleKey(): {
         }
     }, []);
 
-    return {
-        markInteracted: () => { interactedRef.current = true; },
-        rippleKey,
-    };
+    return { markInteracted: () => { interactedRef.current = true; }, rippleKey };
 }
 
-/**
- * Surface presentation modes supported by `<InteractiveSurface>`.
- */
 type InteractiveSurfaceVariant = 'card' | 'none' | 'transparent';
 
-/**
- * Props accepted by the `<InteractiveSurface>` component.
- */
 interface InteractiveSurfaceProps {
-    /**
-     * Optional CSS class name forwarded to the underlying `<ButtonBase>` (e.g. from `styled()`).
-     */
     className?: string;
-
-    /**
-     * Optional active-state marker forwarded to the underlying `<ButtonBase>`.
-     */
     'data-active'?: true;
-
-    /**
-     * Destination URL navigated to when the surface is activated.
-     */
     href: string;
-
-    /**
-     * Optional inline styles forwarded to the underlying `<ButtonBase>`.
-     */
+    onClick?: () => void;
     style?: React.CSSProperties;
-
-    /**
-     * Surface presentation: `'transparent'` (default) for rows inside cards, `'card'` for
-     * standalone rounded paper cards with tonal hover tinting, or `'none'` for callers that own
-     * their own background and hover styling.
-     */
     surface?: InteractiveSurfaceVariant;
-
-    /**
-     * Optional MUI `sx` overrides forwarded to the underlying `<ButtonBase>`.
-     */
     sx?: SxProps<Theme>;
 }
 
@@ -102,15 +65,11 @@ export function InteractiveSurface(props: React.PropsWithChildren<InteractiveSur
     );
 }
 
-/**
- * Styled `<ButtonBase>` link primitive supporting transparent rows, paper cards, and unstyled
- * custom surfaces.
- */
 const SurfaceButton = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'surface',
+    shouldForwardProp: omitProps('surface'),
 })<{ surface: InteractiveSurfaceVariant }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
-    const backgroundTransition = theme.transitions.create('background-color', {
+    const transition = theme.transitions.create('background-color', {
         duration: theme.transitions.duration.shorter,
     });
 
@@ -119,17 +78,10 @@ const SurfaceButton = styled(ButtonBase, {
         textAlign: 'left',
         textDecoration: 'none',
         width: '100%',
-
         variants: [
             {
                 props: { surface: 'transparent' },
-                style: {
-                    transition: backgroundTransition,
-
-                    '&:hover': {
-                        backgroundColor: palette.action.hover,
-                    },
-                },
+                style: { transition, '&:hover': { backgroundColor: palette.action.hover } },
             },
             {
                 props: { surface: 'card' },
@@ -138,11 +90,8 @@ const SurfaceButton = styled(ButtonBase, {
                     borderRadius: theme.shape.borderRadius,
                     color: palette.text.primary,
                     overflow: 'hidden',
-                    transition: backgroundTransition,
-
-                    '&:hover': {
-                        backgroundColor: cardHoverSurface(theme),
-                    },
+                    transition,
+                    '&:hover': { backgroundColor: cardHoverSurface(theme) },
                 },
             },
         ],

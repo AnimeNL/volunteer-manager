@@ -19,16 +19,21 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
-import { mixColor } from '../lib/scheduleStyles';
+import { mixColor, omitProps } from '../lib/scheduleStyles';
 
 import { kPillBorderRadius } from '../Constants';
 
-/**
- * Gradient scrim overlaid on event banners to keep foreground titles readable.
- */
+type BannerSurface = 'dark' | 'sheet';
+
+const kFrostedPillBase = {
+    backdropFilter: 'blur(8px)',
+    height: 36,
+} as const;
+
+/** Gradient scrim overlaid on event banners to keep foreground titles readable. */
 export const BannerScrim = styled(Box, {
-    shouldForwardProp: prop => prop !== 'surface',
-})<{ surface: 'sheet' | 'dark' }>(({ theme }) => {
+    shouldForwardProp: omitProps('surface'),
+})<{ surface: BannerSurface }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -50,20 +55,17 @@ export const BannerScrim = styled(Box, {
                 style: {
                     background:
                         `linear-gradient(180deg, transparent 45%, ` +
-                        `${mixColor(palette.m3.sheet, 55)} 76%, ` +
-                        `${palette.m3.sheet} 100%)`,
+                        `${mixColor(palette.m3.sheet, 55)} 76%, ${palette.m3.sheet} 100%)`,
                 },
             },
         ],
     };
 });
 
-/**
- * Banner heading text with surface-matched colour and subtle legibility shadow.
- */
+/** Banner heading text with surface-matched colour and subtle legibility shadow. */
 export const BannerHeading = styled(Typography, {
-    shouldForwardProp: prop => prop !== 'surface',
-})<{ surface: 'sheet' | 'dark' }>(({ theme }) => {
+    shouldForwardProp: omitProps('surface'),
+})<{ surface: BannerSurface }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -80,21 +82,16 @@ export const BannerHeading = styled(Typography, {
             },
             {
                 props: { surface: 'sheet' },
-                style: {
-                    color: palette.text.primary,
-                    textShadow: `0 1px 6px ${palette.m3.sheet}`,
-                },
+                style: { color: palette.text.primary, textShadow: `0 1px 6px ${palette.m3.sheet}` },
             },
         ],
     };
 });
 
-/**
- * Banner subtitle text with surface-matched colour and subtle legibility shadow.
- */
+/** Banner subtitle text with surface-matched colour and subtle legibility shadow. */
 export const BannerSubtitle = styled(Typography, {
-    shouldForwardProp: prop => prop !== 'surface',
-})<{ surface: 'sheet' | 'dark' }>(({ theme }) => {
+    shouldForwardProp: omitProps('surface'),
+})<{ surface: BannerSurface }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
@@ -117,9 +114,6 @@ export const BannerSubtitle = styled(Typography, {
     };
 });
 
-/**
- * Translucent frosted-glass icon button overlaid on the top-right corner of the event banner.
- */
 const BannerActionButton = styled(IconButton)<{
     component?: React.ElementType;
     href?: string;
@@ -127,60 +121,36 @@ const BannerActionButton = styled(IconButton)<{
     const palette = (theme.vars || theme).palette;
 
     return {
-        backdropFilter: 'blur(8px)',
+        ...kFrostedPillBase,
         backgroundColor: mixColor(palette.common.black, 47),
         color: palette.common.white,
-        height: 36,
         width: 36,
-        '&:hover': {
-            backgroundColor: mixColor(palette.common.black, 60),
-        },
+        '&:hover': { backgroundColor: mixColor(palette.common.black, 60) },
     };
 });
 
-/**
- * Translucent frosted-glass pill button for the "Need help?" action on the event banner.
- */
 const HelpPillButton = styled(ButtonBase)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
     return {
+        ...kFrostedPillBase,
         alignItems: 'center',
-        backdropFilter: 'blur(8px)',
         backgroundColor: mixColor(palette.error.dark, 76),
         borderRadius: kPillBorderRadius,
         color: palette.common.white,
         display: 'inline-flex',
         gap: theme.spacing(0.75),
-        height: 36,
-        paddingLeft: theme.spacing(1.5),
-        paddingRight: theme.spacing(1.5),
+        paddingInline: theme.spacing(1.5),
         transition: theme.transitions.create('background-color', {
             duration: theme.transitions.duration.shortest,
         }),
-        '&:hover': {
-            backgroundColor: mixColor(palette.error.dark, 86),
-        },
+        '&:hover': { backgroundColor: mixColor(palette.error.dark, 86) },
     };
 });
 
-/**
- * Props accepted by the `<EmergencyContactDialog>` component.
- */
 interface EmergencyContactDialogProps {
-    /**
-     * Full `tel:` (or `https:`) link opened by the primary call button.
-     */
     emergencyHref: string;
-
-    /**
-     * Called when the dialog should close.
-     */
     onClose: () => void;
-
-    /**
-     * Whether the emergency contact dialog or bottom sheet is open.
-     */
     open: boolean;
 }
 
@@ -220,36 +190,20 @@ export function EmergencyContactDialog(props: EmergencyContactDialogProps) {
     );
 }
 
-/**
- * Props accepted by the `<BannerActions>` component.
- */
 interface BannerActionsProps {
-    /**
-     * Full `tel:` link opened from the "Need help?" confirmation dialog, when configured.
-     */
     emergencyHref?: string;
-
-    /**
-     * In-app festival map route opened by the map button, when a map is uploaded.
-     */
     mapHref?: string;
 }
 
-/**
- * Renders the top-right "Need help?" pill and festival map icon button on the event banner.
- */
+/** Renders the top-right “Need help?” pill and festival map icon button on the event banner. */
 export function BannerActions(props: BannerActionsProps) {
     const { emergencyHref, mapHref } = props;
     const [ helpOpen, setHelpOpen ] = useState(false);
 
     return (
         <>
-            <Stack direction="row" spacing={1} sx={{
-                position: 'absolute',
-                right: 10,
-                top: 10,
-                zIndex: 1,
-            }}>
+            <Stack direction="row" spacing={1}
+                   sx={{ position: 'absolute', right: 10, top: 10, zIndex: 1 }}>
                 { !!emergencyHref &&
                     <HelpPillButton onClick={() => setHelpOpen(true)} type="button">
                         <PhoneInTalkIcon fontSize="small" />

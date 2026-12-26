@@ -11,39 +11,12 @@ import Typography from '@mui/material/Typography';
 
 import { IconBadge } from './IconBadge';
 
-/**
- * Props accepted by the <Header> component.
- */
 interface HeaderProps {
-    /**
-     * Optional right-aligned header actions, typically a series of MUI `<IconButton>` elements.
-     */
     actions?: React.ReactNode;
-
-    /**
-     * Optional single-line description displayed beneath the title.
-     */
     description?: React.ReactNode;
-
-    /**
-     * Leading icon rendered inside the tonal squircle badge. Ignored when `leading` is provided.
-     */
     icon?: React.ReactNode;
-
-    /**
-     * Optional custom leading element (such as a volunteer `<Avatar>`) rendered in place of the
-     * default `<IconBadge>` squircle.
-     */
     leading?: React.ReactNode;
-
-    /**
-     * Optional parent breadcrumb link displayed at the start of the description line.
-     */
     parent?: { href: string; label: string };
-
-    /**
-     * Primary page heading.
-     */
     title: React.ReactNode;
 }
 
@@ -60,17 +33,15 @@ export function Header(props: HeaderProps) {
             borderBottom: { md: 1 },
             borderColor: { md: 'divider' },
             flexShrink: 0,
-            px: { xs: 1.5, md: 0 },
-            pt: { xs: 0.5, md: 0 },
             pb: { xs: 0.5, md: 1.5 },
+            pt: { xs: 0.5, md: 0 },
+            px: { xs: 1.5, md: 0 },
         }}>
             { leading ?? <IconBadge size="lg">{icon}</IconBadge> }
             <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                <Typography component="h1" variant="h6" noWrap>
-                    {title}
-                </Typography>
+                <Typography component="h1" noWrap variant="h6">{title}</Typography>
                 { (!!parent || !!description) &&
-                    <Typography component="div" variant="body2" color="textSecondary" noWrap>
+                    <Typography color="textSecondary" component="div" noWrap variant="body2">
                         { !!parent &&
                             <MuiLink
                                 color="primary"

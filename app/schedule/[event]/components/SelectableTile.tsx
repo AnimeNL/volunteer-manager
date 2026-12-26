@@ -6,7 +6,7 @@
 import ButtonBase from '@mui/material/ButtonBase';
 import { styled } from '@mui/material/styles';
 
-import { mixColor } from '../lib/scheduleStyles';
+import { kReducedMotionNone, mixColor, omitProps } from '../lib/scheduleStyles';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
@@ -15,7 +15,7 @@ import { kIconBadgeSmBorderRadiusPx } from '../Constants';
  * shift-swap candidate pickers inside dialogs.
  */
 export const SelectableTile = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'selected',
+    shouldForwardProp: omitProps('selected'),
 })<{ selected: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -34,16 +34,9 @@ export const SelectableTile = styled(ButtonBase, {
             duration: theme.transitions.duration.shorter,
         }),
         width: '100%',
-        '&:disabled': {
-            cursor: 'not-allowed',
-            opacity: 0.55,
-        },
-        '&:hover': {
-            backgroundColor: mixColor(palette.text.primary, 6, palette.m3.sheet),
-        },
-        '@media (prefers-reduced-motion: reduce)': {
-            transition: 'none',
-        },
+        '&:disabled': { cursor: 'not-allowed', opacity: 0.55 },
+        '&:hover': { backgroundColor: mixColor(palette.text.primary, 6, palette.m3.sheet) },
+        ...kReducedMotionNone,
         variants: [
             {
                 props: { selected: true },
@@ -51,9 +44,7 @@ export const SelectableTile = styled(ButtonBase, {
                     backgroundColor: palette.secondary.main,
                     boxShadow: `inset 0 0 0 1.5px ${palette.primary.main}`,
                     color: palette.secondary.contrastText,
-                    '&:hover': {
-                        backgroundColor: palette.secondary.main,
-                    },
+                    '&:hover': { backgroundColor: palette.secondary.main },
                 },
             },
         ],

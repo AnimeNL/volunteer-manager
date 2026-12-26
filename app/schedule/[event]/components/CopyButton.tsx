@@ -12,14 +12,8 @@ import { ActionPillButton } from './ActionPillButton';
 import { copyTextToClipboard } from '../lib/clipboard';
 import { useScheduleToast } from './ScheduleToastProvider';
 
-/**
- * Duration in milliseconds before the copy confirmation icon reverts.
- */
 const kCopiedResetMs = 2000;
 
-/**
- * Props accepted by `<CopyButton>`.
- */
 interface CopyButtonProps {
     ariaLabel: string;
     copiedAriaLabel?: string;
@@ -35,12 +29,8 @@ interface CopyButtonProps {
  */
 export function CopyButton(props: CopyButtonProps) {
     const {
-        ariaLabel,
-        copiedAriaLabel,
-        toastError = 'Unable to copy to clipboard.',
-        toastKey,
-        toastMessage,
-        value,
+        ariaLabel, copiedAriaLabel, toastError = 'Unable to copy to clipboard.',
+        toastKey, toastMessage, value,
     } = props;
 
     const { showToast } = useScheduleToast();
@@ -58,26 +48,20 @@ export function CopyButton(props: CopyButtonProps) {
             resetTimerRef.current = undefined;
         }
 
-        if (await copyTextToClipboard(value)) {
-            setCopied(true);
-            showToast({
-                durationMs: 2500,
-                key: toastKey,
-                message: toastMessage,
-                tone: 'success',
-            });
+        const ok = await copyTextToClipboard(value);
+        setCopied(ok);
+        showToast({
+            durationMs: 2500,
+            key: toastKey,
+            message: ok ? toastMessage : toastError,
+            tone: ok ? 'success' : 'error',
+        });
+
+        if (ok) {
             resetTimerRef.current = setTimeout(() => {
                 setCopied(false);
                 resetTimerRef.current = undefined;
             }, kCopiedResetMs);
-        } else {
-            setCopied(false);
-            showToast({
-                durationMs: 2500,
-                key: toastKey,
-                message: toastError,
-                tone: 'error',
-            });
         }
     }
 

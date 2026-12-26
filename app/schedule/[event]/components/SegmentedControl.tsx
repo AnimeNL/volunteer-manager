@@ -6,50 +6,20 @@
 import ButtonBase from '@mui/material/ButtonBase';
 import { styled } from '@mui/material/styles';
 
+import { kReducedMotionNone, omitProps } from '../lib/scheduleStyles';
+
 import { kPillBorderRadius } from '../Constants';
 
-/**
- * Single selectable option inside `<SegmentedControl>`.
- */
 interface SegmentedControlOption<T extends string> {
-    /**
-     * Optional icon element rendered inside the option segment.
-     */
     icon?: React.ReactNode;
-
-    /**
-     * Accessible label for the option, also displayed as text when `icon` is omitted.
-     */
     label: string;
-
-    /**
-     * Value passed to `onChange` when this segment is selected.
-     */
     value: T;
 }
 
-/**
- * Props accepted by `<SegmentedControl>`.
- */
 interface SegmentedControlProps<T extends string> {
-    /**
-     * Accessible group label describing the controlled choice.
-     */
     'aria-label': string;
-
-    /**
-     * Callback invoked when the user selects a different option.
-     */
     onChange: (value: T) => void;
-
-    /**
-     * Ordered list of mutually exclusive options rendered as equal-width segments.
-     */
     options: readonly SegmentedControlOption<T>[];
-
-    /**
-     * Currently selected option value.
-     */
     value: T;
 }
 
@@ -90,19 +60,15 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
 }
 
 const Track = styled('div', {
-    shouldForwardProp: prop => prop !== 'count',
-})<{ count: number }>(({ count, theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        backgroundColor: palette.background.paper,
-        borderRadius: kPillBorderRadius,
-        display: 'grid',
-        gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))`,
-        padding: 3,
-        position: 'relative',
-    };
-});
+    shouldForwardProp: omitProps('count'),
+})<{ count: number }>(({ count, theme }) => ({
+    backgroundColor: (theme.vars || theme).palette.background.paper,
+    borderRadius: kPillBorderRadius,
+    display: 'grid',
+    gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))`,
+    padding: 3,
+    position: 'relative',
+}));
 
 const Thumb = styled('div')(({ theme }) => ({
     backgroundColor: (theme.vars || theme).palette.secondary.main,
@@ -113,13 +79,11 @@ const Thumb = styled('div')(({ theme }) => ({
     position: 'absolute',
     top: 3,
     transition: 'transform 240ms cubic-bezier(0.2, 0, 0, 1)',
-    '@media (prefers-reduced-motion: reduce)': {
-        transition: 'none',
-    },
+    ...kReducedMotionNone,
 }));
 
 const SegmentButton = styled(ButtonBase, {
-    shouldForwardProp: prop => prop !== 'selected',
+    shouldForwardProp: omitProps('selected'),
 })<{ selected: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -138,17 +102,7 @@ const SegmentButton = styled(ButtonBase, {
             duration: theme.transitions.duration.shorter,
         }),
         zIndex: 1,
-        '@media (prefers-reduced-motion: reduce)': {
-            transition: 'none',
-        },
-
-        variants: [
-            {
-                props: { selected: true },
-                style: {
-                    color: palette.secondary.contrastText,
-                },
-            },
-        ],
+        ...kReducedMotionNone,
+        variants: [{ props: { selected: true }, style: { color: palette.secondary.contrastText } }],
     };
 });

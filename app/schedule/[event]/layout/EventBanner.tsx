@@ -15,19 +15,10 @@ import { readSetting } from '@lib/Settings';
 
 import { kSheetBorderRadiusPx } from '../Constants';
 
-/**
- * Props accepted by the <SidebarEventBanner> and <MobileEventBanner> components.
- */
 interface EventBannerProps {
-    /**
-     * Slug of the active `[event]` segment.
-     */
     eventSlug: string;
 }
 
-/**
- * Visual configuration for each event banner surface variant.
- */
 const kBannerVariants = {
     mobile: {
         headingVariant: 'h6' as const,
@@ -45,10 +36,6 @@ const kBannerVariants = {
     },
 };
 
-/**
- * Formats an event's start and end dates into a compact range in the event's local timezone
- * (e.g. "Jun 12–14", "May 30–Jun 1", or "Jun 12").
- */
 function formatEventDateRange(
     startTime: Temporal.ZonedDateTime,
     endTime: Temporal.ZonedDateTime,
@@ -58,27 +45,18 @@ function formatEventDateRange(
     const end = endTime.withTimeZone(timeZone);
 
     if (start.year === end.year && start.month === end.month) {
-        if (start.day === end.day)
-            return formatDate(start, 'MMM D');
-
-        return `${formatDate(start, 'MMM D')}–${end.day}`;
+        return start.day === end.day
+            ? formatDate(start, 'MMM D')
+            : `${formatDate(start, 'MMM D')}–${end.day}`;
     }
-
     return `${formatDate(start, 'MMM D')}–${formatDate(end, 'MMM D')}`;
 }
 
-/**
- * Resolves the banner image URL, title, and date/venue subtitle for the `[event]` segment.
- */
 const loadEventBanner = cache(async (eventSlug: string) => {
     const event = await getEvent(eventSlug);
-    const imageUrl = event?.imageUrl ?? '/images/admin/event-header.jpg';
-    const title = event?.shortName || event?.name || 'AnimeCon';
-
     const subtitleParts: string[] = [];
     if (event) {
         subtitleParts.push(formatEventDateRange(event.startTime, event.endTime, event.timeZone));
-
         const venue = event.location?.replace(/,.*$/, '').trim();
         if (venue)
             subtitleParts.push(venue);
@@ -86,15 +64,12 @@ const loadEventBanner = cache(async (eventSlug: string) => {
 
     return {
         hasMap: Boolean(event?.mapUrl),
-        imageUrl,
+        imageUrl: event?.imageUrl ?? '/images/admin/event-header.jpg',
         subtitle: subtitleParts.join(' · '),
-        title,
+        title: event?.shortName || event?.name || 'AnimeCon',
     };
 });
 
-/**
- * Renders event banner metadata for either the sidebar or mobile overview.
- */
 async function EventBannerContent(
     props: EventBannerProps & { variant: keyof typeof kBannerVariants })
 {
@@ -103,7 +78,7 @@ async function EventBannerContent(
 
     return (
         <>
-            <Box component="img" alt={title} src={imageUrl}
+            <Box alt={title} component="img" src={imageUrl}
                  sx={{ display: 'block', height: '100%', objectFit: 'cover', width: '100%' }} />
             <BannerScrim aria-hidden="true" surface={config.surface} />
             <Stack spacing={0.25} sx={{
@@ -128,9 +103,7 @@ async function EventBannerContent(
     );
 }
 
-/**
- * Fixed-height sidebar event banner for the desktop navigation rail.
- */
+/** Fixed-height sidebar event banner for the desktop navigation rail. */
 export function SidebarEventBanner(props: EventBannerProps) {
     return (
         <Card sx={{ height: 112, position: 'relative' }}>
@@ -139,9 +112,7 @@ export function SidebarEventBanner(props: EventBannerProps) {
     );
 }
 
-/**
- * Mobile-only widescreen event banner rendered flush at the top of the overview sheet.
- */
+/** Mobile-only widescreen event banner rendered flush at the top of the overview sheet. */
 export async function MobileEventBanner(props: EventBannerProps) {
     const [ banner, emergencySetting ] = await Promise.all([
         loadEventBanner(props.eventSlug),

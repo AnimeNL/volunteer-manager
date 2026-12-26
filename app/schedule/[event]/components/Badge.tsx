@@ -5,57 +5,27 @@
 
 import { useState } from 'react';
 
+import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
 import { styled } from '@mui/material/styles';
 
-import { mixColor } from '../lib/scheduleStyles';
+import { mixColor, omitProps } from '../lib/scheduleStyles';
 
 import { kPillBorderRadius } from '../Constants';
 
-/**
- * Semantic Material Design 3 severity tones supported by `<Badge>`.
- */
 type BadgeSeverity = 'error' | 'info' | 'primary' | 'secondary' | 'success' | 'warning';
-
-/**
- * Ambient motion mode for `<Badge>`. All animations are disabled under
- * `prefers-reduced-motion: reduce`.
- */
 type BadgeAnimation = 'breathe' | 'none' | 'pulse';
-
-/**
- * Surrounding surface token used for tonal blending and anchored cutout rings.
- */
 type BadgeSurface =
-    'activeRow' | 'card' | 'errorCard' | 'floatingNav' | 'header' | 'secondary' | 'sheet' | 'shell';
-
-/**
- * Display form of `<Badge>`.
- */
+    'card' | 'errorCard' | 'floatingNav' | 'header' | 'secondary' | 'sheet' | 'shell';
 type BadgeVariant = 'count' | 'dot';
 
 /**
  * Props accepted by the canonical `<Badge>` component.
  */
 interface BadgeProps {
-    /**
-     * Accessible label describing the badge meaning (e.g. `"3 pending help requests"`).
-     */
     'aria-label'?: string;
-
-    /**
-     * Optional ambient animation mode. Defaults to `'none'`.
-     */
     animation?: BadgeAnimation;
-
-    /**
-     * Optional element (such as an icon) to anchor the badge to its top-right corner.
-     */
     children?: React.ReactNode;
-
-    /**
-     * Numeric count rendered when `variant` is `'count'`. Values `<= 0` hide the badge.
-     */
     count?: number;
 
     /**
@@ -69,37 +39,11 @@ interface BadgeProps {
      * Ignored when `variant` is `'dot'` or when anchored over `children`.
      */
     liveDot?: boolean;
-
-    /**
-     * Maximum count displayed before truncating with `+`. Defaults to `99`.
-     */
     max?: number;
-
-    /**
-     * Material Design 3 tonal severity preset. Defaults to `'secondary'`.
-     */
     severity?: BadgeSeverity;
-
-    /**
-     * Surface token sitting behind the badge for tonal blending and cutout rings. Defaults to
-     * `'sheet'`.
-     */
     surface?: BadgeSurface;
-
-    /**
-     * Optional tooltip text displayed when hovering or focusing the badge.
-     */
     title?: string;
-
-    /**
-     * Visual form of the badge. Defaults to `'count'` when `count` is provided, else `'dot'`.
-     */
     variant?: BadgeVariant;
-
-    /**
-     * Explicit visibility override. Defaults to `true` for dots and `(count ?? 0) > 0` for numeric
-     * counts.
-     */
     visible?: boolean;
 }
 
@@ -109,18 +53,8 @@ interface BadgeProps {
  */
 export function Badge(props: BadgeProps) {
     const {
-        'aria-label': ariaLabel,
-        animation = 'none',
-        children,
-        count,
-        cutoutColor,
-        liveDot = false,
-        max = 99,
-        severity = 'secondary',
-        surface = 'sheet',
-        title,
-        variant,
-        visible,
+        'aria-label': ariaLabel, animation = 'none', children, count, cutoutColor, liveDot = false,
+        max = 99, severity = 'secondary', surface = 'sheet', title, variant, visible,
     } = props;
 
     const resolvedVariant: BadgeVariant = variant ?? (count !== undefined ? 'count' : 'dot');
@@ -185,33 +119,33 @@ export function Badge(props: BadgeProps) {
         return null;
 
     const content = isAnchored ? (
-        <BadgeAnchor>
+        <Box component="span" sx={{
+            alignItems: 'center',
+            display: 'inline-flex',
+            flexShrink: 0,
+            justifyContent: 'center',
+            position: 'relative',
+        }}>
             {children}
             {badgeElement}
-        </BadgeAnchor>
+        </Box>
     ) : badgeElement;
 
-    if (title && content) {
-        return (
-            <Tooltip title={title}>
-                {content}
-            </Tooltip>
-        );
-    }
-
-    return content;
+    return title && content ? <Tooltip title={title}>{content}</Tooltip> : content;
 }
 
-const BadgeAnchor = styled('span')({
-    alignItems: 'center',
-    display: 'inline-flex',
-    flexShrink: 0,
-    justifyContent: 'center',
-    position: 'relative',
-});
+const kPulseRingBefore = {
+    animation: 'schedule-pulse-ring 2s cubic-bezier(0.2, 0, 0, 1) infinite',
+    backgroundColor: 'currentColor',
+    borderRadius: '50%',
+    content: '""',
+    inset: 0,
+    pointerEvents: 'none',
+    position: 'absolute',
+} as const;
 
 const BadgeInlineDot = styled('span', {
-    shouldForwardProp: prop => prop !== 'pulsing',
+    shouldForwardProp: omitProps('pulsing'),
 })<{ pulsing: boolean }>({
     backgroundColor: 'currentColor',
     borderRadius: '50%',
@@ -219,25 +153,13 @@ const BadgeInlineDot = styled('span', {
     height: 6,
     position: 'relative',
     width: 6,
-
     variants: [
         {
             props: { pulsing: true },
             style: {
-                '&::before': {
-                    animation: 'schedule-pulse-ring 2s cubic-bezier(0.2, 0, 0, 1) infinite',
-                    backgroundColor: 'currentColor',
-                    borderRadius: '50%',
-                    content: '""',
-                    inset: 0,
-                    pointerEvents: 'none',
-                    position: 'absolute',
-                },
+                '&::before': kPulseRingBefore,
                 '@media (prefers-reduced-motion: reduce)': {
-                    '&::before': {
-                        animation: 'none',
-                        display: 'none',
-                    },
+                    '&::before': { animation: 'none', display: 'none' },
                 },
             },
         },
@@ -247,14 +169,8 @@ const BadgeInlineDot = styled('span', {
 const BadgeDigit = styled('span')({
     animation: 'schedule-badge-digit-slide 200ms cubic-bezier(0.2, 0, 0, 1)',
     display: 'inline-block',
-    '@media (prefers-reduced-motion: reduce)': {
-        animation: 'none',
-    },
+    '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
 });
-
-const kNonBadgeProps = new Set<PropertyKey>([
-    'anchored', 'animation', 'badgeVariant', 'changeKind', 'hasLiveDot', 'severity', 'surface',
-]);
 
 interface StyledBadgeProps {
     anchored: boolean;
@@ -266,8 +182,12 @@ interface StyledBadgeProps {
     surface: BadgeSurface;
 }
 
+const isTonalCount = (props: StyledBadgeProps) =>
+    props.badgeVariant === 'count' && props.severity !== 'error' && props.severity !== 'secondary';
+
 const StyledBadge = styled('span', {
-    shouldForwardProp: prop => !kNonBadgeProps.has(prop),
+    shouldForwardProp: omitProps(
+        'anchored', 'animation', 'badgeVariant', 'changeKind', 'hasLiveDot', 'severity', 'surface'),
 })<StyledBadgeProps>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -277,16 +197,10 @@ const StyledBadge = styled('span', {
         shell: { '--schedule-badge-surface': palette.background.default },
         floatingNav: { '--schedule-badge-surface': palette.m3.floatingNav },
         secondary: { '--schedule-badge-surface': palette.secondary.main },
-        activeRow: {
-            '--schedule-badge-surface':
-                mixColor(palette.secondary.main, 65, palette.background.paper),
-        },
         errorCard: { '--schedule-badge-surface': palette.m3.errorCard },
         header: {
             '--schedule-badge-surface': palette.background.default,
-            [theme.breakpoints.up('md')]: {
-                '--schedule-badge-surface': palette.m3.sheet,
-            },
+            [theme.breakpoints.up('md')]: { '--schedule-badge-surface': palette.m3.sheet },
         },
     };
 
@@ -360,29 +274,27 @@ const StyledBadge = styled('span', {
                     color: palette.secondary.contrastText,
                 },
             },
-            ...([ 'info', 'primary', 'success', 'warning' ] as const).flatMap(sev => [
-                {
-                    props: { badgeVariant: 'count' as const, severity: sev },
-                    style: {
-                        backgroundColor:
-                            mixColor(palette[sev].main, 18, 'var(--schedule-badge-surface)'),
-                        color: palette[sev].main,
-                        ...theme.applyStyles('dark', {
-                            backgroundColor:
-                                mixColor(palette[sev].main, 26, 'var(--schedule-badge-surface)'),
-                        }),
-                    },
+            {
+                props: isTonalCount,
+                style: {
+                    backgroundColor: mixColor(
+                        'var(--schedule-badge-tone)', 18, 'var(--schedule-badge-surface)'),
+                    color: 'var(--schedule-badge-tone)',
+                    ...theme.applyStyles('dark', {
+                        backgroundColor: mixColor(
+                            'var(--schedule-badge-tone)', 26, 'var(--schedule-badge-surface)'),
+                    }),
                 },
-                {
-                    props: { anchored: false, badgeVariant: 'count' as const, severity: sev },
-                    style: {
-                        boxShadow: `inset 0 0 0 1px ${mixColor(palette[sev].main, 24)}`,
-                        ...theme.applyStyles('dark', {
-                            boxShadow: `inset 0 0 0 1px ${mixColor(palette[sev].main, 30)}`,
-                        }),
-                    },
+            },
+            {
+                props: props => !props.anchored && isTonalCount(props),
+                style: {
+                    boxShadow: `inset 0 0 0 1px ${mixColor('var(--schedule-badge-tone)', 24)}`,
+                    ...theme.applyStyles('dark', {
+                        boxShadow: `inset 0 0 0 1px ${mixColor('var(--schedule-badge-tone)', 30)}`,
+                    }),
                 },
-            ]),
+            },
             {
                 props: { badgeVariant: 'dot' },
                 style: {
@@ -394,9 +306,7 @@ const StyledBadge = styled('span', {
             },
             {
                 props: { anchored: false, badgeVariant: 'dot' },
-                style: {
-                    boxShadow: `0 0 0 3px ${mixColor('var(--schedule-badge-tone)', 24)}`,
-                },
+                style: { boxShadow: `0 0 0 3px ${mixColor('var(--schedule-badge-tone)', 24)}` },
             },
             {
                 props: { anchored: true, badgeVariant: 'dot' },
@@ -410,21 +320,14 @@ const StyledBadge = styled('span', {
             },
             {
                 props: { animation: 'breathe', badgeVariant: 'dot' },
-                style: {
-                    animation: 'schedule-pulse-dot 2.2s ease-in-out infinite',
-                },
+                style: { animation: 'schedule-pulse-dot 2.2s ease-in-out infinite' },
             },
             {
                 props: { animation: 'pulse', badgeVariant: 'dot' },
                 style: {
                     '&::before': {
-                        animation: 'schedule-pulse-ring 2s cubic-bezier(0.2, 0, 0, 1) infinite',
+                        ...kPulseRingBefore,
                         backgroundColor: 'var(--schedule-badge-tone)',
-                        borderRadius: '50%',
-                        content: '""',
-                        inset: 0,
-                        pointerEvents: 'none',
-                        position: 'absolute',
                     },
                 },
             },
@@ -460,19 +363,14 @@ const StyledBadge = styled('span', {
             },
             {
                 props: { changeKind: 'bump' },
-                style: {
-                    animation: 'schedule-badge-bump 260ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-                },
+                style: { animation: 'schedule-badge-bump 260ms cubic-bezier(0.34, 1.56, 0.64, 1)' },
             },
         ],
 
         '@media (prefers-reduced-motion: reduce)': {
             animation: 'none',
             transition: 'none',
-            '&::after, &::before': {
-                animation: 'none',
-                display: 'none',
-            },
+            '&::after, &::before': { animation: 'none', display: 'none' },
         },
     };
 });

@@ -13,13 +13,10 @@ import InputBase, { inputBaseClasses } from '@mui/material/InputBase';
 import SearchIcon from '@mui/icons-material/Search';
 import { styled } from '@mui/material/styles';
 
-import { mixColor } from '../lib/scheduleStyles';
+import { mixColor, omitProps } from '../lib/scheduleStyles';
 
 import { kHeaderBarHeightPx, kPillBorderRadius } from '../Constants';
 
-/**
- * Props accepted by `<SearchField>`.
- */
 interface SearchFieldProps {
     ariaLabel: string;
     clearLabel?: string;
@@ -46,23 +43,9 @@ interface SearchFieldProps {
  */
 export function SearchField(props: SearchFieldProps) {
     const {
-        ariaLabel,
-        clearLabel = 'Clear filter',
-        disabled = false,
-        endAdornment,
-        inputProps,
-        inputRef,
-        onBlur,
-        onChange,
-        onFocus,
-        onKeyDown,
-        onMouseEnter,
-        onPointerDown,
-        placeholder,
-        role,
-        rootRef,
-        value,
-        variant = 'card',
+        ariaLabel, clearLabel = 'Clear filter', disabled = false, endAdornment, inputProps,
+        inputRef, onBlur, onChange, onFocus, onKeyDown, onMouseEnter, onPointerDown, placeholder,
+        role, rootRef, value, variant = 'card',
     } = props;
 
     const internalRef = useRef<HTMLInputElement>(null);
@@ -75,10 +58,7 @@ export function SearchField(props: SearchFieldProps) {
 
     function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
         onKeyDown?.(event);
-        if (event.defaultPrevented)
-            return;
-
-        if (event.key === 'Escape' && value.length > 0) {
+        if (!event.defaultPrevented && event.key === 'Escape' && value.length > 0) {
             event.preventDefault();
             handleClear();
         }
@@ -136,7 +116,7 @@ export function SearchField(props: SearchFieldProps) {
 }
 
 const FieldRoot = styled(Box, {
-    shouldForwardProp: prop => prop !== 'disabled' && prop !== 'variant',
+    shouldForwardProp: omitProps('disabled', 'variant'),
 })<{ disabled: boolean; variant: 'card' | 'dock' }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -151,7 +131,6 @@ const FieldRoot = styled(Box, {
         minWidth: 0,
         paddingLeft: theme.spacing(1.75),
         paddingRight: theme.spacing(1),
-
         variants: [
             {
                 props: { variant: 'card' },
@@ -191,17 +170,12 @@ const FieldRoot = styled(Box, {
                             boxShadow: `0 0 0 1px ${palette.divider}`,
                         }),
                     },
-                    '&:focus-within': {
-                        backgroundColor: palette.m3.dockActive,
-                    },
+                    '&:focus-within': { backgroundColor: palette.m3.dockActive },
                 },
             },
             {
                 props: { disabled: true },
-                style: {
-                    color: palette.text.disabled,
-                    cursor: 'default',
-                },
+                style: { color: palette.text.disabled, cursor: 'default' },
             },
         ],
     };
