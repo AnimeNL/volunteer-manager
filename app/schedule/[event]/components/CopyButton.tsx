@@ -9,6 +9,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 
 import { ActionPillButton } from './ActionPillButton';
+import { copyTextToClipboard } from '../lib/clipboard';
 import { useScheduleToast } from './ScheduleToastProvider';
 
 /**
@@ -57,11 +58,7 @@ export function CopyButton(props: CopyButtonProps) {
             resetTimerRef.current = undefined;
         }
 
-        try {
-            if (!navigator.clipboard)
-                throw new Error('Clipboard API unavailable');
-
-            await navigator.clipboard.writeText(value);
+        if (await copyTextToClipboard(value)) {
             setCopied(true);
             showToast({
                 durationMs: 2500,
@@ -73,7 +70,7 @@ export function CopyButton(props: CopyButtonProps) {
                 setCopied(false);
                 resetTimerRef.current = undefined;
             }, kCopiedResetMs);
-        } catch {
+        } else {
             setCopied(false);
             showToast({
                 durationMs: 2500,

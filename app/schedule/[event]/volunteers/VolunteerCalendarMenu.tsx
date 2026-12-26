@@ -22,6 +22,7 @@ import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
+import { copyTextToClipboard } from '../lib/clipboard';
 import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 /**
@@ -104,22 +105,13 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
     async function handleCopyUrl() {
         setAnchorEl(null);
         const url = `${window.location.origin}${resolvedPath}`;
-        try {
-            await navigator.clipboard.writeText(url);
-            showToast({
-                durationMs: 4000,
-                key: 'volunteer-calendar',
-                message: 'Subscription link copied',
-                tone: 'success',
-            });
-        } catch {
-            showToast({
-                durationMs: 4000,
-                key: 'volunteer-calendar',
-                message: 'Unable to copy subscription link',
-                tone: 'error',
-            });
-        }
+        const copied = await copyTextToClipboard(url);
+        showToast({
+            durationMs: 4000,
+            key: 'volunteer-calendar',
+            message: copied ? 'Subscription link copied' : 'Unable to copy subscription link',
+            tone: copied ? 'success' : 'error',
+        });
     }
 
     const scopeLabel = !hasShifts

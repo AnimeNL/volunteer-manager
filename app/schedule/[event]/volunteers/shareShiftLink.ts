@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
+import { copyTextToClipboard } from '../lib/clipboard';
 import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 const kCopiedResetMs = 2000;
@@ -36,18 +37,6 @@ export function toAbsoluteScheduleUrl(urlOrPath: string): string {
 }
 
 /**
- * Copies `text` to the system clipboard, returning `true` when the write succeeds.
- */
-async function copyShiftLink(text: string): Promise<boolean> {
-    try {
-        await navigator.clipboard.writeText(text);
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-/**
  * Opens the native share sheet for a shift or swap link when available, falling back to copying
  * the message and URL to the clipboard otherwise.
  */
@@ -71,7 +60,7 @@ async function shareShiftLink(payload: {
     }
 
     const fallbackText = payload.text ? `${payload.text} ${payload.url}` : payload.url;
-    return (await copyShiftLink(fallbackText)) ? 'copied' : 'failed';
+    return (await copyTextToClipboard(fallbackText)) ? 'copied' : 'failed';
 }
 
 /**
@@ -108,7 +97,7 @@ export function useShiftLinkShare() {
     }
 
     async function copy(text: string) {
-        if (await copyShiftLink(text))
+        if (await copyTextToClipboard(text))
             markCopied();
         else
             setError('Unable to copy link automatically.');
