@@ -12,6 +12,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
+import type { M3TileAccentKey } from '../Constants';
 import { Badge } from '../components/Badge';
 import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
@@ -20,9 +21,7 @@ import { mixColor } from '../lib/scheduleStyles';
 /**
  * Accent slot key identifying which analogous palette tone a supporting tile uses.
  */
-export type TileAccentKey =
-    'secondary' | 'tileAccentA' | 'tileAccentB' | 'tileAccentC' | 'tileAccentD' | 'tileAccentE' |
-    'tileAccentF';
+export type TileAccentKey = 'secondary' | M3TileAccentKey;
 
 /**
  * Layout variant for `<OverviewTile>`:

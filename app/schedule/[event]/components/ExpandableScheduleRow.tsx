@@ -19,7 +19,7 @@ import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 import { useScheduleListContext } from './ScheduleListContext';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
-import { kCollapseTimeoutMs } from '../Constants';
+import { kCollapseTimeoutMs, kScheduleRowAccents } from '../Constants';
 
 interface ExpandableScheduleGroupContextValue {
     activeValue: string | null;
@@ -253,29 +253,27 @@ const ExpandableRoot = styled(Box, {
                     backgroundColor: mixColor(palette.secondary.main, 35, mutedRowSurface(theme)),
                 },
             },
-            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
-                accent => ({
-                    props: (props: ExpandableStyleProps) =>
-                        props.accent === accent &&
-                        props.rowState !== 'muted' &&
-                        props.rowState !== 'past',
-                    style: {
-                        backgroundColor: palette.m3[accent].background,
-                        color: palette.m3[accent].text,
-                    },
-                })),
-            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
-                accent => ({
-                    props: (props: ExpandableStyleProps) =>
-                        props.accent === accent &&
-                        props.expanded &&
-                        props.rowState !== 'muted' &&
-                        props.rowState !== 'past',
-                    style: {
-                        backgroundColor: mixColor(
-                            palette.m3[accent].text, 6, palette.m3[accent].background),
-                    },
-                })),
+            ...kScheduleRowAccents.map(accent => ({
+                props: (props: ExpandableStyleProps) =>
+                    props.accent === accent &&
+                    props.rowState !== 'muted' &&
+                    props.rowState !== 'past',
+                style: {
+                    backgroundColor: palette.m3[accent].background,
+                    color: palette.m3[accent].text,
+                },
+            })),
+            ...kScheduleRowAccents.map(accent => ({
+                props: (props: ExpandableStyleProps) =>
+                    props.accent === accent &&
+                    props.expanded &&
+                    props.rowState !== 'muted' &&
+                    props.rowState !== 'past',
+                style: {
+                    backgroundColor: mixColor(
+                        palette.m3[accent].text, 6, palette.m3[accent].background),
+                },
+            })),
             ...scheduleRowStripeVariants(theme),
         ],
     };
@@ -300,20 +298,19 @@ const HeaderButton = styled(ButtonBase, {
         },
         variants: [
             ...scheduleRowHoverVariants(theme, /* whenCollapsed= */ true),
-            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
-                accent => ({
-                    props: (props: ExpandableStyleProps) =>
-                        props.accent === accent &&
-                        !props.expanded &&
-                        props.rowState !== 'muted' &&
-                        props.rowState !== 'past',
-                    style: {
-                        '&:hover': {
-                            backgroundColor: mixColor(
-                                palette.m3[accent].text, 8, palette.m3[accent].background),
-                        },
+            ...kScheduleRowAccents.map(accent => ({
+                props: (props: ExpandableStyleProps) =>
+                    props.accent === accent &&
+                    !props.expanded &&
+                    props.rowState !== 'muted' &&
+                    props.rowState !== 'past',
+                style: {
+                    '&:hover': {
+                        backgroundColor: mixColor(
+                            palette.m3[accent].text, 8, palette.m3[accent].background),
                     },
-                })),
+                },
+            })),
         ],
     };
 });

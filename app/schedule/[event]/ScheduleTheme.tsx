@@ -26,8 +26,8 @@ import { ThemeProvider, createTheme, styled, useColorScheme } from '@mui/materia
 import type { M3ColorScheme, M3TonalPalette } from './lib/m3ColorScheme';
 import { mixColor } from './lib/scheduleStyles';
 
-import { kCardBorderRadiusPx, kIconBadgeSmBorderRadiusPx, kMobileNavigationClearance,
-    kPillBorderRadius } from './Constants';
+import { kCardBorderRadiusPx, kDesktopBreakpointPx, kIconBadgeSmBorderRadiusPx,
+    kMobileNavigationClearance, kPillBorderRadius, type M3TileAccentKey } from './Constants';
 
 /**
  * Subset of M3 tonal tokens exposed on `theme.palette.m3` (tokens without standard MUI palette
@@ -41,14 +41,11 @@ type ScheduleM3Palette = Pick<
     | 'dockActive'
     | 'floatingNav'
     | 'sheet'
-    | 'tileAccentA'
-    | 'tileAccentB'
-    | 'tileAccentC'
-    | 'tileAccentD'
-    | 'tileAccentE'
-    | 'tileAccentF'
     | 'treeLine'
->;
+    | M3TileAccentKey
+> & {
+    errorCard: string;
+};
 
 declare module '@mui/material/styles' {
     interface Palette {
@@ -167,6 +164,8 @@ function ScheduleThemeColorSync(props: { darkColor: string; lightColor: string }
  * Maps an M3 tonal palette into a MUI colour-scheme palette definition.
  */
 function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOptions {
+    const errorMain = dark ? '#f09494' : '#c62828';
+
     return {
         action: {
             hover: dark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.08)',
@@ -180,7 +179,7 @@ function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOpt
         error: {
             contrastText: dark ? '#4d0808' : '#ffffff',
             dark: '#ba1a1a',
-            main: dark ? '#f09494' : '#c62828',
+            main: errorMain,
         },
         info: {
             main: dark ? '#94c0f7' : '#1565c0',
@@ -190,6 +189,7 @@ function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOpt
             ambientGlowSoft: palette.ambientGlowSoft,
             dock: palette.dock,
             dockActive: palette.dockActive,
+            errorCard: mixColor(errorMain, dark ? 22 : 16, palette.sheet),
             floatingNav: palette.floatingNav,
             sheet: palette.sheet,
             tileAccentA: palette.tileAccentA,
@@ -699,7 +699,7 @@ function createScheduleTheme(themeColor: string, scheme: M3ColorScheme): Theme {
             values: {
                 xs: 0,
                 sm: 600,
-                md: 840,
+                md: kDesktopBreakpointPx,
                 lg: 1200,
                 xl: 1536,
             },

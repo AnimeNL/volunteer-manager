@@ -28,6 +28,11 @@ export const kMaxCheckInRateSeconds = 900;
 export const kDefaultUnseenShiftWarningHours = 24;
 
 /**
+ * Minimum viewport width, in pixels, at which the schedule portal switches to desktop layout.
+ */
+export const kDesktopBreakpointPx = 840;
+
+/**
  * Width, in pixels, the main menu should occupy on desktop platforms. This is a fixed size, and
  * will be applied no matter the width that will be taken by the content.
  */
@@ -85,3 +90,35 @@ export const kDismissibleOverviewTileSettings = {
     hotel: 'user-schedule-hide-hotel-tile',
     ticket: 'user-schedule-hide-ticket-tile',
 } as const;
+
+/**
+ * Analogous Material Design 3 tile accent keys exposed on `theme.palette.m3`.
+ */
+export const kTileAccentKeys = [
+    'tileAccentA',
+    'tileAccentB',
+    'tileAccentC',
+    'tileAccentD',
+    'tileAccentE',
+    'tileAccentF',
+] as const;
+
+/**
+ * Union of all analogous Material Design 3 tile accent keys.
+ */
+export type M3TileAccentKey = (typeof kTileAccentKeys)[number];
+
+/**
+ * Subset of Material Design 3 tile accent keys used to tint schedule rows.
+ */
+export const kScheduleRowAccents = [
+    'tileAccentC',
+    'tileAccentD',
+    'tileAccentE',
+    'tileAccentF',
+] as const;
+
+/**
+ * Union of Material Design 3 tile accent keys supported by tinted schedule rows.
+ */
+export type ScheduleRowAccent = (typeof kScheduleRowAccents)[number];

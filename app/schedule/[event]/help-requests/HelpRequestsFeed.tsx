@@ -29,7 +29,6 @@ import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { TeamChip } from '../components/ScheduleChips';
-import { mixColor } from '../lib/scheduleStyles';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
 import { kCardBorderRadiusPx } from '../Constants';
@@ -338,7 +337,7 @@ const ActiveCardSurface = styled(Box, {
 
     return {
         backgroundColor: pending
-            ? mixColor(palette.error.main, 16, palette.m3.sheet)
+            ? palette.m3.errorCard
             : palette.background.paper,
         borderRadius: kCardBorderRadiusPx,
         outline: highlighted ? `2px solid ${palette.primary.main}` : undefined,

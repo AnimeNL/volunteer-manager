@@ -14,7 +14,7 @@ import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import { ExpandChevron } from './ScheduleRowPrimitives';
-import { mixColor, mutedRowSurface } from '../lib/scheduleStyles';
+import { mutedRowSurface } from '../lib/scheduleStyles';
 
 import { kCollapseTimeoutMs } from '../Constants';
 
@@ -131,10 +131,7 @@ const CardRoot = styled(Card, {
             {
                 props: { cardSurface: 'error' },
                 style: {
-                    backgroundColor: mixColor(palette.error.main, 16, palette.m3.sheet),
-                    ...theme.applyStyles('dark', {
-                        backgroundColor: mixColor(palette.error.main, 22, palette.m3.sheet),
-                    }),
+                    backgroundColor: palette.m3.errorCard,
                 },
             },
             {

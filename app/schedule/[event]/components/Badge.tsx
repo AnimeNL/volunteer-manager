@@ -281,12 +281,7 @@ const StyledBadge = styled('span', {
             '--schedule-badge-surface':
                 mixColor(palette.secondary.main, 65, palette.background.paper),
         },
-        errorCard: {
-            '--schedule-badge-surface': mixColor(palette.error.main, 16, palette.m3.sheet),
-            ...theme.applyStyles('dark', {
-                '--schedule-badge-surface': mixColor(palette.error.main, 22, palette.m3.sheet),
-            }),
-        },
+        errorCard: { '--schedule-badge-surface': palette.m3.errorCard },
         header: {
             '--schedule-badge-surface': palette.background.default,
             [theme.breakpoints.up('md')]: {

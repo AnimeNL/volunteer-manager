@@ -21,12 +21,10 @@ import { styled } from '@mui/material/styles';
 import type { ScheduleListRowState } from './ScheduleListContext';
 import { cardHoverSurface, mixColor, mutedRowSurface } from '../lib/scheduleStyles';
 
-import { kSegmentedRowBorderRadiusPx } from '../Constants';
+import { type ScheduleRowAccent, kScheduleRowAccents, kSegmentedRowBorderRadiusPx }
+    from '../Constants';
 
-/**
- * Supported M3 analogous tile accent roles for tinted schedule rows.
- */
-export type ScheduleRowAccent = 'tileAccentC' | 'tileAccentD' | 'tileAccentE' | 'tileAccentF';
+export type { ScheduleRowAccent };
 
 /**
  * Supported colour roles for `<ScheduleRowProgress>`.
@@ -53,12 +51,7 @@ const ScheduleRowProgress = styled(LinearProgress, {
         height: 2,
         marginTop: theme.spacing(0.75),
         variants: [
-            ...(Object.keys({
-                tileAccentC: true,
-                tileAccentD: true,
-                tileAccentE: true,
-                tileAccentF: true,
-            }) as ScheduleRowAccent[]).map(accent => ({
+            ...kScheduleRowAccents.map(accent => ({
                 props: { accent },
                 style: {
                     [`& .${linearProgressClasses.bar}`]: {
@@ -497,13 +490,12 @@ const RowTitle = styled(Typography, {
                     textDecoration: 'line-through',
                 },
             },
-            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
-                accent => ({
-                    props: { accent },
-                    style: {
-                        color: palette.m3[accent].text,
-                    },
-                })),
+            ...kScheduleRowAccents.map(accent => ({
+                props: { accent },
+                style: {
+                    color: palette.m3[accent].text,
+                },
+            })),
         ],
     };
 });
@@ -543,23 +535,21 @@ const RowTrailing = styled(Typography, {
                     textDecoration: 'line-through',
                 },
             },
-            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
-                accent => ({
-                    props: { accent },
-                    style: {
-                        color: palette.m3[accent].text,
-                        opacity: 0.85,
-                    },
-                })),
-            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
-                accent => ({
-                    props: { accent, highlighted: true },
-                    style: {
-                        color: palette.m3[accent].text,
-                        fontWeight: 600,
-                        opacity: 1,
-                    },
-                })),
+            ...kScheduleRowAccents.map(accent => ({
+                props: { accent },
+                style: {
+                    color: palette.m3[accent].text,
+                    opacity: 0.85,
+                },
+            })),
+            ...kScheduleRowAccents.map(accent => ({
+                props: { accent, highlighted: true },
+                style: {
+                    color: palette.m3[accent].text,
+                    fontWeight: 600,
+                    opacity: 1,
+                },
+            })),
         ],
     };
 });
@@ -644,14 +634,13 @@ const ExpandChevronWrapper = styled('span', {
                 props: { isPast: true },
                 style: { color: palette.text.disabled },
             },
-            ...([ 'tileAccentC', 'tileAccentD', 'tileAccentE', 'tileAccentF' ] as const).map(
-                accent => ({
-                    props: { accent },
-                    style: {
-                        color: palette.m3[accent].text,
-                        opacity: 0.85,
-                    },
-                })),
+            ...kScheduleRowAccents.map(accent => ({
+                props: { accent },
+                style: {
+                    color: palette.m3[accent].text,
+                    opacity: 0.85,
+                },
+            })),
         ],
     };
 });

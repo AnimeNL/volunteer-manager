@@ -14,7 +14,6 @@ import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { formatShortRelativeTime } from '../lib/format';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { mixColor } from '../lib/scheduleStyles';
 
 /**
  * Props accepted by `<OverviewHelpRequestsCard>`.
@@ -44,13 +43,7 @@ export function OverviewHelpRequestsCard(props: OverviewHelpRequestsCardProps) {
         eventSlug, single ? `/help-requests?request=${latest.id}` : '/help-requests');
 
     return (
-        <Card sx={{
-            bgcolor: mixColor('var(--mui-palette-error-main)', 16, 'var(--mui-palette-m3-sheet)'),
-            '.dark &': {
-                bgcolor: mixColor(
-                    'var(--mui-palette-error-main)', 22, 'var(--mui-palette-m3-sheet)'),
-            },
-        }}>
+        <Card sx={{ bgcolor: 'm3.errorCard' }}>
             <InteractiveSurface href={href} sx={{ px: 1.5, py: 1.25 }}>
                 <Stack direction="row" spacing={1.5} sx={{
                     alignItems: 'center',

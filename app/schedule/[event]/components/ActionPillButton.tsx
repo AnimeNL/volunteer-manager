@@ -60,13 +60,12 @@ export const ActionPillButton = styled(Button, {
             },
         }),
         ...(tone === 'error' && {
-            backgroundColor: mixColor(palette.error.main, 16, palette.m3.sheet),
+            backgroundColor: palette.m3.errorCard,
             color: palette.error.main,
             '&:hover': {
                 backgroundColor: mixColor(palette.error.main, 22, palette.m3.sheet),
             },
             ...theme.applyStyles('dark', {
-                backgroundColor: mixColor(palette.error.main, 22, palette.m3.sheet),
                 '&:hover': {
                     backgroundColor: mixColor(palette.error.main, 28, palette.m3.sheet),
                 },

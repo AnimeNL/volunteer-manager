@@ -6,6 +6,8 @@
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { kDesktopBreakpointPx } from '../Constants';
+
 /**
  * Damped pull distance (in pixels) required to arm and trigger a soft `router.refresh()`.
  */
@@ -79,7 +81,7 @@ export function usePullToRefresh() {
 
     useEffect(() => {
         if (typeof window.matchMedia === 'function' &&
-            window.matchMedia('(min-width: 840px)').matches)
+            window.matchMedia(`(min-width: ${kDesktopBreakpointPx}px)`).matches)
         {
             return;
         }
