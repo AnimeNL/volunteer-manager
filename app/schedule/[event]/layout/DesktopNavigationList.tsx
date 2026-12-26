@@ -11,6 +11,7 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Collapse from '@mui/material/Collapse';
+import Divider from '@mui/material/Divider';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import HomeIcon from '@mui/icons-material/Home';
@@ -106,7 +107,8 @@ export function DesktopNavigationList(props: { data?: NavigationData; eventSlug:
                 </List>
             </Box>
             { !!emergencyHref &&
-                <Box sx={{ mt: 1.5 }}>
+                <>
+                    <Divider sx={{ my: 1.25 }} />
                     <HelpFooterButton
                         aria-expanded={helpOpen}
                         aria-haspopup="dialog"
@@ -122,7 +124,7 @@ export function DesktopNavigationList(props: { data?: NavigationData; eventSlug:
                         emergencyHref={emergencyHref}
                         onClose={() => setHelpOpen(false)}
                         open={helpOpen} />
-                </Box> }
+                </> }
         </Box>
     );
 }
