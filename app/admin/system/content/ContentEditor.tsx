@@ -266,6 +266,7 @@ const MdxEditorContainer = styled(Box)(({ theme }) => ([
         },
         '& .mdxeditor': {
             '--baseTextContrast': theme.vars?.palette.text.primary,
+            '--font-body': theme.typography.fontFamily,
             fontSize: theme.typography.body2.fontSize,
         },
         '& button[aria-label="Block type"]': {

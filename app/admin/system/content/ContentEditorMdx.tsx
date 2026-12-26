@@ -57,7 +57,7 @@ export default function ContentEditorMdx({ innerRef, markdown }: ContentEditorMd
     const nonce = typeof window !== 'undefined' ? globalThis.__webpack_nonce__ : undefined;
 
     return (
-        <Box sx={{ '& [contenteditable="true"]': { fontFamily: 'Roboto', padding: 0 },
+        <Box sx={{ '& [contenteditable="true"]': { padding: 0 },
                    '& .cm-content': { whiteSpace: 'normal !important' } }}>
             <MDXEditor contentEditableClassName=""
                        ref={innerRef}
