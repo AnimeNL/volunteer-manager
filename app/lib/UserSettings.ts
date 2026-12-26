@@ -53,7 +53,6 @@ export type UserSettingsMap = {
 
     'user-schedule-dry-run-participant': boolean;
     'user-schedule-events-view': 'areas' | 'program';
-    'user-schedule-expand-events': boolean;
     'user-schedule-hide-hotel-tile': boolean;
     'user-schedule-hide-ticket-tile': boolean;
     'user-schedule-last-seen-ms': number;

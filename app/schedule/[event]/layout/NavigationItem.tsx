@@ -4,7 +4,7 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { createContext, useContext, useId, useRef, useState } from 'react';
+import { createContext, useContext, useId, useSyncExternalStore } from 'react';
 
 import type { ExtendButtonBase } from '@mui/material/ButtonBase';
 import type { ListItemButtonTypeMap } from '@mui/material/ListItemButton';
@@ -17,14 +17,11 @@ import ListItemIcon, { listItemIconClasses } from '@mui/material/ListItemIcon';
 import ListItemText, { listItemTextClasses } from '@mui/material/ListItemText';
 import { styled } from '@mui/material/styles';
 
-import type { ExpandableNavigationSectionId } from './NavigationActions';
 import { ExpandChevron } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
 import { kPillBorderRadius } from '../Constants';
-
-import { updateNavigationSectionExpanded } from './NavigationActions';
 
 /**
  * Context indicating whether navigation items are rendered inside the mobile More bottom sheet.
@@ -138,29 +135,72 @@ export function createNavigationSubItem(
     };
 }
 
+const kNavSectionStoragePrefix = 'schedule-nav-expand-';
+const kNavSectionListeners = new Set<() => void>();
+
+function getNavSectionStorageKey(sectionId: string): string {
+    return `${kNavSectionStoragePrefix}${sectionId}`;
+}
+
+function subscribeNavSectionExpanded(callback: () => void): () => void {
+    kNavSectionListeners.add(callback);
+
+    const handleStorage = (event: StorageEvent) => {
+        if (event.key === null || event.key.startsWith(kNavSectionStoragePrefix))
+            callback();
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => {
+        kNavSectionListeners.delete(callback);
+        window.removeEventListener('storage', handleStorage);
+    };
+}
+
+function readNavSectionExpandedSnapshot(sectionId: string): boolean {
+    try {
+        return window.localStorage.getItem(getNavSectionStorageKey(sectionId)) !== 'false';
+    } catch {
+        return true;
+    }
+}
+
+function writeNavSectionExpanded(sectionId: string, expanded: boolean): void {
+    try {
+        window.localStorage.setItem(getNavSectionStorageKey(sectionId), String(expanded));
+    } catch {
+        // Ignore storage errors in restricted browsing contexts.
+    }
+
+    for (const listener of kNavSectionListeners)
+        listener();
+}
+
 /**
  * Props accepted by the <ExpandableNavigationSection> component.
  */
 interface ExpandableNavigationSectionProps {
     activeIcon: React.ReactNode;
-    defaultExpanded?: boolean;
     expandLabel: string;
     href: string;
     icon: React.ReactNode;
     items: NavigationSubItem[];
     label: string;
-    sectionId: ExpandableNavigationSectionId;
+    sectionId: 'events';
     selected: boolean;
 }
 
 /**
  * Collapsible navigation section with an optional indented sub-menu tree (used for Events / areas
- * in the desktop sidebar).
+ * in the desktop sidebar), persisting expansion state locally via `localStorage`.
  */
 export function ExpandableNavigationSection(props: ExpandableNavigationSectionProps) {
     const collapseId = useId();
-    const toggleRequestRef = useRef(0);
-    const [ expanded, setExpanded ] = useState<boolean>(props.defaultExpanded ?? false);
+    const expanded = useSyncExternalStore(
+        subscribeNavSectionExpanded,
+        () => readNavSectionExpandedSnapshot(props.sectionId),
+        () => true);
+
     if (!props.items.length) {
         return (
             <NavigationLink
@@ -174,24 +214,8 @@ export function ExpandableNavigationSection(props: ExpandableNavigationSectionPr
 
     const expandAriaLabel = `${expanded ? 'Collapse' : 'Expand'} ${props.expandLabel}`;
 
-    async function handleToggleExpanded() {
-        const nextExpanded = !expanded;
-        const requestId = ++toggleRequestRef.current;
-        setExpanded(nextExpanded);
-
-        try {
-            const response = await updateNavigationSectionExpanded(props.sectionId, nextExpanded);
-            if (!response.success) {
-                if (toggleRequestRef.current === requestId)
-                    setExpanded(!nextExpanded);
-                console.warn(
-                    `Unable to store navigation state (${props.sectionId}): ${response.error}`);
-            }
-        } catch (error) {
-            if (toggleRequestRef.current === requestId)
-                setExpanded(!nextExpanded);
-            console.warn(`Unable to store navigation state (${props.sectionId}): ${error}`);
-        }
+    function handleToggleExpanded() {
+        writeNavSectionExpanded(props.sectionId, !expanded);
     }
 
     return (

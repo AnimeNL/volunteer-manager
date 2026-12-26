@@ -21,7 +21,6 @@ interface NavigationArea {
 export interface NavigationData {
     areas: NavigationArea[];
     eventSlug: string;
-    expandEvents: boolean;
     hasDutyBook: boolean;
     hasHelpRequests: boolean;
     hasKnowledgeBase: boolean;

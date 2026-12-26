@@ -11,7 +11,6 @@ import { HelpRequests } from '../help-requests/HelpRequests';
 import { countActiveEventsByArea, loadActiveProgramOverview } from '../areas/activeEvents';
 import { getScheduleAccess } from '../lib/access';
 import { hasKnowledgeBaseAccess } from '../knowledge/knowledgeData';
-import { readUserSettings } from '@lib/UserSettings';
 
 /**
  * Lookahead window, in milliseconds, for highlighting an imminent shift with an animated badge.
@@ -75,15 +74,11 @@ export const getNavigationData = cache(
             dutyBookSummary,
             hasKnowledgeBase,
             pendingRequests,
-            userSettings,
         ] = await Promise.all([
             loadActiveProgramOverview(program, nowMs),
             hasDutyBook ? new DutyBook(scheduleContext).getUnreadSummary() : undefined,
             hasKnowledgeBaseAccess(scheduleContext),
             hasHelpRequests ? HelpRequests.getPending(event.id) : [],
-            readUserSettings(user.id, [
-                'user-schedule-expand-events',
-            ]),
         ]);
 
         const activeActivitiesByArea = countActiveEventsByArea(activeOverview);
@@ -102,7 +97,6 @@ export const getNavigationData = cache(
         return {
             areas,
             eventSlug: event.slug,
-            expandEvents: userSettings['user-schedule-expand-events'] ?? true,
             hasDutyBook,
             hasHelpRequests,
             hasKnowledgeBase,

@@ -50,7 +50,7 @@ export function DesktopNavigationList(props: { data?: NavigationData; eventSlug:
  */
 function VolunteerNavigationItems(props: { data: NavigationData; relativePathname: string }) {
     const { data, relativePathname } = props;
-    const { areas, eventSlug, expandEvents, shiftStatus } = data;
+    const { areas, eventSlug, shiftStatus } = data;
 
     const areaItems = areas.map(area => {
         const areaPath = `/areas/${area.id}`;
@@ -84,7 +84,6 @@ function VolunteerNavigationItems(props: { data: NavigationData; relativePathnam
 
             <ExpandableNavigationSection
                 activeIcon={ <EventNoteIcon fontSize="small" /> }
-                defaultExpanded={expandEvents}
                 expandLabel="areas"
                 href={getSchedulePath(eventSlug, '/areas')}
                 icon={ <EventNoteOutlinedIcon fontSize="small" /> }
