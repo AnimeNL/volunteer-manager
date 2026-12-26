@@ -2,8 +2,8 @@
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
 import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
-import HourglassBottomOutlinedIcon from '@mui/icons-material/HourglassBottomOutlined';
 import Stack from '@mui/material/Stack';
 
 import type { VolunteerSummary } from './VolunteerDirectory';
@@ -11,8 +11,8 @@ import { Avatar } from '@components/Avatar';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ScheduleListRow } from '../components/ScheduleList';
 import { ScheduleSection } from '../components/ScheduleSection';
-import { TeamDot } from '../components/TeamDot';
 import { getSchedulePath } from '../lib/navigationTypes';
+import { mixColor } from '../lib/scheduleStyles';
 
 /**
  * Props accepted by the `<VolunteerTeamRoster>` component.
@@ -24,41 +24,25 @@ interface VolunteerTeamRosterProps {
 }
 
 /**
- * Builds the primary title node for a volunteer row, appending a subtle role label for leaders.
+ * Renders a quiet neutral role pill next to a team lead’s name, adapting contrast on active rows.
  */
-function renderVolunteerTitle(volunteer: VolunteerSummary): React.ReactNode {
-    if (!volunteer.leaderRole)
-        return volunteer.name;
+function renderLeaderBadge(role: string, options: { active: boolean }): React.ReactNode {
+    const { active } = options;
+    const tone = active
+        ? 'var(--mui-palette-secondary-contrastText)'
+        : 'var(--mui-palette-text-primary)';
 
     return (
-        <>
-            {volunteer.name}
-            <Box
-                component="span"
-                sx={{ color: 'text.secondary', fontWeight: 400, ml: 0.75 }}>
-                · {volunteer.leaderRole}
-            </Box>
-        </>
-    );
-}
-
-/**
- * Renders an inline-flex subtitle line with a leading icon and single-line truncated text.
- */
-function renderIconSubtitle(icon: React.ReactNode, text?: string, color?: string): React.ReactNode {
-    return (
-        <Stack
-            component="span"
-            direction="row"
-            spacing={0.75}
-            sx={{ alignItems: 'center', color, display: 'inline-flex', maxWidth: '100%' }}>
-            {icon}
-            <Box
-                component="span"
-                sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {text}
-            </Box>
-        </Stack>
+        <Chip
+            label={role}
+            size="small"
+            sx={{
+                bgcolor: mixColor(tone, active ? 12 : 8),
+                boxShadow: `inset 0 0 0 1px ${mixColor(tone, active ? 22 : 14)}`,
+                color: active ? 'secondary.contrastText' : 'text.secondary',
+                flexShrink: 0,
+                fontWeight: 500,
+            }} />
     );
 }
 
@@ -67,15 +51,13 @@ function renderIconSubtitle(icon: React.ReactNode, text?: string, color?: string
  */
 function renderVolunteerSubtitle(
     volunteer: VolunteerSummary,
-    section: 'backup' | 'offShift' | 'onShift' | 'unavailable'): React.ReactNode
+    section: 'backup' | 'offShift' | 'onShift' | 'unavailable'): string | undefined
 {
-    if (section === 'backup') {
-        return renderIconSubtitle(
-            <HourglassBottomOutlinedIcon fontSize="inherit" />, 'Available to help', 'info.main');
-    }
+    if (section === 'backup')
+        return volunteer.backupUntil ? `Available until ${volunteer.backupUntil}` : 'Available to help';
 
     if (section === 'onShift')
-        return renderIconSubtitle(<TeamDot size={6} />, volunteer.activeShift);
+        return volunteer.activeShift;
 
     if (section === 'unavailable') {
         return volunteer.unavailableUntil === 'indefinite'
@@ -87,7 +69,7 @@ function renderVolunteerSubtitle(
 }
 
 /**
- * Renders a single neutral-surface section of volunteers.
+ * Renders a single section of volunteers, highlighting active on-shift rows.
  */
 function renderRosterSection(
     title: string,
@@ -98,6 +80,7 @@ function renderRosterSection(
     if (!volunteers.length)
         return null;
 
+    const isActive = section === 'onShift';
     const isUnavailable = section === 'unavailable';
 
     return (
@@ -110,13 +93,17 @@ function renderRosterSection(
                 return (
                     <ScheduleListRow
                         key={volunteer.id}
+                        badge={volunteer.leaderRole
+                            ? renderLeaderBadge(volunteer.leaderRole, { active: isActive })
+                            : undefined}
                         chevron
                         href={getSchedulePath(eventSlug, `/volunteers/${volunteer.id}`)}
                         leading={
                             isUnavailable ? <Box sx={{ opacity: 0.55 }}>{avatar}</Box> : avatar
                         }
+                        state={isActive ? 'active' : undefined}
                         subtitle={renderVolunteerSubtitle(volunteer, section)}
-                        title={renderVolunteerTitle(volunteer)}
+                        title={volunteer.name}
                         virtualizeHeight={60} />
                 );
             }) }
@@ -125,8 +112,8 @@ function renderRosterSection(
 }
 
 /**
- * Renders a team's volunteer roster in the Backup-First Minimal layout: Backup volunteers first,
- * followed by On shift, Off shift, and recessed Unavailable volunteers on neutral surfaces.
+ * Renders a team’s volunteer roster with Backup volunteers first, followed by active On shift,
+ * Off shift, and recessed Unavailable volunteers.
  */
 export function VolunteerTeamRoster(props: VolunteerTeamRosterProps) {
     const { eventSlug, teamName, volunteers } = props;

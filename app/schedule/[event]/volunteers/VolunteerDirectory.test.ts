@@ -146,16 +146,59 @@ describe('volunteerData', () => {
         const crew = new VolunteerDirectory(context).getTeamDetail('crew');
         expect(crew?.volunteers.map(v => ({
             activeShift: v.activeShift,
+            backupUntil: v.backupUntil,
             id: v.id,
             isBackup: v.isBackup,
             leaderRole: v.leaderRole,
         }))).toEqual([
-            { activeShift: 'Backup', id: 20, isBackup: true, leaderRole: undefined },
-            { activeShift: undefined, id: 21, isBackup: undefined, leaderRole: undefined },
-            { activeShift: 'Stewards Post', id: 22, isBackup: undefined, leaderRole: 'Senior' },
+            { activeShift: 'Backup', backupUntil: '15:00', id: 20, isBackup: true,
+                leaderRole: undefined },
+            { activeShift: undefined, backupUntil: undefined, id: 21, isBackup: undefined,
+                leaderRole: undefined },
+            { activeShift: 'Stewards Post', backupUntil: undefined, id: 22, isBackup: undefined,
+                leaderRole: 'Senior' },
         ]);
 
         expect(new VolunteerDirectory(context).getTeamDetail('stewards')).toBeUndefined();
+    });
+
+    it('merges contiguous backup shifts for backupUntil while ignoring gaps and hidden teams',
+        () =>
+    {
+        const context = makeContext({
+            shifts: [
+                { id: 1, teamId: 1, name: 'Backup' },
+                { id: 2, teamId: 3, name: 'Backup' },
+            ],
+            assignments: [
+                { id: 101, shiftId: 1, userId: 20, startMs: kSat('12:00'), endMs: kSat('14:00') },
+                { id: 102, shiftId: 1, userId: 20, startMs: kSat('14:00'), endMs: kSat('15:30') },
+                // Hidden-team contiguous backup must be ignored:
+                { id: 103, shiftId: 2, userId: 20, startMs: kSat('15:30'), endMs: kSat('16:30') },
+                // Non-contiguous backup after a gap must not extend backupUntil:
+                { id: 104, shiftId: 1, userId: 20, startMs: kSat('17:00'), endMs: kSat('18:00') },
+            ],
+            teams: [
+                { id: 1, slug: 'crew', name: 'Crew' },
+                { id: 2, slug: 'crew-care', name: 'Crew Care' },
+                { id: 3, slug: 'stewards', name: 'Stewards' },
+            ],
+            teamVisibility: new Map([ [ 2, new Set([ 1 ]) ] ]),
+            volunteers: [
+                { id: 10, name: 'Viewer', participations: [ { teamId: 2, roleId: 1 } ] },
+                { id: 20, name: 'Alice Backup',
+                    participations: [ { teamId: 1, roleId: 1 }, { teamId: 3, roleId: 1 } ] },
+            ],
+        });
+
+        const crew = new VolunteerDirectory(context).getTeamDetail('crew');
+        expect(crew?.volunteers.map(v => ({
+            backupUntil: v.backupUntil,
+            id: v.id,
+            isBackup: v.isBackup,
+        }))).toEqual([
+            { backupUntil: '15:30', id: 20, isBackup: true },
+        ]);
     });
 
     it('resolves nextShiftAt for off-shift volunteers on the same logical day', () => {

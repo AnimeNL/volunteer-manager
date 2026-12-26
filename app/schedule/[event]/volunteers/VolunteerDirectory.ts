@@ -225,6 +225,7 @@ export interface VolunteerScheduleData {
 export interface VolunteerSummary {
     activeShift?: string;
     avatar?: string;
+    backupUntil?: string;
     id: number;
     isBackup?: boolean;
     leaderRole?: string;
@@ -1092,6 +1093,27 @@ export class VolunteerDirectory {
         return undefined;
     }
 
+    #findBackupUntil(
+        eventState: EventState,
+        volunteerAccess: VolunteerAccess,
+        userId: number,
+        initialEndMs: number): string
+    {
+        let extendedEndMs = initialEndMs;
+        for (const assignment of eventState.shifts.getAssignmentsForVolunteer(userId)) {
+            if (assignment.startMs > extendedEndMs)
+                break;
+
+            if (assignment.endMs <= extendedEndMs || !volunteerAccess.canSeeShift(assignment.id))
+                continue;
+
+            if (eventState.shifts.getShift(assignment.shiftId)?.isBackup)
+                extendedEndMs = assignment.endMs;
+        }
+
+        return formatDate(toEventTime(extendedEndMs, eventState.timeZone), 'HH:mm');
+    }
+
     #buildVolunteerSummary(
         eventState: EventState,
         volunteerAccess: VolunteerAccess,
@@ -1104,6 +1126,7 @@ export class VolunteerDirectory {
         const role = eventState.volunteers.getVolunteerRole(volunteer.id, team.id);
 
         let activeShift: string | undefined;
+        let backupEndMs: number | undefined;
         let isBackup: boolean | undefined;
         let sawVisibleActive = false;
 
@@ -1118,9 +1141,14 @@ export class VolunteerDirectory {
             }
             if (shift?.isBackup) {
                 isBackup = true;
-                break;
+                if (backupEndMs === undefined || assignment.endMs > backupEndMs)
+                    backupEndMs = assignment.endMs;
             }
         }
+
+        const backupUntil = backupEndMs !== undefined
+            ? this.#findBackupUntil(eventState, volunteerAccess, volunteer.id, backupEndMs)
+            : undefined;
 
         let unavailableUntil: string | undefined;
         if (!activeShift && volunteerState.status === 'unavailable') {
@@ -1143,6 +1171,7 @@ export class VolunteerDirectory {
         return {
             activeShift,
             avatar: volunteer.avatar,
+            backupUntil,
             id: volunteer.id,
             isBackup,
             leaderRole: role?.isLeader ? role.name : undefined,
