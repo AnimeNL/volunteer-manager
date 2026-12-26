@@ -19,7 +19,8 @@ import { ExpandableNavigationSection, NavigationLink,
     createNavigationSubItem } from './NavigationItem';
 import { SecondaryNavigationItems } from './NavigationList';
 import { getRelativeNavigationPath, getSchedulePath, isExpandableNavigationPathActive,
-    isNavigationPathActive } from '../lib/navigationTypes';
+    isNavigationPathActive, isScheduleNavigationPath,
+    kEventsNavigationSegments } from '../lib/navigationTypes';
 import { pluralize } from '../lib/format';
 
 /**
@@ -65,9 +66,9 @@ function VolunteerNavigationItems(props: { data: NavigationData; relativePathnam
 
     const isEventsActive = isExpandableNavigationPathActive(
         relativePathname, '/areas', areaItems.length > 0) ||
-        isNavigationPathActive(relativePathname, '/events') ||
-        isNavigationPathActive(relativePathname, '/locations');
-    const isScheduleActive = isNavigationPathActive(relativePathname, '/schedule');
+        kEventsNavigationSegments.some(
+            segment => segment !== '/areas' && isNavigationPathActive(relativePathname, segment));
+    const isScheduleActive = isScheduleNavigationPath(relativePathname);
 
     return (
         <>

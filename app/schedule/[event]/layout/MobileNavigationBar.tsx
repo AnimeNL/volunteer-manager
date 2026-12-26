@@ -36,26 +36,35 @@ import { kPillBorderRadius } from '../Constants';
  */
 interface MobileNavigationBarProps {
     data?: SecondaryNavigationData;
-    eventSlug: string;
 }
 
 /**
- * Route-aware mobile floating pill bar with active-only labels and the `<MobileMoreSheet>` bottom
- * drawer for secondary routes.
+ * Route-aware mobile floating pill bar hidden when `data` is unavailable (e.g. 401/403/404
+ * pages), rendering active-only labels and the `<MobileMoreSheet>` bottom drawer.
  */
 export function MobileNavigationBar(props: MobileNavigationBarProps) {
-    const { data, eventSlug } = props;
+    if (!props.data)
+        return null;
+
+    return <MobileNavigationBarContent data={props.data} />;
+}
+
+/**
+ * Renders the mobile floating navigation pill bar and More sheet once authenticated navigation
+ * data is available.
+ */
+function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
+    const { data } = props;
     const pathname = usePathname();
 
     const [ moreOpen, setMoreOpen ] = useState<boolean>(false);
 
-    const slug = data?.eventSlug ?? eventSlug;
+    const slug = data.eventSlug;
     const relativePathname = getRelativeNavigationPath(pathname, slug);
     const activeTab = getActiveMobileTab(relativePathname);
-    const hasMoreSheet = Boolean(data);
-    const displayTab = hasMoreSheet && moreOpen ? 'more' : activeTab;
-    const pendingHelpRequests = data?.pendingHelpRequests ?? 0;
-    const shiftStatus = data?.shiftStatus;
+    const displayTab = moreOpen ? 'more' : activeTab;
+    const pendingHelpRequests = data.pendingHelpRequests ?? 0;
+    const shiftStatus = data.shiftStatus;
     const shiftBadgeConfig = shiftStatus ? kMobileShiftBadgeConfig[shiftStatus] : undefined;
 
     const tabs: {
@@ -135,7 +144,7 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
                         const href = tab.segment !== undefined
                             ? getSchedulePath(slug, tab.segment)
                             : undefined;
-                        const handleMore = tab.id === 'more' && hasMoreSheet
+                        const handleMore = tab.id === 'more'
                             ? () => setMoreOpen(true)
                             : undefined;
 
@@ -147,7 +156,6 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
                                 aria-expanded={!href && handleMore ? active : undefined}
                                 aria-haspopup={!href && handleMore ? 'dialog' : undefined}
                                 aria-label={tab.ariaLabel ?? tab.label}
-                                disabled={!href && !handleMore}
                                 {...(href
                                     ? { component: Link, href }
                                     : { onClick: handleMore })}>
@@ -165,7 +173,7 @@ export function MobileNavigationBar(props: MobileNavigationBarProps) {
             <MobileMoreSheet
                 data={data}
                 onClose={() => setMoreOpen(false)}
-                open={hasMoreSheet && moreOpen}
+                open={moreOpen}
                 relativePathname={relativePathname} />
         </>
     );

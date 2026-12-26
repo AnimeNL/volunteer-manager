@@ -180,7 +180,7 @@ export default async function ScheduleLayout(props: LayoutProps<'/schedule/[even
                         </Stack>
                     </Stack>
 
-                    <MobileNavigationBar data={navigationData} eventSlug={eventSlug} />
+                    <MobileNavigationBar data={navigationData} />
                 </NuqsAdapter>
             </ScheduleToastProvider>
         </ScheduleTheme>

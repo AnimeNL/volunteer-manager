@@ -12,10 +12,11 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import NotListedLocationIcon from '@mui/icons-material/NotListedLocation';
 import NotListedLocationOutlinedIcon from '@mui/icons-material/NotListedLocationOutlined';
 
-import type { SecondaryNavigationData } from '../lib/navigationTypes';
+import type { SecondaryNavigationData, SecondaryNavigationId } from '../lib/navigationTypes';
 import { Badge } from '../components/Badge';
 import { NavigationLink } from './NavigationItem';
-import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
+import { getSchedulePath, isNavigationPathActive,
+    kSecondaryNavigationItems } from '../lib/navigationTypes';
 
 /**
  * Props accepted by the <SecondaryNavigationItems> component.
@@ -55,52 +56,52 @@ export function SecondaryNavigationItems(props: SecondaryNavigationItemsProps) {
             surface={helpRequestsSelected ? 'secondary' : 'shell'} />
     ) : undefined;
 
-    const secondaryLinks = [
-        {
+    const presentation: Record<SecondaryNavigationId, {
+        activeIcon: React.ReactNode;
+        icon: React.ReactNode;
+        trailing?: React.ReactNode;
+        visible: boolean;
+    }> = {
+        'duty-book': {
             activeIcon: <BookIcon fontSize="small" />,
             icon: <BookOutlinedIcon fontSize="small" />,
-            label: 'Duty book',
-            segment: '/duty-book',
             trailing: dutyBookBadge,
             visible: hasDutyBook,
         },
-        {
+        'help-requests': {
             activeIcon: <NotListedLocationIcon fontSize="small" />,
             icon: <NotListedLocationOutlinedIcon fontSize="small" />,
-            label: 'Help requests',
-            segment: '/help-requests',
             trailing: helpRequestsBadge,
             visible: hasHelpRequests,
         },
-        {
+        knowledge: {
             activeIcon: <InfoIcon fontSize="small" />,
             icon: <InfoOutlinedIcon fontSize="small" />,
-            label: 'Knowledge base',
-            segment: '/knowledge',
             visible: hasKnowledgeBase,
         },
-        {
+        volunteers: {
             activeIcon: <GroupIcon fontSize="small" />,
             icon: <GroupOutlinedIcon fontSize="small" />,
-            label: 'Volunteers',
-            segment: '/volunteers',
             visible: true,
         },
-    ];
+    };
 
     return (
         <>
-            { secondaryLinks.filter(link => link.visible).map(link => (
-                <NavigationLink
-                    key={link.segment}
-                    activeIcon={link.activeIcon}
-                    href={getSchedulePath(eventSlug, link.segment)}
-                    icon={link.icon}
-                    label={link.label}
-                    onClick={onNavigate}
-                    selected={isNavigationPathActive(relativePathname, link.segment)}
-                    trailing={link.trailing} />
-            )) }
+            { kSecondaryNavigationItems.filter(item => presentation[item.id].visible).map(item => {
+                const meta = presentation[item.id];
+                return (
+                    <NavigationLink
+                        key={item.segment}
+                        activeIcon={meta.activeIcon}
+                        href={getSchedulePath(eventSlug, item.segment)}
+                        icon={meta.icon}
+                        label={item.label}
+                        onClick={onNavigate}
+                        selected={isNavigationPathActive(relativePathname, item.segment)}
+                        trailing={meta.trailing} />
+                );
+            }) }
         </>
     );
 }
