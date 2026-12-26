@@ -35,6 +35,10 @@ export function ClaimShiftButton(props: ClaimShiftButtonProps) {
             confirmLabel="Claim shift"
             icon={ <EventAvailableOutlinedIcon fontSize="small" /> }
             label="Claim"
+            successToast={{
+                key: `claim-shift-${scheduleId}`,
+                message: 'Shift added to your schedule',
+            }}
             title="Claim this shift?"
             variant="contained">
             <Typography color="textSecondary" variant="body2">
