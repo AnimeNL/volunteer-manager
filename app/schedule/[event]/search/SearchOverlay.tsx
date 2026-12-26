@@ -56,30 +56,15 @@ interface SearchOverlayProps {
  * Material Design 3 detached search results popover anchored beneath `<ScheduleSearchBar>`.
  */
 export function SearchOverlay(props: SearchOverlayProps) {
-    const {
-        activeIndex,
-        anchorEl,
-        error,
-        listboxId,
-        loading,
-        onActiveIndexChange,
-        onRetry,
-        onSelect,
-        onShowMore,
-        open,
-        query,
-        results,
-        totalCount,
-    } = props;
+    const { activeIndex, anchorEl, error, listboxId, loading, onActiveIndexChange, onRetry,
+        onSelect, onShowMore, open, query, results, totalCount } = props;
 
     const router = useRouter();
     const [ anchorWidth, setAnchorWidth ] = useState<number | undefined>();
 
     useEffect(() => {
-        if (!anchorEl) {
-            setAnchorWidth(undefined);
-            return;
-        }
+        if (!anchorEl)
+            return setAnchorWidth(undefined);
 
         const updateWidth = () => setAnchorWidth(anchorEl.getBoundingClientRect().width);
         updateWidth();
@@ -104,10 +89,7 @@ export function SearchOverlay(props: SearchOverlayProps) {
         if (!prefetchTarget)
             return;
 
-        const timerId = setTimeout(() => {
-            router.prefetch(prefetchTarget);
-        }, 120);
-
+        const timerId = setTimeout(() => router.prefetch(prefetchTarget), 120);
         return () => clearTimeout(timerId);
     }, [ prefetchTarget, router ]);
 
@@ -121,20 +103,11 @@ export function SearchOverlay(props: SearchOverlayProps) {
         ? `Showing ${results.length} of ${effectiveTotal} results`
         : pluralize(results.length, 'result');
 
-    let errorCopy: { body: string; canRetry: boolean; title: string } | undefined;
-    if (error === 'unauthorized') {
-        errorCopy = {
-            body: 'Sign in again to search the schedule.',
-            canRetry: false,
-            title: 'Search unavailable',
-        };
-    } else if (error) {
-        errorCopy = {
-            body: 'Check your connection and try again.',
-            canRetry: true,
-            title: 'Couldn’t load search',
-        };
-    }
+    const errorCopy = !error ? undefined : error === 'unauthorized'
+        ? { body: 'Sign in again to search the schedule.', canRetry: false,
+            title: 'Search unavailable' }
+        : { body: 'Check your connection and try again.', canRetry: true,
+            title: 'Couldn’t load search' };
 
     return (
         <Popper
@@ -258,35 +231,24 @@ const ResultsList = styled(Box)(({ theme }) => ({
     overflowY: 'auto',
     overscrollBehavior: 'contain',
     padding: theme.spacing(0.5),
-
-    [theme.breakpoints.up('md')]: {
-        maxHeight: 'min(65dvh, 460px)',
-    },
+    [theme.breakpoints.up('md')]: { maxHeight: 'min(65dvh, 460px)' },
 }));
 
-const OverlayFooter = styled(Box)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        alignItems: 'center',
-        borderTop: `1px solid ${mixColor(palette.divider, 65)}`,
-        display: 'none',
-        justifyContent: 'space-between',
-        padding: theme.spacing(1, 1.5),
-        [theme.breakpoints.up('md')]: {
-            display: 'flex',
-        },
-    };
-});
+const OverlayFooter = styled(Box)(({ theme }) => ({
+    alignItems: 'center',
+    borderTop: `1px solid ${mixColor((theme.vars || theme).palette.divider, 65)}`,
+    display: 'none',
+    justifyContent: 'space-between',
+    padding: theme.spacing(1, 1.5),
+    [theme.breakpoints.up('md')]: { display: 'flex' },
+}));
 
-const KbdKey = styled('kbd')(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    return {
-        backgroundColor: palette.action.hover,
-        border: `1px solid ${mixColor(palette.divider, 80)}`,
-        borderRadius: 4,
-        fontFamily: 'inherit',
-        fontSize: 'inherit',
-        marginRight: theme.spacing(0.5),
-        padding: theme.spacing(0.125, 0.625),
-    };
-});
+const KbdKey = styled('kbd')(({ theme }) => ({
+    backgroundColor: (theme.vars || theme).palette.action.hover,
+    border: `1px solid ${mixColor((theme.vars || theme).palette.divider, 80)}`,
+    borderRadius: 4,
+    fontFamily: 'inherit',
+    fontSize: 'inherit',
+    marginRight: theme.spacing(0.5),
+    padding: theme.spacing(0.125, 0.625),
+}));

@@ -128,18 +128,20 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
         ? getSearchOptionId(listboxId, safeActiveIndex)
         : undefined;
 
-    function closeAndResetSearch() {
-        setFocused(false);
-        setQuery('');
+    function resetQuery(nextValue = '') {
+        setQuery(nextValue);
         setActiveIndex(0);
         setExpanded(false);
+    }
+
+    function closeAndResetSearch() {
+        setFocused(false);
+        resetQuery();
         inputRef.current?.blur();
     }
 
     function handleQueryChange(nextValue: string) {
-        setQuery(nextValue);
-        setActiveIndex(0);
-        setExpanded(false);
+        resetQuery(nextValue);
         if (nextValue.length > 0 && searchEnabled && !searchEngine && !loading && !loadError)
             void warmSearchIndex();
     }
@@ -151,14 +153,10 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
 
     function handleInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
         if (overlayOpen && results.length > 0) {
-            if (event.key === 'ArrowDown') {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
-                setActiveIndex(current => (current + 1) % results.length);
-                return;
-            }
-            if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                setActiveIndex(current => (current - 1 + results.length) % results.length);
+                const delta = event.key === 'ArrowDown' ? 1 : -1;
+                setActiveIndex(current => (current + delta + results.length) % results.length);
                 return;
             }
             if (event.key === 'Enter' && safeActiveIndex >= 0) {
@@ -175,9 +173,7 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
         if (event.key === 'Escape') {
             event.preventDefault();
             if (query.length > 0) {
-                setQuery('');
-                setActiveIndex(0);
-                setExpanded(false);
+                resetQuery();
             } else {
                 setFocused(false);
                 inputRef.current?.blur();

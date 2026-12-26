@@ -56,12 +56,9 @@ function HotelBookingDetails(props: {
         ? booking.sharingWith.map((roommate, index) => {
             const isVisible = roommate.userId !== undefined &&
                 volunteers.queryVolunteer(roommate.userId) !== undefined;
-            const key = roommate.userId !== undefined
-                ? `u-${roommate.userId}`
-                : `n-${index}-${roommate.name}`;
-
             return (
-                <Fragment key={key}>
+                <Fragment key={roommate.userId !== undefined
+                    ? `u-${roommate.userId}` : `n-${index}-${roommate.name}`}>
                     { index > 0 && ' & ' }
                     { isVisible &&
                         <MuiLink
@@ -69,14 +66,9 @@ function HotelBookingDetails(props: {
                             component={Link}
                             href={getSchedulePath(eventSlug, `/volunteers/${roommate.userId}`)}
                             sx={{
-                                alignItems: 'center',
-                                display: 'inline-flex',
-                                fontWeight: 500,
-                                gap: 0.125,
-                                verticalAlign: 'bottom',
-                                '&:hover > span': {
-                                    textDecoration: 'underline',
-                                },
+                                alignItems: 'center', display: 'inline-flex', fontWeight: 500,
+                                gap: 0.125, verticalAlign: 'bottom',
+                                '&:hover > span': { textDecoration: 'underline' },
                             }}
                             underline="hover">
                             <span>{roommate.name}</span>
@@ -95,21 +87,12 @@ function HotelBookingDetails(props: {
         secondaryAction?: React.ReactNode;
         textSx?: { pr: number };
     }[] = [
-        {
-            icon: <LoginOutlinedIcon fontSize="small" />,
-            primary: 'Check-in',
-            secondary: formatDate(booking.checkIn, 'dddd, MMMM D'),
-        },
-        {
-            icon: <LogoutOutlinedIcon fontSize="small" />,
-            primary: 'Check-out',
-            secondary: formatDate(booking.checkOut, 'dddd, MMMM D'),
-        },
-        {
-            icon: <PeopleOutlinedIcon fontSize="small" />,
-            primary: 'Sharing with',
-            secondary: sharingContent,
-        },
+        { icon: <LoginOutlinedIcon fontSize="small" />, primary: 'Check-in',
+            secondary: formatDate(booking.checkIn, 'dddd, MMMM D') },
+        { icon: <LogoutOutlinedIcon fontSize="small" />, primary: 'Check-out',
+            secondary: formatDate(booking.checkOut, 'dddd, MMMM D') },
+        { icon: <PeopleOutlinedIcon fontSize="small" />, primary: 'Sharing with',
+            secondary: sharingContent },
     ];
 
     if (booking.reservation) {

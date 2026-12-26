@@ -37,17 +37,12 @@ interface VolunteerHotelBooking {
 interface CachedHotelBookingRow {
     checkIn: Temporal.PlainDate;
     checkOut: Temporal.PlainDate;
-    firstName?: string;
-    firstUserId?: number;
+    guests: HotelRoommate[];
     hotelLocation?: string;
     hotelName: string;
     id: number;
     reservation?: string;
     roomName: string;
-    secondName?: string;
-    secondUserId?: number;
-    thirdName?: string;
-    thirdUserId?: number;
 }
 
 /**
@@ -61,21 +56,20 @@ const loadEventHotelBookings = cache(
                 .getOrInsert<Map<number, CachedHotelBookingRow[]>>(
                     { eventId, type: 'hotels' },
                     async () => {
-                        const firstUserJoin = tUsers.forUseInLeftJoinAs('fu');
-                        const secondUserJoin = tUsers.forUseInLeftJoinAs('su');
-                        const thirdUserJoin = tUsers.forUseInLeftJoinAs('tu');
+                        const first = tUsers.forUseInLeftJoinAs('fu');
+                        const second = tUsers.forUseInLeftJoinAs('su');
+                        const third = tUsers.forUseInLeftJoinAs('tu');
 
                         const rows = await db.selectFrom(tHotelsBookings)
                             .innerJoin(tHotels)
                                 .on(tHotels.hotelId.equals(tHotelsBookings.bookingHotelId)
                                     .and(tHotels.hotelRoomDeleted.isNull()))
-                            .leftJoin(firstUserJoin)
-                                .on(firstUserJoin.userId.equals(tHotelsBookings.bookingFirstUserId))
-                            .leftJoin(secondUserJoin)
-                                .on(secondUserJoin.userId.equals(
-                                    tHotelsBookings.bookingSecondUserId))
-                            .leftJoin(thirdUserJoin)
-                                .on(thirdUserJoin.userId.equals(tHotelsBookings.bookingThirdUserId))
+                            .leftJoin(first)
+                                .on(first.userId.equals(tHotelsBookings.bookingFirstUserId))
+                            .leftJoin(second)
+                                .on(second.userId.equals(tHotelsBookings.bookingSecondUserId))
+                            .leftJoin(third)
+                                .on(third.userId.equals(tHotelsBookings.bookingThirdUserId))
                             .where(tHotelsBookings.eventId.equals(eventId)
                                 .and(tHotelsBookings.bookingConfirmed.isNotNull())
                                 .and(tHotelsBookings.bookingDeleted.isNull()))
@@ -89,45 +83,42 @@ const loadEventHotelBookings = cache(
                                 roomName: tHotels.hotelRoomName,
                                 firstUserId: tHotelsBookings.bookingFirstUserId,
                                 firstBookingName: tHotelsBookings.bookingFirstName,
-                                firstUserName: firstUserJoin.name,
+                                firstUserName: first.name,
                                 secondUserId: tHotelsBookings.bookingSecondUserId,
                                 secondBookingName: tHotelsBookings.bookingSecondName,
-                                secondUserName: secondUserJoin.name,
+                                secondUserName: second.name,
                                 thirdUserId: tHotelsBookings.bookingThirdUserId,
                                 thirdBookingName: tHotelsBookings.bookingThirdName,
-                                thirdUserName: thirdUserJoin.name,
+                                thirdUserName: third.name,
                             })
                             .orderBy('checkIn', 'asc')
                             .executeSelectMany();
 
                         const byUser = new Map<number, CachedHotelBookingRow[]>();
                         for (const row of rows) {
+                            const guests: HotelRoommate[] = [
+                                { name: row.firstBookingName ?? row.firstUserName ?? '',
+                                    userId: row.firstUserId },
+                                { name: row.secondBookingName ?? row.secondUserName ?? '',
+                                    userId: row.secondUserId },
+                                { name: row.thirdBookingName ?? row.thirdUserName ?? '',
+                                    userId: row.thirdUserId },
+                            ];
                             const entry: CachedHotelBookingRow = {
                                 id: row.id,
                                 checkIn: row.checkIn,
                                 checkOut: row.checkOut,
+                                guests,
                                 hotelLocation: isHttpUrl(row.hotelLocation)
-                                    ? row.hotelLocation
-                                    : undefined,
+                                    ? row.hotelLocation : undefined,
                                 hotelName: row.hotelName,
                                 reservation: row.reservation,
                                 roomName: row.roomName,
-                                firstUserId: row.firstUserId,
-                                firstName: row.firstBookingName ?? row.firstUserName,
-                                secondUserId: row.secondUserId,
-                                secondName: row.secondBookingName ?? row.secondUserName,
-                                thirdUserId: row.thirdUserId,
-                                thirdName: row.thirdBookingName ?? row.thirdUserName,
                             };
 
-                            const userIds = new Set<number>();
-                            if (row.firstUserId !== undefined)
-                                userIds.add(row.firstUserId);
-                            if (row.secondUserId !== undefined)
-                                userIds.add(row.secondUserId);
-                            if (row.thirdUserId !== undefined)
-                                userIds.add(row.thirdUserId);
-
+                            const userIds = new Set(
+                                guests.map(guest => guest.userId).filter(
+                                    (id): id is number => id !== undefined));
                             for (const userId of userIds) {
                                 let list = byUser.get(userId);
                                 if (!list) {
@@ -159,24 +150,9 @@ export async function getVolunteerHotelBookings(
     if (!rows?.length)
         return [];
 
-    return rows.map(row => {
-        const sharingWith: HotelRoommate[] = [];
-        if (row.firstUserId !== userId && row.firstName)
-            sharingWith.push({ name: row.firstName, userId: row.firstUserId });
-        if (row.secondUserId !== userId && row.secondName)
-            sharingWith.push({ name: row.secondName, userId: row.secondUserId });
-        if (row.thirdUserId !== userId && row.thirdName)
-            sharingWith.push({ name: row.thirdName, userId: row.thirdUserId });
-
-        return {
-            checkIn: row.checkIn,
-            checkOut: row.checkOut,
-            hotelName: row.hotelName,
-            id: row.id,
-            location: row.hotelLocation,
-            reservation: row.reservation,
-            roomName: row.roomName,
-            sharingWith,
-        };
-    });
+    return rows.map(({ guests, hotelLocation, ...booking }) => ({
+        ...booking,
+        location: hotelLocation,
+        sharingWith: guests.filter(guest => guest.userId !== userId && guest.name),
+    }));
 }

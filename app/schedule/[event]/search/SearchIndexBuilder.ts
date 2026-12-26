@@ -67,10 +67,8 @@ export class SearchIndexBuilder {
     }> {
         const { access, event, eventState, user, volunteers } = this.#context;
 
-        const canViewVendors = access.can('volunteers.vendor-teams', 'read', {
-            event: event.slug,
-            team: kAnyTeam,
-        });
+        const canViewVendors = access.can(
+            'volunteers.vendor-teams', 'read', { event: event.slug, team: kAnyTeam });
 
         const allTeams = eventState?.volunteers.getTeams() ?? [];
         const visibleTeams = allTeams.filter(team => volunteers.canSeeTeam(team.id));
@@ -87,21 +85,15 @@ export class SearchIndexBuilder {
                     'schedule-search-candidate-minimum-score',
                     'schedule-search-result-limit',
                 ]),
-                canViewVendors
-                    ? new VendorSchedule(event).getSearchData()
-                    : Promise.resolve({
-                        cacheKey: undefined,
-                        hasFirstAid: false,
-                        hasSecurity: false,
-                        members: [],
-                    }),
-                dutyBooks.length > 0
-                    ? new DutyBook(this.#context).getSearchEntries()
-                    : Promise.resolve({ cacheKey: undefined, entries: [] }),
+                canViewVendors ? new VendorSchedule(event).getSearchData() : {
+                    cacheKey: undefined, hasFirstAid: false, hasSecurity: false, members: [],
+                },
+                dutyBooks.length > 0 ? new DutyBook(this.#context).getSearchEntries() : {
+                    cacheKey: undefined, entries: [],
+                },
             ]);
 
         const { hasFirstAid, hasSecurity } = vendorData;
-
         const config: SearchIndexConfig = {
             fuzziness: settings['schedule-search-candidate-fuzziness'] ?? 0.04,
             limit: settings['schedule-search-result-limit'] ?? 5,
@@ -114,16 +106,17 @@ export class SearchIndexBuilder {
         const hasTicket = Boolean(ticket);
 
         const scheduleProgram = eventState?.scheduleProgram;
+        const rev = SearchIndexBuilder.#getObjectRevision;
         const etag = SearchIndexBuilder.#computeETag([
             'v4',
             event.id,
             user.id,
-            SearchIndexBuilder.#getObjectRevision(scheduleProgram),
-            SearchIndexBuilder.#getObjectRevision(eventState?.volunteers),
-            SearchIndexBuilder.#getObjectRevision(eventState?.shifts),
-            SearchIndexBuilder.#getObjectRevision(knowledge.cacheKey),
-            SearchIndexBuilder.#getObjectRevision(vendorData.cacheKey),
-            SearchIndexBuilder.#getObjectRevision(dutyBookData.cacheKey),
+            rev(scheduleProgram),
+            rev(eventState?.volunteers),
+            rev(eventState?.shifts),
+            rev(knowledge.cacheKey),
+            rev(vendorData.cacheKey),
+            rev(dutyBookData.cacheKey),
             visibleTeams.map(team => team.id).join(','),
             dutyBooks.map(team => team.id).join(','),
             knowledge.categories.map(category => category.id).join(','),
@@ -144,16 +137,9 @@ export class SearchIndexBuilder {
         const programCorpus = scheduleProgram
             ? SearchIndexBuilder.#getProgramCorpus(scheduleProgram)
             : undefined;
-        const { activities, normalizedTitles } = scheduleProgram && programCorpus
-            ? this.#collectActivitiesAndTitles(scheduleProgram, programCorpus)
+        const { activities, normalizedTitles } = programCorpus
+            ? this.#collectActivitiesAndTitles(programCorpus)
             : { activities: [], normalizedTitles: new Map<number, string>() };
-
-        const shifts = scheduleProgram
-            ? this.#collectVisibleShifts(scheduleProgram, normalizedTitles)
-            : [];
-        const { teams, volunteerEntries } = this.#collectTeamsAndVolunteers(visibleTeams);
-        const { knowledgeCategories, knowledgeQuestions } = this.#collectKnowledge(
-            knowledge.cacheKey, knowledge.categories);
 
         const dutyBookEntries: SearchIndexPayload['dutyBookEntries'] = [];
         for (const entry of dutyBookData.entries) {
@@ -167,24 +153,11 @@ export class SearchIndexBuilder {
                     ? `${normalizedText.slice(0, 79)}…`
                     : normalizedText
             );
-
             dutyBookEntries.push([
-                entry.id,
-                label,
-                normalizedText,
-                team.slug,
-                team.name,
-                team.colourLight,
-                team.colourDark,
-                entry.hidden ? 1 : 0,
+                entry.id, label, normalizedText, team.slug, team.name,
+                team.colourLight, team.colourDark, entry.hidden ? 1 : 0,
             ]);
         }
-
-        const vendors: SearchIndexPayload['vendors'] = vendorData.members.map(member => [
-            member.id,
-            member.name,
-            member.team,
-        ]);
 
         return {
             etag,
@@ -193,29 +166,22 @@ export class SearchIndexBuilder {
                 activities,
                 areas: programCorpus?.areas ?? [],
                 dutyBookEntries,
-                knowledgeCategories,
-                knowledgeQuestions,
+                ...this.#collectKnowledge(knowledge.cacheKey, knowledge.categories),
                 locations: programCorpus?.locations ?? [],
-                shifts,
+                shifts: scheduleProgram
+                    ? this.#collectVisibleShifts(scheduleProgram, normalizedTitles)
+                    : [],
                 shortcuts: this.#collectShortcuts({
-                    dutyBooks,
-                    hasFirstAid,
-                    hasHelpRequests,
-                    hasHotelRoom,
-                    hasScanner,
-                    hasSecurity,
+                    dutyBooks, hasFirstAid, hasHelpRequests, hasHotelRoom, hasScanner, hasSecurity,
                     hasTicket,
                 }),
-                teams,
-                vendors,
-                volunteers: volunteerEntries,
+                ...this.#collectTeamsAndVolunteers(visibleTeams),
+                vendors: vendorData.members.map(member => [ member.id, member.name, member.team ]),
             },
         };
     }
 
-    #collectActivitiesAndTitles(
-        program: ScheduleProgram,
-        corpus: PrebuiltProgramCorpus): {
+    #collectActivitiesAndTitles(corpus: PrebuiltProgramCorpus): {
         activities: ActivityTuple[];
         normalizedTitles: Map<number, string>;
     } {
@@ -229,7 +195,6 @@ export class SearchIndexBuilder {
         for (const entry of corpus.syntheticActivities) {
             if (!volunteers.canSeeActivity(entry.activityId))
                 continue;
-
             activities.push(entry.tuple);
             normalizedTitles.set(entry.activityId, normalizeString(entry.tuple[1]));
         }
@@ -245,32 +210,23 @@ export class SearchIndexBuilder {
         if (!eventState)
             return [];
 
-        const viewerShiftIds = new Set<number>();
-        for (const assignment of eventState.shifts.getAssignmentsForVolunteer(user.id))
-            viewerShiftIds.add(assignment.shiftId);
-
+        const viewerShiftIds = new Set(
+            eventState.shifts.getAssignmentsForVolunteer(user.id).map(a => a.shiftId));
         const shifts: SearchIndexPayload['shifts'] = [];
         const seen = new Set<string>();
 
         for (const shift of eventState.shifts.getShifts()) {
             const activityId = program.getActivityIdForShift(shift.id);
-            if (activityId === undefined)
+            if (activityId === undefined ||
+                (!volunteers.canSeeTeam(shift.teamId) && !viewerShiftIds.has(shift.id)))
+            {
                 continue;
-
-            const isVisibleTeam = volunteers.canSeeTeam(shift.teamId);
-            if (!isVisibleTeam && !viewerShiftIds.has(shift.id))
-                continue;
+            }
 
             const team = eventState.volunteers.getTeam(shift.teamId);
-            if (!team)
-                continue;
-
             const normalizedName = normalizeString(shift.name);
-            if (normalizedTitles.get(activityId) === normalizedName)
-                continue;
-
             const dedupeKey = `${activityId}:${normalizedName}`;
-            if (seen.has(dedupeKey))
+            if (!team || normalizedTitles.get(activityId) === normalizedName || seen.has(dedupeKey))
                 continue;
 
             seen.add(dedupeKey);
@@ -289,64 +245,53 @@ export class SearchIndexBuilder {
         if (!eventState)
             return '';
 
-        const visibleParticipations = volunteer.participations.filter(
-            entry => visibleTeamIds.has(entry.teamId));
-
-        if (visibleTeamCount <= 1 && visibleParticipations.length === 1) {
-            const participation = visibleParticipations[0];
-            const roleName = eventState.volunteers.getRole(participation.roleId)?.name;
-            if (roleName)
-                return roleName;
-
+        const visible = volunteer.participations.filter(entry => visibleTeamIds.has(entry.teamId));
+        if (visibleTeamCount <= 1 && visible.length === 1) {
+            const participation = visible[0];
             const team = eventState.volunteers.getTeam(participation.teamId);
-            return team?.title ?? team?.name ?? '';
+            return eventState.volunteers.getRole(participation.roleId)?.name ??
+                team?.title ?? team?.name ?? '';
         }
 
-        return visibleParticipations
+        return visible
             .map(entry => eventState.volunteers.getTeam(entry.teamId)?.name)
-            .filter((name): name is string => !!name)
+            .filter(Boolean)
             .join(', ');
     }
 
     #collectTeamsAndVolunteers(visibleTeams: readonly EventTeam[]): {
         teams: SearchIndexPayload['teams'];
-        volunteerEntries: SearchIndexPayload['volunteers'];
+        volunteers: SearchIndexPayload['volunteers'];
     } {
-        const { eventState, volunteers } = this.#context;
+        const { eventState, volunteers: volunteerAccess } = this.#context;
         if (!eventState)
-            return { teams: [], volunteerEntries: [] };
+            return { teams: [], volunteers: [] };
 
-        const nonEmptyTeams: { count: number; team: EventTeam }[] = [];
-        for (const team of visibleTeams) {
-            const count = eventState.volunteers.getVolunteers({ teamId: team.id }).length;
-            if (count > 0)
-                nonEmptyTeams.push({ count, team });
-        }
-
+        const nonEmptyTeams = visibleTeams
+            .map(team => ({
+                count: eventState.volunteers.getVolunteers({ teamId: team.id }).length,
+                team,
+            }))
+            .filter(entry => entry.count > 0);
         const singleTeam: 0 | 1 = nonEmptyTeams.length === 1 ? 1 : 0;
         const teams: SearchIndexPayload['teams'] = nonEmptyTeams.map(({ count, team }) => [
-            team.slug,
-            team.name,
-            count,
-            team.colourLight,
-            team.colourDark,
-            singleTeam,
+            team.slug, team.name, count, team.colourLight, team.colourDark, singleTeam,
         ]);
 
-        const volunteerEntries: SearchIndexPayload['volunteers'] = [];
+        const volunteers: SearchIndexPayload['volunteers'] = [];
         for (const volunteer of eventState.volunteers.getVolunteers()) {
-            const accessResult = volunteers.queryVolunteer(volunteer.id);
+            const accessResult = volunteerAccess.queryVolunteer(volunteer.id);
             if (accessResult?.level !== 'full')
                 continue;
 
             const subtitle = this.#formatVolunteerSubtitle(
                 volunteer, accessResult.visibleTeamIds, nonEmptyTeams.length);
-            volunteerEntries.push(volunteer.avatar
+            volunteers.push(volunteer.avatar
                 ? [ volunteer.id, volunteer.name, subtitle, volunteer.avatar ]
                 : [ volunteer.id, volunteer.name, subtitle ]);
         }
 
-        return { teams, volunteerEntries };
+        return { teams, volunteers };
     }
 
     #collectKnowledge(
@@ -355,7 +300,12 @@ export class SearchIndexBuilder {
         knowledgeCategories: SearchIndexPayload['knowledgeCategories'];
         knowledgeQuestions: SearchIndexPayload['knowledgeQuestions'];
     } {
-        const plainAnswers = SearchIndexBuilder.#getPlainAnswers(cacheKey, categories);
+        let plainAnswers = SearchIndexBuilder.#plainAnswerCache.get(cacheKey);
+        if (!plainAnswers) {
+            plainAnswers = new Map();
+            SearchIndexBuilder.#plainAnswerCache.set(cacheKey, plainAnswers);
+        }
+
         const knowledgeCategories: SearchIndexPayload['knowledgeCategories'] = [];
         const knowledgeQuestions: SearchIndexPayload['knowledgeQuestions'] = [];
 
@@ -364,13 +314,14 @@ export class SearchIndexBuilder {
             knowledgeCategories.push([ category.id, category.title, category.icon, limited ]);
 
             for (const question of category.questions) {
-                const plainAnswer = plainAnswers.get(`${category.id}:${question.id}`) ?? '';
+                const key = `${category.id}:${question.id}`;
+                let plainAnswer = plainAnswers.get(key);
+                if (plainAnswer === undefined) {
+                    plainAnswer = SearchIndexBuilder.#stripMarkdown(question.answer);
+                    plainAnswers.set(key, plainAnswer);
+                }
                 knowledgeQuestions.push([
-                    category.id,
-                    question.id,
-                    question.question,
-                    category.title,
-                    limited,
+                    category.id, question.id, question.question, category.title, limited,
                     plainAnswer,
                 ]);
             }
@@ -392,34 +343,33 @@ export class SearchIndexBuilder {
             [ '/schedule', 'Your schedule', 'Shifts & favourites', 'schedule' ],
         ];
 
-        if (params.hasTicket)
-            shortcuts.push([ '/ticket', 'Your ticket', 'Volunteer pass', 'ticket' ]);
-        if (params.hasHotelRoom)
-            shortcuts.push([ '/hotel', 'Hotel room', 'Room details', 'hotel' ]);
-        if (params.hasScanner)
-            shortcuts.push([ '/scanner', 'QR Scanner', 'Scan tickets', 'scanner' ]);
+        const addIf = (cond: boolean, entry: SearchIndexPayload['shortcuts'][number]) => {
+            if (cond)
+                shortcuts.push(entry);
+        };
+
+        addIf(params.hasTicket, [ '/ticket', 'Your ticket', 'Volunteer pass', 'ticket' ]);
+        addIf(params.hasHotelRoom, [ '/hotel', 'Hotel room', 'Room details', 'hotel' ]);
+        addIf(params.hasScanner, [ '/scanner', 'QR Scanner', 'Scan tickets', 'scanner' ]);
 
         if (params.dutyBooks.length === 1) {
-            const team = params.dutyBooks[0];
-            shortcuts.push([ '/duty-book', 'Duty book', team.name, 'duty-book' ]);
+            shortcuts.push([ '/duty-book', 'Duty book', params.dutyBooks[0].name, 'duty-book' ]);
         } else if (params.dutyBooks.length > 1) {
             shortcuts.push([ '/duty-book', 'Duty book', 'Incident log', 'duty-book' ]);
             for (const team of params.dutyBooks) {
                 shortcuts.push([
                     `/duty-book?team=${encodeURIComponent(team.slug)}`,
-                    `Duty book · ${team.name}`,
-                    'Incident log',
-                    'duty-book',
+                    `Duty book · ${team.name}`, 'Incident log', 'duty-book',
                 ]);
             }
         }
 
-        if (params.hasFirstAid)
-            shortcuts.push([ '/vendors/first-aid', 'First Aid', 'Vendor schedule', 'first-aid' ]);
-        if (params.hasSecurity)
-            shortcuts.push([ '/vendors/security', 'Security', 'Vendor schedule', 'security' ]);
-        if (params.hasHelpRequests)
-            shortcuts.push([ '/help-requests', 'Help requests', 'Active requests', 'help-requests' ]);
+        addIf(params.hasFirstAid,
+            [ '/vendors/first-aid', 'First Aid', 'Vendor schedule', 'first-aid' ]);
+        addIf(params.hasSecurity,
+            [ '/vendors/security', 'Security', 'Vendor schedule', 'security' ]);
+        addIf(params.hasHelpRequests,
+            [ '/help-requests', 'Help requests', 'Active requests', 'help-requests' ]);
 
         shortcuts.push([ '/feedback', 'Feedback', 'Share feedback', 'feedback' ]);
         return shortcuts;
@@ -449,44 +399,21 @@ export class SearchIndexBuilder {
             .trim();
     }
 
-    static #getPlainAnswers(
-        cacheKey: object,
-        categories: readonly KnowledgeBaseCategoryDetail[]): Map<string, string>
-    {
-        let answers = SearchIndexBuilder.#plainAnswerCache.get(cacheKey);
-        if (!answers) {
-            answers = new Map();
-            SearchIndexBuilder.#plainAnswerCache.set(cacheKey, answers);
-        }
-
-        for (const category of categories) {
-            for (const question of category.questions) {
-                const key = `${category.id}:${question.id}`;
-                if (!answers.has(key))
-                    answers.set(key, SearchIndexBuilder.#stripMarkdown(question.answer));
-            }
-        }
-
-        return answers;
-    }
-
     static #resolveActivityLocationLabel(
         program: ScheduleProgram,
         locationIds: readonly number[]): string
     {
-        const labels = new Set<string>();
+        let firstLabel: string | undefined;
         for (const locationId of locationIds) {
             const label = formatProgramLocationLabel(program, locationId);
-            if (label)
-                labels.add(label);
+            if (!label)
+                continue;
+            if (firstLabel === undefined)
+                firstLabel = label;
+            else if (firstLabel !== label)
+                return 'Multiple locations';
         }
-
-        if (labels.size === 0)
-            return '';
-        if (labels.size === 1)
-            return [ ...labels ][0];
-
-        return 'Multiple locations';
+        return firstLabel ?? '';
     }
 
     static #getProgramCorpus(program: ScheduleProgram): PrebuiltProgramCorpus {
@@ -494,11 +421,8 @@ export class SearchIndexBuilder {
         if (cached)
             return cached;
 
-        const areas: AreaTuple[] = program.getAreas().map(area => [
-            area.id,
-            area.name,
-            program.getLocations(area.id).length,
-        ]);
+        const areas: AreaTuple[] = program.getAreas().map(
+            area => [ area.id, area.name, program.getLocations(area.id).length ]);
 
         const locations: LocationTuple[] = program.getLocations().map(location => {
             const areaName = program.getArea(location.areaId)?.name ?? '';
@@ -512,13 +436,8 @@ export class SearchIndexBuilder {
         const syntheticActivities: { activityId: number; tuple: ActivityTuple }[] = [];
 
         for (const activity of program.getActivities()) {
-            const timeslots = program.getTimeslotsForActivity(activity.id);
-            let lastEndMs = 0;
-            for (const slot of timeslots) {
-                if (slot.endMs > lastEndMs)
-                    lastEndMs = slot.endMs;
-            }
-
+            const lastEndMs = program.getTimeslotsForActivity(activity.id).reduce(
+                (max, slot) => Math.max(max, slot.endMs), 0);
             const tuple: ActivityTuple = [
                 activity.id,
                 activity.title,
@@ -534,26 +453,17 @@ export class SearchIndexBuilder {
         }
 
         const corpus: PrebuiltProgramCorpus = {
-            areas,
-            locations,
-            publicActivities,
-            syntheticActivities,
+            areas, locations, publicActivities, syntheticActivities,
         };
         SearchIndexBuilder.#programCorpusCache.set(program, corpus);
         return corpus;
     }
 
     static #matchesETag(ifNoneMatch: string | null | undefined, etag: string): boolean {
-        if (!ifNoneMatch)
-            return false;
-
-        for (const candidate of ifNoneMatch.split(',')) {
+        return !!ifNoneMatch && ifNoneMatch.split(',').some(candidate => {
             const normalized = candidate.trim().replace(kWeakEtagPrefixPattern, '');
-            if (normalized === '*' || normalized === etag)
-                return true;
-        }
-
-        return false;
+            return normalized === '*' || normalized === etag;
+        });
     }
 
     static #computeETag(parts: readonly (boolean | number | string)[]): string {

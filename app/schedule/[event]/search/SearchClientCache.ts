@@ -63,22 +63,17 @@ export class SearchClientCache {
      * Ensures a compiled `SearchEngine` is available for `eventSlug`, returning a fresh cached
      * copy immediately or revalidating with `If-None-Match` once `checkInRateSeconds` elapses.
      */
-    ensure(params: {
-        checkInRateSeconds: number;
-        eventSlug: string;
-    }): Promise<SearchLoadResult> {
+    ensure(params: { checkInRateSeconds: number; eventSlug: string }): Promise<SearchLoadResult> {
         const { checkInRateSeconds, eventSlug } = params;
-        const ttlMs = Math.max(5, checkInRateSeconds) * 1000;
         const existing = this.#entries.get(eventSlug);
-
-        if (existing && Date.now() - existing.fetchedAt < ttlMs)
+        if (existing && Date.now() - existing.fetchedAt < Math.max(5, checkInRateSeconds) * 1000)
             return Promise.resolve({ engine: existing.engine });
 
         const inFlight = this.#inFlight.get(eventSlug);
         if (inFlight)
             return inFlight;
 
-        const promise = this.#fetch({ eventSlug, existing }).finally(() => {
+        const promise = this.#fetch(eventSlug, existing).finally(() => {
             if (this.#inFlight.get(eventSlug) === promise)
                 this.#inFlight.delete(eventSlug);
         });
@@ -87,11 +82,7 @@ export class SearchClientCache {
         return promise;
     }
 
-    async #fetch(params: {
-        eventSlug: string;
-        existing?: CachedSearchEntry;
-    }): Promise<SearchLoadResult> {
-        const { eventSlug, existing } = params;
+    async #fetch(eventSlug: string, existing?: CachedSearchEntry): Promise<SearchLoadResult> {
         const generation = this.#generation;
         let responseReceived = false;
 
@@ -111,20 +102,13 @@ export class SearchClientCache {
                 return { engine: existing.engine };
             }
 
-            if (response.status === 401 || response.status === 403) {
+            if (response.status === 401 || response.status === 403 || response.status === 404) {
                 this.#entries.delete(eventSlug);
-                return { error: 'unauthorized' };
+                return { error: response.status === 404 ? 'unavailable' : 'unauthorized' };
             }
 
-            if (response.status === 404) {
-                this.#entries.delete(eventSlug);
-                return { error: 'unavailable' };
-            }
-
-            if (!response.ok) {
-                const fallback = this.get(eventSlug);
-                return fallback ? { engine: fallback } : { error: 'unavailable' };
-            }
+            if (!response.ok)
+                return this.#fallbackOrError(eventSlug, 'unavailable');
 
             const payload = await response.json() as SearchIndexPayload;
             if (generation !== this.#generation)
@@ -142,11 +126,12 @@ export class SearchClientCache {
             if (generation !== this.#generation)
                 return {};
 
-            const fallback = this.get(eventSlug);
-            if (fallback)
-                return { engine: fallback };
-
-            return { error: responseReceived ? 'unavailable' : 'offline' };
+            return this.#fallbackOrError(eventSlug, responseReceived ? 'unavailable' : 'offline');
         }
+    }
+
+    #fallbackOrError(eventSlug: string, error: SearchLoadError): SearchLoadResult {
+        const fallback = this.get(eventSlug);
+        return fallback ? { engine: fallback } : { error };
     }
 }

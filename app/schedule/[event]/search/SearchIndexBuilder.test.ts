@@ -26,6 +26,17 @@ function seedSettings(overrides: Partial<{
     cache.set('schedule-search-result-limit', { value: overrides.limit ?? 5 });
 }
 
+function setPortalCache(type: 'duty-book' | 'hotels' | 'knowledge' | 'vendors', value: unknown) {
+    Cache.getInstance('VolunteerPortal').set({ eventId: 7, type } as never, value as never);
+}
+
+const zdt = (iso: string) => Temporal.ZonedDateTime.from(`${iso}[Europe/Amsterdam]`);
+
+async function buildIndex(params: Parameters<typeof createContext>[0]) {
+    const result = await new SearchIndexBuilder(createContext(params)).build();
+    return { ...result, engine: new SearchEngine(result.payload!, '2026') };
+}
+
 function createContext(params: {
     access?: AccessControl;
     enableHotel?: boolean;
@@ -49,7 +60,7 @@ function createContext(params: {
 
     return {
         access,
-        currentTime: Temporal.ZonedDateTime.from('2026-06-13T13:00:00+02:00[Europe/Amsterdam]'),
+        currentTime: zdt('2026-06-13T13:00:00+02:00'),
         event,
         eventState: params.eventState,
         events: new Map(),
@@ -65,10 +76,15 @@ describe('SearchIndexBuilder', () => {
     const t14 = ms('2026-06-13T14:00:00+02:00');
     const t16 = ms('2026-06-13T16:00:00+02:00');
 
+    beforeEach(() => {
+        seedSettings();
+        setPortalCache('duty-book', []);
+        setPortalCache('knowledge', []);
+    });
+
     it('enforces volunteer, shift, synthetic activity, and FAQ visibility boundaries', async () => {
         seedSettings({ scanner: true });
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'duty-book' }, []);
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, [
+        setPortalCache('knowledge', [
             {
                 id: 1,
                 icon: 'Info',
@@ -146,8 +162,7 @@ describe('SearchIndexBuilder', () => {
             ],
         });
 
-        const builder = new SearchIndexBuilder(createContext({ eventState, userId: 10 }));
-        const { payload } = await builder.build();
+        const { payload } = await buildIndex({ eventState, userId: 10 });
 
         expect(payload).toBeDefined();
         expect(payload!.volunteers.map(([ id, , subtitle ]) => [ id, subtitle ])).toEqual([
@@ -167,33 +182,28 @@ describe('SearchIndexBuilder', () => {
         expect(payload!.knowledgeCategories.map(([ id ]) => id)).toEqual([ 1 ]);
         expect(payload!.knowledgeQuestions.map(([ , id ]) => id)).toEqual([ 'radio' ]);
         expect(payload!.shortcuts.map(([ segment ]) => segment)).toEqual([
-            '/schedule',
-            '/scanner',
-            '/duty-book',
-            '/feedback',
+            '/schedule', '/scanner', '/duty-book', '/feedback',
         ]);
     });
 
     it('projects single-team role subtitles, permission-gated shortcuts, and ETags', async () => {
-        seedSettings();
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'hotels' }, new Map([
+        setPortalCache('hotels', new Map([
             [ 10, [ {
                 checkIn: Temporal.PlainDate.from('2026-06-12'),
                 checkOut: Temporal.PlainDate.from('2026-06-14'),
-                firstUserId: 10,
+                guests: [ { name: 'Viewer Solo', userId: 10 } ],
                 hotelName: 'Hotel',
                 id: 1,
                 roomName: '101',
             } ] ],
         ]));
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'vendors' }, [
+        setPortalCache('vendors', [
             {
-                end: Temporal.ZonedDateTime.from('2026-06-13T16:00:00+02:00[Europe/Amsterdam]'),
+                end: zdt('2026-06-13T16:00:00+02:00'),
                 firstName: 'Sam',
                 id: 1,
                 lastName: 'Medic',
-                start: Temporal.ZonedDateTime.from('2026-06-13T10:00:00+02:00[Europe/Amsterdam]'),
+                start: zdt('2026-06-13T10:00:00+02:00'),
                 type: 'first-aid',
                 vendorId: 1,
             },
@@ -206,80 +216,56 @@ describe('SearchIndexBuilder', () => {
                 { id: 11, name: 'Colleague', participations: [ { teamId: 1, roleId: 1 } ] },
             ],
         });
-
         const access = new AccessControl({
             grants: [
                 { permission: 'event.help-requests', event: '2026' },
                 { permission: 'volunteers.vendor-teams:read', event: '2026', team: '*' },
             ],
         });
-
-        const context = createContext({ access, enableHotel: true, eventState, userId: 10 });
-        const builder = new SearchIndexBuilder(context);
+        const builder = new SearchIndexBuilder(
+            createContext({ access, enableHotel: true, eventState, userId: 10 }));
         const first = await builder.build();
+
         expect(first.payload?.volunteers.map(([ id, , subtitle ]) => [ id, subtitle ])).toEqual([
             [ 11, 'Volunteer' ],
             [ 10, 'Senior' ],
         ]);
         expect(first.payload?.shortcuts.map(([ segment ]) => segment)).toEqual([
-            '/schedule',
-            '/hotel',
-            '/vendors/first-aid',
-            '/help-requests',
-            '/feedback',
+            '/schedule', '/hotel', '/vendors/first-aid', '/help-requests', '/feedback',
         ]);
-        expect(first.payload?.vendors).toEqual([
-            [ 1, 'Sam Medic', 'first-aid' ],
-        ]);
+        expect(first.payload?.vendors).toEqual([ [ 1, 'Sam Medic', 'first-aid' ] ]);
 
         const cached = await builder.build({ ifNoneMatch: `W/${first.etag}` });
         expect(cached.etag).toBe(first.etag);
         expect(cached.payload).toBeUndefined();
 
-        const otherViewer = await new SearchIndexBuilder(
-            createContext({ access, enableHotel: true, eventState, userId: 11 })).build();
+        const otherViewer = await buildIndex({ access, enableHotel: true, eventState, userId: 11 });
         expect(otherViewer.etag).not.toBe(first.etag);
 
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
+        setPortalCache('knowledge', []);
         const afterKnowledgeUpdate = await builder.build();
         expect(afterKnowledgeUpdate.etag).not.toBe(first.etag);
     });
 
     it('indexes accessible Duty Book entries and redacts hidden ones without permission', async () => {
-        seedSettings();
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'duty-book' }, [
+        setPortalCache('duty-book', [
             {
-                authorUserId: 20,
-                hidden: false,
-                id: 101,
-                summary: 'Lost badge at registration',
-                teamId: 2,
+                authorUserId: 20, hidden: false, id: 101,
+                summary: 'Lost badge at registration', teamId: 2,
                 text: 'A visitor lost their badge near the registration desk.',
             },
             {
-                authorUserId: 20,
-                hidden: true,
-                id: 102,
-                summary: 'Confidential medical incident',
-                teamId: 2,
+                authorUserId: 20, hidden: true, id: 102,
+                summary: 'Confidential medical incident', teamId: 2,
                 text: 'Private medical details for another volunteer.',
             },
             {
-                authorUserId: 10,
-                hidden: true,
-                id: 103,
-                summary: undefined,
-                teamId: 2,
+                authorUserId: 10, hidden: true, id: 103, summary: undefined, teamId: 2,
                 text: 'Self-authored hidden report about a broken radio.',
             },
             {
-                authorUserId: 30,
-                hidden: false,
-                id: 104,
-                summary: 'Steward gate incident',
-                teamId: 3,
-                text: 'Only visible to stewards.',
+                authorUserId: 30, hidden: false, id: 104,
+                summary: 'Steward gate incident', teamId: 3, text: 'Only visible to stewards.',
             },
         ]);
 
@@ -293,12 +279,9 @@ describe('SearchIndexBuilder', () => {
             ],
         });
 
-        const { payload } = await new SearchIndexBuilder(
-            createContext({ eventState, userId: 10 })).build();
-
+        const { engine, payload } = await buildIndex({ eventState, userId: 10 });
         expect(payload?.dutyBookEntries.map(entry => entry[0])).toEqual([ 101, 103 ]);
 
-        const engine = new SearchEngine(payload!, '2026');
         const badgeResults = engine.search('registration').items;
         const visibleEntry = badgeResults.find(item => item.id === 'duty-book:101');
         expect(visibleEntry?.href).toBe('/schedule/2026/duty-book?team=crew-care&incident=101');
@@ -312,37 +295,28 @@ describe('SearchIndexBuilder', () => {
     });
 
     it('includes the ticket shortcut server-side and reflects it in the ETag', async () => {
-        seedSettings();
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
         const eventState = buildTestEventState({
             teams: [ { id: 1, slug: 'crew', name: 'Crew', enableDutyBook: false } ],
             volunteers: [
                 { id: 10, name: 'Ticket Holder', participations: [ { teamId: 1, roleId: 1 } ] },
             ],
         });
-
-        Cache.getInstance('ScheduleEventTickets').set(
-            { eventId: 7, type: 'volunteer-ticket', userId: 10 }, null);
-
-        const withoutTicket = await new SearchIndexBuilder(createContext({
+        const ticketParams = {
             eventState,
             integrations: { weeztixEventId: 'evt-7' },
-            tickets: { provider: 'Weeztix' },
+            tickets: { provider: 'Weeztix' as const },
             userId: 10,
-        })).build();
+        };
+        const ticketCache = Cache.getInstance('ScheduleEventTickets');
+        const ticketKey = { eventId: 7, type: 'volunteer-ticket' as const, userId: 10 };
+
+        ticketCache.set(ticketKey, null);
+        const withoutTicket = await buildIndex(ticketParams);
         expect(withoutTicket.payload?.shortcuts.some(([ segment ]) => segment === '/ticket'))
             .toBe(false);
 
-        Cache.getInstance('ScheduleEventTickets').set(
-            { eventId: 7, type: 'volunteer-ticket', userId: 10 },
-            { barcode: 'ANIME-1234', orderNumber: 'ORD-1' });
-
-        const withTicket = await new SearchIndexBuilder(createContext({
-            eventState,
-            integrations: { weeztixEventId: 'evt-7' },
-            tickets: { provider: 'Weeztix' },
-            userId: 10,
-        })).build();
+        ticketCache.set(ticketKey, { barcode: 'ANIME-1234', orderNumber: 'ORD-1' });
+        const withTicket = await buildIndex(ticketParams);
         expect(withTicket.payload?.shortcuts.some(([ segment ]) => segment === '/ticket'))
             .toBe(true);
         expect(withTicket.etag).not.toBe(withoutTicket.etag);
@@ -351,15 +325,9 @@ describe('SearchIndexBuilder', () => {
     it('matches volunteer subtitles, multi-token name and role queries, and boosted FAQ answers',
         async () =>
     {
-        seedSettings();
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, [
+        setPortalCache('knowledge', [
             {
-                id: 1,
-                icon: 'Info',
-                limited: false,
-                roles: [],
-                teams: [],
-                title: 'General Info',
+                id: 1, icon: 'Info', limited: false, roles: [], teams: [], title: 'General Info',
                 questions: [
                     {
                         id: 'cloakroom-price',
@@ -374,12 +342,7 @@ describe('SearchIndexBuilder', () => {
             areas: [ { id: 1, name: 'Main Building', type: kActivityType.Program } ],
             locations: [ { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program } ],
             activities: [
-                {
-                    id: 600,
-                    title: 'Senior Briefing',
-                    type: kActivityType.Program,
-                    visible: true,
-                },
+                { id: 600, title: 'Senior Briefing', type: kActivityType.Program, visible: true },
                 {
                     id: 601,
                     title: 'Cool Looking Art Room',
@@ -398,9 +361,7 @@ describe('SearchIndexBuilder', () => {
             ],
         });
 
-        const { payload } = await new SearchIndexBuilder(
-            createContext({ eventState, userId: 10 })).build();
-        const engine = new SearchEngine(payload!, '2026');
+        const { engine } = await buildIndex({ eventState, userId: 10 });
 
         const seniorResults = engine.search('senior', { nowMs: t12 }).items;
         expect(seniorResults[0]?.label).toBe('Senior Briefing');
@@ -421,33 +382,24 @@ describe('SearchIndexBuilder', () => {
     });
 
     it('caps inline results at 5 by default and exposes totalCount for expansion', async () => {
-        seedSettings();
-        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
         const activities = Array.from({ length: 18 }, (_, index) => ({
             id: 700 + index,
             title: `Cosplay Workshop ${index + 1}`,
             type: kActivityType.Program,
             visible: true,
         }));
-        const timeslots = activities.map((activity, index) => ({
-            id: 100 + index,
-            activityId: activity.id,
-            locationId: 10,
-            startMs: t14,
-            endMs: t16,
-        }));
         const eventState = buildTestEventState({
             areas: [ { id: 1, name: 'Main Building', type: kActivityType.Program } ],
             locations: [ { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program } ],
             activities,
-            timeslots,
+            timeslots: activities.map((activity, index) => ({
+                id: 100 + index, activityId: activity.id, locationId: 10, startMs: t14, endMs: t16,
+            })),
         });
 
-        const defaultBuild = await new SearchIndexBuilder(
-            createContext({ eventState, userId: 10 })).build();
-        expect(defaultBuild.payload?.config.limit).toBe(5);
+        const { engine, payload } = await buildIndex({ eventState, userId: 10 });
+        expect(payload?.config.limit).toBe(5);
 
-        const engine = new SearchEngine(defaultBuild.payload!, '2026');
         const initial = engine.search('cosplay');
         expect(initial.items).toHaveLength(5);
         expect(initial.totalCount).toBe(18);

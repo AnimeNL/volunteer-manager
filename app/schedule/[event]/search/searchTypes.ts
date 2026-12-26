@@ -4,31 +4,14 @@
 /**
  * Domain entity category represented by a schedule search result.
  */
-export type SearchResultType =
-    | 'activity'
-    | 'area'
-    | 'duty-book'
-    | 'knowledge'
-    | 'location'
-    | 'shift'
-    | 'shortcut'
-    | 'team'
-    | 'vendor'
-    | 'volunteer';
+export type SearchResultType = 'activity' | 'area' | 'duty-book' | 'knowledge' | 'location'
+    | 'shift' | 'shortcut' | 'team' | 'vendor' | 'volunteer';
 
 /**
  * Known icon identifiers for permission-gated portal shortcut results.
  */
-export type SearchShortcutIcon =
-    | 'duty-book'
-    | 'feedback'
-    | 'first-aid'
-    | 'help-requests'
-    | 'hotel'
-    | 'scanner'
-    | 'schedule'
-    | 'security'
-    | 'ticket';
+export type SearchShortcutIcon = 'duty-book' | 'feedback' | 'first-aid' | 'help-requests' | 'hotel'
+    | 'scanner' | 'schedule' | 'security' | 'ticket';
 
 /**
  * Bitflag indicating an activity is hidden from public visitors.
@@ -51,42 +34,17 @@ export interface SearchIndexPayload {
     config: SearchIndexConfig;
     activities: [ id: number, title: string, location: string, flags: number, lastEndMs: number ][];
     areas: [ id: number, name: string, locationCount: number ][];
-    dutyBookEntries: [
-        id: number,
-        label: string,
-        plainText: string,
-        teamSlug: string,
-        teamName: string,
-        teamColour: string,
-        teamColourDark: string,
-        hidden: 0 | 1,
-    ][];
+    dutyBookEntries: [ id: number, label: string, plainText: string, teamSlug: string,
+        teamName: string, teamColour: string, teamColourDark: string, hidden: 0 | 1 ][];
     knowledgeCategories: [ id: number, title: string, icon: string, limited: 0 | 1 ][];
-    knowledgeQuestions: [
-        categoryId: number,
-        questionId: string,
-        question: string,
-        categoryTitle: string,
-        limited: 0 | 1,
-        plainAnswer: string,
-    ][];
+    knowledgeQuestions: [ categoryId: number, questionId: string, question: string,
+        categoryTitle: string, limited: 0 | 1, plainAnswer: string ][];
     locations: [ id: number, name: string, areaName: string, singleActivityId?: number ][];
-    shifts: [
-        activityId: number,
-        name: string,
-        teamName: string,
-        teamColour: string,
-        teamColourDark: string,
-    ][];
+    shifts: [ activityId: number, name: string, teamName: string, teamColour: string,
+        teamColourDark: string ][];
     shortcuts: [ segment: string, label: string, subtitle: string, icon: SearchShortcutIcon ][];
-    teams: [
-        slug: string,
-        name: string,
-        volunteerCount: number,
-        teamColour: string,
-        teamColourDark: string,
-        singleTeam: 0 | 1,
-    ][];
+    teams: [ slug: string, name: string, volunteerCount: number, teamColour: string,
+        teamColourDark: string, singleTeam: 0 | 1 ][];
     vendors: [ id: number, name: string, team: 'first-aid' | 'security' ][];
     volunteers: [ id: number, name: string, subtitle: string, avatar?: string ][];
 }

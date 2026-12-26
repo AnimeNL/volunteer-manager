@@ -43,39 +43,20 @@ export function getSearchOptionId(listboxId: string, index: number): string {
     return `${listboxId}-option-${index}`;
 }
 
-const kShortcutIconMap: Record<SearchShortcutIcon, typeof SvgIcon> = {
+const kIconMap: Record<SearchShortcutIcon | 'activity' | 'area' | 'location', typeof SvgIcon> = {
+    'activity': EventNoteOutlinedIcon,
+    'area': MapOutlinedIcon,
     'duty-book': BookOutlinedIcon,
     'feedback': FeedbackOutlinedIcon,
     'first-aid': LocalHospitalOutlinedIcon,
     'help-requests': NotListedLocationOutlinedIcon,
     'hotel': HotelOutlinedIcon,
+    'location': PlaceOutlinedIcon,
     'scanner': QrCodeScannerIcon,
     'schedule': AccessTimeIcon,
     'security': ShieldOutlinedIcon,
     'ticket': ConfirmationNumberOutlinedIcon,
 };
-
-const kSimpleIconMap = {
-    activity: EventNoteOutlinedIcon,
-    area: MapOutlinedIcon,
-    location: PlaceOutlinedIcon,
-};
-
-function TeamBadgedIcon(props: {
-    icon: React.ReactNode;
-    teamColour?: string;
-    teamColourDark?: string;
-}) {
-    return (
-        <ShiftLeadingContainer>
-            <IconBadge size="sm">{props.icon}</IconBadge>
-            { !!props.teamColour &&
-                <ShiftTeamBadge>
-                    <TeamDot colour={props.teamColour} colourDark={props.teamColourDark} size={8} />
-                </ShiftTeamBadge> }
-        </ShiftLeadingContainer>
-    );
-}
 
 function SearchLeadingVisual(props: { item: SearchResultItem }) {
     const { item } = props;
@@ -93,39 +74,42 @@ function SearchLeadingVisual(props: { item: SearchResultItem }) {
 
     if (item.type === 'shift' || item.type === 'duty-book') {
         return (
-            <TeamBadgedIcon
-                icon={item.type === 'shift'
-                    ? <AccessTimeIcon fontSize="small" />
-                    : <BookOutlinedIcon fontSize="small" />}
-                teamColour={item.teamColour}
-                teamColourDark={item.teamColourDark} />
+            <Box sx={{ display: 'inline-flex', flexShrink: 0, position: 'relative' }}>
+                <IconBadge size="sm">
+                    { item.type === 'shift' && <AccessTimeIcon fontSize="small" /> }
+                    { item.type !== 'shift' && <BookOutlinedIcon fontSize="small" /> }
+                </IconBadge>
+                { !!item.teamColour &&
+                    <ShiftTeamBadge>
+                        <TeamDot
+                            colour={item.teamColour}
+                            colourDark={item.teamColourDark}
+                            size={8} />
+                    </ShiftTeamBadge> }
+            </Box>
         );
     }
 
     let icon: React.ReactNode;
-    let tone: 'muted' | undefined;
     if (item.type === 'team') {
         icon = <TeamDot colour={item.teamColour} colourDark={item.teamColourDark} size={10} />;
-    } else if (item.type === 'vendor') {
-        icon = item.icon === 'first-aid'
-            ? <LocalHospitalOutlinedIcon fontSize="small" />
-            : <ShieldOutlinedIcon fontSize="small" />;
     } else if (item.type === 'knowledge') {
         icon = item.icon
             ? <KnowledgeBaseIcon fontSize="small" variant={item.icon} />
             : <InfoOutlinedIcon fontSize="small" />;
-    } else if (item.type === 'shortcut') {
-        const Icon = item.icon && item.icon in kShortcutIconMap
-            ? kShortcutIconMap[item.icon as SearchShortcutIcon]
-            : InfoOutlinedIcon;
-        icon = <Icon fontSize="small" />;
-        tone = 'muted';
     } else {
-        const Icon = kSimpleIconMap[item.type];
+        const key = item.type === 'vendor' || item.type === 'shortcut' ? item.icon : item.type;
+        const Icon = key && key in kIconMap
+            ? kIconMap[key as keyof typeof kIconMap]
+            : InfoOutlinedIcon;
         icon = <Icon fontSize="small" />;
     }
 
-    return <IconBadge size="sm" tone={tone}>{icon}</IconBadge>;
+    return (
+        <IconBadge size="sm" tone={item.type === 'shortcut' ? 'muted' : undefined}>
+            {icon}
+        </IconBadge>
+    );
 }
 
 const kWhitespacePattern = /\s+/;
@@ -249,13 +233,11 @@ interface RowButtonProps {
     isHidden: boolean;
 }
 
-const isRowButtonProp = (prop: PropertyKey) => prop !== 'active' && prop !== 'isHidden';
-
 const RowButton = styled(ButtonBase, {
-    shouldForwardProp: isRowButtonProp,
+    shouldForwardProp: prop => prop !== 'active' && prop !== 'isHidden',
 })<RowButtonProps>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
-
+    const activeHover = mixColor(palette.secondary.main, 88, palette.secondary.contrastText);
     return {
         '--search-row-surface': palette.m3.dock,
         alignItems: 'center',
@@ -270,11 +252,7 @@ const RowButton = styled(ButtonBase, {
             duration: theme.transitions.duration.shorter,
         }),
         width: '100%',
-
-        '&:hover': {
-            backgroundColor: palette.action.hover,
-        },
-
+        '&:hover': { backgroundColor: palette.action.hover },
         variants: [
             {
                 props: { active: true },
@@ -283,10 +261,8 @@ const RowButton = styled(ButtonBase, {
                     backgroundColor: palette.secondary.main,
                     color: palette.secondary.contrastText,
                     '&:hover': {
-                        '--search-row-surface':
-                            mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
-                        backgroundColor:
-                            mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
+                        '--search-row-surface': activeHover,
+                        backgroundColor: activeHover,
                     },
                 },
             },
@@ -299,12 +275,6 @@ const MatchHighlight = styled('span')(({ theme }) => ({
     color: (theme.vars || theme).palette.primary.main,
     fontWeight: 700,
 }));
-
-const ShiftLeadingContainer = styled(Box)({
-    display: 'inline-flex',
-    flexShrink: 0,
-    position: 'relative',
-});
 
 const ShiftTeamBadge = styled(Box)(({ theme }) => ({
     backgroundColor: `var(--search-row-surface, ${(theme.vars || theme).palette.m3.dock})`,
