@@ -6,17 +6,10 @@ import type { OverviewTeamSummary } from './overviewTeamSummaries';
 import type { VolunteerAccess } from '../lib/access';
 import { buildOverviewTeamSummaries } from './overviewTeamSummaries';
 
-/**
- * Lookahead window (30 minutes) before a shift starts during which unseen-schedule warnings apply.
- */
 const kLookaheadMs = 30 * 60 * 1000;
-
 const kMinuteMs = 60 * 1000;
 const kHourMs = 60 * 60 * 1000;
 
-/**
- * Single volunteer flagged for not having opened the schedule ahead of an upcoming shift.
- */
 interface OverviewUnseenVolunteer {
     avatar?: string;
     firstName: string;
@@ -29,17 +22,12 @@ interface OverviewUnseenVolunteer {
     teamName: string;
 }
 
-/**
- * Resolved unseen-shift warning data rendered by `<OverviewUnseenShiftsCard>`.
- */
+/** Resolved unseen-shift warning data rendered by `<OverviewUnseenShiftsCard>`. */
 export interface OverviewUnseenShiftsData {
     teams: OverviewTeamSummary[];
     volunteers: OverviewUnseenVolunteer[];
 }
 
-/**
- * Inputs required to evaluate unseen upcoming shifts from in-memory event state and last-seen map.
- */
 interface OverviewUnseenShiftsInput {
     eventState?: EventState;
     lastSeenByUser: ReadonlyMap<number, number>;
@@ -47,13 +35,6 @@ interface OverviewUnseenShiftsInput {
     thresholdHours: number;
     viewerUserId: number;
     volunteers: VolunteerAccess;
-}
-
-interface UnseenCandidate {
-    shiftName: string;
-    startMs: number;
-    team: EventTeam;
-    userId: number;
 }
 
 /**
@@ -70,18 +51,20 @@ export function selectOverviewUnseenShifts(
     const thresholdMs = thresholdHours * kHourMs;
     const lookaheadEndMs = nowMs + kLookaheadMs;
     const leadTeams = volunteers.getLeadTeams();
-
-    const earliestByUser = new Map<number, UnseenCandidate>();
+    const earliestByUser = new Map<number, {
+        shiftName: string;
+        startMs: number;
+        team: EventTeam;
+    }>();
 
     for (const team of leadTeams) {
-        const contributionShifts = eventState.shifts.getShifts({ teamId: team.id })
+        const shifts = eventState.shifts.getShifts({ teamId: team.id })
             .filter(shift => shift.countsContribution);
 
-        for (const shift of contributionShifts) {
+        for (const shift of shifts) {
             for (const assignment of eventState.shifts.getAssignmentsForShift(shift.id)) {
-                if (assignment.userId === viewerUserId)
-                    continue;
-                if (assignment.startMs <= nowMs || assignment.startMs > lookaheadEndMs)
+                if (assignment.userId === viewerUserId ||
+                    assignment.startMs <= nowMs || assignment.startMs > lookaheadEndMs)
                     continue;
 
                 const lastSeenMs = lastSeenByUser.get(assignment.userId);
@@ -89,26 +72,18 @@ export function selectOverviewUnseenShifts(
                     continue;
 
                 const existing = earliestByUser.get(assignment.userId);
-                if (!existing || assignment.startMs < existing.startMs) {
-                    earliestByUser.set(assignment.userId, {
-                        shiftName: shift.name,
-                        startMs: assignment.startMs,
-                        team,
-                        userId: assignment.userId,
-                    });
-                }
+                if (!existing || assignment.startMs < existing.startMs)
+                    earliestByUser.set(assignment.userId,
+                        { shiftName: shift.name, startMs: assignment.startMs, team });
             }
         }
     }
 
-    if (!earliestByUser.size)
-        return undefined;
-
     const flagged: OverviewUnseenVolunteer[] = [];
-    const teamCounts = new Map<number, number>();
+    const flaggedTeamIds: number[] = [];
 
-    for (const candidate of earliestByUser.values()) {
-        const volunteer = eventState.volunteers.getVolunteer(candidate.userId);
+    for (const [ userId, candidate ] of earliestByUser) {
+        const volunteer = eventState.volunteers.getVolunteer(userId);
         if (!volunteer)
             continue;
 
@@ -123,16 +98,14 @@ export function selectOverviewUnseenShifts(
             teamColourLight: candidate.team.colourLight,
             teamName: candidate.team.name,
         });
-
-        teamCounts.set(candidate.team.id, (teamCounts.get(candidate.team.id) ?? 0) + 1);
+        flaggedTeamIds.push(candidate.team.id);
     }
 
     if (!flagged.length)
         return undefined;
 
     flagged.sort((lhs, rhs) =>
-        lhs.firstName.localeCompare(rhs.firstName) ||
-        lhs.name.localeCompare(rhs.name));
+        lhs.firstName.localeCompare(rhs.firstName) || lhs.name.localeCompare(rhs.name));
 
-    return { teams: buildOverviewTeamSummaries(leadTeams, teamCounts), volunteers: flagged };
+    return { teams: buildOverviewTeamSummaries(leadTeams, flaggedTeamIds), volunteers: flagged };
 }

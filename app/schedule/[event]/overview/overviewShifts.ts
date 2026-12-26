@@ -8,9 +8,6 @@ import { formatDate } from '@lib/Temporal';
 import { formatShiftLocationLabel, getLogicalDate, getTimeslotTiming, resolveTimeWithLogicalDay,
     toEventTime } from '../lib/programTime';
 
-/**
- * Active shift summary rendered in `<OverviewShiftCard>`.
- */
 interface OverviewActiveShift {
     id: number;
     location?: string;
@@ -20,9 +17,6 @@ interface OverviewActiveShift {
     until: string;
 }
 
-/**
- * Next upcoming shift summary rendered in `<OverviewShiftCard>`.
- */
 interface OverviewUpcomingShift {
     id: number;
     location?: string;
@@ -31,26 +25,19 @@ interface OverviewUpcomingShift {
     title: string;
 }
 
-/**
- * Completed shift contribution summary rendered in `<OverviewCompletedCard>`.
- */
+/** Completed shift contribution summary rendered in `<OverviewCompletedCard>`. */
 export interface OverviewCompletedSummary {
     shiftCount: number;
     totalMinutes: number;
 }
 
-/**
- * Current and next upcoming shift summaries for the signed-in volunteer on the overview page.
- */
+/** Current and next upcoming shift summaries for the signed-in volunteer on Overview. */
 export interface OverviewShifts {
     active?: OverviewActiveShift;
     completed?: OverviewCompletedSummary;
     upcoming?: OverviewUpcomingShift;
 }
 
-/**
- * Minimal viewer and event context required to load overview shifts.
- */
 interface OverviewShiftsContext {
     currentTime: Temporal.ZonedDateTime;
     event: { mapUrl?: string };
@@ -58,91 +45,64 @@ interface OverviewShiftsContext {
     user: { id: number };
 }
 
-function resolveMappedLocationId(
-    hasMap: boolean,
-    eventState: EventState,
-    locationId: number | undefined): number | undefined
-{
-    if (!hasMap || locationId === undefined)
-        return undefined;
-
-    return eventState.program.getLocation(locationId)?.polygon ? locationId : undefined;
-}
-
 /**
- * Returns the signed-in volunteer's current active shift and next upcoming shift for the overview
- * page, a `completed` flag when all assigned shifts have ended, or `undefined` when they have no
- * shifts at all.
+ * Returns the signed-in volunteer's current active shift and next upcoming shift for Overview,
+ * a `completed` summary once all assigned shifts have ended, or `undefined` if none exist.
  */
 export function getOverviewShifts(context: OverviewShiftsContext): OverviewShifts | undefined {
-    const { eventState } = context;
+    const { currentTime, event, eventState, user } = context;
     if (!eventState)
         return undefined;
 
-    const hasMap = Boolean(context.event.mapUrl);
-    const nowMs = context.currentTime.epochMilliseconds;
-    const nowLogicalDate = getLogicalDate(toEventTime(nowMs, eventState.timeZone));
-    const volunteerState = eventState.at(context.currentTime).volunteer(context.user.id);
+    const mapLocation = (locationId: number | undefined) =>
+        event.mapUrl && locationId !== undefined &&
+            eventState.program.getLocation(locationId)?.polygon
+            ? locationId
+            : undefined;
 
+    const nowMs = currentTime.epochMilliseconds;
+    const nowLogicalDate = getLogicalDate(toEventTime(nowMs, eventState.timeZone));
+    const volunteerState = eventState.at(currentTime).volunteer(user.id);
     const activeAssignment = volunteerState?.activeAssignments[0];
     const nextAssignment = volunteerState
         ? volunteerState.nextShift
-        : eventState.shifts.getNextAssignmentForVolunteer(context.user.id, nowMs);
+        : eventState.shifts.getNextAssignmentForVolunteer(user.id, nowMs);
 
-    let active: OverviewActiveShift | undefined;
-    if (activeAssignment) {
-        const shift = eventState.shifts.getShift(activeAssignment.shiftId);
-        if (shift) {
-            const end = toEventTime(activeAssignment.endMs, eventState.timeZone);
-            const { progress } = getTimeslotTiming(
-                activeAssignment.startMs, activeAssignment.endMs, nowMs);
+    const activeShift = activeAssignment && eventState.shifts.getShift(activeAssignment.shiftId);
+    const active: OverviewActiveShift | undefined = activeAssignment && activeShift ? {
+        id: activeAssignment.id,
+        location: formatShiftLocationLabel(eventState, activeShift),
+        mapLocationId: mapLocation(activeShift.locationId),
+        progress: getTimeslotTiming(activeAssignment.startMs, activeAssignment.endMs, nowMs)
+            .progress ?? 0,
+        title: activeShift.name,
+        until: formatDate(toEventTime(activeAssignment.endMs, eventState.timeZone), 'HH:mm'),
+    } : undefined;
 
-            active = {
-                id: activeAssignment.id,
-                location: formatShiftLocationLabel(eventState, shift),
-                mapLocationId: resolveMappedLocationId(hasMap, eventState, shift.locationId),
-                progress: progress ?? 0,
-                title: shift.name,
-                until: formatDate(end, 'HH:mm'),
-            };
-        }
-    }
-
+    const nextShift = nextAssignment && eventState.shifts.getShift(nextAssignment.shiftId);
     let upcoming: OverviewUpcomingShift | undefined;
-    if (nextAssignment) {
-        const shift = eventState.shifts.getShift(nextAssignment.shiftId);
-        if (shift) {
-            const { sameLogicalDay, time: start } = resolveTimeWithLogicalDay(
-                nextAssignment.startMs, nowLogicalDate, eventState.timeZone);
-            const startLabel = sameLogicalDay
+    if (nextAssignment && nextShift) {
+        const { sameLogicalDay, time: start } = resolveTimeWithLogicalDay(
+            nextAssignment.startMs, nowLogicalDate, eventState.timeZone);
+        upcoming = {
+            id: nextAssignment.id,
+            location: formatShiftLocationLabel(eventState, nextShift),
+            mapLocationId: mapLocation(nextShift.locationId),
+            startLabel: sameLogicalDay
                 ? `at ${formatDate(start, 'HH:mm')}`
-                : `${formatDate(start, 'ddd')} at ${formatDate(start, 'HH:mm')}`;
-
-            upcoming = {
-                id: nextAssignment.id,
-                location: formatShiftLocationLabel(eventState, shift),
-                mapLocationId: resolveMappedLocationId(hasMap, eventState, shift.locationId),
-                startLabel,
-                title: shift.name,
-            };
-        }
+                : `${formatDate(start, 'ddd')} at ${formatDate(start, 'HH:mm')}`,
+            title: nextShift.name,
+        };
     }
 
     if (!active && !upcoming) {
-        const assignments = eventState.shifts.getAssignmentsForVolunteer(context.user.id);
+        const assignments = eventState.shifts.getAssignmentsForVolunteer(user.id);
         if (!assignments.length)
             return undefined;
 
-        const totalMinutes = assignments.reduce((sum, assignment) => {
-            return sum + Math.max(0, Math.round((assignment.endMs - assignment.startMs) / 60_000));
-        }, 0);
-
-        return {
-            completed: {
-                shiftCount: assignments.length,
-                totalMinutes,
-            },
-        };
+        const totalMinutes = assignments.reduce((sum, assignment) =>
+            sum + Math.max(0, Math.round((assignment.endMs - assignment.startMs) / 60_000)), 0);
+        return { completed: { shiftCount: assignments.length, totalMinutes } };
     }
 
     return { active, upcoming };

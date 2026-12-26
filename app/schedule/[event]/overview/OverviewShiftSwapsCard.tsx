@@ -28,11 +28,7 @@ export function OverviewShiftSwapsCard(props: OverviewShiftSwapsCardProps) {
     if (!swaps.length)
         return null;
 
-    const counts = new Map<number, number>();
-    for (const swap of swaps)
-        counts.set(swap.teamId, (counts.get(swap.teamId) ?? 0) + 1);
-
-    const teamSummaries = buildOverviewTeamSummaries(teams, counts);
+    const teamSummaries = buildOverviewTeamSummaries(teams, swaps.map(swap => swap.teamId));
     const isMultiTeam = teamSummaries.length > 1;
     const title = swaps.length === 1
         ? '1 shift swap request'

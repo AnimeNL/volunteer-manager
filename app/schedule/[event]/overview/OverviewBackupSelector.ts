@@ -1,26 +1,16 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventShiftAssignment, EventState, EventTeam } from '@lib/event';
+import type { EventShiftAssignment, EventState, EventTeam, EventVolunteer } from '@lib/event';
 import type { OverviewTeamSummary } from './overviewTeamSummaries';
 import type { VolunteerAccess } from '../lib/access';
 import { buildOverviewTeamSummaries } from './overviewTeamSummaries';
 import { formatDate } from '@lib/Temporal';
 import { toEventTime } from '../lib/programTime';
 
-/**
- * Maximum lookahead window (60 minutes) for upcoming backup volunteers shown in "Up next".
- */
 const kUpcomingLookaheadMs = 60 * 60 * 1000;
-
-/**
- * Milliseconds per minute used to compute remaining and lead-time minute counts.
- */
 const kMinuteMs = 60 * 1000;
 
-/**
- * Active backup volunteer entry displayed in `<OverviewBackupCard>`.
- */
 interface OverviewBackupVolunteer {
     avatar?: string;
     firstName: string;
@@ -32,26 +22,18 @@ interface OverviewBackupVolunteer {
     until: string;
 }
 
-/**
- * Upcoming backup volunteer entry displayed in the "Up next" footer and expanded drawer.
- */
 interface OverviewUpcomingBackupVolunteer extends OverviewBackupVolunteer {
     from: string;
     minutesUntil: number;
 }
 
-/**
- * Resolved active and upcoming backup volunteer data for the overview page.
- */
+/** Resolved active and upcoming backup volunteer data for the overview page. */
 export interface OverviewBackupData {
     active: OverviewBackupVolunteer[];
     teams: OverviewTeamSummary[];
     upcoming: OverviewUpcomingBackupVolunteer[];
 }
 
-/**
- * Minimal viewer and event context required to compute overview backup availability.
- */
 interface OverviewBackupContext {
     currentTime: Temporal.ZonedDateTime;
     eventState?: EventState;
@@ -60,7 +42,7 @@ interface OverviewBackupContext {
 
 interface UpcomingCandidate {
     startMs: number;
-    team: EventTeam;
+    teamId: number;
     volunteer: OverviewUpcomingBackupVolunteer;
 }
 
@@ -79,72 +61,85 @@ export class OverviewBackupSelector {
         this.#volunteers = context.volunteers;
     }
 
-    /**
-     * Computes active and next-handover backup volunteers, returning `undefined` when nobody is
-     * currently on backup.
-     */
+    /** Computes active and next-handover backup volunteers, or `undefined` when none apply. */
     select(): OverviewBackupData | undefined {
         if (!this.#eventState || !this.#volunteers.hasLeadTeams())
             return undefined;
 
         const leadTeams = this.#volunteers.getLeadTeams();
         const active: OverviewBackupVolunteer[] = [];
-        const activeCounts = new Map<number, number>();
+        const activeTeamIds: number[] = [];
         let earliestStartMs = Infinity;
         let earliestWave: UpcomingCandidate[] = [];
 
         for (const team of leadTeams) {
-            const { activeByUser, upcoming } = this.#collectTeamAssignments(team.id);
-            const teamActive = this.#projectActiveVolunteers(team, activeByUser);
-
-            if (teamActive.length > 0) {
-                active.push(...teamActive);
-                activeCounts.set(team.id, teamActive.length);
+            const { activeByUser, futureByUser } = this.#collectTeamAssignments(team.id);
+            for (const [ userId, endMs ] of activeByUser) {
+                const entry = this.#buildVolunteer(userId, team, endMs);
+                if (entry) {
+                    active.push(entry);
+                    activeTeamIds.push(team.id);
+                }
             }
 
             const teamWave = this.#projectUpcomingWave(
-                team, upcoming, activeByUser, earliestStartMs);
-            if (teamWave) {
-                if (teamWave.startMs < earliestStartMs) {
-                    earliestStartMs = teamWave.startMs;
-                    earliestWave = teamWave.candidates;
-                } else {
-                    earliestWave.push(...teamWave.candidates);
-                }
+                team, futureByUser, activeByUser, earliestStartMs);
+            if (!teamWave)
+                continue;
+            if (teamWave.startMs < earliestStartMs) {
+                earliestStartMs = teamWave.startMs;
+                earliestWave = teamWave.candidates;
+            } else {
+                earliestWave.push(...teamWave.candidates);
             }
         }
 
         if (!active.length && !earliestWave.length)
             return undefined;
 
-        const teamCounts = active.length > 0 ? activeCounts : new Map<number, number>();
-        if (!active.length) {
-            for (const { team } of earliestWave)
-                teamCounts.set(team.id, (teamCounts.get(team.id) ?? 0) + 1);
-        }
-        const teams = buildOverviewTeamSummaries(leadTeams, teamCounts);
+        const teams = buildOverviewTeamSummaries(
+            leadTeams,
+            active.length > 0 ? activeTeamIds : earliestWave.map(candidate => candidate.teamId));
 
         active.sort(OverviewBackupSelector.#compareVolunteers);
         const upcoming = earliestWave
             .map(candidate => candidate.volunteer)
             .sort(OverviewBackupSelector.#compareVolunteers);
 
+        return { active, teams, upcoming };
+    }
+
+    #buildVolunteer(
+        userId: number,
+        team: EventTeam,
+        endMs: number): OverviewBackupVolunteer | undefined
+    {
+        const eventState = this.#eventState!;
+        const volunteer: EventVolunteer | undefined = eventState.volunteers.getVolunteer(userId);
+        if (!volunteer)
+            return undefined;
+
         return {
-            active,
-            teams,
-            upcoming,
+            avatar: volunteer.avatar,
+            firstName: volunteer.firstName,
+            id: volunteer.id,
+            name: volunteer.name,
+            teamColourDark: team.colourDark,
+            teamColourLight: team.colourLight,
+            teamName: team.name,
+            until: formatDate(toEventTime(endMs, eventState.timeZone), 'HH:mm'),
         };
     }
 
     #collectTeamAssignments(teamId: number): {
         activeByUser: Map<number, number>;
-        upcoming: EventShiftAssignment[];
+        futureByUser: Map<number, EventShiftAssignment[]>;
     } {
         const eventState = this.#eventState!;
-        const backupShifts = eventState.shifts.getShifts({ teamId }).filter(shift => shift.isBackup);
-        const futureByUser = new Map<number, EventShiftAssignment[]>();
+        const backupShifts = eventState.shifts.getShifts({ teamId })
+            .filter(shift => shift.isBackup);
         const activeByUser = new Map<number, number>();
-        const upcoming: EventShiftAssignment[] = [];
+        const futureByUser = new Map<number, EventShiftAssignment[]>();
 
         for (const shift of backupShifts) {
             for (const assignment of eventState.shifts.getAssignmentsForShift(shift.id)) {
@@ -156,7 +151,6 @@ export class OverviewBackupSelector {
                     if (assignment.endMs > existingEnd)
                         activeByUser.set(assignment.userId, assignment.endMs);
                 } else if (assignment.startMs - this.#nowMs <= kUpcomingLookaheadMs) {
-                    upcoming.push(assignment);
                     const list = futureByUser.get(assignment.userId) ?? [];
                     list.push(assignment);
                     futureByUser.set(assignment.userId, list);
@@ -180,39 +174,12 @@ export class OverviewBackupSelector {
             activeByUser.set(userId, extendedEndMs);
         }
 
-        return { activeByUser, upcoming };
-    }
-
-    #projectActiveVolunteers(
-        team: EventTeam,
-        activeByUser: ReadonlyMap<number, number>): OverviewBackupVolunteer[]
-    {
-        const eventState = this.#eventState!;
-        const result: OverviewBackupVolunteer[] = [];
-
-        for (const [ userId, endMs ] of activeByUser) {
-            const volunteer = eventState.volunteers.getVolunteer(userId);
-            if (!volunteer)
-                continue;
-
-            result.push({
-                avatar: volunteer.avatar,
-                firstName: volunteer.firstName,
-                id: volunteer.id,
-                name: volunteer.name,
-                teamColourDark: team.colourDark,
-                teamColourLight: team.colourLight,
-                teamName: team.name,
-                until: formatDate(toEventTime(endMs, eventState.timeZone), 'HH:mm'),
-            });
-        }
-
-        return result;
+        return { activeByUser, futureByUser };
     }
 
     #projectUpcomingWave(
         team: EventTeam,
-        upcoming: readonly EventShiftAssignment[],
+        futureByUser: ReadonlyMap<number, EventShiftAssignment[]>,
         activeByUser: ReadonlyMap<number, number>,
         currentEarliestMs: number): { candidates: UpcomingCandidate[]; startMs: number } | undefined
     {
@@ -220,21 +187,22 @@ export class OverviewBackupSelector {
         let earliestStartMs = currentEarliestMs;
         const byUser = new Map<number, EventShiftAssignment>();
 
-        for (const assignment of upcoming) {
-            const activeEndMs = activeByUser.get(assignment.userId);
-            if (activeEndMs !== undefined && assignment.startMs <= activeEndMs)
-                continue;
-            if (assignment.startMs > earliestStartMs)
-                continue;
+        for (const list of futureByUser.values()) {
+            for (const assignment of list) {
+                const activeEndMs = activeByUser.get(assignment.userId);
+                if ((activeEndMs !== undefined && assignment.startMs <= activeEndMs) ||
+                    assignment.startMs > earliestStartMs)
+                    continue;
 
-            if (assignment.startMs < earliestStartMs) {
-                earliestStartMs = assignment.startMs;
-                byUser.clear();
+                if (assignment.startMs < earliestStartMs) {
+                    earliestStartMs = assignment.startMs;
+                    byUser.clear();
+                }
+
+                const existing = byUser.get(assignment.userId);
+                if (!existing || assignment.endMs > existing.endMs)
+                    byUser.set(assignment.userId, assignment);
             }
-
-            const existing = byUser.get(assignment.userId);
-            if (!existing || assignment.endMs > existing.endMs)
-                byUser.set(assignment.userId, assignment);
         }
 
         if (!byUser.size)
@@ -242,25 +210,18 @@ export class OverviewBackupSelector {
 
         const candidates: UpcomingCandidate[] = [];
         for (const assignment of byUser.values()) {
-            const volunteer = eventState.volunteers.getVolunteer(assignment.userId);
-            if (!volunteer)
+            const base = this.#buildVolunteer(assignment.userId, team, assignment.endMs);
+            if (!base)
                 continue;
 
             candidates.push({
                 startMs: assignment.startMs,
-                team,
+                teamId: team.id,
                 volunteer: {
-                    avatar: volunteer.avatar,
-                    firstName: volunteer.firstName,
+                    ...base,
                     from: formatDate(toEventTime(assignment.startMs, eventState.timeZone), 'HH:mm'),
-                    id: volunteer.id,
                     minutesUntil: Math.max(
                         1, Math.ceil((assignment.startMs - this.#nowMs) / kMinuteMs)),
-                    name: volunteer.name,
-                    teamColourDark: team.colourDark,
-                    teamColourLight: team.colourLight,
-                    teamName: team.name,
-                    until: formatDate(toEventTime(assignment.endMs, eventState.timeZone), 'HH:mm'),
                 },
             });
         }

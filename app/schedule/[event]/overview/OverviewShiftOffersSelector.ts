@@ -6,9 +6,7 @@ import type { OverviewTeamSummary } from './overviewTeamSummaries';
 import { buildOverviewTeamSummaries } from './overviewTeamSummaries';
 import { formatTimeRange, toEventTime } from '../lib/programTime';
 
-/**
- * Single pending shift offer surfaced to a team lead on the schedule portal overview.
- */
+/** Single pending shift offer surfaced to a team lead on the schedule portal overview. */
 export interface OverviewPendingShiftOffer {
     assignmentId: number;
     avatar?: string;
@@ -24,21 +22,15 @@ export interface OverviewPendingShiftOffer {
     userId: number;
 }
 
-/**
- * Resolved pending shift offers data rendered by `<OverviewShiftOffersCard>`.
- */
+/** Resolved pending shift offers data rendered by `<OverviewShiftOffersCard>`. */
 export interface OverviewShiftOffersData {
     offers: OverviewPendingShiftOffer[];
     teams: OverviewTeamSummary[];
 }
 
-/**
- * Inputs required to select pending shift offers from in-memory event state.
- */
 interface OverviewShiftOffersInput {
     eventState: EventState;
     leadTeams: readonly EventTeam[];
-    nowMs: number;
     pending: ReturnType<EventState['shifts']['getPendingShiftOffers']>;
 }
 
@@ -55,7 +47,7 @@ export function selectOverviewShiftOffers(
 
     const leadTeamById = new Map<number, EventTeam>(leadTeams.map(team => [ team.id, team ]));
     const offers: OverviewPendingShiftOffer[] = [];
-    const teamCounts = new Map<number, number>();
+    const teamIds: number[] = [];
 
     for (const assignment of pending) {
         const shift = eventState.shifts.getShift(assignment.shiftId);
@@ -63,9 +55,6 @@ export function selectOverviewShiftOffers(
         const team = leadTeamById.get(assignment.teamId);
         if (!shift || !volunteer || !team || assignment.offerRequestedMs === undefined)
             continue;
-
-        const start = toEventTime(assignment.startMs, eventState.timeZone);
-        const end = toEventTime(assignment.endMs, eventState.timeZone);
 
         offers.push({
             assignmentId: assignment.id,
@@ -75,18 +64,20 @@ export function selectOverviewShiftOffers(
             offerRequestedMs: assignment.offerRequestedMs,
             phoneNumber: volunteer.phoneNumber,
             shiftName: shift.name,
-            shiftTimeLabel: formatTimeRange(start, end, { includeDay: true }),
+            shiftTimeLabel: formatTimeRange(
+                toEventTime(assignment.startMs, eventState.timeZone),
+                toEventTime(assignment.endMs, eventState.timeZone),
+                { includeDay: true }),
             teamColourDark: team.colourDark,
             teamColourLight: team.colourLight,
             teamName: team.name,
             userId: volunteer.id,
         });
-
-        teamCounts.set(team.id, (teamCounts.get(team.id) ?? 0) + 1);
+        teamIds.push(team.id);
     }
 
     if (!offers.length)
         return undefined;
 
-    return { offers, teams: buildOverviewTeamSummaries(leadTeams, teamCounts) };
+    return { offers, teams: buildOverviewTeamSummaries(leadTeams, teamIds) };
 }

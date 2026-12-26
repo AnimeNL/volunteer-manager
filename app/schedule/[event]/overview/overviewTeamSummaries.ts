@@ -3,9 +3,7 @@
 
 import type { EventTeam } from '@lib/event';
 
-/**
- * Per-team volunteer count summary rendered as right-hand pills in `<OverviewExpandableCard>`.
- */
+/** Per-team volunteer count summary rendered as right-hand pills in `<OverviewExpandableCard>`. */
 export interface OverviewTeamSummary {
     colourDark: string;
     colourLight: string;
@@ -13,12 +11,14 @@ export interface OverviewTeamSummary {
     name: string;
 }
 
-/**
- * Projects `teams` with positive entries in `counts` into ordered `OverviewTeamSummary` pills.
- */
+/** Projects `teams` appearing in `teamIds` into ordered count summaries. */
 export function buildOverviewTeamSummaries(
-    teams: readonly EventTeam[], counts: ReadonlyMap<number, number>): OverviewTeamSummary[]
+    teams: readonly EventTeam[], teamIds: Iterable<number>): OverviewTeamSummary[]
 {
+    const counts = new Map<number, number>();
+    for (const teamId of teamIds)
+        counts.set(teamId, (counts.get(teamId) ?? 0) + 1);
+
     const summaries: OverviewTeamSummary[] = [];
     for (const team of teams) {
         const count = counts.get(team.id);
