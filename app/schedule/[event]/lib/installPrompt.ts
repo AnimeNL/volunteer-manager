@@ -30,25 +30,12 @@ if (typeof window !== 'undefined') {
         event.preventDefault();
         setDeferredPrompt(event as BeforeInstallPromptEvent);
     });
-
-    window.addEventListener('appinstalled', () => {
-        setDeferredPrompt(null);
-    });
+    window.addEventListener('appinstalled', () => setDeferredPrompt(null));
 }
 
 function subscribe(listener: () => void): () => void {
     listeners.add(listener);
-    return () => {
-        listeners.delete(listener);
-    };
-}
-
-function getSnapshot(): boolean {
-    return deferredPrompt !== null;
-}
-
-function getServerSnapshot(): boolean {
-    return false;
+    return () => listeners.delete(listener);
 }
 
 async function promptInstall(): Promise<void> {
@@ -57,7 +44,6 @@ async function promptInstall(): Promise<void> {
         return;
 
     setDeferredPrompt(null);
-
     try {
         await prompt.prompt();
         await prompt.userChoice;
@@ -70,10 +56,8 @@ async function promptInstall(): Promise<void> {
  * Tracks browser PWA installability via `beforeinstallprompt` and `appinstalled`, exposing whether
  * an install prompt is currently available and a callback to trigger it.
  */
-export function useInstallPrompt(): {
-    canInstall: boolean;
-    install: () => Promise<void>;
-} {
-    const canInstall = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+export function useInstallPrompt(): { canInstall: boolean; install: () => Promise<void> } {
+    const canInstall = useSyncExternalStore(
+        subscribe, () => deferredPrompt !== null, () => false);
     return { canInstall, install: promptInstall };
 }

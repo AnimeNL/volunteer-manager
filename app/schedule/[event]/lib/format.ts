@@ -32,14 +32,6 @@ function buildTitlePattern(title: string): RegExp {
 }
 
 /**
- * Formats a ticket price given in `cents` as a compact EUR label (e.g. `€20` or `€12.50`).
- */
-export function formatEuroPrice(cents: number): string {
-    const euros = cents / 100;
-    return Number.isInteger(euros) ? `€${euros}` : `€${euros.toFixed(2)}`;
-}
-
-/**
  * Strips a redundant `activityTitle` (including any generic prefix preceding it, such as
  * `"Events Ticket: "`) as well as leading separators and `"on "` from a ticket product name.
  */
@@ -81,27 +73,16 @@ export function parsePositiveId(value: string): number | undefined {
     return Number.isSafeInteger(id) ? id : undefined;
 }
 
-/**
- * List formatter joining volunteer first names as English prose (e.g. "A, B and C").
- */
-const kNameFormatter = new Intl.ListFormat('en-GB', {
-    style: 'long',
-    type: 'conjunction',
-});
+/** List formatter joining volunteer first names as English prose (e.g. "A, B and C"). */
+const kNameFormatter = new Intl.ListFormat('en-GB', { style: 'long', type: 'conjunction' });
 
-/**
- * Formats an array of volunteer first names as English prose (e.g. "Emma and Lucas").
- */
+/** Formats an array of volunteer first names as English prose (e.g. "Emma and Lucas"). */
 export function formatVolunteerNames(firstNames: readonly string[]): string {
     return kNameFormatter.format(firstNames);
 }
 
-/**
- * Formats a count with a singular or plural noun label (e.g. `1 ticket` or `3 tickets`).
- */
-export function pluralize(
-    count: number, singular: string, plural: string = `${singular}s`): string
-{
+/** Formats a count with a singular or plural noun label (e.g. `1 ticket` or `3 tickets`). */
+export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
     return count === 1 ? `1 ${singular}` : `${count} ${plural}`;
 }
 

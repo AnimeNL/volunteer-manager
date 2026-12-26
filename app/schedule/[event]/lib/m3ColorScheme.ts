@@ -31,90 +31,23 @@ interface M3ActionTileTone {
  * Material Design 3 tonal surface and container tokens derived from a single seed colour.
  */
 export interface M3TonalPalette {
-    /**
-     * Outer app chrome background (`surface-container` in dark, `surface-container-low` in light).
-     */
     shell: string;
-
-    /**
-     * Primary rounded content sheet surface (`surface` in dark, `surface-container-lowest` in light).
-     */
     sheet: string;
-
-    /**
-     * Resting outer title/search pill dock background.
-     */
     dock: string;
-
-    /**
-     * Active/elevated search pill dock background.
-     */
     dockActive: string;
-
-    /**
-     * Standard card surface inside the content sheet.
-     */
     card: string;
-
-    /**
-     * Elevated background for the mobile floating bottom navigation pill.
-     */
     floatingNav: string;
-
-    /**
-     * Primary accent fill (e.g. expressive badge on hero cards, primary buttons).
-     */
     primary: string;
-
-    /**
-     * High-contrast text/icon colour on `primary`.
-     */
     onPrimary: string;
-
-    /**
-     * Secondary tonal container fill (active navigation pills, circular account button).
-     */
     secondaryContainer: string;
-
-    /**
-     * High-contrast text/icon colour on `secondaryContainer`.
-     */
     onSecondaryContainer: string;
-
-    /**
-     * Primary foreground text colour on tonal surfaces.
-     */
     onSurface: string;
-
-    /**
-     * Secondary/muted foreground text and icon colour on tonal surfaces.
-     */
     onSurfaceVariant: string;
-
-    /**
-     * Subtle vertical guide line colour for nested sidebar navigation trees.
-     */
     treeLine: string;
-
-    /**
-     * Subtle divider/outline colour harmonised with the seed hue.
-     */
     outlineVariant: string;
-
-    /**
-     * Primary stop for the top-of-viewport ambient gradient (lightens in dark, darkens in light).
-     */
     ambientGlow: string;
-
-    /**
-     * Mid-fade stop for the top-of-viewport ambient gradient.
-     */
     ambientGlowSoft: string;
-
-    /**
-     * Tonal palettes distributed evenly around HCL hue space from the seed colour for overview
-     * action tiles (green, rose, blue, plum, terracotta, and warm honey when seeded with green).
-     */
+    /** Tonal palettes distributed evenly around HCL hue space for overview action tiles. */
     tileAccentA: M3ActionTileTone;
     tileAccentB: M3ActionTileTone;
     tileAccentC: M3ActionTileTone;

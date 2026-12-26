@@ -45,8 +45,7 @@ const kEntityResolvers = {
         resolveProgramEntity(value, event, (state, id) => {
             const activity = state.program.getActivity(id);
             return activity?.type === kActivityType.Program && activity.visible
-                ? activity.title
-                : null;
+                ? activity.title : null;
         }),
     area: (value: string, event: CachedEvent | undefined) =>
         resolveProgramEntity(value, event, (state, id) => {
@@ -56,8 +55,7 @@ const kEntityResolvers = {
     category: async (value: string, event: CachedEvent | undefined) => {
         const categoryId = parsePositiveId(value);
         return categoryId && event
-            ? await getUnrestrictedKnowledgeCategoryTitle(event.id, categoryId)
-            : null;
+            ? getUnrestrictedKnowledgeCategoryTitle(event.id, categoryId) : null;
     },
     event: async (slug: string, event: CachedEvent | undefined) =>
         event?.slug === slug ? event.shortName : null,
@@ -73,12 +71,7 @@ const kEntityResolvers = {
 } as const;
 
 type EntityType = keyof typeof kEntityResolvers;
-
-type EntityPathValue = {
-    [K in EntityType]: { [P in K]: string };
-}[EntityType];
-
-type PathValue = string | EntityPathValue;
+type PathValue = string | { [K in EntityType]: { [P in K]: string } }[EntityType];
 
 interface ScheduleMetadataProps {
     params: Promise<Record<string, string | string[] | undefined>>;
@@ -109,8 +102,8 @@ async function resolvePathComponent(
     if (typeof rawValue !== 'string' || !rawValue)
         return undefined;
 
-    const resolved = await kEntityResolvers[key](rawValue, event);
-    return resolved ?? (key === 'event' ? kFallbackEventName : undefined);
+    return (await kEntityResolvers[key](rawValue, event)) ??
+        (key === 'event' ? kFallbackEventName : undefined);
 }
 
 async function generateScheduleMetadata(
@@ -127,10 +120,5 @@ async function generateScheduleMetadata(
 
     const segments = await Promise.all(
         path.map(component => resolvePathComponent(component, params, event)));
-
-    const resolvedPath = segments.filter((segment): segment is string => !!segment);
-
-    return {
-        title: resolvedPath.join(' | ') || kFallbackEventName,
-    };
+    return { title: segments.filter(Boolean).join(' | ') || kFallbackEventName };
 }

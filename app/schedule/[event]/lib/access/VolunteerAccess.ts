@@ -36,8 +36,6 @@ export type VolunteerAccessResult =
 export class VolunteerAccess {
     #eventState: EventState | undefined;
     #viewerUserId: number;
-    #eventSlug: string;
-    #access: AccessControl;
     #canAccessAllKnowledge: boolean;
     #canManageAvatars: boolean;
 
@@ -60,54 +58,53 @@ export class VolunteerAccess {
     {
         this.#eventState = eventState;
         this.#viewerUserId = viewerUserId;
-        this.#eventSlug = eventSlug;
-        this.#access = access;
-        this.#canAccessAllKnowledge =
-            access.can('event.knowledge', { event: this.#eventSlug });
+        this.#canAccessAllKnowledge = access.can('event.knowledge', { event: eventSlug });
         this.#canManageAvatars = access.can('organisation.avatars');
 
         if (!eventState)
             return;
 
-        const viewer = eventState.volunteers.getVolunteer(this.#viewerUserId);
-        if (viewer) {
-            for (const participation of viewer.participations)
-                this.#memberTeams.add(participation.teamId);
-        }
-
-        const teams = eventState.volunteers.getTeams();
-        for (const team of teams) {
-            const scope = { event: this.#eventSlug, team: team.slug };
-            if (team.enableDutyBook && this.#access.can('event.duty-book', 'read', scope))
-                this.#unrestrictedDutyBookTeams.add(team.id);
-            if (this.#access.can('volunteers.participation', 'read', scope))
-                this.#readableNoteTeams.add(team.id);
-            if (this.#access.can('volunteers.participation', 'update', scope))
-                this.#editableNoteTeams.add(team.id);
-            if (team.enableDutyBook &&
-                (this.#memberTeams.has(team.id) || this.#unrestrictedDutyBookTeams.has(team.id)))
-            {
-                this.#dutyBookTeams.add(team.id);
+        const viewer = eventState.volunteers.getVolunteer(viewerUserId);
+        const teamVisibility = eventState.volunteers.getTeamVisibility();
+        for (const participation of viewer?.participations ?? []) {
+            this.#memberTeams.add(participation.teamId);
+            this.#visibleTeams.add(participation.teamId);
+            for (const targetTeamId of teamVisibility.get(participation.teamId) ?? []) {
+                if (eventState.volunteers.getTeam(targetTeamId))
+                    this.#visibleTeams.add(targetTeamId);
             }
         }
 
-        this.#computeVisibleTeams(teams, eventState.volunteers.getTeamVisibility());
+        // TODO: Align privileged team-level visibility consistently across the admin event menu and
+        // the volunteer schedule portal.
+        for (const team of eventState.volunteers.getTeams()) {
+            const scope = { event: eventSlug, team: team.slug };
+            const canReadNotes = access.can('volunteers.participation', 'read', scope);
+            if (canReadNotes)
+                this.#readableNoteTeams.add(team.id);
+            if (access.can('volunteers.participation', 'update', scope))
+                this.#editableNoteTeams.add(team.id);
+            if (canReadNotes || access.can('volunteers.schedules', 'read', scope))
+                this.#visibleTeams.add(team.id);
+
+            if (team.enableDutyBook) {
+                const canReadDutyBook = access.can('event.duty-book', 'read', scope);
+                if (canReadDutyBook)
+                    this.#unrestrictedDutyBookTeams.add(team.id);
+                if (this.#memberTeams.has(team.id) || canReadDutyBook)
+                    this.#dutyBookTeams.add(team.id);
+            }
+        }
     }
 
-    /**
-     * Returns whether the signed-in viewer is an accepted member of `team` (ID or slug).
-     */
+    /** Returns whether the signed-in viewer is an accepted member of `team` (ID or slug). */
     isMemberTeam(team: number | string): boolean {
-        const teamId = this.#resolveTeamId(team);
-        return teamId !== undefined && this.#memberTeams.has(teamId);
+        return this.#hasTeam(this.#memberTeams, team);
     }
 
-    /**
-     * Returns whether `team` (ID or slug) is visible to the signed-in viewer in directory views.
-     */
+    /** Returns whether `team` (ID or slug) is visible in directory views. */
     canSeeTeam(team: number | string): boolean {
-        const teamId = this.#resolveTeamId(team);
-        return teamId !== undefined && this.#visibleTeams.has(teamId);
+        return this.#hasTeam(this.#visibleTeams, team);
     }
 
     /**
@@ -115,21 +112,12 @@ export class VolunteerAccess {
      * visibility of the team in the schedule portal and `volunteers.participation` read permission.
      */
     isTeamLead(team: number | string): boolean {
-        const teamId = this.#resolveTeamId(team);
-        return teamId !== undefined &&
-            this.#visibleTeams.has(teamId) &&
-            this.#readableNoteTeams.has(teamId);
+        return this.#hasTeam(this.#readableNoteTeams, team);
     }
 
-    /**
-     * Returns whether the signed-in viewer is a lead for at least one enabled team in the event.
-     */
+    /** Returns whether the viewer leads at least one enabled team in the event. */
     hasLeadTeams(): boolean {
-        for (const teamId of this.#readableNoteTeams) {
-            if (this.#visibleTeams.has(teamId))
-                return true;
-        }
-        return false;
+        return this.#readableNoteTeams.size > 0;
     }
 
     /**
@@ -137,17 +125,11 @@ export class VolunteerAccess {
      * viewer's own member teams first and alphabetically within each group.
      */
     getLeadTeams(): EventTeam[] {
-        const teams = this.#eventState?.volunteers.getTeams() ?? [];
-        return teams
-            .filter(team => this.isTeamLead(team.id))
-            .sort((lhs, rhs) => {
-                const lhsMember = this.#memberTeams.has(lhs.id) ? 0 : 1;
-                const rhsMember = this.#memberTeams.has(rhs.id) ? 0 : 1;
-                if (lhsMember !== rhsMember)
-                    return lhsMember - rhsMember;
-
-                return lhs.name.localeCompare(rhs.name);
-            });
+        return (this.#eventState?.volunteers.getTeams() ?? [])
+            .filter(team => this.#readableNoteTeams.has(team.id))
+            .sort((lhs, rhs) =>
+                Number(this.#memberTeams.has(rhs.id)) - Number(this.#memberTeams.has(lhs.id)) ||
+                lhs.name.localeCompare(rhs.name));
     }
 
     /**
@@ -161,7 +143,6 @@ export class VolunteerAccess {
 
         const isSelf = targetUserId === this.#viewerUserId;
         const visibleTeamIds = new Set<number>();
-
         for (const participation of volunteer.participations) {
             if (isSelf || this.#visibleTeams.has(participation.teamId))
                 visibleTeamIds.add(participation.teamId);
@@ -173,30 +154,22 @@ export class VolunteerAccess {
         this.#ensureCoShiftsIndexed();
 
         const sharedTeamIds = this.#coShiftTeamIdsByUser.get(targetUserId);
-        if (sharedTeamIds) {
-            return {
-                level: 'shared-shift',
-                isSelf: false,
-                sharedTeamIds,
-                canEditAvatar: this.#canManageAvatars,
-                canViewPhoneNumber: volunteer.participations.some(participation => {
-                    const isLeader =
-                        this.#eventState?.volunteers.getRole(participation.roleId)?.isLeader ??
-                        false;
-                    return isLeader && sharedTeamIds.has(participation.teamId);
-                }),
-            };
-        }
+        if (!sharedTeamIds)
+            return undefined;
 
-        return undefined;
+        return {
+            level: 'shared-shift',
+            isSelf: false,
+            sharedTeamIds,
+            canEditAvatar: this.#canManageAvatars,
+            canViewPhoneNumber: volunteer.participations.some(
+                p => this.#isLeader(p.roleId) && sharedTeamIds.has(p.teamId)),
+        };
     }
 
-    /**
-     * Returns whether the signed-in viewer can access the Duty Book for `team` (ID or slug).
-     */
+    /** Returns whether the signed-in viewer can access the Duty Book for `team` (ID or slug). */
     canSeeDutyBook(team: number | string): boolean {
-        const teamId = this.#resolveTeamId(team);
-        return teamId !== undefined && this.#dutyBookTeams.has(teamId);
+        return this.#hasTeam(this.#dutyBookTeams, team);
     }
 
     /**
@@ -204,8 +177,7 @@ export class VolunteerAccess {
      * slug), granted via `event.duty-book` read permission.
      */
     canReadHiddenDutyBook(team: number | string): boolean {
-        const teamId = this.#resolveTeamId(team);
-        return teamId !== undefined && this.#unrestrictedDutyBookTeams.has(teamId);
+        return this.#hasTeam(this.#unrestrictedDutyBookTeams, team);
     }
 
     /**
@@ -215,25 +187,13 @@ export class VolunteerAccess {
     canSeeKnowledgeCategory(
         category: { roles: readonly string[]; teams: readonly string[] }): boolean
     {
-        if (!category.roles.length && !category.teams.length)
-            return true;
-
-        if (this.#canAccessAllKnowledge)
+        if ((!category.roles.length && !category.teams.length) || this.#canAccessAllKnowledge)
             return true;
 
         const viewer = this.#eventState?.volunteers.getVolunteer(this.#viewerUserId);
-        if (!viewer?.participations.length)
-            return false;
-
-        return viewer.participations.some(participation => {
-            if (category.roles.length > 0 && !category.roles.includes(`${participation.roleId}`))
-                return false;
-
-            if (category.teams.length > 0 && !category.teams.includes(`${participation.teamId}`))
-                return false;
-
-            return true;
-        });
+        return viewer?.participations.some(p =>
+            (!category.roles.length || category.roles.includes(`${p.roleId}`)) &&
+            (!category.teams.length || category.teams.includes(`${p.teamId}`))) ?? false;
     }
 
     /**
@@ -250,9 +210,7 @@ export class VolunteerAccess {
             assignment => this.canSeeShift(assignment.id));
     }
 
-    /**
-     * Returns whether the scheduled shift identified by `scheduleId` is visible to the viewer.
-     */
+    /** Returns whether the scheduled shift identified by `scheduleId` is visible to the viewer. */
     canSeeShift(scheduleId: number): boolean {
         const shift = this.#eventState?.shifts.getAssignment(scheduleId);
         if (!shift)
@@ -273,70 +231,40 @@ export class VolunteerAccess {
         return this.#coShiftScheduleIds.has(scheduleId);
     }
 
+    #hasTeam(set: ReadonlySet<number>, team: number | string): boolean {
+        const teamId = this.#eventState?.volunteers.getTeam(team)?.id;
+        return teamId !== undefined && set.has(teamId);
+    }
+
+    #isLeader(roleId: number): boolean {
+        return this.#eventState?.volunteers.getRole(roleId)?.isLeader ?? false;
+    }
+
     #ensureCoShiftsIndexed(): void {
         if (this.#coShiftIndexed || !this.#eventState)
             return;
 
         this.#coShiftIndexed = true;
+        const { shifts, volunteers } = this.#eventState;
 
-        for (const viewerShift of this.#eventState.shifts.getAssignmentsForVolunteer(
-            this.#viewerUserId))
-        {
-            if (this.#eventState.shifts.getShift(viewerShift.shiftId)?.hideColleagues)
+        for (const viewerShift of shifts.getAssignmentsForVolunteer(this.#viewerUserId)) {
+            if (shifts.getShift(viewerShift.shiftId)?.hideColleagues)
                 continue;
 
-            for (const other of this.#eventState.shifts.getTouchingOrOverlappingAssignments(
-                viewerShift))
-            {
-                if (this.#eventState.shifts.getShift(other.shiftId)?.hideColleagues)
+            for (const other of shifts.getTouchingOrOverlappingAssignments(viewerShift)) {
+                if (shifts.getShift(other.shiftId)?.hideColleagues ||
+                    !volunteers.getVolunteer(other.userId))
+                {
                     continue;
-                if (!this.#eventState.volunteers.getVolunteer(other.userId))
-                    continue;
+                }
 
                 this.#coShiftScheduleIds.add(other.id);
-
                 let colleagueTeams = this.#coShiftTeamIdsByUser.get(other.userId);
                 if (!colleagueTeams) {
                     colleagueTeams = new Set();
                     this.#coShiftTeamIdsByUser.set(other.userId, colleagueTeams);
                 }
                 colleagueTeams.add(other.teamId);
-            }
-        }
-    }
-
-    #resolveTeamId(team: number | string): number | undefined {
-        return this.#eventState?.volunteers.getTeam(team)?.id;
-    }
-
-    #computeVisibleTeams(
-        teams: readonly EventTeam[],
-        teamVisibility: ReadonlyMap<number, ReadonlySet<number>>): void
-    {
-        for (const teamId of this.#memberTeams) {
-            this.#visibleTeams.add(teamId);
-
-            const targets = teamVisibility.get(teamId);
-            if (!targets)
-                continue;
-
-            for (const targetTeamId of targets) {
-                if (this.#eventState?.volunteers.getTeam(targetTeamId))
-                    this.#visibleTeams.add(targetTeamId);
-            }
-        }
-
-        // TODO: Align privileged team-level visibility consistently across the admin event menu and
-        // the volunteer schedule portal.
-        for (const team of teams) {
-            if (this.#visibleTeams.has(team.id))
-                continue;
-
-            const scope = { event: this.#eventSlug, team: team.slug };
-            if (this.#readableNoteTeams.has(team.id) ||
-                this.#access.can('volunteers.schedules', 'read', scope))
-            {
-                this.#visibleTeams.add(team.id);
             }
         }
     }
@@ -353,13 +281,10 @@ export class VolunteerAccess {
         for (const participation of participations) {
             if (!visibleTeamIds.has(participation.teamId))
                 continue;
-
-            if (this.#eventState?.volunteers.getRole(participation.roleId)?.isLeader)
+            if (this.#isLeader(participation.roleId))
                 isVisibleLeader = true;
-
             if (this.#readableNoteTeams.has(participation.teamId))
                 readableNoteTeamIds.add(participation.teamId);
-
             if (this.#editableNoteTeams.has(participation.teamId))
                 editableNoteTeamIds.add(participation.teamId);
         }

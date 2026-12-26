@@ -31,63 +31,27 @@ export interface NavigationData {
     unreadDutyBook?: number;
 }
 
-/**
- * Minimal subset of `NavigationData` consumed by secondary links and the mobile More sheet.
- */
-export type SecondaryNavigationData = Pick<
-    NavigationData,
-    | 'emergencyHref'
-    | 'eventSlug'
-    | 'hasDutyBook'
-    | 'hasHelpRequests'
-    | 'hasKnowledgeBase'
-    | 'hasMap'
-    | 'pendingHelpRequests'
-    | 'shiftStatus'
-    | 'unreadDutyBook'
->;
-
-/**
- * Identifiers for secondary schedule routes surfaced in the desktop sidebar and mobile More sheet.
- */
-export type SecondaryNavigationId = 'duty-book' | 'help-requests' | 'knowledge' | 'volunteers';
-
-/**
- * Shared metadata describing a secondary schedule navigation destination.
- */
-interface SecondaryNavigationDefinition {
-    id: SecondaryNavigationId;
-    label: string;
-    segment: string;
-}
+/** Minimal subset of `NavigationData` consumed by secondary links and the mobile More sheet. */
+export type SecondaryNavigationData = Omit<NavigationData, 'areas'>;
 
 /**
  * Canonical ordered registry of secondary schedule routes, serving as the single source of truth
  * for both desktop/mobile navigation lists and mobile `More` active-tab detection.
  */
-export const kSecondaryNavigationItems: readonly SecondaryNavigationDefinition[] = [
+export const kSecondaryNavigationItems = [
     { id: 'duty-book', label: 'Duty book', segment: '/duty-book' },
     { id: 'help-requests', label: 'Help requests', segment: '/help-requests' },
     { id: 'knowledge', label: 'Knowledge base', segment: '/knowledge' },
     { id: 'volunteers', label: 'Volunteers', segment: '/volunteers' },
-];
+] as const;
 
-/**
- * Route segments owned by the "Your schedule" primary navigation section.
- */
-const kScheduleNavigationSegments: readonly string[] = [
-    '/schedule',
-    '/swap',
-];
+/** Identifiers for secondary routes in the desktop sidebar and mobile More sheet. */
+export type SecondaryNavigationId = typeof kSecondaryNavigationItems[number]['id'];
 
-/**
- * Route segments owned by the "Events" primary navigation section.
- */
-export const kEventsNavigationSegments: readonly string[] = [
-    '/areas',
-    '/events',
-    '/locations',
-];
+const kScheduleNavigationSegments: readonly string[] = [ '/schedule', '/swap' ];
+
+/** Route segments owned by the "Events" primary navigation section. */
+export const kEventsNavigationSegments: readonly string[] = [ '/areas', '/events', '/locations' ];
 
 /**
  * Builds an absolute URL path within the event schedule portal.
@@ -130,6 +94,10 @@ export function isExpandableNavigationPathActive(
         : isNavigationPathActive(relativePathname, basePath);
 }
 
+function matchesAnySegment(relativePathname: string, segments: readonly string[]): boolean {
+    return segments.some(segment => isNavigationPathActive(relativePathname, segment));
+}
+
 /**
  * Primary tabs available in the mobile floating bottom navigation pill (maximum of four items).
  */
@@ -140,17 +108,7 @@ export type MobileNavigationTab = 'overview' | 'schedule' | 'areas' | 'more';
  * `/swap` and their descendant routes).
  */
 export function isScheduleNavigationPath(relativePathname: string): boolean {
-    return kScheduleNavigationSegments.some(
-        segment => isNavigationPathActive(relativePathname, segment));
-}
-
-/**
- * Returns whether `relativePathname` belongs to the Events primary section (`/areas`, `/events`,
- * or `/locations` and their descendant routes).
- */
-function isEventsNavigationPath(relativePathname: string): boolean {
-    return kEventsNavigationSegments.some(
-        segment => isNavigationPathActive(relativePathname, segment));
+    return matchesAnySegment(relativePathname, kScheduleNavigationSegments);
 }
 
 /**
@@ -163,13 +121,10 @@ export function getActiveMobileTab(relativePathname: string): MobileNavigationTa
         return 'overview';
     if (isScheduleNavigationPath(relativePathname))
         return 'schedule';
-    if (isEventsNavigationPath(relativePathname))
+    if (matchesAnySegment(relativePathname, kEventsNavigationSegments))
         return 'areas';
-    if (kSecondaryNavigationItems.some(
-        item => isNavigationPathActive(relativePathname, item.segment)))
-    {
+    if (matchesAnySegment(relativePathname, kSecondaryNavigationItems.map(item => item.segment)))
         return 'more';
-    }
 
     return undefined;
 }

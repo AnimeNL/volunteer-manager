@@ -9,19 +9,21 @@ describe('navigationTypes', () => {
         it('maps primary Overview, Schedule, and Events routes without falling back to More',
             () =>
         {
-            expect(getActiveMobileTab('')).toBe('overview');
-
-            expect(getActiveMobileTab('/schedule')).toBe('schedule');
-            expect(getActiveMobileTab('/schedule/open')).toBe('schedule');
-            expect(getActiveMobileTab('/schedule/offer/42')).toBe('schedule');
-            expect(getActiveMobileTab('/swap/invite-token')).toBe('schedule');
-
-            expect(getActiveMobileTab('/areas')).toBe('areas');
-            expect(getActiveMobileTab('/areas/3')).toBe('areas');
-            expect(getActiveMobileTab('/events')).toBe('areas');
-            expect(getActiveMobileTab('/events/18/tickets/99')).toBe('areas');
-            expect(getActiveMobileTab('/locations')).toBe('areas');
-            expect(getActiveMobileTab('/locations/7')).toBe('areas');
+            const cases: [ string, string ][] = [
+                [ '', 'overview' ],
+                [ '/schedule', 'schedule' ],
+                [ '/schedule/open', 'schedule' ],
+                [ '/schedule/offer/42', 'schedule' ],
+                [ '/swap/invite-token', 'schedule' ],
+                [ '/areas', 'areas' ],
+                [ '/areas/3', 'areas' ],
+                [ '/events', 'areas' ],
+                [ '/events/18/tickets/99', 'areas' ],
+                [ '/locations', 'areas' ],
+                [ '/locations/7', 'areas' ],
+            ];
+            for (const [ path, expected ] of cases)
+                expect(getActiveMobileTab(path)).toBe(expected);
         });
 
         it('maps every registered secondary route and its descendants to More', () => {
@@ -34,20 +36,11 @@ describe('navigationTypes', () => {
         it('returns undefined for unowned and utility routes so More is never falsely active',
             () =>
         {
-            const unownedPaths = [
-                '/map',
-                '/ticket',
-                '/hotel',
-                '/feedback',
-                '/settings',
-                '/advice',
-                '/scanner',
-                '/vendors/security',
-                '/non-existent-route',
-            ];
-
-            for (const path of unownedPaths)
+            for (const path of [ '/map', '/ticket', '/hotel', '/feedback', '/settings', '/advice',
+                '/scanner', '/vendors/security', '/non-existent-route' ])
+            {
                 expect(getActiveMobileTab(path)).toBeUndefined();
+            }
         });
     });
 

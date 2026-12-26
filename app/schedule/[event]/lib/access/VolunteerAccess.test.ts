@@ -8,6 +8,36 @@ import { buildTestEventState } from '@lib/test/eventState';
 import { kActivityType } from '@lib/database';
 import { kInternalActivityOffset } from '@lib/event';
 
+const fullAccess = (
+    teamIds: number[],
+    overrides: Partial<{
+        canEditAvatar: boolean;
+        canViewPhoneNumber: boolean;
+        editableNoteTeamIds: number[];
+        isSelf: boolean;
+        readableNoteTeamIds: number[];
+    }> = {}) => ({
+    level: 'full' as const,
+    isSelf: overrides.isSelf ?? false,
+    visibleTeamIds: new Set(teamIds),
+    canEditAvatar: overrides.canEditAvatar ?? false,
+    canViewPhoneNumber: overrides.canViewPhoneNumber ?? false,
+    readableNoteTeamIds: new Set(overrides.readableNoteTeamIds ?? []),
+    editableNoteTeamIds: new Set(overrides.editableNoteTeamIds ?? []),
+});
+
+const sharedAccess = (sharedTeamIds: number[], canViewPhoneNumber = false) => ({
+    level: 'shared-shift' as const,
+    isSelf: false as const,
+    sharedTeamIds: new Set(sharedTeamIds),
+    canEditAvatar: false,
+    canViewPhoneNumber,
+});
+
+const part = (
+    userId: number, teamId: number, isLeader = false, roleId?: number,
+) => ({ userId, teamId, isLeader, roleId });
+
 const kEventSlug = '2026';
 
 const kTeamCrew = { id: 1, slug: 'crew' };
@@ -31,14 +61,11 @@ interface ShiftSpec {
     hideColleagues?: boolean;
 }
 
-function shift(
+const shift = (
     scheduleId: number, userId: number, shiftId: number, shiftTeamId: number,
-    startMs: number, endMs: number, activityId?: number, hideColleagues?: boolean): ShiftSpec
-{
-    return {
-        scheduleId, userId, shiftId, shiftTeamId, startMs, endMs, activityId, hideColleagues,
-    };
-}
+    startMs: number, endMs: number, activityId?: number, hideColleagues?: boolean): ShiftSpec => ({
+    scheduleId, userId, shiftId, shiftTeamId, startMs, endMs, activityId, hideColleagues,
+});
 
 interface PolicyOverrides {
     viewerUserId?: number;
@@ -129,9 +156,9 @@ describe('VolunteerAccess', () => {
             const policy = createPolicy({
                 viewerUserId: 1,
                 participations: [
-                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
-                    { userId: 2, teamId: kTeamCrew.id, isLeader: false },
-                    { userId: 3, teamId: kTeamStewards.id, isLeader: true },
+                    part(1, kTeamCrew.id),
+                    part(2, kTeamCrew.id),
+                    part(3, kTeamStewards.id, true),
                 ],
                 shifts: [
                     shift(10, 1, 500, kTeamStewards.id, hour(10), hour(12)),
@@ -149,26 +176,13 @@ describe('VolunteerAccess', () => {
             expect(policy.canSeeTeam('stewards')).toBe(false);
             expect(policy.canSeeTeam('unknown')).toBe(false);
 
-            expect(policy.queryVolunteer(1)).toEqual({
-                level: 'full',
-                isSelf: true,
-                visibleTeamIds: new Set([ kTeamCrew.id ]),
-                canEditAvatar: true,
-                canViewPhoneNumber: true,
-                readableNoteTeamIds: new Set(),
-                editableNoteTeamIds: new Set(),
-            });
+            expect(policy.queryVolunteer(1)).toEqual(
+                fullAccess([ kTeamCrew.id ], {
+                    isSelf: true, canEditAvatar: true, canViewPhoneNumber: true,
+                }));
             expect(policy.canSeeShift(10)).toBe(true);
 
-            expect(policy.queryVolunteer(2)).toEqual({
-                level: 'full',
-                isSelf: false,
-                visibleTeamIds: new Set([ kTeamCrew.id ]),
-                canEditAvatar: false,
-                canViewPhoneNumber: false,
-                readableNoteTeamIds: new Set(),
-                editableNoteTeamIds: new Set(),
-            });
+            expect(policy.queryVolunteer(2)).toEqual(fullAccess([ kTeamCrew.id ]));
             expect(policy.canSeeShift(11)).toBe(true);
 
             expect(policy.queryVolunteer(3)).toBeUndefined();
@@ -180,10 +194,7 @@ describe('VolunteerAccess', () => {
             const policy = createPolicy({
                 viewerUserId: 1,
                 teams: [ kTeamCrew ],
-                participations: [
-                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
-                    { userId: 2, teamId: kTeamHosts.id, isLeader: false },
-                ],
+                participations: [ part(1, kTeamCrew.id), part(2, kTeamHosts.id) ],
                 teamVisibility: new Map([ [ kTeamCrew.id, new Set([ kTeamHosts.id ]) ] ]),
             });
 
@@ -199,42 +210,27 @@ describe('VolunteerAccess', () => {
                 [ kTeamCrewCare.id, new Set([ kTeamCrew.id ]) ],
                 [ kTeamCrew.id, new Set([ kTeamStewards.id ]) ],
             ]);
-
             const participations = [
-                { userId: 1, teamId: kTeamCrewCare.id, isLeader: false },
-                { userId: 2, teamId: kTeamCrew.id, isLeader: true },
-                { userId: 3, teamId: kTeamStewards.id, isLeader: false },
+                part(1, kTeamCrewCare.id),
+                part(2, kTeamCrew.id, true),
+                part(3, kTeamStewards.id),
             ];
 
             // Crew Care sees Crew (1-hop), but NOT Stewards (2-hop transitive).
             const crewCarePolicy = createPolicy({
-                viewerUserId: 1,
-                teamVisibility,
-                participations,
+                viewerUserId: 1, teamVisibility, participations,
             });
             expect(crewCarePolicy.isMemberTeam('crew-care')).toBe(true);
             expect(crewCarePolicy.isMemberTeam('crew')).toBe(false);
             expect(crewCarePolicy.canSeeTeam('crew-care')).toBe(true);
             expect(crewCarePolicy.canSeeTeam('crew')).toBe(true);
             expect(crewCarePolicy.canSeeTeam('stewards')).toBe(false);
-
-            expect(crewCarePolicy.queryVolunteer(2)).toEqual({
-                level: 'full',
-                isSelf: false,
-                visibleTeamIds: new Set([ kTeamCrew.id ]),
-                canEditAvatar: false,
-                canViewPhoneNumber: true,
-                readableNoteTeamIds: new Set(),
-                editableNoteTeamIds: new Set(),
-            });
+            expect(crewCarePolicy.queryVolunteer(2)).toEqual(
+                fullAccess([ kTeamCrew.id ], { canViewPhoneNumber: true }));
             expect(crewCarePolicy.queryVolunteer(3)).toBeUndefined();
 
             // Crew does NOT see Crew Care because the edge is directional.
-            const crewPolicy = createPolicy({
-                viewerUserId: 2,
-                teamVisibility,
-                participations,
-            });
+            const crewPolicy = createPolicy({ viewerUserId: 2, teamVisibility, participations });
             expect(crewPolicy.canSeeTeam('crew')).toBe(true);
             expect(crewPolicy.canSeeTeam('stewards')).toBe(true);
             expect(crewPolicy.canSeeTeam('crew-care')).toBe(false);
@@ -253,14 +249,13 @@ describe('VolunteerAccess', () => {
                     'organisation.avatars',
                 ],
             });
-
             const policy = createPolicy({
                 viewerUserId: 99,  // non-participating staff
                 access,
                 participations: [
-                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
-                    { userId: 2, teamId: kTeamStewards.id, isLeader: false },
-                    { userId: 3, teamId: kTeamHosts.id, isLeader: false },
+                    part(1, kTeamCrew.id),
+                    part(2, kTeamStewards.id),
+                    part(3, kTeamHosts.id),
                 ],
             });
 
@@ -271,27 +266,14 @@ describe('VolunteerAccess', () => {
             expect(policy.queryVolunteer(99)).toBeUndefined();
 
             // Crew: participation:read + update grants phone number, readable/editable notes.
-            expect(policy.queryVolunteer(1)).toEqual({
-                level: 'full',
-                isSelf: false,
-                visibleTeamIds: new Set([ kTeamCrew.id ]),
-                canEditAvatar: true,
-                canViewPhoneNumber: true,
-                readableNoteTeamIds: new Set([ kTeamCrew.id ]),
-                editableNoteTeamIds: new Set([ kTeamCrew.id ]),
-            });
-
+            expect(policy.queryVolunteer(1)).toEqual(
+                fullAccess([ kTeamCrew.id ], {
+                    canEditAvatar: true, canViewPhoneNumber: true,
+                    readableNoteTeamIds: [ kTeamCrew.id ], editableNoteTeamIds: [ kTeamCrew.id ],
+                }));
             // Stewards: schedules:read grants directory visibility, not notes or non-leader phone.
-            expect(policy.queryVolunteer(2)).toEqual({
-                level: 'full',
-                isSelf: false,
-                visibleTeamIds: new Set([ kTeamStewards.id ]),
-                canEditAvatar: true,
-                canViewPhoneNumber: false,
-                readableNoteTeamIds: new Set(),
-                editableNoteTeamIds: new Set(),
-            });
-
+            expect(policy.queryVolunteer(2)).toEqual(
+                fullAccess([ kTeamStewards.id ], { canEditAvatar: true }));
             // Hosts: grant was for a different event, so invisible.
             expect(policy.queryVolunteer(3)).toBeUndefined();
         });
@@ -302,10 +284,10 @@ describe('VolunteerAccess', () => {
             const policy = createPolicy({
                 viewerUserId: 1,
                 participations: [
-                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
-                    { userId: 2, teamId: kTeamStewards.id, isLeader: false },
-                    { userId: 3, teamId: kTeamStewards.id, isLeader: true },
-                    { userId: 4, teamId: kTeamHosts.id, isLeader: false },
+                    part(1, kTeamCrew.id),
+                    part(2, kTeamStewards.id),
+                    part(3, kTeamStewards.id, true),
+                    part(4, kTeamHosts.id),
                     // userId 5 is deliberately absent (cancelled/non-accepted)
                 ],
                 shifts: [
@@ -325,24 +307,10 @@ describe('VolunteerAccess', () => {
 
             expect(policy.canSeeTeam('stewards')).toBe(false);
             expect(policy.canSeeTeam('hosts')).toBe(false);
-
-            expect(policy.queryVolunteer(2)).toEqual({
-                level: 'shared-shift',
-                isSelf: false,
-                sharedTeamIds: new Set([ kTeamCrew.id ]),
-                canEditAvatar: false,
-                canViewPhoneNumber: false,
-            });
-            expect(policy.queryVolunteer(3)).toEqual({
-                level: 'shared-shift',
-                isSelf: false,
-                sharedTeamIds: new Set([ kTeamStewards.id ]),
-                canEditAvatar: false,
-                canViewPhoneNumber: true,
-            });
+            expect(policy.queryVolunteer(2)).toEqual(sharedAccess([ kTeamCrew.id ]));
+            expect(policy.queryVolunteer(3)).toEqual(sharedAccess([ kTeamStewards.id ], true));
             expect(policy.queryVolunteer(4)).toBeUndefined();
             expect(policy.queryVolunteer(5)).toBeUndefined();
-
             expect(policy.canSeeShift(201)).toBe(true);
             expect(policy.canSeeShift(202)).toBe(true);
             expect(policy.canSeeShift(203)).toBe(false);
@@ -361,35 +329,26 @@ describe('VolunteerAccess', () => {
                     ],
                 }),
                 participations: [
-                    { userId: 1, teamId: kTeamCrew.id, isLeader: true },
+                    part(1, kTeamCrew.id, true),
                     // Multi-team volunteer: regular in Crew, leader in Stewards
-                    { userId: 2, teamId: kTeamCrew.id, isLeader: false },
-                    { userId: 2, teamId: kTeamStewards.id, isLeader: true },
-                    { userId: 3, teamId: kTeamCrew.id, isLeader: false },
+                    part(2, kTeamCrew.id),
+                    part(2, kTeamStewards.id, true),
+                    part(3, kTeamCrew.id),
                 ],
                 shifts: [
                     shift(100, 1, 50, kTeamCrew.id, hour(10), hour(12), 500),
-                    // User 2's Crew shift (visible)
                     shift(201, 2, 51, kTeamCrew.id, hour(14), hour(16)),
-                    // User 2's Stewards shift, non-overlapping (hidden)
                     shift(202, 2, 52, kTeamStewards.id, hour(16), hour(18)),
-                    // User 2's Stewards shift, overlapping viewer on activity 500 (visible)
                     shift(203, 2, 53, kTeamStewards.id, hour(11), hour(13), 500),
-                    // User 3 (Crew only) borrowed onto a Stewards-owned shift (visible)
                     shift(301, 3, 54, kTeamStewards.id, hour(9), hour(10)),
                 ],
             });
 
-            expect(policy.queryVolunteer(2)).toEqual({
-                level: 'full',
-                isSelf: false,
-                visibleTeamIds: new Set([ kTeamCrew.id ]),
-                canEditAvatar: false,
-                canViewPhoneNumber: true,
-                readableNoteTeamIds: new Set([ kTeamCrew.id ]),
-                editableNoteTeamIds: new Set([ kTeamCrew.id ]),
-            });
-
+            expect(policy.queryVolunteer(2)).toEqual(
+                fullAccess([ kTeamCrew.id ], {
+                    canViewPhoneNumber: true,
+                    readableNoteTeamIds: [ kTeamCrew.id ], editableNoteTeamIds: [ kTeamCrew.id ],
+                }));
             expect(policy.canSeeShift(201)).toBe(true);
             expect(policy.canSeeShift(202)).toBe(false);
             expect(policy.canSeeShift(203)).toBe(true);
@@ -400,13 +359,11 @@ describe('VolunteerAccess', () => {
             const policy = createPolicy({
                 viewerUserId: 1,
                 participations: [
-                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
-                    // User 2: regular in own Crew, leader in hidden Stewards
-                    { userId: 2, teamId: kTeamCrew.id, isLeader: false },
-                    { userId: 2, teamId: kTeamStewards.id, isLeader: true },
-                    // User 3: regular in shared Hosts, leader in hidden Stewards
-                    { userId: 3, teamId: kTeamHosts.id, isLeader: false },
-                    { userId: 3, teamId: kTeamStewards.id, isLeader: true },
+                    part(1, kTeamCrew.id),
+                    part(2, kTeamCrew.id),
+                    part(2, kTeamStewards.id, true),
+                    part(3, kTeamHosts.id),
+                    part(3, kTeamStewards.id, true),
                 ],
                 shifts: [
                     shift(100, 1, 50, kTeamCrew.id, hour(10), hour(12), 500),
@@ -415,9 +372,7 @@ describe('VolunteerAccess', () => {
             });
 
             expect(policy.queryVolunteer(2)).toMatchObject({
-                level: 'full',
-                visibleTeamIds: new Set([ kTeamCrew.id ]),
-                canViewPhoneNumber: false,
+                level: 'full', visibleTeamIds: new Set([ kTeamCrew.id ]), canViewPhoneNumber: false,
             });
             expect(policy.queryVolunteer(3)).toMatchObject({
                 level: 'shared-shift',
@@ -434,20 +389,21 @@ describe('VolunteerAccess', () => {
             ];
 
             for (const [ viewerHidden, otherHidden, sameShift ] of cases) {
+                const activityId = sameShift ? undefined : 500;
                 const policy = createPolicy({
                     viewerUserId: 1,
                     participations: [
-                        { userId: 1, teamId: kTeamCrew.id, isLeader: false },
-                        { userId: 2, teamId: kTeamHosts.id, isLeader: true },
-                        { userId: 3, teamId: kTeamCrew.id, isLeader: false },
+                        part(1, kTeamCrew.id),
+                        part(2, kTeamHosts.id, true),
+                        part(3, kTeamCrew.id),
                     ],
                     shifts: [
                         shift(100, 1, 50, kTeamCrew.id, hour(10), hour(11),
-                            sameShift ? undefined : 500, viewerHidden),
+                            activityId, viewerHidden),
                         shift(200, 2, sameShift ? 50 : 51, sameShift ? kTeamCrew.id : kTeamHosts.id,
-                            hour(10), hour(11), sameShift ? undefined : 500, otherHidden),
+                            hour(10), hour(11), activityId, otherHidden),
                         shift(300, 3, 50, kTeamCrew.id, hour(10), hour(11),
-                            sameShift ? undefined : 500, viewerHidden),
+                            activityId, viewerHidden),
                     ],
                 });
 
@@ -461,45 +417,33 @@ describe('VolunteerAccess', () => {
 
     describe('duty book access', () => {
         it('grants access to enabled member teams and event.duty-book read teams only', () => {
-            const teams = [
-                { ...kTeamCrew, enableDutyBook: true },
-                { ...kTeamCrewCare, enableDutyBook: false },
-                { ...kTeamStewards, enableDutyBook: true },
-                { ...kTeamHosts, enableDutyBook: true },
-            ];
-
-            const access = new AccessControl({
-                grants: [
-                    { permission: 'event.duty-book', event: kEventSlug, team: kTeamStewards.slug },
-                    { permission: 'event.duty-book', event: kEventSlug, team: kTeamCrewCare.slug },
-                ],
-            });
-
             const policy = createPolicy({
                 viewerUserId: 1,
-                access,
-                teams,
-                participations: [
-                    { userId: 1, teamId: kTeamCrew.id, isLeader: false },
-                    { userId: 1, teamId: kTeamCrewCare.id, isLeader: false },
+                access: new AccessControl({
+                    grants: [
+                        { permission: 'event.duty-book', event: kEventSlug,
+                            team: kTeamStewards.slug },
+                        { permission: 'event.duty-book', event: kEventSlug,
+                            team: kTeamCrewCare.slug },
+                    ],
+                }),
+                teams: [
+                    { ...kTeamCrew, enableDutyBook: true },
+                    { ...kTeamCrewCare, enableDutyBook: false },
+                    { ...kTeamStewards, enableDutyBook: true },
+                    { ...kTeamHosts, enableDutyBook: true },
                 ],
+                participations: [ part(1, kTeamCrew.id), part(1, kTeamCrewCare.id) ],
             });
 
-            // Own team with Duty Book enabled: visible, hidden entries not readable.
             expect(policy.canSeeDutyBook(kTeamCrew.id)).toBe(true);
             expect(policy.canSeeDutyBook(kTeamCrew.slug)).toBe(true);
             expect(policy.canReadHiddenDutyBook(kTeamCrew.id)).toBe(false);
-
-            // Team with Duty Book disabled: invisible even with membership and read permission.
             expect(policy.canSeeDutyBook(kTeamCrewCare.id)).toBe(false);
             expect(policy.canReadHiddenDutyBook(kTeamCrewCare.id)).toBe(false);
-
-            // Non-member team with Duty Book enabled and read permission: visible + hidden entries.
             expect(policy.canSeeDutyBook(kTeamStewards.id)).toBe(true);
             expect(policy.canReadHiddenDutyBook(kTeamStewards.id)).toBe(true);
             expect(policy.canReadHiddenDutyBook(kTeamStewards.slug)).toBe(true);
-
-            // Non-member team without permission, or unknown team: invisible.
             expect(policy.canSeeDutyBook(kTeamHosts.id)).toBe(false);
             expect(policy.canReadHiddenDutyBook(kTeamHosts.id)).toBe(false);
             expect(policy.canSeeDutyBook('unknown')).toBe(false);
@@ -511,38 +455,33 @@ describe('VolunteerAccess', () => {
             const policy = createPolicy({
                 viewerUserId: 1,
                 participations: [
-                    { userId: 1, teamId: kTeamCrew.id, roleId: 10, isLeader: false },
-                    { userId: 1, teamId: kTeamStewards.id, roleId: 20, isLeader: true },
-                    // Disabled team participation should be ignored:
-                    { userId: 1, teamId: 999, roleId: 30, isLeader: false },
+                    part(1, kTeamCrew.id, false, 10),
+                    part(1, kTeamStewards.id, true, 20),
+                    part(1, 999, false, 30), // disabled team
                 ],
             });
 
-            expect(policy.canSeeKnowledgeCategory({ roles: [], teams: [] })).toBe(true);
-            expect(policy.canSeeKnowledgeCategory({ roles: [ '10' ], teams: [] })).toBe(true);
-            expect(policy.canSeeKnowledgeCategory({ roles: [ '30' ], teams: [] })).toBe(false);
-            expect(policy.canSeeKnowledgeCategory({
-                roles: [], teams: [ `${kTeamStewards.id}` ],
-            })).toBe(true);
-            expect(policy.canSeeKnowledgeCategory({
-                roles: [], teams: [ `${kTeamHosts.id}` ],
-            })).toBe(false);
-
-            // Combined role + team restrictions must match on the same participation.
-            expect(policy.canSeeKnowledgeCategory({
-                roles: [ '10' ], teams: [ `${kTeamCrew.id}` ],
-            })).toBe(true);
-            expect(policy.canSeeKnowledgeCategory({
-                roles: [ '20' ], teams: [ `${kTeamCrew.id}` ],
-            })).toBe(false);
+            const cases: [ string[], string[], boolean ][] = [
+                [ [], [], true ],
+                [ [ '10' ], [], true ],
+                [ [ '30' ], [], false ],
+                [ [], [ `${kTeamStewards.id}` ], true ],
+                [ [], [ `${kTeamHosts.id}` ], false ],
+                [ [ '10' ], [ `${kTeamCrew.id}` ], true ],
+                [ [ '20' ], [ `${kTeamCrew.id}` ], false ],
+            ];
+            for (const [ roles, teams, expected ] of cases)
+                expect(policy.canSeeKnowledgeCategory({ roles, teams })).toBe(expected);
         });
 
         it('grants unrestricted Knowledge Base access via event.knowledge permission', () => {
-            const access = new AccessControl({
-                grants: [ { permission: 'event.knowledge', event: kEventSlug } ],
+            const policy = createPolicy({
+                viewerUserId: 1,
+                access: new AccessControl({
+                    grants: [ { permission: 'event.knowledge', event: kEventSlug } ],
+                }),
+                participations: [],
             });
-
-            const policy = createPolicy({ viewerUserId: 1, access, participations: [] });
             expect(policy.canSeeKnowledgeCategory({
                 roles: [ '99' ], teams: [ `${kTeamHosts.id}` ],
             })).toBe(true);
@@ -551,20 +490,16 @@ describe('VolunteerAccess', () => {
 
     describe('team lead access', () => {
         it('grants lead access only for visible teams with volunteers.participation read', () => {
-            const access = new AccessControl({
-                grants: [
-                    {
+            const policy = createPolicy({
+                viewerUserId: 1,
+                access: new AccessControl({
+                    grants: [ {
                         permission: 'volunteers.participation:read',
                         event: kEventSlug,
                         team: kTeamStewards.slug,
-                    },
-                ],
-            });
-
-            const policy = createPolicy({
-                viewerUserId: 1,
-                access,
-                participations: [ { userId: 1, teamId: kTeamCrew.id, isLeader: true } ],
+                    } ],
+                }),
+                participations: [ part(1, kTeamCrew.id, true) ],
             });
 
             expect(policy.hasLeadTeams()).toBe(true);

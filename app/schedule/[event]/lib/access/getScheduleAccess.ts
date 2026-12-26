@@ -52,25 +52,6 @@ type ScheduleAccessResult =
     | { status: 'forbidden' | 'not-found' | 'unauthorized' };
 
 /**
- * Verifies that at least one team in `memberTeams` is enabled for `event` and has an active
- * portal publication window at `now`.
- */
-function hasOpenPortalAvailabilityWindow(
-    event: CachedEvent,
-    eventState: EventState | undefined,
-    memberTeams: ReadonlySet<string>,
-    now: Temporal.ZonedDateTime): boolean
-{
-    return eventState?.volunteers.getTeams().some(team =>
-        memberTeams.has(team.slug) &&
-        determineAvailabilityStatus(now, event.endTime, {
-            start: team.portalStart,
-            end: team.portalEnd,
-            override: false,
-        }) === 'active') ?? false;
-}
-
-/**
  * Returns whether the visitor identified by `authenticationContext` can access the schedule portal
  * for `event` at `wallClockNow`, either via `event.schedule.access` or an open team portal window.
  */
@@ -87,7 +68,11 @@ export function canAccessSchedulePortal(
     if (!memberTeams?.size)
         return false;
 
-    return hasOpenPortalAvailabilityWindow(event, eventState, memberTeams, wallClockNow);
+    return eventState?.volunteers.getTeams().some(team =>
+        memberTeams.has(team.slug) &&
+        determineAvailabilityStatus(wallClockNow, event.endTime, {
+            start: team.portalStart, end: team.portalEnd, override: false,
+        }) === 'active') ?? false;
 }
 
 /**
@@ -104,25 +89,19 @@ async function resolveScheduleClock(
     hasTimeOffset: boolean;
     timeOffsetSource: ScheduleTimeOffsetSource;
 }> {
-    const [ dryRun, userOffsetSeconds ] = await Promise.all([
+    const [ dryRun, userSettings ] = await Promise.all([
         readScheduleDryRunState(),
         access.can('event.settings', { event: event.slug })
             ? readUserSettings(user.id, [ 'user-schedule-time-offset-seconds' ])
-                .then(settings => settings['user-schedule-time-offset-seconds'])
-            : Promise.resolve(undefined),
+            : undefined,
     ]);
-
     const resolved = resolveEffectiveScheduleTime({
         dryRun,
         timeZone: event.timeZone,
-        userOffsetSeconds,
+        userOffsetSeconds: userSettings?.['user-schedule-time-offset-seconds'],
         wallClockNow,
     });
-
-    return {
-        ...resolved,
-        hasTimeOffset: resolved.timeOffsetSource !== 'none',
-    };
+    return { ...resolved, hasTimeOffset: resolved.timeOffsetSource !== 'none' };
 }
 
 /**
@@ -271,17 +250,14 @@ export async function requireScheduleAccess(
 
         const result = await resolveScheduleAccess(
             contextOrSlug, !!options?.ignoreAvailabilityWindow);
-        switch (result.status) {
-            case 'ok':
-                context = result.context;
-                break;
-            case 'unauthorized':
+        if (result.status !== 'ok') {
+            if (result.status === 'unauthorized')
                 unauthorized();
-            case 'not-found':
+            if (result.status === 'not-found')
                 notFound();
-            case 'forbidden':
-                forbidden();
+            forbidden();
         }
+        context = result.context;
     }
 
     if (options?.permission && !checkPermission(context.access, options.permission, {

@@ -52,27 +52,19 @@ export function compareTimeslots(
 }
 
 /**
- * Returns whether `time` falls in the post-midnight portion of a logical festival day (before
- * `kLogicalDayChangeHour`).
- */
-function isAfterMidnight(time: Temporal.ZonedDateTime): boolean {
-    return time.hour < kLogicalDayChangeHour;
-}
-
-/**
  * Formats a `start`–`end` time range, optionally prefixing `start` with its logical weekday
  * (e.g. "Sat, 17:30–19:00", or "Sat night, 02:15–03:00" when `start` falls after midnight).
  */
 export function formatTimeRange(
     start: Temporal.ZonedDateTime,
     end: Temporal.ZonedDateTime,
-    options?: { includeDay?: boolean },
-): string {
+    options?: { includeDay?: boolean }): string
+{
     const clock = `${formatDate(start, 'HH:mm')}–${formatDate(end, 'HH:mm')}`;
     if (!options?.includeDay)
         return clock;
 
-    if (isAfterMidnight(start)) {
+    if (start.hour < kLogicalDayChangeHour) {
         const logicalDay = formatDate(getLogicalDate(start).toZonedDateTime(start.timeZoneId), 'ddd');
         return `${logicalDay} night, ${clock}`;
     }
@@ -173,8 +165,8 @@ export function groupEntriesByDay<T extends { endMs: number; isPast: boolean; st
     days.sort((lhs, rhs) =>
         Number(lhs.isPast) - Number(rhs.isPast) || lhs.dateKey.localeCompare(rhs.dateKey));
 
-    for (let i = 1; i < days.length; i++)
-        days[i].showPastDivider = days[i].isPast && !days[i - 1].isPast;
+    for (let index = 1; index < days.length; ++index)
+        days[index].showPastDivider = days[index].isPast && !days[index - 1].isPast;
 
     return days;
 }

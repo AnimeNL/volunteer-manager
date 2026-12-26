@@ -36,10 +36,7 @@ export async function getScheduleLastSeenMap(
     const cached = await cache.getOrInsert(async () => {
         const rows = await db.selectFrom(tUsersSettings)
             .where(tUsersSettings.settingName.equals(kLastSeenSettingKey))
-            .select({
-                userId: tUsersSettings.userId,
-                value: tUsersSettings.settingValue,
-            })
+            .select({ userId: tUsersSettings.userId, value: tUsersSettings.settingValue })
             .executeSelectMany();
 
         const map = new Map<number, number>();
@@ -48,12 +45,11 @@ export async function getScheduleLastSeenMap(
             if (Number.isFinite(parsed) && parsed > 0)
                 map.set(row.userId, parsed);
         }
-
         return map;
     });
 
     const baseMap = cached ?? new Map<number, number>();
-    if (!options?.dryRun || kDryRunLastSeen.size === 0)
+    if (!options?.dryRun || !kDryRunLastSeen.size)
         return baseMap;
 
     const merged = new Map(baseMap);
