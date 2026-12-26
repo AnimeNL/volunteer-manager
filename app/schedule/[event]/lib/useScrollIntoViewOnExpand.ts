@@ -5,14 +5,25 @@
 
 import { useEffect, useRef } from 'react';
 
+interface UseScrollIntoViewOnExpandOptions {
+    /**
+     * When `false`, suppresses automatic scrolling when `expanded` becomes `true` (for example on
+     * a default-expanded row that was not targeted by a deep link). Defaults to `true`.
+     */
+    enabled?: boolean;
+}
+
 /**
  * Scrolls the returned element ref into view when `expanded` transitions to `true` via URL /
  * deep-link navigation (skipping scrolls triggered by direct user clicks), respecting
  * `prefers-reduced-motion`.
  */
-export function useScrollIntoViewOnExpand<T extends HTMLElement>(expanded: boolean) {
+export function useScrollIntoViewOnExpand<T extends HTMLElement>(
+    expanded: boolean, options?: UseScrollIntoViewOnExpandOptions)
+{
     const elementRef = useRef<T>(null);
     const toggledByUserRef = useRef(false);
+    const scrollEnabled = options?.enabled ?? true;
 
     useEffect(() => {
         if (!expanded)
@@ -23,6 +34,9 @@ export function useScrollIntoViewOnExpand<T extends HTMLElement>(expanded: boole
             return;
         }
 
+        if (!scrollEnabled)
+            return;
+
         const frameId = window.requestAnimationFrame(() => {
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             elementRef.current?.scrollIntoView({
@@ -32,7 +46,7 @@ export function useScrollIntoViewOnExpand<T extends HTMLElement>(expanded: boole
         });
 
         return () => window.cancelAnimationFrame(frameId);
-    }, [ expanded ]);
+    }, [ expanded, scrollEnabled ]);
 
     function markUserToggle() {
         if (!expanded)

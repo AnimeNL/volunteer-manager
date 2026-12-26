@@ -3,7 +3,7 @@
 
 'use client';
 
-import { createContext, useContext, useId } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
 
 import { parseAsString, useQueryState } from 'nuqs';
 
@@ -22,6 +22,7 @@ import { kCollapseTimeoutMs, kScheduleRowAccents } from '../Constants';
 
 interface ExpandableScheduleGroupContextValue {
     activeValue: string | null;
+    isDefaultActive: boolean;
     toggleValue: (value: string) => void;
 }
 
@@ -32,6 +33,11 @@ const ExpandableScheduleGroupContext =
  * Props accepted by `<ExpandableScheduleGroup>`.
  */
 interface ExpandableScheduleGroupProps {
+    /**
+     * Optional row value expanded by default when the URL query parameter is unset. Does not
+     * trigger scroll-into-view and stays collapsed once explicitly dismissed by the user.
+     */
+    defaultValue?: string;
     queryParam: string;
 }
 
@@ -42,15 +48,27 @@ interface ExpandableScheduleGroupProps {
 export function ExpandableScheduleGroup(
     props: React.PropsWithChildren<ExpandableScheduleGroupProps>)
 {
-    const { queryParam } = props;
-    const [ activeValue, setActiveValue ] = useQueryState(queryParam, parseAsString);
+    const { defaultValue, queryParam } = props;
+    const [ queryValue, setQueryValue ] = useQueryState(queryParam, parseAsString);
+    const [ dismissedDefault, setDismissedDefault ] = useState<string | null>(null);
+
+    const isDefaultActive = queryValue === null && defaultValue !== undefined &&
+        dismissedDefault !== defaultValue;
+    const activeValue = queryValue ?? (isDefaultActive ? defaultValue : null);
 
     const toggleValue = (value: string) => {
-        void setActiveValue(activeValue === value ? null : value);
+        if (activeValue === value) {
+            if (defaultValue !== undefined)
+                setDismissedDefault(defaultValue);
+
+            void setQueryValue(null);
+        } else {
+            void setQueryValue(value);
+        }
     };
 
     return (
-        <ExpandableScheduleGroupContext value={{ activeValue, toggleValue }}>
+        <ExpandableScheduleGroupContext value={{ activeValue, isDefaultActive, toggleValue }}>
             {props.children}
         </ExpandableScheduleGroupContext>
     );
@@ -99,8 +117,8 @@ export function ExpandableScheduleRow(props: React.PropsWithChildren<ExpandableS
 
     const expanded = groupContext?.activeValue === queryValue;
     const highlighted = (expanded && highlightOnExpand) || resolvedState === 'active';
-    const { elementRef: rootRef, markUserToggle } =
-        useScrollIntoViewOnExpand<HTMLDivElement>(expanded);
+    const { elementRef: rootRef, markUserToggle } = useScrollIntoViewOnExpand<HTMLDivElement>(
+        expanded, { enabled: !(groupContext?.isDefaultActive ?? false) });
 
     const handleToggle = () => {
         markUserToggle();

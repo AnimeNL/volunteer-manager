@@ -9,13 +9,12 @@ import { ExpandableScheduleGroup, ExpandableScheduleRow }
     from '../../components/ExpandableScheduleRow';
 import { Header } from '../../components/Header';
 import { KnowledgeBaseIcon } from '@components/KnowledgeBaseIcon';
+import { LimitedStatusIcon } from '../../components/ScheduleRowPrimitives';
 import { Markdown } from '@components/Markdown';
 import { Page } from '../../components/Page';
-import { ScheduleSection } from '../../components/ScheduleSection';
-import { LimitedStatusIcon } from '../../components/ScheduleRowPrimitives';
+import { ScheduleList } from '../../components/ScheduleList';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getKnowledgeBaseCategory } from '../knowledgeData';
-import { pluralize } from '../../lib/format';
 import { requireScheduleAccess } from '../../lib/access';
 
 /**
@@ -30,8 +29,6 @@ export default async function ScheduleKnowledgeCategoryPage(
     if (!category)
         notFound();
 
-    const countLabel = pluralize(category.questions.length, 'question');
-
     return (
         <Page
             header={
@@ -43,8 +40,8 @@ export default async function ScheduleKnowledgeCategoryPage(
                     icon={ <KnowledgeBaseIcon variant={category.icon} /> }
                     title={category.title} />
             }>
-            <ExpandableScheduleGroup queryParam="q">
-                <ScheduleSection title={countLabel} variant="segmented">
+            <ExpandableScheduleGroup defaultValue={category.questions[0]?.id} queryParam="q">
+                <ScheduleList variant="segmented">
                     { category.questions.map(({ answer, id, question }) =>
                         <ExpandableScheduleRow
                             key={id}
@@ -65,7 +62,7 @@ export default async function ScheduleKnowledgeCategoryPage(
                                 </Box>
                             </Box>
                         </ExpandableScheduleRow> ) }
-                </ScheduleSection>
+                </ScheduleList>
             </ExpandableScheduleGroup>
         </Page>
     );
