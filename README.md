@@ -60,7 +60,7 @@ When the festival doors open, volunteers switch to a mobile-first, installable P
   leads, team Duty Book incident logs with AI summaries, announcements, shift alerts, backup
   rosters, ticket-holder lists, and vendor schedules.
 - **Credentials, Logistics & Knowledge**: Digital ticket QR codes, confirmed hotel room details,
-  a team-scoped Knowledge Base, privacy-friendly team directories, and post-event feedback.
+  an event-scoped Knowledge Base, privacy-friendly team directories, and post-event feedback.
 
 New to the portal? Read the [Volunteer Schedule Portal Guide](app/schedule/README.md).
 

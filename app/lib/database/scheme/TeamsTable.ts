@@ -28,7 +28,6 @@ export class TeamsTable extends Table<DBConnection, 'TeamsTable'> {
     teamFlagEnableScheduling = this.columnWithDefaultValue('team_flag_enable_scheduling', 'boolean');
     teamFlagGrowthCharts = this.columnWithDefaultValue('team_flag_growth_charts', 'boolean');
     teamFlagManagesContent = this.columnWithDefaultValue('team_flag_manages_content', 'boolean');
-    teamFlagManagesFaq = this.columnWithDefaultValue('team_flag_manages_faq', 'boolean');
     teamFlagManagesFirstAid = this.columnWithDefaultValue('team_flag_manages_first_aid', 'boolean');
     teamFlagManagesSecurity = this.columnWithDefaultValue('team_flag_manages_security', 'boolean');
     teamFlagProgramRequests = this.columnWithDefaultValue('team_flag_program_requests', 'boolean');

@@ -254,11 +254,6 @@ export interface CachedTeam {
         managesFirstAid: boolean;
 
         /**
-         * Whether this team manages the Knowledge Base for a particular event.
-         */
-        managesKnowledgeBase: boolean;
-
-        /**
          * Whether this team manages the Security team during events.
          */
         managesSecurity: boolean;

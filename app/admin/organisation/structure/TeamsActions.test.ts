@@ -52,7 +52,6 @@ function buildUpdateTeamInput(visibleTeamIds: number[]) {
         flagEnableShiftSwaps: false,
         flagGrowthCharts: true,
         flagManagesContent: false,
-        flagManagesFaq: false,
         flagManagesFirstAid: false,
         flagManagesSecurity: false,
         flagProgramRequests: false,

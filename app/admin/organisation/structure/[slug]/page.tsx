@@ -75,7 +75,6 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
             flagEnableShiftSwaps: tTeams.teamFlagEnableShiftSwaps,
             flagGrowthCharts: tTeams.teamFlagGrowthCharts,
             flagManagesContent: tTeams.teamFlagManagesContent,
-            flagManagesFaq: tTeams.teamFlagManagesFaq,
             flagManagesFirstAid: tTeams.teamFlagManagesFirstAid,
             flagManagesSecurity: tTeams.teamFlagManagesSecurity,
             flagProgramRequests: tTeams.teamFlagProgramRequests,
@@ -168,11 +167,6 @@ export default async function TeamPage(props: PageProps<'/admin/organisation/str
         {
             field: 'flagManagesFirstAid',
             title: 'Manages the First Aid team',
-            description: '',
-        },
-        {
-            field: 'flagManagesFaq',
-            title: 'Manages the Knowledge Base',
             description: '',
         },
         {
