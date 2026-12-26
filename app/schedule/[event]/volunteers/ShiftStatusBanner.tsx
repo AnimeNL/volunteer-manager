@@ -23,6 +23,7 @@ import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmation
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 import { toAbsoluteScheduleUrl, useShiftLinkShare } from './shareShiftLink';
+import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
@@ -39,6 +40,7 @@ interface ShiftStatusBannerProps {
         description: React.ReactNode;
         title: string;
     };
+    cancelToast?: { key?: string; message: string };
     description: string;
     heading: string;
     icon: React.ReactNode;
@@ -56,10 +58,27 @@ interface ShiftStatusBannerProps {
  * shift offers and pending outgoing swap invites.
  */
 export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
-    const { cancelConfirm, description, heading, icon, onCancel, share, tone } = props;
+    const {
+        cancelConfirm, cancelToast, description, heading, icon, onCancel, share, tone,
+    } = props;
 
+    const { showToast } = useScheduleToast();
     const [ confirmOpen, setConfirmOpen ] = useState(false);
     const { canWebShare, copied, copy, error, setError, share: shareLink } = useShiftLinkShare();
+
+    async function handleCancel(): Promise<ServerActionResult> {
+        const response = await onCancel();
+        if (response.success && cancelToast) {
+            showToast({
+                durationMs: 2500,
+                key: cancelToast.key,
+                message: cancelToast.message,
+                tone: 'success',
+            });
+        }
+
+        return response;
+    }
 
     return (
         <Stack spacing={1}>
@@ -113,7 +132,7 @@ export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
                 </Alert>
             </Collapse>
             <ResponsiveConfirmationDialog
-                action={onCancel}
+                action={handleCancel}
                 confirmColor="error"
                 confirmLabel={cancelConfirm.confirmLabel}
                 icon={
