@@ -314,12 +314,8 @@ const SummaryBand = styled(Box, {
             {
                 props: { live: true },
                 style: {
-                    backgroundColor: mixColor(palette.success.main, 12, palette.background.paper),
-                    color: palette.text.primary,
-                    ...theme.applyStyles('dark', {
-                        backgroundColor:
-                            mixColor(palette.success.main, 15, palette.background.paper),
-                    }),
+                    backgroundColor: palette.secondary.main,
+                    color: palette.secondary.contrastText,
                 },
             },
         ],
@@ -449,16 +445,23 @@ const ShiftCapsule = styled('div', {
 })<{ active: boolean }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
     return {
-        backgroundColor: mixColor(palette.primary.main, 70, palette.background.paper),
         borderRadius: kPillBorderRadius,
         bottom: 0,
         position: 'absolute',
         top: 0,
-        ...theme.applyStyles('dark', {
-            backgroundColor: mixColor(palette.primary.main, 60, palette.background.paper),
-        }),
         variants: [
             { props: { active: true }, style: { backgroundColor: palette.primary.main } },
+            {
+                props: { active: false },
+                style: {
+                    backgroundColor:
+                        mixColor(palette.text.secondary, 36, palette.background.paper),
+                    ...theme.applyStyles('dark', {
+                        backgroundColor:
+                            mixColor(palette.text.secondary, 38, palette.background.paper),
+                    }),
+                },
+            },
         ],
     };
 });
