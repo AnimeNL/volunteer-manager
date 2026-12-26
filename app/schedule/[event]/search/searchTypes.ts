@@ -58,6 +58,7 @@ export interface SearchIndexPayload {
         teamSlug: string,
         teamName: string,
         teamColour: string,
+        teamColourDark: string,
         hidden: 0 | 1,
     ][];
     knowledgeCategories: [ id: number, title: string, icon: string, limited: 0 | 1 ][];
@@ -70,13 +71,20 @@ export interface SearchIndexPayload {
         plainAnswer: string,
     ][];
     locations: [ id: number, name: string, areaName: string, singleActivityId?: number ][];
-    shifts: [ activityId: number, name: string, teamName: string, teamColour: string ][];
+    shifts: [
+        activityId: number,
+        name: string,
+        teamName: string,
+        teamColour: string,
+        teamColourDark: string,
+    ][];
     shortcuts: [ segment: string, label: string, subtitle: string, icon: SearchShortcutIcon ][];
     teams: [
         slug: string,
         name: string,
         volunteerCount: number,
         teamColour: string,
+        teamColourDark: string,
         singleTeam: 0 | 1,
     ][];
     vendors: [ id: number, name: string, team: 'first-aid' | 'security' ][];
@@ -98,5 +106,6 @@ export interface SearchResultItem {
     score: number;
     subtitle: string;
     teamColour?: string;
+    teamColourDark?: string;
     type: SearchResultType;
 }

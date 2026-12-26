@@ -61,13 +61,17 @@ const kSimpleIconMap = {
     location: PlaceOutlinedIcon,
 };
 
-function TeamBadgedIcon(props: { icon: React.ReactNode; teamColour?: string }) {
+function TeamBadgedIcon(props: {
+    icon: React.ReactNode;
+    teamColour?: string;
+    teamColourDark?: string;
+}) {
     return (
         <ShiftLeadingContainer>
             <IconBadge size="sm">{props.icon}</IconBadge>
             { !!props.teamColour &&
                 <ShiftTeamBadge>
-                    <TeamDot color={props.teamColour} size={8} />
+                    <TeamDot color={props.teamColour} colorDark={props.teamColourDark} size={8} />
                 </ShiftTeamBadge> }
         </ShiftLeadingContainer>
     );
@@ -93,14 +97,15 @@ function SearchLeadingVisual(props: { item: SearchResultItem }) {
                 icon={item.type === 'shift'
                     ? <AccessTimeIcon fontSize="small" />
                     : <BookOutlinedIcon fontSize="small" />}
-                teamColour={item.teamColour} />
+                teamColour={item.teamColour}
+                teamColourDark={item.teamColourDark} />
         );
     }
 
     let icon: React.ReactNode;
     let tone: 'muted' | undefined;
     if (item.type === 'team') {
-        icon = <TeamDot color={item.teamColour} size={10} />;
+        icon = <TeamDot color={item.teamColour} colorDark={item.teamColourDark} size={10} />;
     } else if (item.type === 'vendor') {
         icon = item.icon === 'first-aid'
             ? <LocalHospitalOutlinedIcon fontSize="small" />

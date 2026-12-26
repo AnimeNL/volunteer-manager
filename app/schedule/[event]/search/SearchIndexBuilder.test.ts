@@ -308,6 +308,7 @@ describe('SearchIndexBuilder', () => {
         const selfHidden = radioResults.find(item => item.id === 'duty-book:103');
         expect(selfHidden?.hidden).toBe(true);
         expect(selfHidden?.href).toBe('/schedule/2026/duty-book?team=crew-care&incident=103');
+        expect(selfHidden?.teamColourDark).toBeTruthy();
     });
 
     it('includes the ticket shortcut server-side and reflects it in the ETag', async () => {

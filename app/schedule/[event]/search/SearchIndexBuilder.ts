@@ -175,6 +175,7 @@ export class SearchIndexBuilder {
                 team.slug,
                 team.name,
                 team.colourLight,
+                team.colourDark,
                 entry.hidden ? 1 : 0,
             ]);
         }
@@ -275,7 +276,7 @@ export class SearchIndexBuilder {
                 continue;
 
             seen.add(dedupeKey);
-            shifts.push([ activityId, shift.name, team.name, team.colourLight ]);
+            shifts.push([ activityId, shift.name, team.name, team.colourLight, team.colourDark ]);
         }
 
         return shifts;
@@ -330,6 +331,7 @@ export class SearchIndexBuilder {
             team.name,
             count,
             team.colourLight,
+            team.colourDark,
             singleTeam,
         ]);
 

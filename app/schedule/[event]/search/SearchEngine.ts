@@ -45,6 +45,7 @@ interface IndexedSearchEntry {
     plainAnswer?: string;
     subtitle: string;
     teamColour?: string;
+    teamColourDark?: string;
     type: SearchResultType;
 }
 
@@ -127,6 +128,7 @@ export class SearchEngine {
             score,
             subtitle,
             teamColour: entry.teamColour,
+            teamColourDark: entry.teamColourDark,
             type: entry.type,
         }));
     }
@@ -182,13 +184,14 @@ export class SearchEngine {
             }));
         }
 
-        for (const [ activityId, name, teamName, teamColour ] of payload.shifts) {
+        for (const [ activityId, name, teamName, teamColour, teamColourDark ] of payload.shifts) {
             entries.push(this.#createEntry({
                 href: getSchedulePath(eventSlug, `/events/${activityId}`),
                 id: `shift:${activityId}:${name}`,
                 label: name,
                 subtitle: teamName,
                 teamColour,
+                teamColourDark,
                 type: 'shift',
             }));
         }
@@ -199,7 +202,9 @@ export class SearchEngine {
         payload: SearchIndexPayload,
         eventSlug: string): void
     {
-        for (const [ slug, name, volunteerCount, teamColour, singleTeam ] of payload.teams) {
+        for (const [
+            slug, name, volunteerCount, teamColour, teamColourDark, singleTeam,
+        ] of payload.teams) {
             const href = singleTeam
                 ? getSchedulePath(eventSlug, '/volunteers')
                 : getSchedulePath(eventSlug, `/volunteers/teams/${slug}`);
@@ -210,6 +215,7 @@ export class SearchEngine {
                 label: name,
                 subtitle: pluralize(volunteerCount, 'volunteer'),
                 teamColour,
+                teamColourDark,
                 type: 'team',
             }));
         }
@@ -265,7 +271,7 @@ export class SearchEngine {
         }
 
         for (const [
-            id, label, plainText, teamSlug, teamName, teamColour, hidden,
+            id, label, plainText, teamSlug, teamName, teamColour, teamColourDark, hidden,
         ] of payload.dutyBookEntries) {
             entries.push(this.#createEntry({
                 hidden: hidden === 1 || undefined,
@@ -277,6 +283,7 @@ export class SearchEngine {
                 plainAnswer: plainText || undefined,
                 subtitle: `Duty Book · ${teamName}`,
                 teamColour,
+                teamColourDark,
                 type: 'duty-book',
             }));
         }
