@@ -9,10 +9,10 @@ import { Page } from '../components/Page';
 import { OpenShiftSelector } from '../schedule/open/OpenShiftSelector';
 import { ScheduleChangeTracker } from '../schedule/ScheduleChangeTracker';
 import { VolunteerAvatar } from './VolunteerAvatar';
-import { VolunteerCalendarMenu } from './VolunteerCalendarMenu';
+import { VolunteerCalendarMenu, VolunteerRemindersMenu, type VolunteerRemindersConfig }
+    from './VolunteerHeaderMenus';
 import { VolunteerContactActions } from './VolunteerContactActions';
 import { VolunteerDirectory } from './VolunteerDirectory';
-import { VolunteerRemindersMenu, type VolunteerRemindersConfig } from './VolunteerRemindersMenu';
 import { VolunteerSchedule } from './VolunteerSchedule';
 import { createCalendarSubscriptionToken } from '../ics/icsToken';
 import { getSchedulePath } from '../lib/navigationTypes';
