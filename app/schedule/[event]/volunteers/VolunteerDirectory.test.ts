@@ -593,4 +593,75 @@ describe('volunteerData', () => {
             { id: 104, offerAction: undefined },
         ]);
     });
+
+    it('populates location labels and detects overlapping shift clashes on favourited events',
+        async () =>
+    {
+        mockGetFavouritedActivityIds.mockResolvedValue(new Set([ 500, 501, 502 ]));
+
+        const context = makeContext({
+            areas: [
+                { id: 1, name: 'Main Building', type: kActivityType.Program },
+                { id: 2, name: 'Game Room', type: kActivityType.Program },
+            ],
+            locations: [
+                { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program },
+                { id: 11, areaId: 2, name: 'Game Room', type: kActivityType.Program },
+            ],
+            activities: [
+                { id: 500, title: 'Opening Ceremony', type: kActivityType.Program, visible: true },
+                { id: 501, title: 'Cosplay Contest', type: kActivityType.Program, visible: true },
+                { id: 502, title: 'Retro Tournament', type: kActivityType.Program, visible: true },
+            ],
+            timeslots: [
+                // Overlaps shift 50 (14:00-16:00):
+                { id: 900, activityId: 500, locationId: 10,
+                    startMs: kSat('14:30'), endMs: kSat('15:30') },
+                // Adjacent to shift 50 (16:00-17:00), does not clash:
+                { id: 901, activityId: 501, locationId: 11,
+                    startMs: kSat('16:00'), endMs: kSat('17:00') },
+                // Overlaps both shift 50 and shift 51 -> picks earliest overlapping shift (50):
+                { id: 902, activityId: 502, locationId: 10,
+                    startMs: kSat('15:30'), endMs: kSat('18:30') },
+            ],
+            shifts: [
+                { id: 50, teamId: 2, name: 'Crowd Control', locationId: 10 },
+                { id: 51, teamId: 2, name: 'Info Desk', locationId: 10 },
+            ],
+            assignments: [
+                { id: 100, shiftId: 50, userId: 10, startMs: kSat('14:00'), endMs: kSat('16:00') },
+                { id: 101, shiftId: 51, userId: 10, startMs: kSat('18:00'), endMs: kSat('19:00') },
+            ],
+            teams: [ { id: 2, slug: 'crew-care', name: 'Crew Care' } ],
+            volunteers: [
+                { id: 10, name: 'John Viewer', participations: [ { teamId: 2, roleId: 1 } ] },
+            ],
+        });
+
+        const schedule = await new VolunteerDirectory(context).getSchedule(10);
+        const favourites = schedule?.days[0]?.entries
+            .filter(entry => entry.type === 'favourite') ?? [];
+
+        expect(favourites.map(entry => ({
+            clash: entry.clash,
+            location: entry.location,
+            title: entry.title,
+        }))).toEqual([
+            {
+                clash: { time: '14:00–16:00', title: 'Crowd Control' },
+                location: 'Main Hall · Main Building',
+                title: 'Opening Ceremony',
+            },
+            {
+                clash: { time: '14:00–16:00', title: 'Crowd Control' },
+                location: 'Main Hall · Main Building',
+                title: 'Retro Tournament',
+            },
+            {
+                clash: undefined,
+                location: 'Game Room',
+                title: 'Cosplay Contest',
+            },
+        ]);
+    });
 });

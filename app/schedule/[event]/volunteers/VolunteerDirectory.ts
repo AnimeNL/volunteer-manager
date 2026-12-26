@@ -11,8 +11,9 @@ import type { PendingShiftSwap } from './ShiftSwapStore';
 import type { VolunteerAccess, VolunteerAccessResult } from '../lib/access';
 import { ShiftSwapStore } from './ShiftSwapStore';
 import { formatDate } from '@lib/Temporal';
-import { formatShiftLocationLabel, formatTimeRange, getLogicalDate, getTimeslotTiming,
-    groupEntriesByDay, resolveTimeWithLogicalDay, toEventTime } from '../lib/programTime';
+import { formatProgramLocationLabel, formatShiftLocationLabel, formatTimeRange, getLogicalDate,
+    getTimeslotTiming, groupEntriesByDay, resolveTimeWithLogicalDay, toEventTime }
+    from '../lib/programTime';
 import { getFavouritedActivityIds } from '../lib/favourites';
 import { type Settings, readSetting, readSettings } from '@lib/Settings';
 import db, { type ShiftCategoryTone, kScheduleMutation, tScheduleLogs } from '@lib/database';
@@ -156,8 +157,13 @@ export type VolunteerScheduleEntry =
     }
     | {
         activityId: number;
+        clash?: {
+            time: string;
+            title: string;
+        };
         endMs: number;
         isPast: boolean;
+        location?: string;
         progress: number | undefined;
         startMs: number;
         state: 'active' | 'default' | 'past';
@@ -166,6 +172,8 @@ export type VolunteerScheduleEntry =
         title: string;
         type: 'favourite';
     };
+
+type VolunteerShiftEntry = Extract<VolunteerScheduleEntry, { type: 'shift' }>;
 
 /**
  * Logical festival day grouping shifts and favourited events on a volunteer's schedule.
@@ -318,13 +326,14 @@ export class VolunteerDirectory {
         const nowMs = currentTime.epochMilliseconds;
         const accessResult = volunteerAccess.queryVolunteer(targetUserId);
         const volunteer = eventState.volunteers.getVolunteer(targetUserId);
-        const favouriteEntries = isSelf && favouritedActivityIds
-            ? this.#collectFavouriteEntries(eventState, favouritedActivityIds, nowMs)
-            : [];
 
         if (!accessResult || !volunteer) {
             if (!isSelf)
                 return undefined;
+
+            const favouriteEntries = favouritedActivityIds
+                ? this.#collectFavouriteEntries(eventState, favouritedActivityIds, nowMs)
+                : [];
 
             return {
                 accessLevel: 'full',
@@ -380,6 +389,10 @@ export class VolunteerDirectory {
                 selfOfferedBackupIds,
                 swapsEnabled: !!swapsEnabled,
             });
+        const favouriteEntries = isSelf && favouritedActivityIds
+            ? this.#collectFavouriteEntries(
+                eventState, favouritedActivityIds, nowMs, shiftEntries)
+            : [];
 
         const sharedTeamIds = accessResult.level === 'shared-shift'
             ? accessResult.sharedTeamIds
@@ -858,10 +871,10 @@ export class VolunteerDirectory {
             selfOfferedBackupIds?: ReadonlySet<number>;
             swapsEnabled: boolean;
         },
-    ): VolunteerScheduleEntry[] {
+    ): VolunteerShiftEntry[] {
         const { eventState, volunteerAccess } = state;
         const { scheduleProgram } = eventState;
-        const entries: VolunteerScheduleEntry[] = [];
+        const entries: VolunteerShiftEntry[] = [];
         const assignments = eventState.shifts.getAssignmentsForVolunteer(targetUserId);
         const locationCache = new Map<number, VolunteerShiftDetails['location']>();
         const cutoffMs = options.cutoffMinutes > 0 ? options.cutoffMinutes * 60 * 1000 : 0;
@@ -984,10 +997,15 @@ export class VolunteerDirectory {
     #collectFavouriteEntries(
         eventState: EventState,
         favouritedActivityIds: ReadonlySet<number>,
-        nowMs: number): VolunteerScheduleEntry[]
+        nowMs: number,
+        shiftEntries: readonly VolunteerShiftEntry[] = []): VolunteerScheduleEntry[]
     {
         const { scheduleProgram } = eventState;
         const entries: VolunteerScheduleEntry[] = [];
+        const sortedShifts = shiftEntries.length > 0
+            ? [ ...shiftEntries ].sort(
+                (lhs, rhs) => lhs.startMs - rhs.startMs || lhs.endMs - rhs.endMs)
+            : [];
 
         for (const activityId of favouritedActivityIds) {
             const activity = scheduleProgram.getActivity(activityId);
@@ -999,11 +1017,18 @@ export class VolunteerDirectory {
                 const end = toEventTime(slot.endMs, eventState.timeZone);
                 const { isPast, progress, state } = getTimeslotTiming(
                     slot.startMs, slot.endMs, nowMs);
+                const locationLabel = formatProgramLocationLabel(scheduleProgram, slot.locationId);
+                const clashingShift = sortedShifts.find(
+                    shift => shift.startMs < slot.endMs && shift.endMs > slot.startMs);
 
                 entries.push({
                     activityId: activity.id,
+                    clash: clashingShift
+                        ? { time: clashingShift.time, title: clashingShift.title }
+                        : undefined,
                     endMs: slot.endMs,
                     isPast,
+                    location: locationLabel || undefined,
                     progress,
                     startMs: slot.startMs,
                     state,
